@@ -1,6 +1,7 @@
 import { getControlPlaneSupabase } from "../control-plane-supabase";
 import { getAdminSupabase } from "../supabase";
 import { logger } from "../logger";
+import { invalidateStoreHostCache } from "../store-host-cache";
 
 /** Control-plane status to shared `stores.status`. `onboarding` maps to nothing: a store is `provisioning` until it is activated. */
 export function sharedStatusFor(platformStatus: string): "active" | "suspended" | null {
@@ -23,6 +24,7 @@ export async function syncSharedStoreStatus(cpStoreId: string, platformStatus: s
     const { error } = await (getAdminSupabase() as any)
       .from("stores").update({ status: next }).eq("id", data.shared_store_id).neq("status", "archived");
     if (error) throw error;
+    invalidateStoreHostCache(data.shared_store_id);
   } catch (err) {
     logger.error({ err, cpStoreId }, "shared store status sync failed");
   }

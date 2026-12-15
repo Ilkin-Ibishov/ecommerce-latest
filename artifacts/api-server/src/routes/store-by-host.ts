@@ -36,32 +36,32 @@ router.get("/public/store-by-host", async (req, res): Promise<void> => {
     return;
   }
 
-  // The storefront shows the closed page for a paused store (bible §7). Unreadable plan: not paused.
-  let pauseReason: string | null = null;
-  try {
-    const plan = await loadPlanState(data.stores.id);
-    pauseReason = plan.state === "paused" ? plan.pause_reason : null;
-  } catch (err) {
-    req.log.warn({ err }, "store-by-host plan read failed");
-  }
+  // Fetch plan pause state and primary canonical domain concurrently.
+  const [planResult, primaryResult] = await Promise.all([
+    loadPlanState(data.stores.id).catch((err) => {
+      req.log.warn({ err }, "store-by-host plan read failed");
+      return null;
+    }),
+    (getAdminSupabase() as any)
+      .from("store_domains")
+      .select("hostname")
+      .eq("store_id", data.stores.id)
+      .eq("is_primary", true)
+      .not("verified_at", "is", null)
+      .maybeSingle(),
+  ]);
 
-  // Canonical links point at the store's main domain (custom-domains design note item 5). Unreadable: this host.
-  const { data: primary, error: primaryErr } = await (getAdminSupabase() as any)
-    .from("store_domains")
-    .select("hostname")
-    .eq("store_id", data.stores.id)
-    .eq("is_primary", true)
-    .not("verified_at", "is", null)
-    .maybeSingle();
-  if (primaryErr) req.log.warn({ err: primaryErr }, "store-by-host primary read failed");
+  const pauseReason = planResult?.state === "paused" ? planResult.pause_reason : null;
+  if (primaryResult?.error) req.log.warn({ err: primaryResult.error }, "store-by-host primary read failed");
 
+  res.set("Cache-Control", "public, max-age=15, stale-while-revalidate=30");
   res.json({
     id: data.stores.id,
     slug: data.stores.slug,
     status: data.stores.status,
     paused: pauseReason !== null,
     pause_reason: pauseReason,
-    primary_origin: `https://${primary?.hostname ?? host}`,
+    primary_origin: `https://${primaryResult?.data?.hostname ?? host}`,
   });
 });
 

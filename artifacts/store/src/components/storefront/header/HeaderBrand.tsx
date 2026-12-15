@@ -32,6 +32,8 @@ export function HeaderBrand({
         <img
           src={logoUrl}
           alt={storeName}
+          width={160}
+          height={40}
           className="h-9 w-auto max-w-[42vw] object-contain sm:h-10 md:max-w-[200px]"
         />
       ) : (

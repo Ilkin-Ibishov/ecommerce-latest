@@ -97,7 +97,7 @@ const LOCALES = ["az", "ru", "en"];
 // ─── Shared loading fallback (Design D: silent for 300 ms, then calm skeleton) ─
 function PageFallback() {
   const show = useDelayedFlag(true, 300);
-  if (!show) return <div className="min-h-[40vh]" aria-busy="true" />;
+  if (!show) return <div className="min-h-[100dvh]" aria-busy="true" />;
   return (
     <div className={`${D_CONTAINER} py-8 space-y-6`} aria-busy="true">
       <div className="d-skeleton h-8 w-48 bg-muted rounded-xl" />
@@ -137,7 +137,7 @@ function StorefrontLayout({ locale, children }: { locale: string; children: Reac
         <CartLoadNotice />
         <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip">
           <StorefrontHeader locale={locale} />
-          <main className="flex-1 w-full max-w-full overflow-x-clip">
+          <main className="min-h-[100dvh] flex-1 w-full max-w-full overflow-x-clip">
             <Suspense fallback={<PageFallback />}>
               {children}
             </Suspense>

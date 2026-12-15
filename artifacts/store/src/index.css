@@ -256,6 +256,7 @@
 
   body {
     @apply font-sans antialiased bg-background text-foreground;
+    font-size-adjust: from-font;
   }
 }
 
@@ -707,7 +708,7 @@ body.theme-d {
 @keyframes d-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes d-pop { 0% { transform: scale(.85); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
 @keyframes d-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes d-shimmer { from { background-position: -320px 0; } to { background-position: 320px 0; } }
+@keyframes d-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 
 /* Appear: set style={{ "--i": index }} on list items for a 40 ms stagger. */
 .theme-d .d-rise { animation: d-rise var(--d-appear) var(--d-ease) calc(var(--i, 0) * 40ms) both; }
@@ -715,10 +716,18 @@ body.theme-d {
 .theme-d .d-pop { animation: d-pop 300ms var(--d-ease); }
 /* Skeleton block; show it only after 300 ms of loading (see useDelayedFlag). */
 .theme-d .d-skeleton {
-  background: linear-gradient(90deg, #E9EBEF 0, #F5F6F8 50%, #E9EBEF 100%);
-  background-size: 640px 100%;
-  animation: d-shimmer 1.2s linear infinite;
+  position: relative;
+  overflow: hidden;
+  background-color: #E9EBEF;
   border-radius: 12px;
+}
+.theme-d .d-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, #F5F6F8 50%, transparent 100%);
+  animation: d-shimmer 1.2s linear infinite;
+  will-change: transform;
 }
 /* Press feedback for buttons and tappable cards. */
 .theme-d .d-press { transition: transform var(--d-touch) var(--d-ease), background-color var(--d-change) var(--d-ease), color var(--d-change) var(--d-ease), border-color var(--d-change) var(--d-ease); }
@@ -728,7 +737,7 @@ body.theme-d {
 .theme-d .d-link:hover, .theme-d .d-link:focus-visible { background-size: 100% 1px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .theme-d .d-rise, .theme-d .d-fade, .theme-d .d-pop, .theme-d .d-skeleton,
+  .theme-d .d-rise, .theme-d .d-fade, .theme-d .d-pop, .theme-d .d-skeleton::after,
   .bouncing-circle, .bouncing-shadow { animation: none !important; }
   .theme-d .d-press, .theme-d .d-link { transition: none !important; }
   .theme-d .d-press:active { transform: none; }
