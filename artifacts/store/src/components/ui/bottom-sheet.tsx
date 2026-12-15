@@ -41,7 +41,8 @@ export function BottomSheet({ open, onOpenChange, title, headerAction, footer, c
     if (!panel) return;
     // Far enough: close from where the finger let go; otherwise spring back.
     if (dy > 96) return onOpenChange(false);
-    panel.style.transition = "translate var(--d-change) var(--d-ease)";
+    const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    panel.style.transition = reduced ? "none" : "translate var(--d-change) var(--d-ease)";
     panel.style.translate = "";
   };
 
@@ -62,7 +63,7 @@ export function BottomSheet({ open, onOpenChange, title, headerAction, footer, c
         >
           <span aria-hidden className="mx-auto mb-3 block h-1 w-10 rounded-full bg-input md:hidden" />
           <div className="flex items-center justify-between gap-3">
-            <SheetTitle className="text-[19px] font-semibold tracking-[-0.01em]">{title}</SheetTitle>
+            <SheetTitle className="text-xl font-semibold tracking-[-0.01em]">{title}</SheetTitle>
             <div className="flex items-center gap-1">
               {headerAction}
               <SheetClose

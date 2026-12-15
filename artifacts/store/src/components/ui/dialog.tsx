@@ -17,8 +17,8 @@ const D_CONTENT =
   "motion-safe:data-[state=open]:animate-[d-scale-in_220ms_var(--d-ease)_both] " +
   "motion-safe:data-[state=closed]:animate-[d-scale-out_160ms_var(--d-ease)_both]"
 const D_CLOSE =
-  "absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-muted-foreground " +
-  "transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none"
+  "d-press absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-[10px] text-muted-foreground md:h-10 md:w-10 " +
+  "transition-colors motion-reduce:transition-none hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none"
 
 const Dialog = DialogPrimitive.Root
 

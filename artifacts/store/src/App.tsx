@@ -9,6 +9,8 @@ import { I18nProvider } from "@/lib/i18n/context";
 import { SettingsProvider } from "@/lib/settings/context";
 import { ThemeApplier } from "@/lib/settings/ThemeApplier";
 import { DesignScope } from "@/components/design/DesignScope";
+import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
+import { D_CONTAINER } from "@/lib/design/d-classes";
 import StorefrontHeader from "@/components/storefront/Header";
 import StorefrontFooter from "@/components/storefront/Footer";
 import { CartLoadNotice } from "@/components/storefront/CartLoadNotice";
@@ -92,18 +94,20 @@ import { PlatformAuthProvider, usePlatformAuth } from "@/lib/platform/context";
 const queryClient = new QueryClient();
 const LOCALES = ["az", "ru", "en"];
 
-// ─── Shared loading fallback ─────────────────────────────────────────────────
+// ─── Shared loading fallback (Design D: silent for 300 ms, then calm skeleton) ─
 function PageFallback() {
+  const show = useDelayedFlag(true, 300);
+  if (!show) return <div className="min-h-[40vh]" aria-busy="true" />;
   return (
-    <div className="flex items-center justify-center min-h-[40vh]">
-      <div className="bouncing-loader">
-        <div className="bouncing-circle" />
-        <div className="bouncing-circle" />
-        <div className="bouncing-circle" />
-        <div className="bouncing-shadow" />
-        <div className="bouncing-shadow" />
-        <div className="bouncing-shadow" />
+    <div className={`${D_CONTAINER} py-8 space-y-6`} aria-busy="true">
+      <div className="d-skeleton h-8 w-48 bg-muted rounded-xl" />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="d-skeleton h-28 bg-muted rounded-xl" />
+        <div className="d-skeleton h-28 bg-muted rounded-xl" />
+        <div className="d-skeleton h-28 bg-muted rounded-xl" />
+        <div className="d-skeleton h-28 bg-muted rounded-xl" />
       </div>
+      <div className="d-skeleton h-64 w-full bg-muted rounded-xl" />
     </div>
   );
 }
