@@ -7,7 +7,7 @@ the **test** project.
 | Part | Test / Staging (`main` branch) | Production (`production` branch) |
 |---|---|---|
 | **Storefront & admin** | Cloudflare Worker `satio-storefront-test` (`https://test.satio.website`, `*.test.satio.website`); Free, auto-deploys `main` | Cloudflare Worker `satio-storefront` (`https://satio.website`, `www.satio.website`, `*.satio.website`); Free, auto-deploys `production` |
-| **Database** | Supabase `ecommerce-warehouse` (`jcvsnoiacrknzejouxah`, Mumbai); Free, `host-migrate.yml` | Supabase `satio-prod` (`hitzpsmcgyehhngakalg`, Frankfurt); Free, `prod-migrate.yml`, `prod-keepalive.yml` (3d ping), `control_plane` exposed |
+| **Database** | Supabase `satio-test` (`qnqgcmggujsptgielhhr`, Frankfurt); Free, `host-migrate.yml` (old `ecommerce-warehouse` / `jcvsnoiacrknzejouxah` in Mumbai is paused) | Supabase `satio-prod` (`hitzpsmcgyehhngakalg`, Frankfurt); Free, `prod-migrate.yml`, `prod-keepalive.yml` (3d ping), `control_plane` exposed |
 | **API** | Railway `ecommerce-test` / `api` (`https://api-production-2c05c05d.up.railway.app`, trial until ~2027-01-03 then Hobby) | Not separated yet — `satio-storefront` temporarily points `VITE_API_URL` at test Railway API until a dedicated prod API service is provisioned |
 
 Legacy Vercel (`ecommerce-latest-six.vercel.app`) still auto-deploys `main` as fallback; `ecommerce-test2` has no env vars.
@@ -16,7 +16,7 @@ Railway lives in workspace "Ilkin Ateshgah's Projects".
 ## Configuration (names only, never values)
 
 - **Cloudflare Workers Builds** (account `64b750e043dc8bb286db11a1f8f79119`, zone `satio.website`):
-  - `satio-storefront-test` (`main`, `npx wrangler deploy --env test`): `VITE_API_URL`, `VITE_SUPABASE_URL` (`jcvsnoiacrknzejouxah`), `VITE_SUPABASE_ANON_KEY`, `VITE_PLATFORM_DOMAIN=test.satio.website`, `VITE_SENTRY_DSN` (`satio-store`), `VITE_SENTRY_ENVIRONMENT=test`. Routes `test.satio.website/*` + `*.test.satio.website/*` override `*.satio.website/*`.
+  - `satio-storefront-test` (`main`, `npx wrangler deploy --env test`): `VITE_API_URL`, `VITE_SUPABASE_URL` (`qnqgcmggujsptgielhhr`), `VITE_SUPABASE_ANON_KEY`, `VITE_PLATFORM_DOMAIN=test.satio.website`, `VITE_SENTRY_DSN` (`satio-store`), `VITE_SENTRY_ENVIRONMENT=test`. Routes `test.satio.website/*` + `*.test.satio.website/*` override `*.satio.website/*`.
   - `satio-storefront` (`production`, `npx wrangler deploy`): `VITE_API_URL`, `VITE_SUPABASE_URL` (`hitzpsmcgyehhngakalg`), `VITE_SUPABASE_ANON_KEY`, `VITE_PLATFORM_DOMAIN=satio.website`, `VITE_SENTRY_DSN` (`satio-store`), `VITE_SENTRY_ENVIRONMENT=production`.
   - `VITE_*` are **build** variables (Settings > Build), read by Vite at build time; rebuild after a change.
   - Deploy via Workers Builds or Cloudflare MCP (local `wrangler` CLI may point to another account).

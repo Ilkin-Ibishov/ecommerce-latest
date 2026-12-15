@@ -33,11 +33,13 @@ export const controlVariants = cva(
  * Phones get 16 px text so iOS does not zoom in on focus.
  */
 export const controlVariantsD = cva(
-  "w-full rounded-[10px] border border-input bg-background text-foreground placeholder:text-subtle " +
-    "transition-[border-color,box-shadow] duration-200 ease-d hover:border-foreground/30 " +
-    "focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary focus:hover:border-primary " +
+  "w-full rounded-[10px] border border-input bg-background text-foreground placeholder:text-muted-foreground " +
+    "transition-[border-color,box-shadow] duration-[var(--d-change,220ms)] ease-d motion-reduce:transition-none hover:border-foreground/30 " +
+    "focus:outline-none focus:border-ring focus:ring-1 focus:ring-ring focus:hover:border-ring " +
     "disabled:cursor-not-allowed disabled:bg-muted disabled:opacity-60 " +
-    "aria-[invalid=true]:border-destructive aria-[invalid=true]:focus:ring-destructive",
+    "aria-[invalid=true]:border-destructive aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-destructive " +
+    "aria-[invalid=true]:hover:border-destructive aria-[invalid=true]:focus:border-destructive " +
+    "aria-[invalid=true]:focus:hover:border-destructive aria-[invalid=true]:focus:ring-destructive",
   {
     variants: {
       size: {

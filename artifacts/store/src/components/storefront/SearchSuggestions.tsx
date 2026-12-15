@@ -1,7 +1,9 @@
 import { useEffect, useRef, useCallback } from "react";
 import { Link } from "wouter";
-import { Search, Tag } from "lucide-react";
+import { Search } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { getProxyUrl } from "@/lib/image-proxy";
+import { cn } from "@/lib/utils";
 
 interface ProductSuggestion {
   id: string;
@@ -64,13 +66,13 @@ export default function SearchSuggestions({
     return (
       <div
         ref={containerRef}
-        className="absolute top-full left-0 right-0 mt-1 bg-background border border-border rounded-xl shadow-xl z-50 p-4 text-center"
+        className="absolute top-full left-0 right-0 z-50 mt-1.5 rounded-[14px] border border-border bg-background p-4 text-center shadow-[0_8px_24px_-6px_hsl(var(--foreground)/0.16)]"
       >
         <p className="text-sm text-muted-foreground">{t("SearchSuggestions.noResults")}</p>
         <Link
           href={`/${locale}/products`}
           onClick={onSelect}
-          className="text-sm text-brand hover:underline mt-1 inline-block"
+          className="d-link mt-1.5 inline-block text-sm font-medium text-foreground"
         >
           {t("SearchSuggestions.browseAll")}
         </Link>
@@ -83,11 +85,11 @@ export default function SearchSuggestions({
   return (
     <div
       ref={containerRef}
-      className="absolute top-full left-0 right-0 mt-1 bg-background border border-border rounded-xl shadow-xl z-50 overflow-hidden"
+      className="absolute top-full left-0 right-0 z-50 mt-1.5 overflow-hidden rounded-[14px] border border-border bg-background shadow-[0_8px_24px_-6px_hsl(var(--foreground)/0.16)]"
     >
       {/* Product suggestions */}
       {products.length > 0 && (
-        <ul className="py-1">
+        <ul className="p-2">
           {products.map((product) => {
             itemIndex++;
             const isActive = itemIndex === activeIndex;
@@ -96,21 +98,35 @@ export default function SearchSuggestions({
                 <Link
                   href={`/${locale}/products/${product.slug}`}
                   onClick={onSelect}
-                  className={`flex items-center gap-3 px-4 py-2.5 transition ${isActive ? "bg-accent" : "hover:bg-accent/50"}`}
+                  className={cn(
+                    "flex items-center gap-3 rounded-[10px] px-3 py-2 transition-colors duration-[var(--d-change,220ms)] ease-d",
+                    isActive ? "bg-muted" : "hover:bg-muted",
+                  )}
                 >
-                  <div className="w-10 h-10 rounded-lg overflow-hidden bg-muted shrink-0">
+                  <div className="h-12 w-10 shrink-0 overflow-hidden rounded-md bg-muted">
                     {product.image ? (
-                      <img src={product.image} alt={product.title} className="w-full h-full object-cover" />
+                      <img
+                        src={getProxyUrl(product.image, "thumbnail")}
+                        alt={product.title}
+                        className="h-full w-full object-cover"
+                        onError={(e) => {
+                          if (product.image && e.currentTarget.src !== product.image) {
+                            e.currentTarget.src = product.image;
+                          }
+                        }}
+                      />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">
-                        <Search size={14} />
+                      <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
+                        <Search size={14} aria-hidden="true" />
                       </div>
                     )}
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{product.title}</p>
-                    <p className="text-xs text-brand font-semibold">{Number(product.price).toFixed(2)} AZN</p>
-                  </div>
+                  <span className="min-w-0 flex-1 truncate text-[15px] font-medium text-foreground">
+                    {product.title}
+                  </span>
+                  <span className="tabular shrink-0 text-[15px] font-semibold text-foreground">
+                    {Number(product.price).toFixed(2)} AZN
+                  </span>
                 </Link>
               </li>
             );
@@ -120,26 +136,31 @@ export default function SearchSuggestions({
 
       {/* Category suggestions */}
       {categories.length > 0 && (
-        <div className="border-t border-border">
-          <p className="px-4 pt-2 pb-1 text-xs text-muted-foreground font-medium">{t("SearchSuggestions.categories")}</p>
-          <ul className="pb-1">
+        <div className="border-t border-border px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[13px] font-medium text-muted-foreground">
+              {t("SearchSuggestions.categories")}
+            </span>
             {categories.map((cat) => {
               itemIndex++;
               const isActive = itemIndex === activeIndex;
               return (
-                <li key={cat.id}>
-                  <Link
-                    href={`/${locale}/categories/${cat.slug}`}
-                    onClick={onSelect}
-                    className={`flex items-center gap-2 px-4 py-2 text-sm transition ${isActive ? "bg-accent" : "hover:bg-accent/50"}`}
-                  >
-                    <Tag size={14} className="text-muted-foreground shrink-0" />
-                    <span className="truncate">{cat.title}</span>
-                  </Link>
-                </li>
+                <Link
+                  key={cat.id}
+                  href={`/${locale}/categories/${cat.slug}`}
+                  onClick={onSelect}
+                  className={cn(
+                    "d-press inline-flex items-center rounded-full px-3 py-1 text-sm font-semibold transition-colors",
+                    isActive
+                      ? "bg-foreground text-background"
+                      : "bg-secondary text-foreground hover:bg-muted",
+                  )}
+                >
+                  <span className="truncate">{cat.title}</span>
+                </Link>
               );
             })}
-          </ul>
+          </div>
         </div>
       )}
 
@@ -148,7 +169,7 @@ export default function SearchSuggestions({
         <Link
           href={`/${locale}/search?q=${encodeURIComponent(query)}`}
           onClick={onSelect}
-          className="text-sm text-brand hover:underline font-medium"
+          className="d-link inline-block text-sm font-medium text-foreground"
         >
           {t("SearchSuggestions.viewAll")} &ldquo;{query}&rdquo;
         </Link>

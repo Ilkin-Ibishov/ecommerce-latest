@@ -50,7 +50,7 @@ export function ProductGrid({ products, loading, locale, headingLevel, columns =
   return (
     <div className={gridColumns(columns)}>
       {products.map((product, i) => (
-        <div key={product.id} className="d-rise min-w-0" style={{ "--i": Math.min(i, 11) } as CSSProperties}>
+        <div key={product.id} className="min-w-0" style={{ "--i": Math.min(i, 11) } as CSSProperties}>
           <ProductCard
             productId={product.id}
             slug={product.slug}

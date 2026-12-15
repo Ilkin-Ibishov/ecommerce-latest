@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "wouter";
 import { ChevronDown, Check, RotateCcw } from "lucide-react";
+import { apiFetch } from "@/lib/api-client";
 import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,7 @@ const LOCALE_MAP: Record<string, string> = { az: "az-AZ", ru: "ru-RU", en: "en-U
 export function OrderCard({ order, locale, index = 0 }: { order: any; locale: string; index?: number }) {
   const [expanded, setExpanded] = useState(false);
   const [added, setAdded] = useState(false);
+  const [reordering, setReordering] = useState(false);
   const addedTimer = useRef<number | null>(null);
   const detailsId = useId();
   const { addItem } = useCart();
@@ -39,24 +41,58 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
   const statusText = STATUS_LABEL_KEYS[status] ? t(STATUS_LABEL_KEYS[status]) : status;
   const lines: any[] = order.order_items ?? [];
   const itemCount = lines.reduce((n, i) => n + Number(i.quantity || 0), 0);
-  const created = new Date(order.created_at).toLocaleDateString(LOCALE_MAP[locale] ?? "en-US", { day: "numeric", month: "long" });
+  const dateLocale = LOCALE_MAP[locale] ?? "en-US";
+  const created = new Date(order.created_at).toLocaleDateString(dateLocale, { day: "numeric", month: "long" });
 
-  const handleReorder = (e: React.MouseEvent) => {
+  const handleReorder = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    for (const item of order.order_items ?? []) {
-      const price = Number(item.product_price_snapshot);
-      if (!Number.isFinite(price) || price <= 0) continue;
-      addItem({
-        product_id: item.product_id ?? item.id,
-        slug: item.product_id ?? "",
+    if (reordering) return;
+
+    const orderItems = order.order_items ?? [];
+    const missingIds = [
+      ...new Set(
+        orderItems
+          .filter((item: any) => !(item.product_slug ?? item.slug ?? item.products?.slug) && typeof item.product_id === "string" && item.product_id)
+          .map((item: any) => item.product_id as string),
+      ),
+    ];
+
+    let slugMap: Record<string, { slug?: string; price?: number }> = {};
+    if (missingIds.length > 0) {
+      setReordering(true);
+      try {
+        const res = await apiFetch("/products/prices", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ product_ids: missingIds }),
+        });
+        if (res.ok) slugMap = await res.json();
+      } catch { /* non-blocking: items without a resolved slug are skipped safely */ }
+      finally { setReordering(false); }
+    }
+
+    let addedAny = false;
+    for (const item of orderItems) {
+      const resolved = item.product_id ? slugMap[item.product_id] : undefined;
+      const slug = item.product_slug ?? item.slug ?? item.products?.slug ?? resolved?.slug;
+      const price = Number(resolved?.price ?? item.product_price_snapshot);
+      if (typeof slug !== "string" || !slug || !item.product_id || !Number.isFinite(price) || price <= 0) continue;
+      if (addItem({
+        product_id: item.product_id,
+        slug,
         title: item.product_title_snapshot,
         price,
         image: null,
-      }, item.quantity);
+      }, item.quantity)) {
+        addedAny = true;
+      }
     }
-    setAdded(true);
-    if (addedTimer.current !== null) window.clearTimeout(addedTimer.current);
-    addedTimer.current = window.setTimeout(() => setAdded(false), 2000);
+
+    if (addedAny) {
+      setAdded(true);
+      if (addedTimer.current !== null) window.clearTimeout(addedTimer.current);
+      addedTimer.current = window.setTimeout(() => setAdded(false), 2000);
+    }
   };
 
   const outlineBtn =
@@ -65,7 +101,7 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
 
   return (
     <article
-      className="d-rise flex flex-col gap-3.5 rounded-2xl bg-background p-4 sm:rounded-none sm:border-b sm:border-border sm:px-0 sm:py-5"
+      className="d-rise flex flex-col gap-3.5 rounded-2xl border border-border bg-background p-4 sm:rounded-none sm:border-0 sm:border-b sm:border-border sm:px-0 sm:py-5"
       style={{ "--i": index } as React.CSSProperties}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -91,6 +127,7 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
         {lines.length > 0 && (
           <button
             type="button"
+            disabled={reordering}
             onClick={handleReorder}
             className={cn(outlineBtn, added && "border-success bg-success text-white hover:bg-success")}
           >
@@ -129,7 +166,7 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
               <p className="tabular font-medium text-success">{t("Profile.orderDiscount")} -{Number(order.discount_azn).toFixed(2)} AZN</p>
             )}
             <p className="border-t border-border pt-2 text-muted-foreground">
-              {new Date(order.created_at).toLocaleString()} · {order.delivery_address}
+              {new Date(order.created_at).toLocaleString(dateLocale)} · {order.delivery_address}
             </p>
             {order.notes && <p className="text-muted-foreground italic">{t("Profile.note")} {order.notes}</p>}
           </div>

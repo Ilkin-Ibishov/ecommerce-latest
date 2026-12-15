@@ -155,7 +155,7 @@ export function VarianceTable({
                     ) : it.is_unvalued ? (
                       <span className="text-warning text-xs">{t("Admin.Stocktakes.unvalued")}</span>
                     ) : (
-                      `${it.unit_cost.toFixed(2)} ₼`
+                      `${it.unit_cost.toFixed(2)} AZN`
                     )}
                   </td>
                   <td className="px-4 py-3 text-right font-mono font-bold">
@@ -171,7 +171,7 @@ export function VarianceTable({
                       {it.variance_value > 0
                         ? `+${it.variance_value.toFixed(2)}`
                         : it.variance_value.toFixed(2)}{" "}
-                      ₼
+                      AZN
                     </span>
                   </td>
                 </tr>

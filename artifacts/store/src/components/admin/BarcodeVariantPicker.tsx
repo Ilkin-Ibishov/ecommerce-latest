@@ -79,8 +79,8 @@ export function BarcodeVariantPicker({
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <span className="font-mono font-semibold text-sm">
-                    {variant.price.toFixed(2)} ₼
+                  <span className="tabular font-semibold text-sm">
+                    {variant.price.toFixed(2)} AZN
                   </span>
                   <button
                     type="button"

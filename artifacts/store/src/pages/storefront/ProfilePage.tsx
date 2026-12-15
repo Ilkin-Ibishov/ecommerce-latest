@@ -76,7 +76,7 @@ export default function ProfilePage({ locale }: { locale: string }) {
     );
   }
 
-  const displayName = profile?.full_name || profile?.phone || user?.phone || user?.email || "there";
+  const displayName = profile?.full_name || profile?.phone || user?.phone || user?.email || t("Notifications.unknownCustomer");
   const phone = profile?.phone ?? user?.phone ?? "";
 
   return (
@@ -113,7 +113,7 @@ export default function ProfilePage({ locale }: { locale: string }) {
                 <Link href={`/${locale}/products`} className={dButtonVariants({ size: "touch", className: "w-full px-6 sm:w-auto" })}>{t("Profile.startShopping")}</Link>
               </EmptyState>
             ) : (
-              <div className="-mx-4 flex flex-col gap-2.5 bg-muted px-4 py-3 sm:mx-0 sm:gap-0 sm:border-t sm:border-border sm:bg-transparent sm:p-0">
+              <div className="flex flex-col gap-3 sm:gap-0 sm:border-t sm:border-border">
                 {orders.map((order, i) => (
                   <OrderCard key={order.id} order={order} locale={locale} index={i} />
                 ))}

@@ -53,7 +53,8 @@ Layout: `artifacts/store` (UI), `artifacts/api-server` (API), `lib/*` (shared, g
 - No identifier named after one customer's industry.
 - Prefer the simple query. Shops have hundreds of SKUs and tens of sales a day, so no caching or background jobs.
 - Commit messages: `<type>(<scope>): <what changed>`. Tasks and bugs live in GitHub Issues; a PR says `Closes #n`. Open
-  a bug issue for each new finding.
+  a bug issue for each new finding. Give each issue a milestone: `v1 pilot` (blocks the pilot), `v1.1` (soon after),
+  `v2` (later); unsure: `v1.1`.
 - API contract: `lib/api-spec/openapi.yaml` is the single source; zod and hooks are generated (skill `openapi-codegen`).
 - Frontend: run a `modern-web-guidance` search before writing UI code (`artifacts/store/AGENTS.md`).
 

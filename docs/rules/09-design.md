@@ -5,8 +5,8 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
 
 - D Base theme "D": one font family, the owner picks one accent colour, the accent fills but is never text
   colour, text and prices are ink, radius 6/10/16, no card shadows [design 2026-12-09]. B in M1 (#289).
-- D The shop window and the shop admin use design "D" from the canvas; platform pages keep their old look. The font
-  stays Inter (Geologica, planned on 2026-12-09, is dropped) [owner 2026-12-14; font: delegated 2026-12-13].
+- D All surfaces (shop window, shop admin, platform) follow design "D" from the canvas. Font is **Geologica**
+  (300–700), replacing Inter [owner 2026-12-15].
 - B New shop screens use the base parts in `artifacts/store/src/components/ui/` (field, inputs, checkbox, switch,
   segmented choice, notice, money). Amounts read "12.50 AZN", two decimals, a missing amount "—" [delegated 2026-12-13].
 - O The focus ring is the store's accent colour, so a pale accent gives a faint ring. A fix changes the look (#320).

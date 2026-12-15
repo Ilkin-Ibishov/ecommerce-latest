@@ -3,7 +3,7 @@ import { apiFetch } from "@/lib/api-client";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { ShoppingBag } from "lucide-react";
-import { useCart } from "@/lib/cart/context";
+import { useCart, type CartItem } from "@/lib/cart/context";
 import { useSettings } from "@/lib/settings/context";
 import { quoteDelivery, goodsTotal, orderTotal } from "@workspace/order-pricing";
 import { createClient } from "@/lib/supabase/client";
@@ -24,6 +24,7 @@ import { CheckoutPayBar } from "@/components/storefront/checkout/CheckoutPayBar"
 import { CheckoutSuccess } from "@/components/storefront/checkout/CheckoutSuccess";
 import { FreeDeliveryBar } from "@/components/storefront/cart/FreeDeliveryBar";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Notice } from "@/components/ui/notice";
 
 import { dButtonVariants } from "@/components/ui/button";
 const PROMO_STORAGE_KEY = "ilk_promo";
@@ -59,6 +60,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const [placed, setPlaced] = useState(false);
   const [placedTotal, setPlacedTotal] = useState(0);
   const [placedFee, setPlacedFee] = useState<number | null>(null);
+  const [placedItems, setPlacedItems] = useState<CartItem[]>([]);
   const [orderId, setOrderId] = useState("");
   const [error, setError] = useState("");
   // One Idempotency-Key per order attempt, kept until the server answers, so a retry after a timeout or a
@@ -167,6 +169,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const discountAmount = coupon?.discount_amount ?? 0;
   const goodsAmt = goodsTotal(subtotal, discountAmount);
   const chosenMethod = delivery.hasMethods ? delivery.methods.find((m) => m.id === methodId) ?? null : null;
+  const isPickup = Boolean(chosenMethod?.is_pickup);
   const deliveryQuote = delivery.hasMethods
     ? (chosenMethod ? feeOf(chosenMethod, goodsAmt) : null)
     : quoteDelivery(subtotal, {
@@ -208,7 +211,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       const normalized = digits.startsWith("994") ? `+${digits}` : digits.startsWith("0") ? `+994${digits.slice(1)}` : `+994${digits}`;
       if (!/^\+994\d{9}$/.test(normalized)) errors.customer_phone = t("Checkout.invalidPhone");
     }
-    if (!form.delivery_address.trim()) errors.delivery_address = t("Checkout.fieldRequired");
+    if (!isPickup && !form.delivery_address.trim()) errors.delivery_address = t("Checkout.fieldRequired");
     if (delivery.hasMethods && !city) errors.city = t("Delivery.cityRequired");
     if (delivery.hasMethods && city && !chosenMethod) errors.delivery_method = t("Delivery.methodRequired");
     if (Object.keys(errors).length > 0) { setFieldErrors(errors); return; }
@@ -222,6 +225,9 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       if (!session?.access_token) { setShowLogin(true); setLoading(false); return; }
 
       attemptKey.current ??= crypto.randomUUID();
+      const orderAddress = isPickup
+        ? (settings.contact?.address?.trim() || chosenMethod?.name || t("Delivery.pickup"))
+        : form.delivery_address;
       const res = await apiFetch("/orders", {
         method: "POST",
         headers: {
@@ -232,6 +238,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
         body: JSON.stringify({
           items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity })),
           ...form,
+          delivery_address: orderAddress,
           coupon_code: coupon ? couponCode : undefined,
           displayed_total: goodsAmt,
           displayed_delivery_fee: deliveryQuote !== null ? deliveryQuote.fee : undefined,
@@ -271,6 +278,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       setOrderId(data.orderId);
       setPlacedTotal(data.total ?? total);
       setPlacedFee(data.delivery_fee ?? null);
+      setPlacedItems(items.map((item) => ({ ...item })));
       setPlaced(true);
       clearCart();
       localStorage.removeItem(PROMO_STORAGE_KEY);
@@ -287,6 +295,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       orderId={orderId}
       total={placedTotal}
       fee={placedFee}
+      items={placedItems}
     />
   );
 
@@ -305,8 +314,12 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const totalLabel = deliveryQuote === null ? t("Checkout.goodsTotal") : t("Checkout.total");
   const submitLabel = `${t("Checkout.placeOrder")} · ${shownTotal.toFixed(2)} AZN`;
   const clearError = (key: string) => setFieldErrors((e) => ({ ...e, [key]: "" }));
-  const threshold = settings.delivery_fee_azn !== null && settings.free_delivery_threshold_azn !== null
+  const legacyThreshold = settings.delivery_fee_azn !== null && settings.free_delivery_threshold_azn !== null
     ? Number(settings.free_delivery_threshold_azn) : null;
+  const freeThreshold = delivery.hasMethods
+    ? (chosenMethod?.free_over !== null && chosenMethod?.free_over !== undefined ? Number(chosenMethod.free_over) : null)
+    : legacyThreshold;
+  const freeProgressAmount = delivery.hasMethods ? goodsAmt : subtotal;
 
   return (
     <div className="bg-muted pb-44 md:pb-32 lg:bg-background lg:pb-0">
@@ -345,21 +358,28 @@ export default function CheckoutPage({ locale }: { locale: string }) {
             </CheckoutSection>
 
             <CheckoutSection step={2} title={t("StoreBuy.checkout.deliveryTitle")}>
-              <Field id="checkout-address" label={t("Checkout.addressLabel")} required error={fieldErrors.delivery_address}>
-                <Input size="touch" className="rounded-[10px]" autoComplete="street-address" value={form.delivery_address} maxLength={250}
-                  placeholder={t("Checkout.addressPlaceholder")}
-                  onChange={(e) => { setForm((f) => ({ ...f, delivery_address: e.target.value })); clearError("delivery_address"); }} />
-              </Field>
               <DeliveryPicker
                 options={delivery}
                 city={city}
                 methodId={methodId}
                 goods={goodsAmt}
                 onCityChange={(c) => { setCity(c); setMethodId(""); setFieldErrors((e) => ({ ...e, city: "", delivery_method: "" })); }}
-                onMethodChange={(m) => { setMethodId(m); clearError("delivery_method"); }}
+                onMethodChange={(m) => { setMethodId(m); setFieldErrors((e) => ({ ...e, delivery_method: "", delivery_address: "" })); }}
                 cityError={fieldErrors.city}
                 methodError={fieldErrors.delivery_method}
               />
+              {isPickup ? (
+                <Notice tone="info" role={undefined} className="d-rise rounded-xl px-4 py-3.5 leading-relaxed">
+                  <span className="font-medium text-ink">{t("Delivery.pickup")}</span>
+                  {settings.contact?.address?.trim() ? ` · ${settings.contact.address.trim()}` : null}
+                </Notice>
+              ) : (
+                <Field id="checkout-address" label={t("Checkout.addressLabel")} required error={fieldErrors.delivery_address}>
+                  <Input size="touch" className="rounded-[10px]" autoComplete="street-address" value={form.delivery_address} maxLength={250}
+                    placeholder={t("Checkout.addressPlaceholder")}
+                    onChange={(e) => { setForm((f) => ({ ...f, delivery_address: e.target.value })); clearError("delivery_address"); }} />
+                </Field>
+              )}
             </CheckoutSection>
 
             <CheckoutSection step={3} title={t("StoreBuy.checkout.paymentTitle")}>
@@ -386,6 +406,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
             <CheckoutSummary
               items={items}
               onRemove={removeItem}
+              onUpdateQty={updateQty}
               subtotal={subtotal}
               discount={coupon ? discountAmount : null}
               deliveryValue={
@@ -399,8 +420,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
               }
               totalLabel={totalLabel}
               totalAmount={shownTotal}
-              progress={!delivery.hasMethods && threshold !== null && threshold > 0
-                ? <FreeDeliveryBar amount={subtotal} threshold={threshold} className="bg-background lg:bg-background" />
+              progress={freeThreshold !== null && freeThreshold > 0
+                ? <FreeDeliveryBar amount={freeProgressAmount} threshold={freeThreshold} className="bg-background lg:bg-background" />
                 : null}
               coupon={
                 <CheckoutCoupon

@@ -6,12 +6,11 @@ import SearchSuggestions from "./SearchSuggestions";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
-export function SearchBar({ locale, onClose, inline, autoFocus, dark }: {
+export function SearchBar({ locale, onClose, inline, autoFocus }: {
   locale: string;
   onClose: () => void;
   inline?: boolean;
   autoFocus?: boolean;
-  dark?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<{ products: any[]; categories: any[] }>({ products: [], categories: [] });

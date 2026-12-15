@@ -41,7 +41,7 @@ export default function ProductCard({
   const quickViewTriggerRef = useRef<HTMLButtonElement>(null);
   const { addItem } = useCart();
   const { t } = useI18n();
-  const { isUnlimited, outOfStock, lowStock, effectiveStock } = resolveProductStock({
+  const { outOfStock, lowStock, effectiveStock } = resolveProductStock({
     stock,
     availableStock,
     available_quantity,

@@ -39,8 +39,8 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
         }}
         className={cn(
           d
-            ? "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 ease-d"
-            : "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors",
+            ? "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-[var(--d-change,220ms)] ease-d motion-reduce:transition-none before:content-[''] before:absolute before:-inset-y-2.5 before:-inset-x-1 md:before:hidden"
+            : "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors motion-reduce:transition-none",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           "disabled:cursor-not-allowed disabled:opacity-50",
           d ? (checked ? "bg-success" : "bg-input") : checked ? "bg-green-500" : "bg-muted-foreground/30",
@@ -51,8 +51,8 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
           aria-hidden="true"
           className={cn(
             d
-              ? "inline-block h-5 w-5 rounded-full bg-white shadow-[0_1px_2px_hsl(var(--foreground)/0.2)] transition-transform duration-200 ease-d"
-              : "inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform",
+              ? "inline-block h-5 w-5 rounded-full bg-background shadow-[0_1px_2px_hsl(var(--foreground)/0.2)] transition-transform duration-[var(--d-change,220ms)] ease-d motion-reduce:transition-none"
+              : "inline-block h-3.5 w-3.5 rounded-full bg-background transition-transform motion-reduce:transition-none",
             d ? (checked ? "translate-x-[22px]" : "translate-x-[2px]") : checked ? "translate-x-[18px]" : "translate-x-[3px]",
           )}
         />

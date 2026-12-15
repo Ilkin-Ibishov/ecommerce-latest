@@ -4,7 +4,7 @@
 
 Reviews and agent notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-95 files. The subject column is the file's own first sentence, so a
+96 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -99,6 +99,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`s9-manual-orders-notes.md`](s9-manual-orders-notes.md) | S9 manual orders: builder notes | Spec `docs/archive/tasks/s9-manual-orders.md`, design note `docs/archive/design-notes/s9-manual-orders.md`, audit `docs/archive/audits/claude-s9-manual-orders-audit.md`. | 3 KB |
 | [`security-report.md`](security-report.md) | Security Report — Supabase RLS Architecture | The storefront SPA talks to Supabase **directly with the anon key** (`createClient()` in `artifacts/store/src/lib/supabase/client.ts`), so RLS is the real authorization boundary for client traffic. | 19 KB |
 | [`staff-provisioning-notes.md`](staff-provisioning-notes.md) | Staff Provisioning Build Round 1 Audit Notes | Every admin page, the API routes it interacts with, their server guard (`requireAdmin` vs `requireStaffOrAdmin`), and visibility to staff: runtime-built key into `t()`. | 33 KB |
+| [`stock-audit-open-items.md`](stock-audit-open-items.md) | Stock audit 2026-12-13: open items in order | Every gap from the stock audit ("Stok idarəetməsi: tam audit" Claude Doc), by its number there, in fix order. | 2 KB |
 | [`stock-phase1-safety-notes.md`](stock-phase1-safety-notes.md) | Stock phase 1 safety fixes: notes | Six safety fixes from the 2026-12-13 stock audit (AR-01, AR-05, AR-07, AR-12, AR-13, AR-18), on branch `claude/stock-phase1-safety`. | 5 KB |
 | [`stock-settings-row-notes.md`](stock-settings-row-notes.md) | stock-settings-row notes | Branch `fix/stock-settings-row`, stacked on `phase/reproducible-database` (PR #51). | 3 KB |
 | [`store-isolation-audit-2026-12-08.md`](store-isolation-audit-2026-12-08.md) | Store isolation audit, 2026-12-08 (issue #229) | Method: manual read of the API middlewares, auth/OTP, signup, storage and platform routes, plus read-only catalog queries on the hosted test DB. | 2 KB |

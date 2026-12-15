@@ -30,8 +30,8 @@ const noticeVariantsD = cva("d-fade flex items-start gap-3 rounded-[10px] border
     tone: {
       info: "bg-muted text-text-2",
       success: "bg-success/10 text-success",
-      warning: "bg-warning/10 text-warning",
-      danger: "bg-destructive/10 text-destructive",
+      warning: "bg-warning/10 text-warning-text",
+      danger: "bg-destructive/10 text-destructive-text",
     },
   },
   defaultVariants: { tone: "info" },
