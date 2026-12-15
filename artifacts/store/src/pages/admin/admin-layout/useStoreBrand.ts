@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api-client";
 import { readCachedSettings } from "@/lib/settings/context";
 import { pickStoreName } from "@/lib/settings/use-store-name";
-import { isValidHsl, pickOnColors } from "@/lib/settings/theme-engine";
+import { D_INK, D_SURFACE, isValidHsl, pickAccentText, pickOnColors } from "@/lib/settings/theme-engine";
 
 type Brand = { name: Record<string, string> | string | null | undefined; logoUrl: string | null; primary: string | null };
 
@@ -42,6 +42,7 @@ export function useStoreBrand(locale: string): { storeName: string; logoUrl: str
     const root = document.documentElement;
     root.style.setProperty("--primary", brand.primary);
     root.style.setProperty("--primary-foreground", pickOnColors(brand.primary).fg);
+    root.style.setProperty("--primary-text", pickAccentText(brand.primary, D_SURFACE, D_INK));
   }, [brand.primary]);
 
   return { storeName: pickStoreName(brand.name, locale), logoUrl: brand.logoUrl };

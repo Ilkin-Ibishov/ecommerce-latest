@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -25,12 +25,28 @@ export function RollingNumber({
   className?: string
 }) {
   const [shown, setShown] = useState(!rollIn)
+  const [initialRoll, setInitialRoll] = useState(rollIn)
+  const mountedText = useRef(text)
+
   useEffect(() => {
     if (shown) return
-    const id = window.requestAnimationFrame(() => setShown(true))
-    return () => window.cancelAnimationFrame(id)
+    let inner = 0
+    const outer = window.requestAnimationFrame(() => {
+      inner = window.requestAnimationFrame(() => setShown(true))
+    })
+    return () => {
+      window.cancelAnimationFrame(outer)
+      if (inner) window.cancelAnimationFrame(inner)
+    }
   }, [shown])
 
+  useEffect(() => {
+    if (text !== mountedText.current && initialRoll) {
+      setInitialRoll(false)
+    }
+  }, [text, initialRoll])
+
+  const useRollInTiming = initialRoll && text === mountedText.current
   const chars = text.split("")
   return (
     <span className={cn("inline-flex tabular-nums", className)}>
@@ -44,11 +60,11 @@ export function RollingNumber({
               <span
                 className={cn(
                   "flex flex-col transition-transform ease-d motion-reduce:transition-none",
-                  rollIn ? "duration-[900ms]" : "duration-[420ms]",
+                  useRollInTiming ? "duration-[900ms]" : "duration-[420ms]",
                 )}
                 style={{
                   transform: `translateY(${shown ? -1.2 * Number(ch) : 0}em)`,
-                  transitionDelay: rollIn ? `${delayMs + i * 60}ms` : undefined,
+                  transitionDelay: useRollInTiming ? `${delayMs + i * 60}ms` : undefined,
                 }}
               >
                 {DIGITS.map((d) => (

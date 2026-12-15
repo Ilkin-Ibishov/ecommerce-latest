@@ -7,6 +7,7 @@ import { getStoredLocale } from "@/lib/admin-locale";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { cn } from "@/lib/utils";
 
+import { DesignScope } from "@/components/design/DesignScope";
 import { dButtonVariants } from "@/components/ui/button";
 import { D_HINT, D_LABEL } from "@/lib/design/d-classes";
 import { controlVariantsD } from "@/components/ui/input";
@@ -28,6 +29,7 @@ export function bootstrapErrorKey(error: unknown, status?: number): MessageKey {
 export default function AdminSetupPage() {
   return (
     <I18nProvider locale={getStoredLocale()}>
+      <DesignScope />
       <AdminSetupForm />
     </I18nProvider>
   );

@@ -1,5 +1,5 @@
-import { useId } from "react";
-import { ChevronDown } from "lucide-react";
+import { useId, useState } from "react";
+import { ChevronDown, Search } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { feeOf, type DeliveryOptions } from "@/lib/delivery";
@@ -21,6 +21,20 @@ const FIELD =
   "h-11 w-full appearance-none bg-none [-webkit-appearance:none] [-moz-appearance:none] rounded-[10px] border bg-background pl-3.5 pr-10 text-[15px] text-ink transition-colors duration-[120ms] " +
   "focus:border-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-60";
 
+const CITY_FILTER_THRESHOLD = 12;
+
+function normalizeCityQuery(text: string): string {
+  return text
+    .toLocaleLowerCase("az")
+    .replace(/ə/g, "e")
+    .replace(/ı/g, "i")
+    .replace(/ö/g, "o")
+    .replace(/ü/g, "u")
+    .replace(/ş/g, "s")
+    .replace(/ç/g, "c")
+    .replace(/ğ/g, "g");
+}
+
 /**
  * S10: the city (one fixed list) and the delivery method, with each method's fee for these goods. Used at checkout,
  * on the phone-order form and in the order edit. A store with no method shows nothing: its old fee rule applies.
@@ -30,9 +44,15 @@ export function DeliveryPicker({ options, city, methodId, goods, onCityChange, o
   const cityId = useId();
   const cityErrId = useId();
   const methodErrId = useId();
+  const [cityQuery, setCityQuery] = useState("");
   if (!options.hasMethods && !options.failed) return null;
 
-  const regions = [...new Set(options.cities.map((c) => c.region))];
+  const showCityFilter = options.cities.length > CITY_FILTER_THRESHOLD;
+  const normalizedQuery = showCityFilter ? normalizeCityQuery(cityQuery.trim()) : "";
+  const visibleCities = normalizedQuery
+    ? options.cities.filter((c) => c.name === city || normalizeCityQuery(c.name).includes(normalizedQuery))
+    : options.cities;
+  const regions = [...new Set(visibleCities.map((c) => c.region))];
   const eta = (min: number | null, max: number | null) => {
     if (min === null && max === null) return null;
     if (min === null || max === null || min === max) return t("Delivery.etaOne").replace("{days}", String(min ?? max));
@@ -41,10 +61,24 @@ export function DeliveryPicker({ options, city, methodId, goods, onCityChange, o
 
   return (
     <div className="space-y-5" data-testid="delivery-picker">
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         <label htmlFor={cityId} className="block text-sm font-medium text-ink">
           {t("Delivery.cityLabel")} <span aria-hidden="true" className="text-destructive">*</span>
         </label>
+        {showCityFilter && (
+          <div className="relative max-w-md">
+            <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle" />
+            <input
+              type="search"
+              value={cityQuery}
+              onChange={(e) => setCityQuery(e.target.value)}
+              disabled={disabled}
+              placeholder={t("Common.search")}
+              aria-label={t("Common.search")}
+              className="h-10 w-full rounded-[10px] border border-input bg-background pl-9 pr-3 text-sm text-ink placeholder:text-subtle transition-colors duration-[120ms] hover:border-ink/40 focus:border-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-60"
+            />
+          </div>
+        )}
         <div className="relative max-w-md">
           <select
             id={cityId}
@@ -60,11 +94,14 @@ export function DeliveryPicker({ options, city, methodId, goods, onCityChange, o
             <option value="">{t("Delivery.cityPlaceholder")}</option>
             {regions.map((region) => (
               <optgroup key={region} label={region}>
-                {options.cities.filter((c) => c.region === region).map((c) => (
+                {visibleCities.filter((c) => c.region === region).map((c) => (
                   <option key={c.name} value={c.name}>{c.name}</option>
                 ))}
               </optgroup>
             ))}
+            {normalizedQuery && visibleCities.length === 0 && (
+              <option value="" disabled>{t("Search.noResults")}</option>
+            )}
           </select>
           <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-subtle" />
         </div>

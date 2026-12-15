@@ -231,7 +231,7 @@ describe("applyTheme", () => {
 describe("pickOnColors", () => {
   it("uses light content on a dark surface", async () => {
     const { pickOnColors } = await import("./theme-engine");
-    expect(pickOnColors("217 33% 17%").fg).toBe("210 40% 97%");
+    expect(pickOnColors("217 33% 17%").fg).toBe("0 0% 100%");
   });
   it("uses dark content on a light surface", async () => {
     const { pickOnColors } = await import("./theme-engine");

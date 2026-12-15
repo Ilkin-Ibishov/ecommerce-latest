@@ -5,7 +5,6 @@ import { Ruler, Flame } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
-import { useSettings } from "@/lib/settings/context";
 import { createClient } from "@/lib/supabase/client";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { toastCartAdd } from "@/hooks/use-toast";
@@ -37,7 +36,6 @@ interface Props {
 
 
 export default function ProductDetail({ product, images, translation, comments: initialComments, locale, specs, related }: Props) {
-  const { settings } = useSettings();
   const [qty, setQty] = useState(1);
   const primaryCtaRef = useRef<HTMLDivElement>(null);
 
@@ -139,7 +137,7 @@ export default function ProductDetail({ product, images, translation, comments: 
           images={images}
           title={translation.title}
           badge={product.is_on_sale ? (
-            <span className="rounded-md bg-destructive px-2.5 py-1 text-sm font-semibold tabular-nums text-background">
+            <span className="rounded-md bg-destructive px-2.5 py-1 text-sm font-semibold tabular-nums text-destructive-foreground">
               {discount ? fill(t("StoreBrowse.product.discount"), { percent: discount }) : t("ProductCard.sale")}
             </span>
           ) : undefined}
@@ -148,11 +146,15 @@ export default function ProductDetail({ product, images, translation, comments: 
         {/* Buy box (Product board): sticky beside the gallery on desktop */}
         <div className="d-rise flex min-w-0 flex-col gap-5 lg:sticky lg:top-24">
           <div className="flex flex-col gap-2">
-            {product.brand && <p className="text-sm text-muted-foreground">{product.brand}</p>}
+            {(product.brand || product.sku) && (
+              <p className="text-sm text-muted-foreground">
+                {[product.brand, product.sku].filter(Boolean).join(" · ")}
+              </p>
+            )}
             <h1 className="text-[28px] leading-[1.15] font-semibold tracking-[-0.02em] md:text-[32px] lg:text-[36px] lg:leading-[1.1] lg:tracking-[-0.03em]">
               {translation.title}
             </h1>
-            {avgRating != null && <StarDisplay rating={avgRating} count={ratingsWithVal.length} />}
+            {avgRating != null && <StarDisplay rating={avgRating} count={ratingsWithVal.length} href="#product-reviews" />}
           </div>
 
           <div className="flex flex-col gap-1.5">

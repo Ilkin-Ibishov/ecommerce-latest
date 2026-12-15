@@ -5,6 +5,8 @@
   --color-subtle: hsl(var(--subtle-foreground));
   --color-success: hsl(var(--success));
   --color-warning: hsl(var(--warning));
+  --color-warning-text: hsl(var(--warning-text));
+  --color-destructive-text: hsl(var(--destructive-text));
   --ease-d: cubic-bezier(.2, .8, .2, 1);
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -67,10 +69,15 @@
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: 0.75rem;
   --radius-badge: 6px;
   --radius-control: 10px;
+  --radius-photo: 12px;
   --radius-card: 16px;
+  --shadow-sm: var(--app-shadow-sm);
+  --shadow-md: var(--app-shadow-md);
+  --shadow-lg: var(--app-shadow-lg);
+  --shadow-xl: var(--app-shadow-xl);
   --shadow-e1: 0 2px 8px hsl(0 0% 0% / 0.08);
   --shadow-e2: 0 8px 24px hsl(0 0% 0% / 0.12);
   --shadow-e3: 0 16px 48px hsl(0 0% 0% / 0.18);
@@ -82,6 +89,12 @@
   --subtle-foreground: 215 20% 46%;
   --success: 142 71% 29%;
   --warning: 32 95% 33%;
+  --warning-text: 19 84% 31%;
+  --destructive-text: 4 77% 40%;
+  --app-shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --app-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --app-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --app-shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
   --button-outline: rgba(0,0,0, .10);
   --badge-outline: rgba(0,0,0, .05);
 
@@ -132,7 +145,7 @@
   --chart-4: 280 65% 60%;
   --chart-5: 340 75% 55%;
 
-  --app-font-sans: 'Inter', sans-serif;
+  --app-font-sans: 'Geologica', system-ui, sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: Menlo, monospace;
   --radius: .5rem; /* 8px */
@@ -651,8 +664,11 @@ body.theme-d {
   --accent-foreground: 223 17% 8%;
   --destructive: 4 74% 49%;          /* sale / danger #D92D20 */
   --destructive-foreground: 0 0% 100%;
+  --destructive-text: 4 77% 40%;     /* #B42318 — AA 6.05:1 on bg-destructive/10 */
   --success: 147 78% 27%;            /* #0F7B3F */
   --warning: 25 92% 37%;             /* #B54708 */
+  --warning-text: 19 84% 31%;        /* #93370D — AA 7.04:1 on bg-warning/10 */
+  --app-font-sans: 'Geologica', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --ring: var(--primary);            /* focus ring is the store accent (#320) */
   --header-bg: 0 0% 100%;
   --on-secondary-muted: var(--muted-foreground);
@@ -664,11 +680,15 @@ body.theme-d {
   --sidebar-accent: 220 18% 97%;
   --sidebar-accent-foreground: 223 17% 8%;
   --radius: .625rem;                 /* controls 10 px */
+  --app-shadow-sm: none;
+  --app-shadow-md: 0 8px 24px hsl(223 17% 8% / .08);
+  --app-shadow-lg: 0 16px 40px hsl(223 17% 8% / .12);
+  --app-shadow-xl: 0 24px 56px hsl(223 17% 8% / .16);
   --shadow-sm: none;
   --shadow: none;
-  --shadow-md: 0 8px 24px hsl(223 17% 8% / .08);
-  --shadow-lg: 0 16px 40px hsl(223 17% 8% / .12);
-  --shadow-xl: 0 24px 56px hsl(223 17% 8% / .16);
+  --shadow-md: var(--app-shadow-md);
+  --shadow-lg: var(--app-shadow-lg);
+  --shadow-xl: var(--app-shadow-xl);
   /* Motion: 120 ms touch, 220 ms change, 400 ms appear. */
   --d-ease: cubic-bezier(.2, .8, .2, 1);
   --d-touch: 120ms;
@@ -708,7 +728,8 @@ body.theme-d {
 .theme-d .d-link:hover, .theme-d .d-link:focus-visible { background-size: 100% 1px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .theme-d .d-rise, .theme-d .d-fade, .theme-d .d-pop, .theme-d .d-skeleton { animation: none !important; }
+  .theme-d .d-rise, .theme-d .d-fade, .theme-d .d-pop, .theme-d .d-skeleton,
+  .bouncing-circle, .bouncing-shadow { animation: none !important; }
   .theme-d .d-press, .theme-d .d-link { transition: none !important; }
   .theme-d .d-press:active { transform: none; }
 }

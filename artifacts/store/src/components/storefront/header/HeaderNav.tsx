@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { useSlidingIndicator } from "@/components/ui/use-sliding-indicator";
@@ -29,11 +29,20 @@ export function isActiveLink(location: string, href: string): boolean {
  * Desktop links (lg and up). The current page is ink and medium weight; a 2 px ink line slides
  * under it when the page changes, and other links get a thin underline on hover.
  */
-export function HeaderNav({ links }: { links: HeaderLink[] }) {
+export function HeaderNav({ links, locale }: { links: HeaderLink[]; locale: string }) {
   const [location] = useLocation();
+  const search = useSearch();
   const { t } = useI18n();
   const navRef = useRef<HTMLElement>(null);
-  const activeIndex = links.findIndex((l) => isActiveLink(location, l.href));
+  const saleHref = `/${locale}/products?sale=true`;
+  const isSale = location === `/${locale}/products` && new URLSearchParams(search).get("sale") === "true";
+  const navLinks: Array<HeaderLink & { isSale?: boolean }> = [
+    ...links,
+    { href: saleHref, label: t("HomePage.sections.onSale"), isSale: true },
+  ];
+  const activeIndex = isSale
+    ? navLinks.length - 1
+    : navLinks.findIndex((l) => !l.isSale && isActiveLink(location, l.href));
   const line = useSlidingIndicator(navRef, activeIndex);
 
   return (
@@ -42,7 +51,7 @@ export function HeaderNav({ links }: { links: HeaderLink[] }) {
       aria-label={t("StoreChrome.header.mainNav")}
       className="relative hidden min-w-0 flex-1 items-center gap-6 overflow-x-auto [scrollbar-width:none] lg:flex"
     >
-      {links.map((link, i) => {
+      {navLinks.map((link, i) => {
         const active = i === activeIndex;
         return (
           <Link
@@ -53,7 +62,11 @@ export function HeaderNav({ links }: { links: HeaderLink[] }) {
             className={cn(
               "whitespace-nowrap rounded-sm py-2 text-[15px] transition-colors duration-200 ease-d",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-              active ? "font-medium text-foreground" : "d-link text-text-2 hover:text-foreground",
+              link.isSale
+                ? cn("font-medium text-destructive", !active && "d-link")
+                : active
+                  ? "font-medium text-foreground"
+                  : "d-link text-text-2 hover:text-foreground",
             )}
           >
             {link.label}

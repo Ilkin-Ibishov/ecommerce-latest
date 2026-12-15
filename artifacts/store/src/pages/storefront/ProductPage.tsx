@@ -28,8 +28,8 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
   const { getStoreName } = useSettings();
   const storeName = getStoreName(locale);
   useDocumentHead({
-    title: product?.translation?.title ? `${product.translation.title} — ${storeName}` : storeName,
-    description: product?.translation?.description ?? undefined,
+    title: product?._translation?.title ? `${product._translation.title} — ${storeName}` : storeName,
+    description: product?._translation?.description ?? undefined,
     noindex: notFound,
   });
 

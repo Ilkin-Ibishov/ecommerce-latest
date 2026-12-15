@@ -74,6 +74,10 @@ export function applyColors(colors: ColorPalette): void {
 /** Minimum contrast for body-size text (WCAG AA). */
 export const MIN_CONTRAST_TEXT = 4.5;
 
+/** Design D surface and ink tokens (white surface, ink #111318). */
+export const D_SURFACE = "0 0% 100%";
+export const D_INK = "223 17% 8%";
+
 /**
  * Picks the colour to use when the accent has to be text: the accent itself if it is
  * readable on the background, otherwise the ink. The accent fills; it must never be the
@@ -86,23 +90,26 @@ export function pickAccentText(primary: string, background: string, ink: string)
 }
 
 export function applyAccentText(colors: ColorPalette): void {
-  const ink = isValidHsl(colors.text) ? colors.text : DEFAULT_TEXT_COLOR;
+  const isD = typeof document !== "undefined" && document.body?.classList.contains("theme-d");
+  const bg = isD ? D_SURFACE : colors.background;
+  const ink = isD ? D_INK : (isValidHsl(colors.text) ? colors.text : DEFAULT_TEXT_COLOR);
   document.documentElement.style.setProperty(
     "--primary-text",
-    pickAccentText(colors.primary, colors.background, ink),
+    pickAccentText(colors.primary, bg, ink),
   );
 }
 
 // ─── Derived "on-surface" tokens ─────────────────────────────────────────────
 
-const LIGHT_ON = { fg: "210 40% 97%", muted: "215 20% 75%", border: "217 20% 30%", chip: "217 20% 24%" };
+const LIGHT_ON = { fg: "0 0% 100%", muted: "215 20% 75%", border: "217 20% 30%", chip: "217 20% 24%" };
 const DARK_ON = { fg: DEFAULT_TEXT_COLOR, muted: "215 16% 38%", border: "214 32% 82%", chip: "214 32% 90%" };
 
-/** Picks light or dark content for a surface by whichever contrasts more. */
+/** Picks light or dark content for a surface: white when it passes AA (4.5:1), else whichever contrasts more. */
 export function pickOnColors(surface: string): typeof LIGHT_ON {
   const light = hslContrastRatio(LIGHT_ON.fg, surface) ?? 0;
   const dark = hslContrastRatio(DARK_ON.fg, surface) ?? 0;
-  return light > dark ? LIGHT_ON : DARK_ON;
+  if (light >= MIN_CONTRAST_TEXT) return LIGHT_ON;
+  return dark >= light ? DARK_ON : LIGHT_ON;
 }
 
 /**

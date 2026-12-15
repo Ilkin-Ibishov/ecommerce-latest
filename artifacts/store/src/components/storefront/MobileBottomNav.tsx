@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { Link, useLocation } from "wouter";
-import { Home, LayoutGrid, Search, ShoppingBag, User } from "lucide-react";
+import { Home, LayoutGrid, ShoppingBag, User } from "lucide-react";
 import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
@@ -10,7 +10,6 @@ import { CartCountBadge } from "./header/CartIconButton";
 
 interface MobileBottomNavProps {
   locale: string;
-  onSearchClick: () => void;
   onCartClick: () => void;
   onAccountClick: () => void;
 }
@@ -25,7 +24,6 @@ const ITEM =
  */
 export default function MobileBottomNav({
   locale,
-  onSearchClick,
   onCartClick,
   onAccountClick,
 }: MobileBottomNavProps) {
@@ -35,9 +33,11 @@ export default function MobileBottomNav({
   const barRef = useRef<HTMLDivElement>(null);
 
   const isActive = (path: string) => location === path || location.startsWith(path + "/");
-  const homeActive = location === `/${locale}`;
-  const productsActive = isActive(`/${locale}/products`);
-  const line = useSlidingIndicator(barRef, homeActive ? 0 : productsActive ? 1 : -1);
+  const homeActive = location === "/" || location === `/${locale}` || location === `/${locale}/`;
+  const catalogActive = isActive(`/${locale}/products`) || isActive(`/${locale}/categories`);
+  const accountActive = isActive(`/${locale}/profile`) || isActive(`/${locale}/wishlist`);
+  const activeIndex = homeActive ? 0 : catalogActive ? 1 : accountActive ? 3 : -1;
+  const line = useSlidingIndicator(barRef, activeIndex);
   const tone = (active: boolean) => (active ? "font-semibold text-foreground" : "font-medium text-muted-foreground");
 
   return (
@@ -52,17 +52,12 @@ export default function MobileBottomNav({
           <span>{t("MobileBottomNav.home")}</span>
         </Link>
 
-        <Link href={`/${locale}/products`} data-slide-item="" aria-current={productsActive ? "page" : undefined} className={cn(ITEM, tone(productsActive))}>
-          <LayoutGrid size={22} strokeWidth={productsActive ? 2 : 1.75} aria-hidden="true" />
+        <Link href={`/${locale}/products`} data-slide-item="" aria-current={catalogActive ? "page" : undefined} className={cn(ITEM, tone(catalogActive))}>
+          <LayoutGrid size={22} strokeWidth={catalogActive ? 2 : 1.75} aria-hidden="true" />
           <span>{t("MobileBottomNav.products")}</span>
         </Link>
 
-        <button type="button" onClick={onSearchClick} className={cn(ITEM, tone(false), "hover:text-foreground")}>
-          <Search size={22} strokeWidth={1.75} aria-hidden="true" />
-          <span>{t("MobileBottomNav.search")}</span>
-        </button>
-
-        <button type="button" onClick={onCartClick} className={cn(ITEM, tone(false), "hover:text-foreground")}>
+        <button type="button" onClick={onCartClick} data-slide-item="" className={cn(ITEM, tone(false), "hover:text-foreground")}>
           <span className="relative">
             <ShoppingBag size={22} strokeWidth={1.75} aria-hidden="true" />
             <CartCountBadge count={itemCount} className="-right-2.5 -top-1.5" />
@@ -70,8 +65,14 @@ export default function MobileBottomNav({
           <span>{t("MobileBottomNav.cart")}</span>
         </button>
 
-        <button type="button" onClick={onAccountClick} className={cn(ITEM, tone(false), "hover:text-foreground")}>
-          <User size={22} strokeWidth={1.75} aria-hidden="true" />
+        <button
+          type="button"
+          onClick={onAccountClick}
+          data-slide-item=""
+          aria-current={accountActive ? "page" : undefined}
+          className={cn(ITEM, tone(accountActive), !accountActive && "hover:text-foreground")}
+        >
+          <User size={22} strokeWidth={accountActive ? 2 : 1.75} aria-hidden="true" />
           <span>{t("MobileBottomNav.account")}</span>
         </button>
       </div>

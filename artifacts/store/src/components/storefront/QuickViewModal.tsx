@@ -1,9 +1,10 @@
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchQuickViewProduct } from "@/lib/queries/quick-view";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { useOptionalSettings } from "@/lib/settings/context";
 import { useCart } from "@/lib/cart/context";
 import { toastCartAdd } from "@/hooks/use-toast";
 import { AnimatedCartButton } from "./AnimatedCartButton";
@@ -46,6 +47,7 @@ export function QuickViewModal({
   locale,
 }: QuickViewModalProps) {
   const { t } = useI18n();
+  const settings = useOptionalSettings();
   const { addItem } = useCart();
 
   const { data: product, isLoading, isError } = useQuery({
@@ -54,25 +56,25 @@ export function QuickViewModal({
     enabled: open,
   });
 
-  // Return focus to trigger on close
   const handleOpenChange = useCallback(
     (isOpen: boolean) => {
       if (!isOpen) {
         onClose();
-        // Defer focus return to allow dialog close animation to complete
-        setTimeout(() => {
-          triggerRef.current?.focus();
-        }, 0);
       }
     },
-    [onClose, triggerRef]
+    [onClose]
   );
 
-  // Also handle Escape-based close from parent `open` prop turning false
+  // Return focus to trigger only when transitioning from open -> closed (never on initial mount)
+  const wasOpenRef = useRef(open);
   useEffect(() => {
-    if (!open) {
+    const justClosed = wasOpenRef.current && !open;
+    wasOpenRef.current = open;
+    if (!justClosed) return;
+    const timer = setTimeout(() => {
       triggerRef.current?.focus();
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [open, triggerRef]);
 
   const hasValidPrice = Boolean(product && Number.isFinite(Number(product.price)) && Number(product.price) > 0);
@@ -92,6 +94,13 @@ export function QuickViewModal({
       toastCartAdd(t, product.title);
     }
   }, [product, hasValidPrice, addItem, t]);
+
+  const threshold = settings?.free_delivery_threshold_azn ?? null;
+  const hasFreeDelivery =
+    settings != null &&
+    settings.delivery_fee_azn !== null &&
+    threshold !== null &&
+    Number(threshold) > 0;
 
   const onSale = Boolean(product && product.original_price != null && product.original_price > product.price);
   const percent = product && onSale && product.original_price
@@ -132,7 +141,7 @@ export function QuickViewModal({
                 </div>
               )}
               {percent !== null && percent > 0 && (
-                <span className="absolute top-3 left-3 rounded-md bg-destructive px-2 py-1 text-[13px] font-semibold tabular-nums text-background">
+                <span className="absolute top-3 left-3 rounded-md bg-destructive px-2 py-1 text-[13px] font-semibold tabular-nums text-destructive-foreground">
                   {fill(t("StoreBrowse.product.discount"), { percent })}
                 </span>
               )}
@@ -156,6 +165,12 @@ export function QuickViewModal({
 
               {/* Note: Variant selector placeholder for when variants feature is added */}
               {/* For now, products are treated as single-variant */}
+
+              {hasFreeDelivery && (
+                <p className="text-sm text-muted-foreground">
+                  {fill(t("StoreBrowse.product.freeDelivery"), { amount: String(threshold) })}
+                </p>
+              )}
 
               <div className="flex gap-2 pt-1">
                 <AnimatedCartButton
