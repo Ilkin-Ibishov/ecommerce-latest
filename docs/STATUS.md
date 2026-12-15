@@ -17,8 +17,8 @@ Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `d
   (#371/#383), `control_plane` (#372), phone+password sign-in (#373), Sentry (#389), Design D (#393), QA/S16 fixes +
   `vitest.config.ts` (#395), Cloudflare Workers (#396), staging/prod DB workflows (#397), keep-alive & landing env (#398).
 - **Test vs Production (Free plans, `docs/knowledgebase/test-deployment.md`):**
-  - **Test (`main`):** Cloudflare `satio-storefront-test` (`https://test.satio.website`), Supabase `ecommerce-warehouse`
-    (`jcvsnoiacrknzejouxah`, `host-migrate.yml`, newest `20261218110500_auth_ip_blocks.sql`), Railway `ecommerce-test`.
+  - **Test (`main`):** Cloudflare `satio-storefront-test` (`https://test.satio.website`), Supabase `satio-test`
+    (`qnqgcmggujsptgielhhr`, Frankfurt, `host-migrate.yml`; old `jcvsnoiacrknzejouxah` paused), Railway `ecommerce-test` (`ams`).
   - **Production (`production`):** Cloudflare `satio-storefront` (`https://satio.website`, `www`/`*.satio.website`),
     Supabase `satio-prod` (`hitzpsmcgyehhngakalg`, Frankfurt, 115 tables + RLS + `control_plane`; `prod-migrate.yml`
     `49376080006`, `prod-keepalive.yml` `49376429579` REST 200, `db-backup.yml`). **Needs own Production Railway API**
