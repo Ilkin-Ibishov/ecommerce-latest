@@ -96,7 +96,7 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
 
     await waitFor(() => {
       expect(screen.queryByTestId("admin-child")).toBeNull();
-      expect(screen.getByText("Admin Access Required")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Sign in", exact: true })).toBeTruthy();
     });
   });
 
@@ -114,7 +114,8 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
 
     await waitFor(() => {
       expect(screen.queryByTestId("admin-child")).toBeNull();
-      expect(screen.getByText("Admin Access Required")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Sign in", exact: true })).toBeTruthy();
+      expect(screen.getByText("Session ended. Please sign in again for security.")).toBeTruthy();
     });
   });
 

@@ -158,7 +158,7 @@ router.post(
       return;
     }
 
-    // Update platform_admins.mfa_enabled = true
+    // Update platform_admins.mfa_enabled = true and elevate the active session to mfa_verified = true
     const cp = getControlPlaneSupabase();
     const { error: updateError } = await cp
       .from("platform_admins")
@@ -166,7 +166,18 @@ router.post(
       .eq("user_id", req.superAdmin!.userId);
 
     if (updateError) {
-      req.log?.error?.({ err: updateError }, "failed to update mfa_enabled");
+      sendInternalError(req, res, { err: updateError }, "failed to update mfa_enabled");
+      return;
+    }
+
+    const { error: sessionUpdateError } = await cp
+      .from("control_plane_sessions")
+      .update({ mfa_verified: true, last_seen_at: new Date().toISOString() })
+      .eq("id", req.superAdmin!.sessionId);
+
+    if (sessionUpdateError) {
+      sendInternalError(req, res, { err: sessionUpdateError }, "failed to mark session mfa_verified");
+      return;
     }
 
     // Audit successful verification (R17.6)
@@ -356,6 +367,11 @@ router.post(
     const token = extractToken(req);
 
     if (!token) {
+      writePlatformAudit({
+        action: "session_create_failed",
+        entity: "control_plane_session",
+        changes: { reason: "missing_token", ip: req.ip ?? "unknown" },
+      });
       res.status(401).json({ error: "Unauthorized" });
       return;
     }
@@ -368,6 +384,11 @@ router.post(
     } = await authClient.auth.getUser();
 
     if (authError || !user) {
+      writePlatformAudit({
+        action: "session_create_failed",
+        entity: "control_plane_session",
+        changes: { reason: "invalid_token", ip: req.ip ?? "unknown" },
+      });
       res.status(401).json({ error: "Unauthorized" });
       return;
     }
@@ -383,13 +404,19 @@ router.post(
       .single();
 
     if (adminError || !adminRow) {
+      writePlatformAudit({
+        actorId: userId,
+        action: "session_create_failed",
+        entity: "control_plane_session",
+        changes: { reason: "not_platform_admin", ip: req.ip ?? "unknown" },
+      });
       res.status(403).json({ error: "Forbidden" });
       return;
     }
 
     // If MFA is enabled, require full MFA session creation flow
     if (adminRow.mfa_enabled) {
-      res.status(403).json({ error: "MFA required. Use /platform/auth/session." });
+      res.status(403).json({ error: "MFA required. Use /platform/auth/session.", code: "mfa_required" });
       return;
     }
 
