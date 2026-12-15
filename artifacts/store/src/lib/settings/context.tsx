@@ -295,3 +295,7 @@ export function useSettings(): SettingsContextValue {
   if (!ctx) throw new Error("useSettings must be used within SettingsProvider");
   return ctx;
 }
+
+export function useOptionalSettings(): SiteSettings | null {
+  return useContext(SettingsContext)?.settings ?? null;
+}

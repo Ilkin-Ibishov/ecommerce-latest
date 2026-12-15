@@ -2,10 +2,15 @@ import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
 import { Link, useSearch } from "wouter";
 import { createClient } from "@/lib/supabase/client";
-import { selectTitleSearchFallback, selectProductImagesBySlugs } from "@/lib/queries/storefront-reads";
+import {
+  selectTitleSearchFallback,
+  selectProductImagesBySlugs,
+  selectAvailabilityForProducts,
+  selectHomeShelf,
+} from "@/lib/queries/storefront-reads";
 import { useI18n } from "@/lib/i18n/context";
-import { ProductGrid } from "@/components/storefront/ProductGrid";
-import { cn } from "@/lib/utils";
+import { ProductGrid, type ProductCardData } from "@/components/storefront/ProductGrid";
+import { cn, getTranslatedField } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { SearchField } from "@/components/storefront/browse/SearchField";
 import { RecentSearches } from "@/components/storefront/browse/RecentSearches";
@@ -20,9 +25,16 @@ interface SearchResult {
   id: string;
   slug: string;
   price: number;
+  original_price?: number | null;
   title: string;
   description?: string;
   image: string | null;
+  is_on_sale?: boolean;
+  is_deal_of_day?: boolean;
+  stock?: number | null;
+  available_quantity?: number | null;
+  availableStock?: number | null;
+  brand?: string | null;
   rank?: number;
 }
 
@@ -32,10 +44,34 @@ interface CategoryMatch {
   title: string;
 }
 
+function firstSortedImageUrl(images?: Array<{ url?: string; sort_order?: number }> | null): string | null {
+  if (!images || images.length === 0) return null;
+  return [...images].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0]?.url ?? null;
+}
+
+async function buildAvailabilityMap(
+  supabase: ReturnType<typeof createClient>,
+  productIds: string[],
+): Promise<Map<string, number | null>> {
+  const availMap = new Map<string, number | null>();
+  if (productIds.length === 0) return availMap;
+  const { data: availRows } = await selectAvailabilityForProducts(supabase, productIds);
+  for (const row of availRows ?? []) {
+    const cur = availMap.get(row.product_id);
+    if (row.available_quantity === null || cur === null) {
+      availMap.set(row.product_id, null);
+    } else {
+      availMap.set(row.product_id, (cur ?? 0) + Number(row.available_quantity));
+    }
+  }
+  return availMap;
+}
+
 export default function SearchPage({ locale }: { locale: string }) {
   const search = useSearch();
   const q = new URLSearchParams(search).get("q") ?? "";
   const [results, setResults] = useState<SearchResult[]>([]);
+  const [popular, setPopular] = useState<ProductCardData[]>([]);
   const [categories, setCategories] = useState<CategoryMatch[]>([]);
   const [loading, setLoading] = useState(false);
   const { t } = useI18n();
@@ -45,57 +81,122 @@ export default function SearchPage({ locale }: { locale: string }) {
   useEffect(() => { setRecent(q.trim() ? rememberSearch(q) : readRecentSearches()); }, [q]);
 
   useEffect(() => {
-    if (!q.trim()) { setResults([]); setCategories([]); return; }
+    if (!q.trim()) { setResults([]); setCategories([]); setLoading(false); return; }
+    let cancelled = false;
     setLoading(true);
     const supabase = createClient();
 
     // Fetch category matches via API
     apiFetch(`/search/suggest?q=${encodeURIComponent(q)}&locale=${locale}`)
       .then((r) => r.json())
-      .then((data) => setCategories(data.categories ?? []))
-      .catch(() => setCategories([]));
+      .then((data) => { if (!cancelled) setCategories(data.categories ?? []); })
+      .catch(() => { if (!cancelled) setCategories([]); });
 
     // Try FTS RPC first, fallback to ilike
     (supabase as any).rpc("search_products", { query_text: q, lang_code: locale })
-      .then(({ data, error }: any) => {
+      .then(async ({ data, error }: any) => {
+        if (cancelled) return;
         if (error || !data) {
           // Fallback: basic ilike search
-          return selectTitleSearchFallback(supabase, locale, q)
-            .then(({ data: fallbackData }: any) => {
-              const mapped = (fallbackData ?? [])
-                .map((pt: any) => ({
-                  id: pt.products?.id,
-                  slug: pt.products?.slug,
-                  price: pt.products?.price,
-                  title: pt.title,
-                  description: pt.description,
-                  image: pt.products?.product_images?.[0]?.url ?? null,
-                }))
-                .filter((p: SearchResult) => Number.isFinite(Number(p.price)) && Number(p.price) > 0);
-              setResults(mapped);
-              setLoading(false);
-            });
+          const { data: fallbackData } = await selectTitleSearchFallback(supabase, locale, q);
+          if (cancelled) return;
+          const mapped: SearchResult[] = (fallbackData ?? [])
+            .map((pt: any) => ({
+              id: pt.products?.id,
+              slug: pt.products?.slug,
+              price: pt.products?.price,
+              original_price: pt.products?.original_price ?? null,
+              title: pt.title,
+              description: pt.description,
+              image: firstSortedImageUrl(pt.products?.product_images),
+              is_on_sale: pt.products?.is_on_sale ?? false,
+              is_deal_of_day: pt.products?.is_deal_of_day ?? false,
+              stock: pt.products?.stock ?? null,
+              brand: pt.products?.brand ?? null,
+            }))
+            .filter((p: SearchResult) => p.id && Number.isFinite(Number(p.price)) && Number(p.price) > 0);
+          const availMap = await buildAvailabilityMap(supabase, mapped.map((p) => p.id));
+          if (cancelled) return;
+          setResults(mapped.map((p) => {
+            const avail = availMap.has(p.id) ? availMap.get(p.id)! : p.stock;
+            return { ...p, stock: avail, availableStock: avail, available_quantity: avail };
+          }));
+          setLoading(false);
+          return;
         }
         // FTS RPC returns { id, title, description, price, slug, rank }
         const validRows = (data ?? []).filter((r: any) => Number.isFinite(Number(r.price)) && Number(r.price) > 0);
         const slugs = validRows.map((r: any) => r.slug);
         if (!slugs.length) { setResults([]); setLoading(false); return; }
-        return selectProductImagesBySlugs(supabase, slugs)
-          .then(({ data: imgData }: any) => {
-            const imgMap = new Map((imgData ?? []).map((p: any) => [
-              p.slug,
-              p.product_images?.sort((a: any, b: any) => a.sort_order - b.sort_order)?.[0]?.url ?? null,
-            ]));
-            const enriched = validRows.map((r: any) => ({
-              ...r,
-              image: imgMap.get(r.slug) ?? null,
-            }));
-            setResults(enriched);
-            setLoading(false);
-          });
+        const { data: detailsData } = await selectProductImagesBySlugs(supabase, slugs);
+        if (cancelled) return;
+        const detailsMap = new Map<string, any>((detailsData ?? []).map((p: any) => [p.slug, p]));
+        const productIds = validRows.map((r: any) => r.id ?? detailsMap.get(r.slug)?.id).filter(Boolean);
+        const availMap = await buildAvailabilityMap(supabase, productIds);
+        if (cancelled) return;
+        const enriched = validRows.map((r: any) => {
+          const detail = detailsMap.get(r.slug);
+          const pid = r.id ?? detail?.id;
+          const avail = availMap.has(pid) ? availMap.get(pid)! : detail?.stock;
+          return {
+            ...r,
+            id: pid,
+            original_price: detail?.original_price ?? null,
+            is_on_sale: detail?.is_on_sale ?? false,
+            is_deal_of_day: detail?.is_deal_of_day ?? false,
+            brand: detail?.brand ?? null,
+            stock: avail,
+            availableStock: avail,
+            available_quantity: avail,
+            image: firstSortedImageUrl(detail?.product_images),
+          };
+        });
+        setResults(enriched);
+        setLoading(false);
       })
-      .catch(() => { setResults([]); setLoading(false); });
+      .catch(() => { if (!cancelled) { setResults([]); setLoading(false); } });
+
+    return () => { cancelled = true; };
   }, [q, locale]);
+
+  useEffect(() => {
+    if (!q.trim() || loading || results.length > 0 || popular.length > 0) return;
+    let cancelled = false;
+    const supabase = createClient();
+    async function loadPopular() {
+      try {
+        const { data } = await selectHomeShelf(supabase, "is_featured");
+        if (cancelled) return;
+        const top4 = (data ?? []).slice(0, 4);
+        if (top4.length === 0) return;
+        const availMap = await buildAvailabilityMap(supabase, top4.map((p: any) => p.id));
+        if (cancelled) return;
+        setPopular(
+          top4.map((p: any) => {
+            const avail = availMap.has(p.id) ? availMap.get(p.id)! : p.stock;
+            return {
+              id: p.id,
+              slug: p.slug,
+              title: getTranslatedField(p.product_translations, locale, "title", t("StoreBrowse.product.fallbackTitle")),
+              price: p.price,
+              original_price: p.original_price,
+              image: firstSortedImageUrl(p.product_images),
+              is_on_sale: p.is_on_sale,
+              is_deal_of_day: p.is_deal_of_day,
+              stock: avail,
+              availableStock: avail,
+              available_quantity: avail,
+              brand: p.brand,
+            };
+          }),
+        );
+      } catch {
+        // Non-blocking: omit popular shelf if fetch fails
+      }
+    }
+    loadPopular();
+    return () => { cancelled = true; };
+  }, [q, loading, results.length, popular.length, locale, t]);
 
   const clearRecent = () => { clearRecentSearches(); setRecent([]); };
   const others = recent.filter((term) => term.toLowerCase() !== q.trim().toLowerCase());
@@ -119,7 +220,7 @@ export default function SearchPage({ locale }: { locale: string }) {
 
   return (
     <div className={cn(D_CONTAINER, "pt-5 pb-20 md:pt-8")}>
-      <SearchField locale={locale} initial={q} className="max-w-[640px]" />
+      <SearchField locale={locale} initial={q} className="max-w-[640px] md:hidden" />
 
       <header className="mt-8 flex flex-col gap-1.5 md:mt-10">
         <h1 aria-live="polite" className="text-2xl font-semibold leading-tight tracking-[-0.02em] md:text-[32px]">
@@ -150,6 +251,20 @@ export default function SearchPage({ locale }: { locale: string }) {
               <Link href={`/${locale}/products`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("Search.browseAll")}</Link>
             </EmptyState>
             <RecentSearches locale={locale} items={others} onClear={clearRecent} className="max-w-[640px]" />
+            {popular.length > 0 && (
+              <section aria-labelledby="search-popular" className="flex flex-col gap-5">
+                <h2 id="search-popular" className="text-lg font-semibold tracking-tight md:text-xl">
+                  {t("HomePage.sections.featured")}
+                </h2>
+                <ProductGrid
+                  products={popular}
+                  loading={false}
+                  locale={locale}
+                  headingLevel={3}
+                  columns={4}
+                />
+              </section>
+            )}
           </div>
         ) : (
           <ProductGrid
@@ -158,7 +273,14 @@ export default function SearchPage({ locale }: { locale: string }) {
               slug: product.slug,
               title: product.title,
               price: product.price,
+              original_price: product.original_price,
               image: product.image,
+              is_on_sale: product.is_on_sale,
+              is_deal_of_day: product.is_deal_of_day,
+              stock: product.stock,
+              availableStock: product.availableStock,
+              available_quantity: product.available_quantity,
+              brand: product.brand,
             }))}
             loading={false}
             locale={locale}
