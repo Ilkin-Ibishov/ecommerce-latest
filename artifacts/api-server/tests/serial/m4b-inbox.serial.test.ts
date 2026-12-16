@@ -193,7 +193,17 @@ describe("M4b admin inbox integration", () => {
       const body = await res.json();
 
       expect(body.events).toBeNull();
-      expect(Object.keys(body).sort()).toEqual(["events", "needs_you", "seen_at"]);
+      expect(body.events_total).toBeNull();
+      expect(body.latest_event_time).toBeNull();
+      expect(Object.keys(body).sort()).toEqual([
+        "events",
+        "events_limit",
+        "events_page",
+        "events_total",
+        "latest_event_time",
+        "needs_you",
+        "seen_at",
+      ]);
 
       const keys = body.needs_you.map((item: any) => item.key);
       expect(keys.sort()).toEqual(["holds_overdue", "low_stock"]);
