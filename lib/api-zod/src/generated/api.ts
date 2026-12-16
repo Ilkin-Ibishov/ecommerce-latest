@@ -4679,7 +4679,8 @@ export const GetStoreByHostResponse = zod.object({
   "status": zod.string(),
   "paused": zod.boolean(),
   "pause_reason": zod.string().nullable(),
-  "primary_origin": zod.string().describe('The store\'s main address (https and its primary verified hostname), used for canonical links. Falls back to the asked host.')
+  "primary_origin": zod.string().describe('The store\'s main address (https and its primary verified hostname), used for canonical links. Falls back to the asked host.'),
+  "hero_image_url": zod.string().nullish().describe('First above-the-fold hero image URL (active banner or lead featured product) for edge preload hints.')
 })
 
 

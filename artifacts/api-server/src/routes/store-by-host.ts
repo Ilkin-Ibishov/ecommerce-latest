@@ -38,23 +38,46 @@ router.get("/public/store-by-host", async (req, res): Promise<void> => {
     return;
   }
 
-  // Fetch plan pause state and primary canonical domain concurrently.
-  const [planResult, primaryResult] = await Promise.all([
+  // Fetch plan pause state, primary canonical domain, and first hero image candidate concurrently.
+  const admin = getAdminSupabase() as any;
+  const [planResult, primaryResult, bannerResult, featuredResult] = await Promise.all([
     loadPlanState(data.stores.id).catch((err) => {
       req.log.warn({ err }, "store-by-host plan read failed");
       return null;
     }),
-    (getAdminSupabase() as any)
+    admin
       .from("store_domains")
       .select("hostname")
       .eq("store_id", data.stores.id)
       .eq("is_primary", true)
       .not("verified_at", "is", null)
       .maybeSingle(),
+    admin
+      .from("banners")
+      .select("image_url")
+      .eq("store_id", data.stores.id)
+      .eq("active", true)
+      .order("sort_order")
+      .limit(1)
+      .maybeSingle(),
+    admin
+      .from("products")
+      .select("product_images(url, sort_order)")
+      .eq("store_id", data.stores.id)
+      .eq("is_featured", true)
+      .gt("price", 0)
+      .order("sort_order")
+      .limit(1)
+      .maybeSingle(),
   ]);
 
   const pauseReason = planResult?.state === "paused" ? planResult.pause_reason : null;
   if (primaryResult?.error) req.log.warn({ err: primaryResult.error }, "store-by-host primary read failed");
+
+  const bannerImg = typeof bannerResult?.data?.image_url === "string" && bannerResult.data.image_url ? bannerResult.data.image_url : null;
+  const featuredImgs = Array.isArray(featuredResult?.data?.product_images) ? featuredResult.data.product_images : [];
+  const sortedFeaturedImgs = [...featuredImgs].sort((a: any, b: any) => (a?.sort_order ?? 0) - (b?.sort_order ?? 0));
+  const featuredImg = typeof sortedFeaturedImgs[0]?.url === "string" && sortedFeaturedImgs[0].url ? sortedFeaturedImgs[0].url : null;
 
   res.set("Cache-Control", "public, max-age=15, stale-while-revalidate=30");
   res.json({
@@ -64,6 +87,7 @@ router.get("/public/store-by-host", async (req, res): Promise<void> => {
     paused: pauseReason !== null,
     pause_reason: pauseReason,
     primary_origin: `https://${primaryResult?.data?.hostname ?? host}`,
+    hero_image_url: bannerImg ?? featuredImg ?? null,
   });
 });
 
