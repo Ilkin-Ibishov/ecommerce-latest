@@ -421,7 +421,6 @@ export const AddGoodsReceiptLineParams = zod.object({
   "id": zod.coerce.string()
 })
 
-export const addGoodsReceiptLineBodyQuantityExclusiveMin = 0;
 export const addGoodsReceiptLineBodyQuantityMax = 999999;
 
 export const addGoodsReceiptLineBodyUnitCostMin = 0;
@@ -434,7 +433,7 @@ export const addGoodsReceiptLineBodySortOrderMax = 99999;
 
 export const AddGoodsReceiptLineBody = zod.object({
   "variant_id": zod.string().uuid(),
-  "quantity": zod.number().gt(addGoodsReceiptLineBodyQuantityExclusiveMin).max(addGoodsReceiptLineBodyQuantityMax),
+  "quantity": zod.number().min(1).max(addGoodsReceiptLineBodyQuantityMax),
   "unit_cost": zod.number().min(addGoodsReceiptLineBodyUnitCostMin).max(addGoodsReceiptLineBodyUnitCostMax).nullish(),
   "sort_order": zod.number().min(addGoodsReceiptLineBodySortOrderMin).max(addGoodsReceiptLineBodySortOrderMax).optional()
 })
@@ -448,7 +447,6 @@ export const UpdateGoodsReceiptLineParams = zod.object({
   "lineId": zod.coerce.string()
 })
 
-export const updateGoodsReceiptLineBodyQuantityExclusiveMin = 0;
 export const updateGoodsReceiptLineBodyQuantityMax = 999999;
 
 export const updateGoodsReceiptLineBodyUnitCostMin = 0;
@@ -460,7 +458,7 @@ export const updateGoodsReceiptLineBodySortOrderMax = 99999;
 
 
 export const UpdateGoodsReceiptLineBody = zod.object({
-  "quantity": zod.number().gt(updateGoodsReceiptLineBodyQuantityExclusiveMin).max(updateGoodsReceiptLineBodyQuantityMax).optional(),
+  "quantity": zod.number().min(1).max(updateGoodsReceiptLineBodyQuantityMax).optional(),
   "unit_cost": zod.number().min(updateGoodsReceiptLineBodyUnitCostMin).max(updateGoodsReceiptLineBodyUnitCostMax).optional(),
   "sort_order": zod.number().min(updateGoodsReceiptLineBodySortOrderMin).max(updateGoodsReceiptLineBodySortOrderMax).optional()
 })
@@ -839,9 +837,13 @@ export const AddStocktakeLineParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const addStocktakeLineBodyCountedQuantityMin = 0;
+
+
+
 export const AddStocktakeLineBody = zod.object({
   "variant_id": zod.string(),
-  "counted_quantity": zod.number(),
+  "counted_quantity": zod.number().min(addStocktakeLineBodyCountedQuantityMin),
   "location_note": zod.string().nullish()
 })
 
@@ -854,8 +856,12 @@ export const UpdateStocktakeLineParams = zod.object({
   "lineId": zod.coerce.string()
 })
 
+export const updateStocktakeLineBodyCountedQuantityMin = 0;
+
+
+
 export const UpdateStocktakeLineBody = zod.object({
-  "counted_quantity": zod.number(),
+  "counted_quantity": zod.number().min(updateStocktakeLineBodyCountedQuantityMin),
   "location_note": zod.string().nullish()
 })
 

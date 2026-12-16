@@ -8,8 +8,8 @@
 
 export interface GoodsReceiptLineUpdateInput {
   /**
+     * @minimum 1
      * @maximum 999999
-     * @exclusiveMinimum 0
      */
   quantity?: number;
   /**

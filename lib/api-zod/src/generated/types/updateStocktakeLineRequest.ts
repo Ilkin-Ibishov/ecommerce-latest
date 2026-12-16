@@ -7,6 +7,7 @@
  */
 
 export interface UpdateStocktakeLineRequest {
+  /** @minimum 0 */
   counted_quantity: number;
   location_note?: string | null;
 }

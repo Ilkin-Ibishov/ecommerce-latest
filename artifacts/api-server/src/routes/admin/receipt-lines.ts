@@ -1,5 +1,6 @@
 import { AddGoodsReceiptLineBody, UpdateGoodsReceiptLineBody } from "@workspace/api-zod";
 import { Router, type Request, type Response } from "express";
+import { z } from "zod";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
@@ -7,8 +8,13 @@ import { sendDbError } from "../../lib/db-error";
 const router = Router();
 
 // Bodies come from the OpenAPI spec (generated into @workspace/api-zod).
-const addReceiptLineSchema = AddGoodsReceiptLineBody;
-const updateReceiptLineSchema = UpdateGoodsReceiptLineBody;
+// Orval emits zod.number() for integer fields, so enforce whole units explicitly for v1 (#408).
+export const addReceiptLineSchema = AddGoodsReceiptLineBody.extend({
+  quantity: z.number().int().finite().min(1).max(999999),
+});
+export const updateReceiptLineSchema = UpdateGoodsReceiptLineBody.extend({
+  quantity: z.number().int().finite().min(1).max(999999).optional(),
+});
 
 function paramId(raw: string | string[] | undefined): string {
   return Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");

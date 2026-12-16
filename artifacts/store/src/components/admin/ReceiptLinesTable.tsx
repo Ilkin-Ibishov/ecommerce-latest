@@ -61,7 +61,7 @@ export function ReceiptLinesTable({
     if (!onUpdateLine) return;
     const raw = qtyValue(line);
     const parsed = Number(raw);
-    if (!Number.isFinite(parsed) || parsed <= 0) {
+    if (!Number.isInteger(parsed) || parsed <= 0) {
       setRowError(t("Admin.Receipts.qtyPositive"));
       clearDraft(setQtyDrafts, line.id);
       return;
@@ -184,9 +184,9 @@ export function ReceiptLinesTable({
                       <div className="inline-flex items-center justify-end gap-1.5">
                         <input
                           type="number"
-                          inputMode="decimal"
-                          min="0.001"
-                          step="any"
+                          inputMode="numeric"
+                          min="1"
+                          step="1"
                           disabled={isSaving}
                           aria-label={`${t("Admin.Receipts.quantity")} ${title}`}
                           value={qtyDrafts[line.id] ?? String(line.quantity)}

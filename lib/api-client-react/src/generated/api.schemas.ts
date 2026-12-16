@@ -2223,8 +2223,8 @@ export interface GoodsReceiptLine {
 export interface GoodsReceiptLineInput {
   variant_id: string;
   /**
+     * @minimum 1
      * @maximum 999999
-     * @exclusiveMinimum 0
      */
   quantity: number;
   /**
@@ -2241,8 +2241,8 @@ export interface GoodsReceiptLineInput {
 
 export interface GoodsReceiptLineUpdateInput {
   /**
+     * @minimum 1
      * @maximum 999999
-     * @exclusiveMinimum 0
      */
   quantity?: number;
   /**
@@ -2473,11 +2473,13 @@ export interface LossReportResponse {
 
 export interface AddStocktakeLineRequest {
   variant_id: string;
+  /** @minimum 0 */
   counted_quantity: number;
   location_note?: string | null;
 }
 
 export interface UpdateStocktakeLineRequest {
+  /** @minimum 0 */
   counted_quantity: number;
   location_note?: string | null;
 }
