@@ -11,7 +11,7 @@ update public.users set role = 'admin' where id = '00000000-0000-4000-8000-00000
 set local session_replication_role = origin;
 
 insert into public.stores (id, slug, status)
-values ('00000000-0000-4000-8000-00000000s411', 'barcode-store-two', 'active');
+values ('00000000-0000-4000-8000-00000000c411', 'barcode-store-two', 'active');
 
 set local role service_role;
 
@@ -73,7 +73,7 @@ select is(
 -- Different store may use the same barcode
 do $$
 declare
-  v_store2 uuid := '00000000-0000-4000-8000-00000000s411';
+  v_store2 uuid := '00000000-0000-4000-8000-00000000c411';
   v_prod2 uuid;
   v_var2 uuid;
 begin
