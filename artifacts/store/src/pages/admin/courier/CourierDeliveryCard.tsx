@@ -1,9 +1,11 @@
-import { useState } from "react";
-import { MapPin, Phone } from "lucide-react";
+import { useRef, useState } from "react";
+import { ExternalLink, MapPin, MessageCircle, Phone } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { whatsappLink } from "@/components/admin/cash/cash-api";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
+import { CourierMapDialog, openMapDialog } from "./CourierMapDialog";
 
 import { Badge } from "@/components/ui/badge";
 export interface CourierOrder {
@@ -26,10 +28,14 @@ type Act = (id: string, path: string, init: RequestInit) => Promise<string | nul
 /** One open delivery on the courier's screen. Delivered and refused ask once before they are saved. */
 export function CourierDeliveryCard({ order, statusLabel, act }: { order: CourierOrder; statusLabel: (s: string) => string; act: Act }) {
   const { t } = useI18n();
+  const mapDialogRef = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState(order.courier_note ?? "");
   const [noteSaved, setNoteSaved] = useState(false);
+  const address = [order.city, order.delivery_address].filter(Boolean).join(", ");
+  const telHref = order.customer_phone ? `tel:${order.customer_phone.replace(/\s+/g, "")}` : null;
+  const waHref = whatsappLink(order.customer_phone);
 
   const run = async (path: string, init: RequestInit) => {
     setBusy(true);
@@ -50,18 +56,46 @@ export function CourierDeliveryCard({ order, statusLabel, act }: { order: Courie
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-base font-semibold text-ink">{order.customer_name}</p>
-          <p className="mt-0.5 flex items-start gap-1 text-sm text-text-2">
-            <MapPin size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <span>{[order.city, order.delivery_address].filter(Boolean).join(", ")}</span>
-          </p>
+          {address && (
+            <button
+              type="button"
+              onClick={() => openMapDialog(mapDialogRef.current)}
+              aria-label={`${t("Admin.Delivery.openInMaps")}: ${address}`}
+              className="mt-1 inline-flex min-h-9 items-start gap-1.5 rounded-lg py-1 text-left text-sm font-medium text-ink underline decoration-border underline-offset-4 transition-colors hover:decoration-ink"
+            >
+              <MapPin size={15} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span>{address}</span>
+              <ExternalLink size={13} className="mt-1 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </button>
+          )}
         </div>
         <Badge variant={order.status === "shipped" ? "warning" : "neutral"} className="shrink-0">{statusLabel(order.status)}</Badge>
       </div>
-      {order.customer_phone && (
-        <a href={`tel:${order.customer_phone}`} className="d-press inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-input px-4 text-sm font-semibold text-ink hover:bg-muted">
-          <Phone size={14} aria-hidden="true" /> {order.customer_phone}
-        </a>
+      {(telHref || waHref) && (
+        <div className="flex flex-wrap gap-2">
+          {telHref && (
+            <a
+              href={telHref}
+              aria-label={`${t("Admin.Delivery.callCustomer")} — ${order.customer_name}`}
+              className="d-press inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-input px-4 text-sm font-semibold text-ink hover:bg-muted sm:flex-none"
+            >
+              <Phone size={15} aria-hidden="true" /> {t("Admin.Delivery.callCustomer")}
+            </a>
+          )}
+          {waHref && (
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${t("Admin.Delivery.whatsappCustomer")} — ${order.customer_name}`}
+              className="d-press inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-input px-4 text-sm font-semibold text-ink hover:bg-muted sm:flex-none"
+            >
+              <MessageCircle size={15} aria-hidden="true" /> {t("Admin.Delivery.whatsappCustomer")}
+            </a>
+          )}
+        </div>
       )}
+      {address && <CourierMapDialog address={address} dialogRef={mapDialogRef} />}
       <ul className="divide-y divide-border rounded-[10px] bg-muted px-3 text-sm text-ink">
         {order.items.map((i) => <li key={i.id} className="py-2">{i.title} <span className="tabular text-muted-foreground">× {i.quantity}</span></li>)}
       </ul>

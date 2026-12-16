@@ -99,8 +99,24 @@ describe("S10 courier delivery card", () => {
     confirm.mockRestore();
   });
 
-  it("shows the customer's phone as a call link", () => {
+  it("shows call and WhatsApp action links instead of the raw phone number", () => {
     render(h(CourierDeliveryCard, { order, statusLabel: (st: string) => st, act: vi.fn() }));
-    expect(screen.getByRole("link").getAttribute("href")).toBe("tel:+994501112233");
+    expect(screen.queryByText("+994501112233")).toBeNull();
+    const callLink = screen.getByRole("link", { name: /^Admin\.Delivery\.callCustomer/ });
+    const waLink = screen.getByRole("link", { name: /^Admin\.Delivery\.whatsappCustomer/ });
+    expect(callLink.getAttribute("href")).toBe("tel:+994501112233");
+    expect(waLink.getAttribute("href")).toBe("https://wa.me/994501112233");
+  });
+
+  it("opens a map app picker for the delivery location", () => {
+    render(h(CourierDeliveryCard, { order, statusLabel: (st: string) => st, act: vi.fn() }));
+    const locationBtn = screen.getByRole("button", { name: /^Admin\.Delivery\.openInMaps/ });
+    fireEvent.click(locationBtn);
+    const encoded = encodeURIComponent("Bakı, Nizami 1");
+    expect(screen.getByRole("link", { name: "Google Maps" }).getAttribute("href")).toBe(`https://www.google.com/maps/search/?api=1&query=${encoded}`);
+    expect(screen.getByRole("link", { name: "Waze" }).getAttribute("href")).toBe(`https://waze.com/ul?q=${encoded}&navigate=yes`);
+    expect(screen.getByRole("link", { name: "Yandex Maps" }).getAttribute("href")).toBe(`https://yandex.com/maps/?text=${encoded}`);
+    expect(screen.getByRole("link", { name: "Apple Maps" }).getAttribute("href")).toBe(`https://maps.apple.com/?q=${encoded}`);
+    expect(screen.getByRole("link", { name: "Admin.Delivery.otherMapApp" }).getAttribute("href")).toBe(`geo:0,0?q=${encoded}`);
   });
 });
