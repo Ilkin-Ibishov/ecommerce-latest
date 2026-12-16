@@ -24,7 +24,7 @@ function parseOutput<T>(req: Request, res: Response, schema: z.ZodType<T>, data:
   return parsed.data;
 }
 
-export const seenBody = MarkInboxSeenBody.extend({ seen_through: z.string().datetime().optional() });
+export const seenBody = MarkInboxSeenBody.extend({ seen_through: z.string().datetime({ offset: true }).optional() });
 
 function loadFailed(req: Request, res: Response, err: unknown): void {
   (req.log || logger).error({ err }, "Failed to load inbox");

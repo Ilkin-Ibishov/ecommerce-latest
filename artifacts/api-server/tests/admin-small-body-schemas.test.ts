@@ -26,5 +26,8 @@ it("whatsapp settings keep the instance and token limits", () => {
 it("inbox seen_through must be an ISO datetime string", () => {
   expect(seenBody.safeParse({ seen_through: "yesterday" }).success).toBe(false);
   expect(seenBody.safeParse({ seen_through: 12345 }).success).toBe(false);
+  expect(seenBody.safeParse({}).success).toBe(true);
   expect(seenBody.safeParse({ seen_through: "2026-12-08T10:00:00Z" }).success).toBe(true);
+  expect(seenBody.safeParse({ seen_through: "2026-12-16T10:00:00.123456+00:00" }).success).toBe(true);
+  expect(seenBody.safeParse({ seen_through: "2026-12-16T10:00:00+04:00" }).success).toBe(true);
 });
