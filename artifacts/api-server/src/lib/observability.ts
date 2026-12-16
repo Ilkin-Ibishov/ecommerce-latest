@@ -19,6 +19,20 @@ export function reportError(err: unknown, ctx: ErrorContext = {}): void {
   });
 }
 
+/** Reports an Express request error to Sentry with request_id, store_id, user_id and route tags. */
+export function reportRequestError(req: Request, err: unknown, fallbackMessage = "Internal server error"): void {
+  const normalized =
+    err instanceof Error
+      ? err
+      : new Error(typeof (err as { message?: unknown })?.message === "string" ? (err as { message: string }).message : fallbackMessage);
+  reportError(normalized, {
+    requestId: String(req.id ?? ""),
+    storeId: req.store?.id ?? req.storeId,
+    userId: req.authUser?.id ?? req.user?.id,
+    route: req.route?.path ? `${req.method} ${req.baseUrl}${req.route.path}` : undefined,
+  });
+}
+
 /**
  * Names the request's Sentry trace after its Express route ("GET /api/orders/:id"). The API is bundled, so
  * Sentry cannot patch Express and would name every request just "GET". The span is read when the request

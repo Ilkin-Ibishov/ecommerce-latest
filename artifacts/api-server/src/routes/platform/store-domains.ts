@@ -14,6 +14,7 @@ import {
 import { clearStoreOriginCache } from "../../lib/store-origins";
 import { invalidateStoreHostCache } from "../../lib/store-host-cache";
 import { config } from "../../lib/config";
+import { reportRequestError } from "../../lib/observability";
 
 const router: IRouter = Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -25,7 +26,11 @@ router.get("/platform/store-domains", requireSuperAdmin, async (req, res): Promi
   if (!UUID.test(storeId)) { res.status(400).json({ error: "Invalid store_id" }); return; }
   const { data, error } = await db().from("store_domains")
     .select("id, hostname, is_primary, verified_at, verify_token").eq("store_id", storeId).order("created_at");
-  if (error) { res.status(500).json({ error: "Lookup failed" }); return; }
+  if (error) {
+    reportRequestError(req, error, "Store domains lookup failed");
+    res.status(500).json({ error: "Lookup failed" });
+    return;
+  }
   res.json((data ?? []).map((d: any) => ({ ...d, txt_name: d.verify_token ? txtRecordName(d.hostname) : null })));
 });
 
@@ -47,7 +52,11 @@ router.post("/platform/store-domains", requireSuperAdmin, async (req, res): Prom
     .insert({ store_id: storeId, hostname, is_primary: false, verified_at: null, verify_token: token })
     .select("id").single();
   if (error?.code === "23505") { res.status(409).json({ error: "Hostname already used" }); return; }
-  if (error || !data) { res.status(500).json({ error: "Failed" }); return; }
+  if (error || !data) {
+    reportRequestError(req, error ?? new Error("Insert store domain returned no data"), "Failed to add store domain");
+    res.status(500).json({ error: "Failed" });
+    return;
+  }
   res.status(201).json({ id: data.id, hostname, txt_name: txtRecordName(hostname), txt_value: token });
 });
 
@@ -59,7 +68,11 @@ router.post("/platform/store-domains/:id/verify", requireSuperAdmin, async (req,
   if (!row.verified_at) {
     if (!(await checkTxt(row.hostname, row.verify_token))) { res.json({ verified: false, reason: "txt_missing" }); return; }
     const { error } = await db().from("store_domains").update({ verified_at: new Date().toISOString() }).eq("id", id);
-    if (error) { res.status(500).json({ error: "Failed" }); return; }
+    if (error) {
+      reportRequestError(req, error, "Failed to verify store domain");
+      res.status(500).json({ error: "Failed" });
+      return;
+    }
     clearStoreOriginCache();
     invalidateStoreHostCache(row.store_id);
   }
@@ -80,7 +93,11 @@ router.post("/platform/store-domains/:id/primary", requireSuperAdmin, async (req
   // Clear the old primary first so the one-primary-per-store index is never violated.
   await db().from("store_domains").update({ is_primary: false }).eq("store_id", row.store_id).eq("is_primary", true);
   const { error } = await db().from("store_domains").update({ is_primary: true }).eq("id", id);
-  if (error) { res.status(500).json({ error: "Failed" }); return; }
+  if (error) {
+    reportRequestError(req, error, "Failed to set primary store domain");
+    res.status(500).json({ error: "Failed" });
+    return;
+  }
   res.json({ success: true });
 });
 

@@ -3181,6 +3181,18 @@ export const GetOnboardingChecklistResponse = zod.object({
  * Items depend on role (owner or staff). Staff get events null. Validated server-side (lib/inbox.ts).
  * @summary Inbox items for the signed-in staff member
  */
+export const listInboxQueryPageDefault = 1;
+
+export const listInboxQueryLimitDefault = 20;
+export const listInboxQueryLimitMax = 100;
+
+
+
+export const ListInboxQueryParams = zod.object({
+  "page": zod.coerce.number().min(1).default(listInboxQueryPageDefault),
+  "limit": zod.coerce.number().min(1).max(listInboxQueryLimitMax).default(listInboxQueryLimitDefault)
+})
+
 export const ListInboxResponse = zod.object({
   "needs_you": zod.array(zod.object({
   "key": zod.string(),
@@ -3207,7 +3219,11 @@ export const ListInboxResponse = zod.object({
   "sku": zod.string().nullish().describe('till_correction only, the corrected item.'),
   "units": zod.number().nullish().describe('till_correction only, the units the seller added (N less on hand).')
 })).nullable(),
-  "seen_at": zod.string().nullable()
+  "seen_at": zod.string().nullable(),
+  "events_total": zod.number().nullish(),
+  "events_page": zod.number().nullish(),
+  "events_limit": zod.number().nullish(),
+  "latest_event_time": zod.string().nullish()
 })
 
 

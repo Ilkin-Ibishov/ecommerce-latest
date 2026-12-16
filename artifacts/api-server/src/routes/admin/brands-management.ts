@@ -6,6 +6,7 @@ import { writeAudit } from "../../lib/audit";
 import { callAdminRpc, isStErrorCode, sendDbError } from "../../lib/db-error";
 import { parsePaginationQuery } from "../../lib/pagination";
 import { param } from "../../lib/param";
+import { reportRequestError } from "../../lib/observability";
 
 const router = Router();
 
@@ -34,6 +35,7 @@ router.get("/admin/brands", requireAdmin, async (req, res): Promise<void> => {
     .range(offset, offset + limit - 1);
 
   if (error) {
+    reportRequestError(req, error, "Failed to fetch brands");
     res.status(500).json({ error: "Failed to fetch brands" });
     return;
   }
@@ -116,6 +118,7 @@ router.patch("/admin/brands/reorder", requireAdmin, validate(ReorderBrandsSchema
     .select("id");
 
   if (fetchError) {
+    reportRequestError(req, fetchError, "Failed to fetch brands");
     res.status(500).json({ error: "Failed to fetch brands" });
     return;
   }
@@ -144,6 +147,7 @@ router.patch("/admin/brands/reorder", requireAdmin, validate(ReorderBrandsSchema
       res.status(400).json({ error: "Request must include all brand IDs" });
       return;
     }
+    reportRequestError(req, reorderError, "Failed to update sort order");
     res.status(500).json({ error: "Failed to update sort order" });
     return;
   }

@@ -3,6 +3,7 @@ import { getAdminSupabase } from "../lib/supabase";
 import { buildRobots, buildSitemap } from "../lib/seo";
 import { buildFallbackIconSvg, buildStoreManifest, hslToHex, pickStoreName } from "../lib/pwa-manifest";
 import { visibleCategoryIds } from "../lib/category-visibility";
+import { reportRequestError } from "../lib/observability";
 
 const router: IRouter = Router();
 const HOSTNAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
@@ -82,6 +83,7 @@ router.get("/public/seo/sitemap", async (req, res): Promise<void> => {
       .send(buildSitemap({ origin: store.origin, productSlugs, categorySlugs, pageSlugs }));
   } catch (error) {
     req.log.error({ error }, "sitemap build failed");
+    reportRequestError(req, error, "Sitemap build failed");
     res.status(500).type("text/plain").send("Error");
   }
 });

@@ -52,10 +52,11 @@ export function AdminSidebar({
       aria-modal={isMobile && sidebarOpen ? true : undefined}
       aria-label={isMobile && sidebarOpen ? t("Admin.Layout.adminPanel") : undefined}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 flex max-h-[92dvh] flex-col rounded-t-2xl bg-muted",
-        "transition-transform duration-(--d-change) ease-d motion-reduce:transition-none",
-        sidebarOpen ? "translate-y-0 shadow-xl" : "translate-y-full",
-        "md:sticky md:top-0 md:inset-auto md:z-auto md:h-dvh md:max-h-none md:w-56 md:shrink-0 md:translate-y-0 md:rounded-none md:border-r md:border-border md:bg-card md:shadow-none lg:w-[248px]",
+        "flex flex-col",
+        "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:max-h-[92dvh] max-md:rounded-t-2xl max-md:bg-muted",
+        "max-md:transition-transform max-md:duration-(--d-change) max-md:ease-d max-md:motion-reduce:transition-none",
+        sidebarOpen ? "max-md:translate-y-0 max-md:shadow-xl" : "max-md:translate-y-full",
+        "md:sticky md:top-0 md:h-dvh md:w-56 md:shrink-0 md:border-r md:border-border md:bg-card lg:w-[248px]",
       )}
     >
       <MotionConfig reducedMotion="user">
@@ -91,7 +92,7 @@ export function AdminSidebar({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 md:px-3 md:py-1">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 md:px-3 md:py-1 md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden">
           <SidebarNav userRole={userRole} location={location} inboxCount={inboxCount} />
         </div>
 

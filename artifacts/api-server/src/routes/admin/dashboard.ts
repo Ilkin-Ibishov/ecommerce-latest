@@ -1,6 +1,7 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
+import { reportRequestError } from "../../lib/observability";
 
 const router: IRouter = Router();
 
@@ -177,6 +178,7 @@ router.get(
 
     if (error) {
       req.log.error({ err: error }, "Failed to fetch dashboard summary");
+      reportRequestError(req, error, "Failed to load dashboard summary");
       res.status(500).json({ error: "Failed to load dashboard summary" });
       return;
     }
@@ -184,6 +186,7 @@ router.get(
     const payloadParsed = dashboardRpcResultSchema.safeParse(data);
     if (!payloadParsed.success) {
       req.log.error({ issues: payloadParsed.error.issues }, "Failed to parse dashboard summary payload");
+      reportRequestError(req, payloadParsed.error, "Invalid dashboard summary response");
       res.status(500).json({ error: "Invalid dashboard summary response" });
       return;
     }

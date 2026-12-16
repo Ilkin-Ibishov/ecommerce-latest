@@ -30,6 +30,7 @@ import {
 } from "../../lib/platform/offboarding";
 import { param } from "../../lib/param";
 import { sendInternalError } from "../../lib/db-error";
+import { reportRequestError } from "../../lib/observability";
 
 const router: IRouter = Router();
 
@@ -393,6 +394,7 @@ router.post(
         purged = await purgeSharedStore(store.shared_store_id);
       } catch (err) {
         req.log?.error?.({ err }, "shared store purge failed");
+        reportRequestError(req, err, "Shared store purge failed");
         res.status(500).json({ error: "Store data purge failed; it is safe to retry" });
         return;
       }

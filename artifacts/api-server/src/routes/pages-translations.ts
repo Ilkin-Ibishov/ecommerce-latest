@@ -5,6 +5,7 @@ import { requireAdmin } from "../middlewares/requireAdmin";
 import { writeAudit } from "../lib/audit";
 import { router, SUPPORTED_LOCALES, SANITIZE_CONFIG, type Locale } from "./pages-shared";
 import { param } from "../lib/param";
+import { reportRequestError } from "../lib/observability";
 
 /**
  * PUT /api/admin/pages/:id/translations/:locale
@@ -75,6 +76,7 @@ router.put("/admin/pages/:id/translations/:locale", requireAdmin, async (req, re
 
   if (upsertError) {
     req.log.error({ error: upsertError }, "Failed to upsert page translation");
+    reportRequestError(req, upsertError, "Failed to save translation");
     res.status(500).json({ error: "Failed to save translation" });
     return;
   }

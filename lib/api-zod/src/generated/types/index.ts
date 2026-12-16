@@ -263,6 +263,7 @@ export * from './listGiftBoxes409';
 export * from './listGiftBoxesParams';
 export * from './listGoodsReceiptsParams';
 export * from './listGoodsReceiptsStatus';
+export * from './listInboxParams';
 export * from './listLowStockSignals200';
 export * from './listLowStockSignalsParams';
 export * from './listLowStockSignalsStatus';

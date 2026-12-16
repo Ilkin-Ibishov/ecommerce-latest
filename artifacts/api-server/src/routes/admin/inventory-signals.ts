@@ -6,6 +6,7 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { logger } from "../../lib/logger";
 import { sendDbError } from "../../lib/db-error";
 import { fetchAllPaged } from "../../lib/pagination";
+import { reportRequestError } from "../../lib/observability";
 
 const router = Router();
 
@@ -89,6 +90,7 @@ function parseSignals<T>(req: Request, res: Response, schema: z.ZodType<T>, data
   const parsed = schema.safeParse(data ?? []);
   if (!parsed.success) {
     (req.log || logger).error({ issues: parsed.error.issues }, `Failed to parse ${label}`);
+    reportRequestError(req, parsed.error, `Failed to parse ${label}`);
     res.status(500).json({ error: "Failed to parse inventory signals data" });
     return null;
   }

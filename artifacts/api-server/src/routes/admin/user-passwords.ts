@@ -4,6 +4,7 @@ import { storeIdOf } from "../../lib/store-scope";
 import { sendDbError } from "../../lib/db-error";
 import { param } from "../../lib/param";
 import { deletePassword, recordAuthEvent, revokeSessions } from "../../lib/auth-security";
+import { reportRequestError } from "../../lib/observability";
 
 /**
  * Owner clears a seller's or courier's password (design note password-sign-in.md §5): the password is removed and
@@ -40,10 +41,12 @@ router.post("/admin/users/:id/reset-password", requireAdmin, async (req: Request
     await deletePassword(storeId, target.id);
   } catch (err) {
     req.log.error({ err }, "staff password reset failed");
+    reportRequestError(req, err, "Staff password reset failed");
     res.status(500).json({ error: "reset_failed" });
     return;
   }
   if (!(await revokeSessions(req.log, target.id))) {
+    reportRequestError(req, new Error("Failed to revoke sessions during password reset"), "Failed to revoke sessions");
     res.status(500).json({ error: "reset_failed" });
     return;
   }

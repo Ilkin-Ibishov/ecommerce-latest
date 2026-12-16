@@ -64,6 +64,10 @@ export const inboxResponseSchema = z.object({
   ),
   events: z.array(inboxEventSchema).nullable(),
   seen_at: z.string().nullable(),
+  events_total: z.number().int().nonnegative().nullable().optional(),
+  events_page: z.number().int().positive().nullable().optional(),
+  events_limit: z.number().int().positive().nullable().optional(),
+  latest_event_time: z.string().nullable().optional(),
 });
 
 export type RawInboxEvent = z.infer<typeof inboxEventSchema>;

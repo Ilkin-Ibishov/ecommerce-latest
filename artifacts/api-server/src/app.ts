@@ -12,6 +12,7 @@ import { storeContext } from "./middlewares/storeContext";
 import { isVerifiedStoreOrigin } from "./lib/store-origins";
 import { errorHandler } from "./middlewares/errorHandler";
 import { nameRequestSpan } from "./lib/observability";
+import { sentryTunnelHandler } from "./routes/sentry-tunnel";
 import { CorsOriginError, corsRejection } from "./middlewares/corsRejection";
 import { jsonBodyLimit } from "./middlewares/jsonBodyLimit";
 import { config } from "./lib/config";
@@ -101,6 +102,9 @@ app.use(
 );
 
 app.use(nameRequestSpan);
+
+// Proxy browser Sentry envelopes before JSON parsing and storeContext so ad-blockers cannot drop them.
+app.post("/api/sentry-tunnel", express.raw({ type: "*/*", limit: "512kb" }), sentryTunnelHandler);
 
 // SEC-012 / CNT-021: Explicit JSON body size limit
 app.use(jsonBodyLimit);

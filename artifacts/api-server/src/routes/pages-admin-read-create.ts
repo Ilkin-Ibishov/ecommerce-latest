@@ -7,6 +7,7 @@ import { writeAudit } from "../lib/audit";
 import { router } from "./pages-shared";
 import { param } from "../lib/param";
 import { sendInternalError } from "../lib/db-error";
+import { reportRequestError } from "../lib/observability";
 
 // ─── Admin Endpoints ─────────────────────────────────────────────────────────
 
@@ -112,6 +113,7 @@ router.post("/admin/pages", requireAdmin, validate(CreatePageBody), async (req, 
       res.status(409).json({ error: "Slug already in use" });
       return;
     }
+    reportRequestError(req, createError, "Failed to create page");
     res.status(500).json({ error: "Failed to create page" });
     return;
   }

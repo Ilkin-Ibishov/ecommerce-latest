@@ -1649,6 +1649,10 @@ export interface InboxResponse {
   needs_you: InboxResponseNeedsYouItem[];
   events: InboxEvent[] | null;
   seen_at: string | null;
+  events_total?: number | null;
+  events_page?: number | null;
+  events_limit?: number | null;
+  latest_event_time?: string | null;
 }
 
 export interface CounterCustomerRequest {
@@ -3877,6 +3881,18 @@ export type CheckOwnDomain200 = {
 
 export type GetOnboardingChecklist200 = {
   data?: OnboardingChecklist;
+};
+
+export type ListInboxParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
 };
 
 export type GetInboxCount200 = {

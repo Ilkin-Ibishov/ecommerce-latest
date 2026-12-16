@@ -14,6 +14,7 @@ import {
 } from "../lib/auth-security";
 import { authRateLimit, authPhoneRateLimit } from "../middlewares/rateLimits";
 import { ipBlockGuard } from "../middlewares/ip-block";
+import { reportRequestError } from "../lib/observability";
 
 /**
  * Phone and password sign-in (design note password-sign-in.md §2). A wrong phone, a wrong password and an
@@ -73,6 +74,7 @@ router.post("/auth/password/login", authRateLimit, authPhoneRateLimit, ipBlockGu
 
     const session = await issueSession(req.log, user.id, accountKeys(storeId, phone).email);
     if (!session) {
+      reportRequestError(req, new Error("Session creation failed"), "Session creation failed");
       res.status(500).json({ error: "Session creation failed" });
       return;
     }
@@ -81,6 +83,7 @@ router.post("/auth/password/login", authRateLimit, authPhoneRateLimit, ipBlockGu
     res.json({ success: true, isNew: false, has_password: true, ...session });
   } catch (err) {
     req.log.error({ err }, "password sign-in failed");
+    reportRequestError(req, err, "Sign-in failed");
     res.status(500).json({ error: "Sign-in failed" });
   }
 });

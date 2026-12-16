@@ -5,6 +5,7 @@ import { validate } from "../middlewares/validate";
 import { storeDb } from "../lib/store-db";
 import { calculateDiscount } from "../lib/coupon-calc";
 import { couponValidateRateLimit } from "../middlewares/rateLimits";
+import { reportRequestError } from "../lib/observability";
 
 const router = Router();
 
@@ -34,7 +35,10 @@ router.post("/coupons/validate", couponValidateRateLimit, validate(ValidateCoupo
   if (items && items.length > 0) {
     const ids = [...new Set(items.map((i) => i.product_id))];
     const { data: boxes, error: boxErr } = await admin.from("products").select("id").in("id", ids).eq("kind", "bundle");
-    if (boxErr) return res.status(500).json({ error: "Could not check the cart" });
+    if (boxErr) {
+      reportRequestError(req, boxErr, "Could not check the cart");
+      return res.status(500).json({ error: "Could not check the cart" });
+    }
     const boxIds = new Set((boxes ?? []).map((b) => b.id as string));
     boxTotal = items.filter((i) => boxIds.has(i.product_id)).reduce((sum, i) => sum + i.line_total, 0);
   }

@@ -10,6 +10,7 @@ import { fetchAllPaged } from "../../lib/pagination";
 import { param } from "../../lib/param";
 import { checkQuota } from "../../middlewares/enforceQuota";
 import { revokeSessions } from "../../lib/auth-security";
+import { reportRequestError } from "../../lib/observability";
 
 const router = Router();
 
@@ -247,6 +248,7 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
     .maybeSingle();
   if (profileErr) {
     req.log.error({ err: profileErr }, "Failed to read user profile");
+    reportRequestError(req, profileErr, "Failed to read user profile");
     res.status(500).json({ error: "profile_read_failed" });
     return;
   }
@@ -262,6 +264,7 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
     : await ctx.admin.from("users").insert({ id: userId, store_id: storeIdOf(req), phone: canonicalPhone, full_name: trimmedName, email: null });
   if (writeErr) {
     req.log.error({ err: writeErr }, "Failed to write user profile");
+    reportRequestError(req, writeErr, "Failed to write user profile");
     res.status(500).json({ error: "profile_write_failed" });
     return;
   }
