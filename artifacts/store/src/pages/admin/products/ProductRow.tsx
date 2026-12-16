@@ -53,14 +53,16 @@ export function ProductRow({ p, index, selected, editHref, onToggle, onDuplicate
       )}
       style={{ "--i": Math.min(index, 12) } as React.CSSProperties}
     >
-      <td className={cn(D_TD, "w-10 max-md:absolute max-md:right-3 max-md:top-3 max-md:z-[1]")}>
-        <input
-          type="checkbox"
-          checked={selected}
-          onChange={onToggle}
-          aria-label={title}
-          className="size-5 cursor-pointer rounded-md accent-foreground"
-        />
+      <td className={cn(D_TD, "w-10 max-md:absolute max-md:right-1 max-md:top-1 max-md:z-[1]")}>
+        <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center md:min-h-0 md:min-w-0">
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={onToggle}
+            aria-label={title}
+            className="size-5 cursor-pointer rounded-md accent-foreground"
+          />
+        </label>
       </td>
       <td className={D_TD}>
         <div className="flex items-center gap-3 max-md:pr-10">

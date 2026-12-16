@@ -124,7 +124,7 @@ export function createCustomerColumns(opts: { t: (k: any) => string }): Column<A
       header: t("Admin.Users.columnOrders"),
       align: "right",
       cell: (u) => u.order_count > 0 ? (
-        <Link href={`/admin/orders?q=${encodeURIComponent(u.phone)}`} className="text-brand hover:underline font-medium">
+        <Link href={`/admin/orders?q=${encodeURIComponent(u.phone)}`} className="inline-flex min-h-11 min-w-11 items-center justify-end px-2 -mr-2 text-brand hover:underline font-medium md:min-h-0 md:min-w-0 md:px-0 md:mr-0">
           {u.order_count}
         </Link>
       ) : <span className="text-muted-foreground">0</span>,
@@ -162,7 +162,7 @@ export function createUsersColumns(opts: {
       header: t("Admin.Users.columnOrders"),
       align: "right",
       cell: (u) => u.order_count > 0 ? (
-        <Link href={`/admin/orders?q=${encodeURIComponent(u.phone)}`} className="text-brand hover:underline font-medium">
+        <Link href={`/admin/orders?q=${encodeURIComponent(u.phone)}`} className="inline-flex min-h-11 min-w-11 items-center justify-end px-2 -mr-2 text-brand hover:underline font-medium md:min-h-0 md:min-w-0 md:px-0 md:mr-0">
           {u.order_count}
         </Link>
       ) : <span className="text-muted-foreground">0</span>,

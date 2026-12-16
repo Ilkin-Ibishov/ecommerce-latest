@@ -251,8 +251,8 @@ export default function AdminCouponsPage() {
       align: "right",
       cell: (c) => (
         <div className="flex items-center justify-end gap-1">
-          <button type="button" aria-label={t("Admin.Common.edit")} onClick={() => openEdit(c)} className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition"><Pencil size={13} /></button>
-          <button type="button" aria-label={t("Admin.Common.delete")} disabled={deletingId === c.id} onClick={() => handleDelete(c)} className="p-1.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition disabled:opacity-50"><Trash2 size={13} /></button>
+          <button type="button" aria-label={t("Admin.Common.edit")} onClick={() => openEdit(c)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition md:min-h-8 md:min-w-8"><Pencil size={13} /></button>
+          <button type="button" aria-label={t("Admin.Common.delete")} disabled={deletingId === c.id} onClick={() => handleDelete(c)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition disabled:opacity-50 md:min-h-8 md:min-w-8"><Trash2 size={13} /></button>
         </div>
       ),
     },

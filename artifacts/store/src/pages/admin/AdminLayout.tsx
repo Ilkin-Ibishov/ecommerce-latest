@@ -35,7 +35,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <I18nProvider locale={adminLocale}>
+    <I18nProvider locale={adminLocale} includeAdmin>
       <DesignScope />
       <AdminLayoutInner adminLocale={adminLocale} setAdminLocale={setAdminLocale}>
         {children}
@@ -172,7 +172,7 @@ function AdminLayoutInner({
           <main
             id="admin-main"
             tabIndex={-1}
-            className="mx-auto w-full max-w-[1296px] flex-1 px-4 pb-28 pt-5 focus:outline-none md:px-6 md:pb-10 md:pt-6 lg:px-8 lg:pt-7"
+            className="mx-auto w-full min-w-0 max-w-[1296px] flex-1 px-4 pb-28 pt-5 focus:outline-none md:px-6 md:pb-10 md:pt-6 lg:px-8 lg:pt-7"
           >
             {userRole === "staff" && (location === "/admin" || location === "/admin/") ? null :
              userRole === "staff" && !isStaffAllowedAdminPath(location) ? (

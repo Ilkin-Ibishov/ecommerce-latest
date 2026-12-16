@@ -87,7 +87,7 @@ export default function CourierHandoverPage() {
         title={t("Admin.Cash.courierTitle")}
         subtitle={t("Admin.Cash.courierSubtitle")}
       />
-      <div className="max-w-md">
+      <div className="w-full min-w-0 max-w-md">
       <Field label={t("Admin.Cash.courierLabel")} hint={couriers.length === 0 ? t("Admin.Cash.emptyCouriers") : undefined}>
         <NativeSelect value={courier} onChange={(e) => { setCourier(e.target.value); setMessage(null); setReceipt(null); }}>
           <option value="">{t("Admin.Cash.choosePerson")}</option>

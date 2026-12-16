@@ -76,7 +76,7 @@ export function CategoryForm({ form, setForm, editing, parentName, error, saving
           📁 {t("Admin.Categories.parentContext")} <strong>{parentName}</strong>
         </p>
       )}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label={t("Admin.Categories.labelSlug")} value={form.slug} onChange={(v) => setForm((f) => ({ ...f, slug: v }))} placeholder={t("Admin.Categories.placeholderSlug")} />
         {!form.parent_id && (
           <Field label={t("Admin.Categories.labelIconUrl")} value={form.icon_url} onChange={(v) => setForm((f) => ({ ...f, icon_url: v }))} placeholder={t("Admin.Categories.placeholderIconUrl")} />
