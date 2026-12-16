@@ -7,7 +7,6 @@
 // "Unknown bundle <id>" and "Variant <id> is not in bundle <id>".
 export function counterSaleErrorKey(status: number, code?: string, message?: string): string {
   if (status === 401) return "Admin.Counter.sessionExpired";
-  if (status === 403) return "Admin.Counter.notAllowed";
   if (status === 429) return "Admin.Counter.tooManyRequests";
   if (code === "ST001") return "Admin.Counter.outOfStock";
   if (code === "ST002") return "Admin.Counter.variantNotFound";
@@ -17,6 +16,10 @@ export function counterSaleErrorKey(status: number, code?: string, message?: str
   if (code === "ST084") return "Admin.Counter.invalidPayments";
   if (code === "ST085") return "Admin.Counter.customerRequired";
   if (code === "ST091") return "Admin.Counter.debtTurnedOff";
+  if (code === "ST093") return "Admin.Counter.zeroSaleSellerBlocked";
+  if (code === "ST094") return "Admin.Counter.zeroSaleDisabledHint";
+  if (code === "ST095") return "Admin.Counter.zeroSaleNoteRequired";
+  if (status === 403) return "Admin.Counter.notAllowed";
   if (!code && /bundle/i.test(message ?? "")) return "Admin.Counter.bundleInvalid";
   return "Admin.Counter.errorFallback";
 }

@@ -1929,6 +1929,8 @@ export interface CounterSettingsRequest {
      * @minimum 0
      */
   courier_debt_limit?: number;
+  /** Whether the owner may complete a 0.00 AZN line or sale at the till with a mandatory reason note (default false). */
+  allow_zero_price_sale?: boolean;
 }
 
 export interface VoidCounterSaleRequest {

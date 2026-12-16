@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { apiUrl } from "@/lib/api";
@@ -16,15 +17,17 @@ interface TillSettings {
   debt_cap_amount: number;
   card_to_card_label: string | null;
   courier_debt_limit: number;
+  allow_zero_price_sale?: boolean;
 }
 type Form = Record<"discount" | "aboveMax" | "debtLimit" | "overdueDays" | "capAmount" | "courierLimit" | "label", string> &
-  { allowAbove: boolean; capEnabled: boolean };
+  { allowAbove: boolean; capEnabled: boolean; allowZeroPriceSale: boolean };
 
 const toForm = (s: TillSettings): Form => ({
   discount: String(s.discount_limit_pct), aboveMax: s.above_list_max_pct === null ? "" : String(s.above_list_max_pct),
   debtLimit: String(s.debt_default_limit), overdueDays: String(s.debt_overdue_days), capAmount: String(s.debt_cap_amount),
   courierLimit: String(s.courier_debt_limit),
   label: s.card_to_card_label ?? "", allowAbove: s.allow_above_list, capEnabled: s.debt_cap_enabled,
+  allowZeroPriceSale: s.allow_zero_price_sale === true,
 });
 const num = (v: string) => (v.trim() === "" ? NaN : Number(v.replace(",", ".")));
 
@@ -32,6 +35,7 @@ const num = (v: string) => (v.trim() === "" ? NaN : Number(v.replace(",", ".")))
 // and the card-to-card text the till shows. Saved on its own, apart from the site settings form.
 export default function TillSettingsSection() {
   const { t } = useI18n();
+  const zeroHintId = useId();
   const [form, setForm] = useState<Form | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -66,6 +70,7 @@ export default function TillSettingsSection() {
           debt_default_limit: num(form.debtLimit), debt_overdue_days: days, debt_cap_enabled: form.capEnabled,
           debt_cap_amount: num(form.capAmount), card_to_card_label: form.label.trim() === "" ? null : form.label.trim(),
           courier_debt_limit: num(form.courierLimit),
+          allow_zero_price_sale: form.allowZeroPriceSale,
         }),
       });
       setForm(toForm(saved));
@@ -114,6 +119,17 @@ export default function TillSettingsSection() {
       <Field label={t("Admin.Counter.setCardToCardLabel")} hint={t("Admin.Counter.setCardToCardHint")}>
         <Input value={form.label} maxLength={80} onChange={(e) => set({ label: e.target.value })} />
       </Field>
+      <div className="space-y-1">
+        <Checkbox
+          checked={form.allowZeroPriceSale}
+          onChange={(e) => set({ allowZeroPriceSale: e.target.checked })}
+          aria-describedby={zeroHintId}
+          label={t("Admin.Counter.setAllowZeroPriceSale")}
+        />
+        <p id={zeroHintId} className="pl-6 text-xs text-muted-foreground">
+          {t("Admin.Counter.setAllowZeroPriceSaleHint")}
+        </p>
+      </div>
       <Button type="submit" disabled={busy || invalid}>{t("Admin.Counter.tillSettingsSave")}</Button>
       {message && <p role="status" className={message.error ? "text-destructive" : "text-success"}>{message.text}</p>}
     </form>

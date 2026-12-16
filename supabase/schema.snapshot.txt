@@ -403,6 +403,7 @@ column | counter_sales.voided_at | timestamp with time zone
 column | counter_sales.voided_by | uuid
 column | counter_settings.above_list_max_pct | numeric(6,2)
 column | counter_settings.allow_above_list | boolean not null default true
+column | counter_settings.allow_zero_price_sale | boolean not null default false
 column | counter_settings.card_to_card_label | text
 column | counter_settings.courier_debt_limit | numeric(12,2) not null default 200
 column | counter_settings.debt_cap_amount | numeric(12,2) not null default 1000
@@ -3839,7 +3840,7 @@ AS $function$
   SELECT s.* FROM (
     SELECT cs.* FROM public.counter_settings cs WHERE cs.store_id = p_store_id
     UNION ALL
-    SELECT p_store_id, 10, true, NULL, 100, 30, true, 1000, NULL, NULL, now(), 200
+    SELECT p_store_id, 10, true, NULL, 100, 30, true, 1000, NULL, NULL, now(), 200, false
     WHERE NOT EXISTS (SELECT 1 FROM public.counter_settings cs2 WHERE cs2.store_id = p_store_id)
   ) s
   -- Only the caller's own store (the request's store): another store's id reads nothing.
@@ -7065,6 +7066,7 @@ DECLARE
   v_debt numeric(12,2) := 0;
   v_customer uuid;
   v_settings public.counter_settings;
+  v_has_zero boolean := false;
   v_list_total numeric;
   v_cuts numeric;
   v_cost numeric;
@@ -7173,10 +7175,25 @@ BEGIN
   IF v_debt > 0 AND v_customer IS NULL THEN
     RAISE EXCEPTION 'A debt sale needs the customer''s name and phone' USING ERRCODE = 'ST085';
   END IF;
-  -- S6: a seller's limits (rules §2, §5). The owner has none.
   SELECT u.role INTO v_role FROM public.users u WHERE u.id = p_session_user AND u.store_id = v_store;
+  v_settings := public.counter_settings_effective(v_store);
+  v_has_zero := v_total <= 0 OR EXISTS (
+    SELECT 1 FROM jsonb_to_recordset(p_sale->'lines') AS l(charged_unit_price numeric)
+    WHERE l.charged_unit_price <= 0
+  );
+  IF v_has_zero THEN
+    IF v_role IS DISTINCT FROM 'admin' THEN
+      RAISE EXCEPTION 'A seller cannot ring up a 0.00 AZN sale or line' USING ERRCODE = 'ST093';
+    END IF;
+    IF NOT v_settings.allow_zero_price_sale THEN
+      RAISE EXCEPTION 'Zero-price counter sales are turned off in store settings' USING ERRCODE = 'ST094';
+    END IF;
+    IF NULLIF(trim(COALESCE(p_sale->>'note', '')), '') IS NULL THEN
+      RAISE EXCEPTION 'A reason note is required for a 0.00 AZN sale' USING ERRCODE = 'ST095';
+    END IF;
+  END IF;
+  -- S6: a seller's limits (rules §2, §5). The owner has none outside the zero-price guard above.
   IF v_role IS DISTINCT FROM 'admin' THEN
-    v_settings := public.counter_settings_effective(v_store);
     IF EXISTS (
       SELECT 1 FROM jsonb_to_recordset(p_sale->'lines') AS l(variant_id uuid, charged_unit_price numeric)
       JOIN public.product_variants pv ON pv.id = l.variant_id

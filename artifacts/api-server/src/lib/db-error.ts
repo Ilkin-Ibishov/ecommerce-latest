@@ -83,6 +83,9 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST090: { status: 400, error: "write_off_reason_required" },
   ST091: { status: 409, error: "debt_turned_off" },
   ST092: { status: 409, error: "debt_entry_not_reversible" },
+  ST093: { status: 403, error: "zero_sale_not_allowed" },
+  ST094: { status: 409, error: "zero_sale_disabled" },
+  ST095: { status: 400, error: "zero_sale_note_required" },
   // S13 gift boxes.
   ST130: { status: 400, error: "invalid_gift_box" },
   ST131: { status: 409, error: "gift_box_parts_locked" },

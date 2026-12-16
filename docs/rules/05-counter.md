@@ -37,6 +37,10 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   list total (the owner can set 0–30% per store). Above it, or when the total falls below cost, the owner approves
   on the phone. The owner has no limit; a sale below cost is flagged in the margin report [owner 2026-12-09, board
   M15, merges the old price-change and discount rules, delegated 2026-12-13].
+- D Zero-price guard at the counter (design note `docs/design-notes/counter-zero-sale-guard.md`): a seller may never
+  ring up a 0.00 AZN line or 0.00 AZN sale total (`ST093`). The owner may do so only when `allow_zero_price_sale`
+  is turned on in counter settings (off by default, `ST094`) and writes a mandatory reason note (`ST095`)
+  [Ilkin 2026-12-16]. Pre-paid 0.00 hold pick-ups via `fulfil_reservation` are unchanged.
 - D Discounts add up only this way: one coupon per order; coupons work online only in v1; the counter uses the
   discount limit; bundles take no coupon or discount on top. A percent discount is spread over the lines it covers,
   rounded per line to 1 qəpik (half up), and the last line takes the rounding difference [delegated 2026-12-13].

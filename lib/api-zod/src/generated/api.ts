@@ -2088,7 +2088,8 @@ export const UpdateCounterSettingsBody = zod.object({
   "debt_cap_enabled": zod.boolean(),
   "debt_cap_amount": zod.number().min(updateCounterSettingsBodyDebtCapAmountMin),
   "card_to_card_label": zod.string().max(updateCounterSettingsBodyCardToCardLabelMax).nullable(),
-  "courier_debt_limit": zod.number().min(updateCounterSettingsBodyCourierDebtLimitMin).optional().describe('A courier owing more cash than this gets no new order with cash to collect (default 200 AZN).')
+  "courier_debt_limit": zod.number().min(updateCounterSettingsBodyCourierDebtLimitMin).optional().describe('A courier owing more cash than this gets no new order with cash to collect (default 200 AZN).'),
+  "allow_zero_price_sale": zod.boolean().optional().describe('Whether the owner may complete a 0.00 AZN line or sale at the till with a mandatory reason note (default false).')
 })
 
 export const UpdateCounterSettingsResponse = zod.record(zod.string(), zod.unknown())
