@@ -153,8 +153,8 @@ export default function PagesPage() {
         <EmptyState variant="muted" icon={FileText} message={t("Admin.Pages.emptyState")} />
       ) : (
         <div className="overflow-hidden border-t border-border">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div tabIndex={0} role="region" aria-label={t("Admin.Pages.title")} className="overflow-x-auto">
+            <table className="admin-cards w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-muted-foreground">
                   <th className="text-left px-4 py-3 font-medium">{t("Admin.Pages.colTitle")}</th>
@@ -175,7 +175,7 @@ export default function PagesPage() {
                       className="border-b border-border/50 hover:bg-muted/20 transition"
                     >
                       {/* Title + System badge */}
-                      <td className="px-4 py-3">
+                      <td data-label={t("Admin.Pages.colTitle")} className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <span className="font-medium">{title}</span>
                           {page.is_system && (
@@ -187,12 +187,12 @@ export default function PagesPage() {
                       </td>
 
                       {/* Slug */}
-                      <td className="px-4 py-3 text-muted-foreground font-mono text-xs">
+                      <td data-label={t("Admin.Pages.colSlug")} className="px-4 py-3 text-muted-foreground font-mono text-xs">
                         /{page.slug}
                       </td>
 
                       {/* Published toggle */}
-                      <td className="px-4 py-3 text-center">
+                      <td data-label={t("Admin.Pages.colPublished")} className="px-4 py-3 text-center">
                         <button
                           onClick={() => handleTogglePublished(page)}
                           className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
@@ -209,7 +209,7 @@ export default function PagesPage() {
                       </td>
 
                       {/* Show in Header */}
-                      <td className="px-4 py-3 text-center">
+                      <td data-label={t("Admin.Pages.colHeader")} className="admin-col-secondary px-4 py-3 text-center">
                         <span
                           className={`inline-block w-2 h-2 rounded-full ${
                             page.show_in_header ? "bg-foreground" : "bg-muted-foreground/30"
@@ -218,7 +218,7 @@ export default function PagesPage() {
                       </td>
 
                       {/* Show in Footer */}
-                      <td className="px-4 py-3 text-center">
+                      <td data-label={t("Admin.Pages.colFooter")} className="admin-col-secondary px-4 py-3 text-center">
                         <span
                           className={`inline-block w-2 h-2 rounded-full ${
                             page.show_in_footer ? "bg-foreground" : "bg-muted-foreground/30"
@@ -227,32 +227,34 @@ export default function PagesPage() {
                       </td>
 
                       {/* Sort Order (editable) */}
-                      <td className="px-4 py-3 text-center">
+                      <td data-label={t("Admin.Pages.colOrder")} className="px-4 py-3 text-center">
                         <input
                           type="number"
                           min={0}
                           max={999}
                           value={page.sort_order}
                           onChange={(e) => handleSortOrderChange(page, e.target.value)}
-                          className="w-16 text-center px-2 py-1 rounded border border-border bg-background text-xs focus:outline-none focus:ring-2 focus:ring-ring"
+                          className="min-h-11 w-16 text-center px-2 py-1 rounded border border-border bg-background text-xs focus:outline-none focus:ring-2 focus:ring-ring md:min-h-8"
                         />
                       </td>
 
                       {/* Actions */}
-                      <td className="px-4 py-3">
+                      <td data-label="" className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1">
                           <Link
                             href={`/admin/pages/${page.id}/edit`}
-                            className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition"
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition md:min-h-8 md:min-w-8"
                             title={t("Admin.Common.edit")}
+                            aria-label={t("Admin.Common.edit")}
                           >
                             <Pencil size={14} />
                           </Link>
                           {!page.is_system && (
                             <button
                               onClick={() => handleDelete(page)}
-                              className="p-1.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition"
+                              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition md:min-h-8 md:min-w-8"
                               title={t("Admin.Common.delete")}
+                              aria-label={t("Admin.Common.delete")}
                             >
                               <Trash2 size={14} />
                             </button>

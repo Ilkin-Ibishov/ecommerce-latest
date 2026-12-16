@@ -251,14 +251,14 @@ export default function MarginReportPage() {
       />
 
       <form onSubmit={handleApply} className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4">
-        <div className="flex items-center gap-2">
-          <Calendar size={16} className="text-muted-foreground" />
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <Calendar size={16} className="shrink-0 text-muted-foreground" />
           <input
             type="date"
             aria-label={t("Admin.Margins.from")}
             value={from}
             onChange={(e) => setFrom(e.target.value)}
-            className={cn(controlVariantsD(), "w-auto min-h-10 text-sm")}
+            className={cn(controlVariantsD(), "min-w-0 flex-1 min-h-10 text-sm sm:w-auto sm:flex-none")}
           />
           <span className="text-xs text-muted-foreground">—</span>
           <input
@@ -266,7 +266,7 @@ export default function MarginReportPage() {
             aria-label={t("Admin.Margins.to")}
             value={to}
             onChange={(e) => setTo(e.target.value)}
-            className={cn(controlVariantsD(), "w-auto min-h-10 text-sm")}
+            className={cn(controlVariantsD(), "min-w-0 flex-1 min-h-10 text-sm sm:w-auto sm:flex-none")}
           />
         </div>
 
@@ -274,7 +274,7 @@ export default function MarginReportPage() {
           aria-label={t("Admin.Margins.category")}
           value={categoryId}
           onChange={(e) => setCategoryId(e.target.value)}
-          className={cn(controlVariantsD(), "w-auto min-h-10 text-sm")}
+          className={cn(controlVariantsD(), "w-full min-h-10 text-sm sm:w-auto")}
         >
           <option value="">{t("Admin.Margins.allCategories")}</option>
           {categories.map((c) => (
