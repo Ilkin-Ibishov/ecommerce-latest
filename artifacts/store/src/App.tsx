@@ -15,11 +15,11 @@ import StorefrontHeader from "@/components/storefront/Header";
 import StorefrontFooter from "@/components/storefront/Footer";
 import { CartLoadNotice } from "@/components/storefront/CartLoadNotice";
 
-// ─── Policies pages: small static content, keep synchronous ──────────────────
+// ─── Home + Policies: keep synchronous on the landing path ───────────────────
+import HomePage from "@/pages/storefront/HomePage";
 import { DeliveryPage, ReturnsPage, TermsPage } from "@/pages/storefront/PoliciesPage";
 
 // ─── Storefront pages (lazy — only loaded when route is visited) ─────────────
-const HomePage = lazy(() => import("@/pages/storefront/HomePage"));
 const ProductsPage = lazy(() => import("@/pages/storefront/ProductsPage"));
 const ProductPage = lazy(() => import("@/pages/storefront/ProductPage"));
 const CategoriesPage = lazy(() => import("@/pages/storefront/CategoriesPage"));
@@ -238,7 +238,7 @@ function PlatformLayout({ children }: { children: React.ReactNode }) {
   return (
     <SettingsProvider>
       <ThemeApplier />
-      <I18nProvider locale="en">
+      <I18nProvider locale="en" includeAdmin>
         <div className="min-h-screen flex flex-col">
           <header className="border-b bg-background px-6 py-3 flex items-center justify-between">
             <span className="text-lg font-bold">Platform Control Plane</span>
@@ -289,7 +289,7 @@ function PlatformAuthGuard({ children }: { children: React.ReactNode }) {
 
 function PlatformRoutes() {
   return (
-    <I18nProvider locale="az">
+    <I18nProvider locale="az" includeAdmin>
       <PlatformAuthProvider>
         <PlatformAuthGuard>
           <PlatformLayout>

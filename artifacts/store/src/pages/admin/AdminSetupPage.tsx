@@ -28,7 +28,7 @@ export function bootstrapErrorKey(error: unknown, status?: number): MessageKey {
 // /admin/setup renders outside AdminLayout, so it brings its own provider with the admin's chosen locale.
 export default function AdminSetupPage() {
   return (
-    <I18nProvider locale={getStoredLocale()}>
+    <I18nProvider locale={getStoredLocale()} includeAdmin>
       <DesignScope />
       <AdminSetupForm />
     </I18nProvider>

@@ -18,6 +18,7 @@ export function useHomeData(configured: boolean) {
 
   useEffect(() => {
     if (!configured) { setLoading(false); return; }
+    let cancelled = false;
     const supabase = createClient();
     async function load() {
       const [featRes, saleRes, dealRes, catRes] = await Promise.all([
@@ -26,14 +27,27 @@ export function useHomeData(configured: boolean) {
         selectDealOfTheDay(supabase),
         fetchPublicCategories().then((rows) => buildMenu(rows).slice(0, 12)).catch(() => []),
       ]);
+      if (cancelled) return;
+      const featData = featRes.data ?? [];
+      const saleData = saleRes.data ?? [];
+      const dealData = dealRes.data ?? null;
+
+      // Render shelves and hero spotlight immediately without waiting for secondary availability call
+      setFeatured(featData);
+      setOnSale(saleData);
+      setDealOfDay(dealData);
+      setCategories(catRes);
+      setLoading(false);
+
       const allProductIds = [
-        ...(featRes.data ?? []).map((p: any) => p.id),
-        ...(saleRes.data ?? []).map((p: any) => p.id),
-        ...(dealRes.data ? [dealRes.data.id] : []),
+        ...featData.map((p: any) => p.id),
+        ...saleData.map((p: any) => p.id),
+        ...(dealData ? [dealData.id] : []),
       ];
 
       if (allProductIds.length > 0) {
         const { data: availRows } = await selectAvailabilityForProducts(supabase, allProductIds);
+        if (cancelled) return;
 
         const availMap = new Map<string, number | null>();
         for (const row of availRows ?? []) {
@@ -55,18 +69,13 @@ export function useHomeData(configured: boolean) {
             };
           });
 
-        setFeatured(enrich(featRes.data ?? []));
-        setOnSale(enrich(saleRes.data ?? []));
-        setDealOfDay(dealRes.data ? enrich([dealRes.data])[0] : null);
-      } else {
-        setFeatured(featRes.data ?? []);
-        setOnSale(saleRes.data ?? []);
-        setDealOfDay(dealRes.data ?? null);
+        setFeatured(enrich(featData));
+        setOnSale(enrich(saleData));
+        setDealOfDay(dealData ? enrich([dealData])[0] : null);
       }
-      setCategories(catRes);
-      setLoading(false);
     }
     load();
+    return () => { cancelled = true; };
   }, [configured]);
 
   return { featured, onSale, dealOfDay, categories, loading };

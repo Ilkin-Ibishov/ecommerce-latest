@@ -17,6 +17,11 @@ async function resolve(hostname: string): Promise<State> {
   return body.paused ? "paused" : "active";
 }
 
+// Kick off store host resolution immediately at module load time so it runs in parallel with React mount
+const initialHost = typeof window !== "undefined" ? classifyHost(window.location.hostname) : null;
+const prefetchedHost = initialHost?.kind === "store" ? initialHost.hostname : null;
+const prefetchedPromise = prefetchedHost ? resolve(prefetchedHost) : null;
+
 const MESSAGES: Record<Exclude<State, "loading" | "active">, { title: string; text: string }> = {
   "not-found": { title: "Mağaza tapılmadı / Магазин не найден", text: "Bu ünvanda mağaza yoxdur. / По этому адресу магазина нет." },
   paused: { title: "Mağaza müvəqqəti bağlıdır / Магазин временно закрыт", text: "Bir az sonra yenidən baxın. / Загляните чуть позже." },
@@ -37,7 +42,8 @@ export function StoreHostGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (host.kind === "platform") return;
-    resolve(host.hostname).then(setState, () => setState("error"));
+    const p = prefetchedPromise && prefetchedHost === host.hostname ? prefetchedPromise : resolve(host.hostname);
+    p.then(setState, () => setState("error"));
   }, [host.kind === "store" ? host.hostname : ""]);
 
   const [path] = useLocation();

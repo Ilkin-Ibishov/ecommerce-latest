@@ -19,6 +19,28 @@ export default defineConfig({
     react(),
     tailwindcss(),
     runtimeErrorOverlay(),
+    {
+      name: "preconnect-api-origins",
+      transformIndexHtml() {
+        const origins = new Set<string>();
+        for (const raw of [process.env.VITE_SUPABASE_URL, process.env.VITE_API_URL]) {
+          if (!raw) continue;
+          try {
+            const url = new URL(raw);
+            if (url.protocol === "https:" || url.protocol === "http:") {
+              origins.add(url.origin);
+            }
+          } catch {
+            // ignore invalid env URLs
+          }
+        }
+        return [...origins].map((href) => ({
+          tag: "link",
+          attrs: { rel: "preconnect", href, crossorigin: "" },
+          injectTo: "head" as const,
+        }));
+      },
+    },
     ...(process.env.NODE_ENV !== "production" &&
     process.env.REPL_ID !== undefined
       ? [
@@ -54,6 +76,7 @@ export default defineConfig({
   },
   root: path.resolve(import.meta.dirname),
   build: {
+    target: ["chrome107", "edge107", "firefox104", "safari16"],
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
     sourcemap: process.env.SENTRY_AUTH_TOKEN ? "hidden" : false,
@@ -63,6 +86,7 @@ export default defineConfig({
           vendor: ["react", "react-dom"],
           "vendor-query": ["@tanstack/react-query"],
           "vendor-icons": ["lucide-react"],
+          "vendor-supabase": ["@supabase/supabase-js", "@supabase/ssr"],
         },
       },
     },
