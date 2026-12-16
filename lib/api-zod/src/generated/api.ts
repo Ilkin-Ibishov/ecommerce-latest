@@ -3840,6 +3840,8 @@ export const ListAdminProductsResponse = zod.object({
 /**
  * @summary Create product
  */
+export const createAdminProductBodyBarcodeMax = 64;
+
 export const createAdminProductBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)\*$');
 export const createAdminProductBodyPriceExclusiveMin = 0;
 export const createAdminProductBodyPriceMax = 9999999;
@@ -3868,6 +3870,8 @@ export const createAdminProductBodyOriginalPriceMax = 9999999;
 
 export const CreateAdminProductBody = zod.object({
   "sku": zod.string().nullish(),
+  "barcode": zod.string().max(createAdminProductBodyBarcodeMax).nullish(),
+  "barcode_source": zod.enum(['manufacturer', 'internal']).nullish(),
   "slug": zod.string().regex(createAdminProductBodySlugRegExp),
   "price": zod.number().gt(createAdminProductBodyPriceExclusiveMin).max(createAdminProductBodyPriceMax),
   "stock": zod.number().min(createAdminProductBodyStockMin).max(createAdminProductBodyStockMax).optional(),
@@ -3989,6 +3993,8 @@ export const UpdateAdminProductParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const updateAdminProductBodyBarcodeMax = 64;
+
 export const updateAdminProductBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)\*$');
 export const updateAdminProductBodyPriceExclusiveMin = 0;
 export const updateAdminProductBodyPriceMax = 9999999;
@@ -4017,6 +4023,8 @@ export const updateAdminProductBodyOriginalPriceMax = 9999999;
 
 export const UpdateAdminProductBody = zod.object({
   "sku": zod.string().nullish(),
+  "barcode": zod.string().max(updateAdminProductBodyBarcodeMax).nullish(),
+  "barcode_source": zod.enum(['manufacturer', 'internal']).nullish(),
   "slug": zod.string().regex(updateAdminProductBodySlugRegExp),
   "price": zod.number().gt(updateAdminProductBodyPriceExclusiveMin).max(updateAdminProductBodyPriceMax),
   "stock": zod.number().min(updateAdminProductBodyStockMin).max(updateAdminProductBodyStockMax).optional(),
@@ -4564,6 +4572,86 @@ export const LookupProductImagesByBarcodeBody = zod.object({
 })
 
 export const LookupProductImagesByBarcodeResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Look up a barcode in this store's catalog first, then open product databases (admin)
+ */
+export const lookupAdminBarcodeQueryCodeMax = 64;
+
+
+
+export const LookupAdminBarcodeQueryParams = zod.object({
+  "code": zod.coerce.string().min(1).max(lookupAdminBarcodeQueryCodeMax)
+})
+
+export const LookupAdminBarcodeResponse = zod.object({
+  "status": zod.enum(['found_in_catalog', 'external_match', 'not_found']),
+  "code": zod.string(),
+  "catalog": zod.object({
+  "product_id": zod.string(),
+  "variant_id": zod.string(),
+  "title": zod.string(),
+  "sku": zod.string().nullish(),
+  "barcode": zod.string(),
+  "price": zod.number(),
+  "image_url": zod.string().nullish()
+}).optional(),
+  "external": zod.object({
+  "source": zod.enum(['openfoodfacts', 'openproductsfacts', 'openbeautyfacts', 'upcitemdb']),
+  "title": zod.string(),
+  "brand": zod.string().nullish(),
+  "images": zod.array(zod.string())
+}).optional()
+})
+
+
+/**
+ * @summary Generate a unique in-store EAN-13 barcode (GS1 prefix 20-29) for this store
+ */
+export const GenerateAdminBarcodeResponse = zod.object({
+  "barcode": zod.string(),
+  "source": zod.enum(['internal'])
+})
+
+
+/**
+ * @summary Fetch printable label metadata for one or more products' variants
+ */
+export const getAdminBarcodeLabelsBodyProductIdsMax = 100;
+
+
+
+export const GetAdminBarcodeLabelsBody = zod.object({
+  "product_ids": zod.array(zod.string().uuid()).min(1).max(getAdminBarcodeLabelsBodyProductIdsMax)
+})
+
+export const GetAdminBarcodeLabelsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "product_id": zod.string(),
+  "variant_id": zod.string(),
+  "title": zod.string(),
+  "variant_label": zod.string().nullish(),
+  "sku": zod.string().nullish(),
+  "barcode": zod.string().nullish(),
+  "barcode_source": zod.string().nullish(),
+  "price": zod.number(),
+  "on_hand": zod.number()
+}))
+})
+
+
+/**
+ * @summary Generate and assign a store-unique in-store EAN-13 barcode to a variant
+ */
+export const GenerateVariantBarcodeParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GenerateVariantBarcodeResponse = zod.object({
+  "barcode": zod.string(),
+  "source": zod.enum(['internal'])
+})
 
 
 /**

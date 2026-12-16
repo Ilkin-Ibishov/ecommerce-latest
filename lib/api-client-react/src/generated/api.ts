@@ -31,6 +31,10 @@ import type {
   AddToWishlistRequest,
   AdjustStock200,
   AdjustStockRequest,
+  AdminBarcodeGenerateResponse,
+  AdminBarcodeLabelsRequest,
+  AdminBarcodeLabelsResponse,
+  AdminBarcodeLookupResponse,
   AdminCommentList,
   AdminProductList,
   ApproveCashClose200,
@@ -214,6 +218,7 @@ import type {
   ListSuppliersParams,
   ListUsersParams,
   ListVariantAvailability200,
+  LookupAdminBarcodeParams,
   LookupProductImagesByBarcode200,
   LossReportResponse,
   ManualOrderRequest,
@@ -15079,6 +15084,301 @@ export const useLookupProductImagesByBarcode = <TError = ErrorType<ErrorResponse
         TContext
       > => {
       return useMutation(getLookupProductImagesByBarcodeMutationOptions(options));
+    }
+
+export const getLookupAdminBarcodeUrl = (params: LookupAdminBarcodeParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/barcodes/lookup?${stringifiedParams}` : `/api/admin/barcodes/lookup`
+}
+
+/**
+ * @summary Look up a barcode in this store's catalog first, then open product databases (admin)
+ */
+export const lookupAdminBarcode = async (params: LookupAdminBarcodeParams, options?: RequestInit): Promise<AdminBarcodeLookupResponse> => {
+
+  return customFetch<AdminBarcodeLookupResponse>(getLookupAdminBarcodeUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getLookupAdminBarcodeQueryKey = (params?: LookupAdminBarcodeParams,) => {
+    return [
+    `/api/admin/barcodes/lookup`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getLookupAdminBarcodeQueryOptions = <TData = Awaited<ReturnType<typeof lookupAdminBarcode>>, TError = ErrorType<ErrorResponse>>(params: LookupAdminBarcodeParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof lookupAdminBarcode>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLookupAdminBarcodeQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof lookupAdminBarcode>>> = ({ signal }) => lookupAdminBarcode(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof lookupAdminBarcode>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type LookupAdminBarcodeQueryResult = NonNullable<Awaited<ReturnType<typeof lookupAdminBarcode>>>
+export type LookupAdminBarcodeQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Look up a barcode in this store's catalog first, then open product databases (admin)
+ */
+
+export function useLookupAdminBarcode<TData = Awaited<ReturnType<typeof lookupAdminBarcode>>, TError = ErrorType<ErrorResponse>>(
+ params: LookupAdminBarcodeParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof lookupAdminBarcode>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getLookupAdminBarcodeQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGenerateAdminBarcodeUrl = () => {
+
+
+
+
+  return `/api/admin/barcodes/generate`
+}
+
+/**
+ * @summary Generate a unique in-store EAN-13 barcode (GS1 prefix 20-29) for this store
+ */
+export const generateAdminBarcode = async ( options?: RequestInit): Promise<AdminBarcodeGenerateResponse> => {
+
+  return customFetch<AdminBarcodeGenerateResponse>(getGenerateAdminBarcodeUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getGenerateAdminBarcodeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateAdminBarcode>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generateAdminBarcode>>, TError,void, TContext> => {
+
+const mutationKey = ['generateAdminBarcode'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generateAdminBarcode>>, void> = () => {
+
+
+          return  generateAdminBarcode(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GenerateAdminBarcodeMutationResult = NonNullable<Awaited<ReturnType<typeof generateAdminBarcode>>>
+
+    export type GenerateAdminBarcodeMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Generate a unique in-store EAN-13 barcode (GS1 prefix 20-29) for this store
+ */
+export const useGenerateAdminBarcode = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateAdminBarcode>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof generateAdminBarcode>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getGenerateAdminBarcodeMutationOptions(options));
+    }
+
+export const getGetAdminBarcodeLabelsUrl = () => {
+
+
+
+
+  return `/api/admin/barcodes/labels`
+}
+
+/**
+ * @summary Fetch printable label metadata for one or more products' variants
+ */
+export const getAdminBarcodeLabels = async (adminBarcodeLabelsRequest: AdminBarcodeLabelsRequest, options?: RequestInit): Promise<AdminBarcodeLabelsResponse> => {
+
+  return customFetch<AdminBarcodeLabelsResponse>(getGetAdminBarcodeLabelsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      adminBarcodeLabelsRequest,)
+  }
+);}
+
+
+
+
+export const getGetAdminBarcodeLabelsMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getAdminBarcodeLabels>>, TError,{data: BodyType<AdminBarcodeLabelsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getAdminBarcodeLabels>>, TError,{data: BodyType<AdminBarcodeLabelsRequest>}, TContext> => {
+
+const mutationKey = ['getAdminBarcodeLabels'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getAdminBarcodeLabels>>, {data: BodyType<AdminBarcodeLabelsRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  getAdminBarcodeLabels(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetAdminBarcodeLabelsMutationResult = NonNullable<Awaited<ReturnType<typeof getAdminBarcodeLabels>>>
+    export type GetAdminBarcodeLabelsMutationBody = BodyType<AdminBarcodeLabelsRequest>
+    export type GetAdminBarcodeLabelsMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Fetch printable label metadata for one or more products' variants
+ */
+export const useGetAdminBarcodeLabels = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getAdminBarcodeLabels>>, TError,{data: BodyType<AdminBarcodeLabelsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof getAdminBarcodeLabels>>,
+        TError,
+        {data: BodyType<AdminBarcodeLabelsRequest>},
+        TContext
+      > => {
+      return useMutation(getGetAdminBarcodeLabelsMutationOptions(options));
+    }
+
+export const getGenerateVariantBarcodeUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/variants/${id}/barcode/generate`
+}
+
+/**
+ * @summary Generate and assign a store-unique in-store EAN-13 barcode to a variant
+ */
+export const generateVariantBarcode = async (id: string, options?: RequestInit): Promise<AdminBarcodeGenerateResponse> => {
+
+  return customFetch<AdminBarcodeGenerateResponse>(getGenerateVariantBarcodeUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getGenerateVariantBarcodeMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateVariantBarcode>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generateVariantBarcode>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['generateVariantBarcode'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generateVariantBarcode>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  generateVariantBarcode(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GenerateVariantBarcodeMutationResult = NonNullable<Awaited<ReturnType<typeof generateVariantBarcode>>>
+
+    export type GenerateVariantBarcodeMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Generate and assign a store-unique in-store EAN-13 barcode to a variant
+ */
+export const useGenerateVariantBarcode = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateVariantBarcode>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof generateVariantBarcode>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getGenerateVariantBarcodeMutationOptions(options));
     }
 
 export const getUpdateSiteSettingsUrl = () => {

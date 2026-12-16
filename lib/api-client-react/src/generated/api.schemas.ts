@@ -182,8 +182,19 @@ export interface ProductSpecInput {
   sort_order?: number;
 }
 
+export type ProductWriteInputBarcodeSource = typeof ProductWriteInputBarcodeSource[keyof typeof ProductWriteInputBarcodeSource] | null;
+
+
+export const ProductWriteInputBarcodeSource = {
+  manufacturer: 'manufacturer',
+  internal: 'internal',
+} as const;
+
 export interface ProductWriteInput {
   sku?: string | null;
+  /** @maxLength 64 */
+  barcode?: string | null;
+  barcode_source?: ProductWriteInputBarcodeSource;
   /** @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$ */
   slug: string;
   /**
@@ -3334,6 +3345,85 @@ export interface CustomerReturnSource {
   [key: string]: unknown;
  }
 
+export interface AdminBarcodeCatalogMatch {
+  product_id: string;
+  variant_id: string;
+  title: string;
+  sku?: string | null;
+  barcode: string;
+  price: number;
+  image_url?: string | null;
+}
+
+export type AdminBarcodeExternalMatchSource = typeof AdminBarcodeExternalMatchSource[keyof typeof AdminBarcodeExternalMatchSource];
+
+
+export const AdminBarcodeExternalMatchSource = {
+  openfoodfacts: 'openfoodfacts',
+  openproductsfacts: 'openproductsfacts',
+  openbeautyfacts: 'openbeautyfacts',
+  upcitemdb: 'upcitemdb',
+} as const;
+
+export interface AdminBarcodeExternalMatch {
+  source: AdminBarcodeExternalMatchSource;
+  title: string;
+  brand?: string | null;
+  images: string[];
+}
+
+export type AdminBarcodeLookupResponseStatus = typeof AdminBarcodeLookupResponseStatus[keyof typeof AdminBarcodeLookupResponseStatus];
+
+
+export const AdminBarcodeLookupResponseStatus = {
+  found_in_catalog: 'found_in_catalog',
+  external_match: 'external_match',
+  not_found: 'not_found',
+} as const;
+
+export interface AdminBarcodeLookupResponse {
+  status: AdminBarcodeLookupResponseStatus;
+  code: string;
+  catalog?: AdminBarcodeCatalogMatch;
+  external?: AdminBarcodeExternalMatch;
+}
+
+export type AdminBarcodeGenerateResponseSource = typeof AdminBarcodeGenerateResponseSource[keyof typeof AdminBarcodeGenerateResponseSource];
+
+
+export const AdminBarcodeGenerateResponseSource = {
+  internal: 'internal',
+} as const;
+
+export interface AdminBarcodeGenerateResponse {
+  barcode: string;
+  source: AdminBarcodeGenerateResponseSource;
+}
+
+export interface AdminBarcodeLabelsRequest {
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  product_ids: string[];
+}
+
+export interface AdminBarcodeLabelItem {
+  product_id: string;
+  variant_id: string;
+  title: string;
+  variant_label?: string | null;
+  sku?: string | null;
+  barcode?: string | null;
+  barcode_source?: string | null;
+  price: number;
+  on_hand: number;
+}
+
+export interface AdminBarcodeLabelsResponse {
+  items: AdminBarcodeLabelItem[];
+}
+
 /**
  * Page size, 1 to 200
  */
@@ -4091,6 +4181,14 @@ export type ReorderProductImages200 = { [key: string]: unknown };
 export type SearchProductImages200 = { [key: string]: unknown };
 
 export type LookupProductImagesByBarcode200 = { [key: string]: unknown };
+
+export type LookupAdminBarcodeParams = {
+/**
+ * @minLength 1
+ * @maxLength 64
+ */
+code: string;
+};
 
 export type UpdateSiteSettings200 = { [key: string]: unknown };
 

@@ -5795,6 +5795,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Duplicate slug, SKU, or barcode in this store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "429":
           description: Product quota reached for this store
           content:
@@ -5929,6 +5935,12 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Duplicate slug, SKU, or barcode in this store
           content:
             application/json:
               schema:
@@ -6646,6 +6658,102 @@ paths:
                 additionalProperties: true
         "400":
           description: Invalid barcode
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/barcodes/lookup:
+    get:
+      operationId: lookupAdminBarcode
+      tags: [products]
+      summary: Look up a barcode in this store's catalog first, then open product databases (admin)
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      responses:
+        "200":
+          description: Catalog match or external open-database suggestion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminBarcodeLookupResponse"
+        "400":
+          description: Missing or invalid query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/barcodes/generate:
+    post:
+      operationId: generateAdminBarcode
+      tags: [products]
+      summary: Generate a unique in-store EAN-13 barcode (GS1 prefix 20-29) for this store
+      responses:
+        "200":
+          description: Generated EAN-13 barcode
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminBarcodeGenerateResponse"
+
+  /admin/barcodes/labels:
+    post:
+      operationId: getAdminBarcodeLabels
+      tags: [products]
+      summary: Fetch printable label metadata for one or more products' variants
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminBarcodeLabelsRequest"
+      responses:
+        "200":
+          description: Label items for the requested products
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminBarcodeLabelsResponse"
+        "400":
+          description: Invalid product ID list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/variants/{id}/barcode/generate:
+    post:
+      operationId: generateVariantBarcode
+      tags: [inventory]
+      summary: Generate and assign a store-unique in-store EAN-13 barcode to a variant
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Generated and assigned internal barcode
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminBarcodeGenerateResponse"
+        "404":
+          description: Variant not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Variant already has a primary barcode
           content:
             application/json:
               schema:
@@ -7703,6 +7811,14 @@ components:
       properties:
         sku:
           type: string
+          nullable: true
+        barcode:
+          type: string
+          nullable: true
+          maxLength: 64
+        barcode_source:
+          type: string
+          enum: [manufacturer, internal]
           nullable: true
         slug:
           type: string
@@ -12005,3 +12121,106 @@ components:
             type: object
             additionalProperties: true
       required: [source, lines, returns]
+    AdminBarcodeCatalogMatch:
+      type: object
+      properties:
+        product_id:
+          type: string
+        variant_id:
+          type: string
+        title:
+          type: string
+        sku:
+          type: string
+          nullable: true
+        barcode:
+          type: string
+        price:
+          type: number
+        image_url:
+          type: string
+          nullable: true
+      required: [product_id, variant_id, title, barcode, price]
+    AdminBarcodeExternalMatch:
+      type: object
+      properties:
+        source:
+          type: string
+          enum: [openfoodfacts, openproductsfacts, openbeautyfacts, upcitemdb]
+        title:
+          type: string
+        brand:
+          type: string
+          nullable: true
+        images:
+          type: array
+          items:
+            type: string
+      required: [source, title, images]
+    AdminBarcodeLookupResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [found_in_catalog, external_match, not_found]
+        code:
+          type: string
+        catalog:
+          $ref: "#/components/schemas/AdminBarcodeCatalogMatch"
+        external:
+          $ref: "#/components/schemas/AdminBarcodeExternalMatch"
+      required: [status, code]
+    AdminBarcodeGenerateResponse:
+      type: object
+      properties:
+        barcode:
+          type: string
+        source:
+          type: string
+          enum: [internal]
+      required: [barcode, source]
+    AdminBarcodeLabelsRequest:
+      type: object
+      properties:
+        product_ids:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
+      required: [product_ids]
+    AdminBarcodeLabelItem:
+      type: object
+      properties:
+        product_id:
+          type: string
+        variant_id:
+          type: string
+        title:
+          type: string
+        variant_label:
+          type: string
+          nullable: true
+        sku:
+          type: string
+          nullable: true
+        barcode:
+          type: string
+          nullable: true
+        barcode_source:
+          type: string
+          nullable: true
+        price:
+          type: number
+        on_hand:
+          type: number
+      required: [product_id, variant_id, title, price, on_hand]
+    AdminBarcodeLabelsResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminBarcodeLabelItem"
+      required: [items]

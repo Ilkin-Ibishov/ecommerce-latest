@@ -48,6 +48,7 @@ import cashMovements from "./cash-movements";
 import courierHandovers from "./courier-handovers";
 import money from "./money";
 import bank from "./bank";
+import barcodes from "./barcodes";
 
 const router: IRouter = Router();
 
@@ -114,5 +115,6 @@ router.use(cashMovements);
 router.use(courierHandovers);
 router.use(money);
 router.use(bank);
+router.use(barcodes);
 
 export default router;

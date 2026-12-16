@@ -8,9 +8,13 @@
 import type { ProductImageInput } from './productImageInput';
 import type { ProductSpecInput } from './productSpecInput';
 import type { ProductTranslationInput } from './productTranslationInput';
+import type { ProductWriteInputBarcodeSource } from './productWriteInputBarcodeSource';
 
 export interface ProductWriteInput {
   sku?: string | null;
+  /** @maxLength 64 */
+  barcode?: string | null;
+  barcode_source?: ProductWriteInputBarcodeSource;
   /** @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$ */
   slug: string;
   /**

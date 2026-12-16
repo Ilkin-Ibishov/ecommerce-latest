@@ -146,9 +146,10 @@ router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
   if (q) {
     const escapedPattern = `%${escapeIlike(q)}%`;
     const quoted = quotePostgrestValue(escapedPattern);
-    const [variantHits, translationHits] = await Promise.all([
+    const [variantHits, translationHits, barcodeHits] = await Promise.all([
       admin.from("product_variants").select("product_id").ilike("sku", escapedPattern).limit(200),
       admin.from("product_translations").select("product_id").ilike("title", escapedPattern).limit(200),
+      admin.from("variant_barcodes").select("product_variants!inner(product_id)").ilike("barcode", escapedPattern).limit(200),
     ]);
     const extraIds = new Set<string>();
     for (const r of variantHits.data ?? []) {
@@ -156,6 +157,9 @@ router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
     }
     for (const r of translationHits.data ?? []) {
       if (r.product_id) extraIds.add(r.product_id);
+    }
+    for (const r of (barcodeHits.data ?? []) as Array<{ product_variants?: { product_id?: string } }>) {
+      if (r.product_variants?.product_id) extraIds.add(r.product_variants.product_id);
     }
     const clauses = [`search_text.ilike.${quoted}`, `sku.ilike.${quoted}`];
     if (extraIds.size > 0) {
