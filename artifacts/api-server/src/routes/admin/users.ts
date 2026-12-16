@@ -63,6 +63,7 @@ router.get("/admin/users", requireAdmin, async (req: Request, res: Response): Pr
     .from("users")
     .select("id, phone, full_name, role, created_at", { count: "exact" })
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .range(offset, offset + pageSize - 1);
 
   if (role === "team") {

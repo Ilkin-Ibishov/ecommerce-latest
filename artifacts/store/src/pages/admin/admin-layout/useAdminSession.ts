@@ -21,6 +21,7 @@ export function useAdminSession() {
   const [sessionExpired, setSessionExpired] = useState(false);
   const authed = authStatus === "authed";
   const checkSeqRef = useRef(0);
+  const verifyInFlightRef = useRef<Promise<void> | null>(null);
 
   const fetchBootstrapStatus = useCallback(async () => {
     try {
@@ -34,78 +35,85 @@ export function useAdminSession() {
     }
   }, []);
 
-  const verifySession = useCallback(async () => {
+  const verifySession = useCallback(() => {
+    if (verifyInFlightRef.current) return verifyInFlightRef.current;
     const seq = ++checkSeqRef.current;
     const supabase = createClient();
-    try {
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-      if (seq !== checkSeqRef.current) return;
+    const run = (async () => {
+      try {
+        const {
+          data: { user },
+          error: userError,
+        } = await supabase.auth.getUser();
+        if (seq !== checkSeqRef.current) return;
 
-      if (userError) {
-        // Distinguish missing/expired session from transient network/auth failures.
-        const msg = userError.message?.toLowerCase() ?? "";
-        const isSessionMissing =
-          userError.status === 401 ||
-          userError.status === 403 ||
-          msg.includes("session") ||
-          msg.includes("jwt") ||
-          msg.includes("token");
-        if (isSessionMissing) {
+        if (userError) {
+          // Distinguish missing/expired session from transient network/auth failures.
+          const msg = userError.message?.toLowerCase() ?? "";
+          const isSessionMissing =
+            userError.status === 401 ||
+            userError.status === 403 ||
+            msg.includes("session") ||
+            msg.includes("jwt") ||
+            msg.includes("token");
+          if (isSessionMissing) {
+            setUserRole(null);
+            setUserId(null);
+            setAuthStatus("unauthenticated");
+            await fetchBootstrapStatus();
+            return;
+          }
+          setUserRole(null);
+          setUserId(null);
+          setAuthStatus("error");
+          return;
+        }
+
+        if (!user) {
           setUserRole(null);
           setUserId(null);
           setAuthStatus("unauthenticated");
           await fetchBootstrapStatus();
           return;
         }
+
+        const { data, error: roleError } = await selectUserRole(supabase, user.id);
+        if (seq !== checkSeqRef.current) return;
+
+        if (roleError && roleError.code !== "PGRST116") {
+          setUserRole(null);
+          setUserId(null);
+          setAuthStatus("error");
+          return;
+        }
+
+        if (data?.role === "admin" || data?.role === "staff") {
+          setUserRole(data.role);
+          setUserId(user.id ?? null);
+          setSessionExpired(false);
+          setAuthStatus("authed");
+        } else if (data?.role === "courier") {
+          // Couriers sign in but have no admin screens yet (S10 adds their deliveries).
+          setUserRole(data.role);
+          setUserId(user.id ?? null);
+          setAuthStatus("courier");
+        } else {
+          setUserRole(data?.role ?? null);
+          setUserId(user.id ?? null);
+          setAuthStatus("not_staff");
+          await fetchBootstrapStatus();
+        }
+      } catch {
+        if (seq !== checkSeqRef.current) return;
         setUserRole(null);
         setUserId(null);
         setAuthStatus("error");
-        return;
+      } finally {
+        verifyInFlightRef.current = null;
       }
-
-      if (!user) {
-        setUserRole(null);
-        setUserId(null);
-        setAuthStatus("unauthenticated");
-        await fetchBootstrapStatus();
-        return;
-      }
-
-      const { data, error: roleError } = await selectUserRole(supabase, user.id);
-      if (seq !== checkSeqRef.current) return;
-
-      if (roleError && roleError.code !== "PGRST116") {
-        setUserRole(null);
-        setUserId(null);
-        setAuthStatus("error");
-        return;
-      }
-
-      if (data?.role === "admin" || data?.role === "staff") {
-        setUserRole(data.role);
-        setUserId(user.id ?? null);
-        setSessionExpired(false);
-        setAuthStatus("authed");
-      } else if (data?.role === "courier") {
-        // Couriers sign in but have no admin screens yet (S10 adds their deliveries).
-        setUserRole(data.role);
-        setUserId(user.id ?? null);
-        setAuthStatus("courier");
-      } else {
-        setUserRole(data?.role ?? null);
-        setUserId(user.id ?? null);
-        setAuthStatus("not_staff");
-        await fetchBootstrapStatus();
-      }
-    } catch {
-      if (seq !== checkSeqRef.current) return;
-      setUserRole(null);
-      setUserId(null);
-      setAuthStatus("error");
-    }
+    })();
+    verifyInFlightRef.current = run;
+    return run;
   }, [fetchBootstrapStatus]);
 
   const refreshInboxCount = useCallback(async () => {

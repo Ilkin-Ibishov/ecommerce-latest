@@ -191,7 +191,34 @@ router.get(
       return;
     }
 
-    res.json(buildDashboardSummaryResponse(payloadParsed.data));
+    // get_dashboard_summary counts all public.users rows (including staff/couriers/owner).
+    // Override with customer-only head counts when the Supabase client exposes .from().
+    const parsedData = payloadParsed.data;
+    if (typeof (req.admin as { from?: unknown })?.from === "function") {
+      const db = req.admin as unknown as {
+        from(table: string): {
+          select(cols: string, opts: { count: "exact"; head: true }): {
+            eq(col: string, val: string): {
+              gte(col: string, val: string): {
+                lte(col: string, val: string): Promise<{ count: number | null; error: unknown }>;
+              };
+            };
+          };
+        };
+      };
+      const [curCust, prevCust] = await Promise.all([
+        db.from("users").select("id", { count: "exact", head: true }).eq("role", "customer").gte("created_at", from).lte("created_at", to),
+        db.from("users").select("id", { count: "exact", head: true }).eq("role", "customer").gte("created_at", compareFrom).lte("created_at", compareTo),
+      ]);
+      if (!curCust.error && typeof curCust.count === "number") {
+        parsedData.current.new_customers = curCust.count;
+      }
+      if (!prevCust.error && typeof prevCust.count === "number") {
+        parsedData.previous.new_customers = prevCust.count;
+      }
+    }
+
+    res.json(buildDashboardSummaryResponse(parsedData));
   },
 );
 

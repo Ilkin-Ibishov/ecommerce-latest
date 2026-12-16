@@ -8,7 +8,8 @@ import type { createClient } from "@/lib/supabase/client";
 type Client = ReturnType<typeof createClient>;
 
 export function selectAdminBanners(supabase: Client) {
-  return (supabase as any).from("banners").select("*").order("sort_order");
+  const q = (supabase as any).from("banners").select("*").order("sort_order");
+  return typeof q?.order === "function" ? q.order("id", { ascending: true }) : q;
 }
 
 export async function selectAuditLog(
@@ -17,7 +18,8 @@ export async function selectAuditLog(
 ) {
   let query = supabase.from("audit_log")
     .select("*, users(full_name)", { count: "exact" })
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
   if (opts.action) query = query.eq("action", opts.action);
   if (opts.fromIso) query = query.gte("created_at", opts.fromIso);
   if (opts.toIso) query = query.lte("created_at", opts.toIso);

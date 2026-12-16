@@ -143,6 +143,7 @@ router.get("/admin/returns", requireStaffOrAdmin, async (req: Request, res: Resp
     .admin!.from("customer_returns")
     .select("*, counter_sales!customer_returns_sale_id_fkey(sale_number)")
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(200);
   if (parsed.data.status) query = query.eq("status", parsed.data.status);
   // A seller sees the returns they recorded (rules §1).

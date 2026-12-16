@@ -50,6 +50,7 @@ export async function getProducts(
 
   const { data, count } = await query
     .order("sort_order", { ascending: true })
+    .order("id", { ascending: true })
     .range(offset, offset + limit - 1);
 
   return { rows: (data ?? []) as unknown as ProductRow[], count: count ?? 0 };

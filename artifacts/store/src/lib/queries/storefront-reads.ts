@@ -84,9 +84,9 @@ export function buildProductsPageQuery(supabase: Client, f: ProductsPageFilters)
   if (f.priceMin) query = query.gte("price", parseFloat(f.priceMin));
   if (f.priceMax) query = query.lte("price", parseFloat(f.priceMax));
 
-  if (f.sort === "price_asc") query = query.order("price", { ascending: true });
-  else if (f.sort === "price_desc") query = query.order("price", { ascending: false });
-  else if (f.sort === "newest") query = query.order("created_at", { ascending: false });
+  if (f.sort === "price_asc") query = query.order("price", { ascending: true }).order("id", { ascending: true });
+  else if (f.sort === "price_desc") query = query.order("price", { ascending: false }).order("id", { ascending: false });
+  else if (f.sort === "newest") query = query.order("created_at", { ascending: false }).order("id", { ascending: false });
   else query = query.order("sort_order").order("id");
   return query;
 }

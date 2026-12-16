@@ -444,7 +444,8 @@ router.get("/admin/orders/:id/notifications", requireAdmin, async (req, res): Pr
       .from("notifications")
       .select("*")
       .eq("payload->>order_id", req.params.id)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
     if (error) throw error;
     res.json(data ?? []);
   } catch (err) {

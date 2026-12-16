@@ -64,6 +64,7 @@ type ReorderSuggestionRow = z.infer<typeof reorderSuggestionRowSchema>;
 
 const availabilityRowSchema = z.object({
   product_id: z.string().uuid(),
+  price: z.coerce.number().optional(),
   on_hand: z.coerce.number(),
   reserved_quantity: z.coerce.number(),
   available_quantity: z.coerce.number().nullable(),
@@ -302,7 +303,7 @@ router.get("/admin/inventory/availability", requireStaffOrAdmin, async (req: Req
   const { data, error } = await fetchAllPaged<Record<string, unknown>>(async (from, to) =>
     await admin
       .from("product_variant_availability")
-      .select("product_id, on_hand, reserved_quantity, available_quantity, deficit_quantity")
+      .select("product_id, price, on_hand, reserved_quantity, available_quantity, deficit_quantity")
       .order("product_id", { ascending: true })
       .order("variant_id", { ascending: true })
       .range(from, to),

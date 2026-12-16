@@ -93,6 +93,7 @@ export function InventoryTable({
                     ...x,
                     on_hand: newOnHand,
                     stock: newOnHand,
+                    retailValue: x.variant_count <= 1 ? newOnHand * x.price : x.retailValue,
                     available_quantity: Math.max(0, newOnHand - x.reserved_quantity),
                     deficit_quantity: Math.max(0, x.reserved_quantity - newOnHand),
                   } : x))
