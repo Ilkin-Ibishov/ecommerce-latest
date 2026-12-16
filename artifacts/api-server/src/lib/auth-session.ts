@@ -2,6 +2,7 @@ import type { Logger } from "pino";
 import { getAdminSupabase, getSupabase } from "./supabase";
 import { normalizePhone } from "./otp";
 import { phoneAuthEmail } from "./phone-auth";
+import { isAuthServerError } from "./observability";
 
 /**
  * Store account and session helpers shared by the code sign-in (/auth/otp/verify) and the password sign-in
@@ -144,9 +145,10 @@ function extractAuthErrorSummary(err: unknown): Record<string, unknown> {
 }
 
 /**
- * Issues a session without any stored Auth password. The server asks Auth for a single-use magic-link token for
- * the user's internal address (no mail is sent), then redeems it with the anon client to get a real access and
- * refresh pair. Only falls back to `updateUserById` when `generateLink` fails (e.g. legacy unconfirmed user).
+ * Issues a session without any stored Auth password. Checks `getUserById` first so confirmed
+ * accounts with the matching internal email skip `updateUserById` (preventing GoTrue write 500s),
+ * while phone-only or legacy accounts without a matching confirmed email are updated before calling
+ * `generateLink` (so GoTrue does not fail or create a separate ghost user).
  */
 export async function issueSessionDetailed(
   log: Logger,
@@ -154,37 +156,70 @@ export async function issueSessionDetailed(
   tempEmail: string,
 ): Promise<SessionIssueOutcome> {
   const admin = getAdminSupabase();
+  const authAdmin = admin.auth.admin as typeof admin.auth.admin & {
+    getUserById?: (id: string) => Promise<{
+      data: { user: { email?: string | null; email_confirmed_at?: string | null } | null };
+      error: unknown;
+    }>;
+  };
+
+  let needsEmailSync = false;
+  if (typeof authAdmin.getUserById === "function") {
+    const userRes = await authAdmin.getUserById(userId);
+    if (userRes.error) {
+      if (isAuthServerError(userRes.error)) {
+        log.error({ ...extractAuthErrorSummary(userRes.error), userId }, "[Auth Session] getUserById failed");
+        return { ok: false, error: userRes.error };
+      }
+      needsEmailSync = true;
+    } else {
+      const authUser = userRes.data?.user;
+      needsEmailSync = !authUser || authUser.email !== tempEmail || !authUser.email_confirmed_at;
+    }
+  }
+
+  const syncEmail = async (initialError?: unknown): Promise<{ error?: unknown }> => {
+    const { error: updateErr } = await admin.auth.admin.updateUserById(userId, { email: tempEmail, email_confirm: true });
+    if (updateErr) {
+      log.error(
+        {
+          ...extractAuthErrorSummary(updateErr),
+          ...(initialError ? { initialError: extractAuthErrorSummary(initialError) } : {}),
+          userId,
+        },
+        "[Auth Session] updateUser for session failed",
+      );
+      return { error: updateErr };
+    }
+    return {};
+  };
+
+  if (needsEmailSync) {
+    const synced = await syncEmail();
+    if (synced.error) return { ok: false, error: synced.error };
+  }
+
   let linkRes = await admin.auth.admin.generateLink({ type: "magiclink", email: tempEmail });
   let tokenHash = linkRes.data?.properties?.hashed_token;
 
-  if (linkRes.error || !tokenHash) {
+  if ((linkRes.error || !tokenHash) && !needsEmailSync) {
     const initialErr = linkRes.error ?? new Error("Session magiclink token missing");
     const rec = initialErr as { name?: unknown; status?: unknown };
     if (rec.name === "AuthRetryableFetchError" || rec.status === 429) {
       log.error({ ...extractAuthErrorSummary(initialErr), userId }, "[Auth Session] generateLink transient failure");
       return { ok: false, error: initialErr };
     }
-
-    const { error: updateErr } = await admin.auth.admin.updateUserById(userId, { email: tempEmail, email_confirm: true });
-    if (updateErr) {
-      log.error(
-        {
-          ...extractAuthErrorSummary(updateErr),
-          ...(linkRes.error ? { initialError: extractAuthErrorSummary(linkRes.error) } : {}),
-          userId,
-        },
-        "[Auth Session] updateUser for session failed",
-      );
-      return { ok: false, error: updateErr };
-    }
+    const synced = await syncEmail(linkRes.error);
+    if (synced.error) return { ok: false, error: synced.error };
 
     linkRes = await admin.auth.admin.generateLink({ type: "magiclink", email: tempEmail });
     tokenHash = linkRes.data?.properties?.hashed_token;
-    if (linkRes.error || !tokenHash) {
-      const err = linkRes.error ?? new Error("Session magiclink token missing");
-      log.error({ ...extractAuthErrorSummary(err), userId }, "[Auth Session] generateLink failed");
-      return { ok: false, error: err };
-    }
+  }
+
+  if (linkRes.error || !tokenHash) {
+    const err = linkRes.error ?? new Error("Session magiclink token missing");
+    log.error({ ...extractAuthErrorSummary(err), userId }, "[Auth Session] generateLink failed");
+    return { ok: false, error: err };
   }
 
   const { data: signInData, error: signInErr } = await getSupabase().auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });

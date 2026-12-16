@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   setTag: vi.fn(),
   setUser: vi.fn(),
   setContext: vi.fn(),
+  getUserById: vi.fn(),
   generateLink: vi.fn(),
   updateUserById: vi.fn(),
   verifyOtp: vi.fn(),
@@ -24,6 +25,7 @@ vi.mock("../../src/lib/supabase", () => ({
   getAdminSupabase: () => ({
     auth: {
       admin: {
+        getUserById: mocks.getUserById,
         generateLink: mocks.generateLink,
         updateUserById: mocks.updateUserById,
       },
@@ -115,7 +117,11 @@ describe("issueSessionDetailed", () => {
     vi.clearAllMocks();
   });
 
-  it("issues session via generateLink without calling updateUserById on happy path", async () => {
+  it("issues session via generateLink without calling updateUserById when email is confirmed", async () => {
+    mocks.getUserById.mockResolvedValueOnce({
+      data: { user: { email: "994501234567.s1@phoneauth.internal", email_confirmed_at: "2026-01-01T00:00:00Z" } },
+      error: null,
+    });
     mocks.generateLink.mockResolvedValueOnce({ data: { properties: { hashed_token: "tok" } }, error: null });
     mocks.verifyOtp.mockResolvedValueOnce({
       data: { session: { access_token: "acc", refresh_token: "ref" } },
@@ -127,8 +133,8 @@ describe("issueSessionDetailed", () => {
     expect(mocks.updateUserById).not.toHaveBeenCalled();
   });
 
-  it("falls back to updateUserById only when initial generateLink fails, and returns error on 500", async () => {
-    mocks.generateLink.mockResolvedValueOnce({ data: null, error: { message: "User not confirmed", status: 422 } });
+  it("syncs updateUserById before generateLink for phone-only accounts and surfaces 500 errors", async () => {
+    mocks.getUserById.mockResolvedValueOnce({ data: { user: { email: null, email_confirmed_at: null } }, error: null });
     mocks.updateUserById.mockResolvedValueOnce({
       data: null,
       error: { message: "Database error", status: 500, code: "unexpected_failure" },
@@ -137,6 +143,7 @@ describe("issueSessionDetailed", () => {
     const res = await issueSessionDetailed(log, "u1", "994501234567.s1@phoneauth.internal");
     expect(res.ok).toBe(false);
     expect(mocks.updateUserById).toHaveBeenCalledTimes(1);
+    expect(mocks.generateLink).not.toHaveBeenCalled();
     expect(log.error).toHaveBeenCalledWith(
       expect.objectContaining({ errorStatus: 500, errorCode: "unexpected_failure", userId: "u1" }),
       "[Auth Session] updateUser for session failed",
@@ -145,17 +152,8 @@ describe("issueSessionDetailed", () => {
 });
 
 describe("errorHandler client 4xx vs internal 500", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  function makeRes() {
-    return {
-      headersSent: false,
-      status: vi.fn().mockReturnThis(),
-      json: vi.fn().mockReturnThis(),
-    } as unknown as Response;
-  }
+  beforeEach(() => vi.clearAllMocks());
+  const makeRes = () => ({ headersSent: false, status: vi.fn().mockReturnThis(), json: vi.fn().mockReturnThis() }) as unknown as Response;
 
   it("handles request.aborted as 400 warn without reporting 500 to Sentry", () => {
     const req = { method: "POST", path: "/api/sentry-tunnel", log: { warn: vi.fn(), error: vi.fn() } } as unknown as Request;
