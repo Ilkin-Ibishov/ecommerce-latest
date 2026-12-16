@@ -1,8 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { Link, useLocation } from "wouter";
 import { Search, Menu, Heart } from "lucide-react";
-import CartDrawer from "./CartDrawer";
-import { LoginModal } from "@/components/auth/LoginModal";
 import MobileBottomNav from "./MobileBottomNav";
 import AnnouncementBar from "./AnnouncementBar";
 import { SearchBar } from "./HeaderSearchBar";
@@ -13,11 +11,14 @@ import { useSettings } from "@/lib/settings/context";
 import { cn } from "@/lib/utils";
 import { HeaderBrand } from "./header/HeaderBrand";
 import { HeaderNav, useHeaderLinks } from "./header/HeaderNav";
-import { HeaderMenuDrawer } from "./header/HeaderMenuDrawer";
 import { AccountMenu } from "./header/AccountMenu";
 import { CartIconButton } from "./header/CartIconButton";
 import { useHeaderPages } from "./header/useHeaderPages";
 import { useScrolledPast } from "./header/useScrolledPast";
+
+const CartDrawer = lazy(() => import("./CartDrawer"));
+const LoginModal = lazy(() => import("@/components/auth/LoginModal").then((m) => ({ default: m.LoginModal })));
+const HeaderMenuDrawer = lazy(() => import("./header/HeaderMenuDrawer").then((m) => ({ default: m.HeaderMenuDrawer })));
 
 import { dButtonVariants } from "@/components/ui/button";
 import { D_CONTAINER } from "@/lib/design/d-classes";
@@ -32,6 +33,12 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [menuMounted, setMenuMounted] = useState(false);
+  const [cartMounted, setCartMounted] = useState(false);
+  const [loginMounted, setLoginMounted] = useState(false);
+  const openMenu = () => { setMenuMounted(true); setMobileOpen(true); };
+  const openCart = () => { setCartMounted(true); setCartOpen(true); };
+  const openLogin = () => { setLoginMounted(true); setLoginOpen(true); };
   const [user, setUser] = useState<any>(null);
   const { t } = useI18n();
   const { settings, getStoreName } = useSettings();
@@ -88,7 +95,7 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
           <button
             type="button"
             className={cn(dButtonVariants({ variant: "ghost", size: "iconBare" }), "-ml-2 lg:hidden")}
-            onClick={() => setMobileOpen(true)}
+            onClick={openMenu}
             aria-label={t("Aria.openMenu")}
             aria-expanded={mobileOpen}
           >
@@ -120,8 +127,8 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
               </Link>
             )}
 
-            <AccountMenu locale={locale} user={user} onSignIn={() => setLoginOpen(true)} onSignOut={handleSignOut} />
-            <CartIconButton onClick={() => setCartOpen(true)} />
+            <AccountMenu locale={locale} user={user} onSignIn={openLogin} onSignOut={handleSignOut} />
+            <CartIconButton onClick={openCart} />
             <LocaleSwitcher currentLocale={locale} className="ml-1 hidden lg:flex" />
           </div>
         </div>
@@ -134,34 +141,46 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
         )}
       </header>
 
-      <HeaderMenuDrawer
-        open={mobileOpen}
-        onOpenChange={setMobileOpen}
-        locale={locale}
-        storeName={storeName}
-        logoUrl={settings.logo_url}
-        links={links}
-        user={user}
-        onSignIn={() => setLoginOpen(true)}
-        onSignOut={handleSignOut}
-      />
+      {menuMounted && (
+        <Suspense fallback={null}>
+          <HeaderMenuDrawer
+            open={mobileOpen}
+            onOpenChange={setMobileOpen}
+            locale={locale}
+            storeName={storeName}
+            logoUrl={settings.logo_url}
+            links={links}
+            user={user}
+            onSignIn={openLogin}
+            onSignOut={handleSignOut}
+          />
+        </Suspense>
+      )}
 
       {/* Mobile bottom navigation */}
       <MobileBottomNav
         locale={locale}
-        onCartClick={() => setCartOpen(true)}
+        onCartClick={openCart}
         onAccountClick={() => {
           if (user) {
             // Navigate to profile on mobile (dropdown is desktop-only)
             navigate(`/${locale}/profile`);
           } else {
-            setLoginOpen(true);
+            openLogin();
           }
         }}
       />
 
-      <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} locale={locale} />
-      <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
+      {cartMounted && (
+        <Suspense fallback={null}>
+          <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} locale={locale} />
+        </Suspense>
+      )}
+      {loginMounted && (
+        <Suspense fallback={null}>
+          <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 }

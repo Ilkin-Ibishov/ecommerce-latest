@@ -53,13 +53,21 @@ export function useSlidingIndicator(
       const next = { x: item.offsetLeft, y: item.offsetTop, width: item.offsetWidth, height: item.offsetHeight }
       setRect((prev) => (sameRect(prev, next) ? prev : next))
     }
-    measure()
-    if (keepInView) revealSideways(container, item)
-    if (typeof ResizeObserver === "undefined") return
-    const observer = new ResizeObserver(measure)
+    let rafId = requestAnimationFrame(() => {
+      measure()
+      if (keepInView) revealSideways(container, item)
+    })
+    if (typeof ResizeObserver === "undefined") return () => cancelAnimationFrame(rafId)
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(rafId)
+      rafId = requestAnimationFrame(measure)
+    })
     observer.observe(container)
     observer.observe(item)
-    return () => observer.disconnect()
+    return () => {
+      cancelAnimationFrame(rafId)
+      observer.disconnect()
+    }
   }, [containerRef, index, selector, active, keepInView, revision])
 
   return rect

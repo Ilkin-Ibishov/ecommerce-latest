@@ -1,7 +1,8 @@
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { Link } from "wouter";
-import { useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
+import { getHeroImageAttrs } from "@/lib/image-proxy";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { HeroControls } from "@/components/storefront/home/HeroControls";
@@ -128,11 +129,18 @@ export default function HeroCarousel({ locale, spotlight, banners: bannersProp }
             >
               {b.image_url ? (
                 <img
-                  src={b.image_url}
+                  {...getHeroImageAttrs(b.image_url)}
                   alt={b.title}
                   draggable={false}
+                  decoding="async"
                   fetchPriority={i === current ? "high" : "low"}
                   loading={i === current ? "eager" : "lazy"}
+                  onError={(e) => {
+                    if (e.currentTarget.src !== b.image_url) {
+                      e.currentTarget.removeAttribute("srcset");
+                      e.currentTarget.src = b.image_url!;
+                    }
+                  }}
                   className={cn("h-full w-full object-cover", i === current && SETTLE)}
                 />
               ) : (
@@ -142,7 +150,19 @@ export default function HeroCarousel({ locale, spotlight, banners: bannersProp }
           ))
         ) : spotlight ? (
           <>
-            <img src={spotlight.image} alt="" fetchPriority="high" className={cn("h-full w-full object-cover", SETTLE)} />
+            <img
+              {...getHeroImageAttrs(spotlight.image)}
+              alt=""
+              decoding="async"
+              fetchPriority="high"
+              onError={(e) => {
+                if (e.currentTarget.src !== spotlight.image) {
+                  e.currentTarget.removeAttribute("srcset");
+                  e.currentTarget.src = spotlight.image;
+                }
+              }}
+              className={cn("h-full w-full object-cover", SETTLE)}
+            />
             <Link
               href={spotlight.href}
               className="d-press absolute bottom-4 left-4 flex max-w-[calc(100%-2rem)] flex-col gap-0.5 rounded-[10px] bg-background/90 px-3.5 py-2.5 text-sm backdrop-blur-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:bottom-5 md:left-5"

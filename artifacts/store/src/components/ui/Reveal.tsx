@@ -1,8 +1,10 @@
-import type { ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
+import { cn } from "@/lib/utils";
 
 /**
  * Fades and lifts its children into view once, when scrolled to.
+ * Uses native IntersectionObserver + CSS transitions (zero framer-motion, zero forced reflow).
  * Renders children untouched when the user prefers reduced motion.
  */
 export default function Reveal({
@@ -15,16 +17,46 @@ export default function Reveal({
   className?: string;
 }) {
   const reduce = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(reduce);
+
+  useEffect(() => {
+    if (reduce || visible) return;
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "0px 0px -8% 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [reduce, visible]);
+
   if (reduce) return <div className={className}>{children}</div>;
+
   return (
-    <motion.div
-      className={className}
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "0px 0px -8% 0px" }}
-      transition={{ duration: 0.4, delay, ease: [0.2, 0.8, 0.2, 1] }}
+    <div
+      ref={ref}
+      style={{
+        transitionDuration: "400ms",
+        transitionTimingFunction: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        transitionDelay: delay ? `${delay}s` : undefined,
+      }}
+      className={cn(
+        "transition-[opacity,transform] will-change-[opacity,transform]",
+        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3",
+        className,
+      )}
     >
       {children}
-    </motion.div>
+    </div>
   );
 }
