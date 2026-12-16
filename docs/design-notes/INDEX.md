@@ -4,11 +4,12 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-7 files. The subject column is the file's own first sentence, so a
+8 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
+| [`barcode-camera-scanning.md`](barcode-camera-scanning.md) | Barcode Camera Scanning, Lookup, and In-Store Labels (#411) | (no prose) | 6 KB |
 | [`bundles.md`](bundles.md) | Bundles (gift boxes): model, rules and worked numbers | stock; preparing is its own process). | 9 KB |
 | [`categories-and-delivery-methods.md`](categories-and-delivery-methods.md) | Design note: categories and delivery methods (#259) | The category rules below are proposed from dukanim.az plus our own analysis; the bible marks them P until built. | 7 KB |
 | [`custom-domains.md`](custom-domains.md) | Custom shop domains in v1 | A shop owner connects a domain they own, such as `gulnar.az`, to their store. | 5 KB |
