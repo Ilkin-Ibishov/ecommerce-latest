@@ -10,8 +10,8 @@ set local session_replication_role = replica;
 update public.users set role = 'admin' where id = '00000000-0000-4000-8000-00000000b411';
 set local session_replication_role = origin;
 
-insert into public.stores (id, slug, name, default_locale, status)
-values ('00000000-0000-4000-8000-00000000s411', 'barcode-store-two', 'Barcode Store Two', 'az', 'active');
+insert into public.stores (id, slug, status)
+values ('00000000-0000-4000-8000-00000000s411', 'barcode-store-two', 'active');
 
 set local role service_role;
 

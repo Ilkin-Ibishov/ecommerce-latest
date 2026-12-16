@@ -142,6 +142,7 @@ describe("CAT-027, CAT-014 & CAT-023", () => {
         if (t === "product_variants") return { update: () => ({ eq: () => ({ select: async () => ({ data: [{ id: "v-1" }], error: null }) }) }) };
         if (t === "variant_barcodes") {
           return {
+            select: () => ({ eq: () => ({ neq: () => ({ limit: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }) }),
             update: (val: unknown) => { ops.push(`demote:${JSON.stringify(val)}`); return { eq: () => ({ eq: () => ({ neq: async () => ({ error: null }) }) }) }; },
             upsert: async (row: unknown) => { ops.push(`upsert:${JSON.stringify(row)}`); return { error: null }; },
             delete: () => ({ eq: () => ({ eq: async () => { ops.push("delete-primary"); return { error: null }; } }) }),
