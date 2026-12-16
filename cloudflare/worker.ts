@@ -91,6 +91,38 @@ export async function handleRequest(
     return proxySeo(kind, host, env.API_ORIGIN || DEFAULT_API_ORIGIN, fetchImpl);
   }
 
+  if (url.pathname === "/manifest.json") {
+    if (platform) return env.ASSETS.fetch(request);
+    const apiBase = (env.API_ORIGIN || DEFAULT_API_ORIGIN).trim().replace(/\/+$/, "");
+    const upstream = `${apiBase}/api/public/pwa/manifest?host=${encodeURIComponent(host)}`;
+    try {
+      const res = await fetchImpl(upstream, { headers: { Accept: "application/manifest+json, application/json" } });
+      if (!res.ok) return env.ASSETS.fetch(request);
+      const headers = new Headers(res.headers);
+      headers.set("Content-Type", "application/manifest+json; charset=utf-8");
+      headers.set("Cache-Control", "public, max-age=300");
+      return new Response(res.body, { status: 200, headers });
+    } catch {
+      return env.ASSETS.fetch(request);
+    }
+  }
+
+  if (url.pathname === "/pwa-icon.svg") {
+    const apiBase = (env.API_ORIGIN || DEFAULT_API_ORIGIN).trim().replace(/\/+$/, "");
+    const maskable = url.searchParams.get("maskable") === "1" ? "&maskable=1" : "";
+    const upstream = `${apiBase}/api/public/pwa/icon.svg?host=${encodeURIComponent(host)}${maskable}`;
+    try {
+      const res = await fetchImpl(upstream, { headers: { Accept: "image/svg+xml" } });
+      if (!res.ok) return env.ASSETS.fetch(new URL("/favicon.svg", url));
+      const headers = new Headers(res.headers);
+      headers.set("Content-Type", "image/svg+xml; charset=utf-8");
+      headers.set("Cache-Control", "public, max-age=300");
+      return new Response(res.body, { status: 200, headers });
+    } catch {
+      return env.ASSETS.fetch(new URL("/favicon.svg", url));
+    }
+  }
+
   return env.ASSETS.fetch(request);
 }
 
