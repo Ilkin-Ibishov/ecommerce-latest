@@ -3,7 +3,7 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { userErrorKey } from "./user-error-key";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 interface Props {
   open: boolean;
@@ -71,7 +71,7 @@ export function AddStaffModal({ open, onClose, onCreated }: Props) {
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>{t("Admin.Users.addStaff")}</DialogTitle>
-          <p className="text-xs text-muted-foreground">{t("Admin.Users.addStaffDescription")}</p>
+          <DialogDescription className="text-xs text-muted-foreground">{t("Admin.Users.addStaffDescription")}</DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           {error && <div className="bg-destructive/10 border border-destructive/20 text-destructive text-xs p-3 rounded-lg">{error}</div>}

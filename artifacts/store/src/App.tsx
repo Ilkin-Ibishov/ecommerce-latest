@@ -1,4 +1,5 @@
 import { StoreHostGate } from "@/components/StoreHostGate";
+import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { Switch, Route, Router as WouterRouter, Redirect, useLocation } from "wouter";
 import { useEffect, lazy, Suspense } from "react";
 import NotFound from "@/pages/not-found";
@@ -128,6 +129,17 @@ function ScrollToTop() {
   return null;
 }
 
+function RouteSuspense({ children }: { children: React.ReactNode }) {
+  const [location] = useLocation();
+  return (
+    <AppErrorBoundary resetKey={location}>
+      <Suspense fallback={<PageFallback />}>
+        {children}
+      </Suspense>
+    </AppErrorBoundary>
+  );
+}
+
 function StorefrontLayout({ locale, children }: { locale: string; children: React.ReactNode }) {
   return (
     <SettingsProvider>
@@ -138,9 +150,7 @@ function StorefrontLayout({ locale, children }: { locale: string; children: Reac
         <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip">
           <StorefrontHeader locale={locale} />
           <main className="min-h-[100dvh] flex-1 w-full max-w-full overflow-x-clip">
-            <Suspense fallback={<PageFallback />}>
-              {children}
-            </Suspense>
+            <RouteSuspense>{children}</RouteSuspense>
           </main>
           <StorefrontFooter locale={locale} />
         </div>
@@ -151,9 +161,9 @@ function StorefrontLayout({ locale, children }: { locale: string; children: Reac
 
 function AdminRoutes() {
   return (
-    <Suspense fallback={<PageFallback />}>
+    <RouteSuspense>
       <AdminLayout>
-        <Suspense fallback={<PageFallback />}>
+        <RouteSuspense>
           <Switch>
             <Route path="/admin" component={DashboardPage} />
             <Route path="/admin/products/import" component={AdminProductImportPage} />
@@ -203,9 +213,9 @@ function AdminRoutes() {
             <Route path="/admin/pages" component={AdminPagesPage} />
             <Route>{() => <Redirect to="/admin" />}</Route>
           </Switch>
-        </Suspense>
+        </RouteSuspense>
       </AdminLayout>
-    </Suspense>
+    </RouteSuspense>
   );
 }
 
@@ -259,9 +269,7 @@ function PlatformLayout({ children }: { children: React.ReactNode }) {
             </nav>
           </header>
           <main className="flex-1 p-6">
-            <Suspense fallback={<PageFallback />}>
-              {children}
-            </Suspense>
+            <RouteSuspense>{children}</RouteSuspense>
           </main>
         </div>
       </I18nProvider>
@@ -335,7 +343,9 @@ function App() {
         <StoreHostGate>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
             <ScrollToTop />
-            <Router />
+            <AppErrorBoundary>
+              <Router />
+            </AppErrorBoundary>
           </WouterRouter>
         </StoreHostGate>
         <Toaster />

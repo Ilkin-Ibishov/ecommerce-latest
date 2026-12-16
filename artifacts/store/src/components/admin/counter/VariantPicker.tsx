@@ -12,7 +12,7 @@ export function VariantPicker({ items, onPick, onClose }: {
   const { t } = useI18n();
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{t("Admin.Counter.pickerTitle")}</DialogTitle>
         </DialogHeader>

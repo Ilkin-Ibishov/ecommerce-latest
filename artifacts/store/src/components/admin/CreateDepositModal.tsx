@@ -186,7 +186,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && !saving && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{t("Admin.Reservations.modalTitle")}</DialogTitle>
         </DialogHeader>

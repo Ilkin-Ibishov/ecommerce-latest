@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import type { Session, User } from "@supabase/supabase-js";
 import { getControlPlaneClient } from "./client";
 import { platformFetch } from "./fetch";
+import { setSentryUser } from "@/lib/sentry";
 
 interface PlatformAuthState {
   user: User | null;
@@ -41,6 +42,7 @@ export function PlatformAuthProvider({ children }: { children: ReactNode }) {
     client.auth.getSession().then(async ({ data: { session: s } }) => {
       setSession(s);
       setUser(s?.user ?? null);
+      setSentryUser(s?.user?.id ?? null);
 
       // If we have a Supabase session, verify whether a server-side session is already active
       if (s?.access_token) {
@@ -62,6 +64,7 @@ export function PlatformAuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = client.auth.onAuthStateChange((_event, s) => {
       setSession(s);
       setUser(s?.user ?? null);
+      setSentryUser(s?.user?.id ?? null);
       if (!s) {
         setServerSessionReady(false);
       }
@@ -79,6 +82,7 @@ export function PlatformAuthProvider({ children }: { children: ReactNode }) {
     }
     const client = getControlPlaneClient();
     await client.auth.signOut();
+    setSentryUser(null);
     setUser(null);
     setSession(null);
     setServerSessionReady(false);

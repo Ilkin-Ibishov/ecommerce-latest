@@ -36,7 +36,9 @@ Common: {
   wishlist: "Wishlist",
   loading: "Loading...",
   error: "An error occurred",
+  pageLoadError: "Something went wrong while loading this page. Please reload and try again.",
   retry: "Retry",
+  reload: "Reload page",
 },
 Footer: {
   store: "Store",
