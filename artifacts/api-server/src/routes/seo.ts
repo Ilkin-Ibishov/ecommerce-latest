@@ -1,7 +1,8 @@
 import { Router, type IRouter } from "express";
 import { getAdminSupabase } from "../lib/supabase";
 import { buildRobots, buildSitemap } from "../lib/seo";
-import { buildFallbackIconSvg, buildStoreManifest, hslToHex, pickStoreName } from "../lib/pwa-manifest";
+import { buildFallbackIconSvg, buildStoreManifest, hslToHex, pickStoreIconUrl, pickStoreName } from "../lib/pwa-manifest";
+import { resolveStoreIconPng } from "../lib/pwa-icon-png";
 import { visibleCategoryIds } from "../lib/category-visibility";
 import { reportRequestError } from "../lib/observability";
 
@@ -94,16 +95,22 @@ async function resolveBranding(req: { query: Record<string, unknown>; headers: R
   const admin = getAdminSupabase() as any;
   const { data: settings } = await admin
     .from("site_settings")
-    .select("store_name, logo_url, colors")
+    .select("store_name, logo_url, favicon_url, colors")
     .eq("store_id", store.storeId)
     .maybeSingle();
   const colors = settings?.colors as Record<string, string> | null | undefined;
+  const logoUrl = typeof settings?.logo_url === "string" ? settings.logo_url : null;
+  const faviconUrl = typeof settings?.favicon_url === "string" ? settings.favicon_url : null;
   return {
     name: pickStoreName(settings?.store_name as Record<string, string> | null | undefined, store.slug),
-    logoUrl: typeof settings?.logo_url === "string" ? settings.logo_url : null,
+    logoUrl,
+    faviconUrl,
+    iconUrl: pickStoreIconUrl({ faviconUrl, logoUrl }),
     themeColor: hslToHex(colors?.primary),
   };
 }
+
+const ALLOWED_ICON_SIZES = new Set([180, 192, 512]);
 
 /** GET /api/public/pwa/manifest?host=<hostname> — per-host web app manifest (#406). */
 router.get("/public/pwa/manifest", async (req, res): Promise<void> => {
@@ -114,8 +121,35 @@ router.get("/public/pwa/manifest", async (req, res): Promise<void> => {
   }
   res
     .set("Content-Type", "application/manifest+json; charset=utf-8")
+    .set("Cross-Origin-Resource-Policy", "cross-origin")
     .set("Cache-Control", "public, max-age=300")
     .send(JSON.stringify(buildStoreManifest(branding)));
+});
+
+/** GET /api/public/pwa/icon.png?host=<hostname>&size=180|192|512&maskable=0|1&opaque=0|1 — per-host PNG app icon. */
+router.get("/public/pwa/icon.png", async (req, res): Promise<void> => {
+  const branding = await resolveBranding(req);
+  if (!branding) {
+    res.status(404).type("text/plain").send("Not found");
+    return;
+  }
+  const requestedSize = Number(req.query.size);
+  const size = ALLOWED_ICON_SIZES.has(requestedSize) ? requestedSize : 192;
+  const maskable = req.query.maskable === "1";
+  const opaque = maskable || req.query.opaque === "1";
+  const png = await resolveStoreIconPng({
+    name: branding.name,
+    iconUrl: branding.iconUrl,
+    themeColor: branding.themeColor,
+    size,
+    maskable,
+    opaque,
+  });
+  res
+    .type("image/png")
+    .set("Cross-Origin-Resource-Policy", "cross-origin")
+    .set("Cache-Control", "public, max-age=300")
+    .send(png);
 });
 
 /** GET /api/public/pwa/icon.svg?host=<hostname>&maskable=0|1 — generated fallback shop icon (#406). */
@@ -130,7 +164,11 @@ router.get("/public/pwa/icon.svg", async (req, res): Promise<void> => {
     themeColor: branding.themeColor,
     maskable: req.query.maskable === "1",
   });
-  res.type("image/svg+xml").set("Cache-Control", "public, max-age=300").send(svg);
+  res
+    .type("image/svg+xml")
+    .set("Cross-Origin-Resource-Policy", "cross-origin")
+    .set("Cache-Control", "public, max-age=300")
+    .send(svg);
 });
 
 export default router;
