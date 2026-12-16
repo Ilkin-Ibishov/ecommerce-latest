@@ -175,7 +175,10 @@ begin
           v_ok := v_mq - pg_temp.held(v_v) >= v_q;  -- whatever the flag (AC 2)
           begin
             if v_op = 'order' then
-              perform public.place_order(v_id, v_owner, 'FZ', '000', 'x', v_q * 20, 0, v_q * 20,
+              -- #440 caps pending orders at 3 per user; give each fuzzed order its own buyer row.
+              insert into auth.users (id, email)
+              values (v_id, 'fz-buyer-' || v_id::text || '@example.invalid');
+              perform public.place_order(v_id, v_id, 'FZ', '000', 'x', v_q * 20, 0, v_q * 20,
                 jsonb_build_array(jsonb_build_object('product_id', v_prod, 'variant_id', v_v, 'quantity', v_q,
                   'product_price_snapshot', 20, 'product_title_snapshot', 'FZ', 'variant_title_snapshot', null,
                   'sku_snapshot', null, 'line_total', v_q * 20)), null, 0, null);

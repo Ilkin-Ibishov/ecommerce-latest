@@ -5481,6 +5481,31 @@ export type Database = {
           },
         ];
       };
+      order_aged_holds: {
+        Row: {
+          created_at: string;
+          customer_name: string;
+          customer_phone: string;
+          held_lines: number;
+          held_units: number;
+          id: string;
+          oldest_hold_at: string;
+          source: string;
+          status: Database["public"]["Enums"]["order_status"];
+          store_id: string;
+          total_azn: number;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "orders_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       order_marks: {
         Row: {
           last_call_at: string | null;

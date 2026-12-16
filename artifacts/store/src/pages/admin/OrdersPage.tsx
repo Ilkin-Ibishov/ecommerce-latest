@@ -19,6 +19,8 @@ import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { Badge } from "@/components/ui/badge";
 import { orderStatusTone } from "@/lib/design/tones";
 import { useOrdersExport } from "@/components/admin/sell-ui/useOrdersExport";
+import { AgedOrderHoldsView } from "@/components/admin/AgedOrderHoldsView";
+import { agedOrderHoldsHref, parseAgedHoldHours } from "@/lib/queries/order-aged-holds";
 
 import { dButtonVariants } from "@/components/ui/button";
 const STATUSES = ["pending", "phone_verified", "courier_assigned", "shipped", "delivered", "refused_at_delivery", "cancelled"];
@@ -216,6 +218,9 @@ export default function AdminOrdersPage() {
   const search = useSearch();
   const params = new URLSearchParams(search);
   const status = params.get("status") ?? "";
+  const view = params.get("view") ?? "";
+  const isAgedHolds = view === "aged_holds";
+  const agedHours = parseAgedHoldHours(params.get("hours"));
   const fromDate = params.get("from") ?? "";
   const toDate = params.get("to") ?? "";
   const q = params.get("q") ?? "";
@@ -230,7 +235,13 @@ export default function AdminOrdersPage() {
       label: STATUS_KEYS[s] ? t(STATUS_KEYS[s]) : s.replace(/_/g, " "),
       href: ordersHref(1, s, q, fromDate, toDate),
     })),
+    {
+      key: "aged_holds",
+      label: t("Admin.Orders.agedHoldsTab"),
+      href: agedOrderHoldsHref(),
+    },
   ];
+  const activeTab = isAgedHolds ? "aged_holds" : status;
 
   return (
     <div className="space-y-5 md:space-y-6">
@@ -239,7 +250,7 @@ export default function AdminOrdersPage() {
         subtitle={t("Admin.SellUi.ordersSubtitle")}
         actions={
           <>
-            {isAdmin && exporter.button}
+            {isAdmin && !isAgedHolds && exporter.button}
             <Link href="/admin/orders/new" className={dButtonVariants()}>
               <Plus size={16} aria-hidden="true" /> {t("Admin.OrderDesk.newOrder")}
             </Link>
@@ -247,9 +258,13 @@ export default function AdminOrdersPage() {
         }
       />
       {exporter.error}
-      <UnderlineTabs items={tabs} active={status} ariaLabel={t("Admin.Orders.columnStatus")} />
-      {/* Remount on status change so the status-bound fetcher refetches. */}
-      <OrdersListView key={status} status={status} fromDate={fromDate} toDate={toDate} />
+      <UnderlineTabs items={tabs} active={activeTab} ariaLabel={t("Admin.Orders.columnStatus")} />
+      {/* Remount on status/view change so the bound fetcher refetches. */}
+      {isAgedHolds ? (
+        <AgedOrderHoldsView key={`aged-${agedHours}`} hours={agedHours} />
+      ) : (
+        <OrdersListView key={status} status={status} fromDate={fromDate} toDate={toDate} />
+      )}
     </div>
   );
 }

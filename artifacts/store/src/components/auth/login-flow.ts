@@ -24,6 +24,7 @@ export function formatPhone(value: string): string {
   const digits = value.replace(/\D/g, "");
   if (digits.startsWith("994")) return `+${digits}`;
   if (digits.startsWith("0")) return `+994${digits.slice(1)}`;
+  if (digits.length === 9) return `+994${digits}`;
   if (digits.length > 0 && !digits.startsWith("9")) return `+994${digits}`;
   return digits ? `+${digits}` : "";
 }
