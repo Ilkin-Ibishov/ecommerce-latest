@@ -92,4 +92,34 @@ describe("Cloudflare storefront worker", () => {
     expect(res.status).toBe(502);
     expect(await res.text()).toContain("User-agent: *");
   });
+
+  it("serves static manifest on platform hosts and proxies per-host manifest/icon on store hosts (#406)", async () => {
+    const { env, assetFetch } = makeEnv();
+    const upstreamFetch = vi.fn(async (url: string) => {
+      if (url.includes("/pwa/manifest")) {
+        return new Response(JSON.stringify({ name: "Gül" }), { status: 200 });
+      }
+      return new Response("<svg/>", { status: 200, headers: { "Content-Type": "image/svg+xml" } });
+    });
+
+    const platformManifest = await handleRequest(new Request("https://satio.website/manifest.json"), env, upstreamFetch);
+    expect(platformManifest.status).toBe(200);
+    expect(assetFetch).toHaveBeenCalledTimes(1);
+    expect(upstreamFetch).not.toHaveBeenCalled();
+
+    const storeManifest = await handleRequest(new Request("https://gul.satio.website/manifest.json"), env, upstreamFetch);
+    expect(storeManifest.status).toBe(200);
+    expect(storeManifest.headers.get("content-type")).toContain("application/manifest+json");
+    expect(upstreamFetch).toHaveBeenCalledWith(
+      "https://api.example.test/api/public/pwa/manifest?host=gul.satio.website",
+      expect.any(Object),
+    );
+
+    const storeIcon = await handleRequest(new Request("https://gul.satio.website/pwa-icon.svg?maskable=1"), env, upstreamFetch);
+    expect(storeIcon.status).toBe(200);
+    expect(upstreamFetch).toHaveBeenLastCalledWith(
+      "https://api.example.test/api/public/pwa/icon.svg?host=gul.satio.website&maskable=1",
+      expect.any(Object),
+    );
+  });
 });

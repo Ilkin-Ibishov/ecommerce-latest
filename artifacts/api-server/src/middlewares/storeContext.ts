@@ -8,7 +8,7 @@ import { getCachedStoreByHost, getStoreHostCacheEpoch, setCachedStoreByHost } fr
 const HOSTNAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
 
 /** Paths that run without a store (design note §2.1). Matched against req.path under /api. */
-const EXEMPT = [/^\/health/, /^\/public\/store-by-host/, /^\/public\/signup/, /^\/platform\//, /^\/store-metrics/];
+const EXEMPT = [/^\/health/, /^\/public\/store-by-host/, /^\/public\/signup/, /^\/public\/pwa/, /^\/platform\//, /^\/store-metrics/];
 
 /**
  * GET/HEAD /platform/notifications is a store-admin proxy (requireAdmin), not a super-admin
