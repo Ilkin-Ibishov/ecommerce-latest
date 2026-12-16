@@ -125,4 +125,54 @@ describe("Cloudflare storefront worker", () => {
       expect.any(Object),
     );
   });
+
+  it("serves valid /llms.txt and /.well-known/ard.json for both platform and store hosts", async () => {
+    const { env } = makeEnv();
+
+    const llmsStore = await handleRequest(new Request("https://gul.satio.website/llms.txt"), env);
+    expect(llmsStore.status).toBe(200);
+    expect(llmsStore.headers.get("content-type")).toContain("text/markdown");
+    const llmsBody = await llmsStore.text();
+    expect(llmsBody).toMatch(/^# gul\.satio\.website/m);
+    expect(llmsBody).toContain("](https://gul.satio.website/");
+
+    const ardStore = await handleRequest(new Request("https://gul.satio.website/.well-known/ard.json"), env);
+    expect(ardStore.status).toBe(200);
+    expect(ardStore.headers.get("content-type")).toContain("application/json");
+    const ardJson = JSON.parse(await ardStore.text());
+    expect(Array.isArray(ardJson.entries)).toBe(true);
+    expect(ardJson.entries[0].identifier).toBe("urn:air:gul.satio.website:web:storefront");
+    expect(ardJson.entries[0].url).toBe("https://gul.satio.website/llms.txt");
+  });
+
+  it("injects edge store bootstrap and hero image preload into store HTML on /az", async () => {
+    const html = "<!DOCTYPE html><html><head><title>Satio</title></head><body><div id=\"root\"></div></body></html>";
+    const assetFetch = vi.fn(async () => new Response(html, { status: 200, headers: { "Content-Type": "text/html" } }));
+    const env: WorkerEnv = {
+      ASSETS: { fetch: assetFetch },
+      PLATFORM_DOMAIN: "satio.website",
+      API_ORIGIN: "https://api.example.test",
+    };
+    const upstreamFetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          id: "00000000-0000-4000-8000-000000000001",
+          slug: "gul",
+          status: "active",
+          paused: false,
+          primary_origin: "https://gul.satio.website",
+          hero_image_url: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=800",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+
+    const res = await handleRequest(new Request("https://gul.satio.website/az"), env, upstreamFetch);
+    expect(res.status).toBe(200);
+    const body = await res.text();
+    expect(body).toContain('<link rel="preload" as="image" fetchpriority="high"');
+    expect(body).toContain("https://wsrv.nl/");
+    expect(body).toContain("window.__SATIO_STORE__=");
+    expect(body).toContain("00000000-0000-4000-8000-000000000001");
+  });
 });

@@ -8993,6 +8993,10 @@ components:
         primary_origin:
           type: string
           description: The store's main address (https and its primary verified hostname), used for canonical links. Falls back to the asked host.
+        hero_image_url:
+          type: string
+          nullable: true
+          description: First above-the-fold hero image URL (active banner or lead featured product) for edge preload hints.
       required: [id, slug, status, paused, pause_reason, primary_origin]
     OnboardingChecklist:
       type: object
