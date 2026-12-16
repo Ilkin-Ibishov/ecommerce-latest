@@ -3981,6 +3981,7 @@ export const ListUsersRole = {
   staff: 'staff',
   courier: 'courier',
   admin: 'admin',
+  team: 'team',
 } as const;
 
 export type ListAdminProductsParams = {

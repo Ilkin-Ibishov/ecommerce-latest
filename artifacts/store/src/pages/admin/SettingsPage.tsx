@@ -11,6 +11,7 @@ import IdentityContactTab from "./settings/IdentityContactTab";
 import DeliveryTab from "./settings/DeliveryTab";
 import TillSettingsSection from "./settings/TillSettingsSection";
 import BankSettingsSection from "./settings/BankSettingsSection";
+import StaffSection from "./settings/StaffSection";
 import WhatsAppSection from "./settings/WhatsAppSection";
 import { BrandingTab } from "./settings/BrandingTab";
 import { SettingsShell } from "./settings/SettingsShell";
@@ -27,7 +28,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 // "till": the owner's till limits (S6), saved on their own like the WhatsApp section.
-type Tab = SettingsTab | "till";
+// "staff": team accounts & role management (#404), moved out of the Customers page.
+type Tab = SettingsTab | "till" | "staff";
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
@@ -261,6 +263,7 @@ export default function AdminSettingsPage() {
     { value: "typography", label: t("Admin.Settings.tabTypography"), hint: t("Admin.StockUi.settings.hintTypography") },
     { value: "delivery", label: t("Admin.Settings.tabDelivery"), hint: t("Admin.StockUi.settings.hintDelivery") },
     { value: "till", label: t("Admin.Settings.tabTill"), hint: t("Admin.StockUi.settings.hintTill") },
+    { value: "staff", label: t("Admin.Settings.tabStaff"), hint: t("Admin.StockUi.settings.hintStaff") },
   ];
 
   return (
@@ -316,6 +319,7 @@ export default function AdminSettingsPage() {
       {/* Messaging: saved on its own, apart from the settings form */}
       {activeTab === "identity" && <WhatsAppSection />}
       {activeTab === "till" && <><TillSettingsSection /><BankSettingsSection /></>}
+      {activeTab === "staff" && <StaffSection />}
 
       <ConfirmDialog {...unsavedDialogProps} />
     </SettingsShell>

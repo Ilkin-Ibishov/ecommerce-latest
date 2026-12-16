@@ -82,6 +82,7 @@ const part = {
     storeNameFallbackHint: "Если название на RU или EN пустое, в этом языке показывается азербайджанское название.",
     tabDelivery: "Доставка",
     tabTill: "Касса",
+    tabStaff: "Сотрудники",
     deliverySettings: "Настройки доставки",
     deliveryFeeLabel: "Стоимость доставки (AZN)",
     freeDeliveryThresholdLabel: "Порог бесплатной доставки (AZN)",

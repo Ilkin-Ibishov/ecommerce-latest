@@ -106,6 +106,38 @@ export function UserRoleControl({
   );
 }
 
+export function createCustomerColumns(opts: { t: (k: any) => string }): Column<AdminUser>[] {
+  const { t } = opts;
+  return [
+    {
+      key: "customer",
+      header: t("Admin.Users.columnCustomer"),
+      cell: (u) => (
+        <div>
+          <div className="font-medium text-foreground">{u.full_name || t("Admin.Users.noName")}</div>
+          <div className="text-xs text-muted-foreground font-mono">{u.phone}</div>
+        </div>
+      ),
+    },
+    {
+      key: "orders",
+      header: t("Admin.Users.columnOrders"),
+      align: "right",
+      cell: (u) => u.order_count > 0 ? (
+        <Link href={`/admin/orders?q=${encodeURIComponent(u.phone)}`} className="text-brand hover:underline font-medium">
+          {u.order_count}
+        </Link>
+      ) : <span className="text-muted-foreground">0</span>,
+    },
+    {
+      key: "joined",
+      header: t("Admin.Users.columnJoined"),
+      className: "text-xs text-muted-foreground",
+      cell: (u) => formatDate(u.created_at),
+    },
+  ];
+}
+
 export function createUsersColumns(opts: {
   t: (k: any) => string;
   callerId: string | null;

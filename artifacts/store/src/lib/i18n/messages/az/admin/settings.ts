@@ -80,6 +80,7 @@ export default {
     storeNameFallbackHint: "RU və ya EN adı boşdursa, həmin dildə Azərbaycan adı göstərilir.",
     tabDelivery: "Çatdırılma",
     tabTill: "Kassa",
+    tabStaff: "İşçilər",
     deliverySettings: "Çatdırılma parametrləri",
     deliveryFeeLabel: "Çatdırılma haqqı (AZN)",
     freeDeliveryThresholdLabel: "Pulsuz çatdırılma həddi (AZN)",

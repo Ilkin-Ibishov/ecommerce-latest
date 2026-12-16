@@ -43,6 +43,7 @@ export default {
       hintTypography: "Şriftlər və yazı ölçüsü",
       hintDelivery: "Çatdırılma üsulları və qiyməti",
       hintTill: "Kassa limitləri və valyuta məzənnəsi",
+      hintStaff: "Satıcı, kuryer və rollar",
       hintPlan: "Paket, istifadə və ödəniş",
       logoDrop: "Şəkil seçin",
     },

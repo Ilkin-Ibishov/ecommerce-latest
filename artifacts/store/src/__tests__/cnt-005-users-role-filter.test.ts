@@ -4,10 +4,8 @@ import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
-import AdminUsersPage, {
-  buildUsersHref,
-  parseUsersRoleFilter,
-} from "@/pages/admin/UsersPage";
+import AdminUsersPage, { buildUsersHref } from "@/pages/admin/UsersPage";
+import StaffSection from "@/pages/admin/settings/StaffSection";
 
 const mocks = vi.hoisted(() => ({
   adminFetchSpy: vi.fn(),
@@ -29,7 +27,6 @@ vi.mock("@/lib/i18n/context", () => ({
   useI18n: () => ({ t: (k: string) => k, locale: "en" }),
 }));
 
-// Stub AddStaffModal so we can trigger onCreated directly
 vi.mock("@/components/admin/AddStaffModal", () => ({
   AddStaffModal: ({
     open,
@@ -66,16 +63,13 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-const ALL_USERS = [
-  { id: "u-admin", phone: "+994501111111", full_name: "Boss Admin", role: "admin", order_count: 0, created_at: "2026-01-01T00:00:00Z" },
+const CUSTOMERS = [
   { id: "u-cust", phone: "+994502222222", full_name: "Shopper One", role: "customer", order_count: 3, created_at: "2026-01-02T00:00:00Z" },
 ];
 
-const ADMIN_ONLY = [ALL_USERS[0]];
-
-const STAFF_AFTER_ADD = [
-  ...ALL_USERS,
-  { id: "u-staff-new", phone: "+994503333333", full_name: "New Cashier", role: "staff", order_count: 0, created_at: "2026-01-03T00:00:00Z" },
+const TEAM = [
+  { id: "u-admin", phone: "+994501111111", full_name: "Boss Admin", role: "admin", order_count: 0, created_at: "2026-01-01T00:00:00Z" },
+  { id: "u-staff", phone: "+994503333333", full_name: "Cashier One", role: "staff", order_count: 0, created_at: "2026-01-03T00:00:00Z" },
 ];
 
 beforeEach(() => {
@@ -86,15 +80,9 @@ afterEach(() => {
   cleanup();
 });
 
-describe("CNT-005: UsersPage URL role filter and refetch on role/staff changes", () => {
-  it("refetches with role=admin and resets page to 1 when selecting Admin in the role filter", async () => {
-    mocks.adminFetchSpy.mockImplementation(async (url: string) => {
-      if (url.includes("role=admin")) {
-        return jsonResponse({ users: ADMIN_ONLY, total: 1 });
-      }
-      return jsonResponse({ users: ALL_USERS, total: 35 });
-    });
-
+describe("Customers page & Settings Staff module (#404)", () => {
+  it("UsersPage requests role=customer only and hides all staff controls", async () => {
+    mocks.adminFetchSpy.mockImplementation(async () => jsonResponse({ users: CUSTOMERS, total: 1 }));
     const loc = memoryLocation({ path: "/admin/users?page=2", record: true });
 
     render(
@@ -106,94 +94,74 @@ describe("CNT-005: UsersPage URL role filter and refetch on role/staff changes",
     );
 
     await screen.findByText("Shopper One");
-    expect(mocks.adminFetchSpy).toHaveBeenCalledTimes(1);
-    expect(String(mocks.adminFetchSpy.mock.calls[0][0])).toContain("page=2");
-
-    // Change role filter to admin while focused; select must remain mounted and focused
-    const select = screen.getByLabelText("Admin.Users.filterRole") as HTMLSelectElement;
-    select.focus();
-    fireEvent.change(select, { target: { value: "admin" } });
-    expect(screen.getByLabelText("Admin.Users.filterRole")).toBe(select);
-    expect(document.activeElement).toBe(select);
-
-    await waitFor(() => {
-      expect(mocks.adminFetchSpy).toHaveBeenCalledTimes(2);
-    });
-
-    const secondUrl = String(mocks.adminFetchSpy.mock.calls[1][0]);
-    expect(secondUrl).toContain("role=admin");
-    expect(secondUrl).toContain("page=1");
-    expect(loc.history[loc.history.length - 1]).toBe("/admin/users?role=admin");
-
-    await waitFor(() => {
-      expect(screen.queryByText("Shopper One")).toBeNull();
-      expect(screen.getByText("Boss Admin")).toBeTruthy();
-    });
+    const url = String(mocks.adminFetchSpy.mock.calls[0][0]);
+    expect(url).toContain("role=customer");
+    expect(url).toContain("page=2");
+    expect(screen.queryByLabelText("Admin.Users.filterRole")).toBeNull();
+    expect(screen.queryByText("Admin.Users.addStaff")).toBeNull();
+    expect(screen.queryByLabelText("Admin.Users.changeRole")).toBeNull();
   });
 
-  it("refetches immediately after AddStaffModal creates a new staff member", async () => {
-    let callCount = 0;
+  it("buildUsersHref builds paginated and searched customer URLs", () => {
+    expect(buildUsersHref({})).toBe("/admin/users");
+    expect(buildUsersHref({ page: 2, q: "ali" })).toBe("/admin/users?page=2&q=ali");
+  });
+
+  it("StaffSection requests role=team and refreshes when a staff member is added", async () => {
+    let calls = 0;
     mocks.adminFetchSpy.mockImplementation(async () => {
-      callCount += 1;
-      if (callCount === 1) {
-        return jsonResponse({ users: ALL_USERS, total: ALL_USERS.length });
-      }
-      return jsonResponse({ users: STAFF_AFTER_ADD, total: STAFF_AFTER_ADD.length });
+      calls++;
+      return jsonResponse({ users: TEAM, total: calls === 1 ? 2 : 3 });
     });
 
-    const loc = memoryLocation({ path: "/admin/users", record: true });
-
+    const loc = memoryLocation({ path: "/admin/settings", record: true });
     render(
       React.createElement(
         Router,
         { hook: loc.hook, searchHook: loc.searchHook },
-        React.createElement(AdminUsersPage),
+        React.createElement(StaffSection),
       ),
     );
 
     await screen.findByText("Boss Admin");
-    expect(screen.queryByText("New Cashier")).toBeNull();
+    expect(String(mocks.adminFetchSpy.mock.calls[0][0])).toContain("role=team");
 
-    fireEvent.click(screen.getByRole("button", { name: "Admin.Users.addStaff" }));
-    fireEvent.click(screen.getByRole("button", { name: "MockConfirmAddStaff" }));
+    fireEvent.click(screen.getByText("Admin.Users.addStaff"));
+    fireEvent.click(await screen.findByText("MockConfirmAddStaff"));
 
-    await screen.findByText("New Cashier");
-    expect(mocks.adminFetchSpy).toHaveBeenCalledTimes(2);
+    await waitFor(() => {
+      expect(mocks.adminFetchSpy).toHaveBeenCalledTimes(2);
+    });
   });
 
-  it("preserves ?role=staff on initial load and keeps role in pagination links", async () => {
-    mocks.adminFetchSpy.mockResolvedValue(
-      jsonResponse({ users: [STAFF_AFTER_ADD[2]], total: 60 }),
-    );
+  it("StaffSection allows changing a staff member role via confirmation dialog", async () => {
+    mocks.adminFetchSpy.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (init?.method === "PATCH") {
+        expect(url).toContain("/admin/users/u-staff/role");
+        return jsonResponse({ ok: true });
+      }
+      return jsonResponse({ users: TEAM, total: 2 });
+    });
 
-    const loc = memoryLocation({ path: "/admin/users?role=staff", record: true });
-
-    const { container } = render(
+    const loc = memoryLocation({ path: "/admin/settings", record: true });
+    render(
       React.createElement(
         Router,
         { hook: loc.hook, searchHook: loc.searchHook },
-        React.createElement(AdminUsersPage),
+        React.createElement(StaffSection),
       ),
     );
 
-    await screen.findByText("New Cashier");
-    expect(String(mocks.adminFetchSpy.mock.calls[0][0])).toContain("role=staff");
+    await screen.findByText("Cashier One");
+    const selects = screen.getAllByLabelText("Admin.Users.changeRole") as HTMLSelectElement[];
+    fireEvent.change(selects[1], { target: { value: "courier" } });
+    fireEvent.click(await screen.findByText("Admin.Common.confirm"));
 
-    const select = screen.getByLabelText("Admin.Users.filterRole") as HTMLSelectElement;
-    expect(select.value).toBe("staff");
-
-    const nextLink = container.querySelector('a[href*="page=2"]') as HTMLAnchorElement | null;
-    expect(nextLink).toBeTruthy();
-    expect(nextLink?.getAttribute("href")).toBe("/admin/users?page=2&role=staff");
-  });
-
-  it("parseUsersRoleFilter and buildUsersHref handle URL params cleanly", () => {
-    expect(parseUsersRoleFilter("role=staff")).toBe("staff");
-    expect(parseUsersRoleFilter("role=invalid")).toBe("all");
-    expect(parseUsersRoleFilter("")).toBe("all");
-
-    expect(buildUsersHref({ page: 1, role: "all" })).toBe("/admin/users");
-    expect(buildUsersHref({ page: 2, q: "ali", role: "staff" })).toBe("/admin/users?page=2&q=ali&role=staff");
-    expect(buildUsersHref({ page: 1, q: "ali", role: "admin" })).toBe("/admin/users?q=ali&role=admin");
+    await waitFor(() => {
+      expect(mocks.adminFetchSpy).toHaveBeenCalledWith(
+        expect.stringContaining("/admin/users/u-staff/role"),
+        expect.objectContaining({ method: "PATCH" }),
+      );
+    });
   });
 });
