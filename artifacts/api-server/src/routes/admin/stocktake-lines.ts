@@ -15,13 +15,14 @@ interface RawVariantLookupRow {
   } | null;
 }
 
+// Orval emits zod.number() for integer fields, so enforce whole units explicitly for v1 (#408).
 export const addStocktakeLineSchema = AddStocktakeLineBody.extend({
   variant_id: z.string().uuid(),
-  counted_quantity: z.number().finite().min(0),
+  counted_quantity: z.number().int().finite().min(0),
 });
 
 export const updateStocktakeLineSchema = UpdateStocktakeLineBody.extend({
-  counted_quantity: z.number().finite().min(0),
+  counted_quantity: z.number().int().finite().min(0),
 });
 
 function paramId(raw: string | string[] | undefined): string {

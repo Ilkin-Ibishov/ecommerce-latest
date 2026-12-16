@@ -10412,8 +10412,8 @@ components:
           type: string
           format: uuid
         quantity:
-          type: number
-          exclusiveMinimum: 0
+          type: integer
+          minimum: 1
           maximum: 999999
         unit_cost:
           type: number
@@ -10432,8 +10432,8 @@ components:
       type: object
       properties:
         quantity:
-          type: number
-          exclusiveMinimum: 0
+          type: integer
+          minimum: 1
           maximum: 999999
         unit_cost:
           type: number
@@ -10891,7 +10891,8 @@ components:
         variant_id:
           type: string
         counted_quantity:
-          type: number
+          type: integer
+          minimum: 0
         location_note:
           type: string
           nullable: true
@@ -10903,7 +10904,8 @@ components:
       type: object
       properties:
         counted_quantity:
-          type: number
+          type: integer
+          minimum: 0
         location_note:
           type: string
           nullable: true

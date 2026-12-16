@@ -345,7 +345,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
               <span className="text-xs font-semibold text-muted-foreground uppercase">{t("Admin.Stocktakes.countLabel")}</span>
               <div className="flex items-center gap-2">
                 <button type="button" aria-label={t("Admin.Stocktakes.decreaseQty")} onClick={() => setCountedQty(String(Math.max(0, (parseFloat(countedQty) || 0) - 1)))} className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center font-bold active:scale-95"><Minus size={16} aria-hidden="true" /></button>
-                <input type="number" min="0" step="any" aria-label={t("Admin.Stocktakes.countedQuantity")} value={countedQty} onChange={(e) => setCountedQty(e.target.value)} className="w-20 py-2 text-center text-lg font-bold rounded-lg border border-input bg-background" />
+                <input type="number" min="0" step="1" aria-label={t("Admin.Stocktakes.countedQuantity")} value={countedQty} onChange={(e) => setCountedQty(e.target.value)} className="w-20 py-2 text-center text-lg font-bold rounded-lg border border-input bg-background" />
                 <button type="button" aria-label={t("Admin.Stocktakes.increaseQty")} onClick={() => setCountedQty(String((parseFloat(countedQty) || 0) + 1))} className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center font-bold active:scale-95"><Plus size={16} aria-hidden="true" /></button>
               </div>
             </div>

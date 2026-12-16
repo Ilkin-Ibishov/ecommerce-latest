@@ -8,6 +8,7 @@
 
 export interface AddStocktakeLineRequest {
   variant_id: string;
+  /** @minimum 0 */
   counted_quantity: number;
   location_note?: string | null;
 }
