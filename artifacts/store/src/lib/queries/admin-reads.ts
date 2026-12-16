@@ -62,7 +62,7 @@ export function selectAdminOrder(supabase: Client, id: string) {
 
 export function selectProductForEdit(supabase: Client, id: string) {
   return (supabase as any).from("products")
-    .select("*, product_translations(*), product_images(*), product_categories(category_id), product_variants(on_hand)")
+    .select("*, product_translations(*), product_images(*), product_categories(category_id), product_variants(id, on_hand, is_default, variant_barcodes(barcode, source, is_primary))")
     .eq("id", id).single();
 }
 

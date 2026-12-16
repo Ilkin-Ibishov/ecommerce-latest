@@ -16,6 +16,7 @@ export const FORM_COPY = {
     originalPriceRequiredOnSale: "Original price is required and must exceed the sale price.",
     duplicateSlug: "This slug is already in use.",
     duplicateSku: "This SKU is already in use.",
+    duplicateBarcode: "This barcode is already assigned to another product in this shop.",
     saveConflict: "Could not save product due to a duplicate value.",
   },
   az: {
@@ -30,6 +31,7 @@ export const FORM_COPY = {
     originalPriceRequiredOnSale: "Endirimdə olan məhsula köhnə qiyməti yazın.",
     duplicateSlug: "Bu ünvan artıq başqa məhsuldadır.",
     duplicateSku: "Bu kod artıq başqa məhsuldadır.",
+    duplicateBarcode: "Bu barkod artıq bu mağazada başqa məhsula təyin edilib.",
     saveConflict: "Təkrarlanan dəyər səbəbindən məhsul yadda saxlanılmadı.",
   },
   ru: {
@@ -44,6 +46,7 @@ export const FORM_COPY = {
     originalPriceRequiredOnSale: "Для товара по акции требуется указать старую цену.",
     duplicateSlug: "Этот slug уже используется.",
     duplicateSku: "Этот SKU уже используется.",
+    duplicateBarcode: "Этот штрихкод уже привязан к другому товару в этом магазине.",
     saveConflict: "Не удалось сохранить товар из-за дублирующегося значения.",
   },
 } as const;
@@ -53,6 +56,7 @@ export type FormFieldErrors = {
   price?: string;
   originalPrice?: string;
   sku?: string;
+  barcode?: string;
   title?: string;
   cost?: string;
   category?: string;

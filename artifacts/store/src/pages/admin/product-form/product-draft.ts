@@ -8,6 +8,8 @@ export interface ProductTranslationRow {
 
 export interface ProductDraft {
   sku: string;
+  barcode?: string;
+  barcodeSource?: "manufacturer" | "internal";
   slug: string;
   priceInput: string;
   originalPriceInput: string;
@@ -54,6 +56,7 @@ export function draftStorageKey(storeId: string, userId: string): string {
 export function hasDraftContent(draft: ProductDraft): boolean {
   if (
     draft.sku.trim() ||
+    (draft.barcode ?? "").trim() ||
     draft.slug.trim() ||
     draft.priceInput.trim() ||
     draft.originalPriceInput.trim() ||
@@ -94,6 +97,8 @@ export function readProductDraft(storeId: string, userId: string, storage?: Stor
     const base = emptyProductDraft();
     const draft: ProductDraft = {
       sku: typeof parsed.sku === "string" ? parsed.sku : base.sku,
+      ...(typeof parsed.barcode === "string" && parsed.barcode ? { barcode: parsed.barcode } : {}),
+      ...(parsed.barcodeSource === "internal" ? { barcodeSource: "internal" as const } : {}),
       slug: typeof parsed.slug === "string" ? parsed.slug : base.slug,
       priceInput: typeof parsed.priceInput === "string" ? parsed.priceInput : base.priceInput,
       originalPriceInput: typeof parsed.originalPriceInput === "string" ? parsed.originalPriceInput : base.originalPriceInput,
