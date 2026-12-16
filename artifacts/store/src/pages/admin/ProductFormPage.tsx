@@ -1,15 +1,24 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { AdminApiError, adminJson } from "@/lib/admin-fetch";
 import { ProductImagePanel } from "@/components/admin/ProductImagePanel";
 import { ProductVariantManager } from "@/components/admin/ProductVariantManager";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { getStoreId } from "@/lib/store-context";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges";
 import { useI18n } from "@/lib/i18n/context";
 import { FORM_COPY, SLUG_REGEX, defaultTranslations } from "./product-form/constants";
 import type { FormFieldErrors, ImageItem, SpecRow } from "./product-form/constants";
+import {
+  clearProductDraft,
+  draftStorageKey,
+  emptyProductDraft,
+  readProductDraft,
+  writeProductDraft,
+  type ProductDraft,
+} from "./product-form/product-draft";
 import { PricePanel } from "./product-form/PricePanel";
 import { IdentityPanel } from "./product-form/IdentityPanel";
 import { SaveBar } from "./product-form/SaveBar";
@@ -25,7 +34,10 @@ import { useProductLoader } from "./product-form/useProductLoader";
 import { dButtonVariants } from "@/components/ui/button";
 export default function ProductFormPage({ productId }: { productId?: string }) {
   const { t, locale } = useI18n();
-  const { role: adminRole } = useAdminRole();
+  const { role: adminRole, userId: adminUserId } = useAdminRole();
+  const storeId = getStoreId();
+  const [draftRestored, setDraftRestored] = useState(false);
+  const restoredForRef = useRef<string | null>(null);
   const copy = FORM_COPY[locale as keyof typeof FORM_COPY] ?? FORM_COPY.en;
   const formIdPrefix = useId();
   const [, navigate] = useLocation();
@@ -107,6 +119,59 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     setOriginalPriceInput, setBrand, setStock, setSortOrder, setIsFeatured, setIsOnSale,
     setIsDeal, setTranslations, setImages, setCategoryIds, setSpecs, setInitialSnapshot,
   });
+
+  const applyDraft = (draft: ProductDraft) => {
+    setSku(draft.sku);
+    setSlug(draft.slug);
+    setPriceInput(draft.priceInput);
+    setOriginalPriceInput(draft.originalPriceInput);
+    setBrand(draft.brand);
+    setStock(draft.stock);
+    setCostInput(draft.costInput);
+    setCostIsFree(draft.costIsFree);
+    setSortOrder(draft.sortOrder);
+    setIsFeatured(draft.isFeatured);
+    setIsOnSale(draft.isOnSale);
+    setIsDeal(draft.isDeal);
+    setTranslations(draft.translations);
+    setImages(draft.images);
+    setCategoryIds(draft.categoryIds);
+    setSpecs(draft.specs);
+  };
+
+  useEffect(() => {
+    if (productId || !adminUserId) return;
+    const key = draftStorageKey(storeId, adminUserId);
+    if (restoredForRef.current === key) return;
+    restoredForRef.current = key;
+    const saved = readProductDraft(storeId, adminUserId);
+    if (saved) {
+      applyDraft(saved);
+      setDraftRestored(true);
+    }
+  }, [productId, storeId, adminUserId]);
+
+  useEffect(() => {
+    if (productId || !adminUserId) return;
+    const key = draftStorageKey(storeId, adminUserId);
+    if (restoredForRef.current !== key) return;
+    writeProductDraft(storeId, adminUserId, {
+      sku, slug, priceInput, originalPriceInput, brand, stock, costInput, costIsFree,
+      sortOrder, isFeatured, isOnSale, isDeal, translations, images, categoryIds, specs,
+    });
+  }, [
+    productId, storeId, adminUserId,
+    sku, slug, priceInput, originalPriceInput, brand, stock, costInput, costIsFree,
+    sortOrder, isFeatured, isOnSale, isDeal, translations, images, categoryIds, specs,
+  ]);
+
+  const handleDiscardDraft = () => {
+    if (adminUserId) clearProductDraft(storeId, adminUserId);
+    applyDraft(emptyProductDraft());
+    setFieldErrors({});
+    setError("");
+    setDraftRestored(false);
+  };
 
   const clearFieldError = (key: keyof FormFieldErrors) => setFieldErrors((fe) => ({ ...fe, [key]: undefined }));
 
@@ -191,6 +256,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       const url = productId ? apiUrl(`/admin/products/${productId}`) : apiUrl("/admin/products");
       const method = productId ? "PATCH" : "POST";
       await adminJson<{ id?: string; success?: boolean }>(url, { method, body: JSON.stringify(body) });
+      if (!productId && adminUserId) clearProductDraft(storeId, adminUserId);
       navigate("/admin/products");
     } catch (err: unknown) {
       const apiCode = err instanceof AdminApiError ? err.code : undefined;
@@ -254,6 +320,22 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
         back={{ href: "/admin/products", label: t("Admin.ProductForm.backToProducts") }}
       />
 
+      {draftRestored && !productId && (
+        <Notice
+          tone="info"
+          action={
+            <button
+              type="button"
+              onClick={handleDiscardDraft}
+              className={dButtonVariants({ variant: "outline", size: "sm" })}
+            >
+              {t("Admin.ProductForm.discardDraft")}
+            </button>
+          }
+        >
+          {t("Admin.ProductForm.draftRestored")}
+        </Notice>
+      )}
       {error && <Notice tone="danger">{error}</Notice>}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)] lg:gap-8 xl:gap-10">

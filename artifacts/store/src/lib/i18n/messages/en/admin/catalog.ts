@@ -142,6 +142,8 @@ const part = {
     validationError: "Please fill in slug and at least one title.",
     invalidPrice: "Price must be greater than 0.",
     loadError: "Failed to load product data",
+    draftRestored: "Unsaved draft restored.",
+    discardDraft: "Discard draft",
   },
   ProductImport: {
     title: "Import products",
