@@ -140,6 +140,8 @@ export default {
     validationError: "Slug və ən azı bir başlıq daxil edin.",
     invalidPrice: "Qiymət 0-dan böyük olmalıdır.",
     loadError: "Məhsul məlumatları yüklənə bilmədi",
+    draftRestored: "Yadda saxlanılmamış qaralama bərpa edildi.",
+    discardDraft: "Qaralamanı sil",
   },
   ProductImport: {
     title: "Məhsul idxalı",

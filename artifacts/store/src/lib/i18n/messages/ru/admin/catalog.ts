@@ -142,6 +142,8 @@ const part = {
     validationError: "Заполните slug и хотя бы одно название.",
     invalidPrice: "Цена должна быть больше 0.",
     loadError: "Не удалось загрузить данные товара",
+    draftRestored: "Несохранённый черновик восстановлен.",
+    discardDraft: "Удалить черновик",
   },
   ProductImport: {
     title: "Импорт товаров",
