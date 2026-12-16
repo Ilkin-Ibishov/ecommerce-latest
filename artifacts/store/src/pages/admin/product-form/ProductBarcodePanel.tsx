@@ -23,7 +23,7 @@ interface ProductBarcodePanelProps {
   productSku: string;
   hasUserEdits: boolean;
   onBarcodeChange: (barcode: string, source?: "manufacturer" | "internal") => void;
-  onCatalogMatch: (productId: string) => void;
+  onCatalogMatch: (productId: string, kind?: string | null) => void;
   onExternalPrefill: (match: NonNullable<AdminBarcodeLookupResponse["external"]>) => void;
 }
 
@@ -43,7 +43,7 @@ export function ProductBarcodePanel({
   const [lookingUp, setLookingUp] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [lookupState, setLookupState] = useState<
-    | { kind: "catalog"; productId: string; title: string; barcode: string }
+    | { kind: "catalog"; productId: string; productKind: string | null; title: string; barcode: string }
     | { kind: "external"; source: string }
     | { kind: "not_found" }
     | { kind: "error"; message: string }
@@ -64,10 +64,16 @@ export function ProductBarcodePanel({
       if (data.status === "found_in_catalog" && data.catalog) {
         if (data.catalog.product_id === productId) return;
         if (allowAutoNavigate && !hasUserEdits && !productId) {
-          onCatalogMatch(data.catalog.product_id);
+          onCatalogMatch(data.catalog.product_id, data.catalog.kind ?? null);
           return;
         }
-        setLookupState({ kind: "catalog", productId: data.catalog.product_id, title: data.catalog.title, barcode: data.catalog.barcode });
+        setLookupState({
+          kind: "catalog",
+          productId: data.catalog.product_id,
+          productKind: data.catalog.kind ?? null,
+          title: data.catalog.title,
+          barcode: data.catalog.barcode,
+        });
       } else if (data.status === "external_match" && data.external) {
         onExternalPrefill(data.external);
         setLookupState({ kind: "external", source: SOURCE_LABELS[data.external.source] ?? data.external.source });
@@ -157,7 +163,7 @@ export function ProductBarcodePanel({
         </div>
 
         {lookupState?.kind === "catalog" && (
-          <Notice tone="warning" action={<Link href={`/admin/products/${lookupState.productId}/edit`} className={dButtonVariants({ variant: "outline", size: "sm" })}>{t("Admin.Barcode.openExistingProduct")}</Link>}>
+          <Notice tone="warning" action={<Link href={lookupState.productKind === "bundle" ? `/admin/gift-boxes/${lookupState.productId}` : `/admin/products/${lookupState.productId}/edit`} className={dButtonVariants({ variant: "outline", size: "sm" })}>{t("Admin.Barcode.openExistingProduct")}</Link>}>
             {t("Admin.Barcode.foundInCatalog").replace("{title}", lookupState.title).replace("{code}", lookupState.barcode)}
           </Notice>
         )}

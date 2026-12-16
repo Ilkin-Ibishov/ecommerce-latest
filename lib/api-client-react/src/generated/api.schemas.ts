@@ -3347,6 +3347,7 @@ export interface CustomerReturnSource {
 
 export interface AdminBarcodeCatalogMatch {
   product_id: string;
+  kind?: string | null;
   variant_id: string;
   title: string;
   sku?: string | null;

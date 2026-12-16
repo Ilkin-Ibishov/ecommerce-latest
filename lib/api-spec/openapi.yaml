@@ -12126,6 +12126,9 @@ components:
       properties:
         product_id:
           type: string
+        kind:
+          type: string
+          nullable: true
         variant_id:
           type: string
         title:

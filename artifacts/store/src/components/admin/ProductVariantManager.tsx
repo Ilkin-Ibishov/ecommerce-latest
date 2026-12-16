@@ -27,9 +27,11 @@ interface VariantItem {
 export function ProductVariantManager({
   productId,
   userRole,
+  onDefaultVariantBarcodeChange,
 }: {
   productId: string;
   userRole?: string;
+  onDefaultVariantBarcodeChange?: (barcode: string) => void;
 }) {
   const { t } = useI18n();
   const { role: sessionRole, loading: roleLoading } = useAdminRole();
@@ -129,6 +131,9 @@ export function ProductVariantManager({
         throw new Error(json.error || t("Admin.Variants.updateFailed"));
       }
       setEditingId(null);
+      if (variant.is_default) {
+        onDefaultVariantBarcodeChange?.(editBarcode.trim());
+      }
       await fetchVariants();
     } catch (err: unknown) {
       setEditError(err instanceof Error ? err.message : t("Admin.Variants.updateFailed"));
@@ -393,7 +398,12 @@ export function ProductVariantManager({
         open={printItems !== null}
         onOpenChange={(open) => { if (!open) setPrintItems(null); }}
         items={printItems ?? []}
-        onBarcodeGenerated={() => { void fetchVariants(); }}
+        onBarcodeGenerated={(variantId, code) => {
+          if (variants.find((v) => v.id === variantId)?.is_default) {
+            onDefaultVariantBarcodeChange?.(code);
+          }
+          void fetchVariants();
+        }}
       />
     </div>
   );

@@ -376,7 +376,10 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
               if (src) setBarcodeSource(src);
               clearFieldError("barcode");
             }}
-            onCatalogMatch={(existingId) => navigate(`/admin/products/${existingId}/edit`)}
+            onCatalogMatch={(existingId, kind) => {
+              if (adminUserId) clearProductDraft(storeId, adminUserId);
+              navigate(kind === "bundle" ? `/admin/gift-boxes/${existingId}` : `/admin/products/${existingId}/edit`);
+            }}
             onExternalPrefill={(match) => {
               if (match.title) {
                 setTranslations((prev) => {
@@ -386,6 +389,8 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
                 });
                 if (!slug.trim()) {
                   const autoSlug = match.title
+                    .replace(/[əƏ]/g, "e").replace(/[şŞ]/g, "s").replace(/[çÇ]/g, "c")
+                    .replace(/[ğĞ]/g, "g").replace(/[öÖ]/g, "o").replace(/[üÜ]/g, "u").replace(/[ıİ]/g, "i")
                     .toLowerCase()
                     .replace(/[^a-z0-9]+/g, "-")
                     .replace(/^-+|-+$/g, "")
@@ -428,7 +433,14 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
 
           {productId && (
             <div className="overflow-hidden rounded-2xl border border-border bg-card">
-              <ProductVariantManager productId={productId} userRole={adminRole ?? undefined} />
+              <ProductVariantManager
+                productId={productId}
+                userRole={adminRole ?? undefined}
+                onDefaultVariantBarcodeChange={(nextCode) => {
+                  setBarcode(nextCode);
+                  setInitialBarcode(nextCode);
+                }}
+              />
             </div>
           )}
 

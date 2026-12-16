@@ -38,7 +38,7 @@ export async function findCatalogProductByBarcode(admin: AdminClient, code: stri
       product_variants!inner (
         id, product_id, sku, price,
         products!inner (
-          id,
+          id, kind,
           product_translations (lang_code, title),
           product_images (url, sort_order)
         )
@@ -57,6 +57,7 @@ export async function findCatalogProductByBarcode(admin: AdminClient, code: stri
   );
   return {
     product_id: prod.id as string,
+    kind: (prod.kind ?? null) as string | null,
     variant_id: pv.id as string,
     title: pickTitle(prod.product_translations, pv.sku ?? code),
     sku: (pv.sku ?? null) as string | null,

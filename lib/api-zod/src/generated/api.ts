@@ -4590,6 +4590,7 @@ export const LookupAdminBarcodeResponse = zod.object({
   "code": zod.string(),
   "catalog": zod.object({
   "product_id": zod.string(),
+  "kind": zod.string().nullish(),
   "variant_id": zod.string(),
   "title": zod.string(),
   "sku": zod.string().nullish(),

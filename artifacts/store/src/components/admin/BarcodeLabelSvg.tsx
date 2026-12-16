@@ -29,7 +29,8 @@ export function BarcodeLabelSvg({ code, height = 34, className }: BarcodeLabelSv
     <div className={className}>
       <svg
         viewBox={`0 0 ${totalWidth} ${height}`}
-        className="block h-full w-full"
+        style={{ height: `${height}px` }}
+        className="block w-full"
         preserveAspectRatio="none"
         shapeRendering="crispEdges"
         aria-label={cleanCode}

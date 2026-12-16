@@ -83,6 +83,17 @@ describe("Counter LookupBox camera & unknown barcode CTA", () => {
     const createLink = await screen.findByRole("link", { name: "Admin.Barcode.createWithBarcode" });
     expect(createLink.getAttribute("href")).toBe("/admin/products/new?barcode=4006381333931");
 
+    // Multi-word product name search does not treat plain words as a barcode.
+    fireEvent.change(input, { target: { value: "qəhvə fincanı" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => {
+      expect(screen.queryByRole("link", { name: "Admin.Barcode.createWithBarcode" })).toBeNull();
+    });
+
+    fireEvent.change(input, { target: { value: "4006381333931" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await screen.findByRole("link", { name: "Admin.Barcode.createWithBarcode" });
+
     rerender(React.createElement(LookupBox, { onResults: vi.fn(), canCreateProduct: false }));
     expect(screen.queryByRole("link", { name: "Admin.Barcode.createWithBarcode" })).toBeNull();
   });

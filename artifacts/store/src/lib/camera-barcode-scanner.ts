@@ -172,7 +172,7 @@ export async function startCameraBarcodeScanner(options: {
     hints.set(DecodeHintType.TRY_HARDER, true);
 
     const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 150 });
-    const controls = await reader.decodeFromStream(stream, options.video, (result) => {
+    const controls = reader.scan(options.video, (result) => {
       if (stopped || !result) return;
       const text = result.getText()?.trim();
       if (text) options.onDetected(text);

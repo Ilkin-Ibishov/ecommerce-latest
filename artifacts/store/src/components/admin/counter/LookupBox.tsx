@@ -24,7 +24,7 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal, canC
   const [inFlight, setInFlight] = useState(0);
   const busy = inFlight > 0;
   // A failed request (401/429/500, network) is not "no such product": keep the two apart.
-  const [miss, setMiss] = useState<{ key: "Admin.Counter.notFound" | "Admin.Counter.lookupFailed"; query: string } | null>(null);
+  const [miss, setMiss] = useState<{ key: "Admin.Counter.notFound" | "Admin.Counter.lookupFailed"; query: string; fromCamera: boolean } | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
 
@@ -64,21 +64,21 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal, canC
     try {
       const res = await adminFetch(apiUrl(`/admin/counter/lookup?q=${encodeURIComponent(q)}`));
       if (!res.ok) {
-        setMiss({ key: "Admin.Counter.lookupFailed", query: q }); // keep the text so the cashier can retry
+        setMiss({ key: "Admin.Counter.lookupFailed", query: q, fromCamera }); // keep the text so the cashier can retry
         if (fromCamera) setScannerOpen(false);
         return;
       }
       const data = await res.json();
       if (data.items.length === 0) {
         setText(q);
-        setMiss({ key: "Admin.Counter.notFound", query: q }); // keep the text so the cashier can correct or create it
+        setMiss({ key: "Admin.Counter.notFound", query: q, fromCamera }); // keep the text so the cashier can correct or create it
         if (fromCamera) setScannerOpen(false);
       } else {
         setText("");
         onResults(data.items);
       }
     } catch {
-      setMiss({ key: "Admin.Counter.lookupFailed", query: q });
+      setMiss({ key: "Admin.Counter.lookupFailed", query: q, fromCamera });
       if (fromCamera) setScannerOpen(false);
     } finally {
       setInFlight((n) => n - 1);
@@ -150,7 +150,7 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal, canC
             {t(miss.key)}
             {miss.key === "Admin.Counter.notFound" && miss.query ? ` (${miss.query})` : ""}
           </span>
-          {miss.key === "Admin.Counter.notFound" && canCreateProduct && miss.query && (
+          {miss.key === "Admin.Counter.notFound" && canCreateProduct && miss.query && (miss.fromCamera || (!/\s/.test(miss.query) && miss.query.length >= 4)) && (
             <Link
               href={`/admin/products/new?barcode=${encodeURIComponent(miss.query)}`}
               className={dButtonVariants({ variant: "outline", size: "sm" })}

@@ -120,7 +120,7 @@ describe("ProductBarcodePanel lookup and generation", () => {
     const manualInput = await screen.findByPlaceholderText("Admin.Barcode.manualPlaceholder");
     fireEvent.change(manualInput, { target: { value: "2012345678903" } });
     fireEvent.click(screen.getByRole("button", { name: "Admin.Barcode.useCode" }));
-    await waitFor(() => expect(onCatalogMatch).toHaveBeenCalledWith("existing-prod-1"));
+    await waitFor(() => expect(onCatalogMatch).toHaveBeenCalledWith("existing-prod-1", null));
   });
 
   it("generates an in-store EAN-13 via API", async () => {
