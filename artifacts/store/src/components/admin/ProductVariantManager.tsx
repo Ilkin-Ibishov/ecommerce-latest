@@ -1,12 +1,14 @@
 import { useState, useEffect } from "react";
 import { apiUrl } from "@/lib/api";
-import { adminFetch, adminJson } from "@/lib/admin-fetch";
+import { adminFetch } from "@/lib/admin-fetch";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useI18n } from "@/lib/i18n/context";
 import { VariantMovementHistoryModal } from "./VariantMovementHistoryModal";
 import { BarcodeScannerDialog } from "./BarcodeScannerDialog";
 import { BarcodeLabelPrintDialog, type PrintableLabelItem } from "./BarcodeLabelPrintDialog";
-import { Plus, History, Layers, AlertCircle, Pencil, Camera, Sparkles, Printer } from "lucide-react";
+import { BarcodeInputButtons } from "./BarcodeInputButtons";
+import { fetchBarcodeLabels } from "@/lib/barcode-api";
+import { Plus, History, Layers, AlertCircle, Pencil, Printer } from "lucide-react";
 
 interface VariantItem {
   id: string;
@@ -190,11 +192,8 @@ export function ProductVariantManager({
               <button
                 type="button"
                 onClick={async () => {
-                  const res = await adminJson<{ items: PrintableLabelItem[] }>(apiUrl("/admin/barcodes/labels"), {
-                    method: "POST",
-                    body: JSON.stringify({ product_ids: [productId] }),
-                  }).catch(() => null);
-                  if (res?.items) setPrintItems(res.items);
+                  const items = await fetchBarcodeLabels([productId]).catch(() => null);
+                  if (items) setPrintItems(items);
                 }}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition"
               >
@@ -225,21 +224,7 @@ export function ProductVariantManager({
               <label htmlFor="variant-barcode" className="text-xs text-muted-foreground">{t("Admin.Variants.barcodeScan")}</label>
               <div className="flex gap-1">
                 <input id="variant-barcode" name="barcode" value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder={t("Admin.Variants.barcodePlaceholder")} className="min-w-0 flex-1 px-2.5 py-1.5 text-sm rounded border border-border bg-background font-mono" />
-                <button type="button" onClick={() => setScanTarget("add")} aria-label={t("Admin.Barcode.scanButton")} className="px-2 rounded border border-border bg-background hover:bg-muted">
-                  <Camera size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const res = await adminJson<{ barcode: string }>(apiUrl("/admin/barcodes/generate"), { method: "POST" }).catch(() => null);
-                    if (res?.barcode) setBarcode(res.barcode);
-                  }}
-                  aria-label={t("Admin.Barcode.generateCode")}
-                  title={t("Admin.Barcode.generateCode")}
-                  className="px-2 rounded border border-border bg-background hover:bg-muted"
-                >
-                  <Sparkles size={14} />
-                </button>
+                <BarcodeInputButtons onScanClick={() => setScanTarget("add")} onGenerated={setBarcode} />
               </div>
             </div>
             <div>
@@ -339,21 +324,7 @@ export function ProductVariantManager({
                       <label htmlFor={`edit-barcode-${v.id}`} className="text-xs text-muted-foreground">{t("Admin.Variants.barcode")}</label>
                       <div className="flex gap-1">
                         <input id={`edit-barcode-${v.id}`} value={editBarcode} onChange={(e) => setEditBarcode(e.target.value)} className="min-w-0 flex-1 px-2.5 py-1.5 text-sm rounded border border-border bg-background font-mono" />
-                        <button type="button" onClick={() => setScanTarget("edit")} aria-label={t("Admin.Barcode.scanButton")} className="px-2 rounded border border-border bg-background hover:bg-muted">
-                          <Camera size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const res = await adminJson<{ barcode: string }>(apiUrl("/admin/barcodes/generate"), { method: "POST" }).catch(() => null);
-                            if (res?.barcode) setEditBarcode(res.barcode);
-                          }}
-                          aria-label={t("Admin.Barcode.generateCode")}
-                          title={t("Admin.Barcode.generateCode")}
-                          className="px-2 rounded border border-border bg-background hover:bg-muted"
-                        >
-                          <Sparkles size={14} />
-                        </button>
+                        <BarcodeInputButtons onScanClick={() => setScanTarget("edit")} onGenerated={setEditBarcode} />
                       </div>
                     </div>
                     <div>

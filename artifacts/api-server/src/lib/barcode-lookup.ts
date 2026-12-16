@@ -110,6 +110,11 @@ export function isInStoreEan13(barcode: string): boolean {
   return /^2\d{12}$/.test(barcode) && validateBarcode(barcode);
 }
 
+/** Infer variant_barcodes.source from a barcode value. */
+export function detectBarcodeSource(barcode: string): "internal" | "manufacturer" {
+  return isInStoreEan13(barcode.trim()) ? "internal" : "manufacturer";
+}
+
 // ---------------------------------------------------------------------------
 // Barcode Lookup via Open Databases & UPCitemdb.com
 // ---------------------------------------------------------------------------

@@ -28,7 +28,7 @@ begin
       'slug', 'bc-prod-1',
       'price', 15,
       'cost_price', 7,
-      'barcode', '2012345678902',
+      'barcode', '2012345678903',
       'translations', jsonb_build_array(jsonb_build_object('lang_code', 'az', 'title', 'Məhsul 1')),
       'category_ids', jsonb_build_array(v_cat)
     )
@@ -49,14 +49,14 @@ select is(
   (select vb.barcode from public.variant_barcodes vb
    join public.product_variants pv on pv.id = vb.variant_id
    where pv.product_id = current_setting('app.bc_p1')::uuid and vb.is_primary = true),
-  '2012345678902',
+  '2012345678903',
   'admin_save_product writes primary barcode into variant_barcodes'
 );
 
 select throws_ok(
   format(
     $$select public.admin_save_product(null, '00000000-0000-4000-8000-00000000b411'::uuid,
-      '{"slug":"bc-prod-dup","price":10,"cost_price":5,"barcode":"2012345678902","translations":[{"lang_code":"az","title":"Dup"}],"category_ids":["%s"]}'::jsonb)$$,
+      '{"slug":"bc-prod-dup","price":10,"cost_price":5,"barcode":"2012345678903","translations":[{"lang_code":"az","title":"Dup"}],"category_ids":["%s"]}'::jsonb)$$,
     current_setting('app.bc_cat')
   ),
   '23505',
@@ -86,11 +86,11 @@ begin
   returning id into v_var2;
 
   insert into public.variant_barcodes (store_id, variant_id, barcode, source, is_primary)
-  values (v_store2, v_var2, '2012345678902', 'internal', true);
+  values (v_store2, v_var2, '2012345678903', 'internal', true);
 end $$;
 
 select is(
-  (select count(*)::integer from public.variant_barcodes where barcode = '2012345678902'),
+  (select count(*)::integer from public.variant_barcodes where barcode = '2012345678903'),
   2,
   'different stores may use the same barcode'
 );

@@ -4,6 +4,7 @@ import { writeAudit } from "../lib/audit";
 import { router, requireStaffOrAdmin } from "./inventory-shared";
 import { param } from "../lib/param";
 import { sendDbError } from "../lib/db-error";
+import { detectBarcodeSource } from "../lib/barcode-lookup";
 import { sendBarcodeConflictIfDuplicate } from "./admin/products-shared";
 import { correctCostIfChanged } from "../lib/inventory/variant-cost";
 
@@ -108,7 +109,7 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
       } = {
         variant_id: variantId,
         barcode: trimmed,
-        source: /^2\d{12}$/.test(trimmed) ? "internal" : "manufacturer",
+        source: detectBarcodeSource(trimmed),
         is_primary: true,
       };
       if (typeof pack_quantity === "number" && pack_quantity > 0) bcRow.pack_quantity = pack_quantity;

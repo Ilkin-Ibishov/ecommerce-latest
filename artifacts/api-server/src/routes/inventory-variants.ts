@@ -5,6 +5,7 @@ import { parsePaginationQuery } from "../lib/pagination";
 import { router, requireStaffOrAdmin } from "./inventory-shared";
 import { param } from "../lib/param";
 import { sendDbError } from "../lib/db-error";
+import { detectBarcodeSource } from "../lib/barcode-lookup";
 import { sendBarcodeConflictIfDuplicate } from "./admin/products-shared";
 import { setOpeningCost } from "../lib/inventory/variant-cost";
 
@@ -162,7 +163,7 @@ router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Req
     const { error: bcErr } = await admin.from("variant_barcodes").insert({
       variant_id: variant.id,
       barcode: cleanBarcode,
-      source: /^2\d{12}$/.test(cleanBarcode) ? "internal" : "manufacturer",
+      source: detectBarcodeSource(cleanBarcode),
       is_primary: true,
       pack_quantity: typeof pack_quantity === "number" && pack_quantity > 0 ? pack_quantity : 1,
       pack_unit: pack_unit ? String(pack_unit).trim() : (unit_of_measure || "pcs"),

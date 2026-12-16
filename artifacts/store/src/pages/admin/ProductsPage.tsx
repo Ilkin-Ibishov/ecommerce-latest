@@ -13,7 +13,7 @@ import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { BulkPriceModal } from "@/components/admin/BulkPriceModal";
 import { BulkBar } from "@/components/admin/BulkBar";
 import { BarcodeLabelPrintDialog, type PrintableLabelItem } from "@/components/admin/BarcodeLabelPrintDialog";
-import { adminJson } from "@/lib/admin-fetch";
+import { fetchBarcodeLabels } from "@/lib/barcode-api";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -335,11 +335,7 @@ export default function AdminProductsPage() {
         onBulkPrice={() => setBulkPriceOpen(true)}
         onPrintLabels={async () => {
           try {
-            const res = await adminJson<{ items: PrintableLabelItem[] }>(apiUrl("/admin/barcodes/labels"), {
-              method: "POST",
-              body: JSON.stringify({ product_ids: Array.from(selected) }),
-            });
-            setLabelPrintItems(res.items);
+            setLabelPrintItems(await fetchBarcodeLabels(Array.from(selected)));
           } catch (err) {
             setActionError(err instanceof Error ? err.message : t("Admin.Common.error"));
           }

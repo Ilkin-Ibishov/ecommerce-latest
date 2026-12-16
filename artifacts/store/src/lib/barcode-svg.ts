@@ -52,6 +52,11 @@ export function isValidGs1CheckDigit(code: string): boolean {
   return check === Number(code[code.length - 1]);
 }
 
+export function detectBarcodeSource(rawCode: string): "internal" | "manufacturer" {
+  const code = rawCode.trim();
+  return /^2\d{12}$/.test(code) && isValidGs1CheckDigit(code) ? "internal" : "manufacturer";
+}
+
 export function encodeEan13Bits(code13: string): string {
   const first = Number(code13[0]);
   const parity = EAN13_PARITY[first]!;
