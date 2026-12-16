@@ -190,8 +190,18 @@ export default function AdminCategoriesPage() {
       )}
 
       {showForm && (
-        <CategoryForm form={form} setForm={setForm} editing={editing !== null} parentName={parentName} error={formError}
-          saving={saving} onSave={handleSave} onClose={() => { setShowForm(false); setFormError(null); }} />
+        <CategoryForm
+          key={editing?.id ?? (form.parent_id ? `sub-${form.parent_id}` : "new")}
+          form={form}
+          setForm={setForm}
+          editing={editing !== null}
+          parentName={parentName}
+          canUpload={isAdmin}
+          error={formError}
+          saving={saving}
+          onSave={handleSave}
+          onClose={() => { setShowForm(false); setFormError(null); }}
+        />
       )}
 
       {(!loadError || categories.length > 0) && (
