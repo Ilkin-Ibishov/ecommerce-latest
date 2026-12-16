@@ -4,13 +4,14 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-7 files. The subject column is the file's own first sentence, so a
+8 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
 | [`bundles.md`](bundles.md) | Bundles (gift boxes): model, rules and worked numbers | stock; preparing is its own process). | 9 KB |
 | [`categories-and-delivery-methods.md`](categories-and-delivery-methods.md) | Design note: categories and delivery methods (#259) | The category rules below are proposed from dukanim.az plus our own analysis; the bible marks them P until built. | 7 KB |
+| [`counter-zero-sale-guard.md`](counter-zero-sale-guard.md) | Design note: guard against 0.00 AZN (free) counter sales | Prevents cashiers and shop owners from ringing up free (`0.00 AZN`) counter sales by mistake or without auditability (owner request, 2026-12-16, Variant 2). | 4 KB |
 | [`custom-domains.md`](custom-domains.md) | Custom shop domains in v1 | A shop owner connects a domain they own, such as `gulnar.az`, to their store. | 5 KB |
 | [`data-map-and-flows.md`](data-map-and-flows.md) | Design note: data map and main business flows | What the system stores, area by area, and how the main jobs of a shop move through it. | 13 KB |
 | [`design-d-full-rollout.md`](design-d-full-rollout.md) | Design D full rollout (latest canvas, all surfaces) | Goal: bring the whole product to the owner's latest "E-commerce UI Redesign" canvas (local copy `Documents\Claude\ecommerce-design\01-E-commerce-UI-Redesign`, v | 7 KB |
