@@ -285,6 +285,11 @@ const EXPECTED_ROUTES = [
   "POST /admin/bank/movements",
   "POST /admin/bank/movements/:id/reverse",
   "POST /admin/bank/checks",
+  // barcodes.ts (#411)
+  "GET /admin/barcodes/lookup",
+  "POST /admin/barcodes/generate",
+  "POST /admin/variants/:id/barcode/generate",
+  "POST /admin/barcodes/labels",
 ] as const;
 
 describe("admin router registration parity (R9.4, design §13)", () => {
