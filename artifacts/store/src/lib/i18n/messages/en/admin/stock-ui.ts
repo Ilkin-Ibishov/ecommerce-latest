@@ -43,6 +43,7 @@ export default {
       hintTypography: "Fonts and text size",
       hintDelivery: "Delivery methods and price",
       hintTill: "Till limits and exchange rate",
+      hintStaff: "Sellers, couriers and roles",
       hintPlan: "Plan, usage and payment",
       logoDrop: "Choose an image",
     },

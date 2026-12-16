@@ -18,7 +18,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 const GetUsersQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
-  role: z.enum(["customer", "staff", "courier", "admin"]).optional(),
+  role: z.enum(["customer", "staff", "courier", "admin", "team"]).optional(),
   q: z.string().optional(),
 });
 
@@ -64,7 +64,9 @@ router.get("/admin/users", requireAdmin, async (req: Request, res: Response): Pr
     .order("created_at", { ascending: false })
     .range(offset, offset + pageSize - 1);
 
-  if (role) {
+  if (role === "team") {
+    query = query.in("role", ["admin", "staff", "courier"]);
+  } else if (role) {
     query = query.eq("role", role);
   }
 

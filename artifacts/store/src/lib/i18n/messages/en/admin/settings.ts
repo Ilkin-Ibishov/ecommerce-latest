@@ -82,6 +82,7 @@ const part = {
     storeNameFallbackHint: "If the RU or EN name is empty, the Azerbaijani name is shown in that language.",
     tabDelivery: "Delivery",
     tabTill: "Till",
+    tabStaff: "Staff",
     deliverySettings: "Delivery settings",
     deliveryFeeLabel: "Delivery fee (AZN)",
     freeDeliveryThresholdLabel: "Free delivery threshold (AZN)",

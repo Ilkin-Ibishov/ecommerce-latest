@@ -3717,7 +3717,7 @@ export const listUsersQueryPageDefault = 1;
 
 export const ListUsersQueryParams = zod.object({
   "page": zod.coerce.number().min(1).default(listUsersQueryPageDefault),
-  "role": zod.enum(['customer', 'staff', 'courier', 'admin']).optional(),
+  "role": zod.enum(['customer', 'staff', 'courier', 'admin', 'team']).optional(),
   "q": zod.coerce.string().optional().describe('Search text, at most 50 characters, limited to the characters the handler allows')
 })
 
