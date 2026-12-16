@@ -29,4 +29,8 @@ export interface InboxResponse {
   needs_you: NeedsYouItem[];
   events: InboxEvent[] | null;
   seen_at: string | null;
+  events_total?: number | null;
+  events_page?: number | null;
+  events_limit?: number | null;
+  latest_event_time?: string | null;
 }

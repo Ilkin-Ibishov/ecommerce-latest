@@ -1,9 +1,11 @@
 import { CheckCheck } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { useCallback, useEffect, useState } from "react";
+import { useSearch } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
 import { apiUrl } from "@/lib/api";
 import { userFetch } from "@/lib/user-fetch";
+import { buildAdminListHref, parseAdminListParams } from "@/lib/hooks/useAdminList";
 import type { InboxResponse } from "@/components/admin/notifications/types";
 import { NeedsYouSection } from "@/components/admin/notifications/NeedsYouSection";
 import { HappenedSection } from "@/components/admin/notifications/HappenedSection";
@@ -12,8 +14,13 @@ import { PlatformSection } from "@/components/admin/notifications/PlatformSectio
 import { dButtonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Notice } from "@/components/ui/notice";
+
+const EVENTS_PAGE_SIZE = 20;
+
 export default function NotificationCenterPage() {
   const { t } = useI18n();
+  const rawSearch = useSearch();
+  const { page } = parseAdminListParams(rawSearch);
   const [data, setData] = useState<InboxResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +30,7 @@ export default function NotificationCenterPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await userFetch(apiUrl("/admin/inbox"));
+      const res = await userFetch(apiUrl(`/admin/inbox?page=${page}&limit=${EVENTS_PAGE_SIZE}`));
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
@@ -34,7 +41,7 @@ export default function NotificationCenterPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [page]);
 
   useEffect(() => {
     fetchInbox();
@@ -46,7 +53,7 @@ export default function NotificationCenterPage() {
       // The marker is the time of the newest event shown, so the database clock decides
       // what counts as seen, not this browser's or the API host's.
       const times = (data?.events ?? []).map((e) => new Date(e.time).getTime());
-      const seen_through = times.length ? new Date(Math.max(...times)).toISOString() : undefined;
+      const seen_through = data?.latest_event_time ?? (times.length ? new Date(Math.max(...times)).toISOString() : undefined);
       const res = await userFetch(apiUrl("/admin/inbox/seen"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -91,7 +98,15 @@ export default function NotificationCenterPage() {
         <div className="space-y-8">
           <NeedsYouSection items={data.needs_you} />
           {data.events !== null && (
-            <HappenedSection events={data.events} />
+            <HappenedSection
+              events={data.events}
+              page={data.events_page ?? page}
+              totalPages={Math.max(
+                1,
+                Math.ceil((data.events_total ?? data.events.length) / (data.events_limit ?? EVENTS_PAGE_SIZE)),
+              )}
+              buildHref={(p) => buildAdminListHref("/admin/notifications", rawSearch, { page: p })}
+            />
           )}
           <PlatformSection />
         </div>

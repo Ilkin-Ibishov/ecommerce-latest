@@ -11,6 +11,7 @@ import { applyNewPassword, readHasPassword } from "../lib/password-change";
 import { authRateLimit, authPhoneRateLimit } from "../middlewares/rateLimits";
 import { ipBlockGuard } from "../middlewares/ip-block";
 import { ipCodeGateApplies, passIpCodeGate } from "../lib/ip-block";
+import { reportRequestError } from "../lib/observability";
 
 const router = Router();
 
@@ -93,6 +94,7 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, ipBlockGuard,
   // 2. Find or create the store's user for this phone.
   const user = await findOrCreateStoreUser(req.log, storeId, phone);
   if (!user) {
+    reportRequestError(req, new Error("Failed to find or create store user"), "Session creation failed");
     res.status(500).json({ error: "Session creation failed" });
     return;
   }
@@ -102,6 +104,7 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, ipBlockGuard,
   if (newPassword !== undefined) {
     const changed = await applyNewPassword(req.log, { storeId, userId: user.userId, phone: user.phone, password: newPassword, ip: req.ip });
     if (!changed.ok) {
+      reportRequestError(req, new Error("Failed to apply new password"), "Session creation failed");
       res.status(500).json({ error: "Session creation failed" });
       return;
     }
@@ -114,6 +117,7 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, ipBlockGuard,
   // 4. Issue a session.
   const session = await issueSession(req.log, user.userId, user.email);
   if (!session) {
+    reportRequestError(req, new Error("Failed to issue session"), "Session creation failed");
     res.status(500).json({ error: "Session creation failed" });
     return;
   }

@@ -1,4 +1,5 @@
 import { getStoreId } from "@/lib/store-context";
+import { apiUrl } from "@/lib/api";
 
 type SentryModule = typeof import("@sentry/react");
 
@@ -19,11 +20,22 @@ export async function initSentry(): Promise<void> {
   const dsn = import.meta.env.VITE_SENTRY_DSN as string | undefined;
   if (!dsn) return;
   const Sentry = await import("@sentry/react");
+  const apiOrigin = (() => {
+    const raw = import.meta.env.VITE_API_URL as string | undefined;
+    if (!raw) return null;
+    try {
+      return new URL(raw).origin;
+    } catch {
+      return null;
+    }
+  })();
   Sentry.init({
     dsn,
+    tunnel: apiUrl("/sentry-tunnel"),
     environment: (import.meta.env.VITE_SENTRY_ENVIRONMENT as string | undefined) ?? import.meta.env.MODE,
     release: import.meta.env.VITE_SENTRY_RELEASE as string | undefined,
     tracesSampleRate: Number(import.meta.env.VITE_SENTRY_TRACES_SAMPLE_RATE ?? "0.05"),
+    tracePropagationTargets: ["localhost", /^\//, ...(apiOrigin ? [apiOrigin] : [])],
     integrations: [
       Sentry.browserTracingIntegration(),
       Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] }),

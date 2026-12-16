@@ -12,6 +12,7 @@ import { buildSteps } from "../lib/platform/provision-steps";
 import { trialEndsAt } from "../lib/trial";
 import { cleanOwnerName, normalizeSlug, slugProblem, TERMS_VERSION } from "../lib/signup-rules";
 import { config } from "../lib/config";
+import { reportRequestError } from "../lib/observability";
 
 const router: IRouter = Router();
 
@@ -126,6 +127,7 @@ router.post("/public/signup", authRateLimit, authPhoneRateLimit, ipBlockGuard, a
       return;
     }
     req.log.error({ error: storeErr }, "signup: store insert failed");
+    reportRequestError(req, storeErr ?? new Error("Store insert returned no data"), "signup: store insert failed");
     res.status(500).json({ error: "Sign-up failed" });
     return;
   }
@@ -145,6 +147,7 @@ router.post("/public/signup", authRateLimit, authPhoneRateLimit, ipBlockGuard, a
       return;
     }
     req.log.error({ error: domErr ?? sigErr }, "signup: reservation failed");
+    reportRequestError(req, domErr ?? sigErr, "signup: reservation failed");
     res.status(500).json({ error: "Sign-up failed" });
     return;
   }

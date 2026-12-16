@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { getAdminSupabase } from "../lib/supabase";
 import { loadPlanState } from "../lib/platform/plan-io";
+import { reportRequestError } from "../lib/observability";
 
 const router: IRouter = Router();
 
@@ -28,6 +29,7 @@ router.get("/public/store-by-host", async (req, res): Promise<void> => {
 
   if (error) {
     req.log.error({ error }, "store-by-host lookup failed");
+    reportRequestError(req, error, "store-by-host lookup failed");
     res.status(500).json({ error: "Lookup failed" });
     return;
   }

@@ -4,9 +4,13 @@ import { useI18n } from "@/lib/i18n/context";
 import type { MessageKey } from "@/lib/i18n/messages/schema";
 import type { InboxEvent } from "./types";
 import { formatDateTime } from "@/lib/format-date";
+import { Pagination } from "@/components/admin/Pagination";
 
 interface HappenedSectionProps {
   events: InboxEvent[];
+  page?: number;
+  totalPages?: number;
+  buildHref?: (page: number) => string;
 }
 
 function renderEventText(event: InboxEvent, t: (key: MessageKey) => string): string {
@@ -69,7 +73,7 @@ function renderEventText(event: InboxEvent, t: (key: MessageKey) => string): str
   }
 }
 
-export function HappenedSection({ events }: HappenedSectionProps) {
+export function HappenedSection({ events, page = 1, totalPages = 1, buildHref }: HappenedSectionProps) {
   const { t, locale } = useI18n();
 
   return (
@@ -129,6 +133,10 @@ export function HappenedSection({ events }: HappenedSectionProps) {
             return <div key={event.id}>{content}</div>;
           })}
         </div>
+      )}
+
+      {buildHref && totalPages > 1 && (
+        <Pagination page={page} totalPages={totalPages} buildHref={buildHref} />
       )}
     </section>
   );

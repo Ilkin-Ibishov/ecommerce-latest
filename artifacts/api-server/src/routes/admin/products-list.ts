@@ -2,6 +2,7 @@ import { productsRouter as router } from "./products-router";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { mapDbError, sendDbError } from "../../lib/db-error";
 import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagination";
+import { reportRequestError } from "../../lib/observability";
 
 const PRODUCT_LIST_SELECT =
   "id, slug, kind, sku, price, original_price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories(category_id), product_variants(id, on_hand, is_default)" as const;
@@ -122,6 +123,7 @@ router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
   if (flag === "low_stock") {
     const { ids, error: lowErr } = await fetchLowStockProductIds(admin);
     if (lowErr) {
+      reportRequestError(req, lowErr, "Failed to fetch low-stock product IDs");
       res.status(500).json({ error: lowErr });
       return;
     }

@@ -6,6 +6,7 @@ import { requireAdmin } from "../middlewares/requireAdmin";
 import { writeAudit } from "../lib/audit";
 import { router } from "./pages-shared";
 import { param } from "../lib/param";
+import { reportRequestError } from "../lib/observability";
 
 /**
  * PATCH /api/admin/pages/:id
@@ -103,6 +104,7 @@ router.patch("/admin/pages/:id", requireAdmin, validate(UpdatePageBody), async (
       res.status(409).json({ error: "Slug already in use" });
       return;
     }
+    reportRequestError(req, updateError, "Failed to update page");
     res.status(500).json({ error: "Failed to update page" });
     return;
   }
@@ -147,6 +149,7 @@ router.delete("/admin/pages/:id", requireAdmin, async (req, res): Promise<void> 
 
   if (deleteError) {
     req.log.error({ error: deleteError }, "Failed to delete page");
+    reportRequestError(req, deleteError, "Failed to delete page");
     res.status(500).json({ error: "Failed to delete page" });
     return;
   }

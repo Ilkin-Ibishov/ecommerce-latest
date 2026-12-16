@@ -6,6 +6,7 @@ import { z } from "zod";
 import { storeDb } from "../lib/store-db";
 import { normalizePhone, validateAzPhone, isBypassPhone } from "../lib/otp";
 import { config } from "../lib/config";
+import { reportRequestError } from "../lib/observability";
 
 const router = Router();
 
@@ -78,6 +79,7 @@ router.post("/bootstrap/admin", async (req, res): Promise<void> => {
 
   if (checkErr) {
     req.log.error({ error: checkErr }, "Failed to check existing admins during bootstrap");
+    reportRequestError(req, checkErr, "Failed to check existing admins during bootstrap");
     res.status(500).json({ error: "bootstrap_check_failed" });
     return;
   }
@@ -129,11 +131,13 @@ router.post("/bootstrap/admin", async (req, res): Promise<void> => {
     .from("users")
     .upsert({ id: userId, store_id: storeId, phone: normalizedPhone, full_name: fullName, email: null }, { onConflict: "id" });
   if (profileErr) {
+    reportRequestError(req, profileErr, "Failed to write bootstrap admin profile");
     res.status(500).json({ error: "profile_write_failed" });
     return;
   }
   const { error: roleErr } = await admin.rpc("set_user_role", { p_actor: userId, p_user: userId, p_role: "admin" });
   if (roleErr) {
+    reportRequestError(req, roleErr, "Failed to set bootstrap admin role");
     res.status(500).json({ error: "role_write_failed" });
     return;
   }
@@ -154,6 +158,7 @@ router.get("/bootstrap/status", async (req, res): Promise<void> => {
 
   if (error) {
     req.log.error({ error }, "Failed to check bootstrap status");
+    reportRequestError(req, error, "Failed to check bootstrap status");
     res.status(500).json({ error: "bootstrap_status_failed" });
     return;
   }

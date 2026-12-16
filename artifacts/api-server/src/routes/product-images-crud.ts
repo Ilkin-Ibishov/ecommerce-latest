@@ -1,5 +1,6 @@
 import { AddProductImageBody } from "@workspace/api-zod";
 import { requireAdmin } from "../middlewares/requireAdmin";
+import { reportRequestError } from "../lib/observability";
 import { router, MAX_IMAGES_PER_PRODUCT, paramStr, productExists, getImageCount, getNextSortOrder } from "./product-images-shared";
 
 // ---------------------------------------------------------------------------
@@ -23,12 +24,13 @@ router.get("/admin/products/:id/images", requireAdmin, async (req, res): Promise
 
   const { data, error } = await ctx.admin
     .from("product_images")
-    .select("id, product_id, url, alt_text, sort_order, source, created_at")
+    .select("id, product_id, url, alt_text, sort_order, source")
     .eq("product_id", productId)
     .order("sort_order", { ascending: true });
 
   if (error) {
     req.log.error({ error, productId }, "Failed to fetch product images");
+    reportRequestError(req, error, "Failed to fetch product images");
     res.status(500).json({ error: "Failed to fetch images" });
     return;
   }
@@ -102,6 +104,7 @@ router.post("/admin/products/:id/images", requireAdmin, async (req, res): Promis
       return;
     }
     req.log.error({ error, productId, url }, "Failed to add product image");
+    reportRequestError(req, error, "Failed to add product image");
     res.status(500).json({ error: "Failed to add image" });
     return;
   }

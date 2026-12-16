@@ -202,6 +202,7 @@ import type {
   ListGiftBoxes409,
   ListGiftBoxesParams,
   ListGoodsReceiptsParams,
+  ListInboxParams,
   ListLowStockSignals200,
   ListLowStockSignalsParams,
   ListOrderNotifications200Item,
@@ -11220,21 +11221,28 @@ export function useGetOnboardingChecklist<TData = Awaited<ReturnType<typeof getO
 
 
 
-export const getListInboxUrl = () => {
+export const getListInboxUrl = (params?: ListInboxParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/admin/inbox`
+  return stringifiedParams.length > 0 ? `/api/admin/inbox?${stringifiedParams}` : `/api/admin/inbox`
 }
 
 /**
  * Items depend on role (owner or staff). Staff get events null. Validated server-side (lib/inbox.ts).
  * @summary Inbox items for the signed-in staff member
  */
-export const listInbox = async ( options?: RequestInit): Promise<InboxResponse> => {
+export const listInbox = async (params?: ListInboxParams, options?: RequestInit): Promise<InboxResponse> => {
 
-  return customFetch<InboxResponse>(getListInboxUrl(),
+  return customFetch<InboxResponse>(getListInboxUrl(params),
   {
     ...options,
     method: 'GET'
@@ -11247,23 +11255,23 @@ export const listInbox = async ( options?: RequestInit): Promise<InboxResponse> 
 
 
 
-export const getListInboxQueryKey = () => {
+export const getListInboxQueryKey = (params?: ListInboxParams,) => {
     return [
-    `/api/admin/inbox`
+    `/api/admin/inbox`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getListInboxQueryOptions = <TData = Awaited<ReturnType<typeof listInbox>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listInbox>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getListInboxQueryOptions = <TData = Awaited<ReturnType<typeof listInbox>>, TError = ErrorType<unknown>>(params?: ListInboxParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listInbox>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListInboxQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListInboxQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listInbox>>> = ({ signal }) => listInbox({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listInbox>>> = ({ signal }) => listInbox(params, { signal, ...requestOptions });
 
 
 
@@ -11281,11 +11289,11 @@ export type ListInboxQueryError = ErrorType<unknown>
  */
 
 export function useListInbox<TData = Awaited<ReturnType<typeof listInbox>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listInbox>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ params?: ListInboxParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listInbox>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getListInboxQueryOptions(options)
+  const queryOptions = getListInboxQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
