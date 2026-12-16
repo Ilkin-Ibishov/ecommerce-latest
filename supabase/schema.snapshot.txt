@@ -2273,6 +2273,8 @@ DECLARE
   v_original_price numeric;
   v_cost_price numeric;
   v_opening_qty numeric;
+  v_barcode text;
+  v_barcode_source text;
 BEGIN
   PERFORM public.assert_row_in_store('products', p_product_id);
   v_sku := CASE WHEN jsonb_typeof(p_payload->'sku') = 'string' THEN p_payload->>'sku' ELSE NULL END;
@@ -2289,6 +2291,15 @@ BEGIN
     WHEN jsonb_typeof(p_payload->'cost_price') = 'number' THEN (p_payload->>'cost_price')::numeric
     ELSE NULL
   END;
+  v_barcode := CASE
+    WHEN jsonb_typeof(p_payload->'barcode') = 'string' THEN NULLIF(trim(p_payload->>'barcode'), '')
+    ELSE NULL
+  END;
+  v_barcode_source := CASE
+    WHEN p_payload->>'barcode_source' IN ('manufacturer', 'internal') THEN p_payload->>'barcode_source'
+    WHEN v_barcode ~ '^2[0-9]{12}$' THEN 'internal'
+    ELSE 'manufacturer'
+  END;
 
   IF p_product_id IS NULL THEN
     INSERT INTO public.products (
@@ -2299,11 +2310,12 @@ BEGIN
     RETURNING id, store_id INTO v_id, v_store_id;
 
     INSERT INTO public.product_variants (
-      product_id, store_id, sku, price, unit_of_measure, track_stock, low_stock_threshold, is_default, sort_order
+      product_id, store_id, sku, barcode, price, unit_of_measure, track_stock, low_stock_threshold, is_default, sort_order
     ) VALUES (
       v_id,
       v_store_id,
       v_sku,
+      v_barcode,
       v_price,
       COALESCE(NULLIF(p_payload->>'unit_of_measure', ''), 'pcs'),
       COALESCE(CASE WHEN jsonb_typeof(p_payload->'track_stock') = 'boolean' THEN (p_payload->>'track_stock')::boolean END, true),
@@ -2316,6 +2328,11 @@ BEGIN
       0
     )
     RETURNING id INTO v_default_var_id;
+
+    IF v_barcode IS NOT NULL THEN
+      INSERT INTO public.variant_barcodes (store_id, variant_id, barcode, source, is_primary, pack_quantity)
+      VALUES (v_store_id, v_default_var_id, v_barcode, v_barcode_source, true, 1);
+    END IF;
 
     PERFORM public.set_opening_cost(
       v_default_var_id, v_cost_price,
@@ -2344,12 +2361,32 @@ BEGIN
     WHERE pv.product_id = v_id AND pv.is_default = true;
 
     IF v_default_var_id IS NOT NULL THEN
-      IF (p_payload ? 'price') OR (p_payload ? 'sku') THEN
+      IF (p_payload ? 'price') OR (p_payload ? 'sku') OR (p_payload ? 'barcode') THEN
         UPDATE public.product_variants
         SET price = CASE WHEN p_payload ? 'price' THEN v_price ELSE price END,
             sku = CASE WHEN p_payload ? 'sku' THEN v_sku ELSE sku END,
+            barcode = CASE WHEN p_payload ? 'barcode' THEN v_barcode ELSE barcode END,
             updated_at = now()
         WHERE id = v_default_var_id;
+      END IF;
+
+      IF p_payload ? 'barcode' THEN
+        IF v_barcode IS NULL THEN
+          DELETE FROM public.variant_barcodes
+          WHERE variant_id = v_default_var_id AND is_primary = true;
+        ELSE
+          DELETE FROM public.variant_barcodes
+          WHERE variant_id = v_default_var_id AND is_primary = true AND barcode <> v_barcode;
+
+          INSERT INTO public.variant_barcodes (store_id, variant_id, barcode, source, is_primary, pack_quantity)
+          VALUES (v_store_id, v_default_var_id, v_barcode, v_barcode_source, true, 1)
+          ON CONFLICT (variant_id, barcode) DO UPDATE
+            SET is_primary = true,
+                source = CASE
+                  WHEN p_payload ? 'barcode_source' THEN EXCLUDED.source
+                  ELSE public.variant_barcodes.source
+                END;
+        END IF;
       END IF;
 
       -- S3: an edit never writes the cost. The API sets the opening cost of a variant that has none yet
@@ -12931,6 +12968,7 @@ index | users.users_store_id_id_key | CREATE UNIQUE INDEX users_store_id_id_key 
 index | users.users_store_phone_key | CREATE UNIQUE INDEX users_store_phone_key ON public.users USING btree (store_id, phone)
 index | variant_barcodes.idx_variant_barcodes_barcode | CREATE INDEX idx_variant_barcodes_barcode ON public.variant_barcodes USING btree (barcode)
 index | variant_barcodes.idx_variant_barcodes_single_primary | CREATE UNIQUE INDEX idx_variant_barcodes_single_primary ON public.variant_barcodes USING btree (variant_id) WHERE (is_primary = true)
+index | variant_barcodes.uq_variant_barcodes_store_barcode | CREATE UNIQUE INDEX uq_variant_barcodes_store_barcode ON public.variant_barcodes USING btree (store_id, barcode)
 index | variant_barcodes.uq_variant_barcodes_variant_barcode | CREATE UNIQUE INDEX uq_variant_barcodes_variant_barcode ON public.variant_barcodes USING btree (variant_id, barcode)
 index | variant_barcodes.variant_barcodes_pkey | CREATE UNIQUE INDEX variant_barcodes_pkey ON public.variant_barcodes USING btree (id)
 index | variant_cost_corrections.idx_variant_cost_corrections_store | CREATE INDEX idx_variant_cost_corrections_store ON public.variant_cost_corrections USING btree (store_id)

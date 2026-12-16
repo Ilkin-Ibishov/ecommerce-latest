@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-56 files. The subject column is the file's own first sentence, so a
+57 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -12,6 +12,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`admin-mobile-and-page-splits.md`](admin-mobile-and-page-splits.md) | Admin mobile tables (MB-02, MB-03) and page splits | Spec: QA report `storefront-qa-2026-12-06` (MB-02, MB-03, SF-12) plus the deferred 500+ line admin pages. | 1 KB |
 | [`agent-context-modularization.md`](agent-context-modularization.md) | Design note — agent context modularization | Written 2026-11-17. Research task, no implementation. | 15 KB |
 | [`api-free-host-migration.md`](api-free-host-migration.md) | Move the API off Railway to a free host (issue #172) | Kept as a record only; nothing below was cut over. | 5 KB |
+| [`barcode-camera-scanning.md`](barcode-camera-scanning.md) | Barcode Camera Scanning, Lookup, and In-Store Labels (#411) | (no prose) | 2 KB |
 | [`cash-and-expenses.md`](cash-and-expenses.md) | Design note: cash/card accounting and expense tracking | immutable, supports split tender). | 5 KB |
 | [`chore-counter-sale-payments.md`](chore-counter-sale-payments.md) | Design Note: `counter_sale_payments` | In retail point-of-sale systems, recording money taken at the till as a single flat column (`counter_sales.payment_method`) is an architectural anti-pattern tha | 19 KB |
 | [`control-plane-schema.md`](control-plane-schema.md) | Control plane in schema `control_plane` | Decided 2026-12-14: Ilkin said "Köçür" to moving the control plane into the store project, so test and production fit the Supabase free plan's two projects. | 3 KB |

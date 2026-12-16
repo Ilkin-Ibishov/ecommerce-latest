@@ -12,6 +12,8 @@ import { Pagination } from "@/components/admin/Pagination";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { BulkPriceModal } from "@/components/admin/BulkPriceModal";
 import { BulkBar } from "@/components/admin/BulkBar";
+import { BarcodeLabelPrintDialog, type PrintableLabelItem } from "@/components/admin/BarcodeLabelPrintDialog";
+import { fetchBarcodeLabels } from "@/lib/barcode-api";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -45,6 +47,7 @@ export default function AdminProductsPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkPriceOpen, setBulkPriceOpen] = useState(false);
+  const [labelPrintItems, setLabelPrintItems] = useState<PrintableLabelItem[] | null>(null);
 
   // ConfirmDialog state (task 5.5)
   const [confirmState, setConfirmState] = useState<{ open: boolean; title: string; message: string; onConfirm: () => void }>({
@@ -330,6 +333,13 @@ export default function AdminProductsPage() {
         onFlag={handleBulkFlag}
         onDelete={handleBulkDelete}
         onBulkPrice={() => setBulkPriceOpen(true)}
+        onPrintLabels={async () => {
+          try {
+            setLabelPrintItems(await fetchBarcodeLabels(Array.from(selected)));
+          } catch (err) {
+            setActionError(err instanceof Error ? err.message : t("Admin.Common.error"));
+          }
+        }}
         onClear={() => setSelected(new Set())}
       />
 
@@ -421,6 +431,12 @@ export default function AdminProductsPage() {
         cancelLabel={t("Admin.Common.cancel")}
         onConfirm={confirmState.onConfirm}
         onCancel={() => setConfirmState((s) => ({ ...s, open: false }))}
+      />
+
+      <BarcodeLabelPrintDialog
+        open={labelPrintItems !== null}
+        onOpenChange={(open) => { if (!open) setLabelPrintItems(null); }}
+        items={labelPrintItems ?? []}
       />
     </div>
   );

@@ -28,6 +28,7 @@ import { Notice } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
 import { TranslationsSection, SpecsSection, CategoriesSection } from "./product-form/FormSections";
 import { NewProductImages } from "./product-form/NewProductImages";
+import { ProductBarcodePanel } from "./product-form/ProductBarcodePanel";
 import { useBrandSuggestions } from "./product-form/useBrandSuggestions";
 import { useProductLoader } from "./product-form/useProductLoader";
 
@@ -43,6 +44,9 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   const [, navigate] = useLocation();
   const [activeLang, setActiveLang] = useState("az");
   const [sku, setSku] = useState("");
+  const [barcode, setBarcode] = useState("");
+  const [barcodeSource, setBarcodeSource] = useState<"manufacturer" | "internal">("manufacturer");
+  const [initialBarcode, setInitialBarcode] = useState("");
   const [slug, setSlug] = useState("");
   const [priceInput, setPriceInput] = useState("");
   const [originalPriceInput, setOriginalPriceInput] = useState("");
@@ -70,6 +74,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       ? null
       : JSON.stringify({
           sku: "",
+          barcode: "",
           slug: "",
           priceInput: "",
           originalPriceInput: "",
@@ -90,6 +95,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
 
   const currentSnapshot = JSON.stringify({
     sku,
+    barcode,
     slug,
     priceInput,
     originalPriceInput,
@@ -115,13 +121,15 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
 
   const brandSuggestions = useBrandSuggestions();
   useProductLoader(productId, retryCount, {
-    setAllCategories, setLoadError, setLoadingProduct, setSku, setSlug, setPriceInput,
+    setAllCategories, setLoadError, setLoadingProduct, setSku, setBarcode, setBarcodeSource, setInitialBarcode, setSlug, setPriceInput,
     setOriginalPriceInput, setBrand, setStock, setSortOrder, setIsFeatured, setIsOnSale,
     setIsDeal, setTranslations, setImages, setCategoryIds, setSpecs, setInitialSnapshot,
   });
 
   const applyDraft = (draft: ProductDraft) => {
     setSku(draft.sku);
+    setBarcode(draft.barcode ?? "");
+    setBarcodeSource(draft.barcodeSource === "internal" ? "internal" : "manufacturer");
     setSlug(draft.slug);
     setPriceInput(draft.priceInput);
     setOriginalPriceInput(draft.originalPriceInput);
@@ -156,12 +164,14 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     const key = draftStorageKey(storeId, adminUserId);
     if (restoredForRef.current !== key) return;
     writeProductDraft(storeId, adminUserId, {
-      sku, slug, priceInput, originalPriceInput, brand, stock, costInput, costIsFree,
+      sku,
+      ...(barcode.trim() ? { barcode, barcodeSource } : {}),
+      slug, priceInput, originalPriceInput, brand, stock, costInput, costIsFree,
       sortOrder, isFeatured, isOnSale, isDeal, translations, images, categoryIds, specs,
     });
   }, [
     productId, storeId, adminUserId,
-    sku, slug, priceInput, originalPriceInput, brand, stock, costInput, costIsFree,
+    sku, barcode, barcodeSource, slug, priceInput, originalPriceInput, brand, stock, costInput, costIsFree,
     sortOrder, isFeatured, isOnSale, isDeal, translations, images, categoryIds, specs,
   ]);
 
@@ -239,6 +249,9 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     setError("");
     const body: Record<string, unknown> = {
       sku: sku.trim() || null,
+      ...(!productId || barcode !== initialBarcode
+        ? { barcode: barcode.trim() || null, barcode_source: barcodeSource }
+        : {}),
       slug: trimmedSlug,
       price: parsedPrice,
       sort_order: sortOrder,
@@ -270,6 +283,12 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       ) {
         setFieldErrors({ sku: copy.duplicateSku });
         setError(copy.duplicateSku);
+      } else if (
+        apiCode === "variant_barcodes_store_barcode_key" ||
+        /uq_variant_barcodes_store_barcode|barcode is already assigned/i.test(rawMessage)
+      ) {
+        setFieldErrors({ barcode: copy.duplicateBarcode });
+        setError(copy.duplicateBarcode);
       } else if (/duplicate key|violates|constraint|^conflict$/i.test(rawMessage)) {
         setError(copy.saveConflict);
       } else {
@@ -340,6 +359,64 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)] lg:gap-8 xl:gap-10">
         <div className="min-w-0 space-y-6">
+          <ProductBarcodePanel
+            productId={productId}
+            barcode={barcode}
+            barcodeSource={barcodeSource}
+            error={fieldErrors.barcode}
+            productTitle={translations.find((tr) => tr.lang_code === locale)?.title.trim() || translations.find((tr) => tr.title.trim())?.title || ""}
+            productPrice={Number(priceInput) || 0}
+            productSku={sku}
+            hasUserEdits={Boolean(
+              translations.some((tr) => tr.title.trim() || tr.description.trim()) ||
+              brand.trim() || priceInput.trim() || images.length > 0 || sku.trim()
+            )}
+            onBarcodeChange={(val, src) => {
+              setBarcode(val);
+              if (src) setBarcodeSource(src);
+              clearFieldError("barcode");
+            }}
+            onCatalogMatch={(existingId, kind) => {
+              if (adminUserId) clearProductDraft(storeId, adminUserId);
+              navigate(kind === "bundle" ? `/admin/gift-boxes/${existingId}` : `/admin/products/${existingId}/edit`);
+            }}
+            onExternalPrefill={(match) => {
+              if (match.title) {
+                setTranslations((prev) => {
+                  const hasAnyTitle = prev.some((tr) => tr.title.trim());
+                  if (hasAnyTitle) return prev;
+                  return prev.map((tr) => (tr.lang_code === activeLang || tr.lang_code === "az" ? { ...tr, title: match.title } : tr));
+                });
+                if (!slug.trim()) {
+                  const autoSlug = match.title
+                    .replace(/[əƏ]/g, "e").replace(/[şŞ]/g, "s").replace(/[çÇ]/g, "c")
+                    .replace(/[ğĞ]/g, "g").replace(/[öÖ]/g, "o").replace(/[üÜ]/g, "u").replace(/[ıİ]/g, "i")
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]+/g, "-")
+                    .replace(/^-+|-+$/g, "")
+                    .slice(0, 60);
+                  if (autoSlug) setSlug(autoSlug);
+                }
+              }
+              if (match.brand && !brand.trim()) {
+                setBrand(match.brand);
+              }
+              if (match.images.length > 0) {
+                setImages((prev) => {
+                  const seen = new Set(prev.map((i) => i.url));
+                  const next = [...prev];
+                  for (const url of match.images) {
+                    if (next.length >= 6) break;
+                    if (!seen.has(url)) {
+                      seen.add(url);
+                      next.push({ url, alt_text: match.title || "" });
+                    }
+                  }
+                  return next;
+                });
+              }
+            }}
+          />
           {productId ? (
             <Panel title={t("Admin.ProductForm.images")}>
               <ProductImagePanel productId={productId} />
@@ -356,7 +433,14 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
 
           {productId && (
             <div className="overflow-hidden rounded-2xl border border-border bg-card">
-              <ProductVariantManager productId={productId} userRole={adminRole ?? undefined} />
+              <ProductVariantManager
+                productId={productId}
+                userRole={adminRole ?? undefined}
+                onDefaultVariantBarcodeChange={(nextCode) => {
+                  setBarcode(nextCode);
+                  setInitialBarcode(nextCode);
+                }}
+              />
             </div>
           )}
 

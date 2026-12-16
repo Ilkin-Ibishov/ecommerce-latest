@@ -6,6 +6,11 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "POST /admin/banners": "owner",
   "DELETE /admin/banners/:id": "owner",
   "PATCH /admin/banners/:id": "owner",
+  // admin/barcodes.ts (#411)
+  "GET /admin/barcodes/lookup": "owner",
+  "POST /admin/barcodes/generate": "owner",
+  "POST /admin/variants/:id/barcode/generate": "owner",
+  "POST /admin/barcodes/labels": "owner",
   // admin/brands-management.ts
   "GET /admin/brands": "owner",
   "POST /admin/brands": "owner",

@@ -65,6 +65,8 @@
     "@workspace/color-contrast": "workspace:*",
     "@workspace/counter-pricing": "workspace:*",
     "@workspace/order-pricing": "workspace:*",
+    "@zxing/browser": "^0.2.1",
+    "@zxing/library": "^0.23.0",
     "bcryptjs": "^3.0.3",
     "browser-image-compression": "^2.0.2"
   }

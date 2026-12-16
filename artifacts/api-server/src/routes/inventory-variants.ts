@@ -5,6 +5,8 @@ import { parsePaginationQuery } from "../lib/pagination";
 import { router, requireStaffOrAdmin } from "./inventory-shared";
 import { param } from "../lib/param";
 import { sendDbError } from "../lib/db-error";
+import { detectBarcodeSource } from "../lib/barcode-lookup";
+import { sendBarcodeConflictIfDuplicate } from "./admin/products-shared";
 import { setOpeningCost } from "../lib/inventory/variant-cost";
 
 // ─── 2. Variant Movement History (Deliverables §7 item 6 / F4 unit_cost secrecy) ──
@@ -157,16 +159,18 @@ router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Req
 
   // Attach barcode to variant_barcodes table (F3 / A3)
   if (barcode && String(barcode).trim()) {
+    const cleanBarcode = String(barcode).trim();
     const { error: bcErr } = await admin.from("variant_barcodes").insert({
       variant_id: variant.id,
-      barcode: String(barcode).trim(),
-      source: "manufacturer",
+      barcode: cleanBarcode,
+      source: detectBarcodeSource(cleanBarcode),
       is_primary: true,
       pack_quantity: typeof pack_quantity === "number" && pack_quantity > 0 ? pack_quantity : 1,
       pack_unit: pack_unit ? String(pack_unit).trim() : (unit_of_measure || "pcs"),
     });
     if (bcErr) {
       await cleanupVariant();
+      if (sendBarcodeConflictIfDuplicate(res, bcErr)) return;
       sendDbError(req, res, bcErr);
       return;
     }

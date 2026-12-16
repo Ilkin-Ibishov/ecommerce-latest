@@ -105,6 +105,7 @@ export default function CounterPage() {
         <LookupBox
           disabled={pending || !!picker || showConfirm || !!completedReceipt}
           resetSignal={saleId}
+          canCreateProduct={isOwner}
           onBusyChange={setLookupBusy}
           onResults={(items) => {
             if (pending || showConfirm) return;

@@ -7,6 +7,7 @@ import { callAdminRpc, isStErrorCode, sendDbError } from "../../lib/db-error";
 import { escapeIlike, parsePaginationQuery } from "../../lib/pagination";
 import { param } from "../../lib/param";
 import { readGiftBox } from "../../services/gift-box-read";
+import { sendBarcodeConflictIfDuplicate } from "./products-shared";
 
 // S13 gift boxes (spec AC 1, 2, 14). The owner creates and edits boxes; sellers read them (no cost) and confirm
 // batches (gift-box-batches.ts). save_gift_box checks the parts list as a whole (ST130) and the lock (ST131).
@@ -83,6 +84,7 @@ router.post("/admin/gift-boxes", requireStaffOrAdmin, ownerOnly, enforceQuota("p
     p_product_id: null, p_actor_id: req.user!.id, p_payload: parsed.data,
   });
   if (error || typeof id !== "string") {
+    if (error && sendBarcodeConflictIfDuplicate(res, error)) return;
     sendDbError(req, res, error ?? new Error("save_gift_box returned no id"));
     return;
   }
@@ -116,6 +118,7 @@ router.put("/admin/gift-boxes/:id", requireStaffOrAdmin, ownerOnly, async (req: 
       res.status(404).json({ error: "not_found" });
       return;
     }
+    if (sendBarcodeConflictIfDuplicate(res, error)) return;
     sendDbError(req, res, error);
     return;
   }
