@@ -7175,7 +7175,6 @@ BEGIN
   IF v_debt > 0 AND v_customer IS NULL THEN
     RAISE EXCEPTION 'A debt sale needs the customer''s name and phone' USING ERRCODE = 'ST085';
   END IF;
-  -- S6: a seller's limits (rules §2, §5). The owner has none.
   SELECT u.role INTO v_role FROM public.users u WHERE u.id = p_session_user AND u.store_id = v_store;
   v_settings := public.counter_settings_effective(v_store);
   v_has_zero := v_total <= 0 OR EXISTS (
