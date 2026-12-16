@@ -24,7 +24,7 @@ const data: Row[] = [
 
 test("renders the export button", async ({ mount }) => {
   const component = await mount(
-    <I18nProvider locale="en">
+    <I18nProvider locale="en" includeAdmin>
       <CSVExportButton data={data} columns={columns} filename="test-export" />
     </I18nProvider>
   );
@@ -34,7 +34,7 @@ test("renders the export button", async ({ mount }) => {
 
 test("button is enabled when data is present", async ({ mount }) => {
   const component = await mount(
-    <I18nProvider locale="en">
+    <I18nProvider locale="en" includeAdmin>
       <CSVExportButton data={data} columns={columns} filename="test-export" />
     </I18nProvider>
   );
@@ -43,7 +43,7 @@ test("button is enabled when data is present", async ({ mount }) => {
 
 test("button is disabled when data is empty", async ({ mount }) => {
   const component = await mount(
-    <I18nProvider locale="en">
+    <I18nProvider locale="en" includeAdmin>
       <CSVExportButton data={[]} columns={columns} filename="test-export" />
     </I18nProvider>
   );
@@ -52,7 +52,7 @@ test("button is disabled when data is empty", async ({ mount }) => {
 
 test("clicking export triggers a download", async ({ mount, page }) => {
   const component = await mount(
-    <I18nProvider locale="en">
+    <I18nProvider locale="en" includeAdmin>
       <CSVExportButton data={data} columns={columns} filename="test-export" />
     </I18nProvider>
   );

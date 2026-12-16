@@ -47,7 +47,7 @@ export function PaginationHarness({
 }) {
   // Pagination uses wouter <Link>, so it must be mounted inside a <Router>.
   return (
-    <I18nProvider locale="en">
+    <I18nProvider locale="en" includeAdmin>
       <Router>
         <Pagination page={page} totalPages={totalPages} buildHref={(p) => `${hrefBase}${p}`} />
       </Router>

@@ -28,7 +28,7 @@ export function ConfirmHarness({
 
   // ConfirmDialog's default Confirm/Cancel labels come from the dictionary; the admin UI defaults to English.
   return (
-    <I18nProvider locale="en">
+    <I18nProvider locale="en" includeAdmin>
     <div>
       <button
         type="button"
