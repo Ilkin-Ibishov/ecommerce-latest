@@ -47,6 +47,7 @@ export async function resolveRequestStore(
     .select("store_id, verified_at, stores!inner(status)")
     .ilike("hostname", host)
     .maybeSingle();
-  if (error || !data || !data.verified_at || data.stores?.status !== "active") return null;
+  if (error) throw error;
+  if (!data || !data.verified_at || data.stores?.status !== "active") return null;
   return { storeId: data.store_id as string };
 }

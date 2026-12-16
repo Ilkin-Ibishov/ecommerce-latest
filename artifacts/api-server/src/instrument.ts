@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/node";
 import { config } from "./lib/config";
+import { scrubPiiText } from "./lib/observability";
 
 /**
  * Sentry bootstrap. Imported first in `index.ts`. Without SENTRY_DSN nothing is initialised and every
@@ -26,6 +27,22 @@ if (sentryEnabled) {
         delete event.request.headers;
         delete event.request.data;
         delete event.request.query_string;
+        if (typeof event.request.url === "string") {
+          event.request.url = event.request.url.split("?")[0];
+        }
+      }
+      if (typeof event.message === "string") {
+        event.message = scrubPiiText(event.message);
+      }
+      if (Array.isArray(event.exception?.values)) {
+        for (const ex of event.exception.values) {
+          if (typeof ex.value === "string") ex.value = scrubPiiText(ex.value);
+        }
+      }
+      if (event.contexts?.error_details && typeof event.contexts.error_details === "object") {
+        for (const [k, v] of Object.entries(event.contexts.error_details)) {
+          if (typeof v === "string") event.contexts.error_details[k] = scrubPiiText(v);
+        }
       }
       if (event.user) event.user = event.user.id ? { id: event.user.id } : undefined;
       return event;

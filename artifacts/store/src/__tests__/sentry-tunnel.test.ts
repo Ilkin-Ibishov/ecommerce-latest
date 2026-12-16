@@ -66,4 +66,13 @@ describe("POST /api/sentry-tunnel", () => {
       expect.objectContaining({ method: "POST" }),
     );
   });
+
+  it("rejects forwarding with 403 when server SENTRY_DSN is unset", async () => {
+    mocks.sentryDsn = undefined;
+    const envelope = Buffer.from(JSON.stringify({ dsn: "https://key@o4512067995369472.ingest.de.sentry.io/4512600398168144" }) + "\n{}");
+    const { res, getStatus } = mockRes();
+    await sentryTunnelHandler({ body: envelope } as unknown as Request, res);
+    expect(getStatus()).toBe(403);
+    expect(mocks.fetchSpy).not.toHaveBeenCalled();
+  });
 });

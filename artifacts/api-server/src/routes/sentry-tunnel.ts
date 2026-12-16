@@ -8,17 +8,15 @@ const SENTRY_HOST_RE = /^o\d+\.ingest(\.[a-z]{2})?\.sentry\.io$/;
 const PROJECT_ID_RE = /^\d+$/;
 
 function parseAllowedSentryTarget(rawDsn: unknown): { host: string; projectId: string } | null {
-  if (typeof rawDsn !== "string" || !rawDsn) return null;
+  if (typeof rawDsn !== "string" || !rawDsn || !config.sentryDsn) return null;
   try {
     const dsnUrl = new URL(rawDsn);
     if (dsnUrl.protocol !== "https:") return null;
     if (!SENTRY_HOST_RE.test(dsnUrl.hostname)) return null;
     const projectId = dsnUrl.pathname.replace(/^\/+/, "");
     if (!PROJECT_ID_RE.test(projectId)) return null;
-    if (config.sentryDsn) {
-      const configuredHost = new URL(config.sentryDsn).hostname;
-      if (dsnUrl.hostname !== configuredHost) return null;
-    }
+    const configuredHost = new URL(config.sentryDsn).hostname;
+    if (dsnUrl.hostname !== configuredHost) return null;
     return { host: dsnUrl.hostname, projectId };
   } catch {
     return null;

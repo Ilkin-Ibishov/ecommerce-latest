@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { reportRequestError } from "./observability";
 
 export interface DbErrorOptions {
   fkMessage?: string;
@@ -221,6 +222,9 @@ export function sendInternalError(
   logMessage: string,
 ): void {
   (req as { log?: { error?: (obj: unknown, msg: string) => void } } | undefined)?.log?.error?.(ctx, logMessage);
+  if (req) {
+    reportRequestError(req, ctx.err ?? ctx.error ?? new Error(logMessage), logMessage);
+  }
   res.status(500).json({ error: "Internal server error" });
 }
 
@@ -260,10 +264,14 @@ export function sendDbError(
 ): void {
   const mapped = mapDbError(err, opts);
   if (mapped.isInternal) {
+    const logMessage = opts?.logMessage ?? "Database operation failed";
     (req as { log?: { error?: (obj: unknown, msg: string) => void } } | undefined)?.log?.error?.(
       { err },
-      opts?.logMessage ?? "Database operation failed",
+      logMessage,
     );
+    if (req) {
+      reportRequestError(req, err, logMessage);
+    }
   }
   res.status(mapped.status).json(mapped.body);
 }

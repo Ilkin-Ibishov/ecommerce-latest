@@ -1,8 +1,10 @@
 import type { Request, Response, NextFunction } from "express";
-import { getAdminSupabase, getSupabase } from "../lib/supabase";
+import { getAdminSupabase } from "../lib/supabase";
 import { logger } from "../lib/logger";
 import { createStoreDb } from "../lib/store-db";
 import { storeIdOf } from "../lib/store-scope";
+import { reportRequestError } from "../lib/observability";
+import { verifyBearerUser } from "./verifyBearerUser";
 
 /**
  * requireAdmin: verifies the caller's Bearer token and checks `public.users.role === "admin"` for the request's store.
@@ -15,35 +17,8 @@ export async function requireAdmin(
   res: Response,
   next: NextFunction,
 ): Promise<void> {
-  const rawAuth = req.headers.authorization;
-  const token =
-    typeof rawAuth === "string" && rawAuth.startsWith("Bearer ")
-      ? rawAuth.slice(7).trim()
-      : "";
-  if (!token) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
-
-  const {
-    data: { user },
-    error: authError,
-  } = await getSupabase(token).auth.getUser();
-  if (
-    authError &&
-    (authError.name === "AuthRetryableFetchError" ||
-      authError.status === undefined ||
-      authError.status === 0 ||
-      authError.status >= 500)
-  ) {
-    (req.log ?? logger).error({ err: authError }, "Auth service error while verifying admin token");
-    res.status(500).json({ error: "Internal server error" });
-    return;
-  }
-  if (!user) {
-    res.status(401).json({ error: "Invalid token" });
-    return;
-  }
+  const user = await verifyBearerUser(req, res, { logContext: "admin" });
+  if (!user) return;
 
   const storeId = storeIdOf(req);
   const admin = getAdminSupabase(storeId);
@@ -57,6 +32,7 @@ export async function requireAdmin(
 
   if (profileError && profileError.code !== "PGRST116") {
     (req.log ?? logger).error({ err: profileError }, "Failed to verify admin role");
+    reportRequestError(req, profileError, "Failed to verify admin role");
     res.status(500).json({ error: "Internal server error" });
     return;
   }
@@ -71,5 +47,6 @@ export async function requireAdmin(
   req.storeId = storeIdOf(req);
   req.user = { ...user, id: user.id };
   req.admin = db;
+  req.userRole = "admin";
   next();
 }

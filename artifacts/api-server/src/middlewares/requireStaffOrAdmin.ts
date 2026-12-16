@@ -1,21 +1,15 @@
 import type { Request, Response, NextFunction } from "express";
-import { getAdminSupabase, getSupabase } from "../lib/supabase";
+import { getAdminSupabase } from "../lib/supabase";
 import { logger } from "../lib/logger";
 import { createStoreDb } from "../lib/store-db";
 import { storeIdOf } from "../lib/store-scope";
+import { reportRequestError } from "../lib/observability";
+import { verifyBearerUser } from "./verifyBearerUser";
 
 // Staff or owner session. Attaches req.user, req.admin (service-role client) and req.userRole.
 export async function requireStaffOrAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const token = req.headers.authorization?.replace("Bearer ", "");
-  if (!token) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
-  const { data: { user }, error: authErr } = await getSupabase(token).auth.getUser();
-  if (authErr || !user) {
-    res.status(401).json({ error: "Invalid token" });
-    return;
-  }
+  const user = await verifyBearerUser(req, res, { logContext: "staff/admin" });
+  if (!user) return;
   const storeId = storeIdOf(req);
   const admin = getAdminSupabase(storeId);
   const db = createStoreDb(admin, storeId);
@@ -26,6 +20,7 @@ export async function requireStaffOrAdmin(req: Request, res: Response, next: Nex
     .maybeSingle();
   if (profileErr) {
     (req.log ?? logger).error({ err: profileErr, userId: user.id }, "Failed to load user role");
+    reportRequestError(req, profileErr, "Failed to load user role");
     res.status(500).json({ error: "Failed to verify user role" });
     return;
   }
