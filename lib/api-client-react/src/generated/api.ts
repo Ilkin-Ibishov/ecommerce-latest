@@ -33,6 +33,7 @@ import type {
   AdjustStockRequest,
   AdminCommentList,
   AdminProductList,
+  AgedOrderHoldsResponse,
   ApproveCashClose200,
   AssignCourierRequest,
   AssignCourierResult,
@@ -170,6 +171,7 @@ import type {
   IdResponse,
   InboxResponse,
   InventorySignalsSummary,
+  ListAdminAgedOrderHoldsParams,
   ListAdminCommentsParams,
   ListAdminProductsParams,
   ListAgedReservations200,
@@ -11932,6 +11934,91 @@ export function useExportOrdersCsv<TData = Awaited<ReturnType<typeof exportOrder
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getExportOrdersCsvQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListAdminAgedOrderHoldsUrl = (params?: ListAdminAgedOrderHoldsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/orders/aged-holds?${stringifiedParams}` : `/api/admin/orders/aged-holds`
+}
+
+/**
+ * #440. Owner and seller. Read-time list of pending and phone_verified orders whose active order_hold reservations are older than the threshold (default 48 hours).
+ * @summary List orders holding active stock reservations longer than N hours
+ */
+export const listAdminAgedOrderHolds = async (params?: ListAdminAgedOrderHoldsParams, options?: RequestInit): Promise<AgedOrderHoldsResponse> => {
+
+  return customFetch<AgedOrderHoldsResponse>(getListAdminAgedOrderHoldsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminAgedOrderHoldsQueryKey = (params?: ListAdminAgedOrderHoldsParams,) => {
+    return [
+    `/api/admin/orders/aged-holds`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminAgedOrderHoldsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminAgedOrderHolds>>, TError = ErrorType<ErrorResponse>>(params?: ListAdminAgedOrderHoldsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminAgedOrderHolds>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminAgedOrderHoldsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminAgedOrderHolds>>> = ({ signal }) => listAdminAgedOrderHolds(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminAgedOrderHolds>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAdminAgedOrderHoldsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminAgedOrderHolds>>>
+export type ListAdminAgedOrderHoldsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List orders holding active stock reservations longer than N hours
+ */
+
+export function useListAdminAgedOrderHolds<TData = Awaited<ReturnType<typeof listAdminAgedOrderHolds>>, TError = ErrorType<ErrorResponse>>(
+ params?: ListAdminAgedOrderHoldsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminAgedOrderHolds>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAdminAgedOrderHoldsQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

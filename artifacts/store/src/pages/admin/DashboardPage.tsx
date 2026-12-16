@@ -23,13 +23,13 @@ export default function DashboardPage() {
   const [dateRange, setDateRange] = useState<DateRange>(() => getDateRange("thisMonth"));
   const {
     loading, loadError, kpis, dailyRevenue, statusBreakdown, topProducts,
-    recentOrders, lowStockSignals, revenueByCategory, signals, signalsFailed, signalsLoading,
+    recentOrders, lowStockSignals, revenueByCategory, signals, agedOrderHoldsCount, signalsFailed, signalsLoading,
   } = useDashboardData(t, dateRange, reloadNonce);
 
   const changePreset = (p: DatePreset) => { setPreset(p); setDateRange(getDateRange(p)); };
   const queue = useMemo(
-    () => buildQueue(t, kpis, recentOrders, signals, lowStockSignals),
-    [t, kpis, recentOrders, signals, lowStockSignals],
+    () => buildQueue(t, kpis, recentOrders, signals, lowStockSignals, agedOrderHoldsCount),
+    [t, kpis, recentOrders, signals, lowStockSignals, agedOrderHoldsCount],
   );
   const statusText = (s: string) => (ORDER_STATUS_KEYS[s] ? t(ORDER_STATUS_KEYS[s]) : s);
 

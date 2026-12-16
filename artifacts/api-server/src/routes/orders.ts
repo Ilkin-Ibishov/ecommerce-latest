@@ -5,7 +5,7 @@ import { requireUser } from "../middlewares/requireUser";
 import { validate } from "../middlewares/validate";
 import { platformStatus } from "../middlewares/platformStatus";
 import { queueNotification } from "../lib/notifications";
-import { placeOrder } from "../lib/place-order";
+import { placeOrder, resolveVerifiedUserPhone } from "../lib/place-order";
 import { orderRateLimit } from "../middlewares/rateLimits";
 import { quoteOrder, type OrderItemInput } from "../services/order-quote";
 import { OrderBodySchema } from "./admin/schemas";
@@ -26,7 +26,6 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
   const {
     items,
     customer_name,
-    customer_phone,
     delivery_address,
     notes,
     coupon_code,
@@ -37,6 +36,14 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
   } = req.validatedBody as z.infer<typeof OrderBodySchema>;
 
   const admin = storeDb(req);
+  // F-07 (#440): fail fast before quoting if the account lacks a verified users.phone.
+  const phone = await resolveVerifiedUserPhone(admin, user.id);
+  if (!phone.ok) {
+    res.status(phone.status).json(phone.body);
+    return;
+  }
+  const verifiedPhone = phone.phone;
+
   const quoted = await quoteOrder(admin, {
     items: items as OrderItemInput[],
     couponCode: coupon_code,
@@ -74,7 +81,7 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
       orderId,
       userId: user.id,
       customerName: customer_name,
-      customerPhone: customer_phone,
+      customerPhone: verifiedPhone,
       deliveryAddress: delivery_address,
       notes: notes ?? null,
       subtotal,
@@ -87,8 +94,10 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     },
   );
   if (!placed.ok) {
-    // A concurrent attempt with the same key may have committed first: answer with its order when it is there.
-    const prior = idem.key ? await findOrderReplay(admin, orderId, user.id, totalAzn) : { kind: "none" as const };
+    // Only check for a concurrent Idempotency-Key winner on ambiguity (5xx / 409 conflict), not deterministic 400/429 rejections.
+    const prior = idem.key && (placed.status >= 500 || placed.status === 409)
+      ? await findOrderReplay(admin, orderId, user.id, totalAzn)
+      : { kind: "none" as const };
     if (prior.kind === "replay") {
       res.status(201).json(prior.body);
       return;
@@ -102,7 +111,7 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
   queueNotification({
     userId: user.id,
     type: "order_confirmed",
-    recipient: customer_phone,
+    recipient: verifiedPhone,
     payload: {
       order_id: order.id,
       goods: netGoods,
@@ -119,6 +128,7 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     orderId: order.id,
     total: totalAzn,
     delivery_fee: deliveryFee,
+    customer_phone: verifiedPhone,
   });
   return;
 });

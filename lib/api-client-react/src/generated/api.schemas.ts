@@ -2101,10 +2101,10 @@ export interface CreateOrderRequest {
      */
   customer_name: string;
   /**
-     * @minLength 1
+     * Deprecated and ignored server-side; the server sets customer_phone from the verified user profile.
      * @maxLength 30
      */
-  customer_phone: string;
+  customer_phone?: string;
   /**
      * @minLength 1
      * @maxLength 500
@@ -3334,6 +3334,28 @@ export interface CustomerReturnSource {
   [key: string]: unknown;
  }
 
+export interface AgedOrderHoldItem {
+  id: string;
+  status: OrderStatus;
+  source: string;
+  customer_name: string;
+  customer_phone: string;
+  total_azn: number;
+  created_at: string;
+  oldest_hold_at: string;
+  held_units: number;
+  held_lines: number;
+  age_hours: number;
+  unanswered_calls: number;
+  no_answer: boolean;
+}
+
+export interface AgedOrderHoldsResponse {
+  items: AgedOrderHoldItem[];
+  total: number;
+  hours: number;
+}
+
 /**
  * Page size, 1 to 200
  */
@@ -3979,6 +4001,24 @@ from?: string;
  */
 to?: string;
 q?: string;
+};
+
+export type ListAdminAgedOrderHoldsParams = {
+/**
+ * @minimum 1
+ * @maximum 8760
+ */
+hours?: number;
+count_only?: boolean;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+/**
+ * @minimum 0
+ */
+offset?: number;
 };
 
 export type ListOrderNotifications200Item = { [key: string]: unknown };

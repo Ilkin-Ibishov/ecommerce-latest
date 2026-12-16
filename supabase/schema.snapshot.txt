@@ -6865,10 +6865,30 @@ AS $function$
 DECLARE
   v_coupon public.coupons%ROWTYPE;
   v_user_uses integer;
+  v_store_id uuid;
+  v_pending_count integer;
 BEGIN
   PERFORM public.assert_row_in_store('coupons', p_coupon_id);
   IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array' OR jsonb_array_length(p_items) = 0 THEN
     RAISE EXCEPTION 'order_has_no_items' USING ERRCODE = 'P0001';
+  END IF;
+
+  IF p_user_id IS NOT NULL THEN
+    PERFORM public.assert_row_in_store('users', p_user_id);
+    -- Serialize concurrent order attempts per user without locking public.users rows (avoids FK deadlock with counter_sales).
+    PERFORM pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended('place_order:' || p_user_id::text, 0)
+    );
+    SELECT u.store_id INTO v_store_id FROM public.users AS u WHERE u.id = p_user_id;
+    SELECT count(*) INTO v_pending_count
+    FROM public.orders AS o
+    WHERE o.store_id = v_store_id
+      AND o.user_id = p_user_id
+      AND o.status = 'pending'::public.order_status;
+    IF v_pending_count >= 3
+       AND NOT EXISTS (SELECT 1 FROM public.orders AS o WHERE o.id = p_order_id) THEN
+      RAISE EXCEPTION 'Too many pending orders' USING ERRCODE = 'OR014';
+    END IF;
   END IF;
 
   IF p_coupon_id IS NOT NULL THEN
@@ -12476,6 +12496,7 @@ grant relation | goods_receipts | anon:DELETE, anon:INSERT, anon:SELECT, anon:UP
 grant relation | messaging_credentials | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | notifications | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | order_admin_notes | authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | order_aged_holds | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_calls | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_courier_balances | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_courier_events | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
@@ -12782,6 +12803,7 @@ index | order_transfers.order_transfers_pkey | CREATE UNIQUE INDEX order_transfe
 index | orders.idx_orders_courier | CREATE INDEX idx_orders_courier ON public.orders USING btree (store_id, courier_id) WHERE (courier_id IS NOT NULL)
 index | orders.idx_orders_delivery_method | CREATE INDEX idx_orders_delivery_method ON public.orders USING btree (store_id, delivery_method_id) WHERE (delivery_method_id IS NOT NULL)
 index | orders.idx_orders_entered_by | CREATE INDEX idx_orders_entered_by ON public.orders USING btree (store_id, entered_by) WHERE (entered_by IS NOT NULL)
+index | orders.idx_orders_user_pending | CREATE INDEX idx_orders_user_pending ON public.orders USING btree (store_id, user_id) WHERE ((status = 'pending'::public.order_status) AND (user_id IS NOT NULL))
 index | orders.orders_created_idx | CREATE INDEX orders_created_idx ON public.orders USING btree (created_at DESC)
 index | orders.orders_pkey | CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)
 index | orders.orders_status_idx | CREATE INDEX orders_status_idx ON public.orders USING btree (status)
@@ -12840,6 +12862,7 @@ index | reservation_payments.idx_reservation_payments_actor | CREATE INDEX idx_r
 index | reservation_payments.idx_reservation_payments_reservation | CREATE INDEX idx_reservation_payments_reservation ON public.reservation_payments USING btree (reservation_id)
 index | reservation_payments.idx_reservation_payments_store_created | CREATE INDEX idx_reservation_payments_store_created ON public.reservation_payments USING btree (store_id, created_at)
 index | reservation_payments.reservation_payments_pkey | CREATE UNIQUE INDEX reservation_payments_pkey ON public.reservation_payments USING btree (id)
+index | reservations.idx_reservations_active_order_hold | CREATE INDEX idx_reservations_active_order_hold ON public.reservations USING btree (store_id, created_at, order_item_id) WHERE ((hold_type = 'order_hold'::text) AND (status = 'active'::text))
 index | reservations.idx_reservations_active_variant | CREATE INDEX idx_reservations_active_variant ON public.reservations USING btree (variant_id, quantity) WHERE (status = 'active'::text)
 index | reservations.idx_reservations_aged_list | CREATE INDEX idx_reservations_aged_list ON public.reservations USING btree (created_at) WHERE ((status = 'active'::text) AND (expires_at IS NULL))
 index | reservations.idx_reservations_assembly_batch | CREATE INDEX idx_reservations_assembly_batch ON public.reservations USING btree (store_id, assembly_batch_id) WHERE (assembly_batch_id IS NOT NULL)
@@ -13791,6 +13814,23 @@ trigger | public.variant_option_values.trg_variant_option_values_guard_store_id 
 trigger | public.variant_option_values.trg_variant_option_values_store_api_guard | CREATE TRIGGER trg_variant_option_values_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.variant_option_values FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.wishlists.trg_wishlists_guard_store_id | CREATE TRIGGER trg_wishlists_guard_store_id BEFORE UPDATE ON public.wishlists FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.wishlists.trg_wishlists_store_api_guard | CREATE TRIGGER trg_wishlists_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.wishlists FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+view | order_aged_holds | security_invoker=true
+ SELECT o.store_id,
+    o.id,
+    o.status,
+    o.source,
+    o.customer_name,
+    o.customer_phone,
+    o.total_azn,
+    o.created_at,
+    min(r.created_at) AS oldest_hold_at,
+    (sum(r.quantity))::numeric(12,3) AS held_units,
+    (count(r.id))::integer AS held_lines
+   FROM ((public.orders o
+     JOIN public.order_items oi ON (((oi.order_id = o.id) AND (oi.store_id = o.store_id))))
+     JOIN public.reservations r ON (((r.order_item_id = oi.id) AND (r.store_id = o.store_id))))
+  WHERE ((r.hold_type = 'order_hold'::text) AND (r.status = 'active'::text) AND (o.status = ANY (ARRAY['pending'::public.order_status, 'phone_verified'::public.order_status])))
+  GROUP BY o.store_id, o.id, o.status, o.source, o.customer_name, o.customer_phone, o.total_azn, o.created_at;
 view | order_courier_balances | security_invoker=true
  SELECT e.store_id,
     e.order_id,

@@ -98,6 +98,7 @@ const EXPECTED_ROUTES = [
   "POST /admin/orders/manual",
   // orders.ts
   "GET /admin/orders/export",
+  "GET /admin/orders/aged-holds",
   "PATCH /admin/orders/:id/status",
   "PATCH /admin/orders/:id/notes",
   "GET /admin/orders/:id/notifications",
@@ -301,9 +302,11 @@ describe("admin router registration parity (R9.4, design §13)", () => {
     expect(keys).toEqual([...EXPECTED_ROUTES]);
   });
 
-  it("keeps /admin/orders/export ahead of every /admin/orders/:id route", () => {
+  it("keeps /admin/orders/export and /admin/orders/aged-holds ahead of every /admin/orders/:id route", () => {
     const exportIdx = indexOf("GET", "/admin/orders/export");
+    const agedHoldsIdx = indexOf("GET", "/admin/orders/aged-holds");
     expect(exportIdx).toBeGreaterThanOrEqual(0);
+    expect(agedHoldsIdx).toBeGreaterThanOrEqual(0);
 
     const orderIdRoutes = keys
       .map((k, i) => ({ k, i }))
@@ -311,6 +314,7 @@ describe("admin router registration parity (R9.4, design §13)", () => {
     expect(orderIdRoutes.length).toBeGreaterThan(0);
     for (const { k, i } of orderIdRoutes) {
       expect(exportIdx, `export must precede ${k}`).toBeLessThan(i);
+      expect(agedHoldsIdx, `aged-holds must precede ${k}`).toBeLessThan(i);
     }
   });
 

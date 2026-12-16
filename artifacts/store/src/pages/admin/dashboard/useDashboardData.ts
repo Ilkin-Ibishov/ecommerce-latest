@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { adminFetch, adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
+import { fetchAgedOrderHoldsCount } from "@/lib/queries/order-aged-holds";
 import { toastAdminError } from "@/hooks/use-toast";
 import type { DateRange } from "@/lib/dashboard-date-range";
 import {
@@ -39,6 +40,7 @@ export function useDashboardData(
   const [lowStockSignals, setLowStockSignals] = useState<LowStockSignalVariant[]>([]);
   const [revenueByCategory, setRevenueByCategory] = useState<RevenueByCat[]>([]);
   const [signals, setSignals] = useState<SignalsSummary | null>(null);
+  const [agedOrderHoldsCount, setAgedOrderHoldsCount] = useState(0);
   const [signalsFailed, setSignalsFailed] = useState(false);
   const [signalsLoading, setSignalsLoading] = useState(true);
   const requestIdRef = useRef(0);
@@ -127,8 +129,16 @@ export function useDashboardData(
     return () => controller.abort();
   }, [dateRange, reloadNonce]);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetchAgedOrderHoldsCount(controller.signal).then((count) => {
+      if (!controller.signal.aborted) setAgedOrderHoldsCount(count);
+    });
+    return () => controller.abort();
+  }, [reloadNonce]);
+
   return {
     loading, loadError, kpis, dailyRevenue, statusBreakdown,
-    topProducts, recentOrders, lowStockSignals, revenueByCategory, signals, signalsFailed, signalsLoading,
+    topProducts, recentOrders, lowStockSignals, revenueByCategory, signals, agedOrderHoldsCount, signalsFailed, signalsLoading,
   };
 }
