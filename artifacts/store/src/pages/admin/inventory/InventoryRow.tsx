@@ -91,7 +91,7 @@ export function InventoryRow({ p, index, isAdmin, filter, isOutOfStock, isLowSto
         >
           {filter === "not_selling" && deadInfo?.capital_tied_up !== undefined
             ? formatMoney(deadInfo.capital_tied_up)
-            : formatMoney(p.price * p.on_hand)}
+            : formatMoney(p.retailValue)}
         </td>
       )}
     </tr>

@@ -61,7 +61,7 @@ router.post("/admin/cash/closes", requireStaffOrAdmin, async (req: Request, res:
 router.get("/admin/cash/closes", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
   const { data, error } = await req.admin!.from("cash_closes")
     .select("id, kind, closed_at, opening_amount, expected_amount, counted_amount, difference, kept_amount, taken_out_amount, reason, needs_owner, approved_at, approval_note, totals, first_difference, closed_by_user:users!cash_closes_closed_by_fkey ( full_name ), taken_by_user:users!cash_closes_taken_by_fkey ( full_name ), approved_by_user:users!cash_closes_approved_by_fkey ( full_name )")
-    .order("closed_at", { ascending: false }).limit(limitOf(req));
+    .order("closed_at", { ascending: false }).order("id", { ascending: false }).limit(limitOf(req));
   if (error) {
     sendDbError(req, res, error);
     return;

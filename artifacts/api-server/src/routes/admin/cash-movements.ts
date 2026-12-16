@@ -11,7 +11,7 @@ const router = Router();
 router.get("/admin/cash/movements", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
   const { data, error } = await req.admin!.from("cash_movements")
     .select("id, kind, amount, reason, reservation_id, reverses_id, created_at, person:users!cash_movements_person_id_fkey ( full_name ), actor:users!cash_movements_actor_id_fkey ( full_name )")
-    .order("created_at", { ascending: false }).limit(limitOf(req));
+    .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(limitOf(req));
   if (error) {
     sendDbError(req, res, error);
     return;

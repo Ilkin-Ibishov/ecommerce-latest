@@ -63,6 +63,9 @@ describe("Cloudflare storefront worker", () => {
 
     const rootRes = await handleRequest(new Request("https://gul.satio.website/"), env, upstreamFetch);
     expect(rootRes.status).toBe(200);
+    expect(rootRes.headers.get("x-frame-options")).toBe("SAMEORIGIN");
+    expect(rootRes.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(rootRes.headers.get("content-security-policy")).toContain("frame-ancestors 'self'");
     expect(await rootRes.text()).toBe("asset:https://gul.satio.website/");
     expect(assetFetch).toHaveBeenCalledTimes(1);
 

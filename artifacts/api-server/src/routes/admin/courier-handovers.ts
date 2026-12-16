@@ -54,7 +54,7 @@ router.get("/admin/courier-handovers", requireStaffOrAdmin, ownerOnly, async (re
   }
   let query = req.admin!.from("courier_handovers")
     .select("id, status, accepted_at, expected_cash, cash_amount, card_amount, shortfall, debt_paid, extra_amount, note, confirmed_at, reopened_at, reopen_reason, courier:users!courier_handovers_courier_id_fkey ( id, full_name ), accepted_by_user:users!courier_handovers_accepted_by_fkey ( full_name ), courier_handover_orders ( order_id, method, cash_expected, card_amount, active )")
-    .order("accepted_at", { ascending: false }).limit(limitOf(req));
+    .order("accepted_at", { ascending: false }).order("id", { ascending: false }).limit(limitOf(req));
   if (status) query = query.eq("status", status);
   const { data, error } = await query;
   if (error) {

@@ -48,7 +48,7 @@ function normalizeOptionalUrl(raw: unknown): string | null {
 
 router.get("/admin/banners", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const { data, error } = await (ctx.admin as any).from("banners").select("*").order("sort_order");
+  const { data, error } = await (ctx.admin as any).from("banners").select("*").order("sort_order").order("id", { ascending: true });
   if (error) {
     sendDbError(req, res, error);
     return;
