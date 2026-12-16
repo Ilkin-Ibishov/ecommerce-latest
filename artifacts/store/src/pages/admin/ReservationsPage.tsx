@@ -324,7 +324,7 @@ export default function ReservationsPage() {
           }
         }}
       >
-        <DialogContent className="sm:max-w-xs">
+        <DialogContent className="sm:max-w-xs" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>{t("Admin.Reservations.partialTitle")}</DialogTitle>
           </DialogHeader>

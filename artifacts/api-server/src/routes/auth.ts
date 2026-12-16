@@ -4,7 +4,7 @@ import { RequestOtpBody, VerifyOtpBody } from "@workspace/api-zod";
 import { validateAzPhone, isAzMobile, requestOTP, verifyOTP, normalizePhone } from "../lib/otp";
 import { resolveRequestStore } from "../lib/request-store";
 import { sendWhatsAppOTP } from "../lib/whatsapp";
-import { findOrCreateStoreUser, issueSession } from "../lib/auth-session";
+import { findOrCreateStoreUser, issueSessionDetailed } from "../lib/auth-session";
 import { passwordProblem } from "../lib/password";
 import { recordAuthEvent } from "../lib/auth-security";
 import { applyNewPassword, readHasPassword } from "../lib/password-change";
@@ -115,12 +115,14 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, ipBlockGuard,
   }
 
   // 4. Issue a session.
-  const session = await issueSession(req.log, user.userId, user.email);
-  if (!session) {
-    reportRequestError(req, new Error("Failed to issue session"), "Session creation failed");
+  req.authUser = { id: user.userId };
+  const sessionOutcome = await issueSessionDetailed(req.log, user.userId, user.email);
+  if (!sessionOutcome.ok) {
+    reportRequestError(req, sessionOutcome.error, "Session creation failed");
     res.status(500).json({ error: "Session creation failed" });
     return;
   }
+  const session = sessionOutcome.tokens;
 
   res.json({
     success: true,

@@ -1,7 +1,10 @@
 import type { Request, Response, NextFunction } from "express";
-import { getSupabase, getAdminSupabase } from "../lib/supabase";
+import { getAdminSupabase } from "../lib/supabase";
 import { createStoreDb } from "../lib/store-db";
 import { storeIdOf } from "../lib/store-scope";
+import { logger } from "../lib/logger";
+import { reportRequestError } from "../lib/observability";
+import { verifyBearerUser } from "./verifyBearerUser";
 
 // requireUser: reproduces the prior inline 401 outcome — the user-token
 // boilerplate that repeats across routes like cart.ts / orders.ts. Extracts the
@@ -13,27 +16,30 @@ export async function requireUser(
   res: Response,
   next: NextFunction,
 ): Promise<void> {
-  const token = req.headers.authorization?.replace("Bearer ", "");
-  if (!token) {
-    res.status(401).json({ error: "Unauthorized" }); // IDENTICAL to prior inline check
-    return;
-  }
-  const supabase = getSupabase(token);
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
-    res.status(401).json({ error: "Unauthorized" }); // IDENTICAL to prior inline check
-    return;
-  }
+  const user = await verifyBearerUser(req, res, { logContext: "user", invalidTokenError: "Unauthorized" });
+  if (!user) return;
   // A token of a user who belongs to another store is rejected. A user with no row yet passes
   // (the signup trigger creates it), as before.
   {
-    const { data: row } = await createStoreDb(getAdminSupabase(storeIdOf(req)), storeIdOf(req))
+    const { data: row, error: rowErr } = await createStoreDb(getAdminSupabase(storeIdOf(req)), storeIdOf(req))
       .from("users")
       .select("id")
       .eq("id", user.id)
       .maybeSingle();
+    if (rowErr) {
+      (req.log ?? logger).error({ err: rowErr, userId: user.id }, "Failed to verify user store membership");
+      reportRequestError(req, rowErr, "Failed to verify user store membership");
+      res.status(500).json({ error: "Internal server error" });
+      return;
+    }
     if (!row) {
-      const { data: other } = await getAdminSupabase().from("users").select("id").eq("id", user.id).maybeSingle();
+      const { data: other, error: otherErr } = await getAdminSupabase().from("users").select("id").eq("id", user.id).maybeSingle();
+      if (otherErr) {
+        (req.log ?? logger).error({ err: otherErr, userId: user.id }, "Failed to verify cross-store user membership");
+        reportRequestError(req, otherErr, "Failed to verify cross-store user membership");
+        res.status(500).json({ error: "Internal server error" });
+        return;
+      }
       if (other) {
         res.status(403).json({ error: "Forbidden" });
         return;

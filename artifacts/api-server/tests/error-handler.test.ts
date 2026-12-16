@@ -165,4 +165,56 @@ describe("errorHandler example behavior", () => {
     expect(fakes.statusCode).toBeNull();
     expect(fakes.body).toBeUndefined();
   });
+
+  it("handles client-aborted request (raw-body request.aborted) as 400 warn without 500", () => {
+    const warnSpy = vi.fn();
+    const errorSpy = vi.fn();
+    let statusCode: number | null = null;
+    let body: unknown;
+    const req = { log: { warn: warnSpy, error: errorSpy } } as unknown as Request;
+    const res = {
+      headersSent: false,
+      status(code: number) { statusCode = code; return this; },
+      json(payload: unknown) { body = payload; return this; },
+    } as unknown as Response;
+
+    const abortedErr = Object.assign(new Error("request aborted"), {
+      status: 400,
+      statusCode: 400,
+      type: "request.aborted",
+    });
+
+    errorHandler(abortedErr, req, res, vi.fn() as unknown as NextFunction);
+
+    expect(statusCode).toBe(400);
+    expect(body).toEqual({ error: "Request aborted" });
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
+  it("handles body-parser 413 entity.too.large as 413 without 500", () => {
+    const warnSpy = vi.fn();
+    const errorSpy = vi.fn();
+    let statusCode: number | null = null;
+    let body: unknown;
+    const req = { log: { warn: warnSpy, error: errorSpy } } as unknown as Request;
+    const res = {
+      headersSent: false,
+      status(code: number) { statusCode = code; return this; },
+      json(payload: unknown) { body = payload; return this; },
+    } as unknown as Response;
+
+    const tooLargeErr = Object.assign(new Error("request entity too large"), {
+      status: 413,
+      statusCode: 413,
+      type: "entity.too.large",
+    });
+
+    errorHandler(tooLargeErr, req, res, vi.fn() as unknown as NextFunction);
+
+    expect(statusCode).toBe(413);
+    expect(body).toEqual({ error: "Payload too large" });
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
 });

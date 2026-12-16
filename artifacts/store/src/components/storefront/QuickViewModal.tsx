@@ -110,6 +110,7 @@ export function QuickViewModal({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
+        aria-describedby={undefined}
         className={cn(
           "d-rise w-[calc(100%-2rem)] max-w-[440px] gap-0 overflow-hidden rounded-2xl border-0 p-0 shadow-2xl sm:max-w-[440px] sm:rounded-2xl",
           // The dialog's own close button sits on the photo: a round white button.

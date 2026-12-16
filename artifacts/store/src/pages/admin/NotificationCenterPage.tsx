@@ -14,6 +14,7 @@ import { PlatformSection } from "@/components/admin/notifications/PlatformSectio
 import { dButtonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Notice } from "@/components/ui/notice";
+import { toast } from "@/hooks/use-toast";
 
 const EVENTS_PAGE_SIZE = 20;
 
@@ -59,12 +60,17 @@ export default function NotificationCenterPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ seen_through }),
       });
-      if (res.ok) {
-        window.dispatchEvent(new Event("admin-inbox-changed"));
-        await fetchInbox();
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
       }
+      window.dispatchEvent(new Event("admin-inbox-changed"));
+      await fetchInbox();
     } catch {
-      // Ignore
+      toast({
+        title: t("Admin.Common.error"),
+        description: t("Admin.Common.networkError"),
+        variant: "destructive",
+      });
     } finally {
       setMarkingSeen(false);
     }

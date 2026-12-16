@@ -6,6 +6,7 @@ import AnnouncementBar from "./AnnouncementBar";
 import { SearchBar } from "./HeaderSearchBar";
 import { LocaleSwitcher } from "./LocaleSwitcher";
 import { createClient } from "@/lib/supabase/client";
+import { setSentryUser } from "@/lib/sentry";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
 import { cn } from "@/lib/utils";
@@ -49,13 +50,22 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
   const scrolled = useScrolledPast(sentinelRef);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }: any) => setUser(data.user ?? null));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_: any, session: any) => setUser(session?.user ?? null));
+    supabase.auth.getUser().then(({ data }: any) => {
+      const nextUser = data.user ?? null;
+      setUser(nextUser);
+      setSentryUser(nextUser?.id ?? null);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_: any, session: any) => {
+      const nextUser = session?.user ?? null;
+      setUser(nextUser);
+      setSentryUser(nextUser?.id ?? null);
+    });
     return () => subscription.unsubscribe();
   }, []);
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
+    setSentryUser(null);
     setUser(null);
   };
 

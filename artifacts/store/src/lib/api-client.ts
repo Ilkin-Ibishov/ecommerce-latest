@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
 import { getStoreId } from "@/lib/store-context";
+import { addSentryBreadcrumb } from "@/lib/sentry";
 
 /**
  * The one HTTP client for the API server. Every request gets the `x-store-id` header; `auth` picks
@@ -21,13 +22,15 @@ export const ADMIN_UNAUTHORIZED_EVENT = "admin-session-unauthorized";
 export class ApiError extends Error {
   readonly status: number;
   readonly code?: string;
+  readonly requestId?: string;
   readonly body?: unknown;
 
-  constructor(message: string, status: number, opts?: { code?: string; body?: unknown }) {
+  constructor(message: string, status: number, opts?: { code?: string; requestId?: string; body?: unknown }) {
     super(message);
     this.name = "AdminApiError";
     this.status = status;
     this.code = opts?.code;
+    this.requestId = opts?.requestId;
     this.body = opts?.body;
   }
 }
@@ -72,6 +75,15 @@ export async function apiRequest(input: RequestInfo | URL, init: ApiInit = {}): 
   }
 
   const res = await fetch(input, { ...rest, headers });
+  if (res.status >= 500) {
+    const requestId = res.headers?.get?.("x-request-id") ?? undefined;
+    const rawUrl = typeof input === "string" ? input : input instanceof URL ? input.pathname : input.url;
+    addSentryBreadcrumb("http.api", `API ${res.status}`, {
+      url: rawUrl.split("?")[0],
+      status: res.status,
+      ...(requestId ? { request_id: requestId } : {}),
+    }, "error");
+  }
   if (res.status === 401 && auth === "admin") handleUnauthorizedSession();
   return res;
 }
@@ -109,7 +121,8 @@ export async function apiRequestJson<T = unknown>(input: RequestInfo | URL, init
       (typeof obj?.message === "string" && obj.message) ||
       `Request failed (${res.status})`;
     const code = typeof obj?.code === "string" ? obj.code : undefined;
-    throw new ApiError(message, res.status, { code, body: data });
+    const requestId = res.headers?.get?.("x-request-id") ?? undefined;
+    throw new ApiError(message, res.status, { code, requestId, body: data });
   }
   if (!parsedOk) throw new ApiError(`Invalid server response (${res.status})`, res.status);
   return data as T;

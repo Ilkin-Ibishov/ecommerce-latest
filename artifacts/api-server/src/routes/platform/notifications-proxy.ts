@@ -26,6 +26,10 @@ router.get(
     const controlPlaneUrl = config.platformControlPlaneUrl?.trim().replace(/\/+$/, "");
     const secret = storeCredentialFor(storeId);
     if (!controlPlaneUrl || !secret) {
+      req.log?.warn?.(
+        { storeId, hasControlPlaneUrl: Boolean(controlPlaneUrl), hasSecret: Boolean(secret) },
+        "notifications proxy missing control-plane configuration",
+      );
       res.status(503).json({ error: "Service unavailable" });
       return;
     }
@@ -40,6 +44,7 @@ router.get(
           "x-store-id": storeId,
           "Content-Type": "application/json",
         },
+        signal: AbortSignal.timeout(5000),
       });
     } catch (err) {
       req.log?.warn?.({ err, storeId }, "notifications proxy upstream request failed");

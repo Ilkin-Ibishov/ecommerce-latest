@@ -60,7 +60,7 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen && !saving) onClose(); }}>
-      <DialogContent className="max-w-lg p-0 overflow-hidden">
+      <DialogContent className="max-w-lg p-0 overflow-hidden" aria-describedby={undefined}>
         <DialogHeader className="px-6 py-4 border-b border-border bg-muted/30">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <ClipboardCheck size={20} className="text-brand" aria-hidden="true" />

@@ -82,6 +82,7 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
     extensions: [
       StarterKit.configure({
         heading: { levels: [2, 3, 4] },
+        link: false,
       }),
       LinkExtension.configure({
         openOnClick: false,

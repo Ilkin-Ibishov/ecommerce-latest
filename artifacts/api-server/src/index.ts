@@ -5,6 +5,7 @@ import { getAdminSupabase } from "./lib/supabase";
 import { assertSessionSecret } from "./lib/session-secret";
 import { config } from "./lib/config";
 import { checkProductionConfig } from "./lib/production-config";
+import { flushSentry, reportError } from "./lib/observability";
 
 // SEC-006: eager service-role probe. getAdminSupabase() throws when
 // SUPABASE_SERVICE_ROLE_KEY is unset, so the process aborts BEFORE listen()
@@ -57,7 +58,7 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-app.listen(port, (err) => {
+const server = app.listen(port, (err) => {
   if (err) {
     logger.error({ err }, "Error listening on port");
     process.exit(1);
@@ -65,3 +66,29 @@ app.listen(port, (err) => {
 
   logger.info({ port }, "Server listening");
 });
+
+process.on("unhandledRejection", (reason) => {
+  logger.error({ err: reason }, "Unhandled promise rejection");
+  reportError(reason instanceof Error ? reason : new Error("Unhandled promise rejection"), {
+    mechanism: "unhandledRejection",
+  });
+});
+
+process.on("uncaughtException", async (err) => {
+  logger.fatal({ err }, "Uncaught exception");
+  reportError(err, { mechanism: "uncaughtException" });
+  await flushSentry(2000).catch(() => false);
+  process.exit(1);
+});
+
+for (const signal of ["SIGTERM", "SIGINT"] as const) {
+  process.on(signal, () => {
+    logger.info({ signal }, "Shutting down server");
+    server.close(() => {
+      void flushSentry(2000).finally(() => process.exit(0));
+    });
+    setTimeout(() => {
+      void flushSentry(1000).finally(() => process.exit(0));
+    }, 5000).unref();
+  });
+}

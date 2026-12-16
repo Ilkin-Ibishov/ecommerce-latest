@@ -38,6 +38,11 @@ Common: {
   error: "An error occurred",
   retry: "Retry",
 },
+ErrorBoundary: {
+  title: "An error occurred",
+  description: "Something went wrong while loading this page. Please reload and try again.",
+  reload: "Reload page",
+},
 Footer: {
   store: "Store",
   info: "Information",

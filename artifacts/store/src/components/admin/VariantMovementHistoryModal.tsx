@@ -74,7 +74,7 @@ export function VariantMovementHistoryModal({
 
   return (
     <Dialog open onOpenChange={(nextOpen) => { if (!nextOpen) onClose(); }}>
-      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col overflow-hidden p-0">
+      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col overflow-hidden p-0" aria-describedby={undefined}>
         <DialogHeader className="p-5 border-b border-border">
           <div className="flex items-center gap-2">
             <History className="text-brand" size={20} aria-hidden="true" />
