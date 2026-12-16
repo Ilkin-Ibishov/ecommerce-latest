@@ -9,7 +9,8 @@ import { setOrderStatus, setOrderStatusWithFee, setPickupOrderDelivered } from "
 import { isOrderStatusTransitionAllowed, ORDER_STATUSES } from "../../lib/order-status";
 import { sendDbError, sendInternalError } from "../../lib/db-error";
 import { shortOnHandItems } from "../../lib/order-stock-errors";
-import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagination";
+import { escapeIlike, fetchAllPaged, parsePaginationQuery, parsePositiveIntParam, quotePostgrestValue } from "../../lib/pagination";
+import { fetchAgedOrderHolds } from "../../services/order-aged-holds";
 import { param } from "../../lib/param";
 
 const router = Router();
@@ -125,6 +126,43 @@ router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void>
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
   res.send("\uFEFF" + csv); // BOM for Excel UTF-8
+});
+
+// GET /admin/orders/aged-holds — read-time list of pending/phone_verified orders holding stock past N hours (#440)
+router.get("/admin/orders/aged-holds", requireStaffOrAdmin, async (req, res): Promise<void> => {
+  const parsed = parsePaginationQuery(req.query);
+  if (!parsed.ok) {
+    res.status(400).json({ error: parsed.error });
+    return;
+  }
+  const hours = parsePositiveIntParam(req.query.hours, 48, "hours", { max: 8760 });
+  if (!hours.ok) {
+    res.status(400).json({ error: hours.error });
+    return;
+  }
+  const rawCountOnly = req.query.count_only;
+  let countOnly = false;
+  if (rawCountOnly !== undefined && rawCountOnly !== "") {
+    if (rawCountOnly === "true" || rawCountOnly === "1") countOnly = true;
+    else if (rawCountOnly === "false" || rawCountOnly === "0") countOnly = false;
+    else {
+      res.status(400).json({ error: "count_only must be a boolean" });
+      return;
+    }
+  }
+
+  const result = await fetchAgedOrderHolds(req.admin!, {
+    hours: hours.value,
+    limit: parsed.data.limit,
+    offset: parsed.data.offset,
+    countOnly,
+  });
+  if (!result.ok) {
+    sendDbError(req, res, result.error, { logMessage: result.stage });
+    return;
+  }
+  res.json(result.data);
+  return;
 });
 
 // Shape comes from the OpenAPI spec (generated); the refinement is the handler's own rule.

@@ -2,6 +2,7 @@ import { describe, it, expect, afterAll, beforeAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
+import { generatePhone } from "./helpers/isolation.js";
 
 const BASE_URL = process.env.API_URL || "http://localhost:5000";
 const TEST_PHONE = "+994501234003";
@@ -217,5 +218,104 @@ describe("Orders Integration Tests", () => {
     const res = await fetch(`${BASE_URL}/api/profile/orders`);
 
     expect(res.status).toBe(401);
+  });
+});
+
+describe("Orders #440 (F-07): pending cap, verified phone, and aged holds", () => {
+  let buyer: AuthSession;
+  let owner: AuthSession;
+  let productId: string;
+  let productPrice = 0;
+  let setupSkipped = false;
+
+  const admin = createClient(
+    process.env.SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } } },
+  );
+
+  beforeAll(async () => {
+    try {
+      buyer = await loginTestUser(BASE_URL, generatePhone());
+      owner = await loginTestUser(BASE_URL, generatePhone());
+      await admin.from("users").update({ role: "admin" }).eq("id", owner.userId);
+
+      const { data: product } = await admin
+        .from("products")
+        .select("id, price, product_variants(price, is_default)")
+        .eq("slug", "test-product-1")
+        .single();
+      if (!product) {
+        setupSkipped = true;
+        return;
+      }
+      await (admin as any).rpc("increment_stock", { p_product_id: product.id, p_qty: 10 });
+      productId = product.id;
+      const variants = ((product as any).product_variants ?? []) as Array<{ price: number; is_default: boolean }>;
+      const def = variants.find((v) => v.is_default) ?? variants[0];
+      productPrice = def ? Number(def.price) : Number(product.price);
+    } catch {
+      setupSkipped = true;
+    }
+  });
+
+  afterAll(async () => {
+    if (owner?.userId) {
+      await admin.from("users").update({ role: "customer" }).eq("id", owner.userId);
+      await cleanupTestUser(owner.userId);
+    }
+    if (buyer?.userId) await cleanupTestUser(buyer.userId);
+  });
+
+  it("caps pending orders at 3 (4th -> 429), ignores body customer_phone, and lists aged holds", async ({ skip }) => {
+    if (setupSkipped) skip();
+    const placedIds: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const res = await fetch(`${BASE_URL}/api/orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${buyer.accessToken}` },
+        body: JSON.stringify({
+          items: [{ product_id: productId, quantity: 1 }],
+          customer_name: "F07 Buyer",
+          customer_phone: "+994559998877",
+          delivery_address: "Baku",
+          displayed_total: productPrice,
+        }),
+      });
+      expect(res.status).toBe(201);
+      const body = (await res.json()) as { orderId: string; customer_phone: string };
+      expect(body.customer_phone).toBe(buyer.phone);
+      placedIds.push(body.orderId);
+    }
+
+    const fourth = await fetch(`${BASE_URL}/api/orders`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${buyer.accessToken}` },
+      body: JSON.stringify({
+        items: [{ product_id: productId, quantity: 1 }],
+        customer_name: "F07 Buyer",
+        customer_phone: "+994559998877",
+        delivery_address: "Baku",
+        displayed_total: productPrice,
+      }),
+    });
+    expect(fourth.status).toBe(429);
+
+    const { data: saved } = await admin.from("orders").select("customer_phone").eq("id", placedIds[0]!).single();
+    expect(saved?.customer_phone).toBe(buyer.phone);
+
+    // Backdate the first order's reservation by 49 hours and verify aged-holds returns only that order.
+    const { data: items } = await admin.from("order_items").select("id").eq("order_id", placedIds[0]!);
+    const oldTs = new Date(Date.now() - 49 * 3600_000).toISOString();
+    await admin.from("reservations").update({ created_at: oldTs }).in("order_item_id", (items ?? []).map((x) => x.id));
+
+    const agedRes = await fetch(`${BASE_URL}/api/admin/orders/aged-holds?hours=48`, {
+      headers: { Authorization: `Bearer ${owner.accessToken}` },
+    });
+    expect(agedRes.status).toBe(200);
+    const aged = (await agedRes.json()) as { items: Array<{ id: string }> };
+    const returnedIds = aged.items.map((x) => x.id);
+    expect(returnedIds).toContain(placedIds[0]);
+    expect(returnedIds).not.toContain(placedIds[1]);
   });
 });

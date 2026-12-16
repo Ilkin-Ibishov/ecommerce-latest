@@ -32,6 +32,32 @@ export function parsePaginationQuery(query: Record<string, unknown>):
 }
 
 /**
+ * Parse an optional positive integer query parameter (e.g. `days`, `hours`),
+ * returning `defaultValue` when omitted/empty or an error message when invalid.
+ */
+export function parsePositiveIntParam(
+  raw: unknown,
+  defaultValue: number,
+  name: string,
+  opts?: { max?: number },
+): { ok: true; value: number } | { ok: false; error: string } {
+  if (raw === undefined || raw === "") {
+    return { ok: true, value: defaultValue };
+  }
+  if (Array.isArray(raw) || typeof raw !== "string" || !/^[1-9]\d*$/.test(raw.trim())) {
+    return { ok: false, error: `${name} must be a positive integer` };
+  }
+  const value = Number.parseInt(raw.trim(), 10);
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    return { ok: false, error: `${name} must be a positive integer` };
+  }
+  if (opts?.max !== undefined && value > opts.max) {
+    return { ok: false, error: `${name} must be <= ${opts.max}` };
+  }
+  return { ok: true, value };
+}
+
+/**
  * Escape SQL LIKE/ILIKE wildcards (`\`, `%`, `_`) so user search input
  * matches literally instead of acting as a wildcard.
  */

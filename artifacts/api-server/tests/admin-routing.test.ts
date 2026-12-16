@@ -51,6 +51,7 @@ describe("admin routing: literal paths are not shadowed by :id routes", () => {
     ["PATCH", "/admin/products/42", "/admin/products/:id"],
     ["PATCH", "/admin/products/42/stock", "/admin/products/:id/stock"],
     ["GET", "/admin/orders/export", "/admin/orders/export"],
+    ["GET", "/admin/orders/aged-holds", "/admin/orders/aged-holds"],
     ["PATCH", "/admin/orders/7/status", "/admin/orders/:id/status"],
     ["PATCH", "/admin/brands/reorder", "/admin/brands/reorder"],
     ["PATCH", "/admin/brands/3", "/admin/brands/:id"],

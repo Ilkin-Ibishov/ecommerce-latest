@@ -25,6 +25,11 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
 - D Unreachable customer: the order stays in the daily list with a reminder; the owner cancels manually. After 3
   logged calls without an answer it shows as "no answer" and stays waiting until the owner cancels it. No automatic
   cancel, however long it waits [owner agreed 2026-12-09, delegated 2026-12-13; Ilkin 2026-12-13, persona review]. Built in S9.
+- D Online order hold cap & stale holds (#440 / F-07): a customer account may hold at most 3 `pending` online orders
+  at once (4th is refused with 429; moving to `phone_verified` or `cancelled` frees a slot), and the order's
+  `customer_phone` comes from the verified account phone rather than the checkout body. Orders in `pending` or
+  `phone_verified` whose active `order_hold` reservations are older than 48 hours (configurable) surface in a
+  read-time list on Today and Orders for owner and sellers (cancel stays owner-only) [Ilkin 2026-12-16, #440].
 - D Gift orders: recipient, card text and "hide prices on the packing slip" exist only when the Gift module is on.
   The "remind me next year" feature is cut from v1 [owner agreed 2026-12-09, delegated 2026-12-13].
 - D Prices are fixed when the order is placed; a later price change never touches an open order. Order numbers are

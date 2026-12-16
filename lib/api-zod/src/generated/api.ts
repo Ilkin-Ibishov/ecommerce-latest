@@ -90,7 +90,7 @@ export const CreateOrderBody = zod.object({
   "quantity": zod.number().min(1).max(createOrderBodyItemsItemQuantityMax)
 })).min(1).max(createOrderBodyItemsMax),
   "customer_name": zod.string().min(1).max(createOrderBodyCustomerNameMax),
-  "customer_phone": zod.string().min(1).max(createOrderBodyCustomerPhoneMax),
+  "customer_phone": zod.string().max(createOrderBodyCustomerPhoneMax).optional().describe('Deprecated and ignored server-side; the server sets customer_phone from the verified user profile.'),
   "delivery_address": zod.string().min(1).max(createOrderBodyDeliveryAddressMax),
   "notes": zod.string().max(createOrderBodyNotesMax).nullish(),
   "coupon_code": zod.string().max(createOrderBodyCouponCodeMax).optional(),
@@ -3378,6 +3378,50 @@ export const ExportOrdersCsvQueryParams = zod.object({
   "from": zod.coerce.string().optional().describe('Start date, validated by the handler'),
   "to": zod.coerce.string().optional().describe('End date, validated by the handler'),
   "q": zod.coerce.string().optional()
+})
+
+
+/**
+ * #440. Owner and seller. Read-time list of pending and phone_verified orders whose active order_hold reservations are older than the threshold (default 48 hours).
+ * @summary List orders holding active stock reservations longer than N hours
+ */
+export const listAdminAgedOrderHoldsQueryHoursDefault = 48;
+export const listAdminAgedOrderHoldsQueryHoursMax = 8760;
+
+export const listAdminAgedOrderHoldsQueryCountOnlyDefault = false;
+export const listAdminAgedOrderHoldsQueryLimitDefault = 25;
+export const listAdminAgedOrderHoldsQueryLimitMax = 100;
+
+export const listAdminAgedOrderHoldsQueryOffsetDefault = 0;
+export const listAdminAgedOrderHoldsQueryOffsetMin = 0;
+
+
+
+export const ListAdminAgedOrderHoldsQueryParams = zod.object({
+  "hours": zod.coerce.number().min(1).max(listAdminAgedOrderHoldsQueryHoursMax).default(listAdminAgedOrderHoldsQueryHoursDefault),
+  "count_only": zod.coerce.boolean().default(listAdminAgedOrderHoldsQueryCountOnlyDefault),
+  "limit": zod.coerce.number().min(1).max(listAdminAgedOrderHoldsQueryLimitMax).default(listAdminAgedOrderHoldsQueryLimitDefault),
+  "offset": zod.coerce.number().min(listAdminAgedOrderHoldsQueryOffsetMin).default(listAdminAgedOrderHoldsQueryOffsetDefault)
+})
+
+export const ListAdminAgedOrderHoldsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "status": zod.enum(['pending', 'phone_verified', 'courier_assigned', 'shipped', 'delivered', 'refused_at_delivery', 'cancelled']),
+  "source": zod.string(),
+  "customer_name": zod.string(),
+  "customer_phone": zod.string(),
+  "total_azn": zod.number(),
+  "created_at": zod.coerce.date(),
+  "oldest_hold_at": zod.coerce.date(),
+  "held_units": zod.number(),
+  "held_lines": zod.number(),
+  "age_hours": zod.number(),
+  "unanswered_calls": zod.number(),
+  "no_answer": zod.boolean()
+})),
+  "total": zod.number(),
+  "hours": zod.number()
 })
 
 

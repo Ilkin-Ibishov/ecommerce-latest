@@ -155,6 +155,7 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   OR009: { status: 409, error: "immutable_record" },
   OR012: { status: 404, error: "not_found" },
   OR013: { status: 409, error: "order_changed" },
+  OR014: { status: 429, error: "too_many_pending_orders" },
   // S10 delivery methods, the order's delivery and couriers.
   DL001: { status: 400, error: "unknown_city" },
   DL002: { status: 400, error: "delivery_method_unavailable" },

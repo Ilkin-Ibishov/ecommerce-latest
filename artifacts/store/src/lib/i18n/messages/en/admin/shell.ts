@@ -61,6 +61,8 @@ export default {
     todayPendingMeta: "New order · call and confirm",
     todayMorePending: "{count} more orders waiting to be confirmed",
     todayMorePendingMeta: "In the chosen period",
+    todayAgedHolds: "{count} orders holding stock over {hours}h",
+    todayAgedHoldsMeta: "Review manually: confirm or cancel",
     todayLowStock: "{count} products are running low",
     todayLowStockMeta: "{count} already sold out",
     todayLowStockMetaNone: "Reorder in time",

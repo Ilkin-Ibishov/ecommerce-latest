@@ -7,6 +7,7 @@ import { useCart, type CartItem } from "@/lib/cart/context";
 import { useSettings } from "@/lib/settings/context";
 import { quoteDelivery, goodsTotal, orderTotal } from "@workspace/order-pricing";
 import { createClient } from "@/lib/supabase/client";
+import { formatPhone, isValidPhone } from "@/components/auth/login-flow";
 import { LoginModal } from "@/components/auth/LoginModal";
 import { useProfile } from "@/lib/hooks/useProfile";
 import { useI18n } from "@/lib/i18n/context";
@@ -16,6 +17,7 @@ import { DeliveryPicker } from "@/components/delivery/DeliveryPicker";
 import { useDeliveryOptions, feeOf } from "@/lib/delivery";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { CheckoutSection } from "@/components/storefront/checkout/CheckoutSection";
 import { CheckoutSummary } from "@/components/storefront/checkout/CheckoutSummary";
 import { CheckoutCoupon } from "@/components/storefront/checkout/CheckoutCoupon";
@@ -60,6 +62,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const [placed, setPlaced] = useState(false);
   const [placedTotal, setPlacedTotal] = useState(0);
   const [placedFee, setPlacedFee] = useState<number | null>(null);
+  const [placedPhone, setPlacedPhone] = useState("");
   const [placedItems, setPlacedItems] = useState<CartItem[]>([]);
   const [orderId, setOrderId] = useState("");
   const [error, setError] = useState("");
@@ -133,13 +136,16 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       .catch(() => { /* non-blocking — checkout still works with local prices */ });
   }, [items.length]);
 
-  // Pre-fill name and address from saved profile (only when fields are still empty)
+  const verifiedPhone = (profile?.phone ?? "").trim();
+  const phoneLocked = Boolean(user && verifiedPhone);
+
+  // Pre-fill name and address from saved profile; locked verified phone always mirrors profile.phone.
   useEffect(() => {
     if (!profile) return;
     setForm((f) => ({
       ...f,
       customer_name: f.customer_name || profile.full_name || "",
-      customer_phone: f.customer_phone || profile.phone || "",
+      customer_phone: profile.phone ? profile.phone : f.customer_phone,
       delivery_address: f.delivery_address || profile.default_address || "",
     }));
   }, [profile]);
@@ -204,12 +210,11 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     // Client-side validation
     const errors: Record<string, string> = {};
     if (!form.customer_name.trim()) errors.customer_name = t("Checkout.fieldRequired");
-    if (!form.customer_phone.trim()) {
+    const effectivePhone = phoneLocked ? verifiedPhone : form.customer_phone;
+    if (!effectivePhone.trim()) {
       errors.customer_phone = t("Checkout.fieldRequired");
-    } else {
-      const digits = form.customer_phone.replace(/\D/g, "");
-      const normalized = digits.startsWith("994") ? `+${digits}` : digits.startsWith("0") ? `+994${digits.slice(1)}` : `+994${digits}`;
-      if (!/^\+994\d{9}$/.test(normalized)) errors.customer_phone = t("Checkout.invalidPhone");
+    } else if (!phoneLocked && !isValidPhone(formatPhone(effectivePhone))) {
+      errors.customer_phone = t("Checkout.invalidPhone");
     }
     if (!isPickup && !form.delivery_address.trim()) errors.delivery_address = t("Checkout.fieldRequired");
     if (delivery.hasMethods && !city) errors.city = t("Delivery.cityRequired");
@@ -228,6 +233,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       const orderAddress = isPickup
         ? (settings.contact?.address?.trim() || chosenMethod?.name || t("Delivery.pickup"))
         : form.delivery_address;
+      const { customer_phone: _draftPhone, ...formWithoutPhone } = form;
       const res = await apiFetch("/orders", {
         method: "POST",
         headers: {
@@ -237,7 +243,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
         auth: "user",
         body: JSON.stringify({
           items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity })),
-          ...form,
+          ...formWithoutPhone,
+          ...(phoneLocked ? {} : { customer_phone: effectivePhone }),
           delivery_address: orderAddress,
           coupon_code: coupon ? couponCode : undefined,
           displayed_total: goodsAmt,
@@ -272,12 +279,21 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           setError(t(deliveryError[data.error]));
           return;
         }
+        if (res.status === 429 || data.error === "too_many_pending_orders") {
+          setError(t("Checkout.tooManyPendingOrders"));
+          return;
+        }
+        if (data.error === "verified_phone_required") {
+          setError(t("Checkout.verifiedPhoneRequired"));
+          return;
+        }
         setError(data.error ?? t("StoreBuy.checkout.placeFailed"));
         return;
       }
       setOrderId(data.orderId);
       setPlacedTotal(data.total ?? total);
       setPlacedFee(data.delivery_fee ?? null);
+      setPlacedPhone(typeof data.customer_phone === "string" && data.customer_phone ? data.customer_phone : effectivePhone);
       setPlacedItems(items.map((item) => ({ ...item })));
       setPlaced(true);
       clearCart();
@@ -291,7 +307,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     <CheckoutSuccess
       locale={locale}
       name={form.customer_name}
-      phone={form.customer_phone}
+      phone={placedPhone || verifiedPhone || form.customer_phone}
       orderId={orderId}
       total={placedTotal}
       fee={placedFee}
@@ -349,10 +365,29 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                     placeholder={t("Checkout.namePlaceholder")}
                     onChange={(e) => { setForm((f) => ({ ...f, customer_name: e.target.value })); clearError("customer_name"); }} />
                 </Field>
-                <Field id="checkout-phone" label={t("Checkout.phoneLabel")} required error={fieldErrors.customer_phone}>
-                  <Input size="touch" className="rounded-[10px]" type="tel" inputMode="tel" autoComplete="tel" value={form.customer_phone} maxLength={25}
+                <Field
+                  id="checkout-phone"
+                  label={t("Checkout.phoneLabel")}
+                  required
+                  hint={phoneLocked ? t("Checkout.verifiedPhoneHint") : undefined}
+                  error={fieldErrors.customer_phone}
+                >
+                  <Input
+                    size="touch"
+                    className={cn("rounded-[10px]", phoneLocked && "bg-muted text-muted-foreground cursor-default")}
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    value={phoneLocked ? verifiedPhone : form.customer_phone}
+                    maxLength={25}
+                    readOnly={phoneLocked}
                     placeholder={t("Checkout.phonePlaceholder")}
-                    onChange={(e) => { setForm((f) => ({ ...f, customer_phone: e.target.value })); clearError("customer_phone"); }} />
+                    onChange={(e) => {
+                      if (phoneLocked) return;
+                      setForm((f) => ({ ...f, customer_phone: e.target.value }));
+                      clearError("customer_phone");
+                    }}
+                  />
                 </Field>
               </div>
             </CheckoutSection>

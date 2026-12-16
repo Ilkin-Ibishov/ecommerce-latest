@@ -47,6 +47,9 @@ Checkout: {
   couponCheckFailed: "Could not verify coupon. Please try again.",
   fieldRequired: "This field is required",
   invalidPhone: "Enter a valid Azerbaijan phone number (+994XXXXXXXXX)",
+  verifiedPhoneHint: "Uses your verified account number",
+  tooManyPendingOrders: "You already have 3 orders awaiting confirmation. Please wait for them to be confirmed before placing another.",
+  verifiedPhoneRequired: "Your account needs a verified phone number to place an order.",
 },
 Wishlist: {
   title: "Wishlist",

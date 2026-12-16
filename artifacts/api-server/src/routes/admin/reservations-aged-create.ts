@@ -3,7 +3,7 @@ import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOr
 import { writeAudit } from "../../lib/audit";
 import { createReservation } from "../../lib/rpc";
 import { sendDbError } from "../../lib/db-error";
-import { parsePaginationQuery, quotePostgrestValue } from "../../lib/pagination";
+import { parsePaginationQuery, parsePositiveIntParam, quotePostgrestValue } from "../../lib/pagination";
 import { CreateReservationBody } from "@workspace/api-zod";
 import { router, mapReservationRow, type RawReservationRow } from "./reservations-shared";
 
@@ -20,20 +20,12 @@ router.get(
     }
     const { limit, offset } = parsed.data;
     const admin = req.admin!;
-    const rawDays = req.query.days ?? req.query.threshold_days;
-    let days = 7;
-    if (rawDays !== undefined && rawDays !== "") {
-      if (Array.isArray(rawDays) || typeof rawDays !== "string" || !/^[1-9]\d*$/.test(rawDays.trim())) {
-        res.status(400).json({ error: "days must be a positive integer" });
-        return;
-      }
-      days = Number.parseInt(rawDays.trim(), 10);
-      if (!Number.isSafeInteger(days) || days <= 0) {
-        res.status(400).json({ error: "days must be a positive integer" });
-        return;
-      }
+    const days = parsePositiveIntParam(req.query.days ?? req.query.threshold_days, 7, "days");
+    if (!days.ok) {
+      res.status(400).json({ error: days.error });
+      return;
     }
-    const thresholdDate = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
+    const thresholdDate = new Date(Date.now() - days.value * 24 * 3600 * 1000).toISOString();
 
     const { data: reservations, count, error } = await admin
       .from("reservations_view")

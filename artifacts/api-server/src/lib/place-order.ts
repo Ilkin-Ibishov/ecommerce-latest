@@ -1,6 +1,7 @@
 import type { Json } from "@workspace/supabase-types";
 import type { DbHandle } from "./store-db";
 import { isDuplicateOf } from "./idempotency";
+import { normalizePhone, validateAzPhone } from "./otp";
 
 export interface PlaceOrderInput {
   orderId: string;
@@ -46,11 +47,37 @@ function mapError(err: RpcError): PlaceOrderResult | null {
   if (err.code === "DL001" || err.code === "DL002" || err.code === "DL003") {
     return { ok: false, status: 400, body: { error: "delivery_method_unavailable", code: err.code } };
   }
+  // F-07 (#440): per-user pending online order cap (3).
+  if (err.code === "OR014" || msg.includes("OR014") || msg.includes("Too many pending orders")) {
+    return { ok: false, status: 429, body: { error: "too_many_pending_orders", code: "OR014" } };
+  }
   // The database text names variant ids and stock levels; the shopper only needs to know it is out of stock (AR-18).
   if (typeof err.code === "string" && /^ST\d{3}$/.test(err.code)) {
     return { ok: false, status: 409, body: { error: "Out of stock" } };
   }
   return null;
+}
+
+/**
+ * Resolves the signed-in user's verified phone from `public.users.phone`, failing
+ * closed when absent so checkout never trusts a client-supplied phone number (#440 / F-07).
+ */
+export async function resolveVerifiedUserPhone(
+  db: DbHandle,
+  userId: string,
+): Promise<{ ok: true; phone: string } | { ok: false; status: number; body: Record<string, unknown> }> {
+  const { data: userProfile, error } = await db
+    .from("users")
+    .select("phone")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  const rawPhone = typeof userProfile?.phone === "string" ? userProfile.phone.trim() : "";
+  if (!rawPhone) {
+    return { ok: false, status: 400, body: { error: "verified_phone_required" } };
+  }
+  const normalized = normalizePhone(rawPhone);
+  return { ok: true, phone: validateAzPhone(normalized) ? normalized : rawPhone };
 }
 
 /**

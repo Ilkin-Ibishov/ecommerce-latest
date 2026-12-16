@@ -1,4 +1,5 @@
 import type { DashboardKpis, RecentOrder, SignalsSummary } from "@/components/admin/dashboard/dashboard-summary";
+import { AGED_HOLD_HOURS_DEFAULT, agedOrderHoldsHref } from "@/lib/queries/order-aged-holds";
 import type { LowStockSignalVariant } from "./types";
 
 export type QueueTone = "urgent" | "warn" | "calm";
@@ -26,6 +27,7 @@ export function buildQueue(
   recentOrders: RecentOrder[],
   signals: SignalsSummary | null,
   lowStockSignals: LowStockSignalVariant[],
+  agedOrderHoldsCount = 0,
 ): QueueItem[] {
   const items: QueueItem[] = [];
   const pending = recentOrders.filter((o) => o.status === "pending");
@@ -50,6 +52,16 @@ export function buildQueue(
       title: t("Admin.Shell.todayMorePending").replace("{count}", String(morePending)),
       meta: t("Admin.Shell.todayMorePendingMeta"),
       href: "/admin/orders?status=pending",
+      actionKey: "Admin.Shell.todaySeeList",
+    });
+  }
+  if (agedOrderHoldsCount > 0) {
+    items.push({
+      id: "aged-order-holds",
+      tone: "warn",
+      title: t("Admin.Shell.todayAgedHolds").replace("{count}", String(agedOrderHoldsCount)).replace("{hours}", AGED_HOLD_HOURS_DEFAULT),
+      meta: t("Admin.Shell.todayAgedHoldsMeta"),
+      href: agedOrderHoldsHref(),
       actionKey: "Admin.Shell.todaySeeList",
     });
   }

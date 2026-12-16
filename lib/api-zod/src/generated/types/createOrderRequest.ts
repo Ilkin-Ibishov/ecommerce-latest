@@ -26,10 +26,10 @@ export interface CreateOrderRequest {
      */
   customer_name: string;
   /**
-     * @minLength 1
+     * Deprecated and ignored server-side; the server sets customer_phone from the verified user profile.
      * @maxLength 30
      */
-  customer_phone: string;
+  customer_phone?: string;
   /**
      * @minLength 1
      * @maxLength 500

@@ -117,11 +117,11 @@ paths:
         "201":
           description: Order placed
         "400":
-          description: Invalid order payload
+          description: Invalid order payload or missing verified phone
         "401":
           description: Sign-in required
         "429":
-          description: Rate limit exceeded
+          description: Rate limit or pending order limit exceeded (max 3 pending orders per user)
   /auth/otp/request:
     post:
       operationId: requestOtp
@@ -5057,6 +5057,56 @@ paths:
                 type: string
         "400":
           description: Invalid query, from date or to date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/orders/aged-holds:
+    get:
+      operationId: listAdminAgedOrderHolds
+      tags: [orders]
+      summary: List orders holding active stock reservations longer than N hours
+      description: "#440. Owner and seller. Read-time list of pending and phone_verified orders whose active order_hold reservations are older than the threshold (default 48 hours)."
+      parameters:
+        - name: hours
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 8760
+            default: 48
+        - name: count_only
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Paginated orders with aged stock holds
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgedOrderHoldsResponse"
+        "400":
+          description: Invalid query parameter
           content:
             application/json:
               schema:
@@ -10296,8 +10346,8 @@ components:
           maxLength: 200
         customer_phone:
           type: string
-          minLength: 1
           maxLength: 30
+          description: Deprecated and ignored server-side; the server sets customer_phone from the verified user profile.
         delivery_address:
           type: string
           minLength: 1
@@ -10319,7 +10369,6 @@ components:
       required:
         - items
         - customer_name
-        - customer_phone
         - delivery_address
         - displayed_total
 
@@ -12227,3 +12276,48 @@ components:
           items:
             $ref: "#/components/schemas/AdminBarcodeLabelItem"
       required: [items]
+    AgedOrderHoldItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        source:
+          type: string
+        customer_name:
+          type: string
+        customer_phone:
+          type: string
+        total_azn:
+          type: number
+        created_at:
+          type: string
+          format: date-time
+        oldest_hold_at:
+          type: string
+          format: date-time
+        held_units:
+          type: number
+        held_lines:
+          type: integer
+        age_hours:
+          type: integer
+        unanswered_calls:
+          type: integer
+        no_answer:
+          type: boolean
+      required: [id, status, source, customer_name, customer_phone, total_azn, created_at, oldest_hold_at, held_units, held_lines, age_hours, unanswered_calls, no_answer]
+    AgedOrderHoldsResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgedOrderHoldItem"
+        total:
+          type: integer
+        hours:
+          type: integer
+      required: [items, total, hours]

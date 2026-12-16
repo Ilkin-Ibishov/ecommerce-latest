@@ -145,6 +145,7 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "POST /admin/orders/:id/transfers": "seller",
   "POST /admin/orders/:id/transfers/:transferId/void": "owner",
   // admin/orders.ts
+  "GET /admin/orders/aged-holds": "seller",
   "PATCH /admin/orders/:id/notes": "owner",
   "GET /admin/orders/:id/notifications": "owner",
   "PATCH /admin/orders/:id/status": "seller",

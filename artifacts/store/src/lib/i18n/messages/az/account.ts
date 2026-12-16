@@ -45,6 +45,9 @@ Checkout: {
   couponCheckFailed: "Kupon yoxlanıla bilmədi. Yenidən cəhd edin.",
   fieldRequired: "Bu sahəni doldurun",
   invalidPhone: "Düzgün Azərbaycan telefon nömrəsi daxil edin (+994XXXXXXXXX)",
+  verifiedPhoneHint: "Təsdiqlənmiş hesab nömrəsi istifadə olunur",
+  tooManyPendingOrders: "Təsdiq gözləyən 3 aktiv sifarişiniz var. Yenisini verməzdən əvvəl mövcud sifarişlərin təsdiqini gözləyin.",
+  verifiedPhoneRequired: "Sifariş vermək üçün hesabınızda təsdiqlənmiş telefon nömrəsi olmalıdır.",
 },
 Wishlist: {
   title: "İstək Siyahısı",

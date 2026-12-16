@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   domainRow: null as unknown,
   domainCalls: 0,
   primaryDomainRow: null as unknown,
+  bannerRow: null as unknown,
+  featuredProductRow: null as unknown,
   planState: { state: "active", pause_reason: null as string | null },
   planCallOrder: [] as string[],
 }));
@@ -14,6 +16,38 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../src/lib/supabase", () => ({
   getAdminSupabase: () => ({
     from: (table: string) => {
+      if (table === "banners") {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                order: () => ({
+                  limit: () => ({
+                    maybeSingle: async () => ({ data: mocks.bannerRow, error: null }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+        };
+      }
+      if (table === "products") {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                gt: () => ({
+                  order: () => ({
+                    limit: () => ({
+                      maybeSingle: async () => ({ data: mocks.featuredProductRow, error: null }),
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+        };
+      }
       if (table !== "store_domains") {
         throw new Error(`Unexpected table ${table}`);
       }
@@ -82,6 +116,13 @@ describe("storeContext host cache & store-by-host concurrency", () => {
       stores: { id: "store-a", slug: "alpha", status: "active" },
     };
     mocks.primaryDomainRow = { hostname: "alpha.satio.website" };
+    mocks.bannerRow = { image_url: "https://cdn.example/hero.webp" };
+    mocks.featuredProductRow = {
+      product_images: [
+        { url: "https://cdn.example/second.webp", sort_order: 2 },
+        { url: "https://cdn.example/first.webp", sort_order: 1 },
+      ],
+    };
     mocks.planState = { state: "active", pause_reason: null };
 
     const app = express();
@@ -157,6 +198,7 @@ describe("storeContext host cache & store-by-host concurrency", () => {
       paused: false,
       pause_reason: null,
       primary_origin: "https://alpha.satio.website",
+      hero_image_url: "https://cdn.example/hero.webp",
     });
 
     const firstEndIdx = Math.min(
@@ -165,6 +207,11 @@ describe("storeContext host cache & store-by-host concurrency", () => {
     );
     expect(mocks.planCallOrder.indexOf("plan:start")).toBeLessThan(firstEndIdx);
     expect(mocks.planCallOrder.indexOf("primary:start")).toBeLessThan(firstEndIdx);
+
+    mocks.bannerRow = null;
+    const featuredRes = await fetch(`${baseUrl}/api/public/store-by-host?host=alpha.test.satio.website`);
+    expect(featuredRes.status).toBe(200);
+    expect((await featuredRes.json()).hero_image_url).toBe("https://cdn.example/first.webp");
 
     mocks.domainRow = null;
     const miss = await fetch(`${baseUrl}/api/public/store-by-host?host=missing.test.satio.website`);
