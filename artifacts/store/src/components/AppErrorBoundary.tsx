@@ -75,9 +75,9 @@ export function AppErrorBoundary({ children, title, description, retryLabel, res
   const { t } = useI18n();
   return (
     <ErrorBoundaryInner
-      title={title ?? t("Common.error")}
-      description={description ?? t("Common.pageLoadError")}
-      retryLabel={retryLabel ?? t("Common.reload")}
+      title={title ?? t("ErrorBoundary.title")}
+      description={description ?? t("ErrorBoundary.description")}
+      retryLabel={retryLabel ?? t("ErrorBoundary.reload")}
       resetKey={resetKey}
     >
       {children}

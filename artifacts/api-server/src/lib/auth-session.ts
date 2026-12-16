@@ -2,7 +2,6 @@ import type { Logger } from "pino";
 import { getAdminSupabase, getSupabase } from "./supabase";
 import { normalizePhone } from "./otp";
 import { phoneAuthEmail } from "./phone-auth";
-import { isAuthServerError } from "./observability";
 
 /**
  * Store account and session helpers shared by the code sign-in (/auth/otp/verify) and the password sign-in
@@ -160,8 +159,8 @@ export async function issueSessionDetailed(
 
   if (linkRes.error || !tokenHash) {
     const initialErr = linkRes.error ?? new Error("Session magiclink token missing");
-    const status = (initialErr as { status?: unknown })?.status;
-    if (isAuthServerError(linkRes.error) || status === 429) {
+    const rec = initialErr as { name?: unknown; status?: unknown };
+    if (rec.name === "AuthRetryableFetchError" || rec.status === 429) {
       log.error({ ...extractAuthErrorSummary(initialErr), userId }, "[Auth Session] generateLink transient failure");
       return { ok: false, error: initialErr };
     }

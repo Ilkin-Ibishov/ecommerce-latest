@@ -36,8 +36,11 @@ Common: {
   wishlist: "Wishlist",
   loading: "Loading...",
   error: "An error occurred",
-  pageLoadError: "Something went wrong while loading this page. Please reload and try again.",
   retry: "Retry",
+},
+ErrorBoundary: {
+  title: "An error occurred",
+  description: "Something went wrong while loading this page. Please reload and try again.",
   reload: "Reload page",
 },
 Footer: {

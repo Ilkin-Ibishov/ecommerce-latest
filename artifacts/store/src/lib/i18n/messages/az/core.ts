@@ -34,8 +34,11 @@ Common: {
   wishlist: "Sevimlilər",
   loading: "Yüklənir...",
   error: "Xəta baş verdi",
-  pageLoadError: "Səhifə yüklənərkən xəta baş verdi. Zəhmət olmasa səhifəni yenidən yükləyin.",
   retry: "Yenidən cəhd et",
+},
+ErrorBoundary: {
+  title: "Xəta baş verdi",
+  description: "Səhifə yüklənərkən xəta baş verdi. Zəhmət olmasa səhifəni yenidən yükləyin.",
   reload: "Yenidən yüklə",
 },
 Footer: {
