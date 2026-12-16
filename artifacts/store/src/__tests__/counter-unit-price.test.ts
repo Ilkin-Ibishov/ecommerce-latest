@@ -14,4 +14,9 @@ describe("parseUnitPrice", () => {
     }
     expect(parseUnitPrice(String(MAX_UNIT_PRICE))).toBe(MAX_UNIT_PRICE);
   });
+  it("rejects 0 when allowZero is false", () => {
+    expect(parseUnitPrice("0", false)).toBeNull();
+    expect(parseUnitPrice("0.00", false)).toBeNull();
+    expect(parseUnitPrice("0.01", false)).toBe(0.01);
+  });
 });

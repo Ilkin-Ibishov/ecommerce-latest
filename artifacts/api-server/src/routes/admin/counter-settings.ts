@@ -11,7 +11,7 @@ const router = Router();
 
 const FIELDS = [
   "discount_limit_pct", "allow_above_list", "above_list_max_pct", "debt_default_limit", "debt_overdue_days",
-  "debt_cap_enabled", "debt_cap_amount", "card_to_card_label", "courier_debt_limit",
+  "debt_cap_enabled", "debt_cap_amount", "card_to_card_label", "courier_debt_limit", "allow_zero_price_sale",
 ] as const;
 
 async function current(req: Request) {

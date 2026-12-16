@@ -1,5 +1,6 @@
-import { useMemo } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Notice } from "@/components/ui/notice";
 import { Loader2 } from "lucide-react";
 import { computeChange } from "./counter-input";
 import { useI18n } from "@/lib/i18n/context";
@@ -16,6 +17,9 @@ export function PaymentConfirmationModal({
   tenderedAmount,
   onTenderedAmountChange,
   pending,
+  requiresReason = false,
+  reason = "",
+  onReasonChange = () => {},
 }: {
   open: boolean;
   onClose: () => void;
@@ -25,8 +29,25 @@ export function PaymentConfirmationModal({
   tenderedAmount: string;
   onTenderedAmountChange: (val: string) => void;
   pending: boolean;
+  requiresReason?: boolean;
+  reason?: string;
+  onReasonChange?: (val: string) => void;
 }) {
   const { t } = useI18n();
+  const reasonId = useId();
+  const reasonHintId = useId();
+  const reasonErrId = useId();
+  const reasonRef = useRef<HTMLTextAreaElement | null>(null);
+  const [reasonEdited, setReasonEdited] = useState(false);
+  const [reasonInvalid, setReasonInvalid] = useState(false);
+
+  useEffect(() => {
+    if (!open) {
+      setReasonEdited(false);
+      setReasonInvalid(false);
+    }
+  }, [open]);
+
   const tenderedNum = parseFloat(tenderedAmount);
   const isCash = till.choice === "cash";
   const hasTendered = tenderedAmount.trim() !== "" && !isNaN(tenderedNum);
@@ -44,7 +65,17 @@ export function PaymentConfirmationModal({
     return list.slice(0, 4);
   }, [totalAmount]);
 
-  const canConfirm = !pending && till.problem === null && (!isCash || isSufficient);
+  const cashSufficient = totalAmount <= 0 ? (!hasTendered || isSufficient) : isSufficient;
+  const canConfirm = !pending && till.problem === null && (!isCash || cashSufficient);
+
+  const handleConfirmClick = () => {
+    if (requiresReason && reason.trim() === "") {
+      setReasonInvalid(true);
+      reasonRef.current?.focus();
+      return;
+    }
+    onConfirm();
+  };
 
   return (
     <Dialog open={open} onOpenChange={(val) => { if (!val && !pending) onClose(); }}>
@@ -159,6 +190,50 @@ export function PaymentConfirmationModal({
               {till.cardToCardLabel && <span className="mt-1 block font-semibold text-foreground">{till.cardToCardLabel}</span>}
             </div>
           )}
+
+          {requiresReason && (
+            <div className="space-y-2.5 rounded-[12px] border border-amber-300/60 bg-amber-50/50 p-3.5 dark:border-amber-500/30 dark:bg-amber-500/5">
+              <Notice tone="warning" role={undefined}>
+                {t("Admin.Counter.zeroSaleOwnerWarning")}
+              </Notice>
+              <div className="space-y-1">
+                <label htmlFor={reasonId} className="block text-sm font-medium text-ink">
+                  {t("Admin.Counter.zeroSaleReasonLabel")}
+                  <span aria-hidden="true" className="ml-0.5 text-destructive">*</span>
+                </label>
+                <p id={reasonHintId} className="text-xs text-muted-foreground">
+                  {t("Admin.Counter.zeroSaleReasonHint")}
+                </p>
+                <textarea
+                  ref={reasonRef}
+                  id={reasonId}
+                  rows={2}
+                  maxLength={500}
+                  required
+                  disabled={pending}
+                  value={reason}
+                  aria-invalid={reasonInvalid || undefined}
+                  aria-describedby={reasonInvalid ? `${reasonHintId} ${reasonErrId}` : reasonHintId}
+                  placeholder={t("Admin.Counter.zeroSaleReasonPlaceholder")}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setReasonEdited(true);
+                    onReasonChange(next);
+                    if (reasonInvalid && next.trim() !== "") setReasonInvalid(false);
+                  }}
+                  onBlur={() => {
+                    if (reasonEdited && reason.trim() === "") setReasonInvalid(true);
+                  }}
+                  className="w-full rounded-[10px] border border-input bg-background px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50 aria-[invalid=true]:border-destructive"
+                />
+                {reasonInvalid && (
+                  <p id={reasonErrId} className="text-xs text-destructive">
+                    {t("Admin.Counter.zeroSaleNoteRequired")}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:gap-2">
@@ -173,7 +248,7 @@ export function PaymentConfirmationModal({
           <button
             type="button"
             disabled={!canConfirm}
-            onClick={onConfirm}
+            onClick={handleConfirmClick}
             className={dButtonVariants({ size: "lg" })}
           >
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}

@@ -34,6 +34,7 @@ export default function CounterPage() {
   const [lookupBusy, setLookupBusy] = useState(false);
   const [discount, setDiscount] = useState("");
   const [tenderedAmount, setTenderedAmount] = useState("");
+  const [zeroReason, setZeroReason] = useState("");
   const { isAdmin: isOwner } = useAdminRole();
   // The cart the seller confirmed taking reserved units for; any change to those units asks again.
   const [confirmedTakes, setConfirmedTakes] = useState<string | null>(null);
@@ -44,6 +45,9 @@ export default function CounterPage() {
     Number(discount) || 0,
   ), [lines, discount]);
   const till = useTillPayment(priced.total_amount);
+  const hasZeroLine = lines.some((l) => l.unit_price <= 0);
+  const allowZeroPrice = isOwner && till.allowZeroPriceSale;
+  const requiresZeroReason = allowZeroPrice && lines.length > 0 && (hasZeroLine || priced.total_amount <= 0);
 
   const {
     saleId, pending, outcome, setOutcome, showConfirm, setShowConfirm, completedReceipt, setCompletedReceipt,
@@ -52,12 +56,13 @@ export default function CounterPage() {
     lines, displayedTotal: priced.total_amount, legs: till.legs,
     // S6 audit m3: the customer goes with the sale only when it has a debt leg.
     customerId: till.needsCustomer ? till.customer?.customer_id ?? null : null,
-    discount, tenderedAmount,
+    discount, tenderedAmount, note: requiresZeroReason ? zeroReason : undefined,
     onPosted: () => {
       setLines([]);
       setConfirmedTakes(null);
       setDiscount("");
       setTenderedAmount("");
+      setZeroReason("");
       till.reset();
     },
     // S6 audit m4: a cart the seller has started since is kept; the withdrawn lines come back only to an empty cart.
@@ -112,6 +117,7 @@ export default function CounterPage() {
             <span className="tabular text-sm text-muted-foreground">{t("Admin.SellUi.cartCount").replace("{count}", String(itemCount))}</span>
           </div>
           <CartLines lines={lines} nets={priced.lines.map((l: { net_line_total: number }) => l.net_line_total)} locked={pending}
+            allowZeroPrice={allowZeroPrice}
             onQuantity={(key, q) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, quantity: q } : l)))}
             onPrice={(key, p) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, unit_price: p } : l)))}
             onRemove={(key) => setLines((cur) => cur.filter((l) => l.key !== key))}
@@ -151,6 +157,7 @@ export default function CounterPage() {
           reservedTakes={takes}
           reservedConfirmed={takes.length > 0 && confirmedTakes === takesSig}
           onReservedConfirmedChange={(ok) => setConfirmedTakes(ok ? takesSig : null)}
+          hasZeroLine={hasZeroLine}
         />
         <PickupPanel />
       </aside>
@@ -166,6 +173,9 @@ export default function CounterPage() {
         tenderedAmount={tenderedAmount}
         onTenderedAmountChange={setTenderedAmount}
         pending={pending}
+        requiresReason={requiresZeroReason}
+        reason={zeroReason}
+        onReasonChange={setZeroReason}
       />
 
       <ReceiptModal

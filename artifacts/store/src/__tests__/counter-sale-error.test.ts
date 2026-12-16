@@ -8,6 +8,9 @@ describe("counterSaleErrorKey", () => {
     expect(counterSaleErrorKey(429)).toBe("Admin.Counter.tooManyRequests");
     expect(counterSaleErrorKey(409, "ST001")).toBe("Admin.Counter.outOfStock");
     expect(counterSaleErrorKey(400, "ST002")).toBe("Admin.Counter.variantNotFound");
+    expect(counterSaleErrorKey(403, "ST093")).toBe("Admin.Counter.zeroSaleSellerBlocked");
+    expect(counterSaleErrorKey(409, "ST094")).toBe("Admin.Counter.zeroSaleDisabledHint");
+    expect(counterSaleErrorKey(400, "ST095")).toBe("Admin.Counter.zeroSaleNoteRequired");
     expect(counterSaleErrorKey(400, undefined, "Unknown or inactive bundle")).toBe("Admin.Counter.bundleInvalid");
   });
 

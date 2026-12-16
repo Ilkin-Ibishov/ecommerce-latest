@@ -15,6 +15,7 @@ interface SaleInput {
   customerId: string | null;
   discount: string; // the sale discount; a seller's counts toward the owner's limit (S6 AC 9)
   tenderedAmount: string;
+  note?: string;
   // Clears the cart, discount and tender once the server has the sale.
   onPosted: () => void;
   // A held sale the seller withdrew: the till gets its cart back to ring again (S6 AC 12).
@@ -24,7 +25,7 @@ interface SaleInput {
 
 // Posting a counter sale. After Complete the cart is frozen until the outcome is known, and a
 // retry resends the same id (design note Q2, audit A10.2).
-export function useCounterSale({ lines, displayedTotal, legs, customerId, discount, tenderedAmount, onPosted, onWithdrawn }: SaleInput) {
+export function useCounterSale({ lines, displayedTotal, legs, customerId, discount, tenderedAmount, note, onPosted, onWithdrawn }: SaleInput) {
   const { t } = useI18n();
   const [saleId, setSaleId] = useState(() => crypto.randomUUID());
   const [pending, setPending] = useState(false); // Complete sent, outcome unknown
@@ -57,6 +58,7 @@ export function useCounterSale({ lines, displayedTotal, legs, customerId, discou
         body: JSON.stringify({
           id: saleId, sold_at: (soldAtRef.current ??= new Date().toISOString()), payments: legs,
           ...(customerId ? { customer_id: customerId } : {}),
+          ...(note?.trim() ? { note: note.trim() } : {}),
           owner_discount: Number(discount) || 0, displayed_total: displayedTotal,
           lines: lines.map((l) => ({
             variant_id: l.variant_id, quantity: l.quantity, charged_unit_price: l.unit_price, bundle_id: l.bundle_id,

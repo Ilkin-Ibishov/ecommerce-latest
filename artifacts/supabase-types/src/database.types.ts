@@ -1618,6 +1618,7 @@ export type Database = {
         Row: {
           above_list_max_pct: number | null;
           allow_above_list: boolean;
+          allow_zero_price_sale: boolean;
           card_to_card_label: string | null;
           courier_debt_limit: number;
           debt_cap_amount: number;
@@ -1633,6 +1634,7 @@ export type Database = {
         Insert: {
           above_list_max_pct?: number | null;
           allow_above_list?: boolean;
+          allow_zero_price_sale?: boolean;
           card_to_card_label?: string | null;
           courier_debt_limit?: number;
           debt_cap_amount?: number;
@@ -1647,6 +1649,7 @@ export type Database = {
         Update: {
           above_list_max_pct?: number | null;
           allow_above_list?: boolean;
+          allow_zero_price_sale?: boolean;
           card_to_card_label?: string | null;
           courier_debt_limit?: number;
           debt_cap_amount?: number;
@@ -5854,6 +5857,7 @@ export type Database = {
         Returns: {
           above_list_max_pct: number | null;
           allow_above_list: boolean;
+          allow_zero_price_sale: boolean;
           card_to_card_label: string | null;
           courier_debt_limit: number;
           debt_cap_amount: number;
