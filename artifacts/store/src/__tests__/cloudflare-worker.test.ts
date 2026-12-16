@@ -11,7 +11,6 @@ function makeEnv(overrides: Partial<WorkerEnv> = {}): { env: WorkerEnv; assetFet
     env: {
       ASSETS: { fetch: assetFetch },
       PLATFORM_DOMAIN: "satio.website",
-      LEGACY_PLATFORM_DOMAINS: "ilk-electronics.xyz",
       API_ORIGIN: "https://api.example.test",
       ...overrides,
     },
@@ -20,12 +19,12 @@ function makeEnv(overrides: Partial<WorkerEnv> = {}): { env: WorkerEnv; assetFet
 
 describe("Cloudflare storefront worker", () => {
   it("classifies platform apex, www, preview hosts, and store subdomains accurately", () => {
-    const env = { PLATFORM_DOMAIN: "satio.website", LEGACY_PLATFORM_DOMAINS: "ilk-electronics.xyz" };
+    const env = { PLATFORM_DOMAIN: "satio.website", LEGACY_PLATFORM_DOMAINS: "legacy.example" };
     for (const h of [
       "satio.website",
       "www.satio.website",
-      "ilk-electronics.xyz",
-      "www.ilk-electronics.xyz",
+      "legacy.example",
+      "www.legacy.example",
       "satio-storefront.ilkin.workers.dev",
       "satio-test.pages.dev",
       "ecommerce-latest-six.vercel.app",
@@ -33,7 +32,7 @@ describe("Cloudflare storefront worker", () => {
     ]) {
       expect(isPlatformHost(h, env)).toBe(true);
     }
-    for (const h of ["gul.satio.website", "my-shop.ilk-electronics.xyz", "customshop.az"]) {
+    for (const h of ["gul.satio.website", "my-shop.legacy.example", "customshop.az"]) {
       expect(isPlatformHost(h, env)).toBe(false);
     }
   });

@@ -1,14 +1,14 @@
 # Project status: current state only
 
-Last updated: 2026-12-15. Test API redeployed; `purge-due` green. Under 5 KB.
+Last updated: 2026-12-16. Railway test API updated (`PLATFORM_DOMAIN=test.satio.website`, `PLATFORM_SECRET_MASTER`). Under 5 KB.
 Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `docs/agent-workflow.md` · Tasks/bugs: GitHub Issues.
 
 ## Where things stand
 
 - **Multi-tenancy T0–T5 merged** (#69–#225): store-isolation RLS, store-scoped API/storage, per-store auth/OTP/WhatsApp,
   custom domains, per-host SEO, provisioning, 30-day purge, trials. Control plane in schema `control_plane` (#372).
-- **Not live for a 2nd store yet:** `MULTI_TENANT_ACTIVATION=1` is off. S15 plans, trial tracking & platform plan
-  payments (#370, #379) built; paused storefronts answer 200 and refuse online orders (503).
+- **Test API activation on:** `MULTI_TENANT_ACTIVATION=1` is active on `ecommerce-test` (`PLATFORM_DOMAIN=test.satio.website`).
+  S15 plans, trial tracking & platform plan payments (#370, #379) built; paused storefronts answer 200 and refuse online orders (503).
 - **Platform landing & sign-up built** (`artifacts/store/src/lib/landing/`, `POST /api/public/signup`): Satio,
   19/49/99 AZN, 14-day trial; `satio.website` active (`build-landing.ts` reads `VITE_PLATFORM_DOMAIN` / `VITE_API_URL`, #398).
 - **v1 slices done:** S1–S4, P, S6–S13, S15, S16 (#368, isolation review #229). Design D shop window & shop admin
@@ -18,7 +18,7 @@ Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `d
   `vitest.config.ts` (#395), Cloudflare Workers (#396), staging/prod DB workflows (#397), keep-alive & landing env (#398).
 - **Test vs Production (Free plans, `docs/knowledgebase/test-deployment.md`):**
   - **Test (`main`):** Cloudflare `satio-storefront-test` (`https://test.satio.website`), Supabase `satio-test`
-    (`qnqgcmggujsptgielhhr`, Frankfurt, `host-migrate.yml`; old `jcvsnoiacrknzejouxah` paused), Railway `ecommerce-test` (`ams`).
+    (`qnqgcmggujsptgielhhr`, Frankfurt, `host-migrate.yml`; old `jcvsnoiacrknzejouxah` paused), Railway `ecommerce-test` (`ams`, `MESSAGING_CREDENTIALS_KEY` & `PLATFORM_SECRET_MASTER` set).
   - **Production (`production`):** Cloudflare `satio-storefront` (`https://satio.website`, `www`/`*.satio.website`),
     Supabase `satio-prod` (`hitzpsmcgyehhngakalg`, Frankfurt, 115 tables + RLS + `control_plane`; `prod-migrate.yml`
     `49376080006`, `prod-keepalive.yml` `49376429579` REST 200, `db-backup.yml`). **Needs own Production Railway API**

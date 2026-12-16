@@ -4,14 +4,14 @@
  * plus a browser check that an unknown subdomain shows the "store not found" page.
  * No app code is touched. Run it locally or against the test site:
  *
- *   SMOKE_API_URL=http://localhost:5000 SMOKE_PLATFORM_DOMAIN=ilk-electronics.xyz \
+ *   SMOKE_API_URL=http://localhost:5000 SMOKE_PLATFORM_DOMAIN=test.satio.website \
  *   SMOKE_OWNER_PHONE=+994550000003 SMOKE_CUSTOMER_PHONE=+994550000002 \
  *   node tests/smoke/launch-smoke.mjs
  *
  * Env (see README.md): SMOKE_API_URL, SMOKE_PLATFORM_DOMAIN (required), SMOKE_OWNER_PHONE (required),
  * SMOKE_CUSTOMER_PHONE (required), SMOKE_OTP_CODE (default 999999, the non-production bypass),
  * SMOKE_OTP_PROMPT=1 (type real WhatsApp codes), SMOKE_SLUG, SMOKE_BROWSER=1 (+ optional SMOKE_SITE_SCHEME,
- * default https), SMOKE_EXTRA_HOST (a host that must still work, e.g. shop.ilk-electronics.xyz).
+ * default https), SMOKE_EXTRA_HOST (a host that must still work, e.g. test.satio.website).
  * The owner phone can sign up only once, so a rerun needs a new SMOKE_OWNER_PHONE (or delete the store first).
  */
 import { createKit } from "./smoke-lib.mjs";

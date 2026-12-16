@@ -24,7 +24,6 @@
   },
   "vars": {
     "PLATFORM_DOMAIN": "satio.website",
-    "LEGACY_PLATFORM_DOMAINS": "ilk-electronics.xyz",
     "API_ORIGIN": "https://api-production-2c05c05d.up.railway.app"
   },
   "env": {
@@ -32,7 +31,6 @@
       "name": "satio-storefront-test",
       "vars": {
         "PLATFORM_DOMAIN": "test.satio.website",
-        "LEGACY_PLATFORM_DOMAINS": "ilk-electronics.xyz",
         "API_ORIGIN": "https://api-production-2c05c05d.up.railway.app"
       }
     }

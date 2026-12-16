@@ -64,4 +64,4 @@ needs `psql` (PostgreSQL client tools for Windows, or run it from WSL).
    "provisioning". Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` (the public key) to also check the order list the way
    the admin page reads it; without them that extra check is skipped and the script says so. Each phone can sign up only one store, so use fresh numbers; the run leaves two test stores behind
    to remove by hand.
-3. Open `shop.ilk-electronics.xyz` (the first store) and check it still works.
+3. Open `https://satio.website` (landing) and verify a newly created store subdomain loads and serves orders.
