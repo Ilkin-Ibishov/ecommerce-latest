@@ -1,20 +1,22 @@
 -- S6 zero-price till sale guard: allow_zero_price_sale default false, seller blocked (ST093), owner blocked unless
 -- enabled (ST094) and given a reason note (ST095).
 BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT plan(6);
 
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-8000-0000000e6f01', 's6-zero-owner@example.invalid'),
   ('00000000-0000-4000-8000-0000000e6f02', 's6-zero-seller@example.invalid');
-INSERT INTO public.users (id, phone, full_name) VALUES
-  ('00000000-0000-4000-8000-0000000e6f01', '+994501119001', 'Owner'),
-  ('00000000-0000-4000-8000-0000000e6f02', '+994501119002', 'Seller');
-UPDATE public.users SET role = 'admin' WHERE id = '00000000-0000-4000-8000-0000000e6f01';
-UPDATE public.users SET role = 'staff' WHERE id = '00000000-0000-4000-8000-0000000e6f02';
+SET LOCAL session_replication_role = replica;
+UPDATE public.users SET role = 'admin', phone = '+994501119001', full_name = 'Owner'
+  WHERE id = '00000000-0000-4000-8000-0000000e6f01';
+UPDATE public.users SET role = 'staff', phone = '+994501119002', full_name = 'Seller'
+  WHERE id = '00000000-0000-4000-8000-0000000e6f02';
+SET LOCAL session_replication_role = origin;
 
 INSERT INTO public.products (id, slug, price) VALUES ('00000000-0000-4000-8000-0000000e6f10', 'pgtap-s6-zero', 20);
-INSERT INTO public.product_variants (id, product_id, sku, price, track_stock)
-VALUES ('00000000-0000-4000-8000-0000000e6f11', '00000000-0000-4000-8000-0000000e6f10', 'ZS-1', 20, true);
+INSERT INTO public.product_variants (id, product_id, sku, price, is_default, track_stock)
+VALUES ('00000000-0000-4000-8000-0000000e6f11', '00000000-0000-4000-8000-0000000e6f10', 'ZS-1', 20, true, true);
 SELECT public.set_opening_cost('00000000-0000-4000-8000-0000000e6f11', 5, false);
 SELECT public.set_variant_stock_safe('00000000-0000-4000-8000-0000000e6f11', 20, '00000000-0000-4000-8000-0000000e6f01');
 
@@ -28,7 +30,7 @@ RETURNS jsonb LANGUAGE sql AS $$
     'total_amount', GREATEST(p_price - p_discount, 0),
     'lines', jsonb_build_array(jsonb_build_object(
       'line_no', 1, 'variant_id', '00000000-0000-4000-8000-0000000e6f11', 'quantity', 1,
-      'charged_unit_price', p_price, 'net_line_total', GREATEST(p_price - p_discount, 0)
+      'charged_unit_price', p_price, 'bundle_id', null, 'net_line_total', GREATEST(p_price - p_discount, 0)
     ))
   ), md5(p_id::text), p_actor);
 $$;
