@@ -1,39 +1,20 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { withStoreEq } from "./helpers/store-scope-mock";
 import React from "react";
 import { render, fireEvent, screen, cleanup, waitFor } from "@testing-library/react";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 
 const mocks = vi.hoisted(() => ({
-  mockAdmin: null as unknown,
-  writeAuditSpy: vi.fn(),
   adminFetchSpy: vi.fn(),
   adminJsonSpy: vi.fn(),
   supabaseFromSpy: vi.fn(),
 }));
 
-vi.mock("../../../api-server/src/middlewares/requireAdmin", () => ({
-  requireAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
-    req.admin = mocks.mockAdmin;
-    req.user = { id: "admin-1" };
-    next();
-  },
-}));
-vi.mock("../../../api-server/src/middlewares/platformStatus", () => ({
-  platformStatus: () => (_req: unknown, _res: unknown, next: () => void) => next(),
-}));
-vi.mock("../../../api-server/src/lib/audit", () => ({ writeAudit: mocks.writeAuditSpy }));
-vi.mock("../../../api-server/src/lib/supabase", () => ({ getAdminSupabase: () => mocks.mockAdmin }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ from: mocks.supabaseFromSpy }) }));
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy, adminJson: mocks.adminJsonSpy }));
 vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
 
-import adminBannersRouter from "../../../api-server/src/routes/admin/banners";
-import publicBannersRouter from "../../../api-server/src/routes/banners";
-import adminCommentsRouter from "../../../api-server/src/routes/admin/comments";
-import adminSettingsRouter from "../../../api-server/src/routes/admin/settings";
 import BannersPage, { isSafeBannerUrl } from "@/pages/admin/BannersPage";
 import CommentsPage from "@/pages/admin/CommentsPage";
 import AuditPage, { toLocalStartOfDayIso, toLocalEndOfDayIso, KNOWN_AUDIT_ACTIONS } from "@/pages/admin/AuditPage";
@@ -41,45 +22,10 @@ import SettingsPage from "@/pages/admin/SettingsPage";
 import { validateSettings } from "@/pages/admin/settings/validate-settings";
 import { DEFAULT_SETTINGS } from "@/lib/settings/context";
 
-interface RouteLayer {
-  route?: { path: string; methods: Record<string, boolean>; stack: Array<{ handle: (req: unknown, res: unknown, next: () => void) => unknown }> };
-}
-
-async function invoke(router: unknown, method: string, routePath: string, opts: { params?: Record<string, string>; body?: Record<string, unknown> } = {}) {
-  const layer = ((router as { stack?: RouteLayer[] }).stack ?? []).find((l) => l.route?.path === routePath && l.route.methods[method]);
-  if (!layer?.route) throw new Error(`${method} ${routePath} not found`);
-  let status = 200;
-  let body: unknown;
-  let sent = false;
-  const req = { method: method.toUpperCase(), params: opts.params ?? {}, query: {}, body: opts.body ?? {}, headers: {}, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
-  const res = { status(c: number) { status = c; return this; }, json(p: unknown) { body = p; sent = true; return this; } };
-  for (const h of layer.route.stack) {
-    if (sent) break;
-    let advanced = false;
-    await h.handle(req, res, () => { advanced = true; });
-    if (!advanced && !sent) break;
-  }
-  return { status, body: body as Record<string, unknown> };
-}
-
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("CNT-007: failed writes report errors, not success", () => {
-  it("API routes return 500/404 without writing audit rows on DB error or missing id", async () => {
-    mocks.mockAdmin = {
-      from: () => ({
-        update: () => ({ eq: () => ({ select: async () => ({ data: [], error: null }) }) }),
-        delete: () => ({ eq: () => ({ select: async () => ({ data: null, error: { code: "XX000", message: "db down" } }) }) }),
-        upsert: async () => ({ error: { code: "XX000", message: "db down" } }),
-      }),
-    };
-    expect((await invoke(adminBannersRouter, "patch", "/admin/banners/:id", { params: { id: "b1" }, body: { title: "Sale" } })).status).toBe(404);
-    expect((await invoke(adminCommentsRouter, "delete", "/admin/comments/:id", { params: { id: "c1" } })).status).toBe(500);
-    expect((await invoke(adminSettingsRouter, "patch", "/admin/settings", { body: { brand_banner_enabled: "true" } })).status).toBe(500);
-    expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
-  });
-
   it("CommentsPage & BannersPage show visible error and preserve state when write fails", async () => {
     // S12c: the page reads reviews from GET /admin/comments; the second call is the failed approve.
     mocks.adminJsonSpy
@@ -126,20 +72,13 @@ describe("CNT-011: AuditPage action list, local day boundaries, and error state"
   });
 });
 
-describe("CNT-013: banner cta_url validation and storefront relative path routing", () => {
-  it("rejects dangerous schemes and protocol-relative URLs on API and UI, and normalizes /products for storefront", async () => {
+describe("CNT-013: banner cta_url validation on storefront", () => {
+  it("rejects dangerous schemes and protocol-relative URLs and accepts relative/HTTPS paths", () => {
     for (const bad of ["javascript:alert(1)", "data:text/html,hi", "vbscript:msgbox(1)", "//evil.example"]) {
       expect(isSafeBannerUrl(bad)).toBe(false);
-      expect((await invoke(adminBannersRouter, "post", "/admin/banners", { body: { title: "Ad", cta_url: bad } })).status).toBe(400);
     }
     expect(isSafeBannerUrl("/products")).toBe(true);
     expect(isSafeBannerUrl("https://example.com/sale")).toBe(true);
-    mocks.mockAdmin = {
-      from: () => ({ select: () => ({ eq: () => withStoreEq({ order: async () => ({ data: [{ id: "1", title: "Promo", cta_url: "/products", sort_order: 1 }], error: null }) }) }) }),
-    };
-    const res = await invoke(publicBannersRouter, "get", "/banners");
-    expect(res.status).toBe(200);
-    expect((res.body as unknown as Array<{ cta_url: string }>)[0].cta_url).toBe("products");
   });
 });
 

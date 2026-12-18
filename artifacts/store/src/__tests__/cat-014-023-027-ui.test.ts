@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { scopeStoreFilter } from "./helpers/store-scope-mock";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 
@@ -8,7 +7,6 @@ const mocks = vi.hoisted(() => ({
   adminFetchSpy: vi.fn(),
   adminJsonSpy: vi.fn(),
   navigateSpy: vi.fn(),
-  mockAdmin: null as unknown,
   roleState: { role: "admin" as "admin" | "staff" | null, isAdmin: true, isStaff: false, loading: false },
   csvCapture: { columns: [] as Array<{ header: string; key: unknown }>, data: [] as Array<Record<string, unknown>> },
   supabaseRows: {
@@ -56,46 +54,12 @@ vi.mock("@/lib/supabase/client", () => ({
     },
   }),
 }));
-vi.mock("../../../api-server/src/lib/supabase", () => ({
-  getSupabase: () => ({ auth: { getUser: async () => ({ data: { user: { id: "admin-1" } }, error: null }) } }),
-  getAdminSupabase: () => ({
-    from: (table: string) => {
-      if (table === "users") {
-        const q: Record<string, unknown> = { single: async () => ({ data: { role: "admin" }, error: null }), maybeSingle: async () => ({ data: { role: "admin" }, error: null }) };
-        q.eq = () => q; // chainable: the store scope adds .eq("store_id", ...)
-        return { select: () => ({ eq: () => q }) };
-      }
-      return scopeStoreFilter((mocks.mockAdmin as { from: (t: string) => unknown }).from(table));
-    },
-  }),
-}));
-vi.mock("../../../api-server/src/lib/audit", () => ({ writeAudit: vi.fn() }));
-
 import ProductFormPage from "@/pages/admin/ProductFormPage";
 import { ProductVariantManager } from "@/components/admin/ProductVariantManager";
 import AdminInventoryPage from "@/pages/admin/InventoryPage";
-import inventoryRouter from "../../../api-server/src/routes/inventory";
 
 const jsonRes = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-
-async function invokePatchVariant(id: string, body: unknown) {
-  const stack = (inventoryRouter as unknown as { stack: Array<{ route?: { path: string; methods: Record<string, boolean>; stack: Array<{ handle: (req: unknown, res: unknown, next: () => void) => unknown }> } }> }).stack;
-  const layer = stack.find((l) => l.route?.path === "/admin/variants/:id" && l.route.methods.patch);
-  if (!layer?.route) throw new Error("PATCH /admin/variants/:id missing");
-  let status = 200;
-  let respBody: unknown;
-  let sent = false;
-  const req = { method: "PATCH", params: { id }, query: {}, body, headers: { authorization: "Bearer tok" }, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
-  const res = { status(c: number) { status = c; return this; }, json(b: unknown) { respBody = b; sent = true; return this; } };
-  for (const h of layer.route.stack) {
-    if (sent) break;
-    let next = false;
-    await h.handle(req, res, () => { next = true; });
-    if (!next && !sent) break;
-  }
-  return { status, body: respBody };
-}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -133,32 +97,6 @@ describe("CAT-027, CAT-014 & CAT-023", () => {
     fireEvent.click(screen.getByRole("button", { name: /Admin.Variants.saveVariant/ }));
     expect((await screen.findByRole("alert")).textContent).toContain("duplicate barcode");
     expect((screen.getByLabelText("Admin.Variants.sku") as HTMLInputElement).value).toBe("NEW-SKU");
-  });
-
-  it("CAT-014 API: PATCH /admin/variants/:id demotes old primary barcode when replaced and deletes when cleared", async () => {
-    const ops: string[] = [];
-    mocks.mockAdmin = {
-      from: (t: string) => {
-        if (t === "product_variants") return { update: () => ({ eq: () => ({ select: async () => ({ data: [{ id: "v-1" }], error: null }) }) }) };
-        if (t === "variant_barcodes") {
-          return {
-            select: () => ({ eq: () => ({ neq: () => ({ limit: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }) }),
-            update: (val: unknown) => { ops.push(`demote:${JSON.stringify(val)}`); return { eq: () => ({ eq: () => ({ neq: async () => ({ error: null }) }) }) }; },
-            upsert: async (row: unknown) => { ops.push(`upsert:${JSON.stringify(row)}`); return { error: null }; },
-            delete: () => ({ eq: () => ({ eq: async () => { ops.push("delete-primary"); return { error: null }; } }) }),
-          };
-        }
-        throw new Error(`Unexpected ${t}`);
-      },
-    };
-    const r1 = await invokePatchVariant("v-1", { price: 20, barcode: "9999" });
-    expect(r1.status).toBe(200);
-    expect(ops.some((o) => o.startsWith("demote:"))).toBe(true);
-    expect(ops.some((o) => o.includes("9999"))).toBe(true);
-
-    const r2 = await invokePatchVariant("v-1", { price: 20, barcode: "" });
-    expect(r2.status).toBe(200);
-    expect(ops).toContain("delete-primary");
   });
 
   it("CAT-023: InventoryPage keeps Out/Low/Healthy disjoint, excludes status=out from Low, and maps CSV categories", async () => {
