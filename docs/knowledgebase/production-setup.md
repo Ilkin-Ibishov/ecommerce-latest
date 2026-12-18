@@ -20,7 +20,7 @@ agent does not do them. Everything else is in the repo already. Test deployment 
    function `rls_auto_enable`). The test project has it because someone ran that recipe by hand; it is not in the
    migrations and not needed: pgTAP and the preflight check that every table has RLS.
 5. Control plane (stores, plans, invoices): schema `control_plane` in this same project, made by the same
-   migrations, so no second project is needed (docs/design-notes/control-plane-schema.md). Owner steps:
+   migrations, so no second project is needed (docs/archive/design-notes/control-plane-schema.md). Owner steps:
    - Settings > Data API > Exposed schemas: add `control_plane` (keep `public` and `graphql_public`). Without it the
      platform pages answer "Invalid schema". It stays server-only: the browser roles have no grant on it.
    - Make the platform admin with an email no shop uses (Authentication > Add user), then in the SQL editor:

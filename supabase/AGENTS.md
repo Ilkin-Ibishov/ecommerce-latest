@@ -3,7 +3,7 @@
 This directory holds the schema: `migrations/` (the baseline and everything after it), the generated
 `schema.snapshot.txt` (read it first), and `archive/` (old pre-baseline and control-plane chains:
 read-only history, never applied or edited). The control plane is schema `control_plane`, server-only
-(docs/design-notes/control-plane-schema.md).
+(docs/archive/design-notes/control-plane-schema.md).
 Loaded by scope, so these rules apply to any SQL work here. Never run a migration against a
 production project — local or branch database only.
 
