@@ -4,3 +4,4 @@
 export { isSafeBannerUrl } from "./banner-url";
 export { dateOnlyToBakuEndOfDayIso } from "./coupon-expiry";
 export { escapeIlike, quotePostgrestValue } from "./postgrest";
+export { DEFAULT_STORE_ID } from "./store-id";

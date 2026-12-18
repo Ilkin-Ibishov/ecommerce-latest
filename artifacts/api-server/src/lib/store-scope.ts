@@ -1,4 +1,5 @@
 import { isProductionRuntime } from "./runtime-env";
+import { DEFAULT_STORE_ID } from "@workspace/common";
 // Store tables made after T1 that routes read and write through storeDb() (S6 till payments, S7 cash box lists,
 // S10 delivery methods, S13 gift boxes, S11 returns). Each has store_id, RLS and a store_isolation policy in its own
 // migration.
@@ -69,7 +70,7 @@ export const STORE_SCOPED_TABLES: readonly string[] = [
 ];
 
 /** The first store (T1 backfill id). Non-production fallback and the only store RPCs without p_store_id may serve. */
-export const FIRST_STORE_ID = "00000000-0000-4000-8000-000000000001";
+export const FIRST_STORE_ID = DEFAULT_STORE_ID;
 
 /**
  * The request's store id. storeContext always sets it in production. Outside production a request that

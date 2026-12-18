@@ -1,9 +1,10 @@
 import { isProductionRuntime } from "./runtime-env";
 import type { Request } from "express";
 import { getAdminSupabase } from "./supabase";
+import { DEFAULT_STORE_ID } from "@workspace/common";
 
 /** The first store; the column default in `20261206130100_t1_add_store_id_columns.sql`. */
-export const DEFAULT_STORE_ID = "00000000-0000-4000-8000-000000000001";
+export { DEFAULT_STORE_ID };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HOSTNAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;

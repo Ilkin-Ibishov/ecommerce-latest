@@ -1,3 +1,5 @@
+import { DEFAULT_STORE_ID } from "@workspace/common";
+
 /**
  * Which store this browser session belongs to. The id is sent as `x-store-id` on every Supabase
  * request so row-level security can filter anonymous reads (design note multi-tenancy-t2 §1).
@@ -6,7 +8,7 @@
  * Platform and local hosts keep the single-store behaviour: they use VITE_STORE_ID, or the first
  * store when it is unset. Store subdomains set the id from `/public/store-by-host`.
  */
-export const DEFAULT_STORE_ID = "00000000-0000-4000-8000-000000000001";
+export { DEFAULT_STORE_ID };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
