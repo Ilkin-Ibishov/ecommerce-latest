@@ -4,7 +4,7 @@
 
 Admin panel findings that are fixed, with the fix rounds' notes and plan. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-123 files. The subject column is the file's own first sentence, so a
+124 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -72,6 +72,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`CNT-019-no-unsaved-changes-guard.md`](CNT-019-no-unsaved-changes-guard.md) | CNT-019: No unsaved-changes guard on Settings, Page editor and the Banner form | Severity: low Type: ux Area: Settings, Page editor, Banners Files: artifacts/store/src/pages/admin/SettingsPage.tsx:128-130, artifacts/store/src/pages/admin/Pag | 2 KB |
 | [`CNT-020-load-failures-shown-as-empty-lists.md`](CNT-020-load-failures-shown-as-empty-lists.md) | CNT-020: Load failures are shown as "no data" on Users, Audit, Banners and Comments | Severity: low Type: ux Area: Users, Audit, Banners, Comments, Settings Files: artifacts/store/src/pages/admin/UsersPage.tsx:46-47, artifacts/store/src/pages/adm | 3 KB |
 | [`CNT-021-page-content-limit-unreachable.md`](CNT-021-page-content-limit-unreachable.md) | CNT-021: Page content "500 KB" limit is unreachable: the JSON body limit is 100 KB | Severity: low Type: defect Area: Pages API Files: artifacts/api-server/src/routes/pages.ts:492-496, artifacts/api-server/src/app.ts:72-73 The translation PUT va | 2 KB |
+| [`F-fix-notes.md`](F-fix-notes.md) | Admin Fix Round F — OpenAPI drift (API-014) | Branch: `claude/admin-fix-f-openapi-drift` None fully. | 3 KB |
 | [`FIX-PLAN.md`](FIX-PLAN.md) | Admin panel fix plan | How the 123 findings in [README.md](README.md) are split into fix rounds, which files each round owns, and the rules every round follows. | 8 KB |
 | [`ORD-001-create-deposit-calls-missing-endpoint.md`](ORD-001-create-deposit-calls-missing-endpoint.md) | ORD-001: New Counter Deposit cannot be created — modal loads variants from a route that does not exist | Severity: critical Type: bug Area: Reservations / CreateDepositModal Files: artifacts/store/src/components/admin/CreateDepositModal.tsx:34, artifacts/api-server | 3 KB |
 | [`ORD-002-order-cancel-restock-not-atomic-double-restock.md`](ORD-002-order-cancel-restock-not-atomic-double-restock.md) | ORD-002: Cancelling an order restocks outside a transaction, can restock twice, and writes ledger rows with no actor | Severity: critical Type: business Area: Orders / order status API Files: artifacts/api-server/src/routes/admin/orders.ts:110, artifacts/api-server/src/routes/ad | 4 KB |
