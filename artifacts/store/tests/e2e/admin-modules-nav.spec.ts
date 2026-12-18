@@ -57,6 +57,18 @@ test.describe("Owner", () => {
     await expect(rows.last()).toContainText("Shop");
   });
 
+  test("AC10: Back from a tab returns to the previous tab", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/admin/receipts");
+    const tabRow = page.getByRole("navigation", { name: "Section pages" }).locator("visible=true");
+    await expect(tabRow.getByRole("link", { name: "Goods in" })).toHaveAttribute("aria-current", "page", { timeout: 30000 });
+    await tabRow.getByRole("link", { name: "Suppliers" }).click();
+    await expect(page).toHaveURL(/\/admin\/suppliers/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/admin\/receipts$/);
+    await expect(tabRow.getByRole("link", { name: "Goods in" })).toHaveAttribute("aria-current", "page");
+  });
+
   test("AC9: Ctrl+K finds a tab by its name and opens it", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("/admin");

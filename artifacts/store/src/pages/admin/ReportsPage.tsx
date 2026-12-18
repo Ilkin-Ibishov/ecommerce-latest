@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
+import { Notice } from "@/components/ui/notice";
+import { dButtonVariants } from "@/components/ui/button";
 import { getDateRange, type DatePreset, type DateRange } from "@/lib/dashboard-date-range";
 import { ORDER_STATUS_KEYS } from "@/lib/order-status-keys";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { useDashboardData } from "./dashboard/useDashboardData";
-import { TodayNumbers } from "./dashboard/TodayNumbers";
+import { PeriodNumbers } from "./dashboard/PeriodNumbers";
 import { SalesByDay } from "./dashboard/RevenueCharts";
 import { BreakdownBars } from "./dashboard/BreakdownBars";
 import { TopProductsTable, RecentOrdersTable } from "./dashboard/DashboardTables";
@@ -29,22 +31,16 @@ export default function ReportsPage() {
       <AdminPageHeader title={t("Admin.Nav.tabReports")} />
 
       {loadError && (
-        <div role="alert" className="d-fade flex flex-wrap items-center justify-between gap-4 rounded-[10px] bg-destructive/[0.06] px-4 py-3.5">
-          <div className="flex flex-col gap-0.5">
-            <p className="text-sm font-semibold text-destructive">{t("Admin.Common.error")}</p>
-            <p className="text-[13px] text-text-2">{loadError}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setReloadNonce((n) => n + 1)}
-            className="d-press h-11 rounded-[10px] bg-foreground px-4 text-sm font-medium text-background hover:bg-foreground/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:h-9"
-          >
-            {t("Admin.Common.retry")}
-          </button>
-        </div>
+        <Notice
+          tone="danger"
+          title={t("Admin.Common.error")}
+          action={<button type="button" onClick={() => setReloadNonce((n) => n + 1)} className={dButtonVariants({ variant: "outline" })}>{t("Admin.Common.retry")}</button>}
+        >
+          {loadError}
+        </Notice>
       )}
 
-      <TodayNumbers loading={loading} kpis={kpis} preset={preset} dateRange={dateRange} onPreset={changePreset} />
+      <PeriodNumbers loading={loading} kpis={kpis} preset={preset} dateRange={dateRange} onPreset={changePreset} />
       <Link href="/admin/margins" className="d-link self-start text-sm font-medium text-ink">
         {t("Admin.Nav.margins")}
       </Link>

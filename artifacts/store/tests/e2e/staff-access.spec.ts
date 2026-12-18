@@ -51,6 +51,21 @@ test.describe("Staff Access Controls", () => {
     await expect(page.locator("table")).not.toBeVisible();
   });
 
+  test("AC4: the tab row hides owner-only tabs", async ({ page }) => {
+    const tabRow = page.getByRole("navigation", { name: "Section pages" }).locator("visible=true");
+    await page.goto("/admin/inventory");
+    await expect(tabRow.getByRole("link", { name: "Stock on hand" })).toBeVisible({ timeout: 20000 });
+    await expect(tabRow.getByRole("link", { name: "What to reorder" })).toHaveCount(0);
+
+    await page.goto("/admin/cash");
+    await expect(tabRow.getByRole("link", { name: "Cash in the till" })).toBeVisible({ timeout: 20000 });
+    await expect(tabRow.getByRole("link", { name: "Summary" })).toHaveCount(0);
+    await expect(tabRow.getByRole("link", { name: "Reports" })).toHaveCount(0);
+
+    await page.goto("/admin/reports");
+    await expect(page.getByText("This section is for administrators only")).toBeVisible({ timeout: 10000 });
+  });
+
   test("opens Notifications from the bell and staff links resolve to pages staff can open", async ({ page }) => {
     // NAV-1: Notifications left the menu; the bell in the top bar (name starts "Notifications") opens it.
     const notifLink = page.getByRole("link", { name: /^Notifications/ });

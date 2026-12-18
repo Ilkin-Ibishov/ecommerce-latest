@@ -10,14 +10,16 @@ import { headerRoute } from "@/pages/admin/admin-layout/module-chrome";
 import { ModuleChromeContext } from "@/components/admin/module-chrome-context";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
-vi.mock("@/pages/admin/admin-layout/useNeedsYouCounts", () => ({ useNeedsYouCounts: () => ({}) }));
+const counts = vi.hoisted(() => ({ value: {} as Record<string, number> }));
+vi.mock("@/pages/admin/admin-layout/useNeedsYouCounts", () => ({ useNeedsYouCounts: () => counts.value }));
 
-afterEach(cleanup);
-// jsdom has no layout engine, so scrollIntoView is missing.
-Element.prototype.scrollIntoView = vi.fn();
+afterEach(() => {
+  cleanup();
+  counts.value = {};
+});
 
-function renderHeader(path: string) {
-  const route = headerRoute(path, "admin");
+function renderHeader(path: string, role = "admin") {
+  const route = headerRoute(path, role);
   if (!route) throw new Error("no module header for " + path);
   const { hook } = memoryLocation({ path, static: true });
   render(
@@ -42,6 +44,26 @@ describe("module header", () => {
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     const nav = screen.getAllByRole("navigation", { name: "Section pages" })[0];
     expect(within(nav).getByRole("link", { name: "Gift boxes" }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("the module action shows on the tab that is not its target and hides on its own tab", () => {
+    renderHeader("/admin/inventory");
+    expect(screen.getByRole("link", { name: /New Receipt/ }).getAttribute("href")).toBe("/admin/receipts");
+    cleanup();
+    renderHeader("/admin/receipts");
+    expect(screen.queryByRole("link", { name: /New Receipt/ })).toBeNull();
+  });
+
+  it("a seller gets no Stock action", () => {
+    renderHeader("/admin/inventory", "staff");
+    expect(screen.queryByRole("link", { name: /New Receipt/ })).toBeNull();
+  });
+
+  it("a tab with a badge shows its count", () => {
+    counts.value = { holds_overdue: 3 };
+    renderHeader("/admin/reservations");
+    const nav = screen.getAllByRole("navigation", { name: "Section pages" })[0];
+    expect(within(nav).getByRole("link", { name: /Held items/ }).textContent).toContain("3");
   });
 
   it("an owning context turns AdminPageHeader into portals: no h1, actions in the slot", () => {

@@ -16,7 +16,7 @@ const PRESETS: { id: DatePreset; key: string }[] = [
 const TILE = "bg-background px-4 first:pl-0 md:px-5";
 
 /** The period's numbers as calm tiles on hairlines, with the period switch above them. */
-export function TodayNumbers({
+export function PeriodNumbers({
   loading, kpis, preset, dateRange, onPreset,
 }: { loading: boolean; kpis: DashboardKpis; preset: DatePreset; dateRange: DateRange; onPreset: (p: DatePreset) => void }) {
   const { t } = useI18n();

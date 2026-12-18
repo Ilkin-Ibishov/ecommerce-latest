@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { adminJson } from "@/lib/admin-fetch";
-import { apiUrl } from "@/lib/api";
+import { cashGet } from "@/components/admin/cash/cash-api";
 import { bakuToday, lastDays, type MoneySummary } from "@/components/admin/money/money-api";
 
 export interface TodaySales {
@@ -12,7 +11,7 @@ export interface TodaySales {
 
 /** One business day's money summary (the owner-only endpoint MoneyPage uses), for from = to = day. */
 function daySummary(day: string, signal: AbortSignal): Promise<MoneySummary> {
-  return adminJson<MoneySummary>(`${apiUrl("/admin/money/summary")}?from=${day}&to=${day}`, { signal });
+  return cashGet<MoneySummary>(`/admin/money/summary?from=${day}&to=${day}`, { signal });
 }
 
 /** Today's and yesterday's money summaries (Asia/Baku), for the Bu gün tiles. Aborts on unmount. */
