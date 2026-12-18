@@ -9,7 +9,7 @@ Who may do what in a store's admin. The rules behind it are in `docs/business-ru
 |---|---|---|
 | Owner | `admin` | The store's owner. One per store, plus an optional recovery phone. |
 | Seller | `staff` | Works the counter and handles orders and stock. |
-| Courier | new | Delivers orders and hands over cash. Sees nothing else. |
+| Courier | `courier` | Delivers orders and hands over cash. Sees nothing else. |
 | Customer | `customer` | Storefront only; no admin access. |
 
 A person has one role per store. The owner adds and removes staff and picks their role.

@@ -1,7 +1,6 @@
 # §6. Money
 
-D decided · B built · P proposed (needs the owner's yes) · O open. `[delegated …]` = Claude decided for the owner;
-counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
+Status letters and sources: `docs/business-rules.md`.
 
 - B Cash close is a blind count by denomination (200 AZN down to 1 qəpik): the person counting sees the expected
   amount only after entering the count. On a difference the screen asks for a recount, then a reason. A seller's

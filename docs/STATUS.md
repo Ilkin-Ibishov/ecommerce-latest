@@ -12,7 +12,7 @@ Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `d
 - **Platform landing & sign-up built** (`artifacts/store/src/lib/landing/`, `POST /api/public/signup`): Satio,
   19/49/99 AZN, 14-day trial; `satio.website` active (`build-landing.ts` reads `VITE_PLATFORM_DOMAIN` / `VITE_API_URL`, #398).
 - **v1 slices done:** S1–S4, P, S6–S13, S15, S16 (#368, isolation review #229). Design D shop window & shop admin
-  merged (#393, closes #283/#284; `docs/design-notes/shop-redesign.md`).
+  merged (#393, closes #283/#284; `docs/archive/design-notes/shop-redesign.md`).
 - **2026-12-16 – 12-18 merges:** counter zero-sale guard (#451), Sentry fixes (#457), pending-order holds (#459),
   stale store-by-host (#460), Playwright CT i18n (#461), barcode camera scanning (#458), Antigravity skills + safety
   hooks (#463), test-suite cleanup (#462: obsolete/mock-only tests pruned, offline API tests in `tests/unit/` run by
@@ -34,7 +34,7 @@ Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `d
 ## v1 scope (owner, 2026-12-09 / 2026-12-14)
 
 - **No online card payment** (#258 after v1), **no multi-location**, suppliers, back-in-stock notice or in-app customer
-  data removal in v1. Own shop domain on Pro (`docs/design-notes/custom-domains.md`).
+  data removal in v1. Own shop domain on Pro (`docs/archive/design-notes/custom-domains.md`).
 - **Design D** active for shop window & shop admin (#393); platform pages keep old look; font stays Inter.
 
 ## Next
