@@ -24,10 +24,7 @@ vi.mock("framer-motion", () => ({
   useReducedMotion: () => true,
 }));
 
-vi.mock("wouter", () => ({
-  Link: ({ children, href, ...props }: { children: React.ReactNode; href: string }) =>
-    React.createElement("a", { href, ...props }, children),
-}));
+vi.mock("wouter");
 
 import { clearNavPagesCache, useNavPages } from "@/lib/queries/useNavPages";
 import { useHeaderPages } from "@/components/storefront/header/useHeaderPages";

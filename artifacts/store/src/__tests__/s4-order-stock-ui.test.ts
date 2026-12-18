@@ -16,9 +16,7 @@ vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/lib/i18n/context", () => ({
   useI18n: () => ({ t: (k: string) => (k.includes(".err_") ? `sentence:${k}` : k), locale: "en" }),
 }));
-vi.mock("wouter", () => ({
-  Link: ({ children, href }: { children: React.ReactNode; href: string }) => React.createElement("a", { href }, children),
-}));
+vi.mock("wouter");
 // S9: the page shows the owner's panels to the owner, and reads calls, transfers and marks.
 vi.mock("@/lib/hooks/useAdminRole", () => ({
   useAdminRole: () => ({ role: "admin", userId: "u-owner", isAdmin: true, isStaff: false, loading: false }),

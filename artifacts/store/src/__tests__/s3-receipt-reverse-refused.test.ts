@@ -5,7 +5,7 @@ import type React from "react";
 import { renderHook, act } from "@testing-library/react";
 
 vi.mock("@/lib/i18n/context");
-vi.mock("wouter", () => ({ useLocation: () => ["/", vi.fn()] }));
+vi.mock("wouter");
 const adminJson = vi.fn();
 vi.mock("@/lib/admin-fetch", async () => {
   const actual = await vi.importActual<typeof import("@/lib/admin-fetch")>("@/lib/admin-fetch");
