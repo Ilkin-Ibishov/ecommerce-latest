@@ -4,6 +4,7 @@ import { searchImages, isSearchCooldownActive } from "../lib/image-search";
 import { validateBarcode, lookupBarcode } from "../lib/barcode-lookup";
 import { checkDailyLimit, incrementDailyCount } from "../lib/rate-limiter";
 import { router, BARCODE_DAILY_LIMIT, BARCODE_SERVICE_KEY, paramStr, productExists } from "./product-images-shared";
+import { zodErrorText } from "../lib/zod-error";
 
 // ---------------------------------------------------------------------------
 // 5.2 — Search and Barcode Routes
@@ -27,7 +28,7 @@ router.post("/admin/products/:id/images/search", requireAdmin, async (req, res):
 
   const parsed = SearchProductImagesBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
   const { query } = parsed.data;
@@ -65,7 +66,7 @@ router.post("/admin/products/:id/images/barcode", requireAdmin, async (req, res)
 
   const parsed = LookupProductImagesByBarcodeBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
   const { barcode } = parsed.data;

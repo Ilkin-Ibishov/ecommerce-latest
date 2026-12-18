@@ -89,6 +89,10 @@ describe("Wave 2C Medium ORD + CNT fixes", () => {
     expect(toCouponEndOfDayIso("2026-12-31")).toBe("2026-12-31T19:59:59.999Z");
   });
 
+  it.each(["2026-13-45", "not-a-date"])("toCouponEndOfDayIso passes the invalid date %s through for the API to reject", (value) => {
+    expect(toCouponEndOfDayIso(value)).toBe(value);
+  });
+
   it("ORD-018: CounterSalesPage shows error+retry, empty state, and accessible void dialog", async () => {
     mocks.adminFetchSpy.mockImplementation(async () => jsonRes({ error: "Sales down" }, 500));
     render(React.createElement(CounterSalesPage));

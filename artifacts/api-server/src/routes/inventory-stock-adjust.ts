@@ -8,6 +8,7 @@ import { sendDbError } from "../lib/db-error";
 import { pickProductTitle, type RawVariantTitleRow } from "./admin/stocktakes-shared";
 import { resolveAdjustTarget, VALID_REASONS, variantHasCost, writeOffNote, type VariantCostRow } from "../services/stock-adjust";
 import { idForAttempt, isDuplicateOf, readIdempotencyKey } from "../lib/idempotency";
+import { zodErrorText } from "../lib/zod-error";
 
 // ─── 4. Stock Adjustment via Movement Ledger ──────────────────
 // Owner only. A manual correction or a write-off; receipts, returns, stocktakes and sales have their own documents.
@@ -20,7 +21,7 @@ router.post("/admin/stock/adjust", requireStaffOrAdmin, ownerOnly, async (req: R
   const idem = readIdempotencyKey(req);
   if (!idem.ok) return res.status(idem.status).json(idem.body);
   const parsed = AdjustStockBody.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: parsed.error.message });
+  if (!parsed.success) return res.status(400).json({ error: zodErrorText(parsed.error) });
   const body = parsed.data;
   const { reason, note } = body;
   const target = await resolveAdjustTarget(admin as any, body);

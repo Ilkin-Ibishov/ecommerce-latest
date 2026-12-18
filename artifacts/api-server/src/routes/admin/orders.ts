@@ -12,6 +12,7 @@ import { shortOnHandItems } from "../../lib/order-stock-errors";
 import { escapeIlike, fetchAllPaged, parsePaginationQuery, parsePositiveIntParam, quotePostgrestValue } from "../../lib/pagination";
 import { fetchAgedOrderHolds } from "../../services/order-aged-holds";
 import { param } from "../../lib/param";
+import { zodErrorText } from "../../lib/zod-error";
 
 const router = Router();
 
@@ -190,7 +191,7 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
   const rawId = param(req, "id");
   const parsed = UpdateOrderStatusBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
   const { status, delivery_fee_azn, refused_lines, pickup_payment_method } = parsed.data;
@@ -423,7 +424,7 @@ router.patch("/admin/orders/:id/notes", requireAdmin, async (req, res): Promise<
   const rawId = param(req, "id");
   const parsed = UpdateOrderNotesBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
 
