@@ -1378,7 +1378,7 @@ export const ListCounterBundlesResponse = zod.array(ListCounterBundlesResponseIt
 
 
 /**
- * @summary List counter sales; flags only for the owner
+ * @summary List counter sales; flags and flagged lines (counter_sale_lines) only for the owner
  */
 export const listCounterSalesQueryLimitDefault = 50;
 export const listCounterSalesQueryLimitMax = 200;

@@ -23,6 +23,13 @@ function forRole(sale: Obj, role: string | undefined): Obj {
   return { ...strip(sale), lines };
 }
 
+const LIST_COLUMNS =
+  "id, sale_number, sold_at, posting_date, payment_method, total_amount, status, needs_owner_reason, approval_reasons, total_mismatch, voided_at, void_reason, cashier:users!counter_sales_cashier_id_fkey ( full_name )";
+// The owner's list also carries each sale's flagged lines, so the page can say what was unusual about it.
+const FLAGGED_LINES =
+  "counter_sale_lines ( line_no, list_unit_price, charged_unit_price, price_mismatch, reservation_override, posted_after_count, product_variants ( sku, products ( product_translations ( lang_code, title ) ) ) )";
+const ANY_FLAG = "price_mismatch.eq.true,reservation_override.eq.true,posted_after_count.eq.true";
+
 router.post("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
   const parsed = PostCounterSaleBody.safeParse(req.body);
   const notWhole = (n: number | undefined) => n !== undefined && !Number.isInteger(n);
@@ -110,13 +117,13 @@ router.get("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, res
   const fromDate = typeof req.query.from === "string" ? req.query.from.trim() : "";
   const toDate = typeof req.query.to === "string" ? req.query.to.trim() : "";
 
+  const isOwner = req.userRole === "admin";
   let query = req.admin!.from("counter_sales")
-    .select(
-      "id, sale_number, sold_at, posting_date, payment_method, total_amount, status, needs_owner_reason, approval_reasons, total_mismatch, voided_at, void_reason, cashier:users!counter_sales_cashier_id_fkey ( full_name )",
-      { count: "exact" },
-    );
+    .select<string, Obj>(isOwner ? `${LIST_COLUMNS}, ${FLAGGED_LINES}` : LIST_COLUMNS, { count: "exact" });
+  // Filters the embedded lines only: a sale without flags stays in the list with no lines.
+  if (isOwner) query = query.or(ANY_FLAG, { referencedTable: "counter_sale_lines" });
   // §6: a seller sees only their own till sales; the owner sees every sale.
-  if (req.userRole !== "admin") query = query.eq("cashier_id", req.user!.id);
+  else query = query.eq("cashier_id", req.user!.id);
   if (typeof req.query.status === "string" && req.query.status.trim() !== "") {
     query = query.eq("status", req.query.status.trim());
   }
@@ -141,7 +148,7 @@ router.get("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, res
     return;
   }
   res.json({
-    items: (data ?? []).map((s) => forRole(s as Obj, req.userRole)),
+    items: (data ?? []).map((s) => forRole(s, req.userRole)),
     total: count ?? 0,
   });
 });
@@ -225,7 +232,7 @@ router.get("/admin/counter/flagged", requireStaffOrAdmin, ownerOnly, async (req:
   const [lines, sales] = await Promise.all([
     admin.from("counter_sale_lines")
       .select("sale_id, line_no, variant_id, quantity, list_unit_price, charged_unit_price, price_mismatch, reservation_override, posted_after_count, counter_sales ( sale_number, posting_date, status )")
-      .or("price_mismatch.eq.true,reservation_override.eq.true,posted_after_count.eq.true")
+      .or(ANY_FLAG)
       .order("sale_id", { ascending: false })
       .order("line_no", { ascending: true })
       .limit(500),

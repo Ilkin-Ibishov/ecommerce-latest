@@ -1414,7 +1414,7 @@ paths:
     get:
       operationId: listCounterSales
       tags: [counter]
-      summary: List counter sales; flags only for the owner
+      summary: List counter sales; flags and flagged lines (counter_sale_lines) only for the owner
       parameters:
         - $ref: "#/components/parameters/PageLimit"
         - $ref: "#/components/parameters/PageOffset"
