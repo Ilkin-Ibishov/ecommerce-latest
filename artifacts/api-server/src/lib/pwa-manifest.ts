@@ -57,7 +57,7 @@ export function pickStoreName(
   return "Satio";
 }
 
-function safeLogoUrl(raw: string | null | undefined): string | null {
+export function safeHttpsUrl(raw: string | null | undefined): string | null {
   if (!raw) return null;
   try {
     const u = new URL(raw.trim());
@@ -65,6 +65,14 @@ function safeLogoUrl(raw: string | null | undefined): string | null {
   } catch {
     return null;
   }
+}
+
+/** Picks the squarest brand asset for the store's PWA app icon (favicon first, then logo). */
+export function pickStoreIconUrl(input: {
+  faviconUrl?: string | null;
+  logoUrl?: string | null;
+}): string | null {
+  return safeHttpsUrl(input.faviconUrl) ?? safeHttpsUrl(input.logoUrl);
 }
 
 export interface ManifestIcon {
@@ -89,23 +97,22 @@ export interface StoreWebManifest {
 
 export function buildStoreManifest(input: {
   name: string;
-  logoUrl: string | null | undefined;
+  logoUrl?: string | null;
+  faviconUrl?: string | null;
   themeColor: string;
 }): StoreWebManifest {
   const cleanName = input.name.trim() || "Satio";
   const shortName = cleanName.length > 12 ? cleanName.slice(0, 12).trim() : cleanName;
   const themeColor = HEX_COLOR.test(input.themeColor) ? input.themeColor : DEFAULT_THEME;
-  const logo = safeLogoUrl(input.logoUrl);
 
-  const icons: ManifestIcon[] = logo
-    ? [
-        { src: logo, sizes: "any", purpose: "any" },
-        { src: "/pwa-icon.svg?maskable=1", sizes: "any", type: "image/svg+xml", purpose: "maskable" },
-      ]
-    : [
-        { src: "/pwa-icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
-        { src: "/pwa-icon.svg?maskable=1", sizes: "any", type: "image/svg+xml", purpose: "maskable" },
-      ];
+  // Serve same-origin PNGs with explicit 192x192 & 512x512 dimensions so Android WebAPK,
+  // Desktop Chrome, and Safari always recognize and display the store's icon.
+  const icons: ManifestIcon[] = [
+    { src: "/pwa-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "/pwa-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: "/pwa-icon-192-maskable.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+    { src: "/pwa-icon-512-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+  ];
 
   return {
     name: cleanName,

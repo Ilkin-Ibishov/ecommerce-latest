@@ -1,7 +1,8 @@
 /**
  * Edge router for Satio storefront & landing on Cloudflare Workers Static Assets.
  * Invoked for `/`, `/az`, `/ru`, `/en`, `/robots.txt`, `/sitemap.xml`, `/manifest.json`,
- * `/pwa-icon.svg`, `/llms.txt`, and `/.well-known/ard.json` (`run_worker_first`).
+ * `/pwa-icon.svg`, `/pwa-icon-*.png`, `/apple-touch-icon.png`, `/llms.txt`, and
+ * `/.well-known/ard.json` (`run_worker_first`).
  */
 
 export interface AssetFetcher {
@@ -23,6 +24,21 @@ const DEFAULT_LEGACY_DOMAINS = "";
 const DEFAULT_API_ORIGIN = "https://api-production-2c05c05d.up.railway.app";
 const STORE_HOME_PATHS = new Set(["/", "/az", "/ru", "/en"]);
 const BOOTSTRAP_TIMEOUT_MS = 800;
+
+interface PwaPngRouteSpec {
+  size: 180 | 192 | 512;
+  maskable: boolean;
+  opaque: boolean;
+  fallbackAsset: string;
+}
+
+const PWA_PNG_ROUTES: Record<string, PwaPngRouteSpec> = {
+  "/pwa-icon-192.png": { size: 192, maskable: false, opaque: false, fallbackAsset: "/icon-192.png" },
+  "/pwa-icon-512.png": { size: 512, maskable: false, opaque: false, fallbackAsset: "/icon-512.png" },
+  "/pwa-icon-192-maskable.png": { size: 192, maskable: true, opaque: true, fallbackAsset: "/icon-192.png" },
+  "/pwa-icon-512-maskable.png": { size: 512, maskable: true, opaque: true, fallbackAsset: "/icon-512.png" },
+  "/apple-touch-icon.png": { size: 180, maskable: false, opaque: true, fallbackAsset: "/icon-192.png" },
+};
 
 export function isPlatformHost(
   hostname: string,
@@ -306,7 +322,27 @@ export async function handleRequest(
     }
   }
 
+  if (Object.hasOwn(PWA_PNG_ROUTES, url.pathname)) {
+    const spec = PWA_PNG_ROUTES[url.pathname];
+    if (platform) return env.ASSETS.fetch(new URL(spec.fallbackAsset, url));
+    const apiBase = apiOrigin.trim().replace(/\/+$/, "");
+    const upstream =
+      `${apiBase}/api/public/pwa/icon.png?host=${encodeURIComponent(host)}` +
+      `&size=${spec.size}&maskable=${spec.maskable ? 1 : 0}&opaque=${spec.opaque ? 1 : 0}`;
+    try {
+      const res = await fetchImpl(upstream, { headers: { Accept: "image/png" } });
+      if (!res.ok) return env.ASSETS.fetch(new URL(spec.fallbackAsset, url));
+      const headers = new Headers(res.headers);
+      headers.set("Content-Type", "image/png");
+      headers.set("Cache-Control", "public, max-age=300");
+      return new Response(res.body, { status: 200, headers });
+    } catch {
+      return env.ASSETS.fetch(new URL(spec.fallbackAsset, url));
+    }
+  }
+
   if (url.pathname === "/pwa-icon.svg") {
+    if (platform) return env.ASSETS.fetch(new URL("/favicon.svg", url));
     const apiBase = apiOrigin.trim().replace(/\/+$/, "");
     const maskable = url.searchParams.get("maskable") === "1" ? "&maskable=1" : "";
     const upstream = `${apiBase}/api/public/pwa/icon.svg?host=${encodeURIComponent(host)}${maskable}`;
