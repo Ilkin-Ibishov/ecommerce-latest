@@ -71,6 +71,38 @@ describe("Till sales list: approval tab and notes", () => {
     expect(screen.getByText("#33")).toBeTruthy();
   });
 
+  it("after the last approval a newly held sale does not pull the owner back to the waiting tab", async () => {
+    let waiting: object[] = [held];
+    serve([held, changed], () => json({ items: waiting, total: waiting.length }));
+    mocks.adminJson.mockImplementation(async () => { waiting = waiting.length ? [] : [{ ...held, id: "s36", sale_number: 36 }]; return {}; });
+    render(React.createElement(CounterSalesPage));
+    fireEvent.click(await screen.findByRole("tab", { name: "Təsdiq gözləyir (1)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Təsdiq et" }));
+    await waitFor(() => expect(screen.queryByRole("tab")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "Təsdiq et" })); // the list still offers it; the reload brings #36
+    expect((await screen.findByRole("tab", { name: "Hamısı" })).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("a sale held because stock ran short says so", async () => {
+    const short = { ...held, needs_owner_reason: "on_hand", approval_reasons: null };
+    serve([short], () => json({ items: [short], total: 1 }));
+    render(React.createElement(CounterSalesPage));
+    expect(await screen.findByText("stokda mal çatmır")).toBeTruthy();
+  });
+
+  it("tells two variants of one product apart by SKU, in line order", async () => {
+    const v = (line_no: number, sku: string) => {
+      const l = line({ line_no, reservation_override: true });
+      return { ...l, product_variants: { ...l.product_variants, sku } };
+    };
+    serve([{ ...changed, counter_sale_lines: [v(2, "W-M"), v(1, "W-S")] }], none);
+    render(React.createElement(CounterSalesPage));
+    await waitFor(() => expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "Rezervdəki mal satılıb (Saat $& dəsti, W-S)",
+      "Rezervdəki mal satılıb (Saat $& dəsti, W-M)",
+    ]));
+  });
+
   it("a failed check for waiting sales is shown, not hidden as if none wait", async () => {
     serve([plain], () => json({ error: "Pending down" }, 500));
     render(React.createElement(CounterSalesPage));

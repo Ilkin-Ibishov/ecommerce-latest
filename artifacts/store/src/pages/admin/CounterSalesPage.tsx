@@ -33,6 +33,8 @@ const PAGE_SIZE = 25;
 const PENDING_LIMIT = 200; // the API's largest page; the tab shows the real total
 const SALE_TONE: Record<Sale["status"], Tone> = { posted: "success", needs_owner: "warning", voided: "neutral" };
 
+const waitingReasons = (s: Sale) => (s.needs_owner_reason === "on_hand" ? ["on_hand"] : s.approval_reasons ?? []);
+
 export default function CounterSalesPage() {
   const { t } = useI18n();
   const { isAdmin: isOwner } = useAdminRole();
@@ -117,13 +119,16 @@ export default function CounterSalesPage() {
   const loadPending = useCallback(async () => {
     if (!isOwner) return;
     setPendingLoading(true);
-    setPendingError(null);
     try {
       const res = await adminFetch(`${apiUrl("/admin/counter/sales")}?status=needs_owner&limit=${PENDING_LIMIT}`);
       const body: { items?: Sale[]; total?: number; error?: string } = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error ?? tRef.current("Admin.Common.error"));
       const rows = body.items ?? [];
-      setPending({ rows, total: body.total ?? rows.length });
+      const total = body.total ?? rows.length;
+      setPending({ rows, total });
+      setPendingError(null);
+      // Otherwise the next sale held for approval would pull the owner back to a tab they did not open.
+      if (total === 0) setTab("all");
     } catch (e) {
       setPendingError(e instanceof Error && e.message ? e.message : tRef.current("Admin.Common.networkError"));
     } finally {
@@ -245,9 +250,9 @@ export default function CounterSalesPage() {
       cell: (s) => (
         <div className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 max-md:justify-end">
           <Badge variant={SALE_TONE[s.status] ?? "neutral"}>{getStatusText(s.status)}</Badge>
-          {s.status === "needs_owner" && s.approval_reasons?.length
-            ? <span className="text-xs text-muted-foreground">{s.approval_reasons.map((r) => t(APPROVAL_REASON_KEYS[r] ?? r)).join(", ")}</span>
-            : null}
+          {s.status === "needs_owner" && waitingReasons(s).length > 0 && (
+            <span className="text-xs text-muted-foreground">{waitingReasons(s).map((r) => t(APPROVAL_REASON_KEYS[r] ?? r)).join(", ")}</span>
+          )}
           <SaleNotes sale={s} />
         </div>
       ),

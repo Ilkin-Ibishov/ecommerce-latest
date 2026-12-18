@@ -49,8 +49,10 @@ export type Outcome = { kind: "posted" | "needs_owner" | "error"; text: string; 
 export const optionLabel = (options: LookupItem["options"]) =>
   options.map((o) => o.value).filter(Boolean).join(" · ");
 
-// Why a seller's sale waits for the owner's approval (S6 AC 8-13): reason code to till text.
+// Why a sale waits for the owner: reason code to till text. on_hand is the sale's own reason (stock ran short);
+// the others are the seller's limits (S6 AC 8-13).
 export const APPROVAL_REASON_KEYS: Record<string, string> = {
+  on_hand: "Admin.Counter.reasonOnHand",
   discount_limit: "Admin.Counter.reasonDiscountLimit",
   below_cost: "Admin.Counter.reasonBelowCost",
   debt_limit: "Admin.Counter.reasonDebtLimit",

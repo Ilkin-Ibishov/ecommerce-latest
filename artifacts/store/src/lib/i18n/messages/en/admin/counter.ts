@@ -147,6 +147,7 @@ const part = {
     customerPhone: "Phone",
     customerSave: "Add",
     saleHeldForApproval: "Sale #{saleNumber} is waiting for the owner's approval: {reasons}. No stock has left yet.",
+    reasonOnHand: "not enough stock",
     reasonDiscountLimit: "discount over the limit",
     reasonBelowCost: "below cost",
     reasonDebtLimit: "debt over the limit",

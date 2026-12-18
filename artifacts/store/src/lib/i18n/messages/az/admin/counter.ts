@@ -145,6 +145,7 @@ export default {
     customerPhone: "Telefon",
     customerSave: "Əlavə et",
     saleHeldForApproval: "Satış #{saleNumber} sahibkar təsdiqinə göndərildi: {reasons}. Mal hələ stokdan çıxmayıb.",
+    reasonOnHand: "stokda mal çatmır",
     reasonDiscountLimit: "endirim limiti keçilib",
     reasonBelowCost: "maya dəyərindən aşağı",
     reasonDebtLimit: "borc limiti keçilib",

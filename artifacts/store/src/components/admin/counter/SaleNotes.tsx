@@ -29,11 +29,16 @@ export function SaleNotes({ sale }: { sale: NotedSale }) {
   const { t, locale } = useI18n();
   const notes: string[] = [];
   if (sale.total_mismatch) notes.push(t("Admin.Counter.amountMismatch"));
-  for (const l of sale.counter_sale_lines ?? []) {
-    const title = getTranslatedField(
-      l.product_variants?.products?.product_translations, locale, "title",
-      l.product_variants?.sku ?? t("Admin.Counter.productFallback"),
-    );
+  const lines = [...(sale.counter_sale_lines ?? [])].sort((a, b) => a.line_no - b.line_no);
+  const titleOf = (l: FlaggedLine) => getTranslatedField(
+    l.product_variants?.products?.product_translations, locale, "title",
+    l.product_variants?.sku ?? t("Admin.Counter.productFallback"),
+  );
+  const titles = lines.map(titleOf);
+  for (const [i, l] of lines.entries()) {
+    // Two variants of one product share a title; the SKU tells them apart.
+    const repeated = titles.indexOf(titles[i]) !== titles.lastIndexOf(titles[i]);
+    const title = repeated && l.product_variants?.sku ? `${titles[i]}, ${l.product_variants.sku}` : titles[i];
     // A function keeps "$" in a product title literal.
     const add = (text: string) => notes.push(text.replace("{product}", () => title));
     if (l.price_mismatch) {

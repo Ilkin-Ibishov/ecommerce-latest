@@ -147,6 +147,7 @@ const part = {
     customerPhone: "Телефон",
     customerSave: "Добавить",
     saleHeldForApproval: "Продажа #{saleNumber} ждёт одобрения владельца: {reasons}. Товар ещё не списан.",
+    reasonOnHand: "не хватает товара на складе",
     reasonDiscountLimit: "скидка выше лимита",
     reasonBelowCost: "ниже себестоимости",
     reasonDebtLimit: "долг выше лимита",
