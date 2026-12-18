@@ -14,6 +14,7 @@ import { useConfirm } from "@/lib/hooks/useConfirm";
 import { useSearch } from "wouter";
 import { formatDate } from "@/lib/format-date";
 import { cn } from "@/lib/utils";
+import { dateOnlyToBakuEndOfDayIso } from "@workspace/common";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { controlVariantsD } from "@/components/ui/input";
@@ -33,10 +34,7 @@ export function toCouponEndOfDayIso(value: string | null): string | null {
   if (!value) return null;
   const trimmed = value.trim();
   if (!trimmed) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    return new Date(`${trimmed}T23:59:59.999+04:00`).toISOString();
-  }
-  return new Date(trimmed).toISOString();
+  return dateOnlyToBakuEndOfDayIso(trimmed) ?? new Date(trimmed).toISOString();
 }
 
 export function validateCouponForm(form: typeof EMPTY): string | null {
