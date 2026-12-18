@@ -106,6 +106,11 @@ export default {
     deliveryReceipt: "Çatdırılma Qaiməsi",
     notifTypeOrderConfirmed: "Sifariş təsdiqi",
     notifTypeStatusChanged: "Status dəyişikliyi",
+    notifTypeDeliveryFeeSet: "Çatdırılma haqqı",
+    notifNotSent: "Mesaj göndərilmədi",
+    itemDelivered: "Çatdırıldı: {count}",
+    itemRefused: "Qapıda imtina: {count}",
+    itemKeptAmount: "Faktiki məbləğ",
     sent: "Göndərildi",
   },
   Coupons: {

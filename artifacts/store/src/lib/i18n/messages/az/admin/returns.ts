@@ -22,6 +22,8 @@ const part = {
     box: "hədiyyə qutusu",
     lineFacts: "Satılıb {sold} · artıq qaytarılıb {back} · qaytarıla bilər {left}",
     nothingLeft: "Qaytarılacaq bir şey qalmayıb",
+    lineTotal: "Sətrin cəmi",
+    quantityMax: "Bu sətirdən ən çox {n} ədəd qaytarıla bilər.",
     quantity: "Qaytarılan ədəd",
     reason: "Səbəb",
     reason_change_of_mind: "Fikrini dəyişib",

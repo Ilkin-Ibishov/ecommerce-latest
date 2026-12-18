@@ -108,6 +108,11 @@ const part = {
     deliveryReceipt: "Квитанция доставки",
     notifTypeOrderConfirmed: "Подтверждение заказа",
     notifTypeStatusChanged: "Изменение статуса",
+    notifTypeDeliveryFeeSet: "Стоимость доставки",
+    notifNotSent: "Сообщение не отправлено",
+    itemDelivered: "Доставлено: {count}",
+    itemRefused: "Отказ на месте: {count}",
+    itemKeptAmount: "Фактическая сумма",
     sent: "Отправлено",
   },
   Coupons: {

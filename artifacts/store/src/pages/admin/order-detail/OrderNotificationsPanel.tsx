@@ -52,7 +52,7 @@ export function OrderNotificationsPanel({ notif }: { notif: ReturnType<typeof us
                       {t(`Admin.OrderDetail.notifStatus_${n.status}`) === `Admin.OrderDetail.notifStatus_${n.status}` ? n.status : t(`Admin.OrderDetail.notifStatus_${n.status}`)}
                     </Badge>
                     {n.error_message && (
-                      <span className="text-destructive truncate max-w-xs" title={n.error_message}>{n.error_message}</span>
+                      <span className="text-destructive">{t("Admin.OrderDetail.notifNotSent")}</span>
                     )}
                     {n.status === "failed" && (
                       <button
