@@ -26,11 +26,11 @@ offset?: PageOffsetParameter;
 q?: SearchQueryParameter;
 status?: string;
 /**
- * Lower bound on posting_date
+ * Lower bound on posting_date; a bare date is that Asia/Baku day from its start
  */
 from?: string;
 /**
- * Upper bound on posting_date
+ * Upper bound on posting_date; a bare date is that Asia/Baku day, included
  */
 to?: string;
 };

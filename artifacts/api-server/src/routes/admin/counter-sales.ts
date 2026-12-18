@@ -7,6 +7,7 @@ import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOr
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { parsePaginationQuery } from "../../lib/pagination";
+import { bakuDayEnd, bakuDayStart } from "../../lib/baku-day";
 
 // Counter sales (M3a design note Q2, §3). Express prices the sale with the shared module and
 // posts it through post_counter_sale; the database computes every flag. Staff never see the
@@ -127,8 +128,8 @@ router.get("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, res
   if (typeof req.query.status === "string" && req.query.status.trim() !== "") {
     query = query.eq("status", req.query.status.trim());
   }
-  if (fromDate) query = query.gte("posting_date", fromDate);
-  if (toDate) query = query.lte("posting_date", toDate);
+  if (fromDate) query = query.gte("posting_date", bakuDayStart(fromDate));
+  if (toDate) query = query.lte("posting_date", bakuDayEnd(toDate));
   if (q) {
     const cleaned = q.replace(/^#/, "");
     if (/^\d+$/.test(cleaned)) {

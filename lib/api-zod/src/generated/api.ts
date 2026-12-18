@@ -1393,8 +1393,8 @@ export const ListCounterSalesQueryParams = zod.object({
   "offset": zod.coerce.number().min(listCounterSalesQueryOffsetMin).default(listCounterSalesQueryOffsetDefault),
   "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)'),
   "status": zod.coerce.string().optional(),
-  "from": zod.coerce.string().optional().describe('Lower bound on posting_date'),
-  "to": zod.coerce.string().optional().describe('Upper bound on posting_date')
+  "from": zod.coerce.string().optional().describe('Lower bound on posting_date; a bare date is that Asia\/Baku day from its start'),
+  "to": zod.coerce.string().optional().describe('Upper bound on posting_date; a bare date is that Asia\/Baku day, included')
 })
 
 export const ListCounterSalesResponse = zod.object({

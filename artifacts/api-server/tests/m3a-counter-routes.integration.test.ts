@@ -117,6 +117,23 @@ describe("M3a counter routes", () => {
     expect(own).not.toHaveProperty("counter_sale_lines");
   });
 
+  it("the date filter includes the whole last day, in Baku time (#477)", async () => {
+    await setRole("admin");
+    const body = saleBody();
+    expect((await call("POST", "/admin/counter/sales", body)).status).toBe(201);
+    const { data } = await db.from("counter_sales").select("posting_date").eq("id", body.id).single();
+    const day = (shift: number) =>
+      new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Baku" }).format(Date.parse(String(data?.posting_date)) + shift * 86_400_000);
+    const listed = async (d: string) => {
+      const res = await call("GET", `/admin/counter/sales?limit=200&from=${d}&to=${d}`);
+      expect(res.status).toBe(200);
+      return ((await res.json()) as { items: Array<{ id: string }> }).items.some((s) => s.id === body.id);
+    };
+    expect(await listed(day(0))).toBe(true);
+    expect(await listed(day(-1))).toBe(false);
+    expect(await listed(day(1))).toBe(false);
+  });
+
   it("the till refuses a line tagged with an old bundle (#335, #341: gift boxes replaced them)", async () => {
     await setRole("admin");
     const created = await call("POST", "/admin/bundles", { name: `Test box ${Date.now()}`, bundle_price: 15, lines: [{ variant_id: variantId, quantity: 2 }] });

@@ -1427,13 +1427,13 @@ paths:
         - name: from
           in: query
           required: false
-          description: Lower bound on posting_date
+          description: Lower bound on posting_date; a bare date is that Asia/Baku day from its start
           schema:
             type: string
         - name: to
           in: query
           required: false
-          description: Upper bound on posting_date
+          description: Upper bound on posting_date; a bare date is that Asia/Baku day, included
           schema:
             type: string
       responses:
