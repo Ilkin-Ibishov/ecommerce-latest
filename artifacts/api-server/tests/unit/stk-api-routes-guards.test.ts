@@ -10,7 +10,6 @@ const mockAuth = vi.hoisted(() => ({
 vi.mock("../../src/lib/supabase", () => ({
   getSupabase: () => ({ auth: { getUser: async () => ({ data: { user: mockAuth.user }, error: null }) } }),
   getAdminSupabase: () => mockAuth.adminClient,
-  requireAdmin: async () => ({ user: mockAuth.user, admin: mockAuth.adminClient }),
 }));
 
 vi.mock("../../src/lib/audit", () => ({ writeAudit: vi.fn() }));

@@ -22,11 +22,10 @@ const mockAdminClient = {
   }),
 };
 
-// Mock Supabase and requireAdmin so GET /api/admin/usage returns 200 offline with no network I/O.
+// Mock Supabase and the requireAdmin middleware so GET /api/admin/usage returns 200 offline with no network I/O.
 vi.mock("../../src/lib/supabase", () => ({
   getAdminSupabase: () => mockAdminClient,
   getSupabase: () => mockAdminClient,
-  requireAdmin: async () => ({ user: { id: "admin-1" }, admin: mockAdminClient }),
 }));
 
 vi.mock("../../src/middlewares/requireAdmin", () => ({
