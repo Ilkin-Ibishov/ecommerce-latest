@@ -110,6 +110,15 @@ describe("POST /admin/orders/manual", () => {
     expect(h.queueNotification).toHaveBeenCalledWith(expect.objectContaining({ type: "order_confirmed" }));
   });
 
+  it("refuses a phone that is not a whole number before pricing or saving", async () => {
+    for (const customer_phone of ["12", "+99450123", "abc"]) {
+      const res = await send("POST", "/admin/orders/manual", { ...manual, customer_phone });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "invalid_phone" });
+    }
+    expect(h.state.rpcCalls).toHaveLength(0);
+  });
+
   it("links no account when two customers share the phone", async () => {
     h.state.customers = [{ id: "c1" }, { id: "c2" }];
     await send("POST", "/admin/orders/manual", manual);
@@ -217,6 +226,17 @@ describe("PATCH /admin/orders/:id", () => {
     const res = await send("PATCH", "/admin/orders/o1", { contact: { delivery_address: "Sumqayit" } });
     expect(res.status).toBe(200);
     expect(h.state.rpcCalls[0]!.params).toMatchObject({ p_items: null, p_subtotal: 16, p_set_fee: false });
+  });
+
+  it("checks a changed phone, and lets an unchanged bad one save", async () => {
+    h.state.rpcData = { new_total: 23, reconfirm: false };
+    const bad = await send("PATCH", "/admin/orders/o1", { contact: { customer_phone: "12" } });
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toEqual({ error: "invalid_phone" });
+    expect(h.state.rpcCalls).toHaveLength(0);
+    h.state.order = { ...h.state.order, customer_phone: "12" };
+    expect((await send("PATCH", "/admin/orders/o1", { contact: { customer_phone: "12", delivery_address: "Sumqayit" } })).status).toBe(200);
+    expect((await send("PATCH", "/admin/orders/o1", { contact: { customer_phone: "050 111 22 33" } })).status).toBe(200);
   });
 
   it("refuses an order past the courier, a line of another order and an empty body", async () => {

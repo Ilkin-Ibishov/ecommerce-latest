@@ -56,6 +56,11 @@ export function validateAzPhone(phone: string): boolean {
   return /^\+994\d{9}$/.test(phone);
 }
 
+/** A phone typed by staff (any spacing or a leading 0): true when it is a whole Azerbaijani number. */
+export function isValidTypedPhone(phone: string): boolean {
+  return validateAzPhone(normalizePhone(phone));
+}
+
 // Azerbaijani mobile prefixes (Azercell 10, 50, 51; Bakcell 55, 99; Nar 70, 77; Naxtel 60). Codes go only to
 // these, so nobody can pump codes to landlines or made-up numbers (design note password-sign-in.md, case 1).
 const AZ_MOBILE_PREFIXES = new Set(["10", "50", "51", "55", "60", "70", "77", "99"]);

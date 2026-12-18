@@ -38,7 +38,7 @@ export function OrderEditPanel({ order, onSaved }: { order: EditableOrder & { st
           <Field label={t("Admin.OrderDesk.customerName")} required>
             <Input value={edit.name} onChange={(e) => edit.setName(e.target.value)} maxLength={200} autoComplete="off" />
           </Field>
-          <Field label={t("Admin.OrderDesk.customerPhone")} required>
+          <Field label={t("Admin.OrderDesk.customerPhone")} error={edit.phoneError} required>
             <Input type="tel" inputMode="tel" value={edit.phone} onChange={(e) => edit.setPhone(e.target.value)} maxLength={30} autoComplete="off" />
           </Field>
         </div>

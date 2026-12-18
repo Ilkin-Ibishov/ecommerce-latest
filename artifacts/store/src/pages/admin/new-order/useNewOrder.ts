@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { deskErrorText } from "../order-detail/constants";
 import { linesSubtotal, type DeskLine } from "@/components/admin/order-desk/OrderLinesEditor";
 import { useDeliveryOptions } from "@/lib/delivery";
+import { isOrderPhoneOk } from "@/lib/order-phone";
 
 export type ManualSource = "phone" | "whatsapp";
 
@@ -24,7 +25,12 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
   const { t } = useI18n();
   const [source, setSource] = useState<ManualSource>("phone");
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhoneState] = useState("");
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const setPhone = (next: string) => {
+    setPhoneState(next);
+    setPhoneError(null);
+  };
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
   // S10: city and delivery method, once the store has methods; the fee then comes from the method.
@@ -62,6 +68,10 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
       setError(t("Admin.OrderDesk.fillRequired"));
       return;
     }
+    if (!isOrderPhoneOk(phone)) {
+      setPhoneError(t("Admin.OrderDesk.err_invalid_phone"));
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -89,6 +99,10 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
         });
         return;
       }
+      if (body?.error === "invalid_phone") {
+        setPhoneError(t("Admin.OrderDesk.err_invalid_phone"));
+        return;
+      }
       if (!res.ok) {
         setError(deskErrorText(t, body));
         return;
@@ -102,7 +116,7 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
   };
 
   return {
-    source, setSource, name, setName, phone, setPhone, address, setAddress, notes, setNotes,
+    source, setSource, name, setName, phone, setPhone, phoneError, address, setAddress, notes, setNotes,
     city, setCity, methodId, setMethodId, delivery, method,
     lines, setLines, subtotal, serverTotals, saving, error, submit,
   };

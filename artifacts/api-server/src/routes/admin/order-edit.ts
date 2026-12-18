@@ -9,6 +9,7 @@ import { isStErrorCode, sendDbError } from "../../lib/db-error";
 import { shortLines } from "../../services/order-short-lines";
 import { param } from "../../lib/param";
 import { chooseDelivery, loadDeliveryMethods } from "../../services/delivery-methods";
+import { isValidTypedPhone } from "../../lib/otp";
 
 // S9 (rules §4, design note s9-manual-orders §3): staff change an order before a courier is assigned. Kept lines keep
 // their price; a new line takes the current list price (one already on a kept line adds to it); the order's coupon
@@ -37,7 +38,7 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
   const db = req.admin!;
   const { data: order, error: orderErr } = await db
     .from("orders")
-    .select("id, status, total_azn, confirmed_total, discount_azn, delivery_fee_azn, coupon_id, city, delivery_method_id, delivery_method_name")
+    .select("id, status, customer_phone, total_azn, confirmed_total, discount_azn, delivery_fee_azn, coupon_id, city, delivery_method_id, delivery_method_name")
     .eq("id", orderId)
     .maybeSingle();
   if (orderErr) {
@@ -50,6 +51,12 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
   }
   if (!EDITABLE.has(order.status)) {
     res.status(409).json({ error: "order_not_editable", code: "OR001" });
+    return;
+  }
+  // An unchanged phone saves as it is, so an old order with a bad phone can still be edited.
+  const newPhone = body.contact?.customer_phone?.trim();
+  if (newPhone !== undefined && newPhone !== (order.customer_phone ?? "").trim() && !isValidTypedPhone(newPhone)) {
+    res.status(400).json({ error: "invalid_phone" });
     return;
   }
 
