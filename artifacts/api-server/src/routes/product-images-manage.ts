@@ -4,6 +4,7 @@ import { router, paramStr, productExists } from "./product-images-shared";
 import { ownedStoragePath } from "../lib/storage-path";
 import { storeIdOf } from "../lib/store-scope";
 import { reportRequestError } from "../lib/observability";
+import { zodErrorText } from "../lib/zod-error";
 
 // ---------------------------------------------------------------------------
 // 5.4 — Reorder and Delete Routes
@@ -27,7 +28,7 @@ router.patch("/admin/products/:id/images/reorder", requireAdmin, async (req, res
 
   const parsed = ReorderProductImagesBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
   const { image_ids } = parsed.data;

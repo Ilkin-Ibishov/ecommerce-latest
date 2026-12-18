@@ -70,7 +70,7 @@ describe("Wave 2C Medium ORD API fixes", () => {
   it.each(["2026-13-45", "not-a-date"])("answers 400, not a crash, for the impossible coupon expiry %s", async (expires_at) => {
     const res = await invoke(couponsRouter, "POST", "/admin/coupons", { code: "BAD", discount_type: "percentage", discount_value: 20, expires_at });
     expect(res.status).toBe(400);
-    expect(JSON.stringify(res.body)).toContain("Invalid expires_at date");
+    expect(res.body.error).toBe("Invalid expires_at date");
   });
 
   it("ORD-015: rejects >100% percentage coupons and saves date-only expires_at at 23:59:59.999+04:00", async () => {

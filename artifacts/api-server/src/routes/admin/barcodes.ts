@@ -12,6 +12,7 @@ import {
   findCatalogProductByBarcode,
   generateUniqueStoreBarcode,
 } from "../../services/barcode-admin";
+import { zodErrorText } from "../../lib/zod-error";
 
 const router = Router();
 
@@ -85,7 +86,7 @@ router.post("/admin/variants/:id/barcode/generate", requireAdmin, async (req: Re
 router.post("/admin/barcodes/labels", requireAdmin, async (req: Request, res: Response): Promise<void> => {
   const parsed = GetAdminBarcodeLabelsBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
   try {

@@ -9,6 +9,7 @@ import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { param } from "../../lib/param";
 import { escapeIlike } from "../../lib/pagination";
+import { zodErrorText } from "../../lib/zod-error";
 
 const router = Router();
 const PAGE_SIZE = 50;
@@ -19,7 +20,7 @@ const PAGE_SIZE = 50;
 router.get("/admin/comments", requireStaffOrAdmin, async (req, res): Promise<void> => {
   const parsed = ListAdminCommentsQueryParams.safeParse(req.query);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
   const { status, page, q } = parsed.data;

@@ -7,6 +7,7 @@ import { sendDbError } from "../lib/db-error";
 import { detectBarcodeSource } from "../lib/barcode-lookup";
 import { sendBarcodeConflictIfDuplicate } from "./admin/products-shared";
 import { correctCostIfChanged } from "../lib/inventory/variant-cost";
+import { zodErrorText } from "../lib/zod-error";
 
 // Update variant (Staff forbidden from modifying price or is_default, enforced by DB trigger and API)
 router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
@@ -16,7 +17,7 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
   const variantId = param(req, "id");
   const parsed = UpdateVariantBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
   const { sku, barcode, price, unit_of_measure, sort_order, is_default, cost_price, cost_is_free, cost_note, track_stock, low_stock_threshold, pack_quantity, pack_unit } = parsed.data;

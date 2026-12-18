@@ -195,6 +195,19 @@ describe("Feature: architecture-refactoring, Property 8: Validation middleware p
     expect(req.validatedBody).toBeUndefined();
   });
 
+  it("example: the error is readable text, not Zod's JSON dump", () => {
+    const own = schema.superRefine((_data, ctx) => ctx.addIssue({ code: "custom", path: ["age"], message: "Age is too low" }));
+    const errorFor = (s: z.ZodTypeAny, body: unknown) => {
+      const { req, res, next, captured } = createHarness(body);
+      validate(s)(req, res, next);
+      return (captured.jsonBody as { error: string }).error;
+    };
+
+    expect(errorFor(schema, { name: 123 })).toBe("name: Expected string, received number; age: Required");
+    expect(errorFor(own, { name: "Ada", age: 1 })).toBe("Age is too low");
+    expect(errorFor(schema, null)).toBe("Expected object, received null");
+  });
+
   it("example: a non-object body (null) responds 400 without calling next()", () => {
     const { req, res, next, captured } = createHarness(null);
 
