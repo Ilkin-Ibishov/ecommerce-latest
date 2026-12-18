@@ -78,10 +78,15 @@ describe("S4 stock writers at the same moment", () => {
       const v = await createStockedVariant(a, actor, 1);
       const orderId = randomUUID();
       const items = await orderItems(b, [v]);
-      // Which call is sent first alternates, so both outcomes come up over the rounds.
+      // Which call is sent first alternates, so both outcomes come up over the rounds. placeOrder is the slower
+      // call, so on a fast machine the sale won every race; sent second, the sale now waits a little longer each
+      // round (0-90 ms), so the order also arrives first in some rounds while the early rounds stay true races.
       const sale = () => postSale(a, actor, [v]);
       const order = () => placeOrder(b, actor, orderId, items);
-      const [s, o] = i % 2 ? await Promise.all([sale(), order()]) : (await Promise.all([order(), sale()])).reverse();
+      const lag = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      const [s, o] = i % 2
+        ? await Promise.all([sale(), order()])
+        : (await Promise.all([order(), lag(i * 5).then(sale)])).reverse();
       expect(s.error).toBeNull();
       expect(status(s)).toBe("posted");
       const { data: line } = await a.from("counter_sale_lines").select("reservation_override")
