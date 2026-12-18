@@ -10,6 +10,8 @@ export default {
     errPeriod: "1-366 günlük dövr seçin, başlanğıc sondan əvvəl olsun.",
     profitTitle: "Mənfəət",
     tillRevenue: "Kassa satışları",
+    reportsOrdersOnly: "Bu rəqəmlərə yalnız sifarişlər daxildir, kassa satışları daxil deyil.",
+    reportsOrdersOnlyLink: "Ümumi satışa Pul səhifəsində baxın",
     onlineGoods: "Onlayn sifarişlər (mal)",
     deliveryFees: "Çatdırılma haqları",
     revenue: "Gəlir",

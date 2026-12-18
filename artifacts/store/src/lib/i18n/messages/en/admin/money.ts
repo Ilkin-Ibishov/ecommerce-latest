@@ -10,6 +10,8 @@ export default {
     errPeriod: "Pick a period of 1 to 366 days, the start before the end.",
     profitTitle: "Profit",
     tillRevenue: "Till sales",
+    reportsOrdersOnly: "These numbers count orders only, not till sales.",
+    reportsOrdersOnlyLink: "See total sales on the Money page",
     onlineGoods: "Online orders (goods)",
     deliveryFees: "Delivery fees",
     revenue: "Revenue",
