@@ -6,7 +6,7 @@ agent does not do them. Everything else is in the repo already. Test deployment 
 `test-deployment.md`.
 
 ## 1. Database (owner)
-1. Project: `satio-prod` (`hitzpsmcgyehhngakalg`, Frankfurt, free plan; `prod-keepalive.yml` stops it pausing,
+1. Project: `satio-prod` (`hitzpsmcgyehhngakalg`, Frankfurt, free plan; refs and workflows in `test-deployment.md`;
    `db-backup.yml` backs it up). It exists; no paid plan is needed.
 2. Migrations: `prod-migrate.yml` applies them. Never edit a migration to make it apply; a failure is a bug to fix
    in a new migration.
@@ -38,8 +38,7 @@ agent does not do them. Everything else is in the repo already. Test deployment 
 
 ## 3. Storefront on Cloudflare Workers (owner)
 Worker `satio-storefront` deploys from branch `production` (not Vercel).
-- In Workers Builds, set `VITE_API_URL` to the API URL plus `/api` (alongside the existing `VITE_*` build vars; redeploy
-  after any change).
+- Build variables are listed in `test-deployment.md`; set `VITE_API_URL` to the API URL plus `/api` and redeploy.
 - Set `API_ORIGIN` in `wrangler.jsonc` (top-level `vars`, not `env.test`) and `DEFAULT_API_ORIGIN` in
   `cloudflare/worker.ts` to the API URL.
 

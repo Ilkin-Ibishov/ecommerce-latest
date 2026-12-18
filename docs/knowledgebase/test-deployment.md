@@ -1,7 +1,7 @@
-# Test & Production deployments (free plans)
+# Test and production deployments
 
-Updated 2026-12-16: frontend moved to Cloudflare Workers Static Assets on `satio.website` (Namecheap → Cloudflare DNS)
-and Production Supabase (`satio-prod`) is separate from Test (`satio-test`). Do not put real customer data in
+Frontend is on to Cloudflare Workers Static Assets on `satio.website` (Namecheap → Cloudflare DNS)
+and production Supabase (`satio-prod`) is separate from Test (`satio-test`). Do not put real customer data in
 the **test** project.
 
 | Part | Test / Staging (`main` branch) | Production (`production` branch) |
