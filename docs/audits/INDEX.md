@@ -9,6 +9,6 @@ file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
-| [`nav-1-admin-modules-notes.md`](nav-1-admin-modules-notes.md) | NAV-1 build notes | Built 2026-12-18 by three parallel sub-agents on `modules.ts` (written first by the orchestrator), each audited and merged into `claude/spec-nav-admin-modules-5 | 2 KB |
-| [`nav-1-admin-modules-qa.md`](nav-1-admin-modules-qa.md) | NAV-1 test plan (G1) | Spec: `docs/tasks/nav-1-admin-modules.md`. | 3 KB |
+| [`nav-1-admin-modules-notes.md`](nav-1-admin-modules-notes.md) | NAV-1 build notes | Built 2026-12-18 by parallel Sonnet and Haiku sub-agents, each branch audited and merged by the orchestrator, then two clean-up rounds (DRY/SOLID, test audit). | 1 KB |
+| [`nav-1-admin-modules-qa.md`](nav-1-admin-modules-qa.md) | NAV-1 test plan | Spec: `docs/tasks/nav-1-admin-modules.md`. | 1 KB |
 | [`s12-open-items.md`](s12-open-items.md) | S12 open items | What is left of slice S12 after S12a (catalog backend, `docs/archive/tasks/s12-catalog-backend.md`). | 2 KB |
