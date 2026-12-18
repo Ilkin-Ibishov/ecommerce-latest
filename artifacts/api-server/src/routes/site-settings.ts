@@ -255,9 +255,12 @@ router.patch("/site-settings", requireAdmin, async (req, res): Promise<void> => 
   }
 
   // Validate allow_negative_stock if provided
+  // #446, rules §3: negative stock is for the future offline till only. Refuse `true` until that ships; `false` stays allowed.
   if ("allow_negative_stock" in updates) {
     if (typeof updates.allow_negative_stock !== "boolean") {
       allErrors.allow_negative_stock = "allow_negative_stock must be a boolean";
+    } else if (updates.allow_negative_stock === true) {
+      allErrors.allow_negative_stock = "Negative stock is not available yet; it will be enabled with the offline till";
     }
   }
 

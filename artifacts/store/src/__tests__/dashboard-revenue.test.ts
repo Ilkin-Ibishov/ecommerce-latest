@@ -145,6 +145,8 @@ describe("SHL-005, SHL-006 & SHL-004: period numbers (NAV-1: Pul › Hesabatlar)
     });
     expect(screen.getByText("Delivered Widget")).toBeTruthy();
     expect(screen.getByText("50.0%")).toBeTruthy();
+    expect(screen.getByText(/Admin\.Money\.reportsOrdersOnly$/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Admin.Money.reportsOrdersOnlyLink" }).getAttribute("href")).toBe("/admin/money");
     expect(mocks.adminJson).toHaveBeenCalledTimes(1);
     const [url] = mocks.adminJson.mock.calls[0] as [string];
     expect(url).toContain("/admin/dashboard/summary?");
