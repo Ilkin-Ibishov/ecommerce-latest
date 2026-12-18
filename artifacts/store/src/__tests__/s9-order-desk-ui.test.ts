@@ -7,7 +7,8 @@ import { OrderCallsPanel } from "@/pages/admin/order-detail/OrderCallsPanel";
 import { OrderTransfersPanel, parseAzn } from "@/pages/admin/order-detail/OrderTransfersPanel";
 import { OrderMarkBadges } from "@/components/admin/order-desk/OrderMarkBadges";
 import { addVariantLine, linesSubtotal, type DeskLine } from "@/components/admin/order-desk/OrderLinesEditor";
-import { isStaffAllowedAdminPath, navItems } from "@/pages/admin/admin-layout/nav";
+import { isStaffAllowedAdminPath } from "@/pages/admin/admin-layout/nav";
+import { MODULES } from "@/pages/admin/admin-layout/modules";
 
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), navigateSpy: vi.fn() }));
 
@@ -164,6 +165,6 @@ describe("S9 marks, lines and seller access", () => {
   it("opens the orders screens to sellers", () => {
     expect(isStaffAllowedAdminPath("/admin/orders")).toBe(true);
     expect(isStaffAllowedAdminPath("/admin/orders/new")).toBe(true);
-    expect(navItems.find((n) => n.href === "/admin/orders")).not.toHaveProperty("adminOnly");
+    expect(MODULES.flatMap((m) => m.tabs).find((tab) => tab.href === "/admin/orders")).not.toHaveProperty("adminOnly");
   });
 });
