@@ -7,7 +7,7 @@
 - `AdminTopBar.tsx`: module > tab breadcrumb (tab hidden when equal to module); bell on every width.
 - `AdminBottomNav.tsx`: active tab = module key from `activeRoute`.
 - `CommandPalette.tsx` + new `palette-entries.ts` (`paletteEntries(role, t)`, pure, de-duplicated by href).
-- Tests: `admin-shell-nav.test.ts` rewritten on modules.ts (+ palette), s9 assertion moved to `MODULES`, `staff-access.spec.ts` (bell, sidebar scoped by "Shop admin"), new `admin-modules-nav.spec.ts`.
+- Tests: `admin-shell-nav.test.ts` rewritten on modules.ts (+ palette), s9 assertion moved to `MODULES`, one fixture line in `shl-010-016-ui.test.ts` (outside my file list), `staff-access.spec.ts` (bell, sidebar scoped by "Shop admin"), new `admin-modules-nav.spec.ts`.
 
 ## Blocked
 None.
@@ -24,4 +24,5 @@ None.
 ## Output tails
 - `pnpm run typecheck`: `artifacts/store typecheck: Done`, exit 0.
 - `pnpm run audit:invariants`: `All invariant checks passed.`
-- `pnpm test:unit`: see below.
+- `pnpm test:unit` full run: `Test Files 2 failed | 347 passed (349)`, `Tests 1 failed | 2464 passed | 4 skipped`. (1) `shl-010-016-ui.test.ts` SHL-016: its `adminJson` mock returned undefined, so the contract hook `useNeedsYouCounts` threw inside SidebarNav. Fixed by one fixture line (`adminJsonSpy.mockResolvedValue({ needs_you: [] })`); re-run: 13 passed (with admin-shell-nav). (2) `admin-platform-gate-scope.test.ts`: 30 s `beforeAll` import timeout under load; alone: 4 passed.
+- Heads-up: any other test that renders AdminLayout with a mocked `adminJson` that returns undefined will hit the same throw (the hook's `.then` has no guard).
