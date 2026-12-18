@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import React from "react";
 import { render, act, waitFor, screen, cleanup } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -25,21 +24,14 @@ import ProductCard from "@/components/storefront/ProductCard";
 
 function TestHarness() {
   const { items, addItem } = useCart();
-  return React.createElement("div", null, [
-    React.createElement("span", { key: "count", "data-testid": "cart-count" }, String(items.length)),
-    React.createElement("button", {
-      key: "add-zero",
-      onClick: () => addItem({ product_id: "p0", slug: "zero", title: "Zero", price: 0, image: null }, 1),
-    }, "add-zero"),
-    React.createElement("button", {
-      key: "add-neg",
-      onClick: () => addItem({ product_id: "pn", slug: "neg", title: "Neg", price: -5, image: null }, 1),
-    }, "add-neg"),
-    React.createElement("button", {
-      key: "add-ok",
-      onClick: () => addItem({ product_id: "p1", slug: "ok", title: "OK", price: 12.5, image: null }, 1),
-    }, "add-ok"),
-  ]);
+  return (
+    <div>
+      <span data-testid="cart-count">{String(items.length)}</span>
+      <button onClick={() => addItem({ product_id: "p0", slug: "zero", title: "Zero", price: 0, image: null }, 1)}>add-zero</button>
+      <button onClick={() => addItem({ product_id: "pn", slug: "neg", title: "Neg", price: -5, image: null }, 1)}>add-neg</button>
+      <button onClick={() => addItem({ product_id: "p1", slug: "ok", title: "OK", price: 12.5, image: null }, 1)}>add-ok</button>
+    </div>
+  );
 }
 
 beforeEach(() => {
@@ -52,7 +44,7 @@ afterEach(() => cleanup());
 
 describe("SF-02: Public cart validation, reload notice, and price<=0 filtering", () => {
   it("addItem rejects price <= 0 and accepts price > 0, matching reload validation", () => {
-    render(React.createElement(CartProvider, null, React.createElement(TestHarness)));
+    render(<CartProvider><TestHarness /></CartProvider>);
 
     act(() => { screen.getByText("add-zero").click(); });
     expect(screen.getByTestId("cart-count").textContent).toBe("0");
@@ -71,16 +63,12 @@ describe("SF-02: Public cart validation, reload notice, and price<=0 filtering",
     ]));
 
     render(
-      React.createElement(
-        CartProvider,
-        null,
-        React.createElement(
-          I18nProvider,
-          { locale: "en" },
-          React.createElement(CartLoadNotice),
-          React.createElement(TestHarness),
-        ),
-      ),
+      <CartProvider>
+        <I18nProvider locale="en">
+          <CartLoadNotice />
+          <TestHarness />
+        </I18nProvider>
+      </CartProvider>,
     );
 
     await waitFor(() => {
@@ -94,23 +82,11 @@ describe("SF-02: Public cart validation, reload notice, and price<=0 filtering",
   it("ProductCard hides quick-add button when price <= 0", () => {
     const qc = new QueryClient();
     render(
-      React.createElement(
-        QueryClientProvider,
-        { client: qc },
-        React.createElement(
-          CartProvider,
-          null,
-          React.createElement(ProductCard, {
-            productId: "p-free",
-            slug: "free-item",
-            title: "Free Item",
-            price: 0,
-            image: null,
-            stock: 10,
-            locale: "en",
-          }),
-        ),
-      ),
+      <QueryClientProvider client={qc}>
+        <CartProvider>
+          <ProductCard productId="p-free" slug="free-item" title="Free Item" price={0} image={null} stock={10} locale="en" />
+        </CartProvider>
+      </QueryClientProvider>,
     );
     expect(screen.queryByRole("button", { name: "ProductCard.addToCart" })).toBeNull();
   });

@@ -13,9 +13,9 @@ export default defineConfig({
   test: {
     name: "store-unit",
     root: import.meta.dirname,
-    // All vitest unit/property tests live under src/__tests__ (and co-located src/**/*.test.ts).
+    // All vitest unit/property tests live under src/__tests__ (and co-located src/**/*.test.{ts,tsx}).
     // Playwright specs (tests/e2e/*.spec.ts, tests/components/*.spec.tsx) are not matched by this glob.
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["src/lib/i18n/test-setup.ts"],
     environment: "node",
     env: {
