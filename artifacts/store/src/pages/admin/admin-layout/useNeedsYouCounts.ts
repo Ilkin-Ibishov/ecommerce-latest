@@ -19,7 +19,7 @@ const listeners = new Set<() => void>();
 function refresh(): Promise<void> {
   inflight ??= adminJson<InboxResponse>(`${apiUrl("/admin/inbox")}?limit=1`)
     .then((data) => {
-      counts = Object.fromEntries((data.needs_you ?? []).map((n) => [n.key, n.count])) as NeedsYouCounts;
+      counts = Object.fromEntries((data?.needs_you ?? []).map((n) => [n.key, n.count])) as NeedsYouCounts;
       listeners.forEach((l) => l());
     })
     .catch(() => undefined)
