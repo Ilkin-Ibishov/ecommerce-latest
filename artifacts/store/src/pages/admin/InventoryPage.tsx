@@ -237,6 +237,12 @@ export default function AdminInventoryPage() {
         </div>
       </div>
 
+      {!loading && (search.trim() || categoryFilter || filter !== "all") && (
+        <p className="text-sm text-muted-foreground" role="status">
+          {t("Admin.Inventory.resultsFound").replace("{count}", String(sortedProducts.length))}
+        </p>
+      )}
+
       {/* Table */}
       <InventoryTable
         loading={loading}

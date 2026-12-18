@@ -131,6 +131,7 @@ const part = {
     totalInventoryValue: "Всего на полке:",
     subtotalFiltered: "Итого по выбранным:",
     searchPlaceholder: "Название, код или бренд…",
+    resultsFound: "Найдено товаров по текущему поиску или фильтру: {count}. Карточки выше считают все товары.",
     filterNotSelling: "Не продаётся",
     windowDays: "Сколько дней:",
     days30: "30 дней",
