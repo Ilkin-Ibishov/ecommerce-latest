@@ -1,6 +1,6 @@
 # Project status: current state only
 
-Last updated: 2026-12-16. Railway test API updated (`PLATFORM_DOMAIN=test.satio.website`, `PLATFORM_SECRET_MASTER`). Under 5 KB.
+Last updated: 2026-12-18. `main` = `a07aa2ae` (#462 merged). Newest migration `20261218130100_admin_save_product_barcode.sql`. Under 5 KB.
 Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `docs/agent-workflow.md` · Tasks/bugs: GitHub Issues.
 
 ## Where things stand
@@ -13,9 +13,10 @@ Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `d
   19/49/99 AZN, 14-day trial; `satio.website` active (`build-landing.ts` reads `VITE_PLATFORM_DOMAIN` / `VITE_API_URL`, #398).
 - **v1 slices done:** S1–S4, P, S6–S13, S15, S16 (#368, isolation review #229). Design D shop window & shop admin
   merged (#393, closes #283/#284; `docs/design-notes/shop-redesign.md`).
-- **2026-12-14 merges:** S8 (#361), S11 (#357/#362/#363), S16 (#368), plan payments (#370/#379), parallel CI
-  (#371/#383), `control_plane` (#372), phone+password sign-in (#373), Sentry (#389), Design D (#393), QA/S16 fixes +
-  `vitest.config.ts` (#395), Cloudflare Workers (#396), staging/prod DB workflows (#397), keep-alive & landing env (#398).
+- **2026-12-16 – 12-18 merges:** counter zero-sale guard (#451), Sentry fixes (#457), pending-order holds (#459),
+  stale store-by-host (#460), Playwright CT i18n (#461), barcode camera scanning (#458), Antigravity skills + safety
+  hooks (#463), test-suite cleanup (#462: obsolete/mock-only tests pruned, offline API tests in `tests/unit/` run by
+  `env-validation` in the `unit` CI job, `api-integration` no longer double-runs them).
 - **Test vs Production (Free plans, `docs/knowledgebase/test-deployment.md`):**
   - **Test (`main`):** Cloudflare `satio-storefront-test` (`https://test.satio.website`), Supabase `satio-test`
     (`qnqgcmggujsptgielhhr`, Frankfurt, `host-migrate.yml`; old `jcvsnoiacrknzejouxah` paused), Railway `ecommerce-test` (`ams`, `MESSAGING_CREDENTIALS_KEY` & `PLATFORM_SECRET_MASTER` set).
@@ -24,7 +25,13 @@ Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `d
     `49376080006`, `prod-keepalive.yml` `49376429579` REST 200, `db-backup.yml`). **Needs own Production Railway API**
     (`VITE_API_URL` temporarily points to test Railway API).
 - **Observability & backups:** Sentry + structured logs (#214/#389, off without DSN); daily encrypted DB backup (#177).
-- **PRs & branches:** closed #110, #292, #394. Open: **#375 (Draft)** (`claude/railway-deploy-action`, waits for Hobby ~2027-01-03). Nothing in flight.
+- **CI on `a07aa2ae`:** Test `50294578938`, Schema Replay `50294579142`.
+- **PRs & branches:** open PR only **#375 (Draft)** (`claude/railway-deploy-action` `70b67e3`, waits for Hobby ~2027-01-03).
+  Unmerged branches without an open PR: `fix/pwa-store-app-icon` `e80fb2c` (no PR yet, owner to decide),
+  `claude/slice-cycle-pointer` `f01a89f`, `claude/project-thread-o7d10u` `3cc3c5b`. Stale (PR closed/merged, safe to
+  delete): `claude/admin-fix-f2-openapi-operations`, `claude/db-backup-170`, `claude/product-create-page`,
+  `claude/project-thread-e1k6so`, `claude/project-thread-qpb8yz`, `claude/qa-storefront-ui`, `vercel/install-and-configure-vercel-w-8sjjd0`.
+  `production` is 117 commits behind `main`. Nothing running.
 
 ## v1 scope (owner, 2026-12-09 / 2026-12-14)
 
@@ -49,6 +56,6 @@ Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `d
 ## Open engineering & business items
 
 - DB hardening #246–#250; S16 SQL leftovers #366 (D8c/D8e) & #367 (D6); refactors #140, #152–#154.
-- Carried: `track_stock` minor-10 race, `chk_orders_fee_before_dispatch` (`NOT VALID`), `m4-stock-signals.unit.test.ts`,
-  `stk-receipts-ui.contract.test.ts:117` one-off flake.
+- Carried: `track_stock` minor-10 race, `chk_orders_fee_before_dispatch` (`NOT VALID`), one-off 5 s timeouts under
+  full local load (`stk-receipts-ui.contract.test.ts:117`, `s4-order-stock-ui.test.ts:64`; both pass alone).
 - Business: 500-product catalog owner; design-partner agreement.
