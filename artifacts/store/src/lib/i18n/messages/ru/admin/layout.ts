@@ -146,6 +146,12 @@ const part = {
     candidateImage: "Изображение-кандидат",
   },
   Dashboard: {
+    tileSalesToday: "Продажи сегодня",
+    tileSalesCount: "Продажи",
+    tileSalesSplit: "{till} в кассе · {online} онлайн",
+    tileYesterday: "Вчера: {amount}",
+    tileLowStock: "Мало на складе",
+    allReportsLink: "Все цифры и отчёты →",
     presetLast7Label: "Последние 7 дней",
     presetLast30Label: "Последние 30 дней",
     presetLast90Label: "Последние 90 дней",

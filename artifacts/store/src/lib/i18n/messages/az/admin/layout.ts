@@ -144,6 +144,12 @@ export default {
     candidateImage: "Namizəd şəkil",
   },
   Dashboard: {
+    tileSalesToday: "Bu gün satış",
+    tileSalesCount: "Satış",
+    tileSalesSplit: "{till} kassada · {online} onlayn",
+    tileYesterday: "Dünən: {amount}",
+    tileLowStock: "Az qalan mal",
+    allReportsLink: "Bütün rəqəmlər və hesabatlar →",
     presetLast7Label: "Son 7 gün",
     presetLast30Label: "Son 30 gün",
     presetLast90Label: "Son 90 gün",

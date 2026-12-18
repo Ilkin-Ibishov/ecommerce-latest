@@ -24,6 +24,7 @@ test.describe("Admin Panel", () => {
 
   test.describe("Dashboard", () => {
     test("shows KPI cards with revenue and order data", async ({ page }) => {
+      await page.goto("/admin/reports");
       await expect(page.getByText("Sales", { exact: true }).first()).toBeVisible();
       await expect(page.getByText("Orders").first()).toBeVisible();
       await expect(page.getByText("Average basket")).toBeVisible();
@@ -31,17 +32,18 @@ test.describe("Admin Panel", () => {
     });
 
     test("date range selector changes displayed data", async ({ page }) => {
+      await page.goto("/admin/reports");
       const btn7d = page.getByRole("button", { name: "7D" });
       await btn7d.click();
       await expect(btn7d).toHaveAttribute("aria-pressed", "true");
       await expect(page.getByText("Last 7 days").first()).toBeVisible({ timeout: 10000 });
     });
 
-    test("low stock alert section is visible", async ({ page }) => {
-      const lowStockSection = page.getByText("Low Stock Alert");
-      if (await lowStockSection.isVisible().catch(() => false)) {
-        await expect(page.getByRole("link", { name: "Manage →" })).toBeVisible();
-      }
+    test("low stock alert is not on Today (the queue carries it)", async ({ page }) => {
+      await page.goto("/admin");
+      await expect(page.getByText("Sales today")).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("button", { name: "7D" })).toHaveCount(0);
+      await expect(page.getByText("Low Stock Alert")).toHaveCount(0);
     });
   });
 
