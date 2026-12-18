@@ -95,6 +95,45 @@ describe("M3a counter routes", () => {
     expect((await voided.json()).status).toBe("voided");
   });
 
+  it("the owner's list names a sale's price change, the owner's own sale included; a plain sale and staff get none", async () => {
+    const find = async (id: string) => {
+      const res = await call("GET", "/admin/counter/sales?limit=200");
+      expect(res.status).toBe(200);
+      return ((await res.json()) as { items: Array<Record<string, unknown>> }).items.find((s) => s.id === id);
+    };
+    await setRole("admin");
+    const cut = saleBody({ displayed_total: 16, lines: [{ variant_id: variantId, quantity: 2, charged_unit_price: 8 }] });
+    const plain = saleBody();
+    expect((await call("POST", "/admin/counter/sales", cut)).status).toBe(201);
+    expect((await call("POST", "/admin/counter/sales", plain)).status).toBe(201);
+    expect((await find(cut.id))?.counter_sale_lines).toMatchObject([
+      { line_no: 1, list_unit_price: 10, charged_unit_price: 8, price_mismatch: true },
+    ]);
+    expect((await find(plain.id))?.counter_sale_lines).toEqual([]);
+
+    await setRole("staff");
+    const own = await find(cut.id);
+    expect(own).toBeDefined();
+    expect(own).not.toHaveProperty("counter_sale_lines");
+  });
+
+  it("the date filter includes the whole last day, in Baku time (#477)", async () => {
+    await setRole("admin");
+    const body = saleBody();
+    expect((await call("POST", "/admin/counter/sales", body)).status).toBe(201);
+    const { data } = await db.from("counter_sales").select("posting_date").eq("id", body.id).single();
+    const day = (shift: number) =>
+      new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Baku" }).format(Date.parse(String(data?.posting_date)) + shift * 86_400_000);
+    const listed = async (d: string) => {
+      const res = await call("GET", `/admin/counter/sales?limit=200&from=${d}&to=${d}`);
+      expect(res.status).toBe(200);
+      return ((await res.json()) as { items: Array<{ id: string }> }).items.some((s) => s.id === body.id);
+    };
+    expect(await listed(day(0))).toBe(true);
+    expect(await listed(day(-1))).toBe(false);
+    expect(await listed(day(1))).toBe(false);
+  });
+
   it("the till refuses a line tagged with an old bundle (#335, #341: gift boxes replaced them)", async () => {
     await setRole("admin");
     const created = await call("POST", "/admin/bundles", { name: `Test box ${Date.now()}`, bundle_price: 15, lines: [{ variant_id: variantId, quantity: 2 }] });
