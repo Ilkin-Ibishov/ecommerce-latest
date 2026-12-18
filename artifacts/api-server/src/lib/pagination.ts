@@ -57,21 +57,8 @@ export function parsePositiveIntParam(
   return { ok: true, value };
 }
 
-/**
- * Escape SQL LIKE/ILIKE wildcards (`\`, `%`, `_`) so user search input
- * matches literally instead of acting as a wildcard.
- */
-export function escapeIlike(value: string): string {
-  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
-}
-
-/**
- * Quote a value for PostgREST `.or(...)` filter strings so commas,
- * parentheses, quotes, and dots in user input cannot break filter syntax.
- */
-export function quotePostgrestValue(value: string): string {
-  return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
-}
+/** ILIKE escaping and PostgREST quoting live in @workspace/common; re-exported so route imports stay put. */
+export { escapeIlike, quotePostgrestValue } from "@workspace/common";
 
 /**
  * Page through a Supabase query in chunks (default 1000, matching PostgREST

@@ -13,6 +13,9 @@
       "path": "./lib/color-contrast"
     },
     {
+      "path": "./lib/common"
+    },
+    {
       "path": "./lib/counter-pricing"
     },
     {

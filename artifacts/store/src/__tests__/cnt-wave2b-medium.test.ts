@@ -15,7 +15,8 @@ vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ from: mocks.sup
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy, adminJson: mocks.adminJsonSpy }));
 vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
 
-import BannersPage, { isSafeBannerUrl } from "@/pages/admin/BannersPage";
+import BannersPage from "@/pages/admin/BannersPage";
+import { isSafeBannerUrl } from "@workspace/common";
 import CommentsPage from "@/pages/admin/CommentsPage";
 import AuditPage, { toLocalStartOfDayIso, toLocalEndOfDayIso, KNOWN_AUDIT_ACTIONS } from "@/pages/admin/AuditPage";
 import SettingsPage from "@/pages/admin/SettingsPage";

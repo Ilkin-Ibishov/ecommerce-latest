@@ -4,8 +4,9 @@
  * then the store's storage prefix, then its Auth users. Every step is safe to run again after a partial failure.
  */
 import { getAdminSupabase } from "../supabase";
+import { DEFAULT_STORE_ID } from "@workspace/common";
 
-export const DEFAULT_STORE_ID = "00000000-0000-4000-8000-000000000001";
+export { DEFAULT_STORE_ID };
 const BUCKETS = ["product-images", "site-assets"] as const;
 const PAGE = 100;
 

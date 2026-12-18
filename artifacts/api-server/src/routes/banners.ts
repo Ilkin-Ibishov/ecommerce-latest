@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
-import { isSafeBannerUrl } from "./admin/banners";
+import { isSafeBannerUrl } from "@workspace/common";
 import { sendDbError } from "../lib/db-error";
 
 const router = Router();

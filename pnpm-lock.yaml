@@ -147,7 +147,6 @@ overrides:
   '@expo/ngrok-bin>@expo/ngrok-bin-sunos-x64': '-'
   '@expo/ngrok-bin>@expo/ngrok-bin-win32-ia32': '-'
   '@expo/ngrok-bin>@expo/ngrok-bin-win32-x64': '-'
-  '@esbuild-kit/esm-loader': npm:tsx@^4.21.0
   esbuild: 0.27.3
   '@playwright/experimental-ct-core>vite': '>=6.4.3'
   vitest>vite: '>=7.3.5'
@@ -205,6 +204,9 @@ importers:
       '@workspace/color-contrast':
         specifier: workspace:*
         version: link:../../lib/color-contrast
+      '@workspace/common':
+        specifier: workspace:*
+        version: link:../../lib/common
       '@workspace/counter-pricing':
         specifier: workspace:*
         version: link:../../lib/counter-pricing
@@ -314,6 +316,9 @@ importers:
       '@workspace/color-contrast':
         specifier: workspace:*
         version: link:../../lib/color-contrast
+      '@workspace/common':
+        specifier: workspace:*
+        version: link:../../lib/common
       '@workspace/counter-pricing':
         specifier: workspace:*
         version: link:../../lib/counter-pricing
@@ -485,6 +490,8 @@ importers:
         version: 3.25.76
 
   lib/color-contrast: {}
+
+  lib/common: {}
 
   lib/counter-pricing: {}
 

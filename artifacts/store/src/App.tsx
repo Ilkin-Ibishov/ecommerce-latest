@@ -286,11 +286,14 @@ function PlatformAuthGuard({ children }: { children: React.ReactNode }) {
     return <PageFallback />;
   }
 
+  // The sign-in screen is Azerbaijani; the signed-in console (PlatformLayout) is English.
   if (!user || !serverSessionReady) {
     return (
-      <Suspense fallback={<PageFallback />}>
-        <PlatformLoginPage />
-      </Suspense>
+      <I18nProvider locale="az" includeAdmin>
+        <Suspense fallback={<PageFallback />}>
+          <PlatformLoginPage />
+        </Suspense>
+      </I18nProvider>
     );
   }
 
@@ -299,24 +302,22 @@ function PlatformAuthGuard({ children }: { children: React.ReactNode }) {
 
 function PlatformRoutes() {
   return (
-    <I18nProvider locale="az" includeAdmin>
-      <PlatformAuthProvider>
-        <PlatformAuthGuard>
-          <PlatformLayout>
-            <Switch>
-              <Route path="/platform" component={StoreDashboardPage} />
-              <Route path="/platform/stores/new" component={CreateStorePage} />
-              <Route path="/platform/stores/:id">{() => <StoreDetailPage />}</Route>
-              <Route path="/platform/plans" component={PlansPage} />
-              <Route path="/platform/billing" component={BillingPage} />
-              <Route path="/platform/plan-payments" component={PlanPaymentsPage} />
-              <Route path="/platform/analytics" component={AnalyticsPage} />
-              <Route>{() => <Redirect to="/platform" />}</Route>
-            </Switch>
-          </PlatformLayout>
-        </PlatformAuthGuard>
-      </PlatformAuthProvider>
-    </I18nProvider>
+    <PlatformAuthProvider>
+      <PlatformAuthGuard>
+        <PlatformLayout>
+          <Switch>
+            <Route path="/platform" component={StoreDashboardPage} />
+            <Route path="/platform/stores/new" component={CreateStorePage} />
+            <Route path="/platform/stores/:id">{() => <StoreDetailPage />}</Route>
+            <Route path="/platform/plans" component={PlansPage} />
+            <Route path="/platform/billing" component={BillingPage} />
+            <Route path="/platform/plan-payments" component={PlanPaymentsPage} />
+            <Route path="/platform/analytics" component={AnalyticsPage} />
+            <Route>{() => <Redirect to="/platform" />}</Route>
+          </Switch>
+        </PlatformLayout>
+      </PlatformAuthGuard>
+    </PlatformAuthProvider>
   );
 }
 

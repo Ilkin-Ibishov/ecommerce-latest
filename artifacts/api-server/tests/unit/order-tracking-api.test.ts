@@ -14,7 +14,6 @@ import type { Request, Response, NextFunction } from "express";
 vi.mock("../../src/lib/supabase", () => ({
   getSupabase: vi.fn(),
   getAdminSupabase: vi.fn(),
-  requireAdmin: vi.fn(),
 }));
 
 import * as supabaseLib from "../../src/lib/supabase";

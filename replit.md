@@ -5,6 +5,4 @@ This file is read by Replit's agent. The project's rules, stack and commands liv
 them here.
 
 The database is Supabase/Postgres with RLS; schema changes are files in `supabase/migrations/`
-(`supabase/AGENTS.md`). `lib/db` has a `drizzle-kit push` script, but no app code imports
-`@workspace/db` — do not use it to change the schema. Never run migrations against a production
-project.
+(`supabase/AGENTS.md`). Never run migrations against a production project.

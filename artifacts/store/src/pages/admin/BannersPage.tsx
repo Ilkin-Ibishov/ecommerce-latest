@@ -11,35 +11,12 @@ import { useConfirm } from "@/lib/hooks/useConfirm";
 import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges";
 import imageCompression from "browser-image-compression";
 import { cn } from "@/lib/utils";
+import { isSafeBannerUrl } from "@workspace/common";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { controlVariantsD } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
-/**
- * Validates banner URLs (`cta_url` / `image_url`): allows empty strings, safe
- * single-slash relative paths (`/products`), or `http(s)://` URLs. Rejects
- * protocol-relative (`//...`) and dangerous schemes (`javascript:`, `data:`, `vbscript:`).
- */
-export function isSafeBannerUrl(raw: string): boolean {
-  const trimmed = raw.trim();
-  if (!trimmed) return true;
-  if (/[\r\n\0]/.test(trimmed)) return false;
-
-  const compact = trimmed.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
-  if (compact.startsWith("//") || compact.startsWith("/\\")) return false;
-
-  if (trimmed.startsWith("/")) return true;
-
-  if (!/^https?:\/\//i.test(trimmed)) return false;
-
-  try {
-    const parsed = new URL(trimmed);
-    return (parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.hostname.length > 0;
-  } catch {
-    return false;
-  }
-}
 
 interface Banner {
   id: string;

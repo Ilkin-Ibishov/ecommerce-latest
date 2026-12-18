@@ -7,6 +7,7 @@ import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { escapeIlike, parsePaginationQuery, quotePostgrestValue } from "../../lib/pagination";
 import { CreateCouponSchema, UpdateCouponSchema } from "./schemas";
+import { dateOnlyToBakuEndOfDayIso } from "@workspace/common";
 
 const router = Router();
 
@@ -23,10 +24,7 @@ export function normalizeCouponExpiresAt(value: string | null | undefined): stri
   if (value === undefined || value === null) return value;
   const trimmed = value.trim();
   if (!trimmed) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    return new Date(`${trimmed}T23:59:59.999+04:00`).toISOString();
-  }
-  return trimmed;
+  return dateOnlyToBakuEndOfDayIso(trimmed) ?? trimmed;
 }
 
 function validateCouponDates(
