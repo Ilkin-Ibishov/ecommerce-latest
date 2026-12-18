@@ -34,7 +34,7 @@ permissions:
 jobs:
   schema-replay:
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}  # see test.yml
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v4
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
+          cache: ${{ !vars.CI_RUNNER && 'pnpm' || '' }}  # self-hosted keeps its store on disk
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

@@ -63,7 +63,7 @@ jobs:
   # This job must always pass and gates every merge to main.
   unit:
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v4
@@ -73,7 +73,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
+          cache: ${{ !vars.CI_RUNNER && 'pnpm' || '' }}  # self-hosted keeps its store on disk
 
       # The invariant checker is dependency-free on purpose: it runs before install, so a broken
       # lockfile cannot hide an architectural regression.
@@ -114,7 +114,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
+          cache: ${{ !vars.CI_RUNNER && 'pnpm' || '' }}  # self-hosted keeps its store on disk
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -127,6 +127,7 @@ jobs:
           nohup bash -c 'pnpm exec supabase start --workdir . -x realtime -x imgproxy -x mailpit -x postgres-meta -x studio -x edge-runtime -x logflare -x vector -x supavisor > /tmp/supabase-start.log 2>&1; echo $? > /tmp/supabase-start.exit' > /dev/null 2>&1 &
 
       - name: Cache Playwright browsers
+        if: ${{ !vars.CI_RUNNER }}  # self-hosted keeps ~/.cache/ms-playwright on disk
         id: playwright-cache
         uses: actions/cache@v4
         with:
