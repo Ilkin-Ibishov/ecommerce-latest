@@ -24,7 +24,7 @@ export function ChipLinks({ items, active, ariaLabel, className }: ChipLinksProp
   const rowRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    rowRef.current?.querySelector("[data-active]")?.scrollIntoView({ inline: "nearest", block: "nearest" })
+    rowRef.current?.querySelector("[data-active]")?.scrollIntoView?.({ inline: "nearest", block: "nearest" })
   }, [active])
 
   return (

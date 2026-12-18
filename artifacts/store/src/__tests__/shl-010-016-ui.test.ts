@@ -102,6 +102,8 @@ describe("SHL-010 & SHL-016", () => {
 
   it("SHL-016: AdminLayout shares role/userId via context and only refetches inbox count on auth or admin-inbox-changed", async () => {
     let inboxCalls = 0;
+    // NAV-1: the module header reads /admin/inbox through adminJson; give it an empty answer.
+    mocks.adminJsonSpy.mockResolvedValue({});
     mocks.adminFetchSpy.mockImplementation((url: string) => {
       if (url.includes("/admin/inbox/count")) {
         inboxCalls += 1;

@@ -28,4 +28,4 @@ Playwright E2E (written, not run); integration tier; visual check in a browser.
 - typecheck: all packages Done, no errors.
 - `vitest run module-header.test.ts`: 3 passed.
 - `audit:invariants`: "All invariant checks passed."
-- `pnpm test:unit`: see final report.
+- `pnpm test:unit` (first full run): 2467 passed, 1 failed (shl-010-016 SHL-016: adminJson mock returned undefined for the new inbox call). Fixed by an empty adminJson answer in that test; the two files re-ran green (5 passed). Full run not repeated (about 30 min).
