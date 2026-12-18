@@ -4,7 +4,7 @@
 
 Reviews and agent notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-96 files. The subject column is the file's own first sentence, so a
+97 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -105,3 +105,4 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`store-isolation-audit-2026-12-08.md`](store-isolation-audit-2026-12-08.md) | Store isolation audit, 2026-12-08 (issue #229) | Method: manual read of the API middlewares, auth/OTP, signup, storage and platform routes, plus read-only catalog queries on the hosted test DB. | 2 KB |
 | [`test-deploy-config-notes.md`](test-deploy-config-notes.md) | test-deploy-config notes (2026-12-04) | Branch `chore/test-deploy-config`, from `origin/main`. | 3 KB |
 | [`test-supabase-project-bootstrap.md`](test-supabase-project-bootstrap.md) | Test Supabase project bootstrap — notes | 2026-11-06. Addresses `docs/STATUS.md` open item 5: a dedicated test Supabase project now exists and carries the full schema. | 5 KB |
+| [`v1-open-issues.md`](v1-open-issues.md) | v1 open issues: the sort | Every GitHub issue the v1 slices left open on 2026-12-14, sorted into "fix in v1" and "after v1" by Claude under Ilkin's delegation (2026-12-13 20:55). | 2 KB |
