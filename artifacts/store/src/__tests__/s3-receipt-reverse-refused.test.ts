@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from "vitest";
 import type React from "react";
 import { renderHook, act } from "@testing-library/react";
 
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 vi.mock("wouter", () => ({ useLocation: () => ["/", vi.fn()] }));
 const adminJson = vi.fn();
 vi.mock("@/lib/admin-fetch", async () => {

@@ -5,7 +5,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import React, { useState } from "react";
 import { render, fireEvent, screen, cleanup, waitFor } from "@testing-library/react";
 
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 const adminJson = vi.fn();
 vi.mock("@/lib/admin-fetch", async () => {
   const actual = await vi.importActual<typeof import("@/lib/admin-fetch")>("@/lib/admin-fetch");

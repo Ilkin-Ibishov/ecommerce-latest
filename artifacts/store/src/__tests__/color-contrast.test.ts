@@ -11,9 +11,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
-vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+vi.mock("@/lib/i18n/context");
 
 beforeEach(() => {
   vi.clearAllMocks();

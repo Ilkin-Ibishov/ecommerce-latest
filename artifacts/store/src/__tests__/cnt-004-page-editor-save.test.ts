@@ -45,9 +45,7 @@ vi.mock("wouter", () => ({
   useLocation: () => ["/admin/pages/page-draft-1/edit", mocks.navigateSpy],
 }));
 
-vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+vi.mock("@/lib/i18n/context");
 
 const DRAFT_PAGE = {
   id: "page-draft-1",

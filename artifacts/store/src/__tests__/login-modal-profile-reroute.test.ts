@@ -60,10 +60,8 @@ vi.mock("@/lib/supabase/client", () => ({
 vi.mock("@/lib/cart/context", () => ({
   useCart: () => ({ sessionId: null }),
 }));
-vi.mock("@/lib/i18n/context", () => ({
-  // t() echoes the key so headings/labels are deterministic, queryable strings.
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+// t() echoes the key so headings/labels are deterministic, queryable strings (src/lib/i18n/__mocks__/context.ts).
+vi.mock("@/lib/i18n/context");
 
 /** Build a real Response so the component's `res.json()` / `res.ok` work. */
 function jsonResponse(body: unknown, status = 200): Response {

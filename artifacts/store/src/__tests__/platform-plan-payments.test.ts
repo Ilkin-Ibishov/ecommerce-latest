@@ -9,7 +9,7 @@ import { render, fireEvent, screen, cleanup, waitFor } from "@testing-library/re
  */
 const mocks = vi.hoisted(() => ({ platformFetch: vi.fn() }));
 vi.mock("@/lib/platform/fetch", () => ({ platformFetch: mocks.platformFetch }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 
 import { actionErrorOf, canReject, orderPending, type PendingPlanInvoice } from "@/lib/platform/plan-payments";
 import PlanPaymentsPage from "@/pages/platform/PlanPaymentsPage";

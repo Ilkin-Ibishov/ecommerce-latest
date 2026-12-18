@@ -10,7 +10,7 @@ import { checkQuickStock } from "@/components/admin/stock-cell-checks";
 const mocks = vi.hoisted(() => ({ adminFetch: vi.fn() }));
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetch }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 vi.mock("wouter", () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => React.createElement("a", { href }, children),
 }));

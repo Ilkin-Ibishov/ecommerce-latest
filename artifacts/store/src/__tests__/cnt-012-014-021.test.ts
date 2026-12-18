@@ -18,7 +18,7 @@ vi.mock("@/lib/admin-fetch", async (importOriginal) => ({
   adminFetch: mocks.adminFetchSpy,
 }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 import AuditPage from "@/pages/admin/AuditPage";
 import SettingsPage from "@/pages/admin/SettingsPage";
 import { DEFAULT_SETTINGS } from "@/lib/settings/context";

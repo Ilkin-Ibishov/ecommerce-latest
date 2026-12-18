@@ -12,7 +12,7 @@ vi.mock("@/lib/admin-fetch", async () => {
   return { ...actual, adminJson: mocks.adminJson };
 });
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 vi.mock("wouter", async () => {
   const actual = await vi.importActual<typeof import("wouter")>("wouter");
   return { ...actual, useLocation: () => ["/admin/returns/new", mocks.navigate] };

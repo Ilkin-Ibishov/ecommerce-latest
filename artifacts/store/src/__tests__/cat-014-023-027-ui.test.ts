@@ -27,7 +27,7 @@ vi.mock("@/lib/admin-fetch", async (importOriginal) => ({
   adminJson: mocks.adminJsonSpy,
 }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 vi.mock("@/lib/hooks/useAdminRole", () => ({ useAdminRole: () => mocks.roleState }));
 vi.mock("@/components/admin/ProductImagePanel", () => ({ ProductImagePanel: () => null }));
 vi.mock("@/components/admin/CreateDepositModal", () => ({ CreateDepositModal: () => null }));

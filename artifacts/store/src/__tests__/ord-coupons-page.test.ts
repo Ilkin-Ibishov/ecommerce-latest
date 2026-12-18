@@ -17,9 +17,7 @@ vi.mock("@/lib/api", () => ({
   apiUrl: (p: string) => `/api${p}`,
 }));
 
-vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+vi.mock("@/lib/i18n/context");
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {

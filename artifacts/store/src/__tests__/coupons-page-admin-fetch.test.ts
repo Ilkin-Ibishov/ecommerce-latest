@@ -87,9 +87,7 @@ vi.mock("@/lib/supabase/client", () => ({
 }));
 
 // i18n: t() echoes the key so headings/labels are deterministic, queryable.
-vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+vi.mock("@/lib/i18n/context");
 
 /** Build a real Response so the page's `r.json()` works. */
 function jsonResponse(body: unknown, status = 200): Response {

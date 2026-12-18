@@ -24,9 +24,7 @@ vi.mock("@/lib/admin-fetch", () => ({
   adminJson: vi.fn(),
 }));
 
-vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+vi.mock("@/lib/i18n/context");
 
 vi.mock("@/lib/camera-barcode-scanner", () => ({
   startCameraBarcodeScanner: vi.fn(async () => ({

@@ -28,9 +28,7 @@ vi.mock("@/hooks/use-toast", () => ({
   toast: vi.fn(),
 }));
 
-vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+vi.mock("@/lib/i18n/context");
 
 // Recharts ResponsiveContainer relies on ResizeObserver/layout measurements not present in jsdom.
 vi.mock("recharts", () => ({

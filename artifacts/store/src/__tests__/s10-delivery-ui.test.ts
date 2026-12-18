@@ -9,7 +9,7 @@ import { CourierDeliveryCard, type CourierOrder } from "@/pages/admin/courier/Co
 
 const h = React.createElement;
 
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 
 afterEach(cleanup);
 
