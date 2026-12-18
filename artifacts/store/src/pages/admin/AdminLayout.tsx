@@ -13,7 +13,8 @@ import { CommandPalette } from "./admin-layout/CommandPalette";
 import { PlusSheet } from "./admin-layout/PlusSheet";
 import { DesignScope } from "@/components/design/DesignScope";
 import { ModuleHeader } from "./admin-layout/ModuleHeader";
-import { ModuleChromeContext, headerRoute } from "./admin-layout/module-chrome";
+import { headerRoute } from "./admin-layout/module-chrome";
+import { ModuleChromeContext } from "@/components/admin/module-chrome-context";
 import { PlanBanner } from "@/components/admin/PlanBanner";
 import {
   AdminLoading, AdminErrorScreen, AdminNotStaffScreen, AdminCourierScreen, AdminSignInScreen, AdminOwnerOnlyScreen,

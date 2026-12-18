@@ -6,7 +6,8 @@ import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { I18nProvider } from "@/lib/i18n/context";
 import { ModuleHeader } from "@/pages/admin/admin-layout/ModuleHeader";
-import { ModuleChromeContext, headerRoute } from "@/pages/admin/admin-layout/module-chrome";
+import { headerRoute } from "@/pages/admin/admin-layout/module-chrome";
+import { ModuleChromeContext } from "@/components/admin/module-chrome-context";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
 vi.mock("@/pages/admin/admin-layout/useNeedsYouCounts", () => ({ useNeedsYouCounts: () => ({}) }));

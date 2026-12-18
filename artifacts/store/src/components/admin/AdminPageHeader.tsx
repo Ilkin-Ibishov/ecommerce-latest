@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Link } from "wouter";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ModuleChromeContext } from "@/pages/admin/admin-layout/module-chrome";
+import { ModuleChromeContext } from "@/components/admin/module-chrome-context";
 
 /** The page h1 style, shared with the module header (one title style for every admin page). */
 export const PAGE_TITLE_CLASS = "text-[26px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[32px]";
