@@ -1,6 +1,6 @@
 # Slice NAV-1 — Admin navigation by module, and a calmer "Bu gün"
 
-Status: active — G1: design note `docs/design-notes/nav-1-admin-modules.md` written 2026-12-18, waiting for the owner's yes. Owner approved the module map and the two board sets on 2026-12-16.
+Status: active — G1 approved by the owner 2026-12-18 (design note `docs/design-notes/nav-1-admin-modules.md`); in build. Owner approved the module map and the two board sets on 2026-12-16.
 Repo: `ecommerce-latest`, front end only (`artifacts/store`). No migration, no API change.
 
 ## Why

@@ -1,6 +1,6 @@
 # NAV-1: admin menu by module, a calmer "Bu gün"
 
-Status: G1, waiting for the owner's yes. Spec: `docs/tasks/nav-1-admin-modules.md` (approved 2026-12-16).
+Status: G1 approved by the owner 2026-12-18 (§8, §9 accepted). Spec: `docs/tasks/nav-1-admin-modules.md` (approved 2026-12-16).
 Test plan: `docs/audits/nav-1-admin-modules-qa.md`. Front end only.
 
 ## What the code says (facts this design rests on)
@@ -122,7 +122,7 @@ Everything else reuses `Admin.Nav.*` and `Admin.Counter.salesLink`.
 - **G-NAV1-1**: Hesabatlar (the old dashboard numbers) counts online and phone orders only, not till sales, while
   Bu gün's tiles count both. Pre-existing; BA to rule whether `get_dashboard_summary` should add the till (a later
   SQL change, out of this slice). Blocks this slice: no. Issue #467.
-- **G-NAV1-2** (owner): on Bu gün an online sale counts on the day it is **delivered** (as on the Pul page), not
+- **G-NAV1-2** (ruled 2026-12-18: delivery day): on Bu gün an online sale counts on the day it is **delivered** (as on the Pul page), not
   the day it was ordered. Blocks: tile 1 and 2 only.
 
 ## 10. Build plan
