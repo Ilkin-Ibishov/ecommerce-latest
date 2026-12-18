@@ -1,6 +1,7 @@
 import { useI18n } from "@/lib/i18n/context";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { ChipLinks } from "@/components/ui/chip-links";
+import { CountPill } from "@/components/ui/count-pill";
 import type { NavModule, NavTab } from "./modules";
 import { useNeedsYouCounts } from "./useNeedsYouCounts";
 
@@ -16,11 +17,7 @@ export function ModuleTabs({ module, active }: { module: NavModule; active: NavT
       label: (
         <>
           {t(tab.labelKey)}
-          {count > 0 && (
-            <span className="min-w-5 rounded-full bg-destructive px-1.5 text-center text-[11px] font-semibold leading-5 text-white tabular-nums">
-              {count > 99 ? "99+" : count}
-            </span>
-          )}
+          <CountPill count={count} />
         </>
       ),
     };

@@ -121,8 +121,14 @@ export function moduleHref(module: NavModule): string {
   return module.tabs[0].href;
 }
 
+/** A path without its query or hash and without one trailing slash ("/" stays "/"). */
+export function routePath(location: string): string {
+  const path = location.split(/[?#]/)[0];
+  return path.length > 1 ? path.replace(/\/$/, "") : path;
+}
+
 function owns(prefix: string, location: string): boolean {
-  if (prefix === "/admin") return location === "/admin" || location === "/admin/";
+  if (prefix === "/admin") return location === prefix;
   return location === prefix || location.startsWith(`${prefix}/`);
 }
 
@@ -134,7 +140,7 @@ export function activeRoute(
   location: string,
   modules: readonly NavModule[] = MODULES,
 ): { module: NavModule; tab: NavTab } | null {
-  const path = location.split(/[?#]/)[0];
+  const path = routePath(location);
   let best: { module: NavModule; tab: NavTab; length: number } | null = null;
   for (const module of modules) {
     for (const tab of module.tabs) {
@@ -144,4 +150,9 @@ export function activeRoute(
     }
   }
   return best && { module: best.module, tab: best.tab };
+}
+
+/** The active module and tab for a role: activeRoute over the modules that role sees. */
+export function activeRouteFor(location: string, role: string | null) {
+  return activeRoute(location, visibleModules(role));
 }

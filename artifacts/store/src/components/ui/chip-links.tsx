@@ -1,19 +1,11 @@
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, useRef } from "react"
 import { Link } from "wouter"
 
 import { cn } from "@/lib/utils"
-
-export interface ChipItem {
-  key: string
-  label: ReactNode
-  /** A choice kept in the URL renders as a link; otherwise the chip is a button. */
-  href?: string
-  onSelect?: () => void
-  testId?: string
-}
+import type { UnderlineTab } from "@/components/ui/underline-tabs"
 
 interface ChipLinksProps {
-  items: ReadonlyArray<ChipItem>
+  items: ReadonlyArray<UnderlineTab>
   active: string
   ariaLabel: string
   className?: string

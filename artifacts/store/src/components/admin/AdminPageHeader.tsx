@@ -3,7 +3,10 @@ import { createPortal } from "react-dom";
 import { Link } from "wouter";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ModuleChromeContext } from "@/pages/admin/admin-layout/module-chrome";
+import { ModuleChromeContext } from "@/components/admin/module-chrome-context";
+
+/** The page h1 style, shared with the module header (one title style for every admin page). */
+export const PAGE_TITLE_CLASS = "text-[26px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[32px]";
 
 export interface AdminPageHeaderProps {
   /** The page name, rendered as the page's <h1>. */
@@ -53,7 +56,7 @@ export function AdminPageHeader({ title, subtitle, back, badge, actions, classNa
           </Link>
         )}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[32px]">{title}</h1>
+          <h1 className={PAGE_TITLE_CLASS}>{title}</h1>
           {badge}
         </div>
         {subtitle && <p className="max-w-2xl text-sm text-muted-foreground md:text-[15px]">{subtitle}</p>}
