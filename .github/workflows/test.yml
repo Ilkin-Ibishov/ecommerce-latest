@@ -90,8 +90,8 @@ jobs:
 
       # The private-repo runner has 2 vCPUs, where vitest's default (CPUs - 1) gives one worker.
       # Two thread workers measured 385 s → 179 s locally (forks with 2 workers: 209 s).
-      - name: Run unit tests (store)
-        run: pnpm exec vitest --run --project store-unit --pool=threads --maxWorkers=2 --minWorkers=1
+      - name: Run unit tests (store + api)
+        run: pnpm exec vitest --run --project store-unit --project env-validation --pool=threads --maxWorkers=2 --minWorkers=1
 
   # ─── Integration + E2E: per-run local Supabase stack + running servers ────
   # Runs beside `unit` (both must pass). Uses a fresh local Supabase stack started in the job —
@@ -101,22 +101,6 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-
-    env:
-      # ─── Exploration-test fixed-state toggles ──────────────────────────────
-      # The SEC-00x exploration files default to the UNFIXED expectation and flip
-      # to the fixed-state assertion when these are set to "1". All fixes
-      # (SEC-001, SEC-002/003/004, SEC-005/006/007) are now LIVE on the DB + in
-      # code, so CI must assert the FIXED state — otherwise the re-run
-      # exploration tests would assert the old pre-migration behavior and fail
-      # against the now-fixed database. (The SEC-005 leg is a no-toggle invariant
-      # and is unaffected.) The `unit` job runs only `store-unit` (no toggle
-      # files), so it intentionally does not set these.
-      # OTP_VERIFY_FIXED is the fourth toggle, asserting the fixed OTP verify recovery path.
-      SEC001_FIXED: "1"
-      P1_FIXED: "1"
-      P2_FIXED: "1"
-      OTP_VERIFY_FIXED: "1"
 
     steps:
       - uses: actions/checkout@v4
@@ -207,7 +191,7 @@ jobs:
       # Local Docker Postgres + PostgREST + Express share the 2-vCPU runner; 2 workers match
       # scripts/db/api-tests.mjs and avoid CPU contention.
       - name: Run API integration tests
-        run: pnpm exec vitest --run --project api-integration --project env-validation --maxWorkers=2 --minWorkers=1
+        run: pnpm exec vitest --run --project api-integration --maxWorkers=2 --minWorkers=1
 
       # Runs alone because allow_negative_stock is a global tenant setting that breaks parallel stock tests.
       - name: Run serial integration tests (global settings)

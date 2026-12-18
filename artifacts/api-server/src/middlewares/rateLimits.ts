@@ -14,6 +14,7 @@ import { config } from "../lib/config";
  * production environment (Vercel / Railway), or the SEC-004 protection is off.
  */
 const authRateLimitDisabled = config.e2eDisableAuthRateLimit;
+const globalRateLimitDisabled = config.e2eDisableGlobalRateLimit;
 
 // SEC-004: Strict rate limit for auth routes (10 req/min per IP)
 export const authRateLimit = rateLimit({
@@ -46,20 +47,22 @@ export const authPhoneRateLimit = rateLimit({
     !(req.body && typeof req.body === "object" && typeof req.body.phone === "string" && req.body.phone.trim()),
 });
 
-// SEC-004: Rate limit for order creation (10 req/min per IP)
+// SEC-004: Rate limit for order creation (10 req/min per IP; bypassed in CI via E2E_DISABLE_GLOBAL_RATELIMIT=1)
 export const orderRateLimit = rateLimit({
   windowMs: 60_000,
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many order requests, please try again later" },
+  skip: () => globalRateLimitDisabled,
 });
 
-// SEC-007: Strict rate limit for coupon validation (5 req/min per IP)
+// SEC-007: Strict rate limit for coupon validation (5 req/min per IP; bypassed in CI via E2E_DISABLE_GLOBAL_RATELIMIT=1)
 export const couponValidateRateLimit = rateLimit({
   windowMs: 60_000,
   max: 5,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many coupon validation attempts, please try again later" },
+  skip: () => globalRateLimitDisabled,
 });

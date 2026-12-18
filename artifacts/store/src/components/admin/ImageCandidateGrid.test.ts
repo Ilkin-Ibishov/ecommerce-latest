@@ -1,128 +1,69 @@
-import { describe, it, expect } from "vitest";
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach } from "vitest";
+import React from "react";
+import { render, cleanup, fireEvent, screen } from "@testing-library/react";
+import { I18nProvider } from "@/lib/i18n/context";
+import { ImageCandidateGrid } from "@/components/admin/ImageCandidateGrid";
 
-/**
- * Unit tests for ImageCandidateGrid selection logic.
- *
- * Since the vitest environment is "node" (no jsdom), these tests
- * validate the pure selection logic extracted from the component behavior.
- *
- * Validates: Requirements 3.2, 3.3, 4.2, 7.4
- */
+afterEach(cleanup);
 
-// Extract the selection logic that the component uses
-function computeSelectionChange(
-  url: string,
-  selectedUrls: string[],
-  existingUrls: string[],
-  remainingSlots: number
-): string[] | null {
-  // Already added to product — not clickable
-  if (existingUrls.includes(url)) return null;
+const CANDIDATES = [
+  "https://example.com/img1.jpg",
+  "https://example.com/img2.jpg",
+  "https://example.com/img3.jpg",
+];
 
-  const isSelected = selectedUrls.includes(url);
-  const selectionLimitReached = selectedUrls.length >= remainingSlots;
-
-  if (isSelected) {
-    // Deselect
-    return selectedUrls.filter((u) => u !== url);
-  } else {
-    // Can only select if we haven't reached the limit
-    if (!selectionLimitReached) {
-      return [...selectedUrls, url];
-    }
-  }
-  return null; // No change
+function renderGrid(overrides: Partial<React.ComponentProps<typeof ImageCandidateGrid>> = {}) {
+  const onSelectionChange = overrides.onSelectionChange ?? vi.fn();
+  render(
+    React.createElement(
+      I18nProvider,
+      { locale: "en", includeAdmin: true },
+      React.createElement(ImageCandidateGrid, {
+        candidates: CANDIDATES,
+        selectedUrls: [],
+        existingUrls: [],
+        remainingSlots: 2,
+        onSelectionChange,
+        ...overrides,
+      }),
+    ),
+  );
+  return { onSelectionChange };
 }
 
-describe("ImageCandidateGrid selection logic", () => {
-  const candidates = [
-    "https://example.com/img1.jpg",
-    "https://example.com/img2.jpg",
-    "https://example.com/img3.jpg",
-    "https://example.com/img4.jpg",
-  ];
+describe("ImageCandidateGrid", () => {
+  it("selects an unselected candidate and deselects an already selected one", () => {
+    const onSelect = vi.fn();
+    renderGrid({ onSelectionChange: onSelect });
+    const buttons = screen.getAllByRole("button");
+    fireEvent.click(buttons[0]);
+    expect(onSelect).toHaveBeenCalledWith([CANDIDATES[0]]);
 
-  describe("multi-select behavior", () => {
-    it("selects an unselected candidate", () => {
-      const result = computeSelectionChange(candidates[0], [], [], 3);
-      expect(result).toEqual([candidates[0]]);
-    });
-
-    it("deselects a selected candidate", () => {
-      const result = computeSelectionChange(
-        candidates[0],
-        [candidates[0], candidates[1]],
-        [],
-        3
-      );
-      expect(result).toEqual([candidates[1]]);
-    });
-
-    it("allows selecting multiple candidates", () => {
-      const selected = [candidates[0]];
-      const result = computeSelectionChange(candidates[1], selected, [], 3);
-      expect(result).toEqual([candidates[0], candidates[1]]);
-    });
+    cleanup();
+    const onDeselect = vi.fn();
+    renderGrid({ selectedUrls: [CANDIDATES[0], CANDIDATES[1]], onSelectionChange: onDeselect });
+    fireEvent.click(screen.getAllByRole("button")[0]);
+    expect(onDeselect).toHaveBeenCalledWith([CANDIDATES[1]]);
   });
 
-  describe("remaining slot limit enforcement", () => {
-    it("prevents selection when limit is reached", () => {
-      // 2 remaining slots, already 2 selected → can't add more
-      const result = computeSelectionChange(
-        candidates[2],
-        [candidates[0], candidates[1]],
-        [],
-        2
-      );
-      expect(result).toBeNull();
+  it("blocks selecting existingUrls or exceeding remainingSlots", () => {
+    const onSelectionChange = vi.fn();
+    renderGrid({
+      existingUrls: [CANDIDATES[0]],
+      selectedUrls: [CANDIDATES[1]],
+      remainingSlots: 1,
+      onSelectionChange,
     });
+    const buttons = screen.getAllByRole("button") as HTMLButtonElement[];
+    expect(buttons[0].disabled).toBe(true);
+    expect(buttons[2].disabled).toBe(true);
+    fireEvent.click(buttons[0]);
+    fireEvent.click(buttons[2]);
+    expect(onSelectionChange).not.toHaveBeenCalled();
 
-    it("allows deselection even when limit is reached", () => {
-      // 2 remaining slots, 2 selected → can still deselect
-      const result = computeSelectionChange(
-        candidates[0],
-        [candidates[0], candidates[1]],
-        [],
-        2
-      );
-      expect(result).toEqual([candidates[1]]);
-    });
-
-    it("allows selection when under the limit", () => {
-      const result = computeSelectionChange(
-        candidates[1],
-        [candidates[0]],
-        [],
-        3
-      );
-      expect(result).toEqual([candidates[0], candidates[1]]);
-    });
-
-    it("prevents selection when remainingSlots is 0", () => {
-      const result = computeSelectionChange(candidates[0], [], [], 0);
-      expect(result).toBeNull();
-    });
-  });
-
-  describe("existing URLs (already added to product)", () => {
-    it("returns null for URLs already on the product", () => {
-      const result = computeSelectionChange(
-        candidates[0],
-        [],
-        [candidates[0]],
-        3
-      );
-      expect(result).toBeNull();
-    });
-
-    it("allows selection of non-existing URLs while existing URLs are present", () => {
-      const result = computeSelectionChange(
-        candidates[1],
-        [],
-        [candidates[0]],
-        3
-      );
-      expect(result).toEqual([candidates[1]]);
-    });
+    // Still allows deselecting when at slot limit
+    fireEvent.click(buttons[1]);
+    expect(onSelectionChange).toHaveBeenCalledWith([]);
   });
 });

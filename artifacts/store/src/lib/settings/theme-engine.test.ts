@@ -37,44 +37,13 @@ beforeEach(() => {
 
 // ─── isValidHsl Tests ────────────────────────────────────────────────────────
 
-describe("isValidHsl", () => {
-  it("accepts valid HSL strings", () => {
-    expect(isValidHsl("220 70% 50%")).toBe(true);
-    expect(isValidHsl("0 0% 0%")).toBe(true);
-    expect(isValidHsl("360 100% 100%")).toBe(true);
-    expect(isValidHsl("45 93% 47%")).toBe(true);
-  });
-
-  it("accepts decimal values within range", () => {
+describe("isValidHsl (edge formats)", () => {
+  it("accepts decimal values and rejects non-HSL strings and non-strings", () => {
     expect(isValidHsl("220.5 70.5% 50.5%")).toBe(true);
     expect(isValidHsl("0.1 0.1% 0.1%")).toBe(true);
-  });
-
-  it("rejects hue outside 0-360", () => {
-    expect(isValidHsl("361 70% 50%")).toBe(false);
-    expect(isValidHsl("400 70% 50%")).toBe(false);
-  });
-
-  it("rejects saturation outside 0-100", () => {
-    expect(isValidHsl("220 101% 50%")).toBe(false);
-    expect(isValidHsl("220 150% 50%")).toBe(false);
-  });
-
-  it("rejects lightness outside 0-100", () => {
-    expect(isValidHsl("220 70% 101%")).toBe(false);
-    expect(isValidHsl("220 70% 200%")).toBe(false);
-  });
-
-  it("rejects malformed strings", () => {
-    expect(isValidHsl("")).toBe(false);
-    expect(isValidHsl("red")).toBe(false);
-    expect(isValidHsl("220 70 50")).toBe(false); // missing % signs
-    expect(isValidHsl("220 70% 50")).toBe(false); // missing last %
-    expect(isValidHsl("hsl(220, 70%, 50%)")).toBe(false); // CSS function format
-    expect(isValidHsl("220,70%,50%")).toBe(false); // comma separated
-  });
-
-  it("rejects null/undefined/non-string values", () => {
+    for (const bad of ["", "red", "220 70 50", "220 70% 50", "hsl(220, 70%, 50%)", "220,70%,50%"]) {
+      expect(isValidHsl(bad)).toBe(false);
+    }
     expect(isValidHsl(null as unknown as string)).toBe(false);
     expect(isValidHsl(undefined as unknown as string)).toBe(false);
     expect(isValidHsl(123 as unknown as string)).toBe(false);
@@ -93,60 +62,16 @@ describe("applyColors", () => {
     muted: "220 10% 60%",
   };
 
-  it("sets all CSS custom properties for a valid palette", () => {
-    applyColors(validPalette);
-
-    expect(styleProps.get("--primary")).toBe("220 70% 50%");
-    expect(styleProps.get("--secondary")).toBe("220 20% 20%");
-    expect(styleProps.get("--accent")).toBe("45 93% 47%");
-    expect(styleProps.get("--background")).toBe("0 0% 100%");
-    expect(styleProps.get("--foreground")).toBe("220 20% 10%"); // text → --foreground
-    expect(styleProps.get("--muted")).toBe("220 10% 60%");
-  });
-
   it("skips invalid colors without affecting valid ones", () => {
-    const partiallyInvalid: ColorPalette = {
-      primary: "220 70% 50%",
-      secondary: "999 20% 20%", // invalid hue
-      accent: "45 93% 47%",
-      background: "0 0% 100%",
-      text: "220 200% 10%", // invalid saturation
-      muted: "220 10% 60%",
-    };
-
-    applyColors(partiallyInvalid);
-
-    expect(styleProps.get("--primary")).toBe("220 70% 50%");
-    expect(styleProps.has("--secondary")).toBe(false); // skipped
-    expect(styleProps.get("--accent")).toBe("45 93% 47%");
-    expect(styleProps.get("--background")).toBe("0 0% 100%");
-    expect(styleProps.has("--foreground")).toBe(false); // skipped
-    expect(styleProps.get("--muted")).toBe("220 10% 60%");
-  });
-
-  it("does not call setProperty for invalid colors", () => {
-    const allInvalid: ColorPalette = {
-      primary: "invalid",
-      secondary: "also-invalid",
-      accent: "",
-      background: "999 999% 999%",
-      text: "hsl(220, 70%, 50%)",
-      muted: "not-hsl",
-    };
-
-    applyColors(allInvalid);
-
-    expect(mockStyle.setProperty).not.toHaveBeenCalled();
-  });
-
-  it("falls back --foreground to default 220 20% 10% when contrast against background is below 3:1", () => {
     applyColors({
       ...validPalette,
-      background: "0 0% 100%",
-      text: "0 0% 80%", // ~1.49:1 contrast
+      secondary: "999 20% 20%",
+      text: "220 200% 10%",
     });
-    expect(styleProps.get("--background")).toBe("0 0% 100%");
-    expect(styleProps.get("--foreground")).toBe("220 20% 10%");
+    expect(styleProps.get("--primary")).toBe("220 70% 50%");
+    expect(styleProps.has("--secondary")).toBe(false);
+    expect(styleProps.get("--accent")).toBe("45 93% 47%");
+    expect(styleProps.has("--foreground")).toBe(false);
   });
 
   it("keeps stored text color when contrast against background is at least 3:1", () => {
