@@ -17,7 +17,8 @@ let users = 0;
 const listeners = new Set<() => void>();
 
 function refresh(): Promise<void> {
-  inflight ??= adminJson<InboxResponse>(`${apiUrl("/admin/inbox")}?limit=1`)
+  inflight ??= Promise.resolve()
+    .then(() => adminJson<InboxResponse>(`${apiUrl("/admin/inbox")}?limit=1`))
     .then((data) => {
       counts = Object.fromEntries((data?.needs_you ?? []).map((n) => [n.key, n.count])) as NeedsYouCounts;
       listeners.forEach((l) => l());
