@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { Link, useSearch, useLocation } from "wouter";
-import { Plus, FileSpreadsheet } from "lucide-react";
+import { FileSpreadsheet } from "lucide-react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
@@ -300,9 +300,6 @@ export default function AdminProductsPage() {
           <>
             <Link href="/admin/products/import" className={dButtonVariants({ variant: "outline" })}>
               <FileSpreadsheet aria-hidden="true" /> {t("Admin.ProductImport.importButton")}
-            </Link>
-            <Link href="/admin/products/new" className={dButtonVariants()}>
-              <Plus aria-hidden="true" /> {t("Admin.Products.newProduct")}
             </Link>
           </>
         }
