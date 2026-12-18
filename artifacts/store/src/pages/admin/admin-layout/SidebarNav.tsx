@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { ChevronRight } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { CountPill } from "@/components/ui/count-pill";
 import { useI18n } from "@/lib/i18n/context";
 import { activeRoute, moduleHref, visibleModules, type NavModule } from "./modules";
 import { mobileTabKeys } from "./nav-actions";
@@ -56,11 +57,7 @@ export function SidebarNav({ userRole, location }: { userRole: string | null; lo
             <span className="truncate">{t(module.labelKey)}</span>
             {subtitle && <span className="truncate text-xs font-normal text-muted-foreground md:hidden">{subtitle}</span>}
           </span>
-          {count > 0 && (
-            <span className="d-pop relative min-w-5 rounded-full bg-destructive px-1.5 text-center text-[11px] font-semibold leading-5 text-white tabular-nums">
-              {count > 99 ? "99+" : count}
-            </span>
-          )}
+          <CountPill count={count} className="d-pop relative" />
           <ChevronRight size={16} aria-hidden="true" className="relative shrink-0 text-muted-foreground md:hidden" />
         </Link>
       </li>

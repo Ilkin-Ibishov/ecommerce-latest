@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CountPill } from "@/components/ui/count-pill";
 import { useI18n } from "@/lib/i18n/context";
 
 /** Bell link to the notification center with the unread count (red, the one place red means "new"). */
@@ -21,14 +22,11 @@ export function NotificationBell({ count, active, className }: { count: number; 
       )}
     >
       <Bell size={18} strokeWidth={1.8} aria-hidden="true" />
-      {count > 0 && (
-        <span
-          key={count}
-          className="d-pop absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold tabular-nums text-destructive-foreground md:right-0.5 md:top-0.5"
-        >
-          {count > 99 ? "99+" : count}
-        </span>
-      )}
+      <CountPill
+        key={count}
+        count={count}
+        className="d-pop absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center px-1 text-[10px] text-destructive-foreground md:right-0.5 md:top-0.5"
+      />
     </Link>
   );
 }
