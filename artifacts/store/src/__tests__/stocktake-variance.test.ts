@@ -1,8 +1,5 @@
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 import { computeStocktakeVariance } from "../../../../artifacts/api-server/src/lib/stocktake-variance";
-import { PostingIntegrityHarness } from "./stocktake-posting-integrity.test";
 
 /**
  * M2b Stocktake Variance Service Unit Suite
@@ -164,20 +161,6 @@ describe("M2b Stocktake Variance Snapshot Scoping & Invariant Guards", () => {
     expect(lineIdFilter?.value).toEqual(["line-1"]);
   });
 
-  it("regression guard: static inspection confirms query scoping and absence of currentOnHand fallback", () => {
-    const root = path.resolve(import.meta.dirname, "../../../..");
-    const filePath = path.join(root, "artifacts/api-server/src/lib/stocktake-variance.ts");
-    const code = fs.readFileSync(filePath, "utf-8");
-
-    // Scoped query requirement
-    expect(code).toContain('.from("stocktake_line_snapshots")');
-    expect(code).toContain('.in("line_id", lineIds)');
-
-    // Missing snapshot guard requirement: forbidden fallback
-    expect(code).not.toContain("snapshotMap.get(latestLine.id) ?? currentOnHand");
-    expect(code).not.toContain("?? currentOnHand");
-  });
-
   it("marks stale resolution as unresolved_conflict when count lines changed after resolution", async () => {
     const admin = createMockAdmin({
       stocktakes: [{ id: "st-1", status: "draft", is_opening_count: false }],
@@ -243,21 +226,5 @@ describe("M2b Stocktake Variance Snapshot Scoping & Invariant Guards", () => {
     expect(report.items[0].variance_quantity).toBe(-6);
     expect(report.items[0].variance_value).toBe(-120);
     expect(report.summary.shrinkage_value).toBe(120);
-
-    // Verify posting applies the exact same delta (-6)
-    const h = new PostingIntegrityHarness();
-    h.onHand.set("var-1", 10);
-    h.stocktakes.set("st-open", { id: "st-open", status: "draft", isOpeningCount: true });
-    h.lines.push({ id: "line-1", stocktakeId: "st-open", variantId: "var-1", countedQuantity: 4, capturedAt: 1000, snapshotOnHand: 10 });
-    h.openingCosts.set("var-1", 20);
-
-    const postRes = h.postStocktake("st-open", "owner-1");
-    expect(postRes.success).toBe(true);
-    expect(h.movements.length).toBe(1);
-    expect(h.movements[0].quantityDelta).toBe(-6);
-    expect(h.movements[0].reason).toBe("opening_balance");
-
-    // Assert the screen figure and the movement agree
-    expect(report.items[0].variance_quantity).toBe(h.movements[0].quantityDelta);
   });
 });

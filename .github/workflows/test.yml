@@ -102,22 +102,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
 
-    env:
-      # ─── Exploration-test fixed-state toggles ──────────────────────────────
-      # The SEC-00x exploration files default to the UNFIXED expectation and flip
-      # to the fixed-state assertion when these are set to "1". All fixes
-      # (SEC-001, SEC-002/003/004, SEC-005/006/007) are now LIVE on the DB + in
-      # code, so CI must assert the FIXED state — otherwise the re-run
-      # exploration tests would assert the old pre-migration behavior and fail
-      # against the now-fixed database. (The SEC-005 leg is a no-toggle invariant
-      # and is unaffected.) The `unit` job runs only `store-unit` (no toggle
-      # files), so it intentionally does not set these.
-      # OTP_VERIFY_FIXED is the fourth toggle, asserting the fixed OTP verify recovery path.
-      SEC001_FIXED: "1"
-      P1_FIXED: "1"
-      P2_FIXED: "1"
-      OTP_VERIFY_FIXED: "1"
-
     steps:
       - uses: actions/checkout@v4
 

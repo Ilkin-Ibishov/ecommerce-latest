@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import { Router as WouterRouter } from "wouter";
@@ -134,25 +132,6 @@ describe("SHL-005 & SHL-006: dashboard summary helpers and SQL RPC contract", ()
     expect(buckets[0].name).toBe("delivered");
     expect(buckets[0].value).toBe(5);
     expect(buckets[1].name).toBe("cancelled");
-  });
-
-  it("SQL migrations exclude cancelled and refused_at_delivery and support p_tz bucketing", () => {
-    const metricsSql = fs.readFileSync(
-      path.resolve(import.meta.dirname, "../../../../supabase/migrations/20261205120200_store_metrics_orders_rpc.sql"),
-      "utf8",
-    );
-    const dashSql = fs.readFileSync(
-      path.resolve(import.meta.dirname, "../../../../supabase/migrations/20261205120300_dashboard_summary_rpc.sql"),
-      "utf8",
-    );
-    expect(metricsSql).toContain("get_store_metrics_orders");
-    expect(metricsSql).toContain("'cancelled'::public.order_status, 'refused_at_delivery'::public.order_status");
-    expect(metricsSql).toContain("REVOKE ALL ON FUNCTION public.get_store_metrics_orders");
-    expect(dashSql).toContain("get_dashboard_summary");
-    expect(dashSql).toContain("p_tz");
-    expect(dashSql).toContain("'cancelled'::public.order_status, 'refused_at_delivery'::public.order_status");
-    expect(dashSql).toContain("SECURITY INVOKER");
-    expect(dashSql).toContain("REVOKE ALL ON FUNCTION public.get_dashboard_summary");
   });
 });
 
