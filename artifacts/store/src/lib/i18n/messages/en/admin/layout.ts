@@ -146,6 +146,12 @@ const part = {
     candidateImage: "Candidate image",
   },
   Dashboard: {
+    tileSalesToday: "Sales today",
+    tileSalesCount: "Sales",
+    tileSalesSplit: "{till} at the till · {online} online",
+    tileYesterday: "Yesterday: {amount}",
+    tileLowStock: "Low stock",
+    allReportsLink: "All numbers and reports →",
     presetLast7Label: "Last 7 days",
     presetLast30Label: "Last 30 days",
     presetLast90Label: "Last 90 days",
