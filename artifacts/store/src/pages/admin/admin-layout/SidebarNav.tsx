@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { CountPill } from "@/components/ui/count-pill";
 import { useI18n } from "@/lib/i18n/context";
-import { activeRoute, moduleHref, visibleModules, type NavModule } from "./modules";
+import { activeRouteFor, moduleHref, visibleModules, type NavModule } from "./modules";
 import { mobileTabKeys } from "./nav-actions";
 import { useNeedsYouCounts } from "./useNeedsYouCounts";
 
@@ -17,7 +17,7 @@ export function SidebarNav({ userRole, location }: { userRole: string | null; lo
   const { t } = useI18n();
   const counts = useNeedsYouCounts();
   const modules = visibleModules(userRole);
-  const active = activeRoute(location, modules)?.module.key;
+  const active = activeRouteFor(location, userRole)?.module.key;
   const onBar = mobileTabKeys(userRole);
 
   const row = (module: NavModule) => {

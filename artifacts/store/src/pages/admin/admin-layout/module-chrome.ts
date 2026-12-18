@@ -1,5 +1,5 @@
 import { createContext } from "react";
-import { activeRoute, routePath, visibleModules, type NavModule, type NavTab } from "./modules";
+import { activeRouteFor, routePath, type NavModule, type NavTab } from "./modules";
 
 /**
  * NAV-1: lets a page's AdminPageHeader know the module header already shows its title. On a tab's own route the
@@ -22,7 +22,7 @@ export interface HeaderRoute {
 
 /** The module header's state for a path, or null when there is none (Bu gün, unknown paths). */
 export function headerRoute(location: string, role: string | null): HeaderRoute | null {
-  const route = activeRoute(location, visibleModules(role));
+  const route = activeRouteFor(location, role);
   if (!route || route.module.key === "today") return null;
   const path = routePath(location);
   return { ...route, own: path === route.tab.href };

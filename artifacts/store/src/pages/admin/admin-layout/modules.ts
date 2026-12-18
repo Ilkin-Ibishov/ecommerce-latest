@@ -151,3 +151,8 @@ export function activeRoute(
   }
   return best && { module: best.module, tab: best.tab };
 }
+
+/** The active module and tab for a role: activeRoute over the modules that role sees. */
+export function activeRouteFor(location: string, role: string | null) {
+  return activeRoute(location, visibleModules(role));
+}
