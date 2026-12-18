@@ -18,14 +18,21 @@ export function salesChange(today: number, yesterday: number): SalesChange | nul
   return { dir, pct: Math.round(((today - yesterday) / yesterday) * 100) };
 }
 
+/** The few money-summary fields the tiles read; a full MoneySummary fits. */
+export type DaySales = {
+  revenue: number;
+  till: Pick<MoneySummary["till"], "sales">;
+  online: Pick<MoneySummary["online"], "orders">;
+};
+
 /** Sales count for a day: till sales plus online orders. */
-export function salesCount(summary: MoneySummary): number {
+export function salesCount(summary: DaySales): number {
   return summary.till.sales + summary.online.orders;
 }
 
 interface TodayTilesProps {
-  today: MoneySummary | null;
-  yesterday: MoneySummary | null;
+  today: DaySales | null;
+  yesterday: DaySales | null;
   loading: boolean;
   failed: boolean;
   lowStockCount: number;
