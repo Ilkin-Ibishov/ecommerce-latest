@@ -4,7 +4,7 @@
 
 Specs. Architect-owned: agents read them, never edit them. Each carries a `Status:` line under its title (active | deferred); a shipped spec moves to docs/archive/tasks/.
 
-9 files. The subject column is the file's own first sentence, so a
+10 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Status | Title | Subject | Size |
@@ -12,6 +12,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`backlog.md`](backlog.md) | active | Architecture Refactoring Backlog | Copy-paste and type-safety debt, not emergencies. | 6 KB |
 | [`identification-scenario-matrix.md`](identification-scenario-matrix.md) | active | Product identification — scenario matrix | How a shop tells one product from another. | 5 KB |
 | [`mobile-app.md`](mobile-app.md) | deferred | Native Mobile Shopping App (Expo) | Azerbaijan is a mobile-first market — over 75% of e-commerce browsing happens on phones. | 3 KB |
+| [`nav-1-admin-modules.md`](nav-1-admin-modules.md) | active | Slice NAV-1 — Admin navigation by module, and a calmer "Bu gün" | Repo: `ecommerce-latest`, front end only (`artifacts/store`). | 11 KB |
 | [`product-comparison.md`](product-comparison.md) | deferred | Product Comparison Tool | Major Azerbaijani electronics competitors (Kontakt, Texnomart) all have product comparison. | 3 KB |
 | [`sell-by-measure.md`](sell-by-measure.md) | deferred | Selling by weight, volume and length (kg, litre, metre) | How a shop will stock and sell goods by kg, litre and metre (spec by Claude, 2026-12-15). | 12 KB |
 | [`seo-optimization.md`](seo-optimization.md) | deferred | SEO & Open Graph Optimization | The store currently has no per-page meta tags, no structured data, and no sitemap. | 3 KB |
