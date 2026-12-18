@@ -1,26 +1,30 @@
 name: Test
 
+# No push-to-main trigger: the PR run already tested the merged code, and a second run after
+# merge doubled the minutes. Run it by hand (workflow_dispatch) if two PRs might clash.
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch: {}
 
 # The repo is private on GitHub Free (2000 Actions minutes a month, each job billed in whole
 # minutes). A new push to a PR cancels that PR's run still in progress, so only its latest push
-# runs to the end. Pushes to main never cancel each other: every merge is tested.
+# runs to the end. Manual runs never cancel each other.
 concurrency:
   group: test-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# CI_RUNNER (repo variable): "self-hosted" runs every job on the owner's own machine (free);
+# unset falls back to GitHub's runners. A self-hosted machine is reused between jobs, so the
+# Supabase stack is stopped at the end of each job and stale /tmp markers are removed first.
+# The runner lives in WSL distro Ubuntu-24.04 at /opt/actions-runner (systemd service).
 jobs:
   # ─── Fast gate for integration-e2e: invariants + docs-only decision (~15 s) ───
   # integration-e2e waits only for this, not for `unit`, so the two heavy jobs run side by side
   # (wall clock ~9.5 → ~6.5 min). Costs one extra billed minute per run. A typecheck or unit
   # failure no longer stops integration-e2e early; agents run both locally before pushing.
   changes:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     outputs:
       code: ${{ steps.diff.outputs.code }}
@@ -41,8 +45,8 @@ jobs:
 
       # Docs-only PRs skip the full integration + E2E job. A PR that changes only docs/, prompts/
       # or Markdown cannot change what integration-e2e tests (no test there reads those files).
-      # The unit tests do read Markdown (.claude/skills), so `unit` always runs. Pushes to main
-      # always run everything.
+      # The unit tests do read Markdown (.claude/skills), so `unit` always runs. Manual
+      # runs always run everything.
       - name: Decide whether integration-e2e runs
         id: diff
         run: |
@@ -56,9 +60,9 @@ jobs:
 
   # ─── Reliable gate: invariants + typecheck + pure unit/property tests ─────
   # No external dependencies (no DB secrets, no running servers, no browsers).
-  # This job must always pass and gates every push to main.
+  # This job must always pass and gates every merge to main.
   unit:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
 
     steps:
@@ -99,7 +103,7 @@ jobs:
   integration-e2e:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
 
     steps:
@@ -119,6 +123,7 @@ jobs:
       # installs and the component tests run. "Wait for local Supabase stack" joins it.
       - name: Start local Supabase stack (background)
         run: |
+          rm -f /tmp/supabase-start.log /tmp/supabase-start.exit
           nohup bash -c 'pnpm exec supabase start --workdir . -x realtime -x imgproxy -x mailpit -x postgres-meta -x studio -x edge-runtime -x logflare -x vector -x supavisor > /tmp/supabase-start.log 2>&1; echo $? > /tmp/supabase-start.exit' > /dev/null 2>&1 &
 
       - name: Cache Playwright browsers
@@ -232,3 +237,7 @@ jobs:
           name: playwright-report
           path: artifacts/store/test-results/
           retention-days: 7
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: pnpm exec supabase stop --no-backup --workdir . || true

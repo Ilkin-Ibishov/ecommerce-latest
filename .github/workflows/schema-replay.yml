@@ -7,9 +7,8 @@
 
 name: Schema Replay
 
+# No push-to-main trigger: the PR run already replayed the merged schema (see test.yml).
 on:
-  push:
-    branches: [main]
   workflow_dispatch: {}
   pull_request:
     branches: [main]
@@ -34,7 +33,7 @@ permissions:
 
 jobs:
   schema-replay:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}  # see test.yml
     timeout-minutes: 20
 
     steps:
@@ -52,3 +51,7 @@ jobs:
 
       - name: Replay schema and run tests
         run: pnpm db:rebuild --check
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: pnpm exec supabase stop --no-backup --workdir . || true
