@@ -69,7 +69,9 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe("SHL-010 & SHL-016", () => {
-  it("SHL-010: DashboardPage reads low-stock alert items from /signals/low-stock and links Manage to /admin/inventory?filter=low_stock", async () => {
+  // NAV-1: the low-stock block left Today; its queue row and tile still read the live signals, never the legacy list.
+  it("SHL-010: Today reads low stock from /signals and links its queue row to /admin/inventory?filter=low_stock", async () => {
+    mocks.adminJsonSpy.mockResolvedValue(null);
     mocks.adminJsonSpy.mockResolvedValueOnce({
       kpis: EMPTY_KPIS,
       dailyRevenue: [],
@@ -93,11 +95,11 @@ describe("SHL-010 & SHL-016", () => {
     render(React.createElement(WouterRouter, { hook }, React.createElement(DashboardPage)));
 
     await waitFor(() => {
-      expect(screen.getByText(/Live Variant Item/)).toBeTruthy();
+      expect(document.querySelector('a[href="/admin/inventory?filter=low_stock"]')).toBeTruthy();
     });
     expect(screen.queryByText("Legacy Under10 Item")).toBeNull();
-    expect(screen.getByRole("link", { name: "Admin.Dashboard.manage" }).getAttribute("href")).toBe("/admin/inventory?filter=low_stock");
-    expect(screen.getByRole("link", { name: "Admin.Common.edit" }).getAttribute("href")).toBe("/admin/products/p-sig/edit");
+    const tile = document.querySelector('a[href="/admin/inventory/reorder"]');
+    expect(tile?.textContent).toContain("1");
   });
 
   it("SHL-016: AdminLayout shares role/userId via context and only refetches inbox count on auth or admin-inbox-changed", async () => {

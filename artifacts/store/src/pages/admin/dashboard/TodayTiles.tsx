@@ -48,7 +48,7 @@ export function TodayTiles({ today, yesterday, loading, failed, lowStockCount }:
     );
   }
 
-  const ok = !failed && today !== null && yesterday !== null;
+  const ok = !failed && today != null && yesterday != null;
   const change = ok ? salesChange(today.revenue, yesterday.revenue) : null;
   const label = "text-[13px] text-muted-foreground";
   const value = "text-2xl font-semibold tracking-[-0.02em] text-ink tabular";

@@ -25,7 +25,7 @@ vi.mock("recharts", () => {
   return { ResponsiveContainer: Box, LineChart: Box, Line: Box, XAxis: Box, YAxis: Box, CartesianGrid: Box, Tooltip: Box, PieChart: Box, Pie: Box, Cell: Box, Legend: Box, BarChart: Box, Bar: Box };
 });
 
-import DashboardPage from "@/pages/admin/DashboardPage";
+import ReportsPage from "@/pages/admin/ReportsPage";
 
 const h = React.createElement;
 
@@ -99,7 +99,7 @@ describe("SHL-009: dashboard date range math and stale response guard", () => {
       .mockResolvedValueOnce(makeSummary(777)); // 7d (fast)
 
     const { hook } = memoryLocation({ path: "/admin" });
-    render(h(WouterRouter, { hook }, h(DashboardPage)));
+    render(h(WouterRouter, { hook }, h(ReportsPage)));
 
     fireEvent.click(screen.getByRole("button", { name: "Admin.Dashboard.preset7d" }));
     await waitFor(() => expect(screen.getAllByText("777.00 AZN").length).toBeGreaterThanOrEqual(1));
