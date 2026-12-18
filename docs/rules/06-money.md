@@ -43,6 +43,7 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   [delegated 2026-12-14, #346].
 - D Profit on each sale uses the unit cost kept on that sale (the weighted average purchase cost at that moment), so
   every sale has a cost and none is left out [Ilkin 2026-12-13].
+- B Bu gün's sales tiles use the money page's day: a till sale counts when sold, an online sale when delivered.
 - B Only the owner sees the money page (sales and profit, the cash box, the bank balance and card money in transit)
   and marks card money received. A seller sees only "Close the till" and their own sales, so the blind count holds
   [money page 2026-12-13: Ilkin picked direction A, which hides the page from sellers].

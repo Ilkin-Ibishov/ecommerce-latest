@@ -1,0 +1,72 @@
+import { describe, it, expect } from "vitest";
+import { MODULES, activeRoute, moduleHref, visibleModules, PALETTE_EXTRAS, canSee } from "@/pages/admin/admin-layout/modules";
+
+// NAV-1 AC1: the menu before this slice (navItems on main 47ce2294), kept here as a fixed list.
+const OLD_MENU = [
+  "/admin", "/admin/notifications", "/admin/counter", "/admin/orders", "/admin/reservations", "/admin/returns",
+  "/admin/courier-units", "/admin/gift-boxes", "/admin/money", "/admin/cash", "/admin/cash/courier",
+  "/admin/counter/debts", "/admin/cash/history", "/admin/margins", "/admin/reports/losses", "/admin/products",
+  "/admin/categories", "/admin/brands", "/admin/inventory", "/admin/receipts", "/admin/stocktakes", "/admin/suppliers",
+  "/admin/users", "/admin/coupons", "/admin/comments", "/admin/banners", "/admin/pages", "/admin/audit", "/admin/plan",
+  "/admin/settings",
+];
+
+const tabsOf = (role: string | null, key: string) =>
+  visibleModules(role).find((m) => m.key === key)?.tabs.map((t) => t.href);
+
+describe("NAV-1 module map", () => {
+  it("AC1: every old menu page except the bell's belongs to exactly one module", () => {
+    for (const href of OLD_MENU.filter((h) => h !== "/admin/notifications")) {
+      expect(activeRoute(href), href).not.toBeNull();
+    }
+    expect(activeRoute("/admin/notifications")).toBeNull();
+    const hrefs = MODULES.flatMap((m) => m.tabs.map((t) => t.href));
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+  });
+
+  it("the owner sees nine modules in the spec's order, settings pinned last", () => {
+    const keys = visibleModules("admin").map((m) => m.key);
+    expect(keys).toEqual(["today", "till", "orders", "products", "stock", "money", "customers", "storefront", "settings"]);
+    expect(visibleModules("admin").at(-1)?.pinned).toBe(true);
+  });
+
+  it("AC4: a seller sees exactly the spec's modules and tabs, with no main action they cannot open", () => {
+    expect(visibleModules("staff").map((m) => m.key)).toEqual(["till", "orders", "products", "stock", "money"]);
+    expect(tabsOf("staff", "till")).toEqual(["/admin/counter", "/admin/counter/sales"]);
+    expect(tabsOf("staff", "orders")).toEqual(["/admin/orders", "/admin/reservations", "/admin/returns", "/admin/courier-units"]);
+    expect(tabsOf("staff", "products")).toEqual(["/admin/gift-boxes"]);
+    expect(tabsOf("staff", "stock")).toEqual(["/admin/inventory", "/admin/stocktakes"]);
+    expect(tabsOf("staff", "money")).toEqual(["/admin/cash", "/admin/cash/courier", "/admin/counter/debts"]);
+    const staff = visibleModules("staff");
+    expect(staff.find((m) => m.key === "products")?.action).toBeUndefined();
+    expect(staff.find((m) => m.key === "stock")?.action).toBeUndefined();
+    expect(moduleHref(staff.find((m) => m.key === "products")!)).toBe("/admin/gift-boxes");
+  });
+
+  it("filters by the enabled modules (MOD-1 hook)", () => {
+    expect(visibleModules("admin", ["stock", "settings"]).map((m) => m.key)).toEqual(["stock", "settings"]);
+  });
+
+  it("AC3: the longest prefix decides the module and the tab", () => {
+    const at = (p: string) => { const r = activeRoute(p); return r && `${r.module.key}:${r.tab.href}`; };
+    expect(at("/admin/receipts")).toBe("stock:/admin/receipts");
+    expect(at("/admin/receipts/abc")).toBe("stock:/admin/receipts");
+    expect(at("/admin/counter/debts")).toBe("money:/admin/counter/debts");
+    expect(at("/admin/counter/customers/abc")).toBe("money:/admin/counter/debts");
+    expect(at("/admin/counter/receipt/abc")).toBe("till:/admin/counter");
+    expect(at("/admin/reports/losses")).toBe("stock:/admin/reports/losses");
+    expect(at("/admin/reports")).toBe("money:/admin/reports");
+    expect(at("/admin/margins")).toBe("money:/admin/reports");
+    expect(at("/admin/cash/history")).toBe("money:/admin/cash");
+    expect(at("/admin/gift-boxes/abc")).toBe("products:/admin/gift-boxes");
+    expect(at("/admin/inventory/reorder")).toBe("stock:/admin/inventory/reorder");
+    expect(at("/admin/orders?status=pending")).toBe("orders:/admin/orders");
+    expect(at("/admin")).toBe("today:/admin");
+    expect(at("/admin/unknown")).toBeNull();
+  });
+
+  it("palette extras keep the pages that left the menu, by today's role rule", () => {
+    expect(PALETTE_EXTRAS.filter((p) => canSee("staff", p)).map((p) => p.href)).toEqual(["/admin/notifications"]);
+    expect(PALETTE_EXTRAS.filter((p) => canSee("admin", p))).toHaveLength(3);
+  });
+});
