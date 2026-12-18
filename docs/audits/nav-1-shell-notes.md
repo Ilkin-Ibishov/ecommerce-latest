@@ -15,14 +15,13 @@ None.
 ## Assumptions
 - The sidebar is the nav named "Shop admin" (`Admin.Layout.adminPanel`); the phone sheet is the dialog with the same name.
 - `search-and-navigation.spec.ts` only covers the storefront header, so it is untouched.
-- Subtitle is shown only for modules with 2+ tabs.
 
 ## Not verified
 - Playwright E2E (needs a server and Supabase): written, not run.
-- No visual check in a browser (sidebar gap, sheet row layout).
+- No browser check of layout.
 
 ## Output tails
 - `pnpm run typecheck`: `artifacts/store typecheck: Done`, exit 0.
 - `pnpm run audit:invariants`: `All invariant checks passed.`
 - `pnpm test:unit` full run: `Test Files 2 failed | 347 passed (349)`, `Tests 1 failed | 2464 passed | 4 skipped`. (1) `shl-010-016-ui.test.ts` SHL-016: its `adminJson` mock returned undefined, so the contract hook `useNeedsYouCounts` threw inside SidebarNav. Fixed by one fixture line (`adminJsonSpy.mockResolvedValue({ needs_you: [] })`); re-run: 13 passed (with admin-shell-nav). (2) `admin-platform-gate-scope.test.ts`: 30 s `beforeAll` import timeout under load; alone: 4 passed.
-- Heads-up: any other test that renders AdminLayout with a mocked `adminJson` that returns undefined will hit the same throw (the hook's `.then` has no guard).
+- Any other test rendering AdminLayout with an undefined-returning `adminJson` mock hits the same throw.
