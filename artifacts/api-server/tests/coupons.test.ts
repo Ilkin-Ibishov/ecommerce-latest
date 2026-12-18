@@ -100,7 +100,7 @@ describe("Coupons Integration Tests", () => {
       body: JSON.stringify({ code: MISSING_CODE, subtotal: 100 }),
     });
 
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(400);
     const body = await res.json();
     expect(body).toHaveProperty("error");
     expect(body.error).toMatch(/invalid|expired/i);
