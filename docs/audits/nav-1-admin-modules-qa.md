@@ -1,8 +1,7 @@
 # NAV-1 test plan (G1)
 
 Spec: `docs/tasks/nav-1-admin-modules.md`. Design: `docs/design-notes/nav-1-admin-modules.md`.
-Tests are committed red before the screens change (G2). Unit tests run offline in `store-unit`; Playwright runs
-in CI. No test is skipped or deleted: tests of removed functions are rewritten against the new ones.
+Tests go in red before the screens change (G2). Unit: `store-unit` (offline); Playwright: CI. Nothing skipped or deleted.
 
 | AC | Test | File | Red until |
 |---|---|---|---|
@@ -18,8 +17,6 @@ in CI. No test is skipped or deleted: tests of removed functions are rewritten a
 | 9 Search | Unit: palette entries contain every visible tab label plus Bildirişlər (and Kassa tarixçəsi, Qazanc hesabatı for the owner). E2E: Ctrl K, type "Sayım", Enter opens `/admin/stocktakes`. | `src/__tests__/nav-modules.test.ts`; e2e | palette change |
 | 10 Nothing lost | Route list in `App.tsx` unchanged plus `/admin/reports` (unit, fixed list); browser back after a tab click returns to the previous tab; locale key parity for new keys (existing schema check). | unit + e2e | — |
 
-Existing tests to update, not delete: `src/__tests__/admin-shell-nav.test.ts` (uses `navItems`,
-`groupNavItems`, `activeNavHref`), `src/__tests__/s9-order-desk-ui.test.ts` line 167 (`navItems` orders entry),
-`tests/e2e/staff-access.spec.ts` (sidebar labels, Bildirişlər link).
+Rewrite, never delete: `admin-shell-nav.test.ts`, `s9-order-desk-ui.test.ts` (line 167), `staff-access.spec.ts`.
 
 Not verifiable here: visual match with canvas boards 71, 10, M1, M11, M27 (owner checks at the G4 demo).

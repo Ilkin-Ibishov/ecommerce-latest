@@ -9,6 +9,6 @@ file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
-| [`nav-1-admin-modules-qa.md`](nav-1-admin-modules-qa.md) | NAV-1 test plan (G1) | Spec: `docs/tasks/nav-1-admin-modules.md`. | 4 KB |
+| [`nav-1-admin-modules-qa.md`](nav-1-admin-modules-qa.md) | NAV-1 test plan (G1) | Spec: `docs/tasks/nav-1-admin-modules.md`. | 3 KB |
 | [`s12-open-items.md`](s12-open-items.md) | S12 open items | What is left of slice S12 after S12a (catalog backend, `docs/archive/tasks/s12-catalog-backend.md`). | 2 KB |
 | [`v1-open-issues.md`](v1-open-issues.md) | v1 open issues: the sort | Every GitHub issue the v1 slices left open on 2026-12-14, sorted into "fix in v1" and "after v1" by Claude under Ilkin's delegation (2026-12-13 20:55). | 2 KB |

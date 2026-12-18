@@ -1,7 +1,7 @@
-# NAV-1 design note: admin menu by module, a calmer "Bu gün"
+# NAV-1: admin menu by module, a calmer "Bu gün"
 
-Status: G1, waiting for the owner's yes. Spec: `docs/tasks/nav-1-admin-modules.md` (owner-approved 2026-12-16).
-Test plan: `docs/audits/nav-1-admin-modules-qa.md`. Front end only: no migration, no API change.
+Status: G1, waiting for the owner's yes. Spec: `docs/tasks/nav-1-admin-modules.md` (approved 2026-12-16).
+Test plan: `docs/audits/nav-1-admin-modules-qa.md`. Front end only.
 
 ## What the code says (facts this design rests on)
 
@@ -13,16 +13,9 @@ Test plan: `docs/audits/nav-1-admin-modules-qa.md`. Front end only: no migration
 3. **Today's numbers ignore the till.** `get_dashboard_summary` reads `public.orders` only; till sales live in
    `counter_sales`. The tile "N kassada · N onlayn" cannot come from it. `GET /admin/money/summary?from&to` (S8, owner
    only, already used by the Pul page) returns `revenue`, `till.sales`, `online.orders` for Baku days, returns netted.
-4. The queue (`buildQueue`) already has a low-stock row. `LowStockAlert` is a second copy of it.
-5. Settings' inner sections are a vertical `SectionNav` (desktop) and a list (phone), not a tab row. It also links
-   to `/admin/plan`.
-6. `OrdersPage` has its own status row (`UnderlineTabs`), so Sifarişlər would show two underline rows.
-7. 40 pages use `AdminPageHeader`; every future tab page uses it (Inventory through `InventoryHeader`).
-8. `CashBoxPage` already links to Kassa tarixçəsi for the owner. `CounterDebtsPage` links to
-   `/admin/counter/customers/:id`.
-9. `GET /admin/inbox?limit=1` returns `needs_you` counts per key (`orders_pending`, `holds_overdue`,
-   `reviews_pending`, `low_stock`, `counter_needs_owner`); `/admin/inbox/count` returns only the total.
-10. The canvas (claude.ai) is view-only for Claude; boards are read through the spec. Visual match: G4 demo.
+4. Every future tab page renders `AdminPageHeader` (Inventory through `InventoryHeader`). `CashBoxPage` already
+   links to Kassa tarixçəsi. `/admin/inbox?limit=1` returns `needs_you` counts per key; `/admin/inbox/count` only a total.
+5. The canvas (claude.ai) is view-only for Claude; boards are read through the spec. Visual match: G4 demo.
 
 ## 1. The module map (`nav.ts`, replaces `navItems`)
 
@@ -49,8 +42,7 @@ export function activeRoute(location, modules): { module: NavModule; tab: NavTab
   Rəylər ← `reviews_pending`, Nə sifariş etməli ← `low_stock`. Counts come from one `GET /admin/inbox?limit=1`
   in `useAdminSession`, fetched with the bell count and on the same `admin-inbox-changed` event. One request
   per session, no new endpoint.
-- Main actions: Kassa + Yeni satış (`/admin/counter`), Sifarişlər + Yeni sifariş (`/admin/orders/new`),
-  Məhsullar + Məhsul (`/admin/products/new`), Anbar + Mal qəbulu (`/admin/receipts`).
+- Actions: Kassa `/admin/counter`, Sifarişlər `/admin/orders/new`, Məhsullar `/admin/products/new`, Anbar `/admin/receipts`.
 - `visibleModules(role, enabled)` is the one place MOD-1 will pass a store's modules. No screen lists modules.
 - `NAV_GROUPS`, `groupNavItems`, `navItems` and `activeNavHref` go. Their tests are rewritten against the new
   functions with the same intent (role filter, longest prefix, each item once), never deleted.
@@ -65,7 +57,7 @@ export function activeRoute(location, modules): { module: NavModule; tab: NavTab
   (label `Admin.Shell.tabCash`, link = first visible tab = `/admin/cash`). Behaviour unchanged.
 - **"Daha çox" sheet**: one row per module not on the bar, its visible tab names as a one-line subtitle
   (" · "-joined), Parametrlər last.
-- **Ctrl K**: every visible tab (label = tab, hint = module) plus the visible `PALETTE_EXTRAS` and quick actions.
+- **Ctrl K**: visible tabs (hint = module), visible `PALETTE_EXTRAS`, quick actions.
 
 ## 3. Module header (new `ModuleHeader`, rendered by `AdminLayout` above `PlanBanner` and the page)
 
@@ -106,8 +98,7 @@ error notice, `TodayTiles` (new), `TodayQueue`, the link "Bütün rəqəmlər v�
 
 ## 6. Pul › Hesabatlar (`ReportsPage`, route `/admin/reports`)
 
-Owner only twice over: the tab is `adminOnly`, and the path is not in `isStaffAllowedAdminPath`, so a seller gets
-the panel every owner page shows. Holds the period picker (default this month), `TodayNumbers`, `SalesByDay`,
+Owner only: tab `adminOnly`, path not in `isStaffAllowedAdminPath` (seller gets the usual owner-only panel). Holds the period picker (default this month), `TodayNumbers`, `SalesByDay`,
 `TopProductsTable`, both `BreakdownBars`, `RecentOrdersTable` and a link to `/admin/margins`. Same
 `useDashboardData` hook, so the numbers equal what Today showed for the period (AC7). Components stay in
 `pages/admin/dashboard/`; only their import moves.
@@ -124,8 +115,7 @@ Everything else reuses `Admin.Nav.*` and `Admin.Counter.salesLink`.
    through `also` / prefix.
 2. **No red pill on Bu gün.** Its number is the length of Today's list, which the layout does not load; any cheap
    count would disagree with the page. The bell already shows the total. Sifarişlər keeps its pill.
-3. Main actions sit in the header through a portal (§3); Orders and Products lose their duplicate link.
-4. "Görünüş" and the compact onboarding form are left out (§4, §5).
+3. Header actions via a portal (§3); no Görünüş tab (§4); current onboarding form kept (§5).
 
 ## 9. Gaps
 
