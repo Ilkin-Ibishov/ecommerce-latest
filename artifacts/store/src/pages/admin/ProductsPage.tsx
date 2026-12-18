@@ -25,6 +25,8 @@ import { ProductRow, type ProductListItem } from "./products/ProductRow";
 import { dButtonVariants } from "@/components/ui/button";
 import { D_TABLE, D_TABLE_WRAP, D_TH, D_THEAD } from "@/lib/design/d-classes";
 const PAGE_SIZE = 25;
+/** The API answer when the database refuses to delete a product that has stock or sales history. */
+const PRODUCT_HAS_HISTORY = "product_has_history";
 type FlagFilter = "" | "featured" | "sale" | "deal" | "low_stock" | "out_of_stock";
 
 // ── Main page ──────────────────────────────────────────────────────────────
@@ -191,8 +193,11 @@ export default function AdminProductsPage() {
           }
 
           if (!res.ok || failedList.length > 0) {
+            const hasHistory = failedList.some((f) => f.error === PRODUCT_HAS_HISTORY);
             setActionError(
-              data.error ??
+              hasHistory
+                ? t("Admin.Products.bulkNotDeleted").replace("{count}", String(failedList.length)).replace("{reason}", t("Admin.Products.hasHistory"))
+                : data.error ??
                 (failedList.length > 0
                   ? `${failedList.length} product(s) could not be deleted: ${failedList[0].error}`
                   : `Failed to delete products (${res.status})`),
@@ -206,10 +211,12 @@ export default function AdminProductsPage() {
   };
 
   const handleDelete = (id: string) => {
+    const row = products.find((x) => x.id === id) as ProductListItem | undefined;
+    const name = row ? getTranslatedField(row.product_translations, locale, "title", t("Admin.Products.untitled")) : "";
     setConfirmState({
       open: true,
       title: t("Admin.Products.deleteTitle"),
-      message: t("Admin.Products.deleteMessage"),
+      message: t("Admin.Products.deleteMessage").replace("{title}", name).replace("{stock}", String(row?.on_hand ?? 0)),
       onConfirm: async () => {
         setConfirmState((s) => ({ ...s, open: false }));
         setActionError(null);
@@ -217,7 +224,9 @@ export default function AdminProductsPage() {
           const res = await adminFetch(apiUrl(`/admin/products/${id}`), { method: "DELETE" });
           if (!res.ok) {
             const data = await res.json().catch(() => ({}));
-            setActionError(data.error ?? `Failed to delete product (${res.status})`);
+            setActionError(
+              data.error === PRODUCT_HAS_HISTORY ? t("Admin.Products.hasHistory") : (data.error ?? `Failed to delete product (${res.status})`),
+            );
             return;
           }
           setProducts((prev) => prev.filter((p) => p.id !== id));

@@ -5,7 +5,7 @@ import { validate } from "../../middlewares/validate";
 import { UpdateProductSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
 import { callAdminRpc, isStErrorCode, mapDbError, sendDbError } from "../../lib/db-error";
-import { sendProductDbError, validateCategoryIds, validateDuplicateImageUrls } from "./products-shared";
+import { isProductHistoryRefusal, PRODUCT_HAS_HISTORY, sendProductDbError, validateCategoryIds, validateDuplicateImageUrls } from "./products-shared";
 import { param } from "../../lib/param";
 import { correctCostIfChanged } from "../../lib/inventory/variant-cost";
 
@@ -74,9 +74,11 @@ router.delete("/admin/products/:id", requireAdmin, async (req, res): Promise<voi
     .select("id");
 
   if (error) {
-    sendDbError(req, res, error, {
-      fkMessage: "Cannot delete product because it has stock or sales history",
-    });
+    if (isProductHistoryRefusal(error)) {
+      res.status(409).json({ error: PRODUCT_HAS_HISTORY });
+      return;
+    }
+    sendDbError(req, res, error);
     return;
   }
 
