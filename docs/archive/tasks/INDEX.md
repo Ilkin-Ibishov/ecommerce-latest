@@ -4,7 +4,7 @@
 
 Specs of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-41 files. The subject column is the file's own first sentence, so a
+43 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -41,6 +41,8 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`shared-multi-tenancy.md`](shared-multi-tenancy.md) | One database and one deployment serve every store | Spec, 2026-11-30. Written by the architect. | 13 KB |
 | [`staff-provisioning.md`](staff-provisioning.md) | Staff provisioning: the owner gives a person a role | Spec, 2026-11-15. Written by the architect. | 10 KB |
 | [`store-provisioning.md`](store-provisioning.md) | One command creates a new store | Spec, 2026-11-25. Written by the architect. | 13 KB |
+| [`store-whatsapp-sender.md`](store-whatsapp-sender.md) | The shop's own WhatsApp number, set from the admin screen | Spec, 2026-11-25. Written by the architect. | 9 KB |
+| [`telegram-staff-otp.md`](telegram-staff-otp.md) | Staff and owner sign-in codes through Telegram | Spec, 2026-11-25. Written by the architect. | 9 KB |
 | [`user-profile-page.md`](user-profile-page.md) | User Profile Page Enhancements | Improve the profile page with editable user info, a saved default delivery address, and a richer order detail view. | 3 KB |
 | [`warehouse-m1-variants-ledger.md`](warehouse-m1-variants-ledger.md) | M1 — Variant Layer + Stock Movement Ledger + Roles | Work order. Intent and invariants are fixed; the implementation is yours to propose. | 10 KB |
 | [`warehouse-m2a-receiving-cost.md`](warehouse-m2a-receiving-cost.md) | M2a — Goods Receipt, Suppliers, Weighted-Average Cost, Margin Read | Work order. Intent and invariants are fixed; the implementation is yours to propose. | 13 KB |

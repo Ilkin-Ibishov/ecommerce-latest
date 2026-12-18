@@ -4,13 +4,11 @@
 
 Reviews, verdicts and every agent's own notes for work still open. Move them to docs/archive/audits/ when the phase merges.
 
-5 files. The subject column is the file's own first sentence, so a
+3 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
+| [`nav-1-admin-modules-notes.md`](nav-1-admin-modules-notes.md) | NAV-1 build notes | Built 2026-12-18 by three parallel sub-agents on `modules.ts` (written first by the orchestrator), each audited and merged into `claude/spec-nav-admin-modules-5 | 2 KB |
 | [`nav-1-admin-modules-qa.md`](nav-1-admin-modules-qa.md) | NAV-1 test plan (G1) | Spec: `docs/tasks/nav-1-admin-modules.md`. | 3 KB |
-| [`nav-1-header-notes.md`](nav-1-header-notes.md) | NAV-1 module header: builder notes | Branch `nav1/module-header`, on top of 43ad802b (merged, not fast-forward). | 2 KB |
-| [`nav-1-shell-notes.md`](nav-1-shell-notes.md) | NAV-1 shell builder notes (branch nav1/shell) | None. | 2 KB |
-| [`nav-1-today-notes.md`](nav-1-today-notes.md) | NAV-1 Bu gün and Hesabatlar: builder notes | Branch `nav1/today-reports`. | 2 KB |
 | [`s12-open-items.md`](s12-open-items.md) | S12 open items | What is left of slice S12 after S12a (catalog backend, `docs/archive/tasks/s12-catalog-backend.md`). | 2 KB |
