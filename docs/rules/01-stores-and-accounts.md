@@ -1,7 +1,6 @@
 # §1. Stores and accounts
 
-D decided · B built · P proposed (needs the owner's yes) · O open. `[delegated …]` = Claude decided for the owner;
-counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
+Status letters and sources: `docs/business-rules.md`.
 
 - D One database, `store_id` on every row; one account and phone per store [decisions 2026-11-30].
 - D Phone and password sign-in; WhatsApp code only to sign up or reset [Ilkin 2026-12-14, decisions].
@@ -10,15 +9,15 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
 - D Own domain: in v1, Pro plan only (not Start, Biznes or the free trial). Only the owner adds or removes it, in
   admin. It works once our TXT check passes and the certificate is issued; the platform subdomain keeps working. A
   domain belongs to one store. A store that leaves Pro keeps its domain to the end of the paid month, then only the
-  subdomain works [Ilkin 2026-12-13]. Steps and hosting: `docs/design-notes/custom-domains.md`.
+  subdomain works [Ilkin 2026-12-13]. Steps and hosting: `docs/archive/design-notes/custom-domains.md`.
   B API built in S15 [delegated 2026-12-13]: apex plus www redirect; a daily platform job removes the domain 3 days
   after Pro ends (the same grace as "I paid") and the subdomain is primary again.
 - D Roles: owner (everything), seller (counter, orders, stock receipts and counts within limits), courier (own
   deliveries only). In code today `admin` = owner and `staff` = seller; courier is new. Who may do what:
   `docs/design-notes/roles-and-permissions.md` [owner 2026-12-09, [delegated 2026-12-13]]. No manager ("Menecer")
   or warehouse ("Anbardar") role in v1 [Ilkin 2026-12-13, stock audit Q16].
-- D A seller types a goods receipt's invoice cost but never sees average cost or margin: cost fields are write-only
-  for sellers [Ilkin 2026-12-13, stock audit Q3]. A seller makes no minus stock correction outside a stocktake; they
+- D A seller types a goods receipt's invoice cost and confirms the receipt but never sees average cost or margin: cost
+  fields are write-only for sellers [Ilkin 2026-12-13, stock audit Q3; delegated 2026-12-13, S3]. A seller makes no minus stock correction outside a stocktake; they
   send the owner a request [Ilkin 2026-12-13, stock audit Q4]. A seller cannot release an order's stock reservation
   [Ilkin 2026-12-13, stock audit Q9].
 - D Owner only: cancel an order, change the plan, add or remove staff, approve a discount above the limit, cancel a

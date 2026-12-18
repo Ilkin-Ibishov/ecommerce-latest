@@ -1,7 +1,6 @@
 # §4. Orders
 
-D decided · B built · P proposed (needs the owner's yes) · O open. `[delegated …]` = Claude decided for the owner;
-counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
+Status letters and sources: `docs/business-rules.md`.
 
 - D Statuses: pending → phone_verified → courier_assigned → shipped → delivered, with cancelled and
   refused_at_delivery as exits. Allowed transitions are in `order-status.ts` and `set_order_status`.
@@ -13,7 +12,7 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   reached, pickup flag); the customer picks a city from a fixed list of 73 and sees only methods reaching it; the fee
   is computed, copied onto the order and never typed by hand [owner 2026-12-10, #259]. Built in S10; a store with no
   methods keeps the old settings fee until the owner adds one (removed after v1). Details:
-  `docs/design-notes/categories-and-delivery-methods.md` §1, board 39.
+  `docs/archive/design-notes/categories-and-delivery-methods.md` §1, board 39.
 - D The free-delivery threshold is set per delivery method, not per store [owner 2026-12-10]. The courier fee is
   never a fixed amount: the owner sets each method's fee in settings [Ilkin 2026-12-13].
 - D Payment is on delivery (cash or card to the courier), or paid in advance by card-to-card transfer ("kartdan

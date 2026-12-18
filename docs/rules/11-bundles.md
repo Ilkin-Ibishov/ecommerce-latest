@@ -1,9 +1,8 @@
 # §11. Bundles (gift boxes)
 
-D decided · B built · P proposed (needs the owner's yes) · O open. `[delegated …]` = Claude decided for the owner;
-counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
+Status letters and sources: `docs/business-rules.md`.
 
-Worked numbers and reasoning: `docs/design-notes/bundles.md`. The model (shop-designed boxes prepared ahead, with
+Worked numbers and reasoning: `docs/archive/design-notes/bundles.md`. The model (shop-designed boxes prepared ahead, with
 their own stock and their own preparing process) is Ilkin's, 2026-12-13; details are [delegated 2026-12-13].
 - D A bundle is a product of kind "bundle" (photos, category, price, SKU, barcode), sold online and at the counter.
   It has 2–20 part lines (variant, qty 1–99), at least one stocked part, no bundle inside a bundle, no variants.

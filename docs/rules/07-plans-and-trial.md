@@ -1,7 +1,6 @@
 # §7. Plans and trial
 
-D decided · B built · P proposed (needs the owner's yes) · O open. `[delegated …]` = Claude decided for the owner;
-counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
+Status letters and sources: `docs/business-rules.md`.
 
 - D Plans 19 / 49 / 99 AZN per month [PR 165]. B Trial, plan choice, manual billing, limits, pause and own domain
   are built (S15, `docs/archive/design-notes/s15-plans-and-trial.md`): admin plan page, own-domain section, getting started

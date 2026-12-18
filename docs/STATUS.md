@@ -12,7 +12,7 @@ Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `d
 - **Platform landing & sign-up built** (`artifacts/store/src/lib/landing/`, `POST /api/public/signup`): Satio,
   19/49/99 AZN, 14-day trial; `satio.website` active (`build-landing.ts` reads `VITE_PLATFORM_DOMAIN` / `VITE_API_URL`, #398).
 - **v1 slices done:** S1–S4, P, S6–S13, S15, S16 (#368, isolation review #229). Design D shop window & shop admin
-  merged (#393, closes #283/#284; `docs/design-notes/shop-redesign.md`).
+  merged (#393, closes #283/#284; `docs/archive/design-notes/shop-redesign.md`).
 - **Recent merges (#451–#468):** see `git log`. Offline API tests live in `tests/unit/` and run by `env-validation`
   in the `unit` CI job; `api-integration` does not double-run them (#462).
 - **Test vs Production (Free plans, `docs/knowledgebase/test-deployment.md`):**
@@ -30,7 +30,7 @@ Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `d
 ## v1 scope
 
 Owner's cuts and design D: `docs/decisions.md` (no online card payment #258, no multi-location, suppliers, back-in-stock
-notice or in-app customer data removal; own shop domain on Pro, `docs/design-notes/custom-domains.md`).
+notice or in-app customer data removal; own shop domain on Pro, `docs/archive/design-notes/custom-domains.md`).
 
 ## Next
 

@@ -1,10 +1,8 @@
 # v1 slice plan: the order v1 is built in
 
-v1 is built as 15 vertical slices in six steps (S5 and S14 left the plan on 2026-12-13, see below; the other
-numbers stay as they are); each slice runs the gates in skill `slice-cycle` and gets its
-own spec in `docs/tasks/` at G0. Written 2026-12-13 at the owner's request; the owner approved the plan and
-asked for S0 the same day. Phase 1 holds every stock and cost gap from the 2026-12-13 stock audit, because
-the owner ruled that they must be fixed first (PRs #297 and #298 carry the audit's first fixes and decisions).
+v1 is built as 15 vertical slices in six steps (S5 and S14 left the plan on 2026-12-13; the other numbers stay).
+Each slice runs the gates in skill `slice-cycle` and gets its own spec in `docs/tasks/` at G0. Phase 1 holds every
+stock and cost gap from the 2026-12-13 stock audit, which the owner ruled must be fixed first.
 
 | # | Slice | Holds | After |
 |---|---|---|---|

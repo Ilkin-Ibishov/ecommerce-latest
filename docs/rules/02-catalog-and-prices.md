@@ -1,7 +1,6 @@
 # §2. Catalog and prices
 
-D decided · B built · P proposed (needs the owner's yes) · O open. `[delegated …]` = Claude decided for the owner;
-counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
+Status letters and sources: `docs/business-rules.md`.
 
 - D Stock lives only on variants. A simple product has one variant [inventory-domain].
 - D Gift wrapping, messages and engraving are services: a variant with `track_stock = false`. Each store decides per
@@ -16,8 +15,7 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   really cost nothing, such as a supplier's gift or a sample [Ilkin 2026-12-13, stock audit Q7 and its follow-up].
   A copied product opens at the owner's own cost of the item it was copied from, free tick kept; where that item
   has no cost, or 0 without the tick, the copy has no cost until the owner enters it [delegated 2026-12-13, #315].
-  The same rule holds at the opening count: an opening cost of 0 without the tick is refused and is never read as a
-  cost; the count sets no opening cost for an item that already has one [delegated 2026-12-14, S4].
+  The opening count follows the same rule (§3).
 - D A hidden product is off the storefront but can still be sold at the counter [Ilkin 2026-12-13, stock audit Q11].
 - D Price and cost may change at any time and change only what comes after. Each sale and order keeps, as made, its
   list price, charged price, discount split, unit cost and the totals computed from them. Receipts, reports, margin,
@@ -31,7 +29,7 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   import takes `Main > Sub`, uses the first of several with a warning and needs a category for a new product
   (S12b). Products that had none keep none until the owner assigns one.
 - D Category rules (status, manual order, delete moves products, main page shows subcategory products, link
-  redirects): `docs/design-notes/categories-and-delivery-methods.md` §2 [design 2026-12-10, boards 38, M17,
+  redirects): `docs/archive/design-notes/categories-and-delivery-methods.md` §2 [design 2026-12-10, boards 38, M17,
   delegated 2026-12-13]. B in the database and API (S12a); screens:
   `docs/audits/s12-open-items.md`.
 - B At the counter an owner or seller may change a non-bundle line's unit price (0 or more, two decimals). The line keeps
