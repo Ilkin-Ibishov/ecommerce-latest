@@ -63,11 +63,3 @@ with `pnpm exec supabase stop`.
 
 Do not write this file by hand from SQL. `supabase/schema.snapshot.txt` lists the current schema for
 reading, but the types must be generated.
-
-## History
-
-Until branch `chore/regenerate-db-types`, the file had been generated long before from the hosted test
-project, before this repository's migrations could build the schema, and it had drifted. It listed the
-tables `product_specs` and `otp_codes`, which no migration creates. `otp_codes` was renamed to
-`otp_requests` in commit `d401f80`. `product_specs` was only ever created at runtime, by the SQL string
-in `artifacts/api-server/src/routes/migration.ts`.

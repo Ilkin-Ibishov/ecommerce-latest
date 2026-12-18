@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-58 files. The subject column is the file's own first sentence, so a
+61 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -13,10 +13,13 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`agent-context-modularization.md`](agent-context-modularization.md) | Design note — agent context modularization | Written 2026-11-17. Research task, no implementation. | 15 KB |
 | [`api-free-host-migration.md`](api-free-host-migration.md) | Move the API off Railway to a free host (issue #172) | Kept as a record only; nothing below was cut over. | 5 KB |
 | [`barcode-camera-scanning.md`](barcode-camera-scanning.md) | Barcode Camera Scanning, Lookup, and In-Store Labels (#411) | (no prose) | 2 KB |
+| [`bundles.md`](bundles.md) | Bundles (gift boxes): model, rules and worked numbers | stock; preparing is its own process). | 9 KB |
 | [`cash-and-expenses.md`](cash-and-expenses.md) | Design note: cash/card accounting and expense tracking | immutable, supports split tender). | 5 KB |
+| [`categories-and-delivery-methods.md`](categories-and-delivery-methods.md) | Design note: categories and delivery methods (#259) | The category rules below are proposed from dukanim.az plus our own analysis; the bible marks them P until built. | 7 KB |
 | [`chore-counter-sale-payments.md`](chore-counter-sale-payments.md) | Design Note: `counter_sale_payments` | In retail point-of-sale systems, recording money taken at the till as a single flat column (`counter_sales.payment_method`) is an architectural anti-pattern tha | 19 KB |
 | [`control-plane-schema.md`](control-plane-schema.md) | Control plane in schema `control_plane` | Decided 2026-12-14: Ilkin said "Köçür" to moving the control plane into the store project, so test and production fit the Supabase free plan's two projects. | 3 KB |
 | [`counter-zero-sale-guard.md`](counter-zero-sale-guard.md) | Design note: guard against 0.00 AZN (free) counter sales | Prevents cashiers and shop owners from ringing up free (`0.00 AZN`) counter sales by mistake or without auditability (owner request, 2026-12-16, Variant 2). | 4 KB |
+| [`custom-domains.md`](custom-domains.md) | Custom shop domains in v1 | A shop owner connects a domain they own, such as `gulnar.az`, to their store. | 5 KB |
 | [`delivery-cost-at-confirmation.md`](delivery-cost-at-confirmation.md) | Design note: delivery cost agreed at confirmation | (`docs/knowledgebase/supabase-projects.md`). | 14 KB |
 | [`delivery-fee.md`](delivery-fee.md) | Design note: delivery fee as a shop setting | `discount_azn`, `total_azn` and **no `subtotal_azn`**. | 16 KB |
 | [`design-system-m1.md`](design-system-m1.md) | Design note: M1, design tokens and primitives (#282, epic #288) | Give the storefront and admin one token layer that matches the approved base theme "D", without rewriting pages. | 3 KB |

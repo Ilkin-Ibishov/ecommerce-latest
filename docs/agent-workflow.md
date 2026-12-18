@@ -19,9 +19,8 @@ House rules and scoped files: `AGENTS.md`. Business rules: `docs/business-rules.
 ## The pipeline
 
 Spec → design note → architecture review → implement → adversarial audit → verdict → fix → merge.
-The design note is written and reviewed **before** any code. The rules for each step — the design
-note's two questions, how to brief the auditor, accepting a round against the diff — are in the
-`session-start` skill and `builder-round-accept`.
+The design note is written and reviewed **before** any code. Rules per step (the design note's two questions, briefing
+the auditor, accepting a round): skills `session-start` and `builder-round-accept`.
 
 v1 is built in slices (`docs/planning/v1-slices.md`); the `slice-cycle` skill maps this pipeline to its gates and
 the `ba` and `qa` agents.
@@ -54,8 +53,7 @@ with no real finding in its last 5 runs. If `found-by:owner-test` does not fall,
 mechanical work (`doc-finder`, `schema-verifier`, `ci-triage` pin it) and Sonnet or the main model
 for judgement and adversarial audits (`auditor`, `architect` inherit the main model).
 
-Learned on 2026-12-06 after five parallel `High` builders plus five full-diff auditors exhausted
-quota mid-wave and multiplied token spend through restarts and quadratic context growth:
+Rules from 2026-12-06, when five parallel `High` builders plus five full-diff auditors exhausted quota mid-wave:
 
 - **Default builder model is `flash`, never `inherit` (`High`).** Use `flash` for routine UI,
   CRUD, validation, test, docs, and finisher rounds. Reserve `pro` (or heavier models) strictly
@@ -70,9 +68,8 @@ quota mid-wave and multiplied token spend through restarts and quadratic context
   touched test files (`pnpm exec vitest run --project store-unit <file>`). Run full
   `pnpm test:unit -- --maxWorkers=2` once at final verification (or once on the integrated branch).
 - **Audit selectively.** Which reviewer runs on which diff: § Roles on a PR.
-- **Claude sub-agents as builders** (owner's instruction, 2026-11-28): Sonnet built two fix rounds
-  well at ~150k tokens each; Haiku suits mechanical work and stopped correctly on a judgement item.
-  Put "no new `as any`" and "never show server text" in the prompt — both came back once otherwise.
+- **Claude sub-agents as builders** (owner, 2026-11-28): Sonnet for normal rounds (~150k tokens each), Haiku for
+  mechanical work. Put "no new `as any`" and "never show server text" in the prompt.
 
 ## The builder (AGY CLI)
 

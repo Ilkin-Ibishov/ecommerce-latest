@@ -1,7 +1,6 @@
 # §3. Stock
 
-D decided · B built · P proposed (needs the owner's yes) · O open. `[delegated …]` = Claude decided for the owner;
-counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
+Status letters and sources: `docs/business-rules.md`.
 
 - D Every quantity change writes one immutable movement with a reason and the user. No other way [inventory-domain].
 - D On-hand never goes negative, except a sale an offline till sends late (§5; the offline till comes after v1). Reservations lower *available*, not *on hand*, and live in their own table.
@@ -44,7 +43,7 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   (a sale or a receipt moved an item), posting is refused and the new list is shown for a new tick [delegated
   2026-12-13, S4]. The tick confirms each item with the quantity shown; if any quantity changed, posting is refused the
   same way [delegated 2026-12-14, S4].
-- D The opening count sets the opening cost only of items that have no cost yet; 0 needs the "pulsuz" tick (§2). An
+- D The opening count sets the opening cost only of items that have no cost yet; 0 needs the "pulsuz" tick (§2) and is otherwise refused, never read as a cost. An
   item that already has a cost keeps it: the count takes no opening cost for it, its units come in at its own
   average, and a wrong cost is fixed on the product with a cost correction [delegated 2026-12-14, S4].
 - D A customer return goes back to stock at the cost on the original sale line. A write-off uses the current weighted
@@ -92,8 +91,6 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   count as going out. Before that, a cancel restores the average the item
   had without the receipt, all its lines of one item together, computed once at the cancel; earlier rows are not
   rewritten [Ilkin 2026-12-13, Cin7 rule, S3].
-- D A seller types a receipt's invoice cost and confirms the receipt; the seller never sees the cost again.
-  Cancelling a confirmed receipt is owner only [delegated 2026-12-13, S3].
 - D An item that does not track stock (a service) may have cost 0 without the "pulsuz" tick [delegated 2026-12-13, S3].
 - D "Running out" ("bitir") has one meaning: a forecast from recent sales, with an optional manual minimum per item
   on top [Ilkin 2026-12-13, stock audit Q14].

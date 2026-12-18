@@ -29,12 +29,9 @@ Layout: `artifacts/store` (UI), `artifacts/api-server` (API), `lib/*` (shared, g
 - **Simple tasks** (a bug fix, a test fix, a docs fix): fix it directly, then run the reviewers that
   `docs/agent-workflow.md` § Roles on a PR names for the diff.
 - Suggest a better approach than the spec in the design note, with the trade-off. Never deviate silently.
-- AGY (Gemini) builds the phase code. Its tiers: `flash` by default, `pro` only for SQL, money, the ledger and auth.
-  Claude sub-agents: Haiku for lookups and mechanical work, Sonnet or the main model for judgement and audits.
-  2–4 tasks per round, at most 2–3 in parallel (`docs/agent-workflow.md`).
-- When a round or phase merges, archive its design note, notes and prompts (no `prompts/` folder stays). `pnpm run docs:size`
-  (CI) caps AGENTS/STATUS at 5 KB and non-archive `.md` at 350 KB.
-- When a phase merges, `git mv` its spec, design note, audits and prompts to `docs/archive/` in the same PR.
+- Builders, model tiers and round sizes: `docs/agent-workflow.md`.
+- When a round or phase merges, `git mv` its spec, design note, audits and notes to `docs/archive/` in the same PR (no
+  `prompts/` folder stays). `pnpm run docs:size` (CI) caps AGENTS/STATUS at 5 KB and non-archive `.md` at 350 KB.
 
 ## Deny
 - Never commit to `main`. Work only on the branch you were given.

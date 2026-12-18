@@ -81,13 +81,3 @@ Test project already has 7 496 products, 1 121 orders, 5 661 till sales, 348 res
 and 3 delivery methods were added. Missing: comments, expenses, returns, counter customers and debts, cash movements,
 courier handovers, bank data. Ledger tables cannot be deleted, so create them through the API or the UI (one script
 `scripts/seed-design-review.ts`, test project only, never production).
-
-## Suggested better approach (trade-off)
-Do R0 before anything else and merge it alone: it changes every screen a little, and doing screens first would mean
-re-doing them. Cost: about a day before any screen visibly changes.
-
-## Blocked / Assumptions / Not verified
-- Blocked: none.
-- Assumptions: the local canvas folder is the latest; platform is in scope; `docs/decisions.md` gets the new row.
-- Not verified: everything in the audit comes from reading code. The first visual check happens at the start of R0.
-- Question for the owner: `AdminSuppliers` and `AdminCustomerErase` are marked "after v1" on the canvas. Keep them out?
