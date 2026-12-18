@@ -62,7 +62,8 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
     receiptId, receipt, lines, fetchReceipt, actionLoading, setActionLoading, setErrorMsg, confirm,
   });
 
-  if (loading) {
+  // Refetches after a line edit keep the page mounted, so focus and drafts survive.
+  if (loading && !receipt) {
     return (
       <div className="text-center py-12 text-sm text-muted-foreground">
         {t("Admin.Common.loading")}

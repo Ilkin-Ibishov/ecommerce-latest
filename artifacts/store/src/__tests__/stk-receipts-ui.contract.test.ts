@@ -121,6 +121,9 @@ describe("STK-001 / STK-002 / STK-006: Receipts UI contracts", () => {
       });
     });
 
+    // The refetch after saving must not unmount the page
+    expect(cupCostInput.isConnected).toBe(true);
+
     // Discard draft opens confirm dialog and calls DELETE /admin/receipts/rcpt-1
     const discardBtn = screen.getByRole("button", { name: /^Admin\.Common\.delete$/i });
     fireEvent.click(discardBtn);
