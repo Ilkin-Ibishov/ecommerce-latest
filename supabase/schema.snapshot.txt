@@ -5901,6 +5901,17 @@ BEGIN
     FROM tx_net tn
     GROUP BY tn.variant_id
   ),
+  assembly_net AS (
+    SELECT
+      sm.variant_id,
+      -SUM(sm.quantity_delta) AS net_used,
+      COUNT(DISTINCT sm.transaction_id) FILTER (WHERE sm.reason = 'assembly_consume')::integer AS batch_count
+    FROM public.stock_movements sm
+    WHERE (sm.reason = 'assembly_consume' OR (sm.reason = 'assembly_break' AND sm.quantity_delta > 0))
+      AND sm.posting_date >= now() - (p_window_days || ' days')::interval
+    GROUP BY sm.variant_id
+    HAVING -SUM(sm.quantity_delta) > 0
+  ),
   pending_needs_owner AS (
     SELECT
       csl.variant_id,
@@ -5915,11 +5926,12 @@ BEGIN
   variant_sales AS (
     SELECT
       pv.id AS v_id,
-      COALESCE(sm.net_sold, 0) + COALESCE(pno.pending_sold, 0) AS total_sold,
-      COALESCE(sm.tx_count, 0) + COALESCE(pno.pending_tx_count, 0) AS total_tx
+      COALESCE(sm.net_sold, 0) + COALESCE(pno.pending_sold, 0) + COALESCE(an.net_used, 0) AS total_sold,
+      COALESCE(sm.tx_count, 0) + COALESCE(pno.pending_tx_count, 0) + COALESCE(an.batch_count, 0) AS total_tx
     FROM public.product_variants pv
     LEFT JOIN sales_movements sm ON sm.variant_id = pv.id
     LEFT JOIN pending_needs_owner pno ON pno.variant_id = pv.id
+    LEFT JOIN assembly_net an ON an.variant_id = pv.id
     WHERE pv.track_stock = true
   ),
   recent_suppliers AS (
@@ -7786,6 +7798,7 @@ AS $function$
     from public.categories c
     left join public.categories p on p.id = c.parent_id and p.store_id = c.store_id
     where c.id = p_category_id
+      and c.store_id = (select public.current_store_id())
   ), false)
 $function$
 
