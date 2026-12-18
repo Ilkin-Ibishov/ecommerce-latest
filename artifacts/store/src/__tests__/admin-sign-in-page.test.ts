@@ -4,6 +4,7 @@ import React from "react";
 import { render, fireEvent, screen, cleanup, waitFor } from "@testing-library/react";
 import { AdminSignInPage } from "@/pages/admin/admin-layout/AdminSignInPage";
 import { I18nProvider } from "@/lib/i18n/context";
+import { jsonResponse } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({
   fetchMock: vi.fn(),
@@ -13,10 +14,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({ auth: { setSession: mocks.setSessionSpy } }),
 }));
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-}
 
 beforeEach(() => {
   vi.clearAllMocks();

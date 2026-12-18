@@ -4,6 +4,7 @@ import React from "react";
 import { render, fireEvent, screen, cleanup, waitFor } from "@testing-library/react";
 import PlatformLoginPage from "@/pages/platform/PlatformLoginPage";
 import { I18nProvider } from "@/lib/i18n/context";
+import { jsonResponse } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({
   fetchMock: vi.fn(),
@@ -24,10 +25,6 @@ vi.mock("@/lib/platform/client", () => ({
     },
   }),
 }));
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-}
 
 beforeEach(() => {
   vi.clearAllMocks();

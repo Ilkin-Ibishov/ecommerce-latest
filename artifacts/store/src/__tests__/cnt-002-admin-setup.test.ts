@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import AdminSetupPage, { bootstrapErrorKey } from "@/pages/admin/AdminSetupPage";
+import { jsonResponse } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({
   fetchMock: vi.fn(),
@@ -17,13 +18,6 @@ vi.mock("@/lib/i18n/context", () => ({
   useI18n: () => ({ t: (k: string) => `translated:${k}`, locale: "en" }),
   I18nProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
 
 beforeEach(() => {
   vi.clearAllMocks();

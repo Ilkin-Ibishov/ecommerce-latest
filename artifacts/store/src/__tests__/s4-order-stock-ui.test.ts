@@ -7,6 +7,7 @@ import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/re
 import OrderDetailPage from "@/pages/admin/OrderDetailPage";
 import { orderStockNoticeKey } from "@/pages/admin/order-detail/stock-notice";
 import { refusedLinesPayload } from "@/pages/admin/order-detail/RefusedLinesInput";
+import { jsonResponse as json } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), orderRow: null as Record<string, unknown> | null }));
 
@@ -32,8 +33,6 @@ vi.mock("@/lib/supabase/client", () => ({
   }),
 }));
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const order = (status: string, extra: Record<string, unknown> = {}) => ({
   id: "ord-s4000001", status, customer_name: "Aysel", customer_phone: "+994501112233", delivery_address: "Baku",
   subtotal_azn: 30, discount_azn: 0, delivery_fee_azn: 5, total_azn: 35, created_at: new Date().toISOString(),

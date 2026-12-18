@@ -21,9 +21,7 @@ import AdminCouponsPage from "@/pages/admin/CouponsPage";
 import { AgedReservationsList } from "@/components/admin/AgedReservationsList";
 import { CreateDepositModal } from "@/components/admin/CreateDepositModal";
 import { ReceiptBody } from "@/components/admin/counter/ReceiptBody";
-
-const jsonRes = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+import { jsonResponse as jsonRes } from "@/__tests__/helpers/http";
 
 beforeEach(() => { vi.clearAllMocks(); });
 afterEach(() => { cleanup(); });

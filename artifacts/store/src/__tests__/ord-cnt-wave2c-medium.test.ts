@@ -39,8 +39,7 @@ import OrderDetailPage from "@/pages/admin/OrderDetailPage";
 import AdminCouponsPage, { toCouponEndOfDayIso } from "@/pages/admin/CouponsPage";
 import CounterSalesPage from "@/pages/admin/CounterSalesPage";
 import PageEditorPage, { generateSlug } from "@/pages/admin/PageEditorPage";
-
-const jsonRes = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+import { jsonResponse as jsonRes } from "@/__tests__/helpers/http";
 
 beforeEach(() => { vi.clearAllMocks(); mocks.adminFetchSpy.mockReset(); mocks.adminJsonSpy.mockReset(); mocks.orderSingleResults = []; mocks.editorState.html = "<p>Body</p>"; });
 afterEach(() => { cleanup(); });

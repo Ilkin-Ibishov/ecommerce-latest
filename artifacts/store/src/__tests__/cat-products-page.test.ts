@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import AdminProductsPage from "@/pages/admin/ProductsPage";
+import { jsonResponse } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), navigateSpy: vi.fn(), t: (k: string) => k }));
 
@@ -16,9 +17,6 @@ vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
 vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: mocks.t, locale: "en" }) }));
 vi.mock("@/components/admin/CategoryFilter", () => ({ CategoryFilter: () => React.createElement("div") }));
 vi.mock("@/components/admin/BulkPriceModal", () => ({ BulkPriceModal: () => null }));
-
-const jsonResponse = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 const makeProduct = (id: string, title: string, on_hand: number, variant_count = 1) => ({
   id, slug: id, sku: `SKU-${id}`, price: 20, stock: 0, on_hand, variant_count,

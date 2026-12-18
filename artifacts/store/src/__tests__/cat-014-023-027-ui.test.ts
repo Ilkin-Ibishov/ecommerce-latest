@@ -57,9 +57,7 @@ vi.mock("@/lib/supabase/client", () => ({
 import ProductFormPage from "@/pages/admin/ProductFormPage";
 import { ProductVariantManager } from "@/components/admin/ProductVariantManager";
 import AdminInventoryPage from "@/pages/admin/InventoryPage";
-
-const jsonRes = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+import { jsonResponse as jsonRes } from "@/__tests__/helpers/http";
 
 beforeEach(() => {
   vi.clearAllMocks();

@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import CourierUnitsPage from "@/pages/admin/CourierUnitsPage";
+import { jsonResponse as json } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), isAdmin: true }));
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
@@ -13,8 +14,6 @@ vi.mock("@/lib/i18n/context");
 vi.mock("@/lib/hooks/useAdminRole", () => ({ useAdminRole: () => ({ isAdmin: mocks.isAdmin }) }));
 vi.mock("wouter");
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const ROW = { order_id: "order-0001", item_id: "item-1", product_title_snapshot: "Shirt", outstanding_quantity: 2,
   owed_amount: 3.33, customer_name: "Aysel" };
 

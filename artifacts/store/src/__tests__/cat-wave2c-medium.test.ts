@@ -50,7 +50,7 @@ import AdminInventoryPage from "@/pages/admin/InventoryPage";
 import ProductFormPage from "@/pages/admin/ProductFormPage";
 import { BulkPriceModal } from "@/components/admin/BulkPriceModal";
 import { AdminApiError } from "@/lib/admin-fetch";
-const jsonRes = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+import { jsonResponse as jsonRes } from "@/__tests__/helpers/http";
 beforeEach(() => { vi.clearAllMocks(); mocks.roleState = { role: "admin", isAdmin: true, isStaff: false, loading: false }; mocks.supabaseData = { categories: [], categoriesError: null, product: null }; mocks.listResult.error = null; mocks.listResult.rows = []; });
 afterEach(() => cleanup());
 

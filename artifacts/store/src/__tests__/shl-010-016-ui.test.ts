@@ -49,9 +49,7 @@ import AdminLayout from "@/pages/admin/AdminLayout";
 import DashboardPage from "@/pages/admin/DashboardPage";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { EMPTY_KPIS } from "@/components/admin/dashboard/dashboard-summary";
-
-const jsonRes = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+import { jsonResponse as jsonRes } from "@/__tests__/helpers/http";
 
 function RoleConsumerProbe() {
   const { isAdmin, userId, loading } = useAdminRole();
