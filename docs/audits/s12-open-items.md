@@ -15,7 +15,7 @@ its place; nothing here waits on an owner question unless it says so.
    an old link moves to the live one in the address bar, the menu, the Categories page, the home page section and the
    products filter read `GET /categories` (position order, hidden and empty categories left out), the breadcrumb tree
    reads in position order, and the review form shows only when `comments/eligibility` says `ok`.
-5. **Storefront redesign** (#283, #284): after v1 (`docs/decisions.md`, 2026-12-13). Shop and store screens keep
+5. **Storefront redesign** (#283, #284): after v1 (`docs/archive/decisions-superseded.md`, 2026-12-13, since replaced by design D in v1). Shop and store screens keep
    their current look; the issues wait on the owner's approval of the epic decisions.
 6. **Dashboard "top categories" and related products** read `product_categories`; with one link per product they
    count each product once, so no change is needed.
