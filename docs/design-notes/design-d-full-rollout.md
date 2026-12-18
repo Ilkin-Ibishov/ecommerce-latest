@@ -62,7 +62,7 @@ map, partial refusal with the existing `refused_lines`, no `window.confirm`).
 (copy fixes first: no "3 satış nöqtəsi", card and own-domain FAQ); Platform admin shell and stores master-detail
 from `PlatformAdmin`; Satio brand mark from `04-Satio-brend-qaralamasi`; `/platform` strings to AZ.
 Landing uses `build-landing.ts`, so it needs a build check, not only the dev server.
-Sign-in screens for the platform and the store admin are on the canvas (boards 69, 70, M25, M26): `docs/design-notes/login-screens.md`.
+Sign-in screens for the platform and the store admin are on the canvas (boards 69, 70, M25, M26): `docs/archive/design-notes/login-screens.md`.
 
 ### R6+ Data-dependent canvas items (one design note and issue each, later)
 Category filters API, variants, delivery slots and payment choice, courier pay rules, "where is my money" pockets,
