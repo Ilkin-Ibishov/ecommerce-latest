@@ -17,6 +17,7 @@
     "@types/multer": "^2.1.0",
     "@workspace/api-zod": "workspace:*",
     "@workspace/color-contrast": "workspace:*",
+    "@workspace/common": "workspace:*",
     "@workspace/counter-pricing": "workspace:*",
     "@workspace/order-pricing": "workspace:*",
     "@workspace/supabase-types": "workspace:*",

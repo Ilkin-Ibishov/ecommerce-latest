@@ -204,6 +204,9 @@ importers:
       '@workspace/color-contrast':
         specifier: workspace:*
         version: link:../../lib/color-contrast
+      '@workspace/common':
+        specifier: workspace:*
+        version: link:../../lib/common
       '@workspace/counter-pricing':
         specifier: workspace:*
         version: link:../../lib/counter-pricing
@@ -313,6 +316,9 @@ importers:
       '@workspace/color-contrast':
         specifier: workspace:*
         version: link:../../lib/color-contrast
+      '@workspace/common':
+        specifier: workspace:*
+        version: link:../../lib/common
       '@workspace/counter-pricing':
         specifier: workspace:*
         version: link:../../lib/counter-pricing
@@ -484,6 +490,8 @@ importers:
         version: 3.25.76
 
   lib/color-contrast: {}
+
+  lib/common: {}
 
   lib/counter-pricing: {}
 
