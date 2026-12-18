@@ -4191,6 +4191,10 @@ export type MergeCart200 = {
 
 export type ValidateCoupon200 = { [key: string]: unknown };
 
+export type ValidateCoupon400 = ErrorResponse & {
+  min_order_amount?: number;
+};
+
 export type CreateProductComment201 = {
   id: string;
   pending: boolean;

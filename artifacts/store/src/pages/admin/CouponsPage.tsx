@@ -15,6 +15,7 @@ import { useSearch } from "wouter";
 import { formatDate } from "@/lib/format-date";
 import { cn } from "@/lib/utils";
 import { dateOnlyToBakuEndOfDayIso } from "@workspace/common";
+import type { TranslationKey } from "@/lib/i18n/messages";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { controlVariantsD } from "@/components/ui/input";
@@ -37,20 +38,28 @@ export function toCouponEndOfDayIso(value: string | null): string | null {
   return dateOnlyToBakuEndOfDayIso(trimmed) ?? new Date(trimmed).toISOString();
 }
 
-export function validateCouponForm(form: typeof EMPTY): string | null {
+/** The message key of the first problem in the form, or null when it is fine. */
+export function validateCouponForm(form: typeof EMPTY): TranslationKey | null {
   if (!Number.isFinite(form.discount_value) || form.discount_value <= 0) {
-    return "Discount value must be greater than 0";
+    return "Admin.Coupons.errDiscountValue";
   }
   if (form.discount_type === "percentage" && form.discount_value > 100) {
-    return "Percentage discount cannot exceed 100%";
+    return "Admin.Coupons.errPercentMax";
   }
   if (form.min_order_amount !== null && (!Number.isFinite(form.min_order_amount) || form.min_order_amount < 0)) {
-    return "Minimum order amount cannot be negative";
+    return "Admin.Coupons.errMinOrder";
   }
   if (form.max_uses !== null && (!Number.isInteger(form.max_uses) || form.max_uses <= 0)) {
-    return "Max uses must be a positive whole number";
+    return "Admin.Coupons.errMaxUses";
   }
   return null;
+}
+
+/** True when the coupon's expiry moment is already behind us (the date-only value counts to the end of that Baku day). */
+export function isCouponExpired(expiresAt: string | null | undefined): boolean {
+  if (!expiresAt) return false;
+  const iso = dateOnlyToBakuEndOfDayIso(expiresAt) ?? expiresAt;
+  return new Date(iso).getTime() <= Date.now();
 }
 
 const PAGE_SIZE = 25;
@@ -116,7 +125,7 @@ export default function AdminCouponsPage() {
     if (!form.code.trim() || saving) return;
     const validationError = validateCouponForm(form);
     if (validationError) {
-      setError(validationError);
+      setError(t(validationError));
       return;
     }
     setSaving(true);
@@ -126,16 +135,14 @@ export default function AdminCouponsPage() {
       if (editing) {
         const res = await adminFetch(apiUrl(`/admin/coupons/${editing.id}`), { method: "PATCH", body: JSON.stringify(body) });
         if (!res.ok) {
-          const j: { error?: string } = await res.json().catch(() => ({}));
-          setError(j.error ?? t("Admin.Common.networkError"));
+          setError(res.status === 409 ? t("Admin.Coupons.errDuplicate") : t("Admin.Common.error"));
           return;
         }
         refetch();
       } else {
         const res = await adminFetch(apiUrl("/admin/coupons"), { method: "POST", body: JSON.stringify(body) });
         if (!res.ok) {
-          const j: { error?: string } = await res.json().catch(() => ({}));
-          setError(j.error ?? t("Admin.Common.networkError"));
+          setError(res.status === 409 ? t("Admin.Coupons.errDuplicate") : t("Admin.Common.error"));
           return;
         }
         const data: { id?: string } = await res.json();
@@ -159,8 +166,7 @@ export default function AdminCouponsPage() {
     try {
       const res = await adminFetch(apiUrl(`/admin/coupons/${id}`), { method: "DELETE" });
       if (!res.ok) {
-        const j: { error?: string } = await res.json().catch(() => ({}));
-        setError(j.error ?? t("Admin.Common.networkError"));
+        setError(t("Admin.Common.error"));
         return;
       }
       refetch();
@@ -190,8 +196,7 @@ export default function AdminCouponsPage() {
         body: JSON.stringify({ is_active: !c.is_active }),
       });
       if (!res.ok) {
-        const j: { error?: string } = await res.json().catch(() => ({}));
-        setError(j.error ?? t("Admin.Common.networkError"));
+        setError(t("Admin.Common.error"));
         return;
       }
       refetch();
@@ -232,16 +237,19 @@ export default function AdminCouponsPage() {
     {
       key: "status",
       header: t("Admin.Coupons.columnStatus"),
-      cell: (c) => (
-        <button
-          type="button"
-          aria-pressed={c.is_active}
-          onClick={() => toggleActive(c)}
-          className={`px-2 py-0.5 rounded-full text-xs font-medium transition ${c.is_active ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}
-        >
-          {c.is_active ? t("Admin.Coupons.statusActive") : t("Admin.Coupons.statusInactive")}
-        </button>
-      ),
+      cell: (c) => {
+        const expired = c.is_active && isCouponExpired(c.expires_at);
+        return (
+          <button
+            type="button"
+            aria-pressed={c.is_active}
+            onClick={() => toggleActive(c)}
+            className={`px-2 py-0.5 rounded-full text-xs font-medium transition ${c.is_active && !expired ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}
+          >
+            {expired ? t("Admin.Coupons.statusExpired") : c.is_active ? t("Admin.Coupons.statusActive") : t("Admin.Coupons.statusInactive")}
+          </button>
+        );
+      },
     },
     {
       key: "actions",
@@ -284,7 +292,7 @@ export default function AdminCouponsPage() {
         >
           <div className="flex items-center justify-between">
             <h3 className="font-semibold">{editing ? t("Admin.Coupons.editCoupon") : t("Admin.Coupons.newCoupon")}</h3>
-            <button type="button" onClick={() => setShowForm(false)} aria-label={t("Admin.Common.cancel")} className="text-muted-foreground hover:text-foreground"><X size={16} aria-hidden="true" /></button>
+            <button type="button" onClick={() => { setShowForm(false); setError(null); }} aria-label={t("Admin.Common.cancel")} className="text-muted-foreground hover:text-foreground"><X size={16} aria-hidden="true" /></button>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <F id="coupon-code" name="code" label={t("Admin.Coupons.labelCode")} value={form.code} onChange={(v) => setForm((f) => ({ ...f, code: v.toUpperCase() }))} placeholder={t("Admin.Coupons.placeholderCode")} required autoCorrect="off" autoCapitalize="characters" spellCheck={false} />
@@ -304,6 +312,9 @@ export default function AdminCouponsPage() {
               <label htmlFor="coupon-expires-at" className="block text-xs text-muted-foreground mb-1">{t("Admin.Coupons.labelExpires")}</label>
               <input id="coupon-expires-at" name="expires_at" type="date" value={form.expires_at ?? ""} onChange={(e) => setForm((f) => ({ ...f, expires_at: e.target.value || null }))}
                 className={cn(controlVariantsD(), "w-full")} />
+              {isCouponExpired(form.expires_at) && (
+                <p role="status" className="mt-1 text-xs text-warning">{t("Admin.Coupons.expiredWarning")}</p>
+              )}
             </div>
             <div className="flex items-center gap-2 mt-5">
               <input type="checkbox" id="is_active" name="is_active" checked={form.is_active} onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))} className="w-4 h-4" />

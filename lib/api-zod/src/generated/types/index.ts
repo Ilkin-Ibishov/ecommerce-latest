@@ -499,6 +499,7 @@ export * from './userListUsersItem';
 export * from './userRole';
 export * from './userRoleChangeResult';
 export * from './validateCoupon200';
+export * from './validateCoupon400';
 export * from './validateCouponRequest';
 export * from './validateCouponRequestItemsItem';
 export * from './variantAvailabilityRow';

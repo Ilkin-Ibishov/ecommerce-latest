@@ -1,5 +1,6 @@
 import { couponItems } from "@/lib/cart/coupon-items";
 import { apiFetch } from "@/lib/api-client";
+import { couponErrorText } from "@/lib/checkout-errors";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "wouter";
 import { X, ShoppingBag, Truck, ArrowRight } from "lucide-react";
@@ -86,7 +87,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setPromoError(data.error ?? t("CartDrawer.invalidPromo"));
+        setPromoError(couponErrorText(t, data, "CartDrawer.invalidPromo"));
         setPromo(null);
         localStorage.removeItem(PROMO_STORAGE_KEY);
       } else {
