@@ -1,6 +1,6 @@
 # Project status: current state only
 
-Last updated: 2026-12-18. `main` = `a07aa2ae` (#462 merged). Newest migration `20261218130100_admin_save_product_barcode.sql`. Under 5 KB.
+Last updated: 2026-12-18. `main` = `66b75f42` (#466 merged). Newest migration `20261218130100_admin_save_product_barcode.sql`. Under 5 KB.
 Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `docs/agent-workflow.md` · Tasks/bugs: GitHub Issues.
 
 ## Where things stand
@@ -25,13 +25,11 @@ Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `d
     `49376080006`, `prod-keepalive.yml` `49376429579` REST 200, `db-backup.yml`). **Needs own Production Railway API**
     (`VITE_API_URL` temporarily points to test Railway API).
 - **Observability & backups:** Sentry + structured logs (#214/#389, off without DSN); daily encrypted DB backup (#177).
-- **CI on `a07aa2ae`:** Test `50294578938`, Schema Replay `50294579142`.
+- **CI on `66b75f42`:** Test `50299276872`, Schema Replay `50299276746`.
 - **PRs & branches:** open PR only **#375 (Draft)** (`claude/railway-deploy-action` `70b67e3`, waits for Hobby ~2027-01-03).
-  Unmerged branches without an open PR: `fix/pwa-store-app-icon` `e80fb2c` (no PR yet, owner to decide),
-  `claude/slice-cycle-pointer` `f01a89f`, `claude/project-thread-o7d10u` `3cc3c5b`. Stale (PR closed/merged, safe to
-  delete): `claude/admin-fix-f2-openapi-operations`, `claude/db-backup-170`, `claude/product-create-page`,
-  `claude/project-thread-e1k6so`, `claude/project-thread-qpb8yz`, `claude/qa-storefront-ui`, `vercel/install-and-configure-vercel-w-8sjjd0`.
-  `production` is 117 commits behind `main`. Nothing running.
+  Remote branches are only `main`, `production` and `claude/railway-deploy-action`: two old branches were revived and
+  merged (PWA PNG/apple-touch icons #465, receipt page stays mounted on refetch #466), 8 stale ones deleted 2026-12-18.
+  `production` is 123 commits behind `main`. Nothing running.
 
 ## v1 scope (owner, 2026-12-09 / 2026-12-14)
 
