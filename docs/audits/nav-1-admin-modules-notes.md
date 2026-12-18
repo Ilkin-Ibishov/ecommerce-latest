@@ -30,3 +30,17 @@ Hesabatlar (Haiku).
 Playwright E2E and `api-integration` (need a server and Supabase; CI runs them). No browser check yet: G4 demo.
 
 ## Output
+Run on `1fe37014` (after the DRY/SOLID and test-audit rounds):
+- `pnpm run typecheck`: exit 0.
+- `pnpm run audit:invariants`: "All invariant checks passed."
+- Unit (`store-unit` + `env-validation`, `--maxWorkers=8`): "Test Files 353 passed (353)", "Tests 2492 passed (2492)", 398.85 s.
+- `docs:size`: 332370 B of 350000 B.
+- Not run locally: Playwright E2E (three NAV-1 specs plus `staff-access`, `admin-panel` edits) and `api-integration`; both run in CI.
+
+## Refactor rounds
+- DRY/SOLID: one `CountPill`, `routePath`, `activeRouteFor`, `PAGE_TITLE_CLASS`, palette `pageEntry`; `ChipLinks` uses `UnderlineTab`;
+  the module-chrome context moved to `components/admin`; unused `inboxCount` prop dropped; error boxes use `Notice`.
+- Test audit: map rules in one file (`nav-modules`), route check against `App.tsx`, no `as unknown as`, new hook tests
+  (`needs-you-counts`, `today-sales`), more `TodayTiles` and header cases; E2E gift-box test no longer needs seed data,
+  seller tab checks (AC4) and back button (AC10) added. Dead `StockSignals.tsx` removed; `TodayNumbers` → `PeriodNumbers`.
+- Visible change: a URL with a trailing slash now highlights its module.
