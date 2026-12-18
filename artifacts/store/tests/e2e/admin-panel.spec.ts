@@ -142,7 +142,7 @@ test.describe("Admin Panel", () => {
   test.describe("Coupons Page", () => {
     test("displays coupons and new coupon button", async ({ page }) => {
       await page.goto("/admin/coupons");
-      await expect(page.getByRole("heading", { name: "Coupons" })).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("heading", { name: "Customers" })).toBeVisible({ timeout: 20000 });
       await expect(page.getByRole("button", { name: /New Coupon/i })).toBeVisible();
     });
   });
@@ -150,7 +150,7 @@ test.describe("Admin Panel", () => {
   test.describe("Categories Page", () => {
     test("displays categories table", async ({ page }) => {
       await page.goto("/admin/categories");
-      await expect(page.getByRole("heading", { name: "Categories" })).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("heading", { name: "Products" })).toBeVisible({ timeout: 20000 });
       await expect(page.locator("table")).toBeVisible();
     });
   });
@@ -158,7 +158,7 @@ test.describe("Admin Panel", () => {
   test.describe("Audit Log Page", () => {
     test("displays audit log with filter controls", async ({ page }) => {
       await page.goto("/admin/audit");
-      await expect(page.getByRole("heading", { name: "Audit Log" })).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible({ timeout: 20000 });
       await expect(page.locator("select").filter({ hasText: "All actions" })).toBeVisible();
       await expect(page.locator("input[type=date]").first()).toBeVisible();
     });
@@ -167,7 +167,7 @@ test.describe("Admin Panel", () => {
   test.describe("Comments Page", () => {
     test("displays the review tabs", async ({ page }) => {
       await page.goto("/admin/comments");
-      await expect(page.getByRole("heading", { name: "Comments" })).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("heading", { name: "Customers" })).toBeVisible({ timeout: 20000 });
       // S12c: one list at a time, under tabs waiting / approved / hidden.
       await expect(page.getByRole("tab", { name: "Pending Approval" })).toHaveAttribute("aria-selected", "true");
       await expect(page.getByRole("heading", { name: /Pending Approval \(\d+\)/ })).toBeVisible();

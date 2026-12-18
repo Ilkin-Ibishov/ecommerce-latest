@@ -12,6 +12,8 @@ import { AdminBottomNav } from "./admin-layout/AdminBottomNav";
 import { CommandPalette } from "./admin-layout/CommandPalette";
 import { PlusSheet } from "./admin-layout/PlusSheet";
 import { DesignScope } from "@/components/design/DesignScope";
+import { ModuleHeader } from "./admin-layout/ModuleHeader";
+import { ModuleChromeContext, headerRoute } from "./admin-layout/module-chrome";
 import { PlanBanner } from "@/components/admin/PlanBanner";
 import {
   AdminLoading, AdminErrorScreen, AdminNotStaffScreen, AdminCourierScreen, AdminSignInScreen, AdminOwnerOnlyScreen,
@@ -61,9 +63,17 @@ function AdminLayoutInner({
   } = useAdminSession();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [plusOpen, setPlusOpen] = useState(false);
+  const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
+  const [subtitleSlot, setSubtitleSlot] = useState<HTMLElement | null>(null);
   const drawer = useMobileDrawer(location);
   // The shop's own name, logo and accent (see useStoreBrand).
   const { storeName, logoUrl } = useStoreBrand(adminLocale);
+
+  const header = headerRoute(location, userRole);
+  const chrome = useMemo(
+    () => ({ ownsTitle: header?.own === true, actionsSlot, subtitleSlot }),
+    [header?.own, actionsSlot, subtitleSlot],
+  );
 
   const roleContextValue = useMemo(
     () => ({
@@ -179,8 +189,11 @@ function AdminLayoutInner({
               <AdminOwnerOnlyScreen />
             ) : (
               <AdminRoleContext.Provider value={roleContextValue}>
-                {userRole === "admin" && <PlanBanner />}
-                {children}
+                <ModuleChromeContext.Provider value={chrome}>
+                  {header && <ModuleHeader route={header} setActionsSlot={setActionsSlot} setSubtitleSlot={setSubtitleSlot} />}
+                  {userRole === "admin" && <PlanBanner />}
+                  {children}
+                </ModuleChromeContext.Provider>
               </AdminRoleContext.Provider>
             )}
           </main>

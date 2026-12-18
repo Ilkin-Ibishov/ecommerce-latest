@@ -58,7 +58,6 @@ export function SettingsShell<const T extends string>({
             onSelect(value);
             setOpen(true);
           }}
-          links={[{ href: "/admin/plan", label: t("Admin.Nav.plan"), hint: t("Admin.StockUi.settings.hintPlan") }]}
           className={cn("d-rise lg:sticky lg:top-0", open && "max-lg:hidden")}
         />
 

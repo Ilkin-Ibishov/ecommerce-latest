@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 import { ORDER_STATUS_KEYS } from "@/lib/order-status-keys";
 import { Link, useLocation, useSearch } from "wouter";
-import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useAdminList } from "@/lib/hooks/useAdminList";
 import { useI18n } from "@/lib/i18n/context";
@@ -15,14 +14,13 @@ import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Money } from "@/components/ui/money";
 import { OrderMarkBadges, useOrderMarks } from "@/components/admin/order-desk/OrderMarkBadges";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { UnderlineTabs } from "@/components/ui/underline-tabs";
+import { ChipLinks } from "@/components/ui/chip-links";
 import { Badge } from "@/components/ui/badge";
 import { orderStatusTone } from "@/lib/design/tones";
 import { useOrdersExport } from "@/components/admin/sell-ui/useOrdersExport";
 import { AgedOrderHoldsView } from "@/components/admin/AgedOrderHoldsView";
 import { agedOrderHoldsHref, parseAgedHoldHours } from "@/lib/queries/order-aged-holds";
 
-import { dButtonVariants } from "@/components/ui/button";
 const STATUSES = ["pending", "phone_verified", "courier_assigned", "shipped", "delivered", "refused_at_delivery", "cancelled"];
 
 const STATUS_KEYS = ORDER_STATUS_KEYS;
@@ -248,17 +246,10 @@ export default function AdminOrdersPage() {
       <AdminPageHeader
         title={t("Admin.Orders.title")}
         subtitle={t("Admin.SellUi.ordersSubtitle")}
-        actions={
-          <>
-            {isAdmin && !isAgedHolds && exporter.button}
-            <Link href="/admin/orders/new" className={dButtonVariants()}>
-              <Plus size={16} aria-hidden="true" /> {t("Admin.OrderDesk.newOrder")}
-            </Link>
-          </>
-        }
+        actions={isAdmin && !isAgedHolds && exporter.button}
       />
       {exporter.error}
-      <UnderlineTabs items={tabs} active={activeTab} ariaLabel={t("Admin.Orders.columnStatus")} />
+      <ChipLinks items={tabs} active={activeTab} ariaLabel={t("Admin.Orders.columnStatus")} />
       {/* Remount on status/view change so the bound fetcher refetches. */}
       {isAgedHolds ? (
         <AgedOrderHoldsView key={`aged-${agedHours}`} hours={agedHours} />
