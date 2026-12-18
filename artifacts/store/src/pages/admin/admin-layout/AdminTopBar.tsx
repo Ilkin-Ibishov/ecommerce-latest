@@ -3,7 +3,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { BrandMark } from "./BrandMark";
 import { NotificationBell } from "./NotificationBell";
 import { ShortcutHint } from "./ShortcutHint";
-import { NAV_GROUPS, activeNavHref, navItems } from "./nav";
+import { activeRoute } from "./modules";
 
 /**
  * Top bar. Phone: the shop's mark and name, search and the bell. Tablet and desktop: where you
@@ -23,9 +23,8 @@ export function AdminTopBar({
   onOpenSearch: () => void;
 }) {
   const { t } = useI18n();
-  const href = activeNavHref(location);
-  const item = href ? navItems.find((i) => i.href === href) : undefined;
-  const groupKey = item ? NAV_GROUPS.find((g) => g.id === item.group)?.labelKey : null;
+  const route = activeRoute(location);
+  const tabKey = route && route.tab.labelKey !== route.module.labelKey ? route.tab.labelKey : null;
 
   return (
     <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/90 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:gap-4 md:px-6 lg:px-8">
@@ -38,14 +37,14 @@ export function AdminTopBar({
       {/* Tablet and desktop: where you are */}
       <nav aria-label={t("Admin.Shell.whereYouAre")} className="hidden min-w-0 flex-1 md:block">
         <ol className="flex min-w-0 items-center gap-1.5 text-sm">
-          {groupKey && (
+          {route && tabKey && (
             <li className="flex shrink-0 items-center gap-1.5 text-muted-foreground">
-              {t(groupKey)}
+              {t(route.module.labelKey)}
               <ChevronRight size={14} aria-hidden="true" className="text-subtle" />
             </li>
           )}
-          {item && (
-            <li className="truncate font-medium text-ink" aria-current="page">{t(item.labelKey)}</li>
+          {route && (
+            <li className="truncate font-medium text-ink" aria-current="page">{t(tabKey ?? route.module.labelKey)}</li>
           )}
         </ol>
       </nav>
@@ -61,7 +60,7 @@ export function AdminTopBar({
         <span className="hidden flex-1 truncate text-left md:inline">{t("Common.search")}</span>
         <ShortcutHint />
       </button>
-      <NotificationBell count={inboxCount} active={location.startsWith("/admin/notifications")} className="md:hidden" />
+      <NotificationBell count={inboxCount} active={location.startsWith("/admin/notifications")} />
     </header>
   );
 }

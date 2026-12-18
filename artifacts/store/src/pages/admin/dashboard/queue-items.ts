@@ -16,6 +16,11 @@ export interface QueueItem {
 
 const MAX_ORDER_ROWS = 3;
 
+/** Products low on stock: the signals summary when loaded, else the length of the loaded list. */
+export function lowStockCount(signals: SignalsSummary | null, lowStockSignals: LowStockSignalVariant[]): number {
+  return signals?.low_stock_count ?? lowStockSignals.length;
+}
+
 /**
  * Builds "Waiting for you" from data the Today screen already loads: orders still waiting to be
  * confirmed (from the recent orders list and the period's pending count) and the stock signals.
@@ -65,7 +70,7 @@ export function buildQueue(
       actionKey: "Admin.Shell.todaySeeList",
     });
   }
-  const low = signals ? signals.low_stock_count : lowStockSignals.length;
+  const low = lowStockCount(signals, lowStockSignals);
   if (low > 0) {
     const out = signals?.out_of_stock_count ?? lowStockSignals.filter((s) => s.status === "out" || s.available_quantity <= 0).length;
     items.push({

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { STAFF_STATE } from "../helpers/admin-auth";
 
 /**
@@ -7,7 +7,7 @@ import { STAFF_STATE } from "../helpers/admin-auth";
  * Verifies that a staff user (+994550000002 bypass phone):
  * - Signs in via phone OTP
  * - Lands on /admin/counter when visiting /admin
- * - Sees only staff-permitted navigation items (counter, inventory, orders since S9)
+ * - Sees only staff-permitted modules (counter, orders, inventory, since S9)
  * - Cannot see admin-only navigation items (Users, Settings)
  * - Is blocked by the access guard when attempting to reach admin-only routes directly
  */
@@ -16,10 +16,13 @@ import { STAFF_STATE } from "../helpers/admin-auth";
 // sign-ins of the same phone were flaky).
 test.use({ storageState: STAFF_STATE });
 
+// The sidebar is the nav named "Shop admin"; the phone bar is a different nav, so scoping avoids strict-mode clashes.
+const sidebar = (page: Page) => page.getByRole("navigation", { name: "Shop admin" });
+
 test.describe("Staff Access Controls", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/admin/counter");
-    await expect(page.locator("nav").getByRole("link", { name: /counter/i })).toBeVisible({ timeout: 30000 });
+    await expect(sidebar(page).getByRole("link", { name: "Counter" })).toBeVisible({ timeout: 30000 });
   });
 
   test("/admin lands on the counter page", async ({ page }) => {
@@ -28,17 +31,17 @@ test.describe("Staff Access Controls", () => {
   });
 
   test("shows counter and inventory entries in sidebar", async ({ page }) => {
-    const nav = page.locator("nav");
-    await expect(nav.getByRole("link", { name: /counter|kassa/i })).toBeVisible({ timeout: 10000 });
-    await expect(nav.getByRole("link", { name: /inventory|anbar/i })).toBeVisible({ timeout: 10000 });
+    const nav = sidebar(page);
+    await expect(nav.getByRole("link", { name: "Counter" })).toBeVisible({ timeout: 10000 });
+    await expect(nav.getByRole("link", { name: "Inventory" })).toBeVisible({ timeout: 10000 });
   });
 
   test("shows Orders but not Users or Settings in navigation", async ({ page }) => {
-    const nav = page.locator("nav");
-    await expect(nav.getByRole("link", { name: /customers|users/i })).not.toBeVisible();
+    const nav = sidebar(page);
+    await expect(nav.getByRole("link", { name: "Customers" })).not.toBeVisible();
     // S9: sellers open orders to type phone orders, log calls, mark transfers and edit before a courier.
-    await expect(nav.getByRole("link", { name: /orders|sifarişlər/i })).toBeVisible({ timeout: 10000 });
-    await expect(nav.getByRole("link", { name: /settings|tənzimləmələr/i })).not.toBeVisible();
+    await expect(nav.getByRole("link", { name: "Orders" })).toBeVisible({ timeout: 10000 });
+    await expect(nav.getByRole("link", { name: "Settings" })).not.toBeVisible();
   });
 
   test("shows access denied panel when navigating directly to admin-only pages", async ({ page }) => {
@@ -48,9 +51,24 @@ test.describe("Staff Access Controls", () => {
     await expect(page.locator("table")).not.toBeVisible();
   });
 
-  test("shows Notifications entry in navigation and staff links resolve to pages staff can open", async ({ page }) => {
-    const nav = page.locator("nav");
-    const notifLink = nav.getByRole("link", { name: /notifications|bildirişlər|уведомления/i });
+  test("AC4: the tab row hides owner-only tabs", async ({ page }) => {
+    const tabRow = page.getByRole("navigation", { name: "Section pages" }).locator("visible=true");
+    await page.goto("/admin/inventory");
+    await expect(tabRow.getByRole("link", { name: "Stock on hand" })).toBeVisible({ timeout: 20000 });
+    await expect(tabRow.getByRole("link", { name: "What to reorder" })).toHaveCount(0);
+
+    await page.goto("/admin/cash");
+    await expect(tabRow.getByRole("link", { name: "Cash in the till" })).toBeVisible({ timeout: 20000 });
+    await expect(tabRow.getByRole("link", { name: "Summary" })).toHaveCount(0);
+    await expect(tabRow.getByRole("link", { name: "Reports" })).toHaveCount(0);
+
+    await page.goto("/admin/reports");
+    await expect(page.getByText("This section is for administrators only")).toBeVisible({ timeout: 10000 });
+  });
+
+  test("opens Notifications from the bell and staff links resolve to pages staff can open", async ({ page }) => {
+    // NAV-1: Notifications left the menu; the bell in the top bar (name starts "Notifications") opens it.
+    const notifLink = page.getByRole("link", { name: /^Notifications/ });
     await expect(notifLink).toBeVisible({ timeout: 10000 });
 
     await notifLink.click();

@@ -4,7 +4,7 @@
 
 Specs of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-37 files. The subject column is the file's own first sentence, so a
+43 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -15,7 +15,9 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`delivery-cost-at-confirmation.md`](delivery-cost-at-confirmation.md) | Delivery cost when the amount is not known at checkout | Spec, 2026-11-18. Written by the architect after the owner's decision of the same day: the delivery amount is not a fixed number, it varies by region, and the s | 17 KB |
 | [`delivery-fee.md`](delivery-fee.md) | Delivery fee: a setting the shop owns | Spec, 2026-11-15. Written by the architect after the owner's decision of the same day: a delivery fee can exist, and it must be something each shop can change or switch off. | 9 KB |
 | [`m4b-store-notifications.md`](m4b-store-notifications.md) | M4b — Notifications: the admin's inbox | Spec, 2026-11-15. Written by the architect after the owner asked for a notification system in the product (recorded in `docs/archive/audits/m4-design-note-review.md`, "Owner's decision on D1"). | 10 KB |
+| [`mobile-app.md`](mobile-app.md) | Native Mobile Shopping App (Expo) | Azerbaijan is a mobile-first market — over 75% of e-commerce browsing happens on phones. | 3 KB |
 | [`p-design-system-base.md`](p-design-system-base.md) | Slice P: design system base | Plan row: `docs/planning/v1-slices.md` P. | 3 KB |
+| [`product-comparison.md`](product-comparison.md) | Product Comparison Tool | Major Azerbaijani electronics competitors (Kontakt, Texnomart) all have product comparison. | 3 KB |
 | [`reproducible-database.md`](reproducible-database.md) | One command builds the database from the repository | Spec, 2026-11-29. Written by the architect. | 9 KB |
 | [`s10-delivery.md`](s10-delivery.md) | Slice S10: Delivery | Plan row: `docs/planning/v1-slices.md` S10. | 6 KB |
 | [`s11-returns.md`](s11-returns.md) | Slice S11: Returns | Plan row: `docs/planning/v1-slices.md` S11. | 6 KB |
@@ -34,9 +36,13 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`s8-money-page.md`](s8-money-page.md) | Slice S8: bank, expenses, profit (the money page) | Decided by Claude under the owner's delegation of 2026-12-13 20:55; the owner may veto (`docs/decisions.md`). | 6 KB |
 | [`s9-manual-orders.md`](s9-manual-orders.md) | Slice S9: Manual orders | Plan row: `docs/planning/v1-slices.md` S9. | 6 KB |
 | [`search-autocomplete.md`](search-autocomplete.md) | Search with Autocomplete & Suggestions | The current search bar submits a full page and queries Supabase with a basic `ilike` filter. | 3 KB |
+| [`sell-by-measure.md`](sell-by-measure.md) | Selling by weight, volume and length (kg, litre, metre) | How a shop will stock and sell goods by kg, litre and metre (spec by Claude, 2026-12-15). | 12 KB |
+| [`seo-optimization.md`](seo-optimization.md) | SEO & Open Graph Optimization | The store currently has no per-page meta tags, no structured data, and no sitemap. | 3 KB |
 | [`shared-multi-tenancy.md`](shared-multi-tenancy.md) | One database and one deployment serve every store | Spec, 2026-11-30. Written by the architect. | 13 KB |
 | [`staff-provisioning.md`](staff-provisioning.md) | Staff provisioning: the owner gives a person a role | Spec, 2026-11-15. Written by the architect. | 10 KB |
 | [`store-provisioning.md`](store-provisioning.md) | One command creates a new store | Spec, 2026-11-25. Written by the architect. | 13 KB |
+| [`store-whatsapp-sender.md`](store-whatsapp-sender.md) | The shop's own WhatsApp number, set from the admin screen | Spec, 2026-11-25. Written by the architect. | 9 KB |
+| [`telegram-staff-otp.md`](telegram-staff-otp.md) | Staff and owner sign-in codes through Telegram | Spec, 2026-11-25. Written by the architect. | 9 KB |
 | [`user-profile-page.md`](user-profile-page.md) | User Profile Page Enhancements | Improve the profile page with editable user info, a saved default delivery address, and a richer order detail view. | 3 KB |
 | [`warehouse-m1-variants-ledger.md`](warehouse-m1-variants-ledger.md) | M1 — Variant Layer + Stock Movement Ledger + Roles | Work order. Intent and invariants are fixed; the implementation is yours to propose. | 10 KB |
 | [`warehouse-m2a-receiving-cost.md`](warehouse-m2a-receiving-cost.md) | M2a — Goods Receipt, Suppliers, Weighted-Average Cost, Margin Read | Work order. Intent and invariants are fixed; the implementation is yours to propose. | 13 KB |

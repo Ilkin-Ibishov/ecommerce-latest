@@ -1,9 +1,9 @@
 import {
   ScanLine, Camera, PackageCheck, Boxes, ShoppingCart, BookmarkCheck, ClipboardCheck, ListOrdered, RotateCcw,
-  LayoutDashboard, Landmark, Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { isStaffAllowedAdminPath } from "./nav";
+import { moduleHref, visibleModules, type ModuleKey } from "./modules";
 
 /**
  * Quick actions for the phone "+" sheet and the command palette. Each one only opens a screen
@@ -39,27 +39,27 @@ export function visibleQuickActions(userRole: string | null): QuickAction[] {
 }
 
 export interface MobileTab {
+  moduleKey: ModuleKey;
   href: string;
   labelKey: string;
   icon: LucideIcon;
 }
 
 /**
- * The two tabs either side of "+" on the phone bar (the last slot is "More"). The owner starts the
+ * The module keys on the phone bar either side of "+" (the last slot is "More"). The owner starts the
  * day on Today and keeps Money close; a seller's day is the till and the cash box.
  */
-export function mobileTabs(userRole: string | null): [MobileTab, MobileTab, MobileTab] {
-  const orders: MobileTab = { href: "/admin/orders", labelKey: "Admin.Nav.orders", icon: ShoppingCart };
-  if (userRole === "admin") {
-    return [
-      { href: "/admin", labelKey: "Admin.Nav.dashboard", icon: LayoutDashboard },
-      orders,
-      { href: "/admin/money", labelKey: "Admin.Nav.money", icon: Landmark },
-    ];
-  }
-  return [
-    { href: "/admin/counter", labelKey: "Admin.Nav.counter", icon: ScanLine },
-    orders,
-    { href: "/admin/cash", labelKey: "Admin.Shell.tabCash", icon: Wallet },
-  ];
+export function mobileTabKeys(userRole: string | null): ModuleKey[] {
+  return userRole === "admin" ? ["today", "orders", "money"] : ["till", "orders", "money"];
+}
+
+/** The bar's tabs, read from the module map; a seller's Money tab keeps its "Cash" label. */
+export function mobileTabs(userRole: string | null): MobileTab[] {
+  const modules = visibleModules(userRole);
+  return mobileTabKeys(userRole).flatMap((key) => {
+    const module = modules.find((m) => m.key === key);
+    if (!module) return [];
+    const labelKey = key === "money" && userRole !== "admin" ? "Admin.Shell.tabCash" : module.labelKey;
+    return [{ moduleKey: key, href: moduleHref(module), labelKey, icon: module.icon }];
+  });
 }

@@ -1,7 +1,12 @@
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "wouter";
 import { ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ModuleChromeContext } from "@/components/admin/module-chrome-context";
+
+/** The page h1 style, shared with the module header (one title style for every admin page). */
+export const PAGE_TITLE_CLASS = "text-[26px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[32px]";
 
 export interface AdminPageHeaderProps {
   /** The page name, rendered as the page's <h1>. */
@@ -23,6 +28,17 @@ export interface AdminPageHeaderProps {
  * the title and wrap; from tablet up they sit at the right, aligned to the title's baseline.
  */
 export function AdminPageHeader({ title, subtitle, back, badge, actions, className }: AdminPageHeaderProps) {
+  const chrome = useContext(ModuleChromeContext);
+  // NAV-1: the module header owns the title; this page only hands over its actions and subtitle.
+  if (chrome.ownsTitle) {
+    return (
+      <>
+        {actions && chrome.actionsSlot && createPortal(actions, chrome.actionsSlot)}
+        {subtitle && chrome.subtitleSlot &&
+          createPortal(<p className="max-w-2xl text-sm text-muted-foreground md:text-[15px]">{subtitle}</p>, chrome.subtitleSlot)}
+      </>
+    );
+  }
   return (
     <header className={cn("d-rise flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between", className)}>
       <div className="min-w-0 space-y-1">
@@ -40,7 +56,7 @@ export function AdminPageHeader({ title, subtitle, back, badge, actions, classNa
           </Link>
         )}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[32px]">{title}</h1>
+          <h1 className={PAGE_TITLE_CLASS}>{title}</h1>
           {badge}
         </div>
         {subtitle && <p className="max-w-2xl text-sm text-muted-foreground md:text-[15px]">{subtitle}</p>}

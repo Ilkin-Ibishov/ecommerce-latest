@@ -1,6 +1,6 @@
 # Telegram staff OTP: not built (checked 2026-12-08, #233 part 1)
 
-`docs/tasks/telegram-staff-otp.md` is still a deferred spec. No Telegram sending code exists, so there is
+`docs/archive/tasks/telegram-staff-otp.md` is still a deferred spec. No Telegram sending code exists, so there is
 nothing to make per-store yet.
 
 ## What was checked

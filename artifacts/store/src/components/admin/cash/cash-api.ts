@@ -124,8 +124,8 @@ export function cashErrorKey(e: unknown): TranslationKey {
   return "Admin.Common.error";
 }
 
-export function cashGet<T>(path: string): Promise<T> {
-  return adminJson<T>(apiUrl(path));
+export function cashGet<T>(path: string, init?: RequestInit): Promise<T> {
+  return adminJson<T>(apiUrl(path), init);
 }
 
 export function cashPost<T = Record<string, unknown>>(path: string, body: object = {}): Promise<T> {

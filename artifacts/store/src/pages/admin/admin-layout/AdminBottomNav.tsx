@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { Menu, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
-import { activeNavHref, visibleNavItems } from "./nav";
+import { activeRouteFor } from "./modules";
 import { mobileTabs, type MobileTab } from "./nav-actions";
 
 const TAB = "relative flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-xs outline-none transition-colors duration-(--d-touch) ease-d focus-visible:ring-2 focus-visible:ring-ring";
@@ -28,10 +28,11 @@ export function AdminBottomNav({
 }) {
   const { t } = useI18n();
   const [left, middle, right] = mobileTabs(userRole);
-  const active = activeNavHref(location, visibleNavItems(userRole));
+  const active = activeRouteFor(location, userRole)?.module.key;
 
-  const tab = (item: MobileTab) => {
-    const on = item.href === active;
+  const tab = (item: MobileTab | undefined) => {
+    if (!item) return <span aria-hidden="true" />;
+    const on = item.moduleKey === active;
     const Icon = item.icon;
     return (
       <Link

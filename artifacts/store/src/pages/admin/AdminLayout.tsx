@@ -12,6 +12,9 @@ import { AdminBottomNav } from "./admin-layout/AdminBottomNav";
 import { CommandPalette } from "./admin-layout/CommandPalette";
 import { PlusSheet } from "./admin-layout/PlusSheet";
 import { DesignScope } from "@/components/design/DesignScope";
+import { ModuleHeader } from "./admin-layout/ModuleHeader";
+import { headerRoute } from "./admin-layout/module-chrome";
+import { ModuleChromeContext } from "@/components/admin/module-chrome-context";
 import { PlanBanner } from "@/components/admin/PlanBanner";
 import {
   AdminLoading, AdminErrorScreen, AdminNotStaffScreen, AdminCourierScreen, AdminSignInScreen, AdminOwnerOnlyScreen,
@@ -61,9 +64,17 @@ function AdminLayoutInner({
   } = useAdminSession();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [plusOpen, setPlusOpen] = useState(false);
+  const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
+  const [subtitleSlot, setSubtitleSlot] = useState<HTMLElement | null>(null);
   const drawer = useMobileDrawer(location);
   // The shop's own name, logo and accent (see useStoreBrand).
   const { storeName, logoUrl } = useStoreBrand(adminLocale);
+
+  const header = headerRoute(location, userRole);
+  const chrome = useMemo(
+    () => ({ ownsTitle: header?.own === true, actionsSlot, subtitleSlot }),
+    [header?.own, actionsSlot, subtitleSlot],
+  );
 
   const roleContextValue = useMemo(
     () => ({
@@ -154,7 +165,6 @@ function AdminLayoutInner({
           logoUrl={logoUrl}
           userRole={userRole}
           location={location}
-          inboxCount={inboxCount}
           adminLocale={adminLocale}
           setAdminLocale={setAdminLocale}
           onSignOut={() => void handleSignOut()}
@@ -179,8 +189,11 @@ function AdminLayoutInner({
               <AdminOwnerOnlyScreen />
             ) : (
               <AdminRoleContext.Provider value={roleContextValue}>
-                {userRole === "admin" && <PlanBanner />}
-                {children}
+                <ModuleChromeContext.Provider value={chrome}>
+                  {header && <ModuleHeader route={header} setActionsSlot={setActionsSlot} setSubtitleSlot={setSubtitleSlot} />}
+                  {userRole === "admin" && <PlanBanner />}
+                  {children}
+                </ModuleChromeContext.Provider>
               </AdminRoleContext.Provider>
             )}
           </main>
