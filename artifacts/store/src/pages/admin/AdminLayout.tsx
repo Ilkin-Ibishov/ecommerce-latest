@@ -164,7 +164,6 @@ function AdminLayoutInner({
           logoUrl={logoUrl}
           userRole={userRole}
           location={location}
-          inboxCount={inboxCount}
           adminLocale={adminLocale}
           setAdminLocale={setAdminLocale}
           onSignOut={() => void handleSignOut()}

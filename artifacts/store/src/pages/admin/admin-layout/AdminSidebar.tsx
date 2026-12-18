@@ -35,8 +35,6 @@ export function AdminSidebar({
   logoUrl?: string | null;
   userRole: string | null;
   location: string;
-  /** Still passed by AdminLayout; the bell in the top bar shows the unread count now. */
-  inboxCount: number;
   adminLocale: string;
   setAdminLocale: (locale: string) => void;
   onSignOut: () => void;
