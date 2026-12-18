@@ -1,0 +1,10 @@
+#!/bin/sh
+# Runs targeted preflight checks (invariants, docs checks, migration timestamps, typecheck, changed tests)
+# before pushing to remote. Install via: pnpm run hooks:install
+
+if [ "${SKIP_PREFLIGHT:-0}" = "1" ]; then
+  echo "pre-push: SKIP_PREFLIGHT=1 set, skipping preflight."
+  exit 0
+fi
+
+exec node scripts/agent/preflight.mjs

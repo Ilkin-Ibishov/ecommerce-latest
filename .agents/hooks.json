@@ -1,0 +1,25 @@
+{
+  "safety-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../scripts/agent/hooks/pre-tool-guard.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "fast-stop-checks": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ../scripts/agent/hooks/stop-invariants.mjs",
+        "timeout": 15
+      }
+    ]
+  }
+}
