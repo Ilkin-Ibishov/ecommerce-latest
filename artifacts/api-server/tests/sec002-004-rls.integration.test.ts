@@ -1,24 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@workspace/supabase-types";
+import { anonClient, serviceClient } from "./helpers/store.js";
 
-const SUPABASE_URL = process.env.SUPABASE_URL!;
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY!;
-
-const admin: SupabaseClient<Database> = createClient<Database>(
-  SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  {
-    global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } },
-    auth: { autoRefreshToken: false, persistSession: false },
-  },
-);
-
-function anonClient(): SupabaseClient<Database> {
-  return createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
+const admin: SupabaseClient<Database> = serviceClient();
 
 describe("SEC-002 RLS integration: size_guides not client-writable", () => {
   let categoryIds: string[] = [];

@@ -1,15 +1,14 @@
 import { describe, it, expect, beforeAll } from "vitest";
-import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { createStockedVariant } from "./helpers/stocked-variant.js";
+import { anonClient, serviceClient } from "./helpers/store.js";
 
 /**
  * Integration tests for counter_sale_payments chore (spec §6).
  * Verified against live Supabase during CI integration-e2e tier.
  */
-const url = process.env.SUPABASE_URL!;
-const db = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } }, auth: { persistSession: false } });
-const anon = createClient(url, process.env.SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+const db = serviceClient();
+const anon = anonClient();
 
 let actor: string;
 

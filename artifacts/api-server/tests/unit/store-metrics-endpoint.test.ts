@@ -90,13 +90,14 @@ vi.mock("../../src/lib/supabase", () => ({
 // Import the route AFTER the mock is registered.
 import storeMetricsRouter from "../../src/routes/store-metrics";
 import express from "express";
+import { DEFAULT_STORE_ID } from "../helpers/store.js";
 
 // ---------------------------------------------------------------------------
 // Test fixtures
 // ---------------------------------------------------------------------------
 
 // The first store: RPCs without p_store_id serve only this store until the DB thread adds it.
-const THIS_STORE_ID = "00000000-0000-4000-8000-000000000001";
+const THIS_STORE_ID = DEFAULT_STORE_ID;
 const THIS_STORE_SECRET = "this-store-super-secret-value";
 const FOREIGN_STORE_ID = "22222222-2222-2222-2222-222222222222";
 

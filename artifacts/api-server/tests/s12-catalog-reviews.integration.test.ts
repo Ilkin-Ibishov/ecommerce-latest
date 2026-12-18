@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
+import { serviceClient } from "./helpers/store.js";
 
 /**
  * S12 storefront reads and review rules over HTTP (docs/tasks/s12-catalog-backend.md).
@@ -11,10 +11,7 @@ import { generatePhone } from "./helpers/isolation.js";
  * Reviews: only after a delivered order with the product, one per customer per product, held until approved.
  */
 const BASE = `http://localhost:${process.env.PORT || "5000"}/api`;
-const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-  auth: { persistSession: false },
-  global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } },
-});
+const db = serviceClient();
 const run = randomUUID().slice(0, 8);
 const slug = (s: string) => `s12-${s}-${run}`;
 const ids = { main: randomUUID(), sub: randomUUID(), hidden: randomUUID(), hiddenSub: randomUUID(), p1: randomUUID(), p2: randomUUID(), p3: randomUUID(), order: randomUUID() };

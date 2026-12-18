@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
+import { DEFAULT_STORE_ID, serviceClient } from "./helpers/store.js";
 
 /**
  * T3-6 route matrix: a second real store (store B) next to the first store (A).
@@ -11,9 +11,7 @@ import { generatePhone } from "./helpers/isolation.js";
  * an admin of A is refused on B, and an unknown or unverified host resolves to no store.
  */
 const BASE = `http://localhost:${process.env.PORT || "5000"}/api`;
-const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-  auth: { persistSession: false },
-});
+const db = serviceClient();
 
 const run = randomUUID().slice(0, 8);
 const HOST_B = `store-b-${run}.matrix.test`;
@@ -40,7 +38,7 @@ beforeAll(async () => {
     { store_id: storeB, hostname: HOST_B, verified_at: new Date().toISOString() },
     { store_id: storePending, hostname: HOST_PENDING, verified_at: null },
   ]);
-  const a = await db.from("categories").insert({ slug: SLUG_A, store_id: "00000000-0000-4000-8000-000000000001" }).select("id").single();
+  const a = await db.from("categories").insert({ slug: SLUG_A, store_id: DEFAULT_STORE_ID }).select("id").single();
   const b = await db.from("categories").insert({ slug: SLUG_B, store_id: storeB }).select("id").single();
   catA = a.data!.id;
   catB = b.data!.id;
