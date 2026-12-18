@@ -20,7 +20,23 @@
     "directory": "./artifacts/store/dist/public",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/", "/az", "/ru", "/en", "/robots.txt", "/sitemap.xml", "/manifest.json", "/pwa-icon.svg", "/llms.txt", "/.well-known/ard.json"]
+    "run_worker_first": [
+      "/",
+      "/az",
+      "/ru",
+      "/en",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/manifest.json",
+      "/pwa-icon.svg",
+      "/pwa-icon-192.png",
+      "/pwa-icon-512.png",
+      "/pwa-icon-192-maskable.png",
+      "/pwa-icon-512-maskable.png",
+      "/apple-touch-icon.png",
+      "/llms.txt",
+      "/.well-known/ard.json"
+    ]
   },
   "vars": {
     "PLATFORM_DOMAIN": "satio.website",

@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { buildFallbackIconSvg, buildStoreManifest, hslToHex, pickStoreName } from "../../src/lib/pwa-manifest";
+import { describe, expect, it, vi } from "vitest";
+import { getImageDimensions } from "../../src/lib/asset-uploader";
+import { buildFallbackIconPng, buildWsrvIconUrl, resolveStoreIconPng } from "../../src/lib/pwa-icon-png";
+import { buildFallbackIconSvg, buildStoreManifest, hslToHex, pickStoreIconUrl, pickStoreName } from "../../src/lib/pwa-manifest";
 
-describe("per-host PWA manifest & fallback icon (#406)", () => {
+describe("per-host PWA manifest & icons (#406)", () => {
   it("converts HSL strings from site_settings to hex and falls back on invalid input", () => {
     expect(hslToHex("175 77% 26%")).toMatch(/^#[0-9a-f]{6}$/i);
     expect(hslToHex("invalid")).toBe("#0F766E");
@@ -14,7 +16,23 @@ describe("per-host PWA manifest & fallback icon (#406)", () => {
     expect(pickStoreName({}, "my-shop")).toBe("my-shop");
   });
 
-  it("builds a shop manifest with the shop logo and separate any/maskable purposes", () => {
+  it("prefers https favicon_url over logo_url and rejects non-https URLs", () => {
+    expect(
+      pickStoreIconUrl({
+        faviconUrl: "https://cdn.example.test/favicon.png",
+        logoUrl: "https://cdn.example.test/logo.png",
+      }),
+    ).toBe("https://cdn.example.test/favicon.png");
+    expect(
+      pickStoreIconUrl({
+        faviconUrl: "http://insecure.example.test/favicon.png",
+        logoUrl: "https://cdn.example.test/logo.png",
+      }),
+    ).toBe("https://cdn.example.test/logo.png");
+    expect(pickStoreIconUrl({ faviconUrl: null, logoUrl: null })).toBeNull();
+  });
+
+  it("builds a shop manifest with explicit 192x192 and 512x512 PNG icons and separate purposes", () => {
     const m = buildStoreManifest({
       name: "Gül Dükanı",
       logoUrl: "https://cdn.example.test/logo.png",
@@ -24,21 +42,13 @@ describe("per-host PWA manifest & fallback icon (#406)", () => {
     expect(m.short_name).toBe("Gül Dükanı");
     expect(m.theme_color).toBe("#112233");
     expect(m.display).toBe("standalone");
-    expect(m.icons.some((i) => i.src === "https://cdn.example.test/logo.png" && i.purpose === "any")).toBe(true);
-    expect(m.icons.some((i) => i.purpose === "maskable")).toBe(true);
-    expect(m.icons.every((i) => i.purpose !== "any maskable")).toBe(true);
-  });
-
-  it("uses generated fallback SVG icon when shop has no logo", () => {
-    const m = buildStoreManifest({
-      name: "Test Mağaza",
-      logoUrl: null,
-      themeColor: "#0F766E",
-    });
     expect(m.icons).toEqual([
-      { src: "/pwa-icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
-      { src: "/pwa-icon.svg?maskable=1", sizes: "any", type: "image/svg+xml", purpose: "maskable" },
+      { src: "/pwa-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/pwa-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/pwa-icon-192-maskable.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+      { src: "/pwa-icon-512-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ]);
+    expect(m.icons.every((i) => i.purpose !== ("any maskable" as unknown))).toBe(true);
   });
 
   it("escapes special characters in the fallback SVG icon", () => {
@@ -49,5 +59,46 @@ describe("per-host PWA manifest & fallback icon (#406)", () => {
     const maskableSvg = buildFallbackIconSvg({ name: "Gül", themeColor: "#0F766E", maskable: true });
     expect(maskableSvg).toContain(">G<");
     expect(maskableSvg).not.toContain("rx=");
+  });
+
+  it("generates valid fallback PNGs at exact sizes for Latin, Azerbaijani, and Cyrillic initials", () => {
+    for (const [name, size, maskable, opaque] of [
+      ["Ətir Evi", 192, false, false],
+      ["Şirniyyat", 512, true, true],
+      ["Цветы", 180, false, true],
+    ] as const) {
+      const png = buildFallbackIconPng({ name, themeColor: "#123456", size, maskable, opaque });
+      expect(getImageDimensions(png, "image/png")).toEqual({ width: size, height: size });
+    }
+  });
+
+  it("builds wsrv.nl square PNG URLs and falls back cleanly when upstream fails", async () => {
+    const transparentUrl = buildWsrvIconUrl("https://cdn.example.test/logo.webp", 192, { opaque: false });
+    expect(transparentUrl).toContain("https://wsrv.nl/");
+    expect(transparentUrl).toContain("w=192");
+    expect(transparentUrl).toContain("h=192");
+    expect(transparentUrl).toContain("fit=contain");
+    expect(transparentUrl).toContain("output=png");
+    expect(transparentUrl).not.toContain("cbg=");
+
+    const opaqueUrl = buildWsrvIconUrl("https://cdn.example.test/logo.webp", 180, { opaque: true });
+    expect(opaqueUrl).toContain("bg=ffffff");
+    expect(opaqueUrl).toContain("cbg=ffffff");
+
+    const samplePng = buildFallbackIconPng({ name: "A", themeColor: "#112233", size: 192, maskable: true, opaque: true });
+    const okFetch = vi.fn(async () => new Response(samplePng, { status: 200, headers: { "Content-Type": "image/png" } }));
+    const resolved = await resolveStoreIconPng(
+      { name: "Gül", iconUrl: "https://cdn.example.test/logo.webp", themeColor: "#0F766E", size: 192, maskable: false, opaque: false },
+      okFetch,
+    );
+    expect(resolved.equals(samplePng)).toBe(true);
+    expect(okFetch).toHaveBeenCalledTimes(1);
+
+    const failFetch = vi.fn(async () => new Response("error", { status: 502 }));
+    const fallback = await resolveStoreIconPng(
+      { name: "Gül", iconUrl: "https://cdn.example.test/logo.webp", themeColor: "#0F766E", size: 192, maskable: false, opaque: false },
+      failFetch,
+    );
+    expect(getImageDimensions(fallback, "image/png")).toEqual({ width: 192, height: 192 });
   });
 });

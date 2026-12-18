@@ -8,8 +8,8 @@ import { BrandMark } from "./BrandMark";
 import { SidebarNav } from "./SidebarNav";
 
 /**
- * One element, two looks. Tablet and desktop: the sticky 248 px sidebar (shop, bell, grouped
- * menu, shop link, language, sign out; search sits in the top bar). Phone: the "More" sheet that slides up from the
+ * One element, two looks. Tablet and desktop: the sticky 248 px sidebar (shop, module
+ * menu, Settings, shop link, language, sign out; search sits in the top bar). Phone: the "More" sheet that slides up from the
  * bottom bar, with the same menu as white cards on a grey page.
  */
 export function AdminSidebar({
@@ -22,7 +22,6 @@ export function AdminSidebar({
   logoUrl,
   userRole,
   location,
-  inboxCount,
   adminLocale,
   setAdminLocale,
   onSignOut,
@@ -36,6 +35,7 @@ export function AdminSidebar({
   logoUrl?: string | null;
   userRole: string | null;
   location: string;
+  /** Still passed by AdminLayout; the bell in the top bar shows the unread count now. */
   inboxCount: number;
   adminLocale: string;
   setAdminLocale: (locale: string) => void;
@@ -93,7 +93,7 @@ export function AdminSidebar({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 md:px-3 md:py-1 md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden">
-          <SidebarNav userRole={userRole} location={location} inboxCount={inboxCount} />
+          <SidebarNav userRole={userRole} location={location} />
         </div>
 
         {/* Footer: shop link, language, who is signed in */}

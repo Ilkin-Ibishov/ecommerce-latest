@@ -96,18 +96,27 @@ describe("Cloudflare storefront worker", () => {
     expect(await res.text()).toContain("User-agent: *");
   });
 
-  it("serves static manifest on platform hosts and proxies per-host manifest/icon on store hosts (#406)", async () => {
+  it("serves static manifest/icons on platform hosts and proxies per-host manifest/icons on store hosts (#406)", async () => {
     const { env, assetFetch } = makeEnv();
     const upstreamFetch = vi.fn(async (url: string) => {
       if (url.includes("/pwa/manifest")) {
         return new Response(JSON.stringify({ name: "Gül" }), { status: 200 });
+      }
+      if (url.includes("/pwa/icon.png")) {
+        return new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47]), {
+          status: 200,
+          headers: { "Content-Type": "image/png" },
+        });
       }
       return new Response("<svg/>", { status: 200, headers: { "Content-Type": "image/svg+xml" } });
     });
 
     const platformManifest = await handleRequest(new Request("https://satio.website/manifest.json"), env, upstreamFetch);
     expect(platformManifest.status).toBe(200);
-    expect(assetFetch).toHaveBeenCalledTimes(1);
+    const platformTouch = await handleRequest(new Request("https://satio.website/apple-touch-icon.png"), env, upstreamFetch);
+    expect(platformTouch.status).toBe(200);
+    expect(await platformTouch.text()).toBe("asset:https://satio.website/icon-192.png");
+    expect(assetFetch).toHaveBeenCalledTimes(2);
     expect(upstreamFetch).not.toHaveBeenCalled();
 
     const storeManifest = await handleRequest(new Request("https://gul.satio.website/manifest.json"), env, upstreamFetch);
@@ -115,6 +124,28 @@ describe("Cloudflare storefront worker", () => {
     expect(storeManifest.headers.get("content-type")).toContain("application/manifest+json");
     expect(upstreamFetch).toHaveBeenCalledWith(
       "https://api.example.test/api/public/pwa/manifest?host=gul.satio.website",
+      expect.any(Object),
+    );
+
+    const storePng = await handleRequest(new Request("https://gul.satio.website/pwa-icon-192.png"), env, upstreamFetch);
+    expect(storePng.status).toBe(200);
+    expect(storePng.headers.get("content-type")).toBe("image/png");
+    expect(upstreamFetch).toHaveBeenCalledWith(
+      "https://api.example.test/api/public/pwa/icon.png?host=gul.satio.website&size=192&maskable=0&opaque=0",
+      expect.any(Object),
+    );
+
+    const storeMaskable = await handleRequest(new Request("https://gul.satio.website/pwa-icon-512-maskable.png"), env, upstreamFetch);
+    expect(storeMaskable.status).toBe(200);
+    expect(upstreamFetch).toHaveBeenCalledWith(
+      "https://api.example.test/api/public/pwa/icon.png?host=gul.satio.website&size=512&maskable=1&opaque=1",
+      expect.any(Object),
+    );
+
+    const storeTouch = await handleRequest(new Request("https://gul.satio.website/apple-touch-icon.png"), env, upstreamFetch);
+    expect(storeTouch.status).toBe(200);
+    expect(upstreamFetch).toHaveBeenCalledWith(
+      "https://api.example.test/api/public/pwa/icon.png?host=gul.satio.website&size=180&maskable=0&opaque=1",
       expect.any(Object),
     );
 
