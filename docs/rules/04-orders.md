@@ -52,4 +52,4 @@ Status letters and sources: `docs/business-rules.md`.
   leaves. A pickup order takes no courier. The courier sees only their own open deliveries and those finished in
   the last 24 hours (the phone hidden once finished), starts, marks delivered or refused, and writes a note. A
   courier whose role changes leaves their open deliveries for the owner to reassign. Sellers move orders along;
-  cancel and a typed fee stay with the owner.
+  cancel and a typed fee stay with the owner. A delivery order with no delivery method also needs a courier to reach `courier_assigned` when the store has at least one courier; a store with no courier delivers as before.

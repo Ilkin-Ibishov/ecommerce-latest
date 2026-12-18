@@ -6041,9 +6041,10 @@ BEGIN
   END IF;
   IF NEW.status = 'courier_assigned'::public.order_status
      AND OLD.status IS DISTINCT FROM NEW.status
-     AND NEW.delivery_method_name IS NOT NULL
      AND NOT NEW.is_pickup
-     AND NEW.courier_id IS NULL THEN
+     AND NEW.courier_id IS NULL
+     AND (NEW.delivery_method_name IS NOT NULL
+          OR EXISTS (SELECT 1 FROM public.users AS u WHERE u.store_id = NEW.store_id AND u.role = 'courier')) THEN
     RAISE EXCEPTION 'Choose a courier for this delivery' USING ERRCODE = 'DL023';
   END IF;
   RETURN NEW;
