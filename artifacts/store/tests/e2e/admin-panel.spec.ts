@@ -71,12 +71,12 @@ test.describe("Admin Panel", () => {
     });
 
     test("bulk selection shows action bar", async ({ page }) => {
+      // Every product row has a checkbox (ProductRow.tsx) and the seed data guarantees rows.
       const firstCheckbox = page.locator("table tbody tr input[type=checkbox]").first();
-      if (await firstCheckbox.isVisible().catch(() => false)) {
-        await firstCheckbox.check();
-        await expect(page.getByText("1 selected")).toBeVisible();
-        await expect(page.getByText("Bulk Price")).toBeVisible();
-      }
+      await expect(firstCheckbox).toBeVisible({ timeout: 10_000 });
+      await firstCheckbox.check();
+      await expect(page.getByText("1 selected")).toBeVisible();
+      await expect(page.getByText("Bulk Price")).toBeVisible();
     });
 
     test("category filter is available", async ({ page }) => {
