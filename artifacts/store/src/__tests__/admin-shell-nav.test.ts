@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { foldText, fuzzyScore } from "@/pages/admin/admin-layout/fuzzy";
 import { isStaffAllowedAdminPath } from "@/pages/admin/admin-layout/nav";
-import { MODULES, activeRoute, canSee, moduleHref, visibleModules } from "@/pages/admin/admin-layout/modules";
+import { canSee, visibleModules } from "@/pages/admin/admin-layout/modules";
 import { mobileTabKeys, mobileTabs, visibleQuickActions } from "@/pages/admin/admin-layout/nav-actions";
 import { paletteEntries } from "@/pages/admin/admin-layout/palette-entries";
 
@@ -25,20 +25,7 @@ describe("admin shell: quick jump matching", () => {
 
 const tabs = (role: string | null) => visibleModules(role).flatMap((m) => m.tabs);
 
-describe("admin shell: menu by role", () => {
-  it("staff see no owner-only tab; the owner sees every tab", () => {
-    expect(tabs("staff").some((tab) => tab.adminOnly)).toBe(false);
-    expect(visibleModules("staff").map((m) => m.key)).toContain("till");
-    expect(tabs("admin")).toHaveLength(MODULES.flatMap((m) => m.tabs).length);
-  });
-
-  it("the owner's modules keep the agreed order, Settings last", () => {
-    expect(visibleModules("admin").map((m) => m.key)).toEqual(
-      ["today", "till", "orders", "products", "stock", "money", "customers", "storefront", "settings"],
-    );
-    expect(visibleModules("staff").map((m) => m.key)).toEqual(["till", "orders", "products", "stock", "money"]);
-  });
-
+describe("admin shell: quick actions and phone bar", () => {
   it("quick actions and bar tabs for staff only lead to pages staff may open", () => {
     for (const a of visibleQuickActions("staff")) {
       expect(a.adminOnly).toBeUndefined();
@@ -60,21 +47,6 @@ describe("admin shell: menu by role", () => {
   it("staff may open every page their menu links to under gift boxes", () => {
     expect(isStaffAllowedAdminPath("/admin/gift-boxes")).toBe(true);
     expect(isStaffAllowedAdminPath("/admin/gift-boxes/abc")).toBe(true);
-  });
-
-  it("a module links to its first visible tab", () => {
-    expect(moduleHref(visibleModules("admin").find((m) => m.key === "money")!)).toBe("/admin/money");
-    expect(moduleHref(visibleModules("staff").find((m) => m.key === "money")!)).toBe("/admin/cash");
-  });
-
-  it("marks the deepest matching tab active, and Today only on /admin itself", () => {
-    expect(activeRoute("/admin/cash/courier")?.tab.href).toBe("/admin/cash/courier");
-    expect(activeRoute("/admin/cash")?.tab.href).toBe("/admin/cash");
-    expect(activeRoute("/admin/orders/abc")?.module.key).toBe("orders");
-    expect(activeRoute("/admin/counter/debts")?.module.key).toBe("money");
-    expect(activeRoute("/admin/reports/losses")?.module.key).toBe("stock");
-    expect(activeRoute("/admin")?.module.key).toBe("today");
-    expect(activeRoute("/admin/unknown")).toBeNull();
   });
 });
 

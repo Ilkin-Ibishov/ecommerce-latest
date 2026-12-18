@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { MODULES, activeRoute, moduleHref, visibleModules, PALETTE_EXTRAS, canSee } from "@/pages/admin/admin-layout/modules";
+import { readFileSync } from "node:fs";
+import { MODULES, activeRoute, activeRouteFor, moduleHref, visibleModules, PALETTE_EXTRAS, canSee } from "@/pages/admin/admin-layout/modules";
 
 // NAV-1 AC1: the menu before this slice (navItems on main 47ce2294), kept here as a fixed list.
 const OLD_MENU = [
@@ -28,6 +29,28 @@ describe("NAV-1 module map", () => {
     const keys = visibleModules("admin").map((m) => m.key);
     expect(keys).toEqual(["today", "till", "orders", "products", "stock", "money", "customers", "storefront", "settings"]);
     expect(visibleModules("admin").at(-1)?.pinned).toBe(true);
+  });
+
+  it("staff see no owner-only tab; the owner sees every tab", () => {
+    const tabs = (role: string | null) => visibleModules(role).flatMap((m) => m.tabs);
+    expect(tabs("staff").some((tab) => tab.adminOnly)).toBe(false);
+    expect(tabs("admin")).toHaveLength(MODULES.flatMap((m) => m.tabs).length);
+  });
+
+  it("a module links to its first visible tab", () => {
+    expect(moduleHref(visibleModules("admin").find((m) => m.key === "money")!)).toBe("/admin/money");
+    expect(moduleHref(visibleModules("staff").find((m) => m.key === "money")!)).toBe("/admin/cash");
+  });
+
+  it("every tab and owned prefix is a route in App.tsx", () => {
+    const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
+    const paths = [...app.matchAll(/path="([^"]+)"/g)].map((m) => m[1]);
+    for (const tab of MODULES.flatMap((m) => m.tabs)) {
+      expect(paths, tab.href).toContain(tab.href);
+      for (const prefix of tab.also ?? []) {
+        expect(paths.some((p) => p === prefix || p.startsWith(`${prefix}/`)), prefix).toBe(true);
+      }
+    }
   });
 
   it("AC4: a seller sees exactly the spec's modules and tabs, with no main action they cannot open", () => {
@@ -62,7 +85,17 @@ describe("NAV-1 module map", () => {
     expect(at("/admin/inventory/reorder")).toBe("stock:/admin/inventory/reorder");
     expect(at("/admin/orders?status=pending")).toBe("orders:/admin/orders");
     expect(at("/admin")).toBe("today:/admin");
+    expect(at("/admin/cash/courier")).toBe("money:/admin/cash/courier");
+    expect(at("/admin/orders/abc")).toBe("orders:/admin/orders");
+    expect(at("/admin/orders/")).toBe("orders:/admin/orders");
+    expect(at("/admin/")).toBe("today:/admin");
     expect(at("/admin/unknown")).toBeNull();
+  });
+
+  it("activeRouteFor only considers the modules the role sees", () => {
+    const r = activeRouteFor("/admin/inventory/reorder", "staff");
+    expect(r && `${r.module.key}:${r.tab.href}`).toBe("stock:/admin/inventory");
+    expect(activeRouteFor("/admin/inventory/reorder", "admin")?.tab.href).toBe("/admin/inventory/reorder");
   });
 
   it("palette extras keep the pages that left the menu, by today's role rule", () => {
