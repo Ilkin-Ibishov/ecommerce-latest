@@ -23,13 +23,14 @@ select is(enum_range(null::public.order_status)::text[],
   'order_status: courier_assigned is renamed ready_for_dispatch, preparing and delivery_failed are added');
 
 -- 2. The matrix: one order with no lines for every (from, to, pickup); a fee of 0 and a courier on delivery orders, so
--- only the state machine decides. Each move runs in its own subtransaction.
+-- only the state machine decides. Triggers are off for the insert, so the carrier (#494) is written with the courier.
+-- Each move runs in its own subtransaction.
 create temp table v2_moves (from_status text, to_status text, pickup boolean, outcome text);
 set local session_replication_role = replica;
 insert into public.orders (id, user_id, status, subtotal_azn, discount_azn, delivery_fee_azn, total_azn, customer_name,
-  customer_phone, delivery_address, is_pickup, courier_id)
+  customer_phone, delivery_address, is_pickup, courier_id, carrier_user_id)
 select gen_random_uuid(), pg_temp.u('02'), f::public.order_status, 0, 0, 0, 0, 'V2 ' || f || ' ' || t, '+994500004930',
-  'Baku', p, case when p then null else pg_temp.u('03') end
+  'Baku', p, case when p then null else pg_temp.u('03') end, case when p then null else pg_temp.u('03') end
 from unnest(enum_range(null::public.order_status)::text[]) f
 cross join unnest(enum_range(null::public.order_status)::text[]) t
 cross join (values (false), (true)) k(p);
