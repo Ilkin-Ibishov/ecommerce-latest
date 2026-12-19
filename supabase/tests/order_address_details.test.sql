@@ -1,5 +1,6 @@
 -- #500 (docs/design-notes/delivery-v2-phase-2.md §3): building, entrance, floor, apartment and landmark reach the
 -- order through every placement function's p_address object. Ids use the prefix 00000000-0000-4000-8000-000005000.
+-- A buyer holds at most 3 pending orders (OR014), so the online orders are spread over three buyers.
 -- Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -8,7 +9,9 @@ select plan(19);
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000005000a01', 'k500-owner@example.invalid'),
   ('00000000-0000-4000-8000-000005000a02', 'k500-seller@example.invalid'),
-  ('00000000-0000-4000-8000-000005000a03', 'k500-buyer@example.invalid');
+  ('00000000-0000-4000-8000-000005000a03', 'k500-buyer@example.invalid'),
+  ('00000000-0000-4000-8000-000005000a04', 'k500-buyer2@example.invalid'),
+  ('00000000-0000-4000-8000-000005000a05', 'k500-buyer3@example.invalid');
 set local session_replication_role = replica;
 update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000005000a01';
 update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000005000a02';
@@ -30,8 +33,9 @@ create function pg_temp.method() returns uuid language sql as $$
   select id from public.delivery_methods where name = 'Bakı daxili' and store_id = public.default_store_id() $$;
 create function pg_temp.fee() returns numeric language sql as $$
   select price from public.delivery_methods where id = pg_temp.method() $$;
-create function pg_temp.online(p_id uuid, p_address jsonb) returns uuid language sql as $$
-  select public.place_order(p_id, '00000000-0000-4000-8000-000005000a03', 'Buyer K', '+994500005000', 'Nizami 3',
+create function pg_temp.online(p_id uuid, p_address jsonb, p_buyer uuid default '00000000-0000-4000-8000-000005000a03')
+  returns uuid language sql as $$
+  select public.place_order(p_id, p_buyer, 'Buyer K', '+994500005000', 'Nizami 3',
     10, 0, 10, pg_temp.items(), null, null, null, p_address) $$;
 create function pg_temp.manual(p_id uuid, p_address jsonb) returns uuid language sql as $$
   select public.place_manual_order(p_id, '00000000-0000-4000-8000-000005000a02', 'phone', 'Phone K', '+994500005001',
@@ -56,11 +60,12 @@ select is(pg_temp.details(pg_temp.o('02')), '(,,,,)', 'and stored as NULL');
 select lives_ok($$select pg_temp.online(pg_temp.o('03'), null)$$, 'no address object is accepted');
 select is(pg_temp.details(pg_temp.o('03')), '(,,,,)', 'and leaves the details empty');
 
-select lives_ok($$select public.place_order(pg_temp.o('04'), '00000000-0000-4000-8000-000005000a03', 'Buyer K',
+select lives_ok($$select public.place_order(pg_temp.o('04'), '00000000-0000-4000-8000-000005000a04', 'Buyer K',
   '+994500005000', 'Nizami 3', 10, 0, 10, pg_temp.items(), null, null, null)$$,
   'a caller that leaves p_address out still places the order');
 
-select throws_ok($$select pg_temp.online(pg_temp.o('05'), jsonb_build_object('landmark', repeat('a', 101)))$$,
+select throws_ok($$select pg_temp.online(pg_temp.o('05'), jsonb_build_object('landmark', repeat('a', 101)),
+  '00000000-0000-4000-8000-000005000a04')$$,
   '23514', null, 'a detail over 100 characters is refused');
 select is((select count(*)::int from public.orders where id = pg_temp.o('05')), 0, 'and no order is left behind');
 
@@ -70,7 +75,7 @@ select lives_ok($$select pg_temp.manual(pg_temp.o('11'), '{"entrance":"1","apart
 select is(pg_temp.details(pg_temp.o('11')), '(,1,,7,)', 'the manual order keeps its details');
 
 -- Both wrappers on a store with delivery methods.
-select lives_ok($$select public.place_order_with_delivery(pg_temp.o('21'), '00000000-0000-4000-8000-000005000a03',
+select lives_ok($$select public.place_order_with_delivery(pg_temp.o('21'), '00000000-0000-4000-8000-000005000a05',
   'Buyer K', '+994500005000', 'Nizami 3', 10, 0, 10 + pg_temp.fee(), pg_temp.items(), 'Bakı', pg_temp.method(),
   null, pg_temp.fee(), null, '{"floor":"3"}')$$, 'an online order with a method and details is placed');
 select is(pg_temp.details(pg_temp.o('21')), '(,,3,,)', 'the online wrapper passes the details');
