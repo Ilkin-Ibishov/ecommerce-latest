@@ -9,7 +9,14 @@ const ORDERS = [
   {
     id: "ord-1", status: "courier_assigned", customer_name: "Test", customer_phone: "+994501112233",
     delivery_address: "Baku", city: "Baku", delivery_method_name: "Courier", notes: null, courier_note: null,
+    building: "12A", entrance: "2", floor: null, apartment: "41", landmark: null,
     total_azn: 50, created_at: "2026-12-16T00:00:00Z", updated_at: "2026-12-16T00:00:00Z", order_items: [],
+  },
+  {
+    id: "ord-2", status: "delivered", customer_name: "Done", customer_phone: "+994501112244",
+    delivery_address: "Baku", city: "Baku", delivery_method_name: "Courier", notes: null, courier_note: null,
+    building: "7", entrance: "1", floor: "3", apartment: "9", landmark: "Metro",
+    total_azn: 20, created_at: "2026-12-16T00:00:00Z", updated_at: "2026-12-16T00:00:00Z", order_items: [],
   },
 ];
 const TRANSFERS = [{ order_id: "ord-1", amount: 15 }];
@@ -51,7 +58,14 @@ describe("GET /courier/orders", () => {
     const res = await fetch(`${base}/courier/orders`);
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toHaveLength(1);
+    expect(body).toHaveLength(2);
     expect(body[0].to_collect).toBe(35);
+  });
+
+  it("shows the address details on an open order and hides them once it is finished (#500, BR-19)", async () => {
+    const body = await (await fetch(`${base}/courier/orders`)).json();
+    expect(body[0].address_details).toEqual({ building: "12A", entrance: "2", floor: null, apartment: "41", landmark: null });
+    expect(body[1].address_details).toBeNull();
+    expect(body[1].customer_phone).toBeNull();
   });
 });
