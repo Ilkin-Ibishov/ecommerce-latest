@@ -37,6 +37,12 @@ describe("no-client-table-writes", () => {
     expect(r.stdout).toContain("x.ts:2");
   });
 
+  it("reports a write on a variable whose from(...) is on the next line", () => {
+    const r = run("artifacts/store/src/lib/queries/x.ts", `const coupons = (supabase as any)\n  .from("coupons");\nawait coupons.update({ usage_limit: 9 });\n`);
+    expect(r.stdout).toMatch(/FAIL\s+no-client-table-writes\s+1 total/);
+    expect(r.stdout).toContain("x.ts:3");
+  });
+
   it("reports a write when the table name is a variable", () => {
     const r = run("artifacts/store/src/lib/queries/x.ts", `const T = "orders";\nsupabase.from(T).update({ total_azn: 1 }).eq("id", "1");\n`);
     expect(r.stdout).toMatch(/FAIL\s+no-client-table-writes\s+1 total/);

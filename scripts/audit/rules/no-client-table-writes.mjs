@@ -6,7 +6,7 @@ import { rel, isCode } from './_shared.mjs';
 // delete, and the same call on a variable that was assigned a .from(...) query (`let q = supabase.from(t); q =
 // q.update(...)`). Reads (select) stay allowed. Array.from, Buffer.from and the like are not Supabase calls.
 const WRITE = /\.\s*(insert|update|upsert|delete)\s*\(/;
-const FROM = /(\b[A-Za-z_$][\w$]*)?\s*\)?\s*\.\s*from\(\s*(?!\[)/g;
+const FROM = /(\b[A-Za-z_$][\w$]*)?\s*\)?\s*\.\s*from\s*(?:<[^<>()]*>)?\s*\(\s*(?!\[)/g;
 const NOT_SUPABASE = /^(Array|Buffer|\w*Array|Object|Promise|Set|Map)$/;
 
 const statementAt = (code, start) => {
@@ -42,8 +42,10 @@ export default {
         const w = WRITE.exec(statementAt(code, at));
         if (w) report(at, `.from(…) … .${w[1]}(`);
         // `const q = supabase.from(...)` or `q = (supabase as any).from(...)`: follow q into later statements.
-        const lineStart = code.lastIndexOf('\n', at) + 1;
-        const assign = /(?:\b(?:const|let|var)\s+)?([A-Za-z_$][\w$]*)\s*=(?![=>])/.exec(code.slice(lineStart, at));
+        // Look back to the start of the statement, which may span lines (`const q = supabase\n  .from(...)`).
+        const head = code.slice(Math.max(0, at - 400), at);
+        const stmt = head.slice(Math.max(head.lastIndexOf(';'), head.lastIndexOf('{'), head.lastIndexOf('}'), head.search(/\n\s*\n(?![\s\S]*\n\s*\n)/)) + 1);
+        const assign = /(?:\b(?:const|let|var)\s+)?([A-Za-z_$][\w$]*)\s*=(?![=>])/.exec(stmt);
         if (!assign) continue;
         const use = new RegExp(`(?<![\\w$.])${assign[1].replace(/\$/g, '\\$')}(?![\\w$])`, 'g');
         for (const u of code.slice(at).matchAll(use)) {
