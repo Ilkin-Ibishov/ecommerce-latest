@@ -33,6 +33,7 @@ import r_delivery_fee_single_source from './delivery-fee-single-source.mjs';
 import r_orders_status_writers from './orders-status-writers.mjs';
 import r_no_raw_req_body_destructure from './no-raw-req-body-destructure.mjs';
 import r_no_supabase_from_in_pages from './no-supabase-from-in-pages.mjs';
+import r_no_client_table_writes from './no-client-table-writes.mjs';
 import r_no_column_hint_embeds from './no-column-hint-embeds.mjs';
 import r_admin_routes_in_openapi from './admin-routes-in-openapi.mjs';
 import r_control_plane_types_match_schema from './control-plane-types-match-schema.mjs';
@@ -72,6 +73,7 @@ export const checks = [
   r_orders_status_writers,
   r_no_raw_req_body_destructure,
   r_no_supabase_from_in_pages,
+  r_no_client_table_writes,
   r_no_column_hint_embeds,
   r_admin_routes_in_openapi,
   r_control_plane_types_match_schema,
