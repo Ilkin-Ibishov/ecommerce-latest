@@ -48,12 +48,13 @@ BEGIN
   ),
   box_breaks AS (
     -- Boxes leave oldest first: a break takes what is left of the window's opening stock, then boxes made inside it.
+    -- A box that comes back (a return, a stocktake) is an older box again, so only assembly_produce counts as made.
     SELECT
       sm.transaction_id,
       -sm.quantity_delta AS broken,
       GREATEST(0, -sm.quantity_delta - GREATEST(0, (
         SELECT pv.on_hand - SUM(w.quantity_delta)
-               + COALESCE(SUM(w.quantity_delta) FILTER (WHERE w.quantity_delta < 0 AND w.posting_date < sm.posting_date), 0)
+               + COALESCE(SUM(w.quantity_delta) FILTER (WHERE w.reason <> 'assembly_produce' AND w.posting_date < sm.posting_date), 0)
         FROM public.product_variants pv
         JOIN public.stock_movements w ON w.variant_id = pv.id
         WHERE pv.id = sm.variant_id

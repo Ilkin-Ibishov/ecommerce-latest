@@ -1,17 +1,17 @@
 -- #442: the reorder list counts parts consumed by gift-box assembly, netted per variant against parts that come back
 -- through a break. A break has its own transaction_id, so netting by transaction would miss it. The window is 28
--- days. Variant ids use the prefix 00000000-0000-4000-8000-000000442b0 and to_hex(n). Every row is rolled back.
+-- days. Variant ids use the prefix 00000000-0000-4000-8000-000000442b and n in two hex digits. Every row is rolled back.
 -- Follow-up (box breaks and box count): a break takes the boxes in stock when the window began first, and a batch
 -- counts as one sale per box made, in proportion to the parts not returned (a batch without a box row counts as one).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(26);
 
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-000000442a00', 'pgtap-reorder-assembly', 10);
 insert into public.product_variants (id, product_id, sku, price, is_default, track_stock)
-select ('00000000-0000-4000-8000-000000442b0' || to_hex(n))::uuid, '00000000-0000-4000-8000-000000442a00', 'R442-' || n, 10, n = 1, true
-from generate_series(1, 14) n;
-select public.set_opening_cost(('00000000-0000-4000-8000-000000442b0' || to_hex(n))::uuid, 1) from generate_series(1, 14) n;
+select ('00000000-0000-4000-8000-000000442b' || lpad(to_hex(n), 2, '0'))::uuid, '00000000-0000-4000-8000-000000442a00', 'R442-' || n, 10, n = 1, true
+from generate_series(1, 18) n;
+select public.set_opening_cost(('00000000-0000-4000-8000-000000442b' || lpad(to_hex(n), 2, '0'))::uuid, 1) from generate_series(1, 18) n;
 
 -- 1 = part used in 3 batches only; 2 = part used in 3 batches, some boxes broken; 3 = fully broken back;
 -- 4 = the box (only broken); 5 = counter + online sale + one batch; 6 = used outside the window;
@@ -20,7 +20,7 @@ select public.set_opening_cost(('00000000-0000-4000-8000-000000442b0' || to_hex(
 create function pg_temp.mv(p_n int, p_q numeric, p_reason text, p_tx uuid default null, p_ref text default null,
                            p_days int default 0) returns void language sql as $$
   insert into public.stock_movements (variant_id, quantity_delta, reason, transaction_id, reference_id, posting_date)
-  values (('00000000-0000-4000-8000-000000442b0' || to_hex(p_n))::uuid, p_q, p_reason::public.stock_movement_reason, p_tx, p_ref,
+  values (('00000000-0000-4000-8000-000000442b' || lpad(to_hex(p_n), 2, '0'))::uuid, p_q, p_reason::public.stock_movement_reason, p_tx, p_ref,
           now() - make_interval(days => p_days)) $$;
 
 select pg_temp.mv(1, 10, 'manual_adjustment', null, null, 1);
@@ -84,12 +84,34 @@ select pg_temp.mv(13, 10, 'assembly_break', '00000000-0000-4000-8000-0000004420a
 select pg_temp.mv(13, -12, 'assembly_consume', '00000000-0000-4000-8000-0000004420a9', null, 2);
 select pg_temp.mv(14, 12, 'assembly_produce', '00000000-0000-4000-8000-0000004420a9', null, 2);
 select pg_temp.mv(14, -10, 'assembly_break', '00000000-0000-4000-8000-0000004420aa');
+-- (k) 15 = part, 16 = box: 4 old boxes, 10 made in the window, then two breaks of 3. The first takes 3 old boxes, the
+-- second the last old one and 2 new ones: 10 - 2 = 8 units, 8 boxes.
+select pg_temp.mv(15, 20, 'manual_adjustment', null, null, 40);
+select pg_temp.mv(15, -4, 'assembly_consume', '00000000-0000-4000-8000-0000004420b1', null, 40);
+select pg_temp.mv(16, 4, 'assembly_produce', '00000000-0000-4000-8000-0000004420b1', null, 40);
+select pg_temp.mv(15, -10, 'assembly_consume', '00000000-0000-4000-8000-0000004420b2', null, 3);
+select pg_temp.mv(16, 10, 'assembly_produce', '00000000-0000-4000-8000-0000004420b2', null, 3);
+select pg_temp.mv(16, -3, 'assembly_break', '00000000-0000-4000-8000-0000004420b3', null, 2);
+select pg_temp.mv(15, 3, 'assembly_break', '00000000-0000-4000-8000-0000004420b3', null, 2);
+select pg_temp.mv(16, -3, 'assembly_break', '00000000-0000-4000-8000-0000004420b4');
+select pg_temp.mv(15, 3, 'assembly_break', '00000000-0000-4000-8000-0000004420b4');
+-- (l) 17 = part, 18 = box: 10 old boxes are sold and all come back, 12 are made, then 10 are broken. The returned boxes
+-- are old stock again, so the break cancels nothing: 12 units, 12 boxes.
+select pg_temp.mv(17, 30, 'manual_adjustment', null, null, 40);
+select pg_temp.mv(17, -10, 'assembly_consume', '00000000-0000-4000-8000-0000004420c1', null, 40);
+select pg_temp.mv(18, 10, 'assembly_produce', '00000000-0000-4000-8000-0000004420c1', null, 40);
+select pg_temp.mv(18, -10, 'counter_sale', null, 'r442-box-l', 4);
+select pg_temp.mv(18, 10, 'customer_return', null, 'r442-box-l', 3);
+select pg_temp.mv(17, -12, 'assembly_consume', '00000000-0000-4000-8000-0000004420c2', null, 2);
+select pg_temp.mv(18, 12, 'assembly_produce', '00000000-0000-4000-8000-0000004420c2', null, 2);
+select pg_temp.mv(18, -10, 'assembly_break', '00000000-0000-4000-8000-0000004420c3');
+select pg_temp.mv(17, 10, 'assembly_break', '00000000-0000-4000-8000-0000004420c3');
 
 -- The report runs as store_api, so row level security needs to know the store.
 set local request.headers = '{"x-store-id":"00000000-0000-4000-8000-000000000001"}';
 create temp table res on commit drop as
 select * from public.get_reorder_suggestions(28, 60, 3) g
-where g.variant_id::text like '00000000-0000-4000-8000-000000442b0%';
+where g.variant_id::text like '00000000-0000-4000-8000-000000442b%';
 grant all on res to public;
 
 select is((select units_sold_window from res where variant_id = '00000000-0000-4000-8000-000000442b01'), 6::numeric, '(a) three batches add up to 6 units');
@@ -114,6 +136,10 @@ select is((select has_enough_data from res where variant_id = '00000000-0000-400
 select is((select suggested_qty from res where variant_id = '00000000-0000-4000-8000-000000442b0b'), 98::numeric, '(i) 60 days of cover at 50 in 28 days, less 10 on hand, rounded up');
 select is((select units_sold_window from res where variant_id = '00000000-0000-4000-8000-000000442b0d'), 2::numeric, '(j) a break takes boxes made in the window once older ones are sold');
 select is((select sales_count from res where variant_id = '00000000-0000-4000-8000-000000442b0d'), 2, '(j) the 2 boxes made in the window count as 2 sales');
+select is((select units_sold_window from res where variant_id = '00000000-0000-4000-8000-000000442b0f'), 8::numeric, '(k) two breaks use up the old boxes first, then new ones');
+select is((select sales_count from res where variant_id = '00000000-0000-4000-8000-000000442b0f'), 8, '(k) 10 boxes less 2 broken new ones make 8 sales');
+select is((select units_sold_window from res where variant_id = '00000000-0000-4000-8000-000000442b11'), 12::numeric, '(l) a returned box is old stock, so breaking it cancels nothing');
+select is((select sales_count from res where variant_id = '00000000-0000-4000-8000-000000442b11'), 12, '(l) 12 boxes made in the window count as 12 sales');
 
 select * from finish();
 rollback;
