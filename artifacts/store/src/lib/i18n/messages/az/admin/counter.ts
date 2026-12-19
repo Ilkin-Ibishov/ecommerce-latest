@@ -119,6 +119,7 @@ export default {
     colActions: "Əməliyyatlar",
     flagPriceMismatch: "Qiymət dəyişib: {list} → {charged} ({product})",
     flagReservationOverride: "Rezervdəki mal satılıb ({product})",
+    flagReservationPending: "Rezervdə olan mal var ({product})",
     flagPostedAfterCount: "Sayımdan sonra yazılıb, stoku yoxlayın ({product})",
     paymentCardToCard: "Kartdan karta",
     paymentDebt: "Borc",

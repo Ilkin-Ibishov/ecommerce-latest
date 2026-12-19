@@ -121,6 +121,7 @@ const part = {
     colActions: "Действия",
     flagPriceMismatch: "Цена изменена: {list} → {charged} ({product})",
     flagReservationOverride: "Продан товар из резерва ({product})",
+    flagReservationPending: "Содержит товар из резерва ({product})",
     flagPostedAfterCount: "Оформлено после инвентаризации, проверьте остатки ({product})",
     paymentCardToCard: "С карты на карту",
     paymentDebt: "В долг",
