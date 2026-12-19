@@ -170,8 +170,9 @@ router.get(
           fetched_at: metricsRow?.fetched_at ?? null,
         };
 
+    // shared_store_id lets the platform console match this store's waiting plan invoice (board 44).
     res.json({
-      data: { ...registry, plan, metrics },
+      data: { ...registry, shared_store_id: sharedStoreId ?? null, plan, metrics },
     });
   },
 );
