@@ -171,6 +171,7 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   DL040: { status: 400, error: "invalid_delivery_method" },
   DL041: { status: 409, error: "delivery_methods_exist" },
   DL042: { status: 404, error: "not_found" },
+  DL043: { status: 409, error: "delivery_method_kind_locked" },
 };
 
 function extractCode(err: unknown): { code?: string; message?: string } {

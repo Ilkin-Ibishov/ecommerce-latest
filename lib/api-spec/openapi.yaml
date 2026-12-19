@@ -7602,6 +7602,10 @@ components:
       type: array
       items:
         $ref: "#/components/schemas/DeliveryCity"
+    DeliveryKind:
+      type: string
+      enum: [own_courier, external, post, pickup]
+      description: Who carries the method's orders - the store's own courier, an outside service (Bolt, Wolt, taxi), post, or the shopper at the shop.
     DeliveryMethod:
       type: object
       properties:
@@ -7625,6 +7629,13 @@ components:
           type: boolean
         is_pickup:
           type: boolean
+          description: True exactly when kind is pickup. Kept while readers move to kind.
+        kind:
+          $ref: "#/components/schemas/DeliveryKind"
+        default_carrier_name:
+          type: string
+          nullable: true
+          description: The service an external or post method's orders usually go to, such as Wolt.
         is_active:
           type: boolean
         position:
@@ -7633,7 +7644,7 @@ components:
           type: array
           items:
             type: string
-      required: [id, name, price, free_over, eta_min_days, eta_max_days, reach_all, is_pickup, is_active, position, cities]
+      required: [id, name, price, free_over, eta_min_days, eta_max_days, reach_all, is_pickup, kind, default_carrier_name, is_active, position, cities]
     DeliveryMethodList:
       type: array
       items:
@@ -7679,6 +7690,14 @@ components:
           type: boolean
         is_pickup:
           type: boolean
+          description: Older input. Sent alone it means pickup or own courier; with kind it must agree.
+        kind:
+          $ref: "#/components/schemas/DeliveryKind"
+        default_carrier_name:
+          type: string
+          nullable: true
+          maxLength: 60
+          description: Only for external and post methods.
         is_active:
           type: boolean
         position:

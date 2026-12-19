@@ -12,6 +12,19 @@ export interface DeliveryCity {
 
 export type DeliveryCityList = DeliveryCity[];
 
+/**
+ * Who carries the method's orders - the store's own courier, an outside service (Bolt, Wolt, taxi), post, or the shopper at the shop.
+ */
+export type DeliveryKind = typeof DeliveryKind[keyof typeof DeliveryKind];
+
+
+export const DeliveryKind = {
+  own_courier: 'own_courier',
+  external: 'external',
+  post: 'post',
+  pickup: 'pickup',
+} as const;
+
 export interface DeliveryMethod {
   id: string;
   name: string;
@@ -20,7 +33,11 @@ export interface DeliveryMethod {
   eta_min_days: number | null;
   eta_max_days: number | null;
   reach_all: boolean;
+  /** True exactly when kind is pickup. Kept while readers move to kind. */
   is_pickup: boolean;
+  kind: DeliveryKind;
+  /** The service an external or post method's orders usually go to, such as Wolt. */
+  default_carrier_name: string | null;
   is_active: boolean;
   position: number;
   cities: string[];
@@ -61,7 +78,14 @@ export interface DeliveryMethodInput {
      */
   eta_max_days?: number | null;
   reach_all?: boolean;
+  /** Older input. Sent alone it means pickup or own courier; with kind it must agree. */
   is_pickup?: boolean;
+  kind?: DeliveryKind;
+  /**
+     * Only for external and post methods.
+     * @maxLength 60
+     */
+  default_carrier_name?: string | null;
   is_active?: boolean;
   /**
      * @minimum 0

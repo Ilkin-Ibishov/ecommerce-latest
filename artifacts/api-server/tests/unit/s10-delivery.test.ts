@@ -62,6 +62,8 @@ const method = (over: Partial<DeliveryMethodRow> = {}): DeliveryMethodRow => ({
   eta_max_days: 2,
   reach_all: false,
   is_pickup: false,
+  kind: "own_courier",
+  default_carrier_name: null,
   is_active: true,
   position: 0,
   cities: ["Bakı"],

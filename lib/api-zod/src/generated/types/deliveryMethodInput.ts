@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { DeliveryKind } from './deliveryKind';
 
 export interface DeliveryMethodInput {
   /**
@@ -33,7 +34,14 @@ export interface DeliveryMethodInput {
      */
   eta_max_days?: number | null;
   reach_all?: boolean;
+  /** Older input. Sent alone it means pickup or own courier; with kind it must agree. */
   is_pickup?: boolean;
+  kind?: DeliveryKind;
+  /**
+     * Only for external and post methods.
+     * @maxLength 60
+     */
+  default_carrier_name?: string | null;
   is_active?: boolean;
   /**
      * @minimum 0
