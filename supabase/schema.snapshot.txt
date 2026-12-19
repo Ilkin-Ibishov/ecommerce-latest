@@ -645,6 +645,7 @@ column | order_transfers.store_id | uuid not null default public.default_store_i
 column | order_transfers.void_reason | text
 column | order_transfers.voided_at | timestamp with time zone
 column | order_transfers.voided_by | uuid
+column | orders.carrier_user_id | uuid
 column | orders.city | text
 column | orders.confirmed_total | numeric(10,2)
 column | orders.coupon_id | uuid
@@ -1505,6 +1506,7 @@ constraint | orders.chk_orders_fee_before_dispatch | CHECK (((status <> ALL (ARR
 constraint | orders.chk_orders_method_name | CHECK (((delivery_method_id IS NULL) OR (delivery_method_name IS NOT NULL)))
 constraint | orders.chk_orders_source | CHECK ((source = ANY (ARRAY['online'::text, 'phone'::text, 'whatsapp'::text])))
 constraint | orders.chk_orders_user_or_manual | CHECK (((user_id IS NOT NULL) OR (source <> 'online'::text)))
+constraint | orders.orders_carrier_user_id_fkey | FOREIGN KEY (store_id, carrier_user_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | orders.orders_coupon_id_fkey | FOREIGN KEY (store_id, coupon_id) REFERENCES public.coupons(store_id, id)
 constraint | orders.orders_courier_id_fkey | FOREIGN KEY (store_id, courier_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | orders.orders_courier_note_check | CHECK (((courier_note IS NULL) OR (char_length(courier_note) <= 500)))
@@ -2725,7 +2727,7 @@ begin
 end;
 $function$
 
-function | assign_order_courier(p_order uuid, p_courier uuid, p_actor uuid) | CREATE OR REPLACE FUNCTION public.assign_order_courier(p_order uuid, p_courier uuid, p_actor uuid)
+function | assign_order_carrier(p_order uuid, p_carrier uuid, p_actor uuid) | CREATE OR REPLACE FUNCTION public.assign_order_carrier(p_order uuid, p_carrier uuid, p_actor uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -2741,42 +2743,53 @@ BEGIN
     RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST054';
   END IF;
   PERFORM public.assert_row_in_store('orders', p_order);
-  PERFORM public.assert_row_in_store('users', p_courier);
+  PERFORM public.assert_row_in_store('users', p_carrier);
   PERFORM public.assert_row_in_store('users', p_actor);
 
-  SELECT o.store_id, o.status, o.courier_id, o.is_pickup INTO v_order
+  SELECT o.store_id, o.status, o.courier_id, o.carrier_user_id, o.is_pickup, o.delivery_kind INTO v_order
   FROM public.orders AS o WHERE o.id = p_order FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Order not found: %', p_order USING ERRCODE = 'ST050';
   END IF;
 
-  SELECT u.role INTO v_role FROM public.users AS u WHERE u.id = p_courier AND u.store_id = v_order.store_id;
-  IF v_role IS DISTINCT FROM 'courier' THEN
-    RAISE EXCEPTION 'Not a courier of this store: %', p_courier USING ERRCODE = 'DL020';
+  SELECT u.role INTO v_role FROM public.users AS u WHERE u.id = p_carrier AND u.store_id = v_order.store_id;
+  IF v_role IS NULL OR v_role NOT IN ('courier', 'staff', 'admin') THEN
+    RAISE EXCEPTION 'Not someone of this store who can deliver: %', p_carrier USING ERRCODE = 'DL020';
   END IF;
   IF v_order.is_pickup THEN
     RAISE EXCEPTION 'A pickup order takes no courier' USING ERRCODE = 'DL021';
   END IF;
+  IF v_order.delivery_kind IN ('external', 'post') THEN
+    RAISE EXCEPTION 'A service or the post carries this order, not a person' USING ERRCODE = 'DL026';
+  END IF;
+  -- BR-11: the owner or a seller carries an order only while the store allows it (on unless the owner turned it off).
+  IF v_role IN ('staff', 'admin') AND NOT public.self_delivery_enabled(v_order.store_id) THEN
+    RAISE EXCEPTION 'This store has the owner and sellers delivering turned off' USING ERRCODE = 'DL027';
+  END IF;
 
-  -- S7 (#345): a courier whose cash debt is over the store's limit gets no new order with cash to collect.
-  IF p_courier IS DISTINCT FROM v_order.courier_id
+  -- S7 (#345): a courier whose cash debt is over the store's limit gets no new order with cash to collect. Couriers
+  -- only (#494): the owner's and a seller's cash goes to the cash box when they record the delivery.
+  IF v_role = 'courier' AND p_carrier IS DISTINCT FROM v_order.courier_id
      AND EXISTS (SELECT 1 FROM public.order_marks m WHERE m.order_id = p_order AND m.to_collect > 0) THEN
     SELECT s.courier_debt_limit INTO v_limit FROM public.counter_settings_effective(v_order.store_id) s;
-    SELECT d.balance INTO v_debt FROM public.courier_cash_debts(v_order.store_id) d WHERE d.courier_id = p_courier;
+    SELECT d.balance INTO v_debt FROM public.courier_cash_debts(v_order.store_id) d WHERE d.courier_id = p_carrier;
     IF COALESCE(v_debt, 0) > COALESCE(v_limit, 200) THEN
       RAISE EXCEPTION 'This courier owes % AZN, over the store''s limit of % AZN', v_debt, COALESCE(v_limit, 200)
         USING ERRCODE = 'ST145';
     END IF;
   END IF;
 
-  -- #493: assigning a courier still makes the order ready to go out (ready_for_dispatch). After a failed attempt the
-  -- order may get another courier before it goes back out.
+  -- Choosing who carries a confirmed order also makes it ready to go out, with its stock steps (as assigning a
+  -- courier did). On a ready order, and before a redelivery, the carrier may change.
   IF v_order.status IN ('phone_verified'::public.order_status, 'preparing'::public.order_status) THEN
-    UPDATE public.orders AS o SET courier_id = p_courier WHERE o.id = p_order;
+    UPDATE public.orders AS o
+    SET carrier_user_id = p_carrier, courier_id = CASE WHEN v_role = 'courier' THEN p_carrier END
+    WHERE o.id = p_order;
     PERFORM 1 FROM public.set_order_status(p_order, 'ready_for_dispatch'::public.order_status, p_actor, NULL);
   ELSIF v_order.status IN ('ready_for_dispatch'::public.order_status, 'delivery_failed'::public.order_status) THEN
-    UPDATE public.orders AS o SET courier_id = p_courier
-    WHERE o.id = p_order AND o.courier_id IS DISTINCT FROM p_courier;
+    UPDATE public.orders AS o
+    SET carrier_user_id = p_carrier, courier_id = CASE WHEN v_role = 'courier' THEN p_carrier END
+    WHERE o.id = p_order AND o.carrier_user_id IS DISTINCT FROM p_carrier;
   ELSE
     RAISE EXCEPTION 'Order % is % and its courier cannot be set', p_order, v_order.status USING ERRCODE = 'DL022';
   END IF;
@@ -2785,7 +2798,35 @@ BEGIN
     'old_status', v_order.status::text,
     'new_status', CASE WHEN v_order.status = 'delivery_failed'::public.order_status
                        THEN 'delivery_failed' ELSE 'ready_for_dispatch' END,
+    'old_carrier_id', v_order.carrier_user_id,
     'old_courier_id', v_order.courier_id,
+    'carrier_id', p_carrier,
+    'carrier_role', v_role
+  );
+END;
+$function$
+
+function | assign_order_courier(p_order uuid, p_courier uuid, p_actor uuid) | CREATE OR REPLACE FUNCTION public.assign_order_courier(p_order uuid, p_courier uuid, p_actor uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_result jsonb;
+BEGIN
+  -- #494: a courier only, as before; assign_order_carrier does the work and also takes the owner or a seller.
+  PERFORM public.assert_row_in_store('users', p_courier);
+  IF EXISTS (SELECT 1 FROM public.orders AS o WHERE o.id = p_order)
+     AND NOT EXISTS (SELECT 1 FROM public.users AS u JOIN public.orders AS o ON o.store_id = u.store_id
+                     WHERE u.id = p_courier AND o.id = p_order AND u.role = 'courier') THEN
+    RAISE EXCEPTION 'Not a courier of this store: %', p_courier USING ERRCODE = 'DL020';
+  END IF;
+  v_result := public.assign_order_carrier(p_order, p_courier, p_actor);
+  RETURN jsonb_build_object(
+    'old_status', v_result ->> 'old_status',
+    'new_status', v_result ->> 'new_status',
+    'old_courier_id', v_result -> 'old_courier_id',
     'courier_id', p_courier
   );
 END;
@@ -3984,7 +4025,7 @@ BEGIN
       FROM public.orders o
       JOIN public.order_marks m ON m.order_id = o.id
       WHERE o.store_id = v_store AND o.status = 'delivered'::public.order_status
-        AND (o.courier_id = p_courier_id OR (o.courier_id IS NULL AND NOT o.is_pickup))
+        AND (o.courier_id = p_courier_id OR (o.courier_id IS NULL AND o.carrier_user_id IS NULL AND NOT o.is_pickup))
         AND NOT EXISTS (SELECT 1 FROM public.courier_handover_orders ho WHERE ho.order_id = o.id AND ho.active)
     ) x
     WHERE x.delivered_at >= v_start AND x.due > 0), '[]'::jsonb);
@@ -6124,13 +6165,23 @@ BEGIN
                      WHERE u.id = NEW.courier_id AND u.store_id = NEW.store_id AND u.role = 'courier') THEN
     RAISE EXCEPTION 'Not a courier of this store: %', NEW.courier_id USING ERRCODE = 'DL020';
   END IF;
-  IF NEW.status = 'ready_for_dispatch'::public.order_status
+  -- #494: whoever carries the order is a courier, a seller or the owner of this store.
+  IF NEW.carrier_user_id IS NOT NULL AND NEW.carrier_user_id IS DISTINCT FROM OLD.carrier_user_id
+     AND NOT EXISTS (SELECT 1 FROM public.users AS u
+                     WHERE u.id = NEW.carrier_user_id AND u.store_id = NEW.store_id
+                       AND u.role IN ('courier', 'staff', 'admin')) THEN
+    RAISE EXCEPTION 'Not someone of this store who can deliver: %', NEW.carrier_user_id USING ERRCODE = 'DL020';
+  END IF;
+  -- #494 (FR-04): an own-courier order needs the person who carries it only when it goes on the way (shipped). An order
+  -- with no method needs one too when the store has a courier, as before. External, post and pickup orders need none.
+  IF NEW.status = 'shipped'::public.order_status
      AND OLD.status IS DISTINCT FROM NEW.status
      AND NOT NEW.is_pickup
-     AND NEW.courier_id IS NULL
-     AND (NEW.delivery_method_name IS NOT NULL
-          OR EXISTS (SELECT 1 FROM public.users AS u WHERE u.store_id = NEW.store_id AND u.role = 'courier')) THEN
-    RAISE EXCEPTION 'Choose a courier for this delivery' USING ERRCODE = 'DL023';
+     AND NEW.carrier_user_id IS NULL
+     AND (NEW.delivery_kind = 'own_courier'
+          OR (NEW.delivery_kind IS NULL
+              AND EXISTS (SELECT 1 FROM public.users AS u WHERE u.store_id = NEW.store_id AND u.role = 'courier'))) THEN
+    RAISE EXCEPTION 'Choose who delivers this order' USING ERRCODE = 'DL023';
   END IF;
   RETURN NEW;
 END;
@@ -6157,7 +6208,9 @@ function | guard_pickup_payment() | CREATE OR REPLACE FUNCTION public.guard_pick
  SET search_path TO ''
 AS $function$
 BEGIN
-  IF NEW.is_pickup AND NEW.status = 'delivered'::public.order_status AND OLD.status IS DISTINCT FROM NEW.status
+  -- #494: an order the owner or a seller carried (carrier set, no courier) records its payment like a pickup order.
+  IF (NEW.is_pickup OR (NEW.carrier_user_id IS NOT NULL AND NEW.courier_id IS NULL))
+     AND NEW.status = 'delivered'::public.order_status AND OLD.status IS DISTINCT FROM NEW.status
      AND EXISTS (SELECT 1 FROM public.order_marks m WHERE m.order_id = NEW.id AND m.to_collect > 0)
      AND NOT EXISTS (SELECT 1 FROM public.pickup_payments p WHERE p.store_id = NEW.store_id AND p.order_id = NEW.id) THEN
     RAISE EXCEPTION 'Record how the customer paid before handing the order over' USING ERRCODE = 'ST147';
@@ -8794,7 +8847,8 @@ BEGIN
       RAISE EXCEPTION 'Order % is not delivered since the cash box start', v_line.order_id USING ERRCODE = 'ST141';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM public.orders o WHERE o.id = v_line.order_id
-                   AND (o.courier_id = p_courier_id OR (o.courier_id IS NULL AND NOT o.is_pickup))) THEN
+                   AND (o.courier_id = p_courier_id
+                        OR (o.courier_id IS NULL AND o.carrier_user_id IS NULL AND NOT o.is_pickup))) THEN
       RAISE EXCEPTION 'Order % was not carried by this courier', v_line.order_id USING ERRCODE = 'ST141';
     END IF;
     IF EXISTS (SELECT 1 FROM public.courier_handover_orders ho WHERE ho.order_id = v_line.order_id AND ho.active) THEN
@@ -9893,6 +9947,17 @@ AS $function$
   limit 50;
 $function$
 
+function | self_delivery_enabled(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.self_delivery_enabled(p_store_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  -- #494 (BR-11): the owner and sellers may carry own-courier orders unless the owner turned it off.
+  SELECT COALESCE((SELECT ss.value <> 'false' FROM public.store_settings AS ss
+                   WHERE ss.store_id = p_store_id AND ss.key = 'delivery_self_delivery'), true)
+$function$
+
 function | set_bank_commission(p_pct numeric, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.set_bank_commission(p_pct numeric, p_session_user uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -10286,6 +10351,44 @@ function | set_product_stock_safe(p_product_id uuid, p_target_stock numeric, p_a
 AS $function$
 BEGIN
   RETURN set_variant_stock_safe(p_product_id, p_target_stock, p_actor_id, p_reason, p_note);
+END;
+$function$
+
+function | set_self_delivered(p_order uuid, p_method text, p_actor uuid) | CREATE OR REPLACE FUNCTION public.set_self_delivered(p_order uuid, p_method text, p_actor uuid)
+ RETURNS TABLE(old_status text, new_status text, delivery_fee_azn numeric, total_azn numeric, restocked_count integer)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_order record;
+  v_due numeric;
+BEGIN
+  IF p_actor IS NULL THEN
+    RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST054';
+  END IF;
+  PERFORM public.assert_row_in_store('orders', p_order);
+  PERFORM public.cash_box_role(p_actor, ARRAY['admin', 'staff']);
+  IF p_method IS NULL OR p_method NOT IN ('cash', 'card') THEN
+    RAISE EXCEPTION 'The customer pays cash or card' USING ERRCODE = 'ST146';
+  END IF;
+  SELECT o.id, o.store_id, o.status, o.is_pickup, o.carrier_user_id, o.courier_id INTO v_order
+  FROM public.orders AS o WHERE o.id = p_order FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Order not found: %', p_order USING ERRCODE = 'ST050';
+  END IF;
+  IF v_order.is_pickup OR v_order.carrier_user_id IS NULL OR v_order.courier_id IS NOT NULL
+     OR v_order.status <> 'shipped'::public.order_status THEN
+    RAISE EXCEPTION 'Order % is not on its way with the owner or a seller', p_order USING ERRCODE = 'DL028';
+  END IF;
+  -- BR-12, Q-12: what the customer still owed goes into the cash box (cash) or card money at once. The cash box always
+  -- counts since its last close, so money recorded after a close counts in the next one and is never left out.
+  SELECT m.to_collect INTO v_due FROM public.order_marks AS m WHERE m.order_id = p_order;
+  IF COALESCE(v_due, 0) > 0 THEN
+    INSERT INTO public.pickup_payments (store_id, order_id, method, amount, actor_id)
+    VALUES (v_order.store_id, p_order, p_method, v_due, p_actor);
+  END IF;
+  RETURN QUERY SELECT * FROM public.set_order_status(p_order, 'delivered'::public.order_status, p_actor, NULL);
 END;
 $function$
 
@@ -11681,6 +11784,28 @@ BEGIN
 END;
 $function$
 
+function | trg_orders_carrier_sync() | CREATE OR REPLACE FUNCTION public.trg_orders_carrier_sync()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.courier_id IS NOT NULL AND NEW.carrier_user_id IS NULL THEN
+      NEW.carrier_user_id := NEW.courier_id;
+    END IF;
+  ELSIF NEW.courier_id IS DISTINCT FROM OLD.courier_id
+        AND NEW.carrier_user_id IS NOT DISTINCT FROM OLD.carrier_user_id THEN
+    IF NEW.courier_id IS NOT NULL THEN
+      NEW.carrier_user_id := NEW.courier_id;
+    ELSIF OLD.carrier_user_id IS NOT DISTINCT FROM OLD.courier_id THEN
+      NEW.carrier_user_id := NULL;
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | trg_pickup_payments_append_only() | CREATE OR REPLACE FUNCTION public.trg_pickup_payments_append_only()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -11870,8 +11995,27 @@ function | trg_users_courier_left() | CREATE OR REPLACE FUNCTION public.trg_user
 AS $function$
 BEGIN
   IF OLD.role = 'courier' AND NEW.role IS DISTINCT FROM 'courier' THEN
+    -- trg_orders_carrier_sync takes the courier off as the carrier too.
     UPDATE public.orders AS o SET courier_id = NULL
     WHERE o.store_id = NEW.store_id AND o.courier_id = NEW.id
+      AND o.status IN ('ready_for_dispatch'::public.order_status, 'shipped'::public.order_status,
+                       'delivery_failed'::public.order_status);
+    -- #494 (E-09): the store's last courier is gone and own-courier orders wait for someone to carry them, so the owner
+    -- and sellers may carry them: a self-delivery switch the owner had turned off turns back on.
+    IF NOT EXISTS (SELECT 1 FROM public.users AS u
+                   WHERE u.store_id = NEW.store_id AND u.role = 'courier' AND u.id <> NEW.id)
+       AND EXISTS (SELECT 1 FROM public.orders AS o
+                   WHERE o.store_id = NEW.store_id AND o.delivery_kind = 'own_courier' AND o.carrier_user_id IS NULL
+                     AND o.status NOT IN ('delivered'::public.order_status, 'refused_at_delivery'::public.order_status,
+                                          'cancelled'::public.order_status)) THEN
+      UPDATE public.store_settings AS ss SET value = 'true', updated_at = now()
+      WHERE ss.store_id = NEW.store_id AND ss.key = 'delivery_self_delivery' AND ss.value <> 'true';
+    END IF;
+  END IF;
+  -- #494: a seller who leaves the team leaves the open orders they carry, for the owner to give to someone else.
+  IF OLD.role = 'staff' AND NEW.role IS DISTINCT FROM 'staff' THEN
+    UPDATE public.orders AS o SET carrier_user_id = NULL
+    WHERE o.store_id = NEW.store_id AND o.carrier_user_id = NEW.id
       AND o.status IN ('ready_for_dispatch'::public.order_status, 'shipped'::public.order_status,
                        'delivery_failed'::public.order_status);
   END IF;
@@ -12378,6 +12522,7 @@ grant function | assembly_lower_hold(p_batch_id uuid, p_variant_id uuid, p_qty n
 grant function | assembly_release_holds(p_batch_id uuid, p_actor_id uuid, p_reason text) | postgres:EXECUTE
 grant function | assert_row_in_store(p_table text, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | assert_rows_in_store(p_table text, p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | assign_order_carrier(p_order uuid, p_carrier uuid, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | assign_order_courier(p_order uuid, p_courier uuid, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | assign_order_stock(p_order_id uuid, p_store_id uuid, p_actor_id uuid) | postgres:EXECUTE
 grant function | auth_ip_blocked(p_ip text) | postgres:EXECUTE, service_role:EXECUTE
@@ -12523,6 +12668,7 @@ grant function | revoke_user_sessions(p_user_id uuid) | postgres:EXECUTE, servic
 grant function | save_delivery_method(p_data jsonb, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | save_gift_box(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE
 grant function | search_products(query_text text, lang_code text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | self_delivery_enabled(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | set_bank_commission(p_pct numeric, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | set_opening_cost(p_variant_id uuid, p_cost numeric, p_is_free boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_courier_note(p_order uuid, p_courier uuid, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -12531,6 +12677,7 @@ grant function | set_order_status(p_order uuid, p_status public.order_status, p_
 grant function | set_order_status_with_fee(p_order uuid, p_status public.order_status, p_actor uuid, p_fee numeric, p_refused jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_pickup_order_delivered(p_order uuid, p_method text, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_product_stock_safe(p_product_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | set_self_delivered(p_order uuid, p_method text, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_updated_at() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | set_user_role(p_actor uuid, p_user uuid, p_role text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_variant_stock_safe(p_variant_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -12581,6 +12728,7 @@ grant function | trg_order_calls_append_only() | postgres:EXECUTE, service_role:
 grant function | trg_order_courier_events_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_item_parts() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_transfers_guard() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_orders_carrier_sync() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_pickup_payments_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_product_kind_immutable() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_reservation_box_price_check() | postgres:EXECUTE, service_role:EXECUTE
@@ -12973,6 +13121,7 @@ index | order_transfers.idx_order_transfers_recorded_by | CREATE INDEX idx_order
 index | order_transfers.idx_order_transfers_store_created | CREATE INDEX idx_order_transfers_store_created ON public.order_transfers USING btree (store_id, created_at)
 index | order_transfers.idx_order_transfers_voided_by | CREATE INDEX idx_order_transfers_voided_by ON public.order_transfers USING btree (store_id, voided_by) WHERE (voided_by IS NOT NULL)
 index | order_transfers.order_transfers_pkey | CREATE UNIQUE INDEX order_transfers_pkey ON public.order_transfers USING btree (id)
+index | orders.idx_orders_carrier_user | CREATE INDEX idx_orders_carrier_user ON public.orders USING btree (store_id, carrier_user_id) WHERE (carrier_user_id IS NOT NULL)
 index | orders.idx_orders_courier | CREATE INDEX idx_orders_courier ON public.orders USING btree (store_id, courier_id) WHERE (courier_id IS NOT NULL)
 index | orders.idx_orders_delivery_method | CREATE INDEX idx_orders_delivery_method ON public.orders USING btree (store_id, delivery_method_id) WHERE (delivery_method_id IS NOT NULL)
 index | orders.idx_orders_entered_by | CREATE INDEX idx_orders_entered_by ON public.orders USING btree (store_id, entered_by) WHERE (entered_by IS NOT NULL)
@@ -13862,8 +14011,9 @@ trigger | public.order_status_history.trg_order_status_history_store_api_guard |
 trigger | public.order_transfers.trg_order_transfers_guard | CREATE TRIGGER trg_order_transfers_guard BEFORE DELETE OR UPDATE ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.trg_order_transfers_guard() enabled=O
 trigger | public.order_transfers.trg_order_transfers_guard_store_id | CREATE TRIGGER trg_order_transfers_guard_store_id BEFORE UPDATE ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_transfers.trg_order_transfers_store_api_guard | CREATE TRIGGER trg_order_transfers_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.orders.trg_orders_carrier_sync | CREATE TRIGGER trg_orders_carrier_sync BEFORE INSERT OR UPDATE OF courier_id ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_orders_carrier_sync() enabled=O
 trigger | public.orders.trg_orders_compute_total | CREATE TRIGGER trg_orders_compute_total BEFORE INSERT OR UPDATE OF subtotal_azn, discount_azn, delivery_fee_azn, total_azn ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_compute_total() enabled=O
-trigger | public.orders.trg_orders_courier_guard | CREATE TRIGGER trg_orders_courier_guard BEFORE UPDATE OF status, courier_id ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_order_courier() enabled=O
+trigger | public.orders.trg_orders_courier_guard | CREATE TRIGGER trg_orders_courier_guard BEFORE UPDATE OF status, courier_id, carrier_user_id ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_order_courier() enabled=O
 trigger | public.orders.trg_orders_guard_store_id | CREATE TRIGGER trg_orders_guard_store_id BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.orders.trg_orders_pickup_payment_guard | CREATE TRIGGER trg_orders_pickup_payment_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_pickup_payment() enabled=O
 trigger | public.orders.trg_orders_reconfirm_guard | CREATE TRIGGER trg_orders_reconfirm_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_order_reconfirm() enabled=O
