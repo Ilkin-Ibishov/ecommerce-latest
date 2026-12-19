@@ -25,7 +25,7 @@ values ('00000000-0000-4000-8000-000005010b01', 50, 'manual_adjustment');
 create function pg_temp.u(p text) returns uuid language sql as $$ select ('00000000-0000-4000-8000-000005010a' || p)::uuid $$;
 create function pg_temp.o(p text) returns uuid language sql as $$ select ('00000000-0000-4000-8000-000005010c' || p)::uuid $$;
 create function pg_temp.save(p_user text, p_data jsonb, p_id uuid default null) returns uuid language sql as $$
-  select public.save_customer_address(pg_temp.u(p_user), p_id, p_data) $$;
+  select public.save_customer_address(pg_temp.u(p_user), p_data, p_id) $$;
 create function pg_temp.items() returns jsonb language sql as $$
   select jsonb_build_array(jsonb_build_object('product_id', '00000000-0000-4000-8000-000005010b00',
     'variant_id', '00000000-0000-4000-8000-000005010b01', 'quantity', 1, 'product_price_snapshot', 10,
@@ -52,7 +52,7 @@ select is(pg_temp.default_line('01'), 'Xətai 7', 'and becomes the only default'
 select is((select count(*)::int from public.customer_addresses where user_id = pg_temp.u('01') and is_default), 1,
   'one default per account');
 
-select throws_ok($$select pg_temp.save('01', '{"label":"' || repeat('a', 41) || '","address_line":"X"}')$$, '23514', null,
+select throws_ok($$select pg_temp.save('01', jsonb_build_object('label', repeat('a', 41), 'address_line', 'X'))$$, '23514', null,
   'a label over 40 characters is refused');
 select throws_ok($$select pg_temp.save('01', '{"city":"Paris","address_line":"X"}')$$, '23514', null,
   'a city outside the list is refused');

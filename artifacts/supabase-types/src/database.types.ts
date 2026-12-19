@@ -6602,7 +6602,7 @@ export type Database = {
       };
       revoke_user_sessions: { Args: { p_user_id: string }; Returns: number };
       save_customer_address: {
-        Args: { p_data: Json; p_id: string; p_user: string };
+        Args: { p_data: Json; p_id?: string; p_user: string };
         Returns: string;
       };
       save_delivery_method: {

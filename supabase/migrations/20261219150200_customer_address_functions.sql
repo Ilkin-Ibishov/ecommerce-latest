@@ -1,5 +1,5 @@
 -- #501 (spec 7.2, FR-20, E-19): the address book's writes, called by the API for the signed-in customer (p_user).
---   save_customer_address(user, id, data): adds an address (p_id NULL) or edits one of the user's. At most 10 per
+--   save_customer_address(user, data, id): adds an address (p_id NULL) or edits one of the user's. At most 10 per
 --     account (CA001); the first address becomes the default; data.is_default = true makes it the default. Text is
 --     trimmed and an empty optional value is stored as NULL; the table CHECKs refuse what is too long (23514).
 --   set_default_customer_address(user, id): one default per account.
@@ -33,7 +33,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.set_default_customer_address(uuid, uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.set_default_customer_address(uuid, uuid) TO service_role, store_api;
 
-CREATE FUNCTION public.save_customer_address(p_user uuid, p_id uuid, p_data jsonb)
+CREATE FUNCTION public.save_customer_address(p_user uuid, p_data jsonb, p_id uuid DEFAULT NULL)
 RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -89,8 +89,8 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.save_customer_address(uuid, uuid, jsonb) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.save_customer_address(uuid, uuid, jsonb) TO service_role, store_api;
+REVOKE ALL ON FUNCTION public.save_customer_address(uuid, jsonb, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.save_customer_address(uuid, jsonb, uuid) TO service_role, store_api;
 
 CREATE FUNCTION public.delete_customer_address(p_user uuid, p_id uuid)
 RETURNS void

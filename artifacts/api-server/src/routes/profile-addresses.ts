@@ -35,8 +35,8 @@ async function save(req: Request, res: Response, id: string | null): Promise<voi
   const body = req.validatedBody as CustomerAddressInput;
   const { error } = await storeDb(req).rpc("save_customer_address", {
     p_user: req.authUser!.id,
-    p_id: id ?? undefined,
     p_data: body as unknown as Json,
+    p_id: id ?? undefined,
   });
   if (error) {
     sendDbError(req, res, error, { logMessage: "Failed to save an address" });
