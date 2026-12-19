@@ -103,7 +103,7 @@ export function CourierDeliveryCard({ order, statusLabel, act }: { order: Courie
       <p className="tabular text-xl font-semibold tracking-[-0.02em] text-ink">{t("Admin.Delivery.toCollect").replace("{amount}", order.to_collect.toFixed(2))}</p>
 
       <div className="grid gap-2 sm:flex sm:flex-wrap">
-        {order.status === "courier_assigned" && (
+        {order.status === "ready_for_dispatch" && (
           <Button type="button" variant="accent" size="md" className="rounded-[10px]" disabled={busy} onClick={() => status("shipped")}>{t("Admin.Delivery.startDelivery")}</Button>
         )}
         {order.status === "shipped" && (<>

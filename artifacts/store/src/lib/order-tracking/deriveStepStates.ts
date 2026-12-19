@@ -1,7 +1,7 @@
 export const HAPPY_PATH_STEPS = [
   { key: "pending", labelKey: "OrderTracking.stepPending" },
   { key: "phone_verified", labelKey: "OrderTracking.stepVerified" },
-  { key: "courier_assigned", labelKey: "OrderTracking.stepCourierAssigned" },
+  { key: "ready_for_dispatch", labelKey: "OrderTracking.stepReady" },
   { key: "shipped", labelKey: "OrderTracking.stepShipped" },
   { key: "delivered", labelKey: "OrderTracking.stepDelivered" },
 ] as const;
@@ -9,8 +9,10 @@ export const HAPPY_PATH_STEPS = [
 export const STEP_INDEX: Record<string, number> = {
   pending: 0,
   phone_verified: 1,
-  courier_assigned: 2,
+  preparing: 1,
+  ready_for_dispatch: 2,
   shipped: 3,
+  delivery_failed: 3,
   delivered: 4,
 };
 
@@ -39,7 +41,8 @@ export function deriveStepStates(
 
   // If terminal failure, derive from history which steps were completed
   if (status === "cancelled" || status === "refused_at_delivery") {
-    const completedStatuses = new Set(history.map((h) => h.new_status));
+    // Status history written before #493 names ready_for_dispatch by its old name, courier_assigned.
+    const completedStatuses = new Set(history.map((h) => (h.new_status === "courier_assigned" ? "ready_for_dispatch" : h.new_status)));
     return HAPPY_PATH_STEPS.map((step) => {
       if (completedStatuses.has(step.key) && (step.key as string) !== status)
         return "completed";

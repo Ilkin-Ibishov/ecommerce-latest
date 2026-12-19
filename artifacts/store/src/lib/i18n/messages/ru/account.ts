@@ -122,11 +122,11 @@ SuspendedNotice: {
 OrderTracking: {
   stepPending: "В ожидании",
   stepVerified: "Подтверждён",
-  stepCourierAssigned: "Курьер назначен",
+  stepReady: "Готов",
   stepShipped: "Отправлен",
   stepDelivered: "Доставлен",
   estimatedDelivery: "Ожидаемая доставка: 1-3 рабочих дня",
-  courierPreparing: "Курьер готовит вашу доставку",
+  readyMessage: "Ваш заказ готов",
   deliveredAt: "Доставлено",
   delivered: "Доставлен",
   processingOrder: "Ваш заказ обрабатывается",

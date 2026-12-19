@@ -11,6 +11,7 @@ import { OrderStatusPanel } from "./order-detail/OrderStatusPanel";
 import { OrderNotesPanel } from "./order-detail/OrderNotesPanel";
 import { OrderNotificationsPanel } from "./order-detail/OrderNotificationsPanel";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { useStoreSetting } from "@/lib/hooks/useStoreSetting";
 import { Notice } from "@/components/ui/notice";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/format-date";
@@ -45,6 +46,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
   const desk = useOrderDesk(id, () => void loadOrder(true));
   const delivered = useDeliveredByItem(id, order?.status);
   const linked = new URLSearchParams(window.location.search).get("linked") === "1";
+  const preparingEnabled = useStoreSetting("delivery_preparing_step", isAdmin && !roleLoading) === "true";
 
   if (loading) return <OrderDetailSkeleton label={t("Admin.Common.loading")} />;
   if (loadError) return (
@@ -69,7 +71,10 @@ export default function OrderDetailPage({ id }: { id: string }) {
     </div>
   );
 
-  const allowedNextStatuses = getAllowedNextStatuses(order.status);
+  // #493: the order's kind and the store's preparing step shape the next statuses. A failed attempt is recorded with
+  // its reason on its own screen (#496), so it is not offered here.
+  const allowedNextStatuses = getAllowedNextStatuses(order.status, { isPickup: order.is_pickup === true, preparingEnabled })
+    .filter((s) => s !== "delivery_failed");
   const selectableStatuses = [order.status, ...allowedNextStatuses];
   const isTerminalStatus = allowedNextStatuses.length === 0;
   const stockNoticeKey = orderStockNoticeKey(order, newStatus);

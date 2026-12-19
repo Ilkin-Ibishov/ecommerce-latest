@@ -36,8 +36,10 @@ export function stockTone(qty: number | null | undefined, low: boolean): Tone {
 const ORDER_STATUS_TONE: Record<string, Tone> = {
   pending: "warning",
   phone_verified: "neutral",
-  courier_assigned: "neutral",
+  preparing: "neutral",
+  ready_for_dispatch: "neutral",
   shipped: "neutral",
+  delivery_failed: "warning",
   delivered: "success",
   refused_at_delivery: "danger",
   cancelled: "info",

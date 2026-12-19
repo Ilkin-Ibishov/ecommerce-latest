@@ -11,17 +11,21 @@ describe("ORD-003: Store order status transition map", () => {
     expect(STORE_ORDER_STATUSES).toEqual([
       "pending",
       "phone_verified",
-      "courier_assigned",
+      "preparing",
+      "ready_for_dispatch",
       "shipped",
+      "delivery_failed",
       "delivered",
       "refused_at_delivery",
       "cancelled",
     ]);
     expect(STORE_TRANSITIONS).toEqual({
       pending: ["phone_verified", "cancelled"],
-      phone_verified: ["courier_assigned", "cancelled"],
-      courier_assigned: ["shipped", "cancelled"],
-      shipped: ["delivered", "refused_at_delivery"],
+      phone_verified: ["preparing", "ready_for_dispatch", "cancelled"],
+      preparing: ["ready_for_dispatch", "cancelled"],
+      ready_for_dispatch: ["shipped", "delivered", "cancelled"],
+      shipped: ["delivered", "refused_at_delivery", "delivery_failed"],
+      delivery_failed: ["ready_for_dispatch", "cancelled"],
       delivered: [],
       refused_at_delivery: [],
       cancelled: [],
@@ -33,5 +37,15 @@ describe("ORD-003: Store order status transition map", () => {
     expect(storeAllowedNext("cancelled")).toEqual([]);
     expect(storeTransitionAllowed("shipped", "refused_at_delivery")).toBe(true);
     expect(storeTransitionAllowed("cancelled", "pending")).toBe(false);
+  });
+
+  it("#493: the order's kind and the store's preparing step shape the next statuses", () => {
+    expect(storeAllowedNext("phone_verified")).toEqual(["ready_for_dispatch", "cancelled"]);
+    expect(storeAllowedNext("phone_verified", { preparingEnabled: true })).toEqual(["preparing", "ready_for_dispatch", "cancelled"]);
+    expect(storeAllowedNext("ready_for_dispatch", { isPickup: true })).toEqual(["delivered", "cancelled"]);
+    expect(storeAllowedNext("ready_for_dispatch")).toEqual(["shipped", "cancelled"]);
+    expect(storeTransitionAllowed("ready_for_dispatch", "shipped", { isPickup: true })).toBe(false);
+    expect(storeTransitionAllowed("shipped", "delivery_failed", { isPickup: true })).toBe(false);
+    expect(storeTransitionAllowed("delivery_failed", "ready_for_dispatch")).toBe(true);
   });
 });

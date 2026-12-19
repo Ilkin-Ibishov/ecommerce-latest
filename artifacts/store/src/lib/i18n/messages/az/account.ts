@@ -120,11 +120,11 @@ SuspendedNotice: {
 OrderTracking: {
   stepPending: "Gözləmədə",
   stepVerified: "Təsdiqlənib",
-  stepCourierAssigned: "Kuryer təyin edilib",
+  stepReady: "Hazırdır",
   stepShipped: "Göndərilib",
   stepDelivered: "Çatdırılıb",
   estimatedDelivery: "Təxmini çatdırılma: 1-3 iş günü",
-  courierPreparing: "Kuryer çatdırılmanızı hazırlayır",
+  readyMessage: "Sifarişiniz hazırdır",
   deliveredAt: "Çatdırılma tarixi",
   delivered: "Çatdırılıb",
   processingOrder: "Sifarişiniz emal olunur",

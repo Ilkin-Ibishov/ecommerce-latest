@@ -11,6 +11,8 @@ export function orderStockNoticeKey(
 ): string | null {
   if (newStatus === order.status || !(RESTOCK_STATUSES as readonly string[]).includes(newStatus)) return null;
   if (order.stock_taken_at_placement === true) return "Admin.OrderDetail.cancelWarning";
-  if (order.status === "pending" || order.status === "phone_verified") return "Admin.OrderDetail.cancelReleaseWarning";
+  if (order.status === "pending" || order.status === "phone_verified" || order.status === "preparing") {
+    return "Admin.OrderDetail.cancelReleaseWarning";
+  }
   return "Admin.OrderDetail.courierUnitsWarning";
 }

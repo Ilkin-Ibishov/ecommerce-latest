@@ -11,8 +11,10 @@ import { OrderProgressBars } from "./OrderProgressBars";
 const STATUS_LABEL_KEYS: Record<string, string> = {
   pending: "OrderTracking.stepPending",
   phone_verified: "OrderTracking.stepVerified",
-  courier_assigned: "OrderTracking.stepCourierAssigned",
+  preparing: "OrderTracking.stepVerified",
+  ready_for_dispatch: "OrderTracking.stepReady",
   shipped: "OrderTracking.stepShipped",
+  delivery_failed: "StoreBuy.track.head.failed",
   delivered: "OrderTracking.stepDelivered",
   refused_at_delivery: "OrderTracking.statusRefusedAtDelivery",
   cancelled: "OrderTracking.statusCancelled",

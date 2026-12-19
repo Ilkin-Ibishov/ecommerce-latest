@@ -21,7 +21,7 @@ import { useOrdersExport } from "@/components/admin/sell-ui/useOrdersExport";
 import { AgedOrderHoldsView } from "@/components/admin/AgedOrderHoldsView";
 import { agedOrderHoldsHref, parseAgedHoldHours } from "@/lib/queries/order-aged-holds";
 
-const STATUSES = ["pending", "phone_verified", "courier_assigned", "shipped", "delivered", "refused_at_delivery", "cancelled"];
+const STATUSES = ["pending", "phone_verified", "preparing", "ready_for_dispatch", "shipped", "delivery_failed", "delivered", "refused_at_delivery", "cancelled"];
 
 const STATUS_KEYS = ORDER_STATUS_KEYS;
 

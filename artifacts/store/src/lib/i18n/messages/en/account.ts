@@ -122,11 +122,11 @@ SuspendedNotice: {
 OrderTracking: {
   stepPending: "Pending",
   stepVerified: "Verified",
-  stepCourierAssigned: "Courier Assigned",
+  stepReady: "Ready",
   stepShipped: "Shipped",
   stepDelivered: "Delivered",
   estimatedDelivery: "Estimated delivery: 1-3 business days",
-  courierPreparing: "Courier is preparing your delivery",
+  readyMessage: "Your order is ready",
   deliveredAt: "Delivered on",
   delivered: "Delivered",
   processingOrder: "Your order is being processed",

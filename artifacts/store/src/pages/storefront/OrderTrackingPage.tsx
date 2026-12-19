@@ -51,8 +51,10 @@ const LOCALE_MAP: Record<string, string> = {
 const STATUS_HEADLINE: Record<string, string> = {
   pending: "StoreBuy.track.head.pending",
   phone_verified: "StoreBuy.track.head.confirmed",
-  courier_assigned: "StoreBuy.track.head.courier",
+  preparing: "StoreBuy.track.head.preparing",
+  ready_for_dispatch: "StoreBuy.track.head.ready",
   shipped: "StoreBuy.track.head.shipped",
+  delivery_failed: "StoreBuy.track.head.failed",
   delivered: "StoreBuy.track.head.delivered",
   cancelled: "StoreBuy.track.head.cancelled",
   refused_at_delivery: "StoreBuy.track.head.refused",
@@ -77,8 +79,8 @@ function getDeliveryMessage(
   switch (status) {
     case "shipped":
       return t("OrderTracking.estimatedDelivery");
-    case "courier_assigned":
-      return t("OrderTracking.courierPreparing");
+    case "ready_for_dispatch":
+      return t("OrderTracking.readyMessage");
     case "delivered": {
       const deliveredEntry = history.find((h) => h.new_status === "delivered");
       if (deliveredEntry) {

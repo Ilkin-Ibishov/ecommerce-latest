@@ -97,5 +97,7 @@ export default {
     err_delivery_methods_exist: "Hazır siyahı yalnız boş mağazaya əlavə olunur.",
     err_owner_only: "Bunu yalnız sahibkar edə bilər.",
     err_not_found: "Üsul tapılmadı. Səhifəni yeniləyin.",
+    preparingStep: "Sifarişlər “Hazırlanır” mərhələsindən keçsin",
+    preparingStepHint: "Açıq olanda təsdiqlənmiş sifarişi əvvəl “Hazırlanır” edirsiniz, qablaşdırılanda “Göndərməyə hazır”. Bağlı olanda sifariş birbaşa “Göndərməyə hazır” olur.",
   },
 };

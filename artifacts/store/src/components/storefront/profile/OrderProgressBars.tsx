@@ -2,7 +2,8 @@ import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
 import { Progress } from "@/components/ui/progress";
-const STEP_ORDER = ["pending", "phone_verified", "courier_assigned", "shipped", "delivered"];
+// #493: preparing and ready fill the "confirmed" bar, a failed attempt keeps the "shipped" bar filled.
+const STEP_ORDER = ["pending", "phone_verified", "preparing", "ready_for_dispatch", "shipped", "delivery_failed", "delivered"];
 
 const BARS = [
   { key: "pending", label: "OrderTracking.stepPending" },
