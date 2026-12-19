@@ -1,8 +1,9 @@
 -- CNT-008: Draft page translations must not be readable by anon or customers.
--- Admins retain full read/write access to both draft and published page translations.
+-- Admins can read draft and published page translations, but (TR-1) no browser role writes pages or their
+-- translations: only the API (store_api) does, so page HTML always passes sanitize-html.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(14);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000000a1', 'admin-pages@example.invalid'),
@@ -77,16 +78,52 @@ select is(
   'admin can read both published and draft page translations'
 );
 
-select lives_ok(
+select throws_ok(
   $$insert into public.page_translations (page_id, locale, title, content)
     values ('00000000-0000-4000-8000-0000000000c2', 'az', 'Admin Draft AZ', '<p>Draft</p>')$$,
-  'admin can insert draft page translation'
+  '42501', null,
+  'admin cannot insert a page translation directly'
+);
+
+select throws_ok(
+  $$update public.page_translations set content = '<img src=x onerror=alert(1)>'
+    where id = '00000000-0000-4000-8000-0000000000d1'$$,
+  '42501', null,
+  'admin cannot update a page translation directly'
+);
+
+select throws_ok(
+  $$delete from public.page_translations where id = '00000000-0000-4000-8000-0000000000d2'$$,
+  '42501', null,
+  'admin cannot delete a page translation directly'
+);
+
+select throws_ok(
+  $$update public.pages set published = true where id = '00000000-0000-4000-8000-0000000000c2'$$,
+  '42501', null,
+  'admin cannot update a page directly'
+);
+
+select throws_ok(
+  $$insert into public.pages (slug, published) values ('pgtap-admin-direct', true)$$,
+  '42501', null,
+  'admin cannot insert a page directly'
+);
+
+-- 4. The API role still writes both tables for its own store.
+reset role;
+set local role store_api;
+set local request.jwt.claims = '{"role":"store_api","store_id":"00000000-0000-4000-8000-000000000001"}';
+
+select lives_ok(
+  $$insert into public.page_translations (page_id, locale, title, content)
+    values ('00000000-0000-4000-8000-0000000000c2', 'ru', 'API Draft RU', '<p>Draft</p>')$$,
+  'store_api can insert a page translation'
 );
 
 select lives_ok(
-  $$update public.page_translations set title = 'Updated Draft'
-    where id = '00000000-0000-4000-8000-0000000000d2'$$,
-  'admin can update draft page translation'
+  $$update public.pages set published = true where id = '00000000-0000-4000-8000-0000000000c2'$$,
+  'store_api can update a page'
 );
 
 select * from finish();

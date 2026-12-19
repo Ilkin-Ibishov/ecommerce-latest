@@ -1,5 +1,6 @@
--- Staff may create draft receipts, but never one that already carries posting fields: only
--- post_goods_receipt() may write those. Every row is rolled back.
+-- Since TR-2 (2026-12-19) no browser role writes goods_receipts: staff and customers are refused, drafts are
+-- created and edited through the API. The posting-field cases below stay refused, as before. Every row is rolled
+-- back.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(10);
@@ -15,17 +16,13 @@ set local session_replication_role = origin;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
 
-select lives_ok(
+select throws_ok(
   $$insert into public.goods_receipts (receipt_number, status) values ('T-CLEAN', 'draft')$$,
-  'staff can insert a clean draft');
+  '42501', null, 'staff cannot insert even a clean draft directly');
 
-with upd as (
-  update public.goods_receipts set note = 'updated draft'
-  where receipt_number = 'T-CLEAN'
-  returning 1
-)
-select is((select count(*) from upd), 1::bigint,
-  'an allowed update of that draft changes exactly one row');
+select throws_ok(
+  $$update public.goods_receipts set note = 'updated draft' where receipt_number = 'T-CLEAN'$$,
+  '42501', null, 'staff cannot update a draft directly');
 
 select throws_ok(
   $$update public.goods_receipts set posted_by = '00000000-0000-4000-8000-0000000000a1' where receipt_number = 'T-CLEAN'$$,
