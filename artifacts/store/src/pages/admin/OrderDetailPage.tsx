@@ -109,7 +109,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       </div>
 
       <section aria-label={t("Admin.SellUi.orderRoad")} className={cn(D_PANEL_MUTED, "no-print")}>
-        <OrderTimeline status={order.status} label={getStatusLabel} ariaLabel={t("Admin.SellUi.orderRoad")} />
+        <OrderTimeline status={order.status} label={getStatusLabel} ariaLabel={t("Admin.SellUi.orderRoad")} isPickup={order.is_pickup === true} />
       </section>
 
       {error && <Notice tone="danger" className="no-print">{error}</Notice>}
