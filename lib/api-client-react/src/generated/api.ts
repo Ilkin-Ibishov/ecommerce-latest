@@ -13386,7 +13386,7 @@ export const getBulkDeleteProductsUrl = () => {
 }
 
 /**
- * Each id is checked on its own. Returns 200 when every id is deleted and 207 when some fail.
+ * Each id is checked on its own. Returns 200 when every id is deleted and 207 when some fail. A product with stock or sales history is refused with error product_has_history (409 when none was deleted).
  * @summary Delete several products
  */
 export const bulkDeleteProducts = async (bulkIdsRequest: BulkIdsRequest, options?: RequestInit): Promise<BulkDeleteResult> => {
