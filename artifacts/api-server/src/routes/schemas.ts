@@ -16,3 +16,22 @@ export const UpdateProfileSchema = z
   });
 
 export type UpdateProfileInput = z.infer<typeof UpdateProfileSchema>;
+
+// #501 — one entry of the customer's address book (POST /profile/addresses, PATCH /profile/addresses/:id).
+// The database trims every value, stores an empty optional one as null and checks the city against the fixed list.
+const detail = z.string().max(100).nullable().optional();
+export const CustomerAddressSchema = z
+  .object({
+    label: z.string().max(40).nullable().optional(),
+    city: z.string().max(60).nullable().optional(),
+    address_line: z.string().trim().min(1).max(500),
+    building: detail,
+    entrance: detail,
+    floor: detail,
+    apartment: detail,
+    landmark: detail,
+    is_default: z.boolean().optional(),
+  })
+  .strict();
+
+export type CustomerAddressInput = z.infer<typeof CustomerAddressSchema>;

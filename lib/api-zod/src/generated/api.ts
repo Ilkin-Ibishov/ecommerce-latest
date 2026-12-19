@@ -81,6 +81,8 @@ export const createOrderBodyAddressDetailsApartmentMax = 100;
 
 export const createOrderBodyAddressDetailsLandmarkMax = 100;
 
+export const createOrderBodyAddressLabelMax = 40;
+
 export const createOrderBodyNotesMax = 1000;
 
 export const createOrderBodyCouponCodeMax = 50;
@@ -109,6 +111,9 @@ export const CreateOrderBody = zod.object({
   "apartment": zod.string().max(createOrderBodyAddressDetailsApartmentMax).nullish(),
   "landmark": zod.string().max(createOrderBodyAddressDetailsLandmarkMax).nullish()
 }).nullish(),
+  "customer_address_id": zod.string().uuid().optional().describe('#501. The saved address the customer picked; the order still carries its own address text and details.'),
+  "save_address": zod.boolean().optional().describe('#501. Save this newly typed address to the customer\'s address book (the first one becomes the default).'),
+  "address_label": zod.string().max(createOrderBodyAddressLabelMax).optional().describe('#501. Label for the saved address, such as Home or Work.'),
   "notes": zod.string().max(createOrderBodyNotesMax).nullish(),
   "coupon_code": zod.string().max(createOrderBodyCouponCodeMax).optional(),
   "displayed_total": zod.number().min(createOrderBodyDisplayedTotalMin),

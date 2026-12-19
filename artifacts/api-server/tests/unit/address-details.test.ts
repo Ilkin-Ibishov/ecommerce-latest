@@ -23,3 +23,16 @@ describe("addressDetailsOf", () => {
     expect(addressDetailsOf({ building: null, entrance: null })).toBeNull();
   });
 });
+
+describe("addressArg with the address book (#501)", () => {
+  it("passes a picked saved address and ignores save", () => {
+    expect(addressArg({ floor: "2" }, { customerAddressId: "a1", save: true, label: "Ev", city: "Bakı" }))
+      .toEqual({ floor: "2", customer_address_id: "a1" });
+  });
+  it("asks to save a typed address with its label and city", () => {
+    expect(addressArg(null, { save: true, label: " Ev ", city: "Bakı" })).toEqual({ save: true, label: "Ev", city: "Bakı" });
+  });
+  it("passes nothing when the customer neither picked nor saved", () => {
+    expect(addressArg(null, { save: false, label: "Ev" })).toBeUndefined();
+  });
+});
