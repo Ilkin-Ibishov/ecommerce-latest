@@ -81,6 +81,8 @@ export const createOrderBodyAddressDetailsApartmentMax = 100;
 
 export const createOrderBodyAddressDetailsLandmarkMax = 100;
 
+export const createOrderBodyAddressLabelMax = 40;
+
 export const createOrderBodyNotesMax = 1000;
 
 export const createOrderBodyCouponCodeMax = 50;
@@ -109,6 +111,9 @@ export const CreateOrderBody = zod.object({
   "apartment": zod.string().max(createOrderBodyAddressDetailsApartmentMax).nullish(),
   "landmark": zod.string().max(createOrderBodyAddressDetailsLandmarkMax).nullish()
 }).nullish(),
+  "customer_address_id": zod.string().uuid().optional().describe('#501. The saved address the customer picked; the order still carries its own address text and details.'),
+  "save_address": zod.boolean().optional().describe('#501. Save this newly typed address to the customer\'s address book (the first one becomes the default).'),
+  "address_label": zod.string().max(createOrderBodyAddressLabelMax).optional().describe('#501. Label for the saved address, such as Home or Work.'),
   "notes": zod.string().max(createOrderBodyNotesMax).nullish(),
   "coupon_code": zod.string().max(createOrderBodyCouponCodeMax).optional(),
   "displayed_total": zod.number().min(createOrderBodyDisplayedTotalMin),
@@ -2885,7 +2890,8 @@ export const UpdateStoreSettingsBody = zod.object({
   "dead_stock_days": zod.string().regex(updateStoreSettingsBodyDeadStockDaysRegExp).optional(),
   "reorder_target_days": zod.string().regex(updateStoreSettingsBodyReorderTargetDaysRegExp).optional(),
   "reorder_velocity_window_days": zod.string().regex(updateStoreSettingsBodyReorderVelocityWindowDaysRegExp).optional(),
-  "reorder_min_sales": zod.string().regex(updateStoreSettingsBodyReorderMinSalesRegExp).optional()
+  "reorder_min_sales": zod.string().regex(updateStoreSettingsBodyReorderMinSalesRegExp).optional(),
+  "delivery_preparing_step": zod.enum(['true', 'false']).optional().describe('#493. Orders pass through preparing between phone_verified and ready_for_dispatch. Off when unset.')
 })
 
 export const UpdateStoreSettingsResponse = zod.object({
@@ -3391,7 +3397,7 @@ export const ListVariantAvailabilityResponse = zod.object({
  * @summary Export orders as CSV
  */
 export const ExportOrdersCsvQueryParams = zod.object({
-  "status": zod.enum(['pending', 'phone_verified', 'courier_assigned', 'shipped', 'delivered', 'refused_at_delivery', 'cancelled']).optional(),
+  "status": zod.enum(['pending', 'phone_verified', 'preparing', 'ready_for_dispatch', 'shipped', 'delivery_failed', 'delivered', 'refused_at_delivery', 'cancelled']).optional(),
   "from": zod.coerce.string().optional().describe('Start date, validated by the handler'),
   "to": zod.coerce.string().optional().describe('End date, validated by the handler'),
   "q": zod.coerce.string().optional()
@@ -3424,7 +3430,7 @@ export const ListAdminAgedOrderHoldsQueryParams = zod.object({
 export const ListAdminAgedOrderHoldsResponse = zod.object({
   "items": zod.array(zod.object({
   "id": zod.string().uuid(),
-  "status": zod.enum(['pending', 'phone_verified', 'courier_assigned', 'shipped', 'delivered', 'refused_at_delivery', 'cancelled']),
+  "status": zod.enum(['pending', 'phone_verified', 'preparing', 'ready_for_dispatch', 'shipped', 'delivery_failed', 'delivered', 'refused_at_delivery', 'cancelled']),
   "source": zod.string(),
   "customer_name": zod.string(),
   "customer_phone": zod.string(),
@@ -3634,7 +3640,7 @@ export const updateOrderStatusBodyDeliveryFeeAznRegExp = new RegExp('^\\d{1,8}(\
 
 
 export const UpdateOrderStatusBody = zod.object({
-  "status": zod.enum(['pending', 'phone_verified', 'courier_assigned', 'shipped', 'delivered', 'refused_at_delivery', 'cancelled']).optional(),
+  "status": zod.enum(['pending', 'phone_verified', 'preparing', 'ready_for_dispatch', 'shipped', 'delivery_failed', 'delivered', 'refused_at_delivery', 'cancelled']).optional(),
   "delivery_fee_azn": zod.string().regex(updateOrderStatusBodyDeliveryFeeAznRegExp).optional().describe('Decimal string with at most two places'),
   "refused_lines": zod.array(zod.object({
   "item_id": zod.string().uuid(),
@@ -5117,7 +5123,7 @@ export const ListCouriersResponse = zod.array(ListCouriersResponseItem)
 
 
 /**
- * S10. Owner and sellers. A phone_verified order moves to courier_assigned with its stock steps; a courier_assigned order changes courier. A pickup order takes none.
+ * S10. Owner and sellers. A phone_verified or preparing order moves to ready_for_dispatch with its stock steps; a ready_for_dispatch or delivery_failed order changes courier. A pickup order takes none.
  * @summary Assign or change the courier of an order
  */
 export const AssignOrderCourierParams = zod.object({
@@ -5136,7 +5142,7 @@ export const AssignOrderCourierResponse = zod.object({
 
 
 /**
- * S10. Couriers only. Open deliveries (courier_assigned, shipped) and those finished in the last 24 hours, with the amount to collect (total minus recorded transfers).
+ * S10. Couriers only. Open deliveries (ready_for_dispatch, shipped, delivery_failed) and those finished in the last 24 hours, with the amount to collect (total minus recorded transfers).
  * @summary The signed-in courier's deliveries
  */
 export const listCourierOrdersResponseAddressDetailsBuildingMax = 100;
@@ -5577,3 +5583,10 @@ export const RejectCustomerReturnResponse = zod.object({
 })
 
 
+/**
+ * #493. Owner and sellers. On when the store setting delivery_preparing_step is true.
+ * @summary Whether the store uses the preparing step
+ */
+export const GetPreparingStepResponse = zod.object({
+  "enabled": zod.boolean()
+})

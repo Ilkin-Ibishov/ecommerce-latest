@@ -99,6 +99,8 @@ const part = {
     err_delivery_methods_exist: "The ready-made list only goes into a store with no methods.",
     err_owner_only: "Only the owner can do this.",
     err_not_found: "The method was not found. Refresh the page.",
+    preparingStep: "Orders go through a “Preparing” step",
+    preparingStepHint: "When on, a confirmed order is first marked “Preparing”, then “Ready to dispatch” once packed. When off, it goes straight to “Ready to dispatch”.",
   },
 } satisfies Partial<MessageSchema["Admin"]>;
 

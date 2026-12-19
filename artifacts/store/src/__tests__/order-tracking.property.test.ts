@@ -12,14 +12,14 @@ describe("Feature: order-tracking-timeline, Property 2: Delivered status renders
       fc.constantFrom(
         "pending",
         "phone_verified",
-        "courier_assigned",
+        "ready_for_dispatch",
         "shipped",
       ),
     ),
     new_status: fc.constantFrom(
       "pending",
       "phone_verified",
-      "courier_assigned",
+      "ready_for_dispatch",
       "shipped",
       "delivered",
     ),
@@ -87,7 +87,7 @@ describe("Feature: order-tracking-timeline, Property 4: Completed steps display 
       },
       {
         old_status: "phone_verified",
-        new_status: "courier_assigned",
+        new_status: "ready_for_dispatch",
         changed_at: "2024-01-02T09:00:00.000Z",
       },
     ] as StatusHistoryEntry[],
@@ -104,11 +104,11 @@ describe("Feature: order-tracking-timeline, Property 4: Completed steps display 
       },
       {
         old_status: "phone_verified",
-        new_status: "courier_assigned",
+        new_status: "ready_for_dispatch",
         changed_at: "2024-01-02T09:00:00.000Z",
       },
       {
-        old_status: "courier_assigned",
+        old_status: "ready_for_dispatch",
         new_status: "shipped",
         changed_at: "2024-01-03T14:00:00.000Z",
       },
@@ -126,11 +126,11 @@ describe("Feature: order-tracking-timeline, Property 4: Completed steps display 
       },
       {
         old_status: "phone_verified",
-        new_status: "courier_assigned",
+        new_status: "ready_for_dispatch",
         changed_at: "2024-01-02T09:00:00.000Z",
       },
       {
-        old_status: "courier_assigned",
+        old_status: "ready_for_dispatch",
         new_status: "shipped",
         changed_at: "2024-01-03T14:00:00.000Z",
       },
@@ -150,7 +150,7 @@ describe("Feature: order-tracking-timeline, Property 4: Completed steps display 
       fc.property(
         fc.constantFrom(
           "phone_verified",
-          "courier_assigned",
+          "ready_for_dispatch",
           "shipped",
           "delivered",
         ),

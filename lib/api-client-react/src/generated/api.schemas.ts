@@ -520,8 +520,10 @@ export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
 export const OrderStatus = {
   pending: 'pending',
   phone_verified: 'phone_verified',
-  courier_assigned: 'courier_assigned',
+  preparing: 'preparing',
+  ready_for_dispatch: 'ready_for_dispatch',
   shipped: 'shipped',
+  delivery_failed: 'delivery_failed',
   delivered: 'delivered',
   refused_at_delivery: 'refused_at_delivery',
   cancelled: 'cancelled',
@@ -890,6 +892,14 @@ export const UpdateStoreSettingsRequestBrandBannerEnabled = {
   false: 'false',
 } as const;
 
+export type UpdateStoreSettingsRequestDeliveryPreparingStep = typeof UpdateStoreSettingsRequestDeliveryPreparingStep[keyof typeof UpdateStoreSettingsRequestDeliveryPreparingStep];
+
+
+export const UpdateStoreSettingsRequestDeliveryPreparingStep = {
+  true: 'true',
+  false: 'false',
+} as const;
+
 export interface UpdateStoreSettingsRequest {
   brand_banner_enabled?: UpdateStoreSettingsRequestBrandBannerEnabled;
   /** @pattern ^[1-9][0-9]*$ */
@@ -902,6 +912,8 @@ export interface UpdateStoreSettingsRequest {
   reorder_velocity_window_days?: string;
   /** @pattern ^[1-9][0-9]*$ */
   reorder_min_sales?: string;
+  /** #493. Orders pass through preparing between phone_verified and ready_for_dispatch. Off when unset. */
+  delivery_preparing_step?: UpdateStoreSettingsRequestDeliveryPreparingStep;
 }
 
 export interface WhatsappCredentialsInput {
@@ -2165,6 +2177,15 @@ export interface CreateOrderRequest {
      */
   delivery_address: string;
   address_details?: AddressDetails | null;
+  /** #501. The saved address the customer picked; the order still carries its own address text and details. */
+  customer_address_id?: string;
+  /** #501. Save this newly typed address to the customer's address book (the first one becomes the default). */
+  save_address?: boolean;
+  /**
+     * #501. Label for the saved address, such as Home or Work.
+     * @maxLength 40
+     */
+  address_label?: string;
   /** @maxLength 1000 */
   notes?: string | null;
   /** @maxLength 50 */

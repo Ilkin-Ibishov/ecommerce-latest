@@ -7,13 +7,35 @@ export const ADDRESS_DETAIL_KEYS = ["building", "entrance", "floor", "apartment"
 export type AddressDetailKey = (typeof ADDRESS_DETAIL_KEYS)[number];
 export type AddressDetails = Partial<Record<AddressDetailKey, string | null>>;
 
-/** The p_address argument for an order, or undefined when no detail was given (the database keeps them null). */
-export function addressArg(details: AddressDetails | null | undefined): Json | undefined {
-  if (!details) return undefined;
-  const out: Record<string, string> = {};
+/** #501: how an online order uses the customer's address book. */
+export interface AddressBookChoice {
+  /** The saved address the customer picked. */
+  customerAddressId?: string | null;
+  /** Save a newly typed address (ignored when a saved one was picked). */
+  save?: boolean;
+  label?: string | null;
+  /** The city the customer chose, kept with the saved address. */
+  city?: string | null;
+}
+
+/**
+ * The p_address argument for an order, or undefined when there is nothing to pass (the database keeps the details
+ * null and touches no address book).
+ */
+export function addressArg(details: AddressDetails | null | undefined, book?: AddressBookChoice | null): Json | undefined {
+  const out: Record<string, string | boolean> = {};
   for (const key of ADDRESS_DETAIL_KEYS) {
-    const value = details[key]?.trim();
+    const value = details?.[key]?.trim();
     if (value) out[key] = value;
+  }
+  if (book?.customerAddressId) {
+    out.customer_address_id = book.customerAddressId;
+  } else if (book?.save) {
+    out.save = true;
+    const label = book.label?.trim();
+    if (label) out.label = label;
+    const city = book.city?.trim();
+    if (city) out.city = city;
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }

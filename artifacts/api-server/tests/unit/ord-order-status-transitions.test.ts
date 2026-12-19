@@ -7,14 +7,17 @@ import {
 } from "../../src/lib/order-status";
 
 const EXPECTED_STATUSES = [
-  "pending", "phone_verified", "courier_assigned", "shipped", "delivered", "refused_at_delivery", "cancelled",
+  "pending", "phone_verified", "preparing", "ready_for_dispatch", "shipped", "delivery_failed", "delivered",
+  "refused_at_delivery", "cancelled",
 ] as const;
 
 const EXPECTED_TRANSITIONS = {
   pending: ["phone_verified", "cancelled"],
-  phone_verified: ["courier_assigned", "cancelled"],
-  courier_assigned: ["shipped", "cancelled"],
-  shipped: ["delivered", "refused_at_delivery"],
+  phone_verified: ["preparing", "ready_for_dispatch", "cancelled"],
+  preparing: ["ready_for_dispatch", "cancelled"],
+  ready_for_dispatch: ["shipped", "delivered", "cancelled"],
+  shipped: ["delivered", "refused_at_delivery", "delivery_failed"],
+  delivery_failed: ["ready_for_dispatch", "cancelled"],
   delivered: [],
   refused_at_delivery: [],
   cancelled: [],
@@ -85,13 +88,18 @@ describe("ORD-003: Order status transition map (API)", () => {
 
   it("enforces allowed transitions and rejects invalid jumps", () => {
     expect(getAllowedNextStatuses("pending")).toEqual(["phone_verified", "cancelled"]);
-    expect(getAllowedNextStatuses("phone_verified")).toEqual(["courier_assigned", "cancelled"]);
-    expect(getAllowedNextStatuses("courier_assigned")).toEqual(["shipped", "cancelled"]);
-    expect(getAllowedNextStatuses("shipped")).toEqual(["delivered", "refused_at_delivery"]);
+    expect(getAllowedNextStatuses("phone_verified")).toEqual(["ready_for_dispatch", "cancelled"]);
+    expect(getAllowedNextStatuses("phone_verified", { preparingEnabled: true })).toEqual(["preparing", "ready_for_dispatch", "cancelled"]);
+    expect(getAllowedNextStatuses("preparing")).toEqual(["ready_for_dispatch", "cancelled"]);
+    expect(getAllowedNextStatuses("ready_for_dispatch")).toEqual(["shipped", "cancelled"]);
+    expect(getAllowedNextStatuses("ready_for_dispatch", { isPickup: true })).toEqual(["delivered", "cancelled"]);
+    expect(getAllowedNextStatuses("shipped")).toEqual(["delivered", "refused_at_delivery", "delivery_failed"]);
+    expect(getAllowedNextStatuses("shipped", { isPickup: true })).toEqual(["delivered", "refused_at_delivery"]);
+    expect(getAllowedNextStatuses("delivery_failed")).toEqual(["ready_for_dispatch", "cancelled"]);
     expect(getAllowedNextStatuses("delivered")).toEqual([]);
     expect(getAllowedNextStatuses("refused_at_delivery")).toEqual([]);
     expect(getAllowedNextStatuses("cancelled")).toEqual([]);
-    for (const [from, to] of [["cancelled", "pending"], ["cancelled", "cancelled"], ["delivered", "cancelled"], ["shipped", "cancelled"], ["refused_at_delivery", "cancelled"], ["pending", "shipped"], ["pending", "delivered"]]) {
+    for (const [from, to] of [["cancelled", "pending"], ["cancelled", "cancelled"], ["delivered", "cancelled"], ["shipped", "cancelled"], ["refused_at_delivery", "cancelled"], ["pending", "shipped"], ["pending", "delivered"], ["ready_for_dispatch", "delivered"], ["delivery_failed", "shipped"], ["preparing", "shipped"]]) {
       expect(isOrderStatusTransitionAllowed(from, to)).toBe(false);
     }
   });
@@ -128,7 +136,7 @@ describe("ORD-002 / ORD-003 / API-004: PATCH /admin/orders/:id/status", () => {
 
   it("returns 409 when delivery fee is missing before dispatch (ST053)", async () => {
     mocks.rpcSpy.mockResolvedValueOnce({ data: null, error: { code: "ST053", message: "Delivery fee must be set" } });
-    const res = await invokeStatusPatch("ord-1", { status: "courier_assigned" });
+    const res = await invokeStatusPatch("ord-1", { status: "ready_for_dispatch" });
     expect(res.status).toBe(409);
     expect(res.json.error).toBe("delivery_fee_required");
     expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
@@ -179,12 +187,19 @@ describe("ORD-002 / ORD-003 / API-004: PATCH /admin/orders/:id/status", () => {
     );
   });
 
+  it("#493: a failed delivery attempt is not a bare status change (its reason comes with #496)", async () => {
+    const res = await invokeStatusPatch("ord-1", { status: "delivery_failed" });
+    expect(res.status).toBe(409);
+    expect(res.json.error).toBe("invalid_status_transition");
+    expect(mocks.rpcSpy).not.toHaveBeenCalled();
+  });
+
   it("S10: a seller may move an order along but may not cancel it or type a fee", async () => {
     mocks.role = "staff";
     const cancel = await invokeStatusPatch("ord-1", { status: "cancelled" });
     expect(cancel.status).toBe(403);
     expect(cancel.json.error).toBe("owner_only");
-    const fee = await invokeStatusPatch("ord-1", { status: "courier_assigned", delivery_fee_azn: "5.00" });
+    const fee = await invokeStatusPatch("ord-1", { status: "ready_for_dispatch", delivery_fee_azn: "5.00" });
     expect(fee.status).toBe(403);
     expect(mocks.rpcSpy).not.toHaveBeenCalled();
   });

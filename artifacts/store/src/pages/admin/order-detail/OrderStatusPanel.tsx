@@ -27,7 +27,7 @@ export function OrderStatusPanel({
   setRefused: (next: Record<string, string>) => void;
 }) {
   const { t } = useI18n();
-  const getStatusLabel = getStatusLabelFactory(t);
+  const getStatusLabel = getStatusLabelFactory(t, order?.is_pickup === true);
   return (
       <div className="rounded-2xl border border-border bg-card p-4 md:p-6 space-y-4 no-print">
         <h2 className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.OrderDetail.sectionUpdateStatus")}</h2>

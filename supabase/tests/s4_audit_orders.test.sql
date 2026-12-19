@@ -55,7 +55,7 @@ create function pg_temp.on_hand(p_v int) returns numeric language sql as $$
 
 -- Finding 1a: tracked at assignment, tracking turned off, cancelled: the 3 units that left are with the courier.
 select pg_temp.place(1, 1, 3, 30);
-select pg_temp.walk(1, array['phone_verified', 'courier_assigned']);
+select pg_temp.walk(1, array['phone_verified', 'ready_for_dispatch']);
 select is(pg_temp.on_hand(1), 0::numeric, 'F1a: assignment took the 3 units out');
 select lives_ok($$select pg_temp.track(1, false)$$, 'F1a: the owner turns tracking off at on hand 0');
 select lives_ok($$select pg_temp.walk(1, array['cancelled'])$$, 'F1a: the order is cancelled');
@@ -67,7 +67,7 @@ select throws_ok($$select public.receive_courier_units(pg_temp.item(1), 1, '0000
 
 -- Finding 1b: not tracked at assignment, tracking turned on, cancelled: nothing left on hand, nothing is out.
 select pg_temp.place(2, 2, 2, 20);
-select pg_temp.walk(2, array['phone_verified', 'courier_assigned']);
+select pg_temp.walk(2, array['phone_verified', 'ready_for_dispatch']);
 select is((select count(*)::int from public.stock_movements where reference_id = pg_temp.o(2)::text), 0,
   'F1b: assignment of an untracked line moves nothing');
 select lives_ok($$select pg_temp.track(2, true)$$, 'F1b: the owner turns tracking on');
@@ -79,13 +79,13 @@ select is(pg_temp.on_hand(2), 0::numeric, 'F1b: on hand stays 0');
 
 -- Finding 1, refused lines at delivery follow assignment the same way.
 select pg_temp.place(3, 3, 2, 20);
-select pg_temp.walk(3, array['phone_verified', 'courier_assigned', 'shipped']);
+select pg_temp.walk(3, array['phone_verified', 'ready_for_dispatch', 'shipped']);
 select pg_temp.track(3, false);
 select lives_ok($$select pg_temp.walk(3, array['delivered'], pg_temp.refuse(3, 1))$$,
   'F1a: a line taken out at assignment can be refused after tracking was turned off');
 select is(pg_temp.out_units(3), 1, 'F1a: its refused unit is with the courier');
 select pg_temp.place(4, 4, 2, 20);
-select pg_temp.walk(4, array['phone_verified', 'courier_assigned', 'shipped']);
+select pg_temp.walk(4, array['phone_verified', 'ready_for_dispatch', 'shipped']);
 select pg_temp.track(4, true);
 select throws_ok($$select pg_temp.walk(4, array['delivered'], pg_temp.refuse(4, 1))$$, 'ST071', null,
   'F1b: a line assignment did not take out cannot be refused into the courier''s hands');
@@ -93,7 +93,7 @@ select is(pg_temp.out_units(4), 0, 'F1b: nothing is with the courier');
 
 -- Finding 3: marking 1 unit three times owes the line total, 10.00 and 0.05.
 select pg_temp.place(5, 5, 3, 10);
-select pg_temp.walk(5, array['phone_verified', 'courier_assigned', 'cancelled']);
+select pg_temp.walk(5, array['phone_verified', 'ready_for_dispatch', 'cancelled']);
 select public.mark_courier_units_not_returned(pg_temp.item(5), 1, '00000000-0000-4000-8000-00000004aa01') from generate_series(1, 3);
 select is((select array_agg(amount order by amount) from public.order_courier_events
            where item_id = pg_temp.item(5) and kind = 'not_returned'), array[3.33, 3.33, 3.34]::numeric[],
@@ -101,7 +101,7 @@ select is((select array_agg(amount order by amount) from public.order_courier_ev
 select is((select owed_amount from public.order_courier_balances where item_id = pg_temp.item(5)), 10.00::numeric(12,2),
   'F3: 10.00 for 3 units marked one by one owes 10.00');
 select pg_temp.place(6, 6, 3, 0.05);
-select pg_temp.walk(6, array['phone_verified', 'courier_assigned', 'cancelled']);
+select pg_temp.walk(6, array['phone_verified', 'ready_for_dispatch', 'cancelled']);
 select public.mark_courier_units_not_returned(pg_temp.item(6), 1, '00000000-0000-4000-8000-00000004aa01') from generate_series(1, 3);
 select is((select owed_amount from public.order_courier_balances where item_id = pg_temp.item(6)), 0.05::numeric(12,2),
   'F3: 0.05 for 3 units marked one by one owes 0.05, not more than the line');
@@ -114,7 +114,7 @@ select public.set_order_status(pg_temp.o(7), 'phone_verified', '00000000-0000-40
 select public.set_variant_stock_safe(pg_temp.v(7), 0, '00000000-0000-4000-8000-00000004aa01');
 create temp table s4af_before as select delivery_fee_azn, total_azn, status::text from public.orders where id = pg_temp.o(7);
 select is((select delivery_fee_azn from s4af_before), null::numeric, 'F6: the order has no fee yet');
-select throws_ok($$select * from public.set_order_status_with_fee(pg_temp.o(7), 'courier_assigned',
+select throws_ok($$select * from public.set_order_status_with_fee(pg_temp.o(7), 'ready_for_dispatch',
     '00000000-0000-4000-8000-00000004aa01', 5)$$, 'ST070', null, 'F6: assignment short of on hand is refused');
 select results_eq($$select delivery_fee_azn, total_azn, status::text from public.orders where id = pg_temp.o(7)$$,
   $$select * from s4af_before$$, 'F6: the fee, the total and the status are unchanged');
@@ -122,8 +122,8 @@ select is((select count(*)::int from public.audit_log where entity_id = pg_temp.
   'F6: no fee change is logged');
 select public.set_variant_stock_safe(pg_temp.v(7), 1, '00000000-0000-4000-8000-00000004aa01');
 select results_eq($$select old_fee, new_fee, old_status, new_status from public.set_order_status_with_fee(pg_temp.o(7),
-    'courier_assigned', '00000000-0000-4000-8000-00000004aa01', 5)$$,
-  $$values (null::numeric, 5::numeric, 'phone_verified'::text, 'courier_assigned'::text)$$,
+    'ready_for_dispatch', '00000000-0000-4000-8000-00000004aa01', 5)$$,
+  $$values (null::numeric, 5::numeric, 'phone_verified'::text, 'ready_for_dispatch'::text)$$,
   'F6: with stock on hand the fee and the assignment go through together');
 select is((select delivery_fee_azn from public.orders where id = pg_temp.o(7)), 5.00::numeric(10,2), 'F6: the fee is set');
 select is(has_function_privilege('authenticated',

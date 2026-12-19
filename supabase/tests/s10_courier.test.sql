@@ -42,19 +42,19 @@ select throws_ok($$select public.assign_order_courier(pg_temp.o('01'), pg_temp.u
 select pg_temp.st(pg_temp.o('01'), 'phone_verified');
 select throws_ok($$select public.assign_order_courier(pg_temp.o('01'), pg_temp.u('02'), pg_temp.u('02'))$$, 'DL020', null,
   'AC10 only a courier can carry an order');
-select throws_ok($$select pg_temp.st(pg_temp.o('01'), 'courier_assigned', '01')$$, 'DL023', null,
-  'AC10 a delivery order does not reach courier_assigned without a courier');
+select throws_ok($$select pg_temp.st(pg_temp.o('01'), 'ready_for_dispatch', '01')$$, 'DL023', null,
+  'AC10 a delivery order does not reach ready_for_dispatch without a courier');
 select is(public.assign_order_courier(pg_temp.o('01'), pg_temp.u('04'), pg_temp.u('02')) - 'old_courier_id',
-  jsonb_build_object('old_status', 'phone_verified', 'new_status', 'courier_assigned', 'courier_id', pg_temp.u('04')),
+  jsonb_build_object('old_status', 'phone_verified', 'new_status', 'ready_for_dispatch', 'courier_id', pg_temp.u('04')),
   'AC10 the seller assigns a courier and the order moves on');
 select is((select row(status, courier_id)::text from public.orders where id = pg_temp.o('01')),
-  row('courier_assigned', pg_temp.u('04'))::text, 'AC10 the order carries the courier');
+  row('ready_for_dispatch', pg_temp.u('04'))::text, 'AC10 the order carries the courier');
 select lives_ok($$select public.assign_order_courier(pg_temp.o('01'), pg_temp.u('05'), pg_temp.u('01'))$$, 'AC10 the courier may be changed');
 select is((select courier_id from public.orders where id = pg_temp.o('01')), pg_temp.u('05'), 'AC10 the new courier has it');
 select pg_temp.st(pg_temp.o('02'), 'phone_verified');
 select throws_ok($$select public.assign_order_courier(pg_temp.o('02'), pg_temp.u('04'), pg_temp.u('02'))$$, 'DL021', null,
   'AC10 a pickup order takes no courier');
-select lives_ok($$select pg_temp.st(pg_temp.o('02'), 'courier_assigned')$$, 'AC10 a pickup order is marked ready without one');
+select lives_ok($$select pg_temp.st(pg_temp.o('02'), 'ready_for_dispatch')$$, 'AC10 a pickup order is marked ready without one');
 
 -- AC12-13: the courier's own steps on their own orders.
 select throws_ok($$select * from public.courier_set_order_status(pg_temp.o('01'), pg_temp.u('04'), 'shipped')$$, 'DL030', null,

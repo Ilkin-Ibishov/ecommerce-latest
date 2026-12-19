@@ -29,6 +29,30 @@ const part = {
     detailLandmark: "Ориентир",
     landmarkPlaceholder: "Напр. рядом с аптекой",
   },
+  // #501: the customer's address book.
+  AddressBook: {
+    title: "Мои адреса",
+    savedTitle: "Сохранённые адреса",
+    newAddress: "Новый адрес",
+    saveThis: "Сохранить этот адрес",
+    labelLabel: "Название (напр. Дом, Работа)",
+    labelPlaceholder: "Дом",
+    cityLabel: "Город",
+    cityNone: "Не выбран",
+    lineLabel: "Адрес",
+    defaultBadge: "Основной",
+    makeDefault: "Сделать основным",
+    edit: "Изменить",
+    delete: "Удалить",
+    deleteConfirm: "Удалить этот адрес? Прошлые заказы не изменятся.",
+    add: "Добавить адрес",
+    save: "Сохранить",
+    cancel: "Отмена",
+    empty: "Сохранённых адресов пока нет. Адрес появится здесь после первого заказа.",
+    limit: "Можно хранить до 10 адресов. Удалите один, чтобы добавить новый.",
+    saveFailed: "Не удалось сохранить адрес.",
+    loadFailed: "Не удалось загрузить адреса.",
+  },
 } satisfies Partial<MessageSchema>;
 
 export default part;

@@ -7,7 +7,7 @@ import { createStoreDb } from "../../src/lib/store-db";
 const STORE = "aaaaaaaa-0000-4000-8000-000000000001";
 const ORDERS = [
   {
-    id: "ord-1", status: "courier_assigned", customer_name: "Test", customer_phone: "+994501112233",
+    id: "ord-1", status: "ready_for_dispatch", customer_name: "Test", customer_phone: "+994501112233",
     delivery_address: "Baku", city: "Baku", delivery_method_name: "Courier", notes: null, courier_note: null,
     building: "12A", entrance: "2", floor: null, apartment: "41", landmark: null,
     total_azn: 50, created_at: "2026-12-16T00:00:00Z", updated_at: "2026-12-16T00:00:00Z", order_items: [],

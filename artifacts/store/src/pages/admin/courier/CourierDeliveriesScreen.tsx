@@ -47,8 +47,10 @@ export function CourierDeliveriesScreen({ onSignOut }: { onSignOut: () => void }
     }
   };
 
-  const open = (orders ?? []).filter((o) => o.status === "courier_assigned" || o.status === "shipped");
-  const finished = (orders ?? []).filter((o) => o.status !== "courier_assigned" && o.status !== "shipped");
+  // #493: a failed attempt stays with the courier (the goods are with them) until the shop sends it out again.
+  const OPEN = ["ready_for_dispatch", "shipped", "delivery_failed"];
+  const open = (orders ?? []).filter((o) => OPEN.includes(o.status));
+  const finished = (orders ?? []).filter((o) => !OPEN.includes(o.status));
 
   return (
     <div className="admin-theme min-h-screen bg-background text-foreground" data-testid="admin-courier-screen">

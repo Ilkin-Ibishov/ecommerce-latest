@@ -61,6 +61,10 @@ const STORE_AWARE: Record<string, boolean> = {
   place_manual_order_with_delivery: true,
   edit_order_with_delivery: true,
   save_delivery_method: true,
+  // #501: each calls assert_row_in_store on the user and works only in that user's store.
+  save_customer_address: true,
+  set_default_customer_address: true,
+  delete_customer_address: true,
   add_delivery_preset: true,
   assign_order_courier: true,
   courier_set_order_status: true,

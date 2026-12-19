@@ -218,7 +218,7 @@ describe("Delivery cost at confirmation serial integration suite", () => {
     expect(resThreeDecimals.status).toBe(400);
   });
 
-  it("courier_assigned, shipped and delivered are each refused while the fee is NULL, and accepted once it is 0", async () => {
+  it("ready_for_dispatch, shipped and delivered are each refused while the fee is NULL, and accepted once it is 0", async () => {
     const cust = await createCustomer();
     const order = await insertOrder(cust.id, cust.phone, null, "pending");
     expect((await adminPatch(`/admin/orders/${order.id}/status`, { status: "phone_verified" })).status).toBe(200);
@@ -227,11 +227,11 @@ describe("Delivery cost at confirmation serial integration suite", () => {
     try {
       await giveOrderCourier(order.id, courierId);
 
-      const resNull = await adminPatch(`/admin/orders/${order.id}/status`, { status: "courier_assigned" });
+      const resNull = await adminPatch(`/admin/orders/${order.id}/status`, { status: "ready_for_dispatch" });
       expect(resNull.status).toBe(409);
       expect(((await resNull.json()) as { error?: string }).error).toBe("delivery_fee_required");
 
-      expect((await adminPatch(`/admin/orders/${order.id}/status`, { delivery_fee_azn: "0.00", status: "courier_assigned" })).status).toBe(200);
+      expect((await adminPatch(`/admin/orders/${order.id}/status`, { delivery_fee_azn: "0.00", status: "ready_for_dispatch" })).status).toBe(200);
       expect((await adminPatch(`/admin/orders/${order.id}/status`, { status: "shipped" })).status).toBe(200);
       expect((await adminPatch(`/admin/orders/${order.id}/status`, { status: "delivered" })).status).toBe(200);
     } finally {
@@ -257,7 +257,7 @@ describe("Delivery cost at confirmation serial integration suite", () => {
     const courierId = await createCourier();
     try {
       await giveOrderCourier(order2.id, courierId);
-      expect((await adminPatch(`/admin/orders/${order2.id}/status`, { delivery_fee_azn: "0.00", status: "courier_assigned" })).status).toBe(200);
+      expect((await adminPatch(`/admin/orders/${order2.id}/status`, { delivery_fee_azn: "0.00", status: "ready_for_dispatch" })).status).toBe(200);
       expect((await adminPatch(`/admin/orders/${order2.id}/status`, { status: "shipped" })).status).toBe(200);
       const res2 = await adminPatch(`/admin/orders/${order2.id}/status`, { status: "refused_at_delivery" });
       expect(res2.status).toBe(200);

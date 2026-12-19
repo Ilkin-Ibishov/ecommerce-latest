@@ -139,7 +139,7 @@ begin
               when 'reverse' then perform public.reverse_goods_receipt(v_x.id, v_owner, 'fuzz');
               when 'cancel' then perform public.set_order_status(v_x.id, 'cancelled', v_owner);
               when 'assign' then perform public.set_order_status(v_x.id, 'phone_verified', v_owner);
-                perform public.set_order_status(v_x.id, 'courier_assigned', v_owner);
+                perform public.set_order_status(v_x.id, 'ready_for_dispatch', v_owner);
               when 'courier_receive' then perform public.receive_courier_units(v_x.id, v_k, v_owner);
               when 'not_returned' then perform public.mark_courier_units_not_returned(v_x.id, v_k, v_owner);
               else perform public.fulfil_reservation(v_x.id, v_owner, 0);

@@ -164,7 +164,7 @@ describe("Phase M4 Track Stock Integration Tests", () => {
     const courierId = await createCourier();
     try {
       await giveOrderCourier(orderId, courierId);
-      for (const status of ["phone_verified", "courier_assigned"] as const) {
+      for (const status of ["phone_verified", "ready_for_dispatch"] as const) {
         const { error } = await db.rpc("set_order_status", { p_order: orderId, p_status: status, p_actor: actorId });
         expect(error).toBeNull();
       }

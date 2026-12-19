@@ -29,6 +29,30 @@ const part = {
     detailLandmark: "Landmark",
     landmarkPlaceholder: "E.g. next to the pharmacy",
   },
+  // #501: the customer's address book.
+  AddressBook: {
+    title: "My addresses",
+    savedTitle: "Saved addresses",
+    newAddress: "New address",
+    saveThis: "Save this address",
+    labelLabel: "Name (e.g. Home, Work)",
+    labelPlaceholder: "Home",
+    cityLabel: "City",
+    cityNone: "Not chosen",
+    lineLabel: "Address",
+    defaultBadge: "Default",
+    makeDefault: "Make default",
+    edit: "Edit",
+    delete: "Delete",
+    deleteConfirm: "Delete this address? Past orders do not change.",
+    add: "Add address",
+    save: "Save",
+    cancel: "Cancel",
+    empty: "No saved addresses yet. Your address appears here after your first order.",
+    limit: "You can keep up to 10 addresses. Delete one to add another.",
+    saveFailed: "The address could not be saved.",
+    loadFailed: "The addresses could not be loaded.",
+  },
 } satisfies Partial<MessageSchema>;
 
 export default part;

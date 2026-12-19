@@ -112,7 +112,7 @@ the admin button and its `audit_log` entry come after v1.
    "no answer" in the daily list; the owner cancels by hand. A phone or WhatsApp order a seller enters starts here.
 3. Before a courier is assigned the order may change (items, address, method); a higher total needs a new phone yes.
    A missing item: swap or remove with the customer's yes, or cancel.
-4. Seller assigns a courier: `courier_assigned`. From here no edits, only cancel and place again.
+4. Seller assigns a courier: `ready_for_dispatch` (was `courier_assigned`, #493). From here no edits, only cancel and place again.
 5. Courier starts the trip: `shipped`. At the door: `delivered`, `refused_at_delivery`, or delivered with refused
    lines. Refused lines and refused orders go back to stock; damaged ones are written off.
 6. Cash orders join the courier's hand-over (F6).

@@ -8,11 +8,12 @@ import { queueNotification } from "../../lib/notifications";
 import { param } from "../../lib/param";
 
 // S10 (rules §1, §4; design note s10-delivery §3): the owner or a seller gives an order to a courier. On a
-// phone_verified order assign_order_courier saves the courier and moves the order to courier_assigned with its stock
-// steps, in one transaction; on a courier_assigned order it changes the courier. The couriers list feeds the select.
+// phone_verified (or preparing) order assign_order_courier saves the courier and moves the order to ready_for_dispatch
+// with its stock steps, in one transaction; on a ready_for_dispatch or delivery_failed order it changes the courier
+// (#493). The couriers list feeds the select.
 const router = Router();
 
-const OPEN = ["courier_assigned", "shipped"] as const;
+const OPEN = ["ready_for_dispatch", "shipped", "delivery_failed"] as const;
 
 router.get("/admin/couriers", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
   const db = req.admin!;
@@ -69,17 +70,17 @@ router.post("/admin/orders/:id/courier", requireStaffOrAdmin, async (req: Reques
     entityId: orderId,
     details: { courier_id: parsed.data.courier_id, old_courier_id: result.old_courier_id ?? null, old_status: result.old_status },
   });
-  if (result.old_status === "phone_verified") {
+  if (result.old_status === "phone_verified" || result.old_status === "preparing") {
     const { data: order } = await db.from("orders").select("customer_phone").eq("id", orderId).maybeSingle();
     if (order?.customer_phone) {
       queueNotification({
         type: "status_changed",
         recipient: order.customer_phone,
-        payload: { order_id: orderId, status: "courier_assigned", old_status: "phone_verified" },
+        payload: { order_id: orderId, status: "ready_for_dispatch", old_status: result.old_status },
       }).catch(() => {});
     }
   }
-  res.json({ old_status: result.old_status ?? "", new_status: result.new_status ?? "courier_assigned", courier_id: parsed.data.courier_id });
+  res.json({ old_status: result.old_status ?? "", new_status: result.new_status ?? "ready_for_dispatch", courier_id: parsed.data.courier_id });
 });
 
 export default router;

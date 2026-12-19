@@ -102,7 +102,7 @@ describe("M2c sales against the live ledger", () => {
   });
 
   // S4: an online order holds its units when placed and its online_sale is written at courier assignment
-  // (decrement_order_stock is gone), so the order is placed and walked to courier_assigned.
+  // (decrement_order_stock is gone), so the order is placed and walked to ready_for_dispatch.
   it("courier assignment values the online sale", async () => {
     const orderId = randomUUID();
     const { error: placeErr } = await db.rpc("place_order", {
@@ -117,7 +117,7 @@ describe("M2c sales against the live ledger", () => {
     const courierId = await createCourier();
     try {
       await giveOrderCourier(orderId, courierId);
-      for (const status of ["phone_verified", "courier_assigned"]) {
+      for (const status of ["phone_verified", "ready_for_dispatch"]) {
         const { error } = await db.rpc("set_order_status", { p_order: orderId, p_status: status, p_actor: actorId });
         expect(error).toBeNull();
       }
