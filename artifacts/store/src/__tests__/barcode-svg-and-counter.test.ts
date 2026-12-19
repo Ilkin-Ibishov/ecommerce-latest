@@ -121,4 +121,68 @@ describe("Counter LookupBox camera & unknown barcode CTA", () => {
       expect(onResults).toHaveBeenCalledWith([matchedItem]);
     });
   });
+
+  const mug = {
+    variant_id: "v1", product_id: "p1", sku: "SKU1", title: "Gift Mug",
+    image: null, options: [], price: 12, on_hand: 5, available: 5,
+    reserved_quantity: 0, reservations: [], pack_quantity: 1,
+  };
+  const pause = () => new Promise((r) => setTimeout(r, 450));
+
+  it("lists matches while typing without Enter, and adds one only when it is tapped", async () => {
+    const onResults = vi.fn();
+    mocks.adminFetchSpy.mockResolvedValue({ ok: true, json: async () => ({ matched_by: "search", items: [mug] }) });
+    render(React.createElement(LookupBox, { onResults }));
+    const input = screen.getByPlaceholderText<HTMLInputElement>("Admin.Counter.lookupPlaceholder");
+    fireEvent.change(input, { target: { value: "mu" } });
+    fireEvent.change(input, { target: { value: "mug" } });
+
+    const match = await screen.findByRole("button", { name: /Gift Mug/ });
+    expect(mocks.adminFetchSpy).toHaveBeenCalledTimes(1);
+    expect(onResults).not.toHaveBeenCalled();
+
+    fireEvent.click(match);
+    expect(onResults).toHaveBeenCalledExactlyOnceWith([mug]);
+    expect(input.value).toBe("");
+    expect(screen.queryByRole("button", { name: /Gift Mug/ })).toBeNull();
+  });
+
+  it("says not found while typing, without Enter", async () => {
+    mocks.adminFetchSpy.mockResolvedValue({ ok: true, json: async () => ({ matched_by: "search", items: [] }) });
+    render(React.createElement(LookupBox, { onResults: vi.fn() }));
+    fireEvent.change(screen.getByPlaceholderText("Admin.Counter.lookupPlaceholder"), { target: { value: "zzz" } });
+    expect((await screen.findByRole("status")).textContent).toContain("Admin.Counter.notFound");
+  });
+
+  it("a scan (fast typing and Enter) sends one lookup, adds once and leaves no list behind", async () => {
+    const onResults = vi.fn();
+    mocks.adminFetchSpy.mockResolvedValue({ ok: true, json: async () => ({ matched_by: "barcode", items: [mug] }) });
+    render(React.createElement(LookupBox, { onResults }));
+    const input = screen.getByPlaceholderText("Admin.Counter.lookupPlaceholder");
+    fireEvent.change(input, { target: { value: "4006381333931" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await pause();
+    expect(mocks.adminFetchSpy).toHaveBeenCalledTimes(1);
+    expect(onResults).toHaveBeenCalledExactlyOnceWith([mug]);
+    expect(screen.queryByRole("button", { name: /Gift Mug/ })).toBeNull();
+  });
+
+  it("offers no list while an Enter lookup is in flight, so a product is not added twice", async () => {
+    const onResults = vi.fn();
+    const answer = { ok: true, json: async () => ({ matched_by: "search", items: [mug] }) };
+    let land = (_: typeof answer) => {};
+    mocks.adminFetchSpy.mockReturnValueOnce(new Promise((r) => { land = r; })).mockResolvedValue(answer);
+    render(React.createElement(LookupBox, { onResults }));
+    const input = screen.getByPlaceholderText("Admin.Counter.lookupPlaceholder");
+    fireEvent.change(input, { target: { value: "mug" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.change(input, { target: { value: "mug g" } });
+    await pause();
+    expect(mocks.adminFetchSpy).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("button", { name: /Gift Mug/ })).toBeNull();
+    land(answer);
+    await waitFor(() => expect(onResults).toHaveBeenCalledExactlyOnceWith([mug]));
+    await pause();
+    expect(screen.queryByRole("button", { name: /Gift Mug/ })).toBeNull();
+  });
 });

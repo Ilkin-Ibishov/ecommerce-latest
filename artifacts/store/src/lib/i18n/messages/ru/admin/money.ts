@@ -10,6 +10,8 @@ export default {
     errPeriod: "Выберите период от 1 до 366 дней, начало раньше конца.",
     profitTitle: "Прибыль",
     tillRevenue: "Продажи в кассе",
+    reportsOrdersOnly: "В эти цифры входят только заказы, без продаж в кассе.",
+    reportsOrdersOnlyLink: "Общие продажи смотрите на странице «Деньги»",
     onlineGoods: "Онлайн-заказы (товары)",
     deliveryFees: "Плата за доставку",
     revenue: "Выручка",

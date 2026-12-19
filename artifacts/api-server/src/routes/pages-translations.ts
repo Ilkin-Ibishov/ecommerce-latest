@@ -6,6 +6,7 @@ import { writeAudit } from "../lib/audit";
 import { router, SUPPORTED_LOCALES, SANITIZE_CONFIG, type Locale } from "./pages-shared";
 import { param } from "../lib/param";
 import { reportRequestError } from "../lib/observability";
+import { zodErrorText } from "../lib/zod-error";
 
 /**
  * PUT /api/admin/pages/:id/translations/:locale
@@ -40,7 +41,7 @@ router.put("/admin/pages/:id/translations/:locale", requireAdmin, async (req, re
 
   const parsed = UpsertPageTranslationBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
   // Title and meta lengths are checked by the schema; the byte limit below stays here.
