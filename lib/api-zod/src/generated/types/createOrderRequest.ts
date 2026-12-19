@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AddressDetails } from './addressDetails';
 import type { CreateOrderRequestItemsItem } from './createOrderRequestItemsItem';
 
 export interface CreateOrderRequest {
@@ -35,6 +36,7 @@ export interface CreateOrderRequest {
      * @maxLength 500
      */
   delivery_address: string;
+  address_details?: AddressDetails | null;
   /** @maxLength 1000 */
   notes?: string | null;
   /** @maxLength 50 */

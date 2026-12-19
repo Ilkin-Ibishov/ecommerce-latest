@@ -52,9 +52,9 @@ create function pg_temp.holds(p_order uuid) returns integer language sql as $$
 select has_column('public', 'orders', 'source', 'orders say where they came from');
 select is((select is_nullable from information_schema.columns where table_schema = 'public' and table_name = 'orders'
   and column_name = 'user_id'), 'YES', 'a manual order may have no customer account');
-select is(has_function_privilege('store_api', 'public.place_manual_order(uuid, uuid, text, text, text, text, numeric, jsonb, uuid, text, numeric)', 'EXECUTE'),
+select is(has_function_privilege('store_api', 'public.place_manual_order(uuid, uuid, text, text, text, text, numeric, jsonb, uuid, text, numeric, jsonb)', 'EXECUTE'),
   true, 'the API may place a manual order');
-select is(has_function_privilege('authenticated', 'public.place_manual_order(uuid, uuid, text, text, text, text, numeric, jsonb, uuid, text, numeric)', 'EXECUTE'),
+select is(has_function_privilege('authenticated', 'public.place_manual_order(uuid, uuid, text, text, text, text, numeric, jsonb, uuid, text, numeric, jsonb)', 'EXECUTE'),
   false, 'a signed-in client may not');
 select is(has_function_privilege('authenticated', 'public.log_order_call(uuid, uuid, text, boolean, text)', 'EXECUTE'),
   false, 'a signed-in client may not log a call');

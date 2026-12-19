@@ -28,6 +28,8 @@ import { CheckoutSuccess } from "@/components/storefront/checkout/CheckoutSucces
 import { FreeDeliveryBar } from "@/components/storefront/cart/FreeDeliveryBar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
+import { AddressDetailsFields } from "@/components/delivery/AddressDetailsFields";
+import { addressDetailsBody, EMPTY_ADDRESS_DETAILS, type AddressDetails } from "@/lib/address-details";
 
 import { dButtonVariants } from "@/components/ui/button";
 const PROMO_STORAGE_KEY = "ilk_promo";
@@ -78,6 +80,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const [couponError, setCouponError] = useState("");
   const [coupon, setCoupon] = useState<any>(null);
   const [form, setForm] = useState(loadCheckoutDraft);
+  // #500: building, entrance, floor, apartment and landmark, sent only for delivery.
+  const [details, setDetails] = useState<AddressDetails>(EMPTY_ADDRESS_DETAILS);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   // S10: the city and delivery method, once the store has set up methods (otherwise its old fee rule applies).
   const [city, setCity] = useState("");
@@ -254,6 +258,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           ...formWithoutPhone,
           ...(phoneLocked ? {} : { customer_phone: effectivePhone }),
           delivery_address: orderAddress,
+          address_details: isPickup ? undefined : addressDetailsBody(details),
           coupon_code: coupon ? couponCode : undefined,
           displayed_total: goodsAmt,
           displayed_delivery_fee: deliveryQuote !== null ? deliveryQuote.fee : undefined,
@@ -423,6 +428,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                     onChange={(e) => { setForm((f) => ({ ...f, delivery_address: e.target.value })); clearError("delivery_address"); }} />
                 </Field>
               )}
+              {!isPickup && <AddressDetailsFields idPrefix="checkout" size="touch" value={details} onChange={setDetails} />}
             </CheckoutSection>
 
             <CheckoutSection step={3} title={t("StoreBuy.checkout.paymentTitle")}>

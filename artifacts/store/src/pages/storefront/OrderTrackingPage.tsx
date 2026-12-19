@@ -33,6 +33,8 @@ interface OrderData {
   customer_name: string;
   customer_phone: string;
   delivery_address: string;
+  /** #500: null for an order placed without details. */
+  address_details?: Partial<Record<"building" | "entrance" | "floor" | "apartment" | "landmark", string | null>> | null;
   total_azn: number;
   discount_azn: number;
   delivery_fee_azn?: number | null;

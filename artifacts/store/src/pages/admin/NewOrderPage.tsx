@@ -9,6 +9,7 @@ import { VariantSearch } from "@/components/admin/order-desk/VariantSearch";
 import { OrderLinesEditor, addVariantLine, lineFromLookup } from "@/components/admin/order-desk/OrderLinesEditor";
 import { useNewOrder, type ManualSource } from "./new-order/useNewOrder";
 import { DeliveryPicker } from "@/components/delivery/DeliveryPicker";
+import { AddressDetailsFields } from "@/components/delivery/AddressDetailsFields";
 import { feeOf } from "@/lib/delivery";
 import { cn } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -79,6 +80,7 @@ export default function NewOrderPage() {
           <Field label={t("Admin.OrderDesk.address")} required>
             <Textarea rows={2} value={form.address} onChange={(e) => form.setAddress(e.target.value)} maxLength={500} />
           </Field>
+          <AddressDetailsFields idPrefix="new-order" value={form.details} onChange={form.setDetails} />
           <DeliveryPicker
             options={form.delivery}
             city={form.city}

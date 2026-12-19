@@ -7,6 +7,7 @@ import { deskErrorText } from "../order-detail/constants";
 import { linesSubtotal, type DeskLine } from "@/components/admin/order-desk/OrderLinesEditor";
 import { useDeliveryOptions } from "@/lib/delivery";
 import { isOrderPhoneOk } from "@/lib/order-phone";
+import { addressDetailsBody, EMPTY_ADDRESS_DETAILS, type AddressDetails } from "@/lib/address-details";
 
 export type ManualSource = "phone" | "whatsapp";
 
@@ -32,6 +33,8 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
     setPhoneError(null);
   };
   const [address, setAddress] = useState("");
+  // #500: building, entrance, floor, apartment and landmark (optional).
+  const [details, setDetails] = useState<AddressDetails>(EMPTY_ADDRESS_DETAILS);
   const [notes, setNotes] = useState("");
   // S10: city and delivery method, once the store has methods; the fee then comes from the method.
   const [city, setCityState] = useState("");
@@ -83,6 +86,7 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
           customer_name: name.trim(),
           customer_phone: phone.trim(),
           delivery_address: address.trim(),
+          address_details: addressDetailsBody(details),
           notes: notes.trim() || null,
           items: lines.map((l) => ({ product_id: l.product_id, variant_id: l.variant_id, quantity: l.quantity })),
           displayed_total: serverTotals?.subtotal ?? subtotal,
@@ -116,7 +120,7 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
   };
 
   return {
-    source, setSource, name, setName, phone, setPhone, phoneError, address, setAddress, notes, setNotes,
+    source, setSource, name, setName, phone, setPhone, phoneError, address, setAddress, details, setDetails, notes, setNotes,
     city, setCity, methodId, setMethodId, delivery, method,
     lines, setLines, subtotal, serverTotals, saving, error, submit,
   };
