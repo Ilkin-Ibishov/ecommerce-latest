@@ -129,7 +129,7 @@ export default {
     totalInventoryValue: "Rəfdəki malın cəmi dəyəri:",
     subtotalFiltered: "Seçilənlərin cəmi:",
     searchPlaceholder: "Ad, kod və ya brend…",
-    resultsFound: "Seçilmiş süzgəcə uyğun {count} məhsul tapıldı. Yuxarıdakı rəqəmlər bütün məhsulları göstərir.",
+    resultsFound: "Seçilmiş filtrə uyğun {count} məhsul tapıldı. Yuxarıdakı rəqəmlər bütün məhsulları göstərir.",
     filterNotSelling: "Satılmır",
     windowDays: "Neçə gündür:",
     days30: "30 gün",

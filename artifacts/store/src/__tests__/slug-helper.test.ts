@@ -34,3 +34,22 @@ describe("category form check", () => {
     expect(categorySaveIssue(new Error("boom"))).toBeNull();
   });
 });
+
+import { deleteErrorText, isHistoryRefusal } from "@/pages/admin/products/delete-errors";
+
+describe("product delete error text", () => {
+  const t = (k: string) => (k === "Admin.Products.bulkNotDeleted" ? "{count} not deleted: {reason}" : k);
+  it("treats the new code and the older answers as history", () => {
+    for (const error of ["product_has_history", "cost_immutable", "Cannot delete product because it has stock or sales history"]) {
+      expect(isHistoryRefusal({ error })).toBe(true);
+      expect(deleteErrorText(t, { error })).toBe("Admin.Products.hasHistory");
+    }
+  });
+  it("never shows raw server text for other failures", () => {
+    expect(deleteErrorText(t, { error: "Internal server error" })).toBe("Admin.Common.error");
+  });
+  it("does not claim history for a mixed bulk failure", () => {
+    const text = deleteErrorText(t, { failed: [{ error: "product_has_history" }, { error: "cost_immutable", code: "ST062" }, { error: "Product not found", code: "NOT_FOUND" }] });
+    expect(text).toBe("2 not deleted: Admin.Products.hasHistory 1 not deleted: Admin.Common.error");
+  });
+});

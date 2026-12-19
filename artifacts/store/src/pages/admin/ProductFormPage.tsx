@@ -209,7 +209,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     const nextErrors: FormFieldErrors = {};
     if (!trimmedSlug) nextErrors.slug = t("Admin.ProductForm.slugRequired");
     else if (!SLUG_REGEX.test(trimmedSlug)) nextErrors.slug = copy.invalidSlug;
-    const maxText = String(MAX_PRICE);
+    const maxText = `${MAX_PRICE.toLocaleString("en").replace(/,/g, " ")} AZN`;
     if (!trimmedPrice || !Number.isFinite(parsedPrice) || parsedPrice <= 0) {
       nextErrors.price = t("Admin.ProductForm.invalidPrice");
     } else if (parsedPrice > MAX_PRICE) {

@@ -33,7 +33,7 @@ export default {
     slugTaken: "Bu səhifə ünvanı artıq başqa kateqoriyada var. Başqa ünvan yazın.",
     labelIconUrl: "Kateqoriya şəkli (isteğe bağlı)",
     labelTitle: "Başlıq ({lang})",
-    placeholderSlug: "kateqoriya-slug",
+    placeholderSlug: "qadin-geyimi",
     placeholderIconUrl: "Və ya şəkil linkini yapışdırın (https://...)",
     placeholderTitle: "{lang} dilində kateqoriya adı",
     parentContext: "Alt kateqoriya əlavə olunur:",

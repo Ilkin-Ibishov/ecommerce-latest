@@ -35,7 +35,7 @@ const part = {
     slugTaken: "This page address is already used by another category. Enter a different one.",
     labelIconUrl: "Category image (optional)",
     labelTitle: "Title ({lang})",
-    placeholderSlug: "category-slug",
+    placeholderSlug: "womens-clothing",
     placeholderIconUrl: "Or paste image URL (https://...)",
     placeholderTitle: "Category name in {lang}",
     parentContext: "Adding subcategory under:",

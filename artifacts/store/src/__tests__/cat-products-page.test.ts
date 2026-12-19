@@ -70,7 +70,7 @@ describe("CAT-003 & CAT-005 UI: ProductsPage stock display, delete errors, and b
     fireEvent.click(await screen.findByRole("button", { name: "Admin.Common.confirm" }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("could not be deleted");
+    expect(alert.textContent).toContain("Admin.Products.bulkNotDeleted");
     await waitFor(() => expect(screen.queryByText("Deletable Item")).toBeNull());
     expect(screen.getByText("History Item")).toBeTruthy();
   });

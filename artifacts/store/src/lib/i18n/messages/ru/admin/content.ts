@@ -35,7 +35,7 @@ const part = {
     slugTaken: "Такой адрес страницы уже есть у другой категории. Укажите другой.",
     labelIconUrl: "Изображение категории (необязательно)",
     labelTitle: "Название ({lang})",
-    placeholderSlug: "slug-kategorii",
+    placeholderSlug: "zhenskaya-odezhda",
     placeholderIconUrl: "Или вставьте URL изображения (https://...)",
     placeholderTitle: "Название категории на {lang}",
     parentContext: "Добавление подкатегории в:",
