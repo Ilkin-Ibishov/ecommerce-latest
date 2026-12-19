@@ -12,6 +12,7 @@ import { Pagination } from "@/components/admin/Pagination";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import {
   ACTION_LABEL_KEYS,
+  ENTITY_LABEL_KEYS,
   KNOWN_AUDIT_ACTIONS,
   getAuditEntityHref,
 } from "@/components/admin/audit-action-labels";
@@ -140,12 +141,8 @@ export default function AdminAuditPage() {
       className: "text-xs text-muted-foreground",
       cell: (log) => {
         const href = getAuditEntityHref(log.entity, log.entity_id);
-        const content = (
-          <>
-            {log.entity}
-            {log.entity_id && <> · <span className="font-mono">{String(log.entity_id).slice(0, 8)}</span></>}
-          </>
-        );
+        const labelKey = log.entity ? ENTITY_LABEL_KEYS[log.entity] : undefined;
+        const content = <span title={log.entity_id ?? undefined}>{labelKey ? t(labelKey) : log.entity}</span>;
         return href ? (
           <Link href={href} className="d-link text-ink">
             {content}

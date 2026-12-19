@@ -46,6 +46,7 @@ const part = {
     loadMore: "Загрузить ещё ({shown} / {total})",
     loadHistoryFailed: "Не удалось загрузить историю движений",
     loadMovementsFailed: "Не удалось загрузить движения",
+    unitPcs: "шт.",
   },
   ProductImages: {
     tabSearch: "Поиск",

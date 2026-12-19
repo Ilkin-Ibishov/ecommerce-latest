@@ -112,7 +112,7 @@ export function InventoryTable({
               <td className="px-3 py-4 text-right text-base font-semibold tabular-nums text-foreground max-md:p-0">
                 {filter === "not_selling" && totalDeadCapital !== null
                   ? formatMoney(totalDeadCapital)
-                  : formatMoney(sortedProducts.reduce((sum, p) => sum + p.price * p.on_hand, 0))}
+                  : formatMoney(sortedProducts.reduce((sum, p) => sum + p.retailValue, 0))}
               </td>
             </tr>
           </tfoot>

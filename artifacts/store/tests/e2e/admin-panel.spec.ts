@@ -125,7 +125,7 @@ test.describe("Admin Panel", () => {
 
     test("inline stock editing", async ({ page }) => {
       // StockCell's edit button (owner, single-variant product); Escape cancels without saving.
-      const editButton = page.getByTitle(/^Click to edit physical on-hand/).first();
+      const editButton = page.getByTitle(/^Click to change the number on the shelf/).first();
       await expect(editButton).toBeVisible({ timeout: 20000 });
       await editButton.click();
       const input = page.getByTitle("Physical on-hand quantity");

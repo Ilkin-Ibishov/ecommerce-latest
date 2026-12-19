@@ -203,14 +203,14 @@ const part = {
   },
   Margins: {
     uncategorized: "Uncategorized",
-    title: "Margin Report",
-    subtitle: "Revenue, Cost of Goods Sold (COGS), and gross margin analytics",
+    title: "Profit report",
+    subtitle: "Sales revenue, cost of goods and profit",
     dateRange: "Date Range",
     from: "From",
     to: "To",
     allCategories: "All Categories",
     revenue: "Revenue",
-    cogs: "COGS",
+    cogs: "Cost of goods",
     grossMargin: "Gross Margin",
     marginPercent: "Margin %",
     costMissing: "Cost not set",
@@ -225,7 +225,7 @@ const part = {
     margin: "Margin",
     empty: "No sales movements found for the selected period",
     unpricedUnitsNote: "units left stock at an unknown price",
-    unpricedUnitsExplanation: "Unpriced sales are excluded from revenue and COGS to prevent distorted margin figures.",
+    unpricedUnitsExplanation: "These items are left out of revenue and cost so the profit stays correct.",
   },
 } satisfies Partial<MessageSchema["Admin"]>;
 

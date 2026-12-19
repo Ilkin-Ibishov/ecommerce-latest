@@ -23,6 +23,7 @@ router.post("/admin/receipts/:id/post", requireStaffOrAdmin, async (req: Request
     return;
   }
 
+  const { data: receipt } = await admin.from("goods_receipts").select("receipt_number").eq("id", id).maybeSingle();
   writeAudit({
     admin,
     req,
@@ -30,7 +31,7 @@ router.post("/admin/receipts/:id/post", requireStaffOrAdmin, async (req: Request
     action: "post_goods_receipt",
     entityType: "goods_receipt",
     entityId: id,
-    details: {},
+    details: receipt ? { receipt_number: receipt.receipt_number } : {},
   });
   res.json({ success: true });
 });
