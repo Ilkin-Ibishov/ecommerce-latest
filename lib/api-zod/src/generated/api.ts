@@ -2869,6 +2869,7 @@ export const UpdateStoreSettingsBody = zod.object({
   "reorder_target_days": zod.string().regex(updateStoreSettingsBodyReorderTargetDaysRegExp).optional(),
   "reorder_velocity_window_days": zod.string().regex(updateStoreSettingsBodyReorderVelocityWindowDaysRegExp).optional(),
   "reorder_min_sales": zod.string().regex(updateStoreSettingsBodyReorderMinSalesRegExp).optional(),
+  "delivery_self_delivery": zod.enum(['true', 'false']).optional().describe('#494. The owner and sellers may carry own-courier orders. On when unset.'),
   "delivery_preparing_step": zod.enum(['true', 'false']).optional().describe('#493. Orders pass through preparing between phone_verified and ready_for_dispatch. Off when unset.')
 })
 
@@ -5099,6 +5100,48 @@ export const AssignOrderCourierResponse = zod.object({
   "old_status": zod.string(),
   "new_status": zod.string(),
   "courier_id": zod.string().uuid()
+})
+
+
+/**
+ * #494. Owner and sellers. A courier, or the owner or a seller while self-delivery is on. A phone_verified or preparing order moves to ready_for_dispatch with its stock steps; a ready_for_dispatch or delivery_failed order changes carrier.
+ * @summary Choose who carries an own-courier order
+ */
+export const AssignOrderCarrierParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AssignOrderCarrierBody = zod.object({
+  "carrier_id": zod.string().uuid()
+})
+
+export const AssignOrderCarrierResponse = zod.object({
+  "old_status": zod.string(),
+  "new_status": zod.string(),
+  "carrier_id": zod.string().uuid(),
+  "carrier_role": zod.enum(['courier', 'staff', 'admin'])
+})
+
+
+/**
+ * #494. Owner and sellers. A shipped own-courier order carried by the owner or a seller becomes delivered; what the customer still owed goes into the cash box (cash) or card money.
+ * @summary Hand over an order the owner or a seller carried
+ */
+export const SetOrderSelfDeliveredParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const SetOrderSelfDeliveredBody = zod.object({
+  "method": zod.enum(['cash', 'card'])
+})
+
+
+/**
+ * #494. Owner and sellers. On unless the owner turned the store setting delivery_self_delivery off.
+ * @summary Whether the owner and sellers may carry orders
+ */
+export const GetSelfDeliveryResponse = zod.object({
+  "enabled": zod.boolean()
 })
 
 

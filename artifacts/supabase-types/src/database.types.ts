@@ -3109,6 +3109,7 @@ export type Database = {
           city: string | null;
           confirmed_total: number | null;
           coupon_id: string | null;
+          carrier_user_id: string | null;
           courier_id: string | null;
           courier_note: string | null;
           created_at: string;
@@ -3137,6 +3138,7 @@ export type Database = {
           city?: string | null;
           confirmed_total?: number | null;
           coupon_id?: string | null;
+          carrier_user_id?: string | null;
           courier_id?: string | null;
           courier_note?: string | null;
           created_at?: string;
@@ -3164,6 +3166,7 @@ export type Database = {
           city?: string | null;
           confirmed_total?: number | null;
           coupon_id?: string | null;
+          carrier_user_id?: string | null;
           courier_id?: string | null;
           courier_note?: string | null;
           created_at?: string;
@@ -5756,6 +5759,10 @@ export type Database = {
         Args: { p_ids: string[]; p_table: string };
         Returns: undefined;
       };
+      assign_order_carrier: {
+        Args: { p_actor: string; p_carrier: string; p_order: string };
+        Returns: Json;
+      };
       assign_order_courier: {
         Args: { p_actor: string; p_courier: string; p_order: string };
         Returns: Json;
@@ -6571,6 +6578,16 @@ export type Database = {
         }[];
       };
       set_pickup_order_delivered: {
+        Args: { p_actor: string; p_method: string; p_order: string };
+        Returns: {
+          delivery_fee_azn: number;
+          new_status: string;
+          old_status: string;
+          restocked_count: number;
+          total_azn: number;
+        }[];
+      };
+      set_self_delivered: {
         Args: { p_actor: string; p_method: string; p_order: string };
         Returns: {
           delivery_fee_azn: number;
