@@ -539,6 +539,7 @@ export const GetMarginReportAliasResponse = zod.object({
   "total_units_sold": zod.number(),
   "total_unpriced_units": zod.number().optional(),
   "unpriced_units_out": zod.number().optional(),
+  "total_delivery_service_cost": zod.number().optional().describe('#495. What the shop paid delivery services (Bolt, Wolt, post) for orders handed to them in the period; the shop\'s cost, apart from the delivery fee.'),
   "variants": zod.array(zod.object({
   "variant_id": zod.string(),
   "sku": zod.string().nullish(),
@@ -613,6 +614,7 @@ export const GetMarginReportResponse = zod.object({
   "total_units_sold": zod.number(),
   "total_unpriced_units": zod.number().optional(),
   "unpriced_units_out": zod.number().optional(),
+  "total_delivery_service_cost": zod.number().optional().describe('#495. What the shop paid delivery services (Bolt, Wolt, post) for orders handed to them in the period; the shop\'s cost, apart from the delivery fee.'),
   "variants": zod.array(zod.object({
   "variant_id": zod.string(),
   "sku": zod.string().nullish(),
@@ -5133,6 +5135,27 @@ export const SetOrderSelfDeliveredParams = zod.object({
 
 export const SetOrderSelfDeliveredBody = zod.object({
   "method": zod.enum(['cash', 'card'])
+})
+
+
+/**
+ * #495. Owner and sellers. Records the service (the method's default when none is named), the tracking number (required for post) and what the shop paid, and moves the order to shipped. Only a prepaid service or post order.
+ * @summary Hand a service or post order to its carrier
+ */
+export const HandOrderToCarrierParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const handOrderToCarrierBodyCarrierNameMax = 60;
+
+export const handOrderToCarrierBodyTrackingRefMax = 100;
+
+export const handOrderToCarrierBodyCarrierCostAznMin = 0;
+
+export const HandOrderToCarrierBody = zod.object({
+  "carrier_name": zod.string().max(handOrderToCarrierBodyCarrierNameMax).optional(),
+  "tracking_ref": zod.string().max(handOrderToCarrierBodyTrackingRefMax).optional(),
+  "carrier_cost_azn": zod.number().min(handOrderToCarrierBodyCarrierCostAznMin).optional()
 })
 
 

@@ -3110,6 +3110,9 @@ export type Database = {
           confirmed_total: number | null;
           coupon_id: string | null;
           carrier_user_id: string | null;
+          carrier_cost_azn: number | null;
+          carrier_name: string | null;
+          tracking_ref: string | null;
           courier_id: string | null;
           courier_note: string | null;
           created_at: string;
@@ -3139,6 +3142,9 @@ export type Database = {
           confirmed_total?: number | null;
           coupon_id?: string | null;
           carrier_user_id?: string | null;
+          carrier_cost_azn?: number | null;
+          carrier_name?: string | null;
+          tracking_ref?: string | null;
           courier_id?: string | null;
           courier_note?: string | null;
           created_at?: string;
@@ -3167,6 +3173,9 @@ export type Database = {
           confirmed_total?: number | null;
           coupon_id?: string | null;
           carrier_user_id?: string | null;
+          carrier_cost_azn?: number | null;
+          carrier_name?: string | null;
+          tracking_ref?: string | null;
           courier_id?: string | null;
           courier_note?: string | null;
           created_at?: string;
@@ -6579,6 +6588,26 @@ export type Database = {
       };
       set_pickup_order_delivered: {
         Args: { p_actor: string; p_method: string; p_order: string };
+        Returns: {
+          delivery_fee_azn: number;
+          new_status: string;
+          old_status: string;
+          restocked_count: number;
+          total_azn: number;
+        }[];
+      };
+      delivery_service_cost: {
+        Args: { p_end_date: string; p_start_date: string };
+        Returns: number;
+      };
+      hand_order_to_carrier: {
+        Args: {
+          p_actor: string;
+          p_carrier_name?: string;
+          p_cost?: number;
+          p_order: string;
+          p_tracking_ref?: string;
+        };
         Returns: {
           delivery_fee_azn: number;
           new_status: string;

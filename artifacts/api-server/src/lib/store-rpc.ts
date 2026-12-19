@@ -65,6 +65,7 @@ const STORE_AWARE: Record<string, boolean> = {
   assign_order_courier: true,
   assign_order_carrier: true,
   set_self_delivered: true,
+  hand_order_to_carrier: true,
   courier_set_order_status: true,
   // S16 review A7: S7 pickup hand-over; asserts the order's store first, then set_order_status. It was missing here,
   // so every pickup hand-over answered 500.
@@ -100,6 +101,7 @@ const STORE_AWARE: Record<string, boolean> = {
   get_dead_stock_signals: true,
   get_low_stock_signals: true,
   get_margin_report: true,
+  delivery_service_cost: true,
   get_reorder_suggestions: true,
   get_store_metrics_orders: true,
   // S7 till close, cash movements and courier hand-overs: each reads and writes only default_store_id() and calls

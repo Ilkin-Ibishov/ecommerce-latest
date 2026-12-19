@@ -7298,6 +7298,51 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /admin/orders/{id}/handoff:
+    post:
+      operationId: handOrderToCarrier
+      tags: [delivery]
+      summary: Hand a service or post order to its carrier
+      description: "#495. Owner and sellers. Records the service (the method's default when none is named), the tracking number (required for post) and what the shop paid, and moves the order to shipped. Only a prepaid service or post order."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HandoffRequest"
+      responses:
+        "200":
+          description: Handed over
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: invalid_input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: carrier_name_required (DL024), tracking_required (DL025), service_unpaid (DL029), not_service_order (DL031) or invalid_status_transition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /admin/self-delivery:
     get:
       operationId: getSelfDelivery
@@ -7881,6 +7926,18 @@ components:
           type: string
           enum: [cash, card]
       required: [method]
+    HandoffRequest:
+      type: object
+      properties:
+        carrier_name:
+          type: string
+          maxLength: 60
+        tracking_ref:
+          type: string
+          maxLength: 100
+        carrier_cost_azn:
+          type: number
+          minimum: 0
     SelfDeliveryState:
       type: object
       properties:
@@ -10995,6 +11052,9 @@ components:
           type: number
         unpriced_units_out:
           type: number
+        total_delivery_service_cost:
+          type: number
+          description: "#495. What the shop paid delivery services (Bolt, Wolt, post) for orders handed to them in the period; the shop's cost, apart from the delivery fee."
         variants:
           type: array
           items:

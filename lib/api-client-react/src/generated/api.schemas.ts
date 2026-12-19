@@ -2399,6 +2399,8 @@ export interface MarginReportResponse {
   total_units_sold: number;
   total_unpriced_units?: number;
   unpriced_units_out?: number;
+  /** #495. What the shop paid delivery services for orders handed to them in the period. */
+  total_delivery_service_cost?: number;
   variants: MarginReportVariantRow[];
   categories: MarginReportCategoryRow[];
   best_contributors: MarginReportVariantRow[];

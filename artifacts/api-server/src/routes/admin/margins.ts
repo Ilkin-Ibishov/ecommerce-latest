@@ -21,6 +21,17 @@ function resolveMarginBound(raw: string, isEndBound: boolean): string | null {
   return new Date(parsed).toISOString();
 }
 
+async function readDeliveryServiceCost(admin: ReturnType<typeof storeDb>, start: string, end: string): Promise<number> {
+  try {
+    const { data, error } = await admin.rpc("delivery_service_cost", { p_start_date: start, p_end_date: end });
+    if (error) return 0;
+    const n = Number(data ?? 0);
+    return Number.isFinite(n) ? Number(n.toFixed(2)) : 0;
+  } catch {
+    return 0;
+  }
+}
+
 // GET /admin/reports/margins and /admin/margins (Owner-Only)
 router.get(["/admin/reports/margins", "/admin/margins"], requireAdmin, async (req: Request, res: Response) => {
   const admin = storeDb(req);
@@ -53,6 +64,9 @@ router.get(["/admin/reports/margins", "/admin/margins"], requireAdmin, async (re
     sendDbError(req, res, error);
     return;
   }
+
+  // #495: what the shop paid Bolt, Wolt or the post in the period. A report without it still answers.
+  const deliveryServiceCost = await readDeliveryServiceCost(admin, startDate, endDate);
 
   const variants = (rows ?? []).map((r: any) => ({
     variant_id: r.variant_id,
@@ -131,6 +145,7 @@ router.get(["/admin/reports/margins", "/admin/margins"], requireAdmin, async (re
     total_units_sold: totalUnits,
     total_unpriced_units: totalUnpricedUnits,
     unpriced_units_out: totalUnpricedUnits,
+    total_delivery_service_cost: deliveryServiceCost,
     variants,
     categories,
     best_contributors: bestContributors,
