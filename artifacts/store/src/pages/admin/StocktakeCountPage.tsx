@@ -374,7 +374,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
         />
       </div>
 
-      {isAdmin && stocktake.status === "draft" && lines.length > 0 && (
+      {isAdmin && stocktake.status === "draft" && (
         <Link href={`/admin/stocktakes/${id}/review`} className={cn(dButtonVariants({ variant: "outline" }), "w-full")}>
           {t("Admin.Stocktakes.reviewAction")}
         </Link>

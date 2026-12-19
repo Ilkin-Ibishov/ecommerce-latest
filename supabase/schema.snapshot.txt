@@ -5369,9 +5369,11 @@ AS $function$
     ORDER BY COUNT(*) DESC, o.status::text ASC
   ),
   revenue_items AS (
-    SELECT oi.product_id, oi.product_title_snapshot, oi.quantity, oi.line_total
-    FROM public.order_items oi
-    JOIN public.orders o ON o.id = oi.order_id
+    SELECT oi.product_id, oi.product_title_snapshot, oi.quantity,
+      pt.paid_total AS line_total
+    FROM public.orders o
+    CROSS JOIN LATERAL public.order_item_paid_totals(o.id) pt
+    JOIN public.order_items oi ON oi.id = pt.item_id
     WHERE o.created_at >= p_from AND o.created_at <= p_to
       AND o.status NOT IN ('cancelled'::public.order_status, 'refused_at_delivery'::public.order_status)
   ),
@@ -12345,7 +12347,7 @@ grant function | money_summary(p_from date, p_to date, p_session_user uuid) | po
 grant function | next_store_counter(p_store_id uuid, p_counter_key text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | order_delivered_at(p_order_id uuid) | postgres:EXECUTE
 grant function | order_delivery_mark(p_order uuid, p_agreed numeric) | postgres:EXECUTE, service_role:EXECUTE
-grant function | order_item_paid_totals(p_order uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | order_item_paid_totals(p_order uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | order_item_variants(p_order_id uuid) | postgres:EXECUTE
 grant function | order_items_taken_out(p_order_id uuid) | postgres:EXECUTE
 grant function | orders_compute_total() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE

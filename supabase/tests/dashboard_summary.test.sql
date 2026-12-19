@@ -7,7 +7,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(15);
 
 -- The report RPCs read the request store: act as the API would, for the first store.
 set local request.jwt.claims = '{"role":"service_role"}';
@@ -156,6 +156,36 @@ select is(
    from jsonb_array_elements(public.get_dashboard_summary('2031-09-01T00:00:00Z', '2031-09-30T23:59:59Z', '2031-08-01T00:00:00Z', '2031-08-31T23:59:59Z')->'top_products') p),
   (public.get_dashboard_summary('2031-09-01T00:00:00Z', '2031-09-30T23:59:59Z', '2031-08-01T00:00:00Z', '2031-08-31T23:59:59Z')->'current'->>'revenue')::numeric,
   'top_products add up to the sales total after discount'
+);
+
+-- 7. A gift box takes no coupon discount: box 60.00 + item 40.00 with 4.00 off is 60.00 and 36.00.
+insert into public.products (id, slug, price, stock, kind) values
+  ('00000000-0000-4000-8000-00000000d104', 'dash-test-box', 60.00, 0, 'bundle');
+insert into public.orders (id, user_id, customer_name, customer_phone, delivery_address, status, subtotal_azn, discount_azn, delivery_fee_azn, total_azn, created_at)
+values
+  ('00000000-0000-4000-8000-00000000d205', '00000000-0000-4000-8000-00000000d001', 'Buyer', '+994501112233', 'Baku', 'delivered', 100.00, 4.00, 0.00, 96.00, '2031-10-10T10:00:00Z'),
+  ('00000000-0000-4000-8000-00000000d206', '00000000-0000-4000-8000-00000000d001', 'Buyer', '+994501112233', 'Baku', 'delivered', 30.00, 1.00, 0.00, 29.00, '2031-11-10T10:00:00Z');
+insert into public.order_items (order_id, product_id, product_title_snapshot, product_price_snapshot, quantity, line_total)
+values
+  ('00000000-0000-4000-8000-00000000d205', '00000000-0000-4000-8000-00000000d104', 'Box', 60.00, 1, 60.00),
+  ('00000000-0000-4000-8000-00000000d205', '00000000-0000-4000-8000-00000000d103', 'Widget 40', 40.00, 1, 40.00),
+  ('00000000-0000-4000-8000-00000000d206', '00000000-0000-4000-8000-00000000d101', 'One', 10.00, 1, 10.00),
+  ('00000000-0000-4000-8000-00000000d206', '00000000-0000-4000-8000-00000000d102', 'Two', 10.00, 1, 10.00),
+  ('00000000-0000-4000-8000-00000000d206', '00000000-0000-4000-8000-00000000d103', 'Three', 10.00, 1, 10.00);
+
+select is(
+  (select array_agg((p->>'revenue')::numeric order by (p->>'revenue')::numeric desc)
+   from jsonb_array_elements(public.get_dashboard_summary('2031-10-01T00:00:00Z', '2031-10-31T23:59:59Z', '2031-08-01T00:00:00Z', '2031-08-31T23:59:59Z')->'top_products') p),
+  array[60.00, 36.00]::numeric[],
+  'a gift box keeps its full price; the coupon comes off the other lines'
+);
+
+-- 8. 1.00 off three 10.00 lines: the last line takes the rounding, so the parts still add up to 29.00.
+select is(
+  (select sum((p->>'revenue')::numeric)
+   from jsonb_array_elements(public.get_dashboard_summary('2031-11-01T00:00:00Z', '2031-11-30T23:59:59Z', '2031-08-01T00:00:00Z', '2031-08-31T23:59:59Z')->'top_products') p),
+  29.00::numeric,
+  'top_products add up to the sales total to the qəpik'
 );
 
 select * from finish();

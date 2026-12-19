@@ -120,7 +120,15 @@ describe("audit labels", () => {
     const found = (re: RegExp) => [...new Set(files.flatMap((s) => [...s.matchAll(re)].map((m) => m[1])))];
     const actions = found(/\baction: "([a-z_]+)"/g);
     expect(actions.length).toBeGreaterThan(50);
-    expect(actions.filter((a) => !ACTION_LABEL_KEYS[a])).toEqual([]);
+    // Built from a variable in the route, so the pattern above cannot see them.
+    const indirect = [
+      "approve_customer_return", "reject_customer_return", "create_delivery_method", "update_delivery_method",
+      "bank_transfer_in", "bank_transfer_out", "cash_top_up", "cash_owner_take_out", "cash_deposit_refund",
+      "counter_debt_repayment", "counter_debt_write_off", "plan_assembly_batch", "confirm_assembly",
+      "damage_assembly_part", "cancel_assembly_batch", "close_assembly_batch", "break_gift_boxes",
+      "receive_courier_units", "mark_courier_units_not_returned", "waive_courier_owed",
+    ];
+    expect([...actions, ...indirect].filter((a) => !ACTION_LABEL_KEYS[a])).toEqual([]);
     expect(found(/\bentityType: "([a-z_]+)"/g).filter((e) => !ENTITY_LABEL_KEYS[e])).toEqual([]);
   });
 });

@@ -1,7 +1,10 @@
 -- The reports page's "revenue by category" and "top products" summed order lines before the order discount, while
--- the sales total is after it, so the two never added up. Each line now carries its share of the order's discount,
--- by value. Only revenue_items changes; the body is otherwise 20261205120300, and SECURITY DEFINER with owner
+-- the sales total is after it, so the two never added up. Each line now counts what was paid for it, from
+-- order_item_paid_totals (gift boxes take no coupon discount, the last line takes the rounding; rules §5, §11), the
+-- same amount a return refunds. store_api, which runs this report, may now call it. Only revenue_items changes; the body is otherwise 20261205120300, and SECURITY DEFINER with owner
 -- store_api is kept from 20261207250100. No rows change, so an empty and a filled database behave the same.
+
+GRANT EXECUTE ON FUNCTION public.order_item_paid_totals(uuid) TO store_api;
 
 CREATE OR REPLACE FUNCTION public.get_dashboard_summary(
   p_from         timestamptz,
@@ -65,9 +68,10 @@ AS $$
   ),
   revenue_items AS (
     SELECT oi.product_id, oi.product_title_snapshot, oi.quantity,
-      oi.line_total - COALESCE(o.discount_azn, 0) * oi.line_total / NULLIF(o.subtotal_azn, 0) AS line_total
-    FROM public.order_items oi
-    JOIN public.orders o ON o.id = oi.order_id
+      pt.paid_total AS line_total
+    FROM public.orders o
+    CROSS JOIN LATERAL public.order_item_paid_totals(o.id) pt
+    JOIN public.order_items oi ON oi.id = pt.item_id
     WHERE o.created_at >= p_from AND o.created_at <= p_to
       AND o.status NOT IN ('cancelled'::public.order_status, 'refused_at_delivery'::public.order_status)
   ),
