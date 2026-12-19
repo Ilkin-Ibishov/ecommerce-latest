@@ -7,6 +7,8 @@ export interface MarginKpiData {
   total_margin_percent: number;
   total_units_sold: number;
   total_unpriced_units?: number;
+  /** #495: what the shop paid Bolt, Wolt and the post in the period. */
+  total_delivery_service_cost?: number;
 }
 
 export function MarginKpis({ kpis }: { kpis: MarginKpiData }) {
@@ -64,6 +66,17 @@ export function MarginKpis({ kpis }: { kpis: MarginKpiData }) {
           {kpis.total_units_sold}
         </span>
       </div>
+
+      {Number(kpis.total_delivery_service_cost ?? 0) > 0 && (
+        <div className="bg-card border border-border rounded-xl p-4 col-span-2 md:col-span-1">
+          <span className="text-xs text-muted-foreground uppercase tracking-wider block mb-1" title={t("Admin.Margins.deliveryServicesHint")}>
+            {t("Admin.Margins.deliveryServices")}
+          </span>
+          <span className="text-2xl font-bold font-mono text-muted-foreground">
+            {Number(kpis.total_delivery_service_cost).toFixed(2)} AZN
+          </span>
+        </div>
+      )}
     </div>
   );
 }

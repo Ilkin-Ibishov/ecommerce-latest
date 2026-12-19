@@ -214,6 +214,8 @@ const part = {
     grossMargin: "Gross Margin",
     marginPercent: "Margin %",
     costMissing: "Cost not set",
+    deliveryServices: "Delivery services",
+    deliveryServicesHint: "Paid to Bolt, Wolt and the post",
     unitsSold: "Units Sold",
     topContributors: "Top Margin Contributors",
     bottomContributors: "Bottom / Negative Margin Contributors",

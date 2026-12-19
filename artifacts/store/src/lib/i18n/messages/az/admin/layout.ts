@@ -212,6 +212,8 @@ export default {
     grossMargin: "Ümumi marja",
     marginPercent: "Marja faizi",
     costMissing: "Maya dəyəri qeyd olunmayıb",
+    deliveryServices: "Çatdırılma xidmətləri",
+    deliveryServicesHint: "Bolt, Wolt və poçta ödənən",
     unitsSold: "Satılmış vahidlər",
     topContributors: "Ən çox marja gətirən məhsullar",
     bottomContributors: "Ən az / mənfi marja gətirən məhsullar",

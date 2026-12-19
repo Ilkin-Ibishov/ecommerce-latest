@@ -214,6 +214,8 @@ const part = {
     grossMargin: "Валовая прибыль",
     marginPercent: "Рентабельность %",
     costMissing: "Себестоимость не указана",
+    deliveryServices: "Службы доставки",
+    deliveryServicesHint: "Оплачено Bolt, Wolt и почте",
     unitsSold: "Продано ед.",
     topContributors: "Топ товаров по прибыли",
     bottomContributors: "Товары с наименьшей прибылью / убытком",

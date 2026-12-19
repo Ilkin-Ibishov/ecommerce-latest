@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { deskErrorText } from "./constants";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { OrderHandoffForm } from "./OrderHandoffForm";
 
 interface Courier {
   id: string;
@@ -26,6 +27,9 @@ interface CourierOrder {
   courier_id?: string | null;
   carrier_user_id?: string | null;
   courier_note?: string | null;
+  carrier_name?: string | null;
+  tracking_ref?: string | null;
+  carrier_cost_azn?: number | string | null;
 }
 
 // A pickup order moves by the seller's hand: ready, then handed over (#493: no "being collected" step any more). At the
@@ -142,6 +146,10 @@ export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; o
             {order.carrier_user_id ? t("Admin.Delivery.reassign") : t("Admin.Delivery.assign")}
           </Button>
         </form>
+      )}
+      {SERVICE_KINDS.has(order.delivery_kind ?? "") && (
+        <OrderHandoffForm order={order} busy={busy}
+          onSubmit={(body) => void send(`/admin/orders/${order.id}/handoff`, { method: "POST", body: JSON.stringify(body) })} />
       )}
       {pickupSteps && (
         <div className="flex flex-wrap gap-2 no-print">
