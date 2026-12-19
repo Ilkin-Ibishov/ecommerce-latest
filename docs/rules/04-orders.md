@@ -58,4 +58,11 @@ Status letters and sources: `docs/business-rules.md`.
   the last 24 hours (the phone hidden once finished), starts, marks delivered or refused, and writes a note. A
   courier whose role changes leaves their open deliveries for the owner to reassign. Sellers move orders along;
   cancel and a typed fee stay with the owner. A delivery order with no delivery method also needs a courier to
-  reach `ready_for_dispatch` when the store has at least one courier; a store with no courier delivers as before.
+  go on the way when the store has at least one courier; a store with no courier delivers as before.
+- D Who carries an own-courier order (#494, owner 2026-12-19, BR-11, BR-12, Q-12): a courier, the owner or a seller.
+  The owner and sellers may carry orders unless the owner turns the store setting off (on by default; it turns back
+  on by itself when the last courier leaves while own-courier orders wait). The carrier is needed only when the
+  order goes on the way (shipped, DL023); external, post and pickup orders need none. When the owner or a seller
+  hands an order over they record cash or card: the money goes straight into the cash box or card money and no
+  courier debt is created. The cash box counts since its last close, so cash recorded after a close counts in the
+  next one. A seller who leaves the team leaves the open orders they carry.

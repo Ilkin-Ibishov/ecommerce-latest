@@ -106,3 +106,23 @@ until #494 and #495 land. No status, enum or courier change here.
 ## 5. Question for the owner
 
 None blocking. Default answer taken: a kind change is refused only while open orders exist (§3.3).
+
+## 6. #494 as built (PR for #494)
+
+- `orders.carrier_user_id` is who carries the order. `courier_id` keeps its meaning (set only when the carrier is a
+  courier), so the courier's screen, hand-overs and debts need no change; `trg_orders_carrier_sync` keeps a courier
+  written to `courier_id` as the carrier.
+- `assign_order_carrier(order, user, actor)`: courier (debt limit as before), owner or seller while the store setting
+  `delivery_self_delivery` is on (DL027, on when unset); not pickup (DL021), not external or post (DL026).
+  `assign_order_courier` stays as a courier-only front with the same answer.
+- DL023 moves to the move to `shipped` for own-courier orders (and method-less orders in a store with couriers).
+- `set_self_delivered(order, method, actor)` records what was owed in `pickup_payments` and delivers the order;
+  `guard_pickup_payment` (ST147) also covers orders the owner or a seller carried.
+- Q-12 as built: this cash box has no shifts. Expected cash always covers everything since the last close, so cash
+  recorded when the owner or a seller hands an order over is never left out; recorded after a close, it counts in
+  the next one. That meets Q-12 (money never unrecorded) for both, without a courier-style hand-over for sellers. If the
+  owner wants a seller's cash to wait for a hand-over like a courier's, that is a follow-up on the hand-over screen.
+- E-09: when the last courier leaves and own-courier orders wait, a self-delivery switch turned off turns back on.
+  E-08 (an order on the way whose courier leaves goes back to ready) is not built: the order keeps its status and loses
+  its courier, as today; the owner gives it to someone else.
+
