@@ -27,7 +27,7 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal, canC
   const [inFlight, setInFlight] = useState(0);
   const busy = inFlight > 0;
   // A failed request (401/429/500, network) is not "no such product": keep the two apart.
-  const [miss, setMiss] = useState<{ key: "Admin.Counter.notFound" | "Admin.Counter.lookupFailed"; query: string; fromCamera: boolean } | null>(null);
+  const [miss, setMiss] = useState<{ key: "Admin.Counter.notFound" | "Admin.Counter.lookupFailed"; query: string; fromCamera: boolean; typing?: true } | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const [suggestions, setSuggestions] = useState<LookupItem[]>([]);
@@ -88,7 +88,7 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal, canC
       }
       if (seq !== suggestSeq.current) return;
       setSuggestions(items ?? []);
-      if (!items?.length) setMiss({ key: items ? "Admin.Counter.notFound" : "Admin.Counter.lookupFailed", query: q, fromCamera: false });
+      if (!items?.length) setMiss({ key: items ? "Admin.Counter.notFound" : "Admin.Counter.lookupFailed", query: q, fromCamera: false, typing: true });
     }, 350);
   };
 
@@ -207,7 +207,7 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal, canC
             {t(miss.key)}
             {miss.key === "Admin.Counter.notFound" && miss.query ? ` (${miss.query})` : ""}
           </span>
-          {miss.key === "Admin.Counter.notFound" && canCreateProduct && miss.query && (miss.fromCamera || (!/\s/.test(miss.query) && miss.query.length >= 4)) && (
+          {miss.key === "Admin.Counter.notFound" && canCreateProduct && miss.query && !miss.typing && (miss.fromCamera || (!/\s/.test(miss.query) && miss.query.length >= 4)) && (
             <Link
               href={`/admin/products/new?barcode=${encodeURIComponent(miss.query)}`}
               className={dButtonVariants({ variant: "outline", size: "sm" })}

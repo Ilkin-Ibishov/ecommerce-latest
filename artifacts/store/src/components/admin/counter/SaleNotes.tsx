@@ -17,6 +17,7 @@ export interface FlaggedLine {
 }
 
 export interface NotedSale {
+  status: string;
   total_mismatch?: boolean;
   counter_sale_lines?: FlaggedLine[];
 }
@@ -45,7 +46,9 @@ export function SaleNotes({ sale }: { sale: NotedSale }) {
       add(t("Admin.Counter.flagPriceMismatch")
         .replace("{list}", formatAzn(l.list_unit_price)).replace("{charged}", formatAzn(l.charged_unit_price)));
     }
-    if (l.reservation_override) add(t("Admin.Counter.flagReservationOverride"));
+    if (l.reservation_override) {
+      add(t(sale.status === "posted" ? "Admin.Counter.flagReservationOverride" : "Admin.Counter.flagReservationPending"));
+    }
     if (l.posted_after_count) add(t("Admin.Counter.flagPostedAfterCount"));
   }
   if (notes.length === 0) return null;

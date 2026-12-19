@@ -121,6 +121,7 @@ const part = {
     colActions: "Actions",
     flagPriceMismatch: "Price changed: {list} → {charged} ({product})",
     flagReservationOverride: "Reserved item sold ({product})",
+    flagReservationPending: "Contains a reserved item ({product})",
     flagPostedAfterCount: "Posted after a stock count, check the stock ({product})",
     paymentCardToCard: "Card to card",
     paymentDebt: "Debt",

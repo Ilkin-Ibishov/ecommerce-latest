@@ -57,6 +57,13 @@ describe("Till sales list: approval tab and notes", () => {
     ]));
   });
 
+  it("a sale still waiting for approval says a reserved item is in it, not that it was sold", async () => {
+    serve([{ ...held, counter_sale_lines: [line({ reservation_override: true })] }], none);
+    render(React.createElement(CounterSalesPage));
+    await screen.findByText("Rezervdə olan mal var (Saat $& dəsti)");
+    expect(screen.queryByText("Rezervdəki mal satılıb (Saat $& dəsti)")).toBeNull();
+  });
+
   it("the tab lists only waiting sales, and goes away once the last one is approved", async () => {
     let waiting: object[] = [held];
     serve([held, changed], () => json({ items: waiting, total: waiting.length }));

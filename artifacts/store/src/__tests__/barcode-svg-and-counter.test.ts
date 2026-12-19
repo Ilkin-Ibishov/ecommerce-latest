@@ -93,6 +93,24 @@ describe("Counter LookupBox camera & unknown barcode CTA", () => {
     expect(screen.queryByRole("link", { name: "Admin.Barcode.createWithBarcode" })).toBeNull();
   });
 
+  it("does not offer Create product while the barcode is still being typed, only after Enter", async () => {
+    mocks.adminFetchSpy.mockResolvedValue({
+      ok: true,
+      json: async () => ({ matched_by: "search", items: [] }),
+    });
+
+    render(React.createElement(LookupBox, { onResults: vi.fn(), canCreateProduct: true }));
+    const input = screen.getByPlaceholderText("Admin.Counter.lookupPlaceholder");
+    fireEvent.change(input, { target: { value: "400638" } });
+
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toContain("Admin.Counter.notFound");
+    expect(screen.queryByRole("link", { name: "Admin.Barcode.createWithBarcode" })).toBeNull();
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    await screen.findByRole("link", { name: "Admin.Barcode.createWithBarcode" });
+  });
+
   it("submits manual code from camera scanner dialog and adds matched product", async () => {
     const onResults = vi.fn();
     const matchedItem = {
