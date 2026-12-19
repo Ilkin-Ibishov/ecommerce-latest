@@ -5863,7 +5863,7 @@ paths:
       operationId: bulkDeleteProducts
       tags: [products]
       summary: Delete several products
-      description: Each id is checked on its own. Returns 200 when every id is deleted and 207 when some fail.
+      description: Each id is checked on its own. Returns 200 when every id is deleted and 207 when some fail. A product with stock or sales history is refused with error product_has_history (409 when none was deleted).
       requestBody:
         required: true
         content:

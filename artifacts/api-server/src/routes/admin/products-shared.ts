@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Request, Response } from "express";
-import { mapDbError, sendDbError } from "../../lib/db-error";
+import { extractDbErrorCode, mapDbError, sendDbError } from "../../lib/db-error";
 
 export function isDuplicateBarcodeError(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
@@ -37,6 +37,13 @@ export function sendProductDbError(req: Request, res: Response, err: unknown): v
     }
   }
   sendDbError(req, res, err);
+}
+
+/** Deleting a product is refused by the database when it has stock or sales history: 23503 (a foreign key) or ST062 (the cost ledger is append-only). */
+export const PRODUCT_HAS_HISTORY = "product_has_history";
+export function isProductHistoryRefusal(err: unknown): boolean {
+  const code = extractDbErrorCode(err);
+  return code === "23503" || code === "ST062";
 }
 
 const uuidSchema = z.string().uuid();

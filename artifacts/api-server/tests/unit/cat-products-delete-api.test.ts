@@ -65,8 +65,32 @@ describe("CAT-005 API: product delete checks FK errors, 404, per-id bulk reporti
     };
     const res = await invokeDelete("/admin/products/:id", { params: { id: "p-history" } });
     expect(res.status).toBe(409);
-    expect((res.body as { error: string }).error).toMatch(/stock or sales history/i);
+    expect((res.body as { error: string }).error).toBe("product_has_history");
     expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
+  });
+
+  it("DELETE /admin/products/:id answers product_has_history for the append-only cost ledger (ST062) too", async () => {
+    mocks.mockAdmin = {
+      from: () => ({ delete: () => ({ eq: () => ({ select: async () => ({ data: null, error: { code: "ST062", message: "cost_immutable" } }) }) }) }),
+    };
+    const res = await invokeDelete("/admin/products/:id", { params: { id: "p-moved" } });
+    expect(res.status).toBe(409);
+    expect(res.body).toEqual({ error: "product_has_history" });
+  });
+
+  it("DELETE /admin/products/bulk names product_has_history for ST062 and 23503", async () => {
+    mocks.mockAdmin = {
+      from: () => ({
+        delete: () => ({
+          eq: (_c: string, id: string) => ({
+            select: async () => ({ data: null, error: id === "a" ? { code: "ST062", message: "x" } : { code: "23503", message: "fk" } }),
+          }),
+        }),
+      }),
+    };
+    const res = await invokeDelete("/admin/products/bulk", { body: { ids: ["a", "b"] } });
+    expect(res.status).toBe(409);
+    expect((res.body as { failed: Array<{ error: string }> }).failed.map((f) => f.error)).toEqual(["product_has_history", "product_has_history"]);
   });
 
   it("DELETE /admin/products/:id returns 404 when row does not exist and writes no audit row", async () => {
