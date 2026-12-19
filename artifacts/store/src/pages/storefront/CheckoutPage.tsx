@@ -29,7 +29,10 @@ import { FreeDeliveryBar } from "@/components/storefront/cart/FreeDeliveryBar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
 import { AddressDetailsFields } from "@/components/delivery/AddressDetailsFields";
-import { addressDetailsBody, EMPTY_ADDRESS_DETAILS, type AddressDetails } from "@/lib/address-details";
+import { addressDetailsBody, EMPTY_ADDRESS_DETAILS, ADDRESS_DETAIL_KEYS, type AddressDetails } from "@/lib/address-details";
+import { SavedAddressPicker } from "@/components/delivery/SavedAddressPicker";
+import { useCheckoutAddressBook } from "@/components/storefront/checkout/useCheckoutAddressBook";
+import { Checkbox } from "@/components/ui/checkbox";
 
 import { dButtonVariants } from "@/components/ui/button";
 const PROMO_STORAGE_KEY = "ilk_promo";
@@ -146,6 +149,13 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       .catch(() => { /* non-blocking — checkout still works with local prices */ });
   }, [items.length]);
 
+  // #501: saved addresses; picking one fills the city, the address and the details.
+  const addressBook = useCheckoutAddressBook(Boolean(user), (a) => {
+    if (a.city) { setCity(a.city); setMethodId(""); }
+    setForm((f) => ({ ...f, delivery_address: a.address_line }));
+    setDetails(Object.fromEntries(ADDRESS_DETAIL_KEYS.map((k) => [k, a[k] ?? ""])) as AddressDetails);
+  });
+
   const verifiedPhone = (profile?.phone ?? "").trim();
   const phoneLocked = Boolean(user && verifiedPhone);
 
@@ -259,6 +269,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           ...(phoneLocked ? {} : { customer_phone: effectivePhone }),
           delivery_address: orderAddress,
           address_details: isPickup ? undefined : addressDetailsBody(details),
+          ...(isPickup ? {} : addressBook.bodyFields()),
           coupon_code: coupon ? couponCode : undefined,
           displayed_total: goodsAmt,
           displayed_delivery_fee: deliveryQuote !== null ? deliveryQuote.fee : undefined,
@@ -422,13 +433,27 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                   {settings.contact?.address?.trim() ? ` · ${settings.contact.address.trim()}` : null}
                 </Notice>
               ) : (
+                <>
+                <SavedAddressPicker addresses={addressBook.addresses} value={addressBook.savedId} onChange={addressBook.pick} />
                 <Field id="checkout-address" label={t("Checkout.addressLabel")} required error={fieldErrors.delivery_address}>
                   <Input size="touch" className="rounded-[10px]" autoComplete="street-address" value={form.delivery_address} maxLength={250}
                     placeholder={t("Checkout.addressPlaceholder")}
-                    onChange={(e) => { setForm((f) => ({ ...f, delivery_address: e.target.value })); clearError("delivery_address"); }} />
+                    onChange={(e) => { setForm((f) => ({ ...f, delivery_address: e.target.value })); addressBook.detach(); clearError("delivery_address"); }} />
                 </Field>
+                </>
               )}
-              {!isPickup && <AddressDetailsFields idPrefix="checkout" size="touch" value={details} onChange={setDetails} />}
+              {!isPickup && <AddressDetailsFields idPrefix="checkout" size="touch" value={details} onChange={(d) => { setDetails(d); addressBook.detach(); }} />}
+              {!isPickup && user && !addressBook.savedId && (
+                <div className="flex flex-col gap-2">
+                  <Checkbox label={t("AddressBook.saveThis")} checked={addressBook.saveNew} onChange={(e) => addressBook.setSaveNew(e.target.checked)} />
+                  {addressBook.saveNew && (
+                    <Field id="checkout-address-label" label={t("AddressBook.labelLabel")}>
+                      <Input size="touch" className="rounded-[10px]" value={addressBook.label} maxLength={40}
+                        placeholder={t("AddressBook.labelPlaceholder")} onChange={(e) => addressBook.setLabel(e.target.value)} />
+                    </Field>
+                  )}
+                </div>
+              )}
             </CheckoutSection>
 
             <CheckoutSection step={3} title={t("StoreBuy.checkout.paymentTitle")}>
