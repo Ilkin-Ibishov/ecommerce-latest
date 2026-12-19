@@ -25,6 +25,7 @@ import { OrderCallsPanel } from "./order-detail/OrderCallsPanel";
 import { OrderTransfersPanel } from "./order-detail/OrderTransfersPanel";
 import { OrderEditPanel } from "./order-detail/OrderEditPanel";
 import { OrderCourierPanel } from "./order-detail/OrderCourierPanel";
+import { useDeliveredByItem } from "./order-detail/refused-lines";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { D_PANEL_MUTED } from "@/lib/design/d-classes";
@@ -42,6 +43,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
   const { isAdmin, loading: roleLoading } = useAdminRole();
   const notif = useOrderNotifications({ id, saved, feeSaved, setError, apiError, enabled: isAdmin && !roleLoading });
   const desk = useOrderDesk(id, () => void loadOrder(true));
+  const delivered = useDeliveredByItem(id, order?.status);
   const linked = new URLSearchParams(window.location.search).get("linked") === "1";
 
   if (loading) return <OrderDetailSkeleton label={t("Admin.Common.loading")} />;
@@ -112,7 +114,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
 
       <div className={cn("grid items-start gap-5 md:gap-6", isAdmin && "lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]")}>
         <div className="min-w-0 space-y-5 md:space-y-6">
-          <OrderSummaryCards order={order} />
+          <OrderSummaryCards order={order} delivered={delivered} />
 
           <OrderCourierPanel order={order} onChanged={() => void loadOrder(true)} />
           <OrderEditPanel order={order} onSaved={() => { void loadOrder(true); void desk.reload(); }} />

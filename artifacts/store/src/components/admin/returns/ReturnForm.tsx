@@ -30,6 +30,8 @@ export function ReturnForm({ source }: { source: ReturnSource }) {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Lines where the typed number was above what is left, so the note shows until a valid number is typed.
+  const [over, setOver] = useState<Set<string>>(new Set());
   const attempt = useRef<{ body: string; key: string } | null>(null);
 
   const body = useMemo(() => returnBody(source, picked, { method, transfer, note }), [source, picked, method, transfer, note]);
@@ -94,15 +96,29 @@ export function ReturnForm({ source }: { source: ReturnSource }) {
                 <p className="text-muted-foreground">
                   {t("Admin.Returns.lineFacts")
                     .replace("{sold}", String(l.quantity)).replace("{back}", String(l.returned)).replace("{left}", String(l.left))}
-                  {" · "}<Money value={l.amount} />
+                  {" · "}{t("Admin.Returns.lineTotal")}: <Money value={l.amount} />
                 </p>
               </div>
               {l.left > 0 ? (
                 <>
                   <Field label={t("Admin.Returns.quantity")} className="w-24">
                     <Input type="number" inputMode="numeric" min={0} max={l.left} step={1} value={line?.quantity ? String(line.quantity) : ""}
-                      onChange={(e) => edit(l.key, { quantity: Math.min(l.left, Math.max(0, Math.trunc(Number(e.target.value) || 0))) })} />
+                      aria-describedby={over.has(l.key) ? `ret-max-${l.key}` : undefined}
+                      onChange={(e) => {
+                        const typed = Math.max(0, Math.trunc(Number(e.target.value) || 0));
+                        setOver((prev) => {
+                          const next = new Set(prev);
+                          if (typed > l.left) next.add(l.key); else next.delete(l.key);
+                          return next;
+                        });
+                        edit(l.key, { quantity: Math.min(l.left, typed) });
+                      }} />
                   </Field>
+                  {over.has(l.key) && (
+                    <p id={`ret-max-${l.key}`} role="status" className="basis-full text-xs text-warning">
+                      {t("Admin.Returns.quantityMax").replace("{n}", String(l.left))}
+                    </p>
+                  )}
                   <Field label={t("Admin.Returns.reason")} className="w-48">
                     <NativeSelect value={line?.reason ?? "change_of_mind"} onChange={(e) => edit(l.key, { reason: e.target.value as ReturnReason })}>
                       {RETURN_REASONS.map((r) => <option key={r} value={r}>{t(`Admin.Returns.reason_${r}`)}</option>)}

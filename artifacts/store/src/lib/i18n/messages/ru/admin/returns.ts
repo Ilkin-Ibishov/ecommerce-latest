@@ -22,6 +22,8 @@ const part = {
     box: "подарочный набор",
     lineFacts: "Продано {sold} · уже возвращено {back} · можно вернуть {left}",
     nothingLeft: "Возвращать больше нечего",
+    lineTotal: "Сумма строки",
+    quantityMax: "Из этой строки можно вернуть не больше {n} шт.",
     quantity: "Возвращается штук",
     reason: "Причина",
     reason_change_of_mind: "Передумал",

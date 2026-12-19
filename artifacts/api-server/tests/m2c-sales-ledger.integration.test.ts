@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { DEFAULT_STORE_ID } from "./helpers/store.js";
+import { createCourier, giveOrderCourier, removeCourier } from "./helpers/courier.js";
 
 /**
  * M2c sales against the live ledger (migrations 20261111110000 and 20261111110100):
@@ -112,10 +113,17 @@ describe("M2c sales against the live ledger", () => {
       p_notes: null, p_delivery_fee: 5, p_coupon_id: null,
     });
     expect(placeErr).toBeNull();
-    for (const status of ["phone_verified", "courier_assigned"]) {
-      const { error } = await db.rpc("set_order_status", { p_order: orderId, p_status: status, p_actor: actorId });
-      expect(error).toBeNull();
+    // A store with a courier needs one on a method-less delivery order (DL023); other files keep couriers here.
+    const courierId = await createCourier();
+    try {
+      await giveOrderCourier(orderId, courierId);
+      for (const status of ["phone_verified", "courier_assigned"]) {
+        const { error } = await db.rpc("set_order_status", { p_order: orderId, p_status: status, p_actor: actorId });
+        expect(error).toBeNull();
+      }
+      expect(await costRowFor(orderId, "online_sale")).toHaveLength(1);
+    } finally {
+      await removeCourier(courierId);
     }
-    expect(await costRowFor(orderId, "online_sale")).toHaveLength(1);
   });
 });

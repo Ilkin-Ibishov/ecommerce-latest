@@ -22,6 +22,8 @@ const part = {
     box: "gift box",
     lineFacts: "Sold {sold} · back already {back} · can come back {left}",
     nothingLeft: "Nothing left to return",
+    lineTotal: "Line total",
+    quantityMax: "At most {n} units can come back from this line.",
     quantity: "Units back",
     reason: "Reason",
     reason_change_of_mind: "Changed mind",

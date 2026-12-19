@@ -108,6 +108,12 @@ const part = {
     deliveryReceipt: "Delivery Receipt",
     notifTypeOrderConfirmed: "Order confirmation",
     notifTypeStatusChanged: "Status change",
+    notifTypeDeliveryFeeSet: "Delivery fee",
+    notifNotSent: "The message was not sent",
+    itemDelivered: "Delivered: {count}",
+    itemRefused: "Refused at the door: {count}",
+    itemKeptAmount: "Actual amount",
+    actualTotal: "Actual total after refusal",
     sent: "Sent",
   },
   Coupons: {

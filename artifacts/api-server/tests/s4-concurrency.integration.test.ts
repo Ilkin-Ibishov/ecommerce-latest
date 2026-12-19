@@ -4,9 +4,10 @@ import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
 import { createStockedVariant } from "./helpers/stocked-variant.js";
+import { createCourier, giveOrderCourier, removeCourier } from "./helpers/courier.js";
 import {
   client, postSale, onHand, orderItems, placeOrder, setStatus, draftReceipt, postReceipt, reverseReceipt,
-  draftStocktake, postStocktake, expectSound,
+  draftStocktake, postStocktake, expectSound, type Result,
 } from "./helpers/s4-concurrency.js";
 
 /**
@@ -120,13 +121,21 @@ describe("S4 stock writers at the same moment", () => {
       expect((await setStatus(a, actor, orderId, "phone_verified")).error).toBeNull();
       const stocktake = await draftStocktake(a, actor, [hi, lo], 6);
       const receipt = await draftReceipt(a, actor, [hi, lo], 2);
+      // A store with a courier needs one on a method-less delivery order (DL023); other files keep couriers here.
+      const courierId = await createCourier();
+      await giveOrderCourier(orderId, courierId);
 
-      const results = await Promise.all([
-        setStatus(a, actor, orderId, "courier_assigned"),
-        postSale(b, actor, [hi, lo]),
-        postStocktake(a, actor, stocktake),
-        postReceipt(b, actor, receipt),
-      ]);
+      let results: Result[];
+      try {
+        results = await Promise.all([
+          setStatus(a, actor, orderId, "courier_assigned"),
+          postSale(b, actor, [hi, lo]),
+          postStocktake(a, actor, stocktake),
+          postReceipt(b, actor, receipt),
+        ]);
+      } finally {
+        await removeCourier(courierId);
+      }
       for (const r of results) expect(r.error, r.error?.message).toBeNull();
       expect(status(results[1])).toBe("posted");
       // 5 - 1 (courier) - 1 (till) + 1 (counted 6 over a snapshot of 5) + 2 (receipt), in any order.

@@ -65,7 +65,7 @@ export default function NewOrderPage() {
             <Field label={t("Admin.OrderDesk.customerName")} required>
               <Input value={form.name} onChange={(e) => form.setName(e.target.value)} autoComplete="off" maxLength={200} />
             </Field>
-            <Field label={t("Admin.OrderDesk.customerPhone")} hint={t("Admin.OrderDesk.phoneHint")} required>
+            <Field label={t("Admin.OrderDesk.customerPhone")} hint={t("Admin.OrderDesk.phoneHint")} error={form.phoneError} required>
               <Input
                 type="tel"
                 inputMode="tel"

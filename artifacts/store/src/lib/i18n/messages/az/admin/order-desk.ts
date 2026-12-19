@@ -100,6 +100,8 @@ export default {
     err_unknown_city: "Şəhər siyahıda yoxdur.",
     err_fee_from_delivery_method: "Bu sifarişin haqqı çatdırılma üsulundan gəlir. Üsulu dəyişin.",
     err_courier_required: "Əvvəlcə kuryer təyin edin.",
+    err_invalid_phone: "Telefon nömrəsi natamamdır. Azərbaycan nömrəsini 050 123 45 67 kimi, xarici nömrəni ölkə kodu ilə + işarəsindən başlayaraq yazın.",
+    quantityMax: "Bir sətirdə ən çox {max} ədəd ola bilər.",
     err_pickup_no_courier: "Mağazadan götürmə sifarişinə kuryer təyin olunmur.",
     err_not_a_courier: "Bu istifadəçi kuryer deyil.",
     err_courier_debt_over_limit: "Bu kuryerin nağd borcu mağazanın limitindən çoxdur. Borcu təhvillə bağlayın və ya silin, yaxud başqa kuryer seçin.",

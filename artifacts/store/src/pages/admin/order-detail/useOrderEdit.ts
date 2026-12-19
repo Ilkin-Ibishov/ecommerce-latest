@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n/context";
 import type { DeskLine } from "@/components/admin/order-desk/OrderLinesEditor";
 import { deskErrorText } from "./constants";
 import { useDeliveryOptions } from "@/lib/delivery";
+import { isOrderPhoneOk } from "@/lib/order-phone";
 
 export interface EditableOrder {
   id: string;
@@ -47,7 +48,12 @@ function linesOf(order: EditableOrder): DeskLine[] {
 export function useOrderEdit(order: EditableOrder, onSaved: () => void) {
   const { t } = useI18n();
   const [name, setName] = useState(order.customer_name);
-  const [phone, setPhone] = useState(order.customer_phone);
+  const [phone, setPhoneState] = useState(order.customer_phone);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const setPhone = (next: string) => {
+    setPhoneState(next);
+    setPhoneError(null);
+  };
   const [address, setAddress] = useState(order.delivery_address);
   const [notes, setNotes] = useState(order.notes ?? "");
   const [lines, setLinesState] = useState<DeskLine[]>(() => linesOf(order));
@@ -115,6 +121,10 @@ export function useOrderEdit(order: EditableOrder, onSaved: () => void) {
         setError(t("Admin.OrderDesk.err_total_changed"));
         return null;
       }
+      if (data?.error === "invalid_phone") {
+        setPhoneError(t("Admin.OrderDesk.err_invalid_phone"));
+        return null;
+      }
       if (!res.ok) {
         setError(deskErrorText(t, data));
         return null;
@@ -137,6 +147,11 @@ export function useOrderEdit(order: EditableOrder, onSaved: () => void) {
   const save = async () => {
     if (busy) return;
     const c = contact();
+    // Only a phone that was changed is checked: an old order with a bad phone still saves its other edits.
+    if (c?.customer_phone && !isOrderPhoneOk(c.customer_phone)) {
+      setPhoneError(t("Admin.OrderDesk.err_invalid_phone"));
+      return;
+    }
     if (moneyDirty && (!preview || !lines.length)) return;
     if (!moneyDirty && !c) return;
     const body: Record<string, unknown> = c ? { contact: c } : {};
@@ -150,7 +165,7 @@ export function useOrderEdit(order: EditableOrder, onSaved: () => void) {
   };
 
   return {
-    name, setName, phone, setPhone, address, setAddress, notes, setNotes,
+    name, setName, phone, setPhone, phoneError, address, setAddress, notes, setNotes,
     lines, setLines, linesDirty, moneyDirty, city, setCity, methodId, setMethodId, delivery, preview, busy, error, done, checkTotal, save,
     contactChanged: contact() !== undefined,
   };
