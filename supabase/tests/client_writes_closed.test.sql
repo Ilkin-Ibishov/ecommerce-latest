@@ -3,7 +3,7 @@
 -- Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(13);
 
 create temp table closed_tables (t text primary key) on commit drop;
 insert into closed_tables values
@@ -29,7 +29,7 @@ select is(
    where not has_table_privilege('store_api', 'public.' || c.t, p.priv)),
   '{}'::text[], 'store_api keeps INSERT, UPDATE and DELETE on the 13 tables');
 
--- 4-5. No "admin all" policy is left, and each table has an "admin read" policy for SELECT only.
+-- 4-6. No "admin all" policy is left, and each table has an "admin read" policy for SELECT only.
 select is(
   (select coalesce(array_agg(p.tablename::text order by p.tablename), '{}')
    from pg_policies p join closed_tables c on c.t = p.tablename
@@ -42,6 +42,12 @@ select is(
                      where p.schemaname = 'public' and p.tablename = c.t
                        and p.policyname like '%: admin read' and p.cmd = 'SELECT')),
   '{}'::text[], 'each of the 13 tables has an "admin read" policy for SELECT');
+select is(
+  (select coalesce(array_agg(p.tablename::text order by p.tablename), '{}')
+   from pg_policies p join closed_tables c on c.t = p.tablename
+   where p.schemaname = 'public' and p.policyname like '%: admin read'
+     and p.qual !~ '(is_admin\(\)|u\.role = ''admin''::text)'),
+  '{}'::text[], 'each "admin read" policy keeps the admin condition');
 
 -- Fixtures, written as the table owner.
 insert into auth.users (id, email) values
@@ -56,7 +62,7 @@ values ('00000000-0000-4000-8000-0000000014b1', '00000000-0000-4000-8000-0000000
         'Baku', 100.00, 100.00);
 insert into public.banners (id, title) values ('00000000-0000-4000-8000-0000000014c1', 'tr2-banner');
 
--- 6-10. An admin session reads, but cannot change an order total, insert an order or delete a banner.
+-- 7-11. An admin session reads, but cannot change an order total, insert an order or delete a banner.
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000014a1","role":"authenticated"}';
 
@@ -75,7 +81,7 @@ select throws_ok(
   $$delete from public.banners where id = '00000000-0000-4000-8000-0000000014c1'$$,
   '42501', null, 'admin cannot delete a banner directly');
 
--- 11-12. The API role changes the same rows for its own store.
+-- 12-13. The API role changes the same rows for its own store.
 reset role;
 set local role store_api;
 set local request.jwt.claims = '{"role":"store_api","store_id":"00000000-0000-4000-8000-000000000001"}';

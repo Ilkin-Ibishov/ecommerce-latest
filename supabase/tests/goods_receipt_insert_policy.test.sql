@@ -1,6 +1,7 @@
--- Since TR-2 (2026-12-19) no browser role writes goods_receipts: staff and customers are refused, drafts are
--- created and edited through the API. The posting-field cases below stay refused, as before. Every row is rolled
--- back.
+-- Since TR-2 (2026-12-19) no browser role writes goods_receipts: staff and customers are refused by the missing
+-- grant (42501), and drafts are created and edited through the API. The posting-field cases below now fail on
+-- that grant too, before the old "staff draft" policies (no longer reachable) are checked; they guard against the
+-- grant coming back. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(10);

@@ -3,7 +3,7 @@
 -- translations: only the API (store_api) does, so page HTML always passes sanitize-html.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(16);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000000a1', 'admin-pages@example.invalid'),
@@ -124,6 +124,19 @@ select lives_ok(
 select lives_ok(
   $$update public.pages set published = true where id = '00000000-0000-4000-8000-0000000000c2'$$,
   'store_api can update a page'
+);
+
+select is(
+  (select count(*) from public.page_translations
+   where page_id = '00000000-0000-4000-8000-0000000000c2' and locale = 'ru'),
+  1::bigint,
+  'the store_api insert landed'
+);
+
+select is(
+  (select published from public.pages where id = '00000000-0000-4000-8000-0000000000c2'),
+  true,
+  'the store_api update landed'
 );
 
 select * from finish();

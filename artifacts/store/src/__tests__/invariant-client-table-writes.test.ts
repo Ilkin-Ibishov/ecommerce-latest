@@ -31,11 +31,24 @@ describe("no-client-table-writes", () => {
     },
   );
 
+  it("reports a write on a variable that holds a from(...) query", () => {
+    const r = run("artifacts/store/src/lib/queries/x.ts", `let q = supabase.from("coupons");\nq = q.update({ usage_limit: 9 }).eq("code", "X");\n`);
+    expect(r.stdout).toMatch(/FAIL\s+no-client-table-writes\s+1 total/);
+    expect(r.stdout).toContain("x.ts:2");
+  });
+
+  it("reports a write when the table name is a variable", () => {
+    const r = run("artifacts/store/src/lib/queries/x.ts", `const T = "orders";\nsupabase.from(T).update({ total_azn: 1 }).eq("id", "1");\n`);
+    expect(r.stdout).toMatch(/FAIL\s+no-client-table-writes\s+1 total/);
+    expect(r.stdout).toContain("x.ts:2");
+  });
+
   it("passes reads, and delete on a Set or URLSearchParams", () => {
     const r = run(
       "artifacts/store/src/lib/queries/x.ts",
       `export const f = (s: any) => s.from("banners").select("*").order("sort_order");\n` +
-        `const ids = new Set<string>(); ids.delete("a");\nconst p = new URLSearchParams(); p.delete("q");\n`,
+        `const ids = new Set<string>(); ids.delete("a");\nconst p = new URLSearchParams(); p.delete("q");\n` +
+        `const a = Array.from(ids); const b = Uint8Array.from([1]);\n`,
     );
     expect(r.stdout).toMatch(/ok\s+no-client-table-writes\s+0 total/);
   });
