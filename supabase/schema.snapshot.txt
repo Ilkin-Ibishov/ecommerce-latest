@@ -645,6 +645,8 @@ column | order_transfers.store_id | uuid not null default public.default_store_i
 column | order_transfers.void_reason | text
 column | order_transfers.voided_at | timestamp with time zone
 column | order_transfers.voided_by | uuid
+column | orders.apartment | text
+column | orders.building | text
 column | orders.city | text
 column | orders.confirmed_total | numeric(10,2)
 column | orders.coupon_id | uuid
@@ -660,8 +662,11 @@ column | orders.delivery_method_id | uuid
 column | orders.delivery_method_name | text
 column | orders.discount_azn | numeric(10,2) not null default 0
 column | orders.entered_by | uuid
+column | orders.entrance | text
+column | orders.floor | text
 column | orders.id | uuid not null default gen_random_uuid()
 column | orders.is_pickup | boolean not null default false
+column | orders.landmark | text
 column | orders.notes | text
 column | orders.source | text not null default 'online'::text
 column | orders.status | public.order_status not null default 'pending'::public.order_status
@@ -1496,12 +1501,17 @@ constraint | order_transfers.order_transfers_pkey | PRIMARY KEY (id)
 constraint | order_transfers.order_transfers_recorded_by_fkey | FOREIGN KEY (store_id, recorded_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | order_transfers.order_transfers_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | order_transfers.order_transfers_voided_by_fkey | FOREIGN KEY (store_id, voided_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | orders.chk_orders_apartment_len | CHECK (((char_length(apartment) >= 1) AND (char_length(apartment) <= 100)))
+constraint | orders.chk_orders_building_len | CHECK (((char_length(building) >= 1) AND (char_length(building) <= 100)))
 constraint | orders.chk_orders_city | CHECK (((city IS NULL) OR public.is_delivery_city(city)))
 constraint | orders.chk_orders_confirmed_total | CHECK (((confirmed_total IS NULL) OR (confirmed_total >= (0)::numeric)))
 constraint | orders.chk_orders_delivery_kind | CHECK (((delivery_kind IS NULL) OR (delivery_kind = ANY (ARRAY['own_courier'::text, 'external'::text, 'post'::text, 'pickup'::text]))))
 constraint | orders.chk_orders_delivery_kind_pickup | CHECK (((delivery_kind IS NULL) OR (is_pickup = (delivery_kind = 'pickup'::text))))
 constraint | orders.chk_orders_entered_by_manual | CHECK (((source = 'online'::text) = (entered_by IS NULL)))
+constraint | orders.chk_orders_entrance_len | CHECK (((char_length(entrance) >= 1) AND (char_length(entrance) <= 100)))
 constraint | orders.chk_orders_fee_before_dispatch | CHECK (((status <> ALL (ARRAY['courier_assigned'::public.order_status, 'shipped'::public.order_status, 'delivered'::public.order_status])) OR (delivery_fee_azn IS NOT NULL))) NOT VALID
+constraint | orders.chk_orders_floor_len | CHECK (((char_length(floor) >= 1) AND (char_length(floor) <= 100)))
+constraint | orders.chk_orders_landmark_len | CHECK (((char_length(landmark) >= 1) AND (char_length(landmark) <= 100)))
 constraint | orders.chk_orders_method_name | CHECK (((delivery_method_id IS NULL) OR (delivery_method_name IS NOT NULL)))
 constraint | orders.chk_orders_source | CHECK ((source = ANY (ARRAY['online'::text, 'phone'::text, 'whatsapp'::text])))
 constraint | orders.chk_orders_user_or_manual | CHECK (((user_id IS NOT NULL) OR (source <> 'online'::text)))
@@ -2459,6 +2469,26 @@ BEGIN
   END IF;
 
   RETURN v_id;
+END;
+$function$
+
+function | apply_order_address(p_order uuid, p_address jsonb) | CREATE OR REPLACE FUNCTION public.apply_order_address(p_order uuid, p_address jsonb)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF p_address IS NULL OR jsonb_typeof(p_address) <> 'object' THEN
+    RETURN;
+  END IF;
+  UPDATE public.orders AS o
+  SET building = NULLIF(btrim(p_address->>'building'), ''),
+      entrance = NULLIF(btrim(p_address->>'entrance'), ''),
+      floor = NULLIF(btrim(p_address->>'floor'), ''),
+      apartment = NULLIF(btrim(p_address->>'apartment'), ''),
+      landmark = NULLIF(btrim(p_address->>'landmark'), '')
+  WHERE o.id = p_order;
 END;
 $function$
 
@@ -6878,7 +6908,7 @@ BEGIN
 END;
 $function$
 
-function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric) | CREATE OR REPLACE FUNCTION public.place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid DEFAULT NULL::uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric)
+function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb) | CREATE OR REPLACE FUNCTION public.place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid DEFAULT NULL::uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_address jsonb DEFAULT NULL::jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -6937,6 +6967,9 @@ BEGIN
     p_delivery_address, p_notes, p_subtotal, 0, p_delivery_fee, p_subtotal + COALESCE(p_delivery_fee, 0), NULL, false
   );
 
+  -- #500: entrance, floor and the other address details, in the same transaction.
+  PERFORM public.apply_order_address(p_order_id, p_address);
+
   INSERT INTO public.order_items (
     order_id, product_id, variant_id, quantity, product_price_snapshot,
     product_title_snapshot, variant_title_snapshot, sku_snapshot, line_total
@@ -6957,7 +6990,7 @@ BEGIN
 END;
 $function$
 
-function | place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid, p_notes text, p_delivery_fee numeric) | CREATE OR REPLACE FUNCTION public.place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid DEFAULT NULL::uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric)
+function | place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb) | CREATE OR REPLACE FUNCTION public.place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid DEFAULT NULL::uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_address jsonb DEFAULT NULL::jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -6967,7 +7000,7 @@ DECLARE
   v_fee numeric;
 BEGIN
   PERFORM public.place_manual_order(p_order_id, p_actor, p_source, p_customer_name, p_customer_phone,
-    p_delivery_address, p_subtotal, p_items, p_user_id, p_notes, p_delivery_fee);
+    p_delivery_address, p_subtotal, p_items, p_user_id, p_notes, p_delivery_fee, p_address);
   v_fee := public.apply_order_delivery(p_order_id, p_city, p_method);
   IF v_fee IS DISTINCT FROM p_delivery_fee THEN
     RAISE EXCEPTION 'The delivery fee is now %', v_fee USING ERRCODE = 'DL004';
@@ -6976,7 +7009,7 @@ BEGIN
 END;
 $function$
 
-function | place_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_notes text, p_delivery_fee numeric, p_coupon_id uuid) | CREATE OR REPLACE FUNCTION public.place_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_coupon_id uuid DEFAULT NULL::uuid)
+function | place_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb) | CREATE OR REPLACE FUNCTION public.place_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_coupon_id uuid DEFAULT NULL::uuid, p_address jsonb DEFAULT NULL::jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -7058,6 +7091,9 @@ BEGIN
     p_subtotal, p_discount, p_delivery_fee, p_total, p_coupon_id, false
   );
 
+  -- #500: entrance, floor and the other address details, in the same transaction.
+  PERFORM public.apply_order_address(p_order_id, p_address);
+
   INSERT INTO public.order_items (
     order_id, product_id, variant_id, quantity, product_price_snapshot,
     product_title_snapshot, variant_title_snapshot, sku_snapshot, line_total
@@ -7085,7 +7121,7 @@ BEGIN
 END;
 $function$
 
-function | place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text, p_delivery_fee numeric, p_coupon_id uuid) | CREATE OR REPLACE FUNCTION public.place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_coupon_id uuid DEFAULT NULL::uuid)
+function | place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb) | CREATE OR REPLACE FUNCTION public.place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_coupon_id uuid DEFAULT NULL::uuid, p_address jsonb DEFAULT NULL::jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -7095,7 +7131,7 @@ DECLARE
   v_fee numeric;
 BEGIN
   PERFORM public.place_order(p_order_id, p_user_id, p_customer_name, p_customer_phone, p_delivery_address,
-    p_subtotal, p_discount, p_total, p_items, p_notes, p_delivery_fee, p_coupon_id);
+    p_subtotal, p_discount, p_total, p_items, p_notes, p_delivery_fee, p_coupon_id, p_address);
   v_fee := public.apply_order_delivery(p_order_id, p_city, p_method);
   IF v_fee IS DISTINCT FROM p_delivery_fee THEN
     RAISE EXCEPTION 'The delivery fee is now %', v_fee USING ERRCODE = 'DL004';
@@ -12342,6 +12378,7 @@ grant function | admin_reorder_categories(p_parent_id uuid, p_ids uuid[]) | post
 grant function | admin_save_bundle(p_bundle_id uuid, p_name text, p_bundle_price numeric, p_is_active boolean, p_actor_id uuid, p_lines jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb, p_is_active boolean, p_position integer) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_save_product(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | apply_order_address(p_order uuid, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE
 grant function | apply_order_delivery(p_order uuid, p_city text, p_method uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | approve_cash_close(p_close_id uuid, p_note text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | approve_customer_return(p_id uuid, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -12448,10 +12485,10 @@ grant function | orders_compute_total() | anon:EXECUTE, authenticated:EXECUTE, p
 grant function | otp_ip_gate(p_store_id uuid, p_ip text, p_max integer) | postgres:EXECUTE, service_role:EXECUTE
 grant function | password_login_blocked_until(p_store_id uuid, p_phone text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | password_login_record(p_store_id uuid, p_phone text, p_ok boolean) | postgres:EXECUTE, service_role:EXECUTE
-grant function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid, p_notes text, p_delivery_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | place_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_notes text, p_delivery_fee numeric, p_coupon_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text, p_delivery_fee numeric, p_coupon_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | place_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | plan_assembly_batch(p_box_product_id uuid, p_planned integer, p_ready_by date, p_assignee_id uuid, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | post_counter_sale(p_sale jsonb, p_payload_hash text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | post_goods_receipt(p_receipt_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
