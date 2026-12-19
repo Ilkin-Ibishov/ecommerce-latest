@@ -2,8 +2,12 @@
 
 Status letters and sources: `docs/business-rules.md`.
 
-- D Statuses: pending → phone_verified → courier_assigned → shipped → delivered, with cancelled and
-  refused_at_delivery as exits. Allowed transitions are in `order-status.ts` and `set_order_status`.
+- D Statuses (v2, #493): pending → phone_verified → (preparing) → ready_for_dispatch → shipped → delivered, with
+  cancelled and refused_at_delivery as exits and delivery_failed as a detour: a failed attempt goes back to
+  ready_for_dispatch or is cancelled. ready_for_dispatch was courier_assigned (renamed, history keeps the old text);
+  preparing is optional, behind the store setting `delivery_preparing_step` (off by default). A pickup order goes
+  from ready_for_dispatch straight to delivered and is never shipped (one shipped before #493 still finishes from
+  shipped). Allowed transitions are in `order-status.ts` and `set_order_status` [owner 2026-12-19, epic #515].
 - D The shop confirms every online order by phone before dispatch. The customer is told it will be confirmed "as soon
   as possible", with no time named [Ilkin 2026-12-13].
 - B An order taken by phone or WhatsApp is entered by a seller in admin and starts as `phone_verified`, with no
@@ -27,8 +31,8 @@ Status letters and sources: `docs/business-rules.md`.
   cancel, however long it waits [owner agreed 2026-12-09, delegated 2026-12-13; Ilkin 2026-12-13, persona review]. Built in S9.
 - D Online order hold cap & stale holds (#440 / F-07): a customer account may hold at most 3 `pending` online orders
   at once (4th is refused with 429; moving to `phone_verified` or `cancelled` frees a slot), and the order's
-  `customer_phone` comes from the verified account phone rather than the checkout body. Orders in `pending` or
-  `phone_verified` whose active `order_hold` reservations are older than 48 hours (configurable) surface in a
+  `customer_phone` comes from the verified account phone rather than the checkout body. Orders in `pending`,
+  `phone_verified` or `preparing` whose active `order_hold` reservations are older than 48 hours (configurable) surface in a
   read-time list on Today and Orders for owner and sellers (cancel stays owner-only) [Ilkin 2026-12-16, #440].
 - D Gift orders: recipient, card text and "hide prices on the packing slip" exist only when the Gift module is on.
   The "remind me next year" feature is cut from v1 [owner agreed 2026-12-09, delegated 2026-12-13].
@@ -43,15 +47,15 @@ Status letters and sources: `docs/business-rules.md`.
 - D Partial refusal at the door: the courier marks the refused lines, the order is delivered and those lines go back
   in stock when the shop receives them (damaged ones written off; §3), and the fee is charged. A full refusal collects no fee; the shop pays the
   courier as agreed between them [delegated 2026-12-13].
-- D Pickup and post methods reuse the existing statuses (no new statuses): `courier_assigned` reads "ready" or
-  "handed to post" by method, `delivered` reads "handed over" or "arrived" [delegated 2026-12-10].
+- D Pickup and post: `ready_for_dispatch` reads "ready to collect" or "ready to send" by method, `delivered` reads
+  "handed over" or "arrived" [delegated 2026-12-10; #493 replaces the courier_assigned reading].
 - D The owner's WhatsApp gets: new order, refusal at delivery, an item reaching its low-stock level, a cash close with
   a difference, a staff approval request (always on). Each is a switch in Settings; no daily digests
   [delegated 2026-12-10, board 30].
 - D Couriers (built S10) [delegated 2026-12-13]: owner or seller assigns a staff member with the courier role to a
-  confirmed delivery order; it moves to `courier_assigned` in the same step, and the courier can be changed until it
-  leaves. A pickup order takes no courier. The courier sees only their own open deliveries and those finished in
+  confirmed delivery order; it moves to `ready_for_dispatch` in the same step, and the courier can be changed until it
+  leaves, and again after a failed attempt. A pickup order takes no courier. The courier sees only their own open deliveries and those finished in
   the last 24 hours (the phone hidden once finished), starts, marks delivered or refused, and writes a note. A
   courier whose role changes leaves their open deliveries for the owner to reassign. Sellers move orders along;
   cancel and a typed fee stay with the owner. A delivery order with no delivery method also needs a courier to
-  reach `courier_assigned` when the store has at least one courier; a store with no courier delivers as before.
+  reach `ready_for_dispatch` when the store has at least one courier; a store with no courier delivers as before.
