@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { UpdateStoreSettingsRequestBrandBannerEnabled } from './updateStoreSettingsRequestBrandBannerEnabled';
+import type { UpdateStoreSettingsRequestDeliveryPreparingStep } from './updateStoreSettingsRequestDeliveryPreparingStep';
 
 export interface UpdateStoreSettingsRequest {
   brand_banner_enabled?: UpdateStoreSettingsRequestBrandBannerEnabled;
@@ -19,4 +20,6 @@ export interface UpdateStoreSettingsRequest {
   reorder_velocity_window_days?: string;
   /** @pattern ^[1-9][0-9]*$ */
   reorder_min_sales?: string;
+  /** #493. Orders pass through preparing between phone_verified and ready_for_dispatch. Off when unset. */
+  delivery_preparing_step?: UpdateStoreSettingsRequestDeliveryPreparingStep;
 }

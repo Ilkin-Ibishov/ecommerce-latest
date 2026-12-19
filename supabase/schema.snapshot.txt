@@ -1538,7 +1538,7 @@ constraint | orders.chk_orders_delivery_kind | CHECK (((delivery_kind IS NULL) O
 constraint | orders.chk_orders_delivery_kind_pickup | CHECK (((delivery_kind IS NULL) OR (is_pickup = (delivery_kind = 'pickup'::text))))
 constraint | orders.chk_orders_entered_by_manual | CHECK (((source = 'online'::text) = (entered_by IS NULL)))
 constraint | orders.chk_orders_entrance_len | CHECK (((char_length(entrance) >= 1) AND (char_length(entrance) <= 100)))
-constraint | orders.chk_orders_fee_before_dispatch | CHECK (((status <> ALL (ARRAY['courier_assigned'::public.order_status, 'shipped'::public.order_status, 'delivered'::public.order_status])) OR (delivery_fee_azn IS NOT NULL))) NOT VALID
+constraint | orders.chk_orders_fee_before_dispatch | CHECK (((status <> ALL (ARRAY['ready_for_dispatch'::public.order_status, 'shipped'::public.order_status, 'delivered'::public.order_status])) OR (delivery_fee_azn IS NOT NULL))) NOT VALID
 constraint | orders.chk_orders_floor_len | CHECK (((char_length(floor) >= 1) AND (char_length(floor) <= 100)))
 constraint | orders.chk_orders_landmark_len | CHECK (((char_length(landmark) >= 1) AND (char_length(landmark) <= 100)))
 constraint | orders.chk_orders_method_name | CHECK (((delivery_method_id IS NULL) OR (delivery_method_name IS NOT NULL)))
@@ -1784,7 +1784,7 @@ constraint | wishlists.wishlists_user_id_product_id_key | UNIQUE (user_id, produ
 default privileges | postgres S | postgres:SELECT, postgres:UPDATE, postgres:USAGE, service_role:SELECT, service_role:UPDATE, service_role:USAGE
 default privileges | postgres f | postgres:EXECUTE, service_role:EXECUTE
 default privileges | postgres r | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
-enum | order_status | pending, phone_verified, courier_assigned, shipped, delivered, refused_at_delivery, cancelled
+enum | order_status | pending, phone_verified, preparing, ready_for_dispatch, shipped, delivery_failed, delivered, refused_at_delivery, cancelled
 enum | stock_movement_reason | goods_receipt, online_sale, counter_sale, customer_return, return_to_supplier, damage_write_off, stocktake_correction, manual_adjustment, opening_balance, assembly_consume, assembly_produce, assembly_break
 extension | pg_trgm | public
 extension | unaccent | public
@@ -2884,10 +2884,12 @@ BEGIN
     END IF;
   END IF;
 
-  IF v_order.status = 'phone_verified'::public.order_status THEN
+  -- #493: assigning a courier still makes the order ready to go out (ready_for_dispatch). After a failed attempt the
+  -- order may get another courier before it goes back out.
+  IF v_order.status IN ('phone_verified'::public.order_status, 'preparing'::public.order_status) THEN
     UPDATE public.orders AS o SET courier_id = p_courier WHERE o.id = p_order;
-    PERFORM 1 FROM public.set_order_status(p_order, 'courier_assigned'::public.order_status, p_actor, NULL);
-  ELSIF v_order.status = 'courier_assigned'::public.order_status THEN
+    PERFORM 1 FROM public.set_order_status(p_order, 'ready_for_dispatch'::public.order_status, p_actor, NULL);
+  ELSIF v_order.status IN ('ready_for_dispatch'::public.order_status, 'delivery_failed'::public.order_status) THEN
     UPDATE public.orders AS o SET courier_id = p_courier
     WHERE o.id = p_order AND o.courier_id IS DISTINCT FROM p_courier;
   ELSE
@@ -2896,7 +2898,8 @@ BEGIN
 
   RETURN jsonb_build_object(
     'old_status', v_order.status::text,
-    'new_status', 'courier_assigned',
+    'new_status', CASE WHEN v_order.status = 'delivery_failed'::public.order_status
+                       THEN 'delivery_failed' ELSE 'ready_for_dispatch' END,
     'old_courier_id', v_order.courier_id,
     'courier_id', p_courier
   );
@@ -6264,7 +6267,7 @@ BEGIN
                      WHERE u.id = NEW.courier_id AND u.store_id = NEW.store_id AND u.role = 'courier') THEN
     RAISE EXCEPTION 'Not a courier of this store: %', NEW.courier_id USING ERRCODE = 'DL020';
   END IF;
-  IF NEW.status = 'courier_assigned'::public.order_status
+  IF NEW.status = 'ready_for_dispatch'::public.order_status
      AND OLD.status IS DISTINCT FROM NEW.status
      AND NOT NEW.is_pickup
      AND NEW.courier_id IS NULL
@@ -6282,7 +6285,7 @@ function | guard_order_reconfirm() | CREATE OR REPLACE FUNCTION public.guard_ord
  SET search_path TO ''
 AS $function$
 BEGIN
-  IF NEW.status = 'courier_assigned'::public.order_status
+  IF NEW.status = 'ready_for_dispatch'::public.order_status
      AND OLD.status IS DISTINCT FROM NEW.status
      AND NEW.confirmed_total IS NOT NULL THEN
     RAISE EXCEPTION 'The customer has not confirmed the new total % yet', NEW.total_azn USING ERRCODE = 'OR008';
@@ -6850,7 +6853,7 @@ DECLARE
   v_total numeric;
 BEGIN
   SELECT o.status, o.total_azn INTO v_status, v_total FROM public.orders AS o WHERE o.id = p_order;
-  IF v_status = 'phone_verified'::public.order_status AND v_total > p_agreed THEN
+  IF v_status IN ('phone_verified'::public.order_status, 'preparing'::public.order_status) AND v_total > p_agreed THEN
     UPDATE public.orders AS o SET confirmed_total = p_agreed WHERE o.id = p_order;
     RETURN true;
   END IF;
@@ -9143,7 +9146,8 @@ BEGIN
     RAISE EXCEPTION 'Order not found: %', p_order USING ERRCODE = 'ST050';
   END IF;
   IF v_order.status NOT IN ('pending'::public.order_status, 'phone_verified'::public.order_status,
-                            'courier_assigned'::public.order_status, 'shipped'::public.order_status) THEN
+                            'preparing'::public.order_status, 'ready_for_dispatch'::public.order_status,
+                            'shipped'::public.order_status, 'delivery_failed'::public.order_status) THEN
     RAISE EXCEPTION 'Order % is % and takes no transfer', p_order, v_order.status USING ERRCODE = 'OR005';
   END IF;
   IF p_amount IS NULL OR p_amount <= 0 OR p_amount <> round(p_amount, 2) THEN
@@ -10275,7 +10279,7 @@ BEGIN
 
   -- A first fee (none before) is the usual step on the way to a courier: it asks nothing. A changed fee does.
   IF v_old_fee IS NOT NULL THEN
-    IF v_status = 'phone_verified'::public.order_status AND v_new_total > v_agreed THEN
+    IF v_status IN ('phone_verified'::public.order_status, 'preparing'::public.order_status) AND v_new_total > v_agreed THEN
       UPDATE public.orders AS o SET confirmed_total = v_agreed WHERE o.id = p_order;
     ELSE
       UPDATE public.orders AS o SET confirmed_total = NULL WHERE o.id = p_order AND o.confirmed_total IS NOT NULL;
@@ -10322,6 +10326,8 @@ DECLARE
   v_deleted_usages  integer := 0;
   v_allowed         boolean := false;
   v_restocked_count integer := 0;
+  v_is_pickup       boolean;
+  v_preparing_on    boolean;
 BEGIN
   IF p_actor IS NULL THEN
     RAISE EXCEPTION 'Actor id is required for order status change'
@@ -10331,8 +10337,8 @@ BEGIN
   PERFORM public.assert_row_in_store('orders', p_order);
 
   -- Lock the order row to serialize concurrent status changes, stock steps and coupon release.
-  SELECT o.status, o.delivery_fee_azn, o.total_azn, o.coupon_id, o.store_id, o.stock_taken_at_placement
-  INTO v_old_status, v_delivery_fee, v_total, v_coupon_id, v_store_id, v_legacy
+  SELECT o.status, o.delivery_fee_azn, o.total_azn, o.coupon_id, o.store_id, o.stock_taken_at_placement, o.is_pickup
+  INTO v_old_status, v_delivery_fee, v_total, v_coupon_id, v_store_id, v_legacy, v_is_pickup
   FROM public.orders AS o
   WHERE o.id = p_order
   FOR UPDATE;
@@ -10342,16 +10348,31 @@ BEGIN
       USING ERRCODE = 'ST050';
   END IF;
 
-  -- Enforce the order status state machine.
+  -- #493: the preparing step is the store's choice (store setting delivery_preparing_step, off by default).
+  SELECT COALESCE(bool_or(ss.value = 'true'), false) INTO v_preparing_on
+  FROM public.store_settings AS ss
+  WHERE ss.store_id = v_store_id AND ss.key = 'delivery_preparing_step';
+
+  -- Enforce the order status state machine (#493, docs/rules/04-orders.md §4). A pickup order goes from
+  -- ready_for_dispatch straight to delivered and is never shipped; a delivery order is never delivered from
+  -- ready_for_dispatch. A pickup order shipped before #493 still finishes from shipped.
   v_allowed := CASE v_old_status
     WHEN 'pending'::public.order_status THEN
       p_status IN ('phone_verified'::public.order_status, 'cancelled'::public.order_status)
     WHEN 'phone_verified'::public.order_status THEN
-      p_status IN ('courier_assigned'::public.order_status, 'cancelled'::public.order_status)
-    WHEN 'courier_assigned'::public.order_status THEN
-      p_status IN ('shipped'::public.order_status, 'cancelled'::public.order_status)
+      p_status IN ('ready_for_dispatch'::public.order_status, 'cancelled'::public.order_status)
+      OR (p_status = 'preparing'::public.order_status AND v_preparing_on)
+    WHEN 'preparing'::public.order_status THEN
+      p_status IN ('ready_for_dispatch'::public.order_status, 'cancelled'::public.order_status)
+    WHEN 'ready_for_dispatch'::public.order_status THEN
+      p_status = 'cancelled'::public.order_status
+      OR (p_status = 'shipped'::public.order_status AND NOT v_is_pickup)
+      OR (p_status = 'delivered'::public.order_status AND v_is_pickup)
     WHEN 'shipped'::public.order_status THEN
       p_status IN ('delivered'::public.order_status, 'refused_at_delivery'::public.order_status)
+      OR (p_status = 'delivery_failed'::public.order_status AND NOT v_is_pickup)
+    WHEN 'delivery_failed'::public.order_status THEN
+      p_status IN ('ready_for_dispatch'::public.order_status, 'cancelled'::public.order_status)
     ELSE false
   END;
 
@@ -10361,7 +10382,7 @@ BEGIN
   END IF;
 
   IF p_status IN (
-    'courier_assigned'::public.order_status,
+    'ready_for_dispatch'::public.order_status,
     'shipped'::public.order_status,
     'delivered'::public.order_status
   ) AND v_delivery_fee IS NULL THEN
@@ -10416,10 +10437,13 @@ BEGIN
       v_restocked_count := public.restock_legacy_order(p_order, v_store_id, p_actor,
         CASE WHEN p_status = 'cancelled'::public.order_status THEN 'Order cancelled' ELSE 'Refused at delivery' END);
     END IF;
-  ELSIF p_status = 'courier_assigned'::public.order_status THEN
+  ELSIF p_status = 'ready_for_dispatch'::public.order_status
+        AND v_old_status <> 'delivery_failed'::public.order_status THEN
+    -- A redelivery after a failed attempt takes no stock again: the goods left the shelf the first time.
     PERFORM public.assign_order_stock(p_order, v_store_id, p_actor);
   ELSIF p_status = 'cancelled'::public.order_status
-        AND v_old_status IN ('pending'::public.order_status, 'phone_verified'::public.order_status) THEN
+        AND v_old_status IN ('pending'::public.order_status, 'phone_verified'::public.order_status,
+                             'preparing'::public.order_status) THEN
     PERFORM public.release_order_holds(p_order, p_actor);
   ELSIF p_status IN ('cancelled'::public.order_status, 'refused_at_delivery'::public.order_status) THEN
     PERFORM public.record_courier_out(p_order, v_store_id, p_actor, NULL);
@@ -10490,8 +10514,10 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Order not found: %', p_order USING ERRCODE = 'ST050';
   END IF;
-  IF NOT v_order.is_pickup OR v_order.status <> 'shipped'::public.order_status THEN
-    RAISE EXCEPTION 'Order % is not a pickup order being collected', p_order USING ERRCODE = 'ST146';
+  -- #493: a pickup order is handed over from ready_for_dispatch; one shipped before #493 still from shipped.
+  IF NOT v_order.is_pickup
+     OR v_order.status NOT IN ('ready_for_dispatch'::public.order_status, 'shipped'::public.order_status) THEN
+    RAISE EXCEPTION 'Order % is not a pickup order ready to hand over', p_order USING ERRCODE = 'ST146';
   END IF;
   SELECT m.to_collect INTO v_due FROM public.order_marks m WHERE m.order_id = p_order;
   IF COALESCE(v_due, 0) > 0 THEN
@@ -12095,7 +12121,8 @@ BEGIN
   IF OLD.role = 'courier' AND NEW.role IS DISTINCT FROM 'courier' THEN
     UPDATE public.orders AS o SET courier_id = NULL
     WHERE o.store_id = NEW.store_id AND o.courier_id = NEW.id
-      AND o.status IN ('courier_assigned'::public.order_status, 'shipped'::public.order_status);
+      AND o.status IN ('ready_for_dispatch'::public.order_status, 'shipped'::public.order_status,
+                       'delivery_failed'::public.order_status);
   END IF;
   RETURN NEW;
 END;
@@ -12296,7 +12323,7 @@ BEGIN
   UNION ALL
 
   (
-    -- S4: an order hold ends when its order leaves phone_verified.
+    -- S4: an order hold ends when its order leaves phone_verified (or preparing, #493).
     SELECT
       r.variant_id AS variant_id,
       pv.sku,
@@ -12311,7 +12338,7 @@ BEGIN
     JOIN public.orders o ON o.id = oi.order_id
     JOIN public.product_variants pv ON pv.id = r.variant_id
     WHERE r.hold_type = 'order_hold' AND r.status = 'active'
-      AND o.status NOT IN ('pending', 'phone_verified')
+      AND o.status NOT IN ('pending', 'phone_verified', 'preparing')
   )
 
   UNION ALL
@@ -14242,7 +14269,7 @@ view | order_aged_holds | security_invoker=true
    FROM ((public.orders o
      JOIN public.order_items oi ON (((oi.order_id = o.id) AND (oi.store_id = o.store_id))))
      JOIN public.reservations r ON (((r.order_item_id = oi.id) AND (r.store_id = o.store_id))))
-  WHERE ((r.hold_type = 'order_hold'::text) AND (r.status = 'active'::text) AND (o.status = ANY (ARRAY['pending'::public.order_status, 'phone_verified'::public.order_status])))
+  WHERE ((r.hold_type = 'order_hold'::text) AND (r.status = 'active'::text) AND (o.status = ANY (ARRAY['pending'::public.order_status, 'phone_verified'::public.order_status, 'preparing'::public.order_status])))
   GROUP BY o.store_id, o.id, o.status, o.source, o.customer_name, o.customer_phone, o.total_azn, o.created_at;
 view | order_courier_balances | security_invoker=true
  SELECT e.store_id,

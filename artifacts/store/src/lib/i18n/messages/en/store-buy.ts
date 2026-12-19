@@ -37,8 +37,10 @@ StoreBuy: {
     head: {
       pending: "Your order is received",
       confirmed: "Your order is confirmed",
-      courier: "Your order is with the courier",
+      preparing: "Your order is being prepared",
+      ready: "Your order is ready",
       shipped: "Your order is on the way",
+      failed: "We could not deliver your order and will contact you",
       delivered: "Your order is delivered",
       cancelled: "The order was cancelled",
       refused: "The order was refused",

@@ -32,8 +32,8 @@ create function pg_temp.st(p_id uuid, p_status text) returns void language sql a
   select null::void from public.set_order_status(p_id, p_status::public.order_status, pg_temp.u('03')) $$;
 select pg_temp.place(pg_temp.o(n)) from (values ('01'), ('02'), ('03')) v(n);
 select pg_temp.st(pg_temp.o(n), 'phone_verified') from (values ('01'), ('02'), ('03')) v(n);
-select pg_temp.st(pg_temp.o(n), 'courier_assigned') from (values ('01'), ('02'), ('03')) v(n);
-select pg_temp.st(pg_temp.o(n), 'shipped') from (values ('01'), ('02'), ('03')) v(n);
+-- #493: a pickup order is handed over straight from ready_for_dispatch.
+select pg_temp.st(pg_temp.o(n), 'ready_for_dispatch') from (values ('01'), ('02'), ('03')) v(n);
 select public.set_pickup_order_delivered(pg_temp.o('01'), 'card', pg_temp.u('03'));
 select public.set_pickup_order_delivered(pg_temp.o('02'), 'cash', pg_temp.u('03'));
 

@@ -184,7 +184,7 @@ const UpdateOrderStatusBody = GeneratedUpdateOrderStatusBody.refine((data) => da
   });
 
 // S10 (rules §1): sellers move an order along its delivery; a cancel and a typed fee stay with the owner.
-const SELLER_STATUSES = new Set(["phone_verified", "courier_assigned", "shipped", "delivered", "refused_at_delivery"]);
+const SELLER_STATUSES = new Set(["phone_verified", "preparing", "ready_for_dispatch", "shipped", "delivered", "refused_at_delivery"]);
 
 router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
@@ -195,6 +195,11 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
     return;
   }
   const { status, delivery_fee_azn, refused_lines, pickup_payment_method } = parsed.data;
+  // #493: a failed delivery attempt needs its reason, which the attempt endpoint records (#496), not a bare status.
+  if (status === "delivery_failed") {
+    res.status(409).json({ error: "invalid_status_transition" });
+    return;
+  }
   if (req.userRole !== "admin" && (delivery_fee_azn !== undefined || (status !== undefined && !SELLER_STATUSES.has(status)))) {
     res.status(403).json({ error: "owner_only" });
     return;
@@ -205,7 +210,7 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
   if (delivery_fee_azn !== undefined && status !== undefined) {
     const { data: current, error: curErr } = await admin
       .from("orders")
-      .select("id, status")
+      .select("id, status, is_pickup")
       .eq("id", rawId)
       .maybeSingle();
 
@@ -221,7 +226,8 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
       res.status(404).json({ error: "not_found" });
       return;
     }
-    if (!isOrderStatusTransitionAllowed(current.status, status)) {
+    // The store's preparing setting is the database's to check; the pre-check only knows the order's own kind.
+    if (!isOrderStatusTransitionAllowed(current.status, status, { isPickup: current.is_pickup === true, preparingEnabled: true })) {
       res.status(409).json({ error: "invalid_status_transition" });
       return;
     }

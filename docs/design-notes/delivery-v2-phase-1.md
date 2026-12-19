@@ -57,8 +57,8 @@ today. Orders with no method keep `delivery_kind` NULL and behave as now. A CHEC
 
 ### 3.3 Kind cannot change under open orders
 
-A new trigger on `delivery_methods` refuses a kind change while the method has an order in `pending`,
-`phone_verified`, `courier_assigned` or `shipped` (new code **DL043**, unused today). Closed orders keep their copied
+A new trigger on `delivery_methods` refuses a kind change while the method has an open order (not
+delivered, refused or cancelled; new code **DL043**, unused today). Closed orders keep their copied
 kind, so a later change is safe. Price, name and active flag stay editable as today (the order already has copies).
 
 ### 3.4 Writes

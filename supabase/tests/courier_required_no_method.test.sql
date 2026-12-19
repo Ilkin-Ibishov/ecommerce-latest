@@ -1,4 +1,4 @@
--- A delivery order with no delivery method needs a courier to reach courier_assigned when its store has couriers (DL023).
+-- A delivery order with no delivery method needs a courier to reach ready_for_dispatch when its store has couriers (DL023).
 -- A store with no courier, a pickup order and an order with a courier still pass. Ids use the prefix
 -- 00000000-0000-4000-8000-00000cf00. Every row is rolled back.
 begin;
@@ -38,18 +38,18 @@ select pg_temp.st(pg_temp.o('04'), 'phone_verified');
 update public.orders set is_pickup = true where id = pg_temp.o('03');
 
 -- A store with no courier: the owner delivers alone.
-select lives_ok($$select pg_temp.st(pg_temp.o('01'), 'courier_assigned')$$, 'a store with no courier lets a delivery order go on without one');
+select lives_ok($$select pg_temp.st(pg_temp.o('01'), 'ready_for_dispatch')$$, 'a store with no courier lets a delivery order go on without one');
 
 set local session_replication_role = replica;
 update public.users set role = 'courier' where id = '00000000-0000-4000-8000-00000cf00a03';
 set local session_replication_role = origin;
 
-select throws_ok($$select pg_temp.st(pg_temp.o('02'), 'courier_assigned')$$, 'DL023', null,
+select throws_ok($$select pg_temp.st(pg_temp.o('02'), 'ready_for_dispatch')$$, 'DL023', null,
   'a store with a courier refuses a delivery order with no method and no courier');
-select lives_ok($$select pg_temp.st(pg_temp.o('03'), 'courier_assigned')$$, 'a pickup order needs no courier');
+select lives_ok($$select pg_temp.st(pg_temp.o('03'), 'ready_for_dispatch')$$, 'a pickup order needs no courier');
 select lives_ok($$select public.assign_order_courier(pg_temp.o('04'), '00000000-0000-4000-8000-00000cf00a03', '00000000-0000-4000-8000-00000cf00a01')$$,
   'an order with a courier moves on');
-select is((select status::text from public.orders where id = pg_temp.o('04')), 'courier_assigned', 'and it is courier_assigned');
+select is((select status::text from public.orders where id = pg_temp.o('04')), 'ready_for_dispatch', 'and it is ready_for_dispatch');
 
 select * from finish();
 rollback;

@@ -4294,6 +4294,21 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/preparing-step:
+    get:
+      operationId: getPreparingStep
+      tags: [delivery]
+      summary: Whether the store uses the preparing step
+      description: "#493. Owner and sellers. On when the store setting delivery_preparing_step is true."
+      responses:
+        "200":
+          description: The step's state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreparingStepState"
+        "403":
+          description: Forbidden
   /admin/settings:
     get:
       operationId: getStoreSettings
@@ -7168,7 +7183,7 @@ paths:
       operationId: assignOrderCourier
       tags: [delivery]
       summary: Assign or change the courier of an order
-      description: S10. Owner and sellers. A phone_verified order moves to courier_assigned with its stock steps; a courier_assigned order changes courier. A pickup order takes none.
+      description: S10. Owner and sellers. A phone_verified or preparing order moves to ready_for_dispatch with its stock steps; a ready_for_dispatch or delivery_failed order changes courier. A pickup order takes none.
       parameters:
         - name: id
           in: path
@@ -7213,7 +7228,7 @@ paths:
       operationId: listCourierOrders
       tags: [delivery]
       summary: The signed-in courier's deliveries
-      description: S10. Couriers only. Open deliveries (courier_assigned, shipped) and those finished in the last 24 hours, with the amount to collect (total minus recorded transfers).
+      description: S10. Couriers only. Open deliveries (ready_for_dispatch, shipped, delivery_failed) and those finished in the last 24 hours, with the amount to collect (total minus recorded transfers).
       responses:
         "200":
           description: Deliveries, open ones first
@@ -8265,7 +8280,7 @@ components:
         - new_role
     OrderStatus:
       type: string
-      enum: [pending, phone_verified, courier_assigned, shipped, delivered, refused_at_delivery, cancelled]
+      enum: [pending, phone_verified, preparing, ready_for_dispatch, shipped, delivery_failed, delivered, refused_at_delivery, cancelled]
     ManualOrderItem:
       type: object
       properties:
@@ -8861,6 +8876,10 @@ components:
         reorder_min_sales:
           type: string
           pattern: "^[1-9][0-9]*$"
+        delivery_preparing_step:
+          type: string
+          enum: ["true", "false"]
+          description: "#493. Orders pass through preparing between phone_verified and ready_for_dispatch. Off when unset."
     WhatsappCredentialsInput:
       type: object
       properties:
@@ -10444,6 +10463,12 @@ components:
         - delivery_address
         - displayed_total
 
+    PreparingStepState:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
     SuccessResponse:
       type: object
       properties:

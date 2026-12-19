@@ -10,7 +10,7 @@ import { DataTable, type Column } from "@/components/admin/DataTable";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { CourierUnitAction, type CourierStep } from "./courier-units/CourierUnitAction";
 
-// S4 (AC 7, 9): units still with a courier after a cancel at courier_assigned, a refusal at delivery or refused
+// S4 (AC 7, 9): units still with a courier after a cancel at ready_for_dispatch, a refusal at delivery or refused
 // lines. Staff and the owner receive them back; the owner marks units not returned and waives what is owed.
 interface CourierUnitRow {
   order_id: string;

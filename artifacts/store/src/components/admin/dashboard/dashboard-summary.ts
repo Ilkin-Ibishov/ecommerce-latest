@@ -99,8 +99,10 @@ export const EMPTY_KPIS: DashboardKpis = {
 export const PIE_COLORS: Record<string, string> = {
   pending: "#eab308",
   phone_verified: "#3b82f6",
-  courier_assigned: "#8b5cf6",
+  preparing: "#0ea5e9",
+  ready_for_dispatch: "#8b5cf6",
   shipped: "#6366f1",
+  delivery_failed: "#f97316",
   delivered: "#22c55e",
   refused_at_delivery: "#ef4444",
   cancelled: "#6b7280",

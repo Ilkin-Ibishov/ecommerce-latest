@@ -106,7 +106,7 @@ describe("PATCH /admin/orders/:id/status, S4 stock steps", () => {
       message: "Not enough on hand",
       details: '[{"sku": "S-1", "title": "Shirt", "needed": 2, "on_hand": 1, "variant_id": "v1"}]',
     };
-    const res = await patch({ status: "courier_assigned" });
+    const res = await patch({ status: "ready_for_dispatch" });
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({
       error: "short_on_hand",

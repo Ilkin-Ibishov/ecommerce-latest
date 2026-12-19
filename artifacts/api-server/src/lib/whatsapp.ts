@@ -145,9 +145,9 @@ export async function sendWhatsAppStatusUpdate(
 
   const statusMessages: Record<string, string> = {
     phone_verified: phoneVerifiedMsg,
-    courier_assigned:
-      `🚴 ${ctx.name} — Sifariş #${shortId}\n\n` +
-      `Kuryerimiz sifarişinizi götürdü. Tezliklə çatdırılacaq!`,
+    ready_for_dispatch:
+      `📦 ${ctx.name} — Sifariş #${shortId}\n\n` +
+      `Sifarişiniz hazırdır.`,
     shipped:
       `🚚 ${ctx.name} — Sifariş #${shortId}\n\n` +
       `Sifarişiniz yola düşdü! Kuryerimiz sizə çatdıracaq.`,

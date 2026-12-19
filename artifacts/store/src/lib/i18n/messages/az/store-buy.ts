@@ -37,8 +37,10 @@ StoreBuy: {
     head: {
       pending: "Sifarişiniz qəbul olundu",
       confirmed: "Sifarişiniz təsdiqləndi",
-      courier: "Sifarişiniz kuryerə verildi",
+      preparing: "Sifarişiniz hazırlanır",
+      ready: "Sifarişiniz hazırdır",
       shipped: "Sifarişiniz yoldadır",
+      failed: "Çatdırılma alınmadı, sizinlə əlaqə saxlayacağıq",
       delivered: "Sifarişiniz çatdırıldı",
       cancelled: "Sifariş ləğv olundu",
       refused: "Sifariş qəbul edilmədi",

@@ -91,7 +91,7 @@ select is(pg_temp.edit(jsonb_build_array(
     jsonb_build_object('product_id', '00000000-0000-4000-8000-000000092b00', 'variant_id', '00000000-0000-4000-8000-000000092b03',
       'quantity', 1, 'product_price_snapshot', 10, 'product_title_snapshot', 'E', 'line_total', 10)), 34)->'reconfirm',
   'true'::jsonb, 'AC13 raising it again asks again');
-select throws_ok($$select public.set_order_status('00000000-0000-4000-8000-000000092c01', 'courier_assigned', '00000000-0000-4000-8000-000000092a01')$$,
+select throws_ok($$select public.set_order_status('00000000-0000-4000-8000-000000092c01', 'ready_for_dispatch', '00000000-0000-4000-8000-000000092a01')$$,
   'OR008', null, 'AC13 no courier before the customer confirms');
 select public.log_order_call('00000000-0000-4000-8000-000000092c01', '00000000-0000-4000-8000-000000092a02', 'no_answer', false);
 select is((select confirmed_total from public.orders where id = '00000000-0000-4000-8000-000000092c01'), 27.00::numeric,
@@ -103,7 +103,7 @@ select is(pg_temp.edit(jsonb_build_array(
     jsonb_build_object('item_id', pg_temp.line('00000000-0000-4000-8000-000000092c01', '1'), 'quantity', 1),
     jsonb_build_object('item_id', pg_temp.line('00000000-0000-4000-8000-000000092c01', '3'), 'quantity', 1)), 18)->'reconfirm',
   'false'::jsonb, 'AC13 a lower total asks nothing');
-select lives_ok($$select public.set_order_status('00000000-0000-4000-8000-000000092c01', 'courier_assigned', '00000000-0000-4000-8000-000000092a01')$$,
+select lives_ok($$select public.set_order_status('00000000-0000-4000-8000-000000092c01', 'ready_for_dispatch', '00000000-0000-4000-8000-000000092a01')$$,
   'AC13 the courier is assigned once confirmed');
 
 -- AC14: no edit once a courier is assigned.
@@ -125,7 +125,7 @@ select throws_ok($$select pg_temp.edit(jsonb_build_array(
 select lives_ok($$select public.edit_order('00000000-0000-4000-8000-000000092c02', '00000000-0000-4000-8000-000000092a02',
   '{"customer_phone":"+994500000094"}', null, 10, 0, false, null)$$, 'AC15 its contact may change');
 select is((select new_status from public.order_status_history where order_id = '00000000-0000-4000-8000-000000092c01'
-  and old_status = 'phone_verified'), 'courier_assigned', 'AC13 the assignment is in the history');
+  and old_status = 'phone_verified'), 'ready_for_dispatch', 'AC13 the assignment is in the history');
 
 select * from finish();
 rollback;

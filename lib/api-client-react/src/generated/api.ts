@@ -16524,7 +16524,7 @@ export const getAssignOrderCourierUrl = (id: string,) => {
 }
 
 /**
- * S10. Owner and sellers. A phone_verified order moves to courier_assigned with its stock steps; a courier_assigned order changes courier. A pickup order takes none.
+ * S10. Owner and sellers. A phone_verified or preparing order moves to ready_for_dispatch with its stock steps; a ready_for_dispatch or delivery_failed order changes courier. A pickup order takes none.
  * @summary Assign or change the courier of an order
  */
 export const assignOrderCourier = async (id: string,
@@ -16597,7 +16597,7 @@ export const getListCourierOrdersUrl = () => {
 }
 
 /**
- * S10. Couriers only. Open deliveries (courier_assigned, shipped) and those finished in the last 24 hours, with the amount to collect (total minus recorded transfers).
+ * S10. Couriers only. Open deliveries (ready_for_dispatch, shipped, delivery_failed) and those finished in the last 24 hours, with the amount to collect (total minus recorded transfers).
  * @summary The signed-in courier's deliveries
  */
 export const listCourierOrders = async ( options?: RequestInit): Promise<CourierOrderList> => {

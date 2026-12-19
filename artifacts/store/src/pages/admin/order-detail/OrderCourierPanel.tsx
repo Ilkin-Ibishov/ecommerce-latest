@@ -25,20 +25,24 @@ interface CourierOrder {
   courier_note?: string | null;
 }
 
-// A pickup order moves by the seller's hand: ready, being collected, handed over (S10 design note §5). At the hand-over
-// the seller says how the customer paid; cash counts into the cash box (S7, #346).
+// A pickup order moves by the seller's hand: ready, then handed over (#493: no "being collected" step any more). At the
+// hand-over the seller says how the customer paid; cash counts into the cash box (S7, #346). An order moved to shipped
+// before #493 is still handed over from there.
+const PICKUP_HANDOVER = [
+  { status: "delivered", labelKey: "Admin.Delivery.pickupPaidCash", method: "cash" as const },
+  { status: "delivered", labelKey: "Admin.Delivery.pickupPaidCard", method: "card" as const },
+];
 const PICKUP_NEXT: Record<string, { status: string; labelKey: string; method?: "cash" | "card" }[]> = {
-  phone_verified: [{ status: "courier_assigned", labelKey: "Admin.Delivery.pickupReady" }],
-  courier_assigned: [{ status: "shipped", labelKey: "Admin.Delivery.pickupCollecting" }],
-  shipped: [
-    { status: "delivered", labelKey: "Admin.Delivery.pickupPaidCash", method: "cash" },
-    { status: "delivered", labelKey: "Admin.Delivery.pickupPaidCard", method: "card" },
-  ],
+  phone_verified: [{ status: "ready_for_dispatch", labelKey: "Admin.Delivery.pickupReady" }],
+  preparing: [{ status: "ready_for_dispatch", labelKey: "Admin.Delivery.pickupReady" }],
+  ready_for_dispatch: PICKUP_HANDOVER,
+  shipped: PICKUP_HANDOVER,
 };
+const ASSIGNABLE = new Set(["phone_verified", "preparing", "ready_for_dispatch", "delivery_failed"]);
 
 /**
  * S10: the order's city and delivery method, and who delivers it. A seller or the owner picks a courier once the
- * phone check is done (the order moves to courier_assigned) and may change the courier until it leaves.
+ * phone check is done (the order becomes ready_for_dispatch) and may change the courier until it leaves.
  */
 export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; onChanged: () => void }) {
   const { t } = useI18n();
@@ -46,7 +50,7 @@ export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; o
   const [choice, setChoice] = useState(order.courier_id ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const canAssign = !order.is_pickup && (order.status === "phone_verified" || order.status === "courier_assigned");
+  const canAssign = !order.is_pickup && ASSIGNABLE.has(order.status);
   const pickupSteps = order.is_pickup ? PICKUP_NEXT[order.status] : undefined;
 
   useEffect(() => setChoice(order.courier_id ?? ""), [order.courier_id]);
@@ -137,7 +141,7 @@ export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; o
           ))}
         </div>
       )}
-      {order.is_pickup && order.status === "shipped" && (
+      {order.is_pickup && (order.status === "ready_for_dispatch" || order.status === "shipped") && (
         <p className="text-xs text-muted-foreground">{t("Admin.Delivery.pickupPaidHint")}</p>
       )}
       {error && <Notice tone="danger">{error}</Notice>}

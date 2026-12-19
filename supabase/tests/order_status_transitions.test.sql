@@ -125,13 +125,13 @@ select lives_ok(
 );
 
 select throws_ok(
-  $$select * from public.set_order_status('00000000-0000-4000-8000-0000000002c2'::uuid, 'courier_assigned'::public.order_status, '00000000-0000-4000-8000-0000000002a1'::uuid)$$,
-  'ST053', null, 'phone_verified -> courier_assigned without delivery fee raises ST053'
+  $$select * from public.set_order_status('00000000-0000-4000-8000-0000000002c2'::uuid, 'ready_for_dispatch'::public.order_status, '00000000-0000-4000-8000-0000000002a1'::uuid)$$,
+  'ST053', null, 'phone_verified -> ready_for_dispatch without delivery fee raises ST053'
 );
 
 -- Set fee, complete delivery, then verify delivered is terminal (delivered -> cancelled raises ST052)
 select public.set_order_delivery_fee('00000000-0000-4000-8000-0000000002a1'::uuid, '00000000-0000-4000-8000-0000000002c2'::uuid, 5);
-select public.set_order_status('00000000-0000-4000-8000-0000000002c2'::uuid, 'courier_assigned'::public.order_status, '00000000-0000-4000-8000-0000000002a1'::uuid);
+select public.set_order_status('00000000-0000-4000-8000-0000000002c2'::uuid, 'ready_for_dispatch'::public.order_status, '00000000-0000-4000-8000-0000000002a1'::uuid);
 select public.set_order_status('00000000-0000-4000-8000-0000000002c2'::uuid, 'shipped'::public.order_status, '00000000-0000-4000-8000-0000000002a1'::uuid);
 select lives_ok(
   $$select * from public.set_order_status('00000000-0000-4000-8000-0000000002c2'::uuid, 'delivered'::public.order_status, '00000000-0000-4000-8000-0000000002a1'::uuid)$$,
