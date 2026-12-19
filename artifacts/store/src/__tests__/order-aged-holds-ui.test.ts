@@ -88,6 +88,8 @@ describe("#440 UI: verified phone checkout, Today queue, and Orders aged holds",
     });
     expect(container.textContent).toContain("Checkout.verifiedPhoneHint");
 
+    // #501: the address comes from the address book, not profile.default_address, so the test types it.
+    fireEvent.change(container.querySelector("#checkout-address")!, { target: { value: "Baku" } });
     const form = container.querySelector("form")!;
     fireEvent.submit(form);
     await waitFor(() => {

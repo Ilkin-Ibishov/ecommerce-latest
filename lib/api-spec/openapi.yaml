@@ -10413,6 +10413,17 @@ components:
           allOf:
             - $ref: "#/components/schemas/AddressDetails"
           nullable: true
+        customer_address_id:
+          type: string
+          format: uuid
+          description: "#501. The saved address the customer picked; the order still carries its own address text and details."
+        save_address:
+          type: boolean
+          description: "#501. Save this newly typed address to the customer's address book (the first one becomes the default)."
+        address_label:
+          type: string
+          maxLength: 40
+          description: "#501. Label for the saved address, such as Home or Work."
         notes:
           type: string
           maxLength: 1000

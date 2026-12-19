@@ -2010,6 +2010,79 @@ export type Database = {
           },
         ];
       };
+      customer_addresses: {
+        Row: {
+          address_line: string;
+          apartment: string | null;
+          building: string | null;
+          city: string | null;
+          created_at: string;
+          entrance: string | null;
+          floor: string | null;
+          id: string;
+          is_default: boolean;
+          is_gift: boolean;
+          label: string | null;
+          landmark: string | null;
+          last_used_at: string;
+          store_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address_line: string;
+          apartment?: string | null;
+          building?: string | null;
+          city?: string | null;
+          created_at?: string;
+          entrance?: string | null;
+          floor?: string | null;
+          id?: string;
+          is_default?: boolean;
+          is_gift?: boolean;
+          label?: string | null;
+          landmark?: string | null;
+          last_used_at?: string;
+          store_id?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          address_line?: string;
+          apartment?: string | null;
+          building?: string | null;
+          city?: string | null;
+          created_at?: string;
+          entrance?: string | null;
+          floor?: string | null;
+          id?: string;
+          is_default?: boolean;
+          is_gift?: boolean;
+          label?: string | null;
+          landmark?: string | null;
+          last_used_at?: string;
+          store_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "customer_addresses_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "customer_addresses_user_id_fkey";
+            columns: ["store_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+        ];
+      };
       customer_return_lines: {
         Row: {
           created_at: string;
@@ -3114,6 +3187,7 @@ export type Database = {
           courier_id: string | null;
           courier_note: string | null;
           created_at: string;
+          customer_address_id: string | null;
           customer_name: string;
           customer_phone: string;
           delivery_address: string;
@@ -3147,6 +3221,7 @@ export type Database = {
           courier_id?: string | null;
           courier_note?: string | null;
           created_at?: string;
+          customer_address_id?: string | null;
           customer_name: string;
           customer_phone: string;
           delivery_address: string;
@@ -3179,6 +3254,7 @@ export type Database = {
           courier_id?: string | null;
           courier_note?: string | null;
           created_at?: string;
+          customer_address_id?: string | null;
           customer_name?: string;
           customer_phone?: string;
           delivery_address?: string;
@@ -6022,6 +6098,10 @@ export type Database = {
         Returns: undefined;
       };
       default_store_id: { Args: Record<PropertyKey, never>; Returns: string };
+      delete_customer_address: {
+        Args: { p_id: string; p_user: string };
+        Returns: undefined;
+      };
       delivery_cities: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -6524,6 +6604,10 @@ export type Database = {
         Returns: undefined;
       };
       revoke_user_sessions: { Args: { p_user_id: string }; Returns: number };
+      save_customer_address: {
+        Args: { p_data: Json; p_id?: string; p_user: string };
+        Returns: string;
+      };
       save_delivery_method: {
         Args: { p_data: Json; p_id?: string };
         Returns: string;
@@ -6542,6 +6626,10 @@ export type Database = {
           slug: string;
           title: string;
         }[];
+      };
+      set_default_customer_address: {
+        Args: { p_id: string; p_user: string };
+        Returns: undefined;
       };
       set_opening_cost: {
         Args: { p_cost: number; p_is_free?: boolean; p_variant_id: string };
