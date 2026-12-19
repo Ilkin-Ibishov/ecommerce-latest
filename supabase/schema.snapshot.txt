@@ -478,6 +478,7 @@ column | customer_addresses.entrance | text
 column | customer_addresses.floor | text
 column | customer_addresses.id | uuid not null default gen_random_uuid()
 column | customer_addresses.is_default | boolean not null default false
+column | customer_addresses.is_gift | boolean not null default false
 column | customer_addresses.label | text
 column | customer_addresses.landmark | text
 column | customer_addresses.last_used_at | timestamp with time zone not null default now()
@@ -1384,6 +1385,7 @@ constraint | customer_addresses.chk_customer_addresses_building_len | CHECK (((c
 constraint | customer_addresses.chk_customer_addresses_city | CHECK (((city IS NULL) OR public.is_delivery_city(city)))
 constraint | customer_addresses.chk_customer_addresses_entrance_len | CHECK (((char_length(entrance) >= 1) AND (char_length(entrance) <= 100)))
 constraint | customer_addresses.chk_customer_addresses_floor_len | CHECK (((char_length(floor) >= 1) AND (char_length(floor) <= 100)))
+constraint | customer_addresses.chk_customer_addresses_gift_not_default | CHECK ((NOT (is_gift AND is_default)))
 constraint | customer_addresses.chk_customer_addresses_label_len | CHECK (((char_length(label) >= 1) AND (char_length(label) <= 40)))
 constraint | customer_addresses.chk_customer_addresses_landmark_len | CHECK (((char_length(landmark) >= 1) AND (char_length(landmark) <= 100)))
 constraint | customer_addresses.chk_customer_addresses_line_len | CHECK (((char_length(address_line) >= 1) AND (char_length(address_line) <= 500)))
@@ -2534,18 +2536,21 @@ BEGIN
     WHERE a.id = (p_address->>'customer_address_id')::uuid
       AND a.store_id = v_order.store_id AND a.user_id = v_order.user_id
     RETURNING a.id INTO v_book;
-  ELSIF COALESCE((p_address->>'save')::boolean, false) THEN
+  ELSIF COALESCE((p_address->>'save')::boolean, false) AND btrim(v_order.delivery_address) <> '' THEN
     PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('customer_addresses:' || v_order.user_id::text, 0));
     v_city := NULLIF(btrim(p_address->>'city'), '');
     IF v_city IS NOT NULL AND NOT public.is_delivery_city(v_city) THEN
       v_city := NULL;
     END IF;
-    UPDATE public.customer_addresses AS a SET last_used_at = now()
+    UPDATE public.customer_addresses AS a
+    SET last_used_at = now(), updated_at = now(), city = COALESCE(a.city, v_city),
+        building = v_order.building, entrance = v_order.entrance, floor = v_order.floor,
+        apartment = v_order.apartment, landmark = v_order.landmark
     WHERE a.id = (SELECT b.id FROM public.customer_addresses AS b
                   WHERE b.store_id = v_order.store_id AND b.user_id = v_order.user_id
                     AND lower(regexp_replace(btrim(b.address_line), '\s+', ' ', 'g'))
                         = lower(regexp_replace(btrim(v_order.delivery_address), '\s+', ' ', 'g'))
-                    AND b.city IS NOT DISTINCT FROM v_city
+                    AND (b.city IS NULL OR b.city IS NOT DISTINCT FROM v_city)
                   ORDER BY b.last_used_at DESC, b.id LIMIT 1)
     RETURNING a.id INTO v_book;
     IF v_book IS NULL THEN
@@ -2553,12 +2558,14 @@ BEGIN
       WHERE a.store_id = v_order.store_id AND a.user_id = v_order.user_id;
       IF v_count < 10 THEN
         INSERT INTO public.customer_addresses (
-          store_id, user_id, label, city, address_line, building, entrance, floor, apartment, landmark, is_default
+          store_id, user_id, label, city, address_line, building, entrance, floor, apartment, landmark, is_gift, is_default
         ) VALUES (
           v_order.store_id, v_order.user_id, NULLIF(btrim(left(p_address->>'label', 40)), ''), v_city,
           left(btrim(v_order.delivery_address), 500), v_order.building, v_order.entrance, v_order.floor,
-          v_order.apartment, v_order.landmark,
-          v_count = 0 AND NOT COALESCE((p_address->>'gift')::boolean, false)
+          v_order.apartment, v_order.landmark, COALESCE((p_address->>'gift')::boolean, false),
+          NOT COALESCE((p_address->>'gift')::boolean, false)
+            AND NOT EXISTS (SELECT 1 FROM public.customer_addresses AS d
+                            WHERE d.store_id = v_order.store_id AND d.user_id = v_order.user_id AND d.is_default)
         ) RETURNING id INTO v_book;
       END IF;
     END IF;
@@ -4896,7 +4903,7 @@ BEGIN
   IF v_was_default THEN
     UPDATE public.customer_addresses AS a SET is_default = true, updated_at = now()
     WHERE a.id = (SELECT b.id FROM public.customer_addresses AS b
-                  WHERE b.store_id = v_store AND b.user_id = p_user
+                  WHERE b.store_id = v_store AND b.user_id = p_user AND NOT b.is_gift
                   ORDER BY b.last_used_at DESC, b.created_at DESC, b.id LIMIT 1);
   END IF;
 END;
@@ -9811,18 +9818,19 @@ BEGIN
       v_store, p_user, NULLIF(btrim(p_data->>'label'), ''), NULLIF(btrim(p_data->>'city'), ''),
       btrim(p_data->>'address_line'), NULLIF(btrim(p_data->>'building'), ''), NULLIF(btrim(p_data->>'entrance'), ''),
       NULLIF(btrim(p_data->>'floor'), ''), NULLIF(btrim(p_data->>'apartment'), ''), NULLIF(btrim(p_data->>'landmark'), ''),
-      v_count = 0
+      NOT EXISTS (SELECT 1 FROM public.customer_addresses AS d
+                  WHERE d.store_id = v_store AND d.user_id = p_user AND d.is_default)
     ) RETURNING id INTO v_id;
   ELSE
     UPDATE public.customer_addresses AS a
-    SET label = NULLIF(btrim(p_data->>'label'), ''),
-        city = NULLIF(btrim(p_data->>'city'), ''),
-        address_line = btrim(p_data->>'address_line'),
-        building = NULLIF(btrim(p_data->>'building'), ''),
-        entrance = NULLIF(btrim(p_data->>'entrance'), ''),
-        floor = NULLIF(btrim(p_data->>'floor'), ''),
-        apartment = NULLIF(btrim(p_data->>'apartment'), ''),
-        landmark = NULLIF(btrim(p_data->>'landmark'), ''),
+    SET label = CASE WHEN p_data ? 'label' THEN NULLIF(btrim(p_data->>'label'), '') ELSE a.label END,
+        city = CASE WHEN p_data ? 'city' THEN NULLIF(btrim(p_data->>'city'), '') ELSE a.city END,
+        address_line = CASE WHEN p_data ? 'address_line' THEN btrim(p_data->>'address_line') ELSE a.address_line END,
+        building = CASE WHEN p_data ? 'building' THEN NULLIF(btrim(p_data->>'building'), '') ELSE a.building END,
+        entrance = CASE WHEN p_data ? 'entrance' THEN NULLIF(btrim(p_data->>'entrance'), '') ELSE a.entrance END,
+        floor = CASE WHEN p_data ? 'floor' THEN NULLIF(btrim(p_data->>'floor'), '') ELSE a.floor END,
+        apartment = CASE WHEN p_data ? 'apartment' THEN NULLIF(btrim(p_data->>'apartment'), '') ELSE a.apartment END,
+        landmark = CASE WHEN p_data ? 'landmark' THEN NULLIF(btrim(p_data->>'landmark'), '') ELSE a.landmark END,
         updated_at = now()
     WHERE a.id = p_id AND a.store_id = v_store AND a.user_id = p_user
     RETURNING a.id INTO v_id;
@@ -10142,6 +10150,9 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.customer_addresses AS a
                  WHERE a.id = p_id AND a.store_id = v_store AND a.user_id = p_user) THEN
     RAISE EXCEPTION 'Address not found' USING ERRCODE = 'CA002';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.customer_addresses AS a WHERE a.id = p_id AND a.is_gift) THEN
+    RAISE EXCEPTION 'A gift address is never the default' USING ERRCODE = 'CA003';
   END IF;
   UPDATE public.customer_addresses AS a SET is_default = false, updated_at = now()
   WHERE a.store_id = v_store AND a.user_id = p_user AND a.is_default AND a.id <> p_id;
@@ -12872,7 +12883,7 @@ grant relation | coupons | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, a
 grant relation | courier_debt_writeoffs | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | courier_handover_orders | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | courier_handovers | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
-grant relation | customer_addresses | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | customer_addresses | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | customer_return_lines | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | customer_return_refunds | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | customer_returns | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT

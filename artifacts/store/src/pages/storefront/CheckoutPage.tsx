@@ -154,19 +154,19 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     if (a.city) { setCity(a.city); setMethodId(""); }
     setForm((f) => ({ ...f, delivery_address: a.address_line }));
     setDetails(Object.fromEntries(ADDRESS_DETAIL_KEYS.map((k) => [k, a[k] ?? ""])) as AddressDetails);
-  });
+  }, () => !form.delivery_address.trim());
 
   const verifiedPhone = (profile?.phone ?? "").trim();
   const phoneLocked = Boolean(user && verifiedPhone);
 
-  // Pre-fill name and address from saved profile; locked verified phone always mirrors profile.phone.
+  // Pre-fill the name from the saved profile; the address comes from the address book (#501).
+  // A locked verified phone always mirrors profile.phone.
   useEffect(() => {
     if (!profile) return;
     setForm((f) => ({
       ...f,
       customer_name: f.customer_name || profile.full_name || "",
       customer_phone: profile.phone ? profile.phone : f.customer_phone,
-      delivery_address: f.delivery_address || profile.default_address || "",
     }));
   }, [profile]);
 
@@ -422,7 +422,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                 city={city}
                 methodId={methodId}
                 goods={goodsAmt}
-                onCityChange={(c) => { setCity(c); setMethodId(""); setFieldErrors((e) => ({ ...e, city: "", delivery_method: "" })); }}
+                onCityChange={(c) => { setCity(c); setMethodId(""); addressBook.detach(); setFieldErrors((e) => ({ ...e, city: "", delivery_method: "" })); }}
                 onMethodChange={(m) => { setMethodId(m); setFieldErrors((e) => ({ ...e, delivery_method: "", delivery_address: "" })); }}
                 cityError={fieldErrors.city}
                 methodError={fieldErrors.delivery_method}

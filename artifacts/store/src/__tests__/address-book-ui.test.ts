@@ -46,8 +46,8 @@ describe("SavedAddressPicker", () => {
 describe("useCheckoutAddressBook", () => {
   const list = [addr({ id: "a1", address_line: "Füzuli 10" }), addr({ id: "a2", address_line: "Nizami 3", is_default: true })];
   let api: ReturnType<typeof useCheckoutAddressBook> | null = null;
-  const Probe = ({ apply }: { apply: (a: SavedAddress) => void }) => {
-    api = useCheckoutAddressBook(true, apply);
+  const Probe = ({ apply, canPrefill }: { apply: (a: SavedAddress) => void; canPrefill?: () => boolean }) => {
+    api = useCheckoutAddressBook(true, apply, canPrefill);
     return null;
   };
 
@@ -67,5 +67,17 @@ describe("useCheckoutAddressBook", () => {
     expect(api!.bodyFields()).toEqual({ save_address: true, address_label: "İş" });
     act(() => api!.setSaveNew(false));
     expect(api!.bodyFields()).toEqual({});
+  });
+
+  it("leaves an address the customer already typed alone when the list arrives late", async () => {
+    let resolve: (v: unknown) => void = () => {};
+    fetchMock.mockReturnValue(new Promise((r) => { resolve = r; }));
+    const apply = vi.fn();
+    render(h(Probe, { apply, canPrefill: () => false }));
+    await act(async () => { resolve({ ok: true, json: async () => list }); });
+    await waitFor(() => expect(api!.addresses).toHaveLength(2));
+    expect(apply).not.toHaveBeenCalled();
+    expect(api!.savedId).toBe("");
+    expect(api!.bodyFields()).toEqual({ save_address: true });
   });
 });

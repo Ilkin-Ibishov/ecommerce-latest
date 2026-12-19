@@ -35,3 +35,8 @@ export const CustomerAddressSchema = z
   .strict();
 
 export type CustomerAddressInput = z.infer<typeof CustomerAddressSchema>;
+
+// PATCH changes only the keys it names (at least one).
+export const CustomerAddressPatchSchema = CustomerAddressSchema.partial()
+  .strict()
+  .refine((b) => Object.keys(b).length > 0, { message: "Nothing to update" });

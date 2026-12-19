@@ -4,14 +4,15 @@
 -- Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(33);
+select plan(55);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000005010a01', 'k501-a@example.invalid'),
   ('00000000-0000-4000-8000-000005010a02', 'k501-b@example.invalid'),
   ('00000000-0000-4000-8000-000005010a03', 'k501-c@example.invalid'),
   ('00000000-0000-4000-8000-000005010a04', 'k501-seller@example.invalid'),
-  ('00000000-0000-4000-8000-000005010a05', 'k501-gift@example.invalid');
+  ('00000000-0000-4000-8000-000005010a05', 'k501-gift@example.invalid'),
+  ('00000000-0000-4000-8000-000005010a06', 'k501-blank@example.invalid');
 set local session_replication_role = replica;
 update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000005010a04';
 set local session_replication_role = origin;
@@ -107,6 +108,58 @@ select lives_ok($$select public.place_manual_order(pg_temp.o('21'), pg_temp.u('0
   'Telefon 1', 10, pg_temp.items(), pg_temp.u('01'), null, null, '{"save":true}')$$, 'a phone order with save');
 select is((select count(*)::int from public.customer_addresses where address_line = 'Telefon 1'), 0,
   'does not write to the customer''s book');
+
+-- A gift address cannot be made the default, and the next own address takes the default.
+select throws_ok($$select public.set_default_customer_address(pg_temp.u('05'),
+  (select id from public.customer_addresses where user_id = pg_temp.u('05')))$$, 'CA003', null,
+  'a gift address is never made the default');
+select lives_ok($$select pg_temp.online(pg_temp.o('12'), '05', 'Ev 5', '{"save":true}')$$, 'then an own address is saved');
+select is(pg_temp.default_line('05'), 'Ev 5', 'and becomes the default');
+
+-- A blank address with "save" still places the order and saves nothing.
+select lives_ok($$select pg_temp.online(pg_temp.o('51'), '06', '   ', '{"save":true}')$$, 'a blank address with save');
+select is((select count(*)::int from public.customer_addresses where user_id = pg_temp.u('06')), 0, 'saves nothing');
+
+-- A full book: the order goes through, nothing is saved, the order points nowhere.
+select lives_ok($$select pg_temp.online(pg_temp.o('31'), '03', 'Ünvan 99', '{"save":true}')$$, 'an order at 10 addresses');
+select is((select count(*)::int from public.customer_addresses where user_id = pg_temp.u('03')), 10, 'saves nothing more');
+select is((select customer_address_id from public.orders where id = pg_temp.o('31')), null, 'and the order is not linked');
+
+-- A picked id that is not the customer's is ignored and the owner's address is not touched.
+select lives_ok($$select pg_temp.online(pg_temp.o('32'), '03', 'Nizami 3', jsonb_build_object('customer_address_id',
+  (select id from public.customer_addresses where address_line = 'Nizami 3')))$$, 'an order picking another account''s id');
+select is((select customer_address_id from public.orders where id = pg_temp.o('32')), null, 'is not linked');
+select ok((select last_used_at < now() - interval '1 hour' from public.customer_addresses where address_line = 'Nizami 3'),
+  'and the other account''s address is not marked as used');
+
+-- A picked own id links the order and marks the address as used.
+select lives_ok($$select pg_temp.online(pg_temp.o('41'), '01', 'Füzuli 12', jsonb_build_object('customer_address_id',
+  (select id from public.customer_addresses where address_line = 'Füzuli 12')))$$, 'an order picking an own address');
+select is((select customer_address_id from public.orders where id = pg_temp.o('41')),
+  (select id from public.customer_addresses where address_line = 'Füzuli 12'), 'is linked to it');
+select is((select last_used_at from public.customer_addresses where address_line = 'Füzuli 12'), now(), 'which is marked as used');
+
+-- An edit changes only the keys it names, and the linked order keeps its own copy.
+select lives_ok($$select pg_temp.save('01', '{"floor":"9"}',
+  (select id from public.customer_addresses where address_line = 'Füzuli 12'))$$, 'an edit of the floor alone');
+select is((select row(label, address_line, floor)::text from public.customer_addresses
+  where user_id = pg_temp.u('01') and address_line = 'Füzuli 12'), '(İş,"Füzuli 12",9)', 'keeps the label and the address');
+select is((select row(delivery_address, floor)::text from public.orders where id = pg_temp.o('41')), '("Füzuli 12",)',
+  'the linked order does not change');
+
+-- The same address typed again takes the order's details and is marked as used.
+select lives_ok($$select pg_temp.online(pg_temp.o('42'), '01', ' nizami  3', '{"save":true,"city":"Bakı","apartment":"7"}')$$,
+  'an order with an address already in the book');
+select is((select row(count(*), max(apartment), bool_and(last_used_at = now()))::text from public.customer_addresses
+  where user_id = pg_temp.u('01') and address_line = 'Nizami 3'), '(1,7,t)', 'refreshes that address instead of adding one');
+
+-- Setting the default directly.
+select throws_ok($$select public.set_default_customer_address(pg_temp.u('02'),
+  (select id from public.customer_addresses where address_line = 'Füzuli 12'))$$, 'CA002', null,
+  'another account cannot set the default');
+select lives_ok($$select public.set_default_customer_address(pg_temp.u('01'),
+  (select id from public.customer_addresses where address_line = 'Füzuli 12'))$$, 'the owner sets the default');
+select is(pg_temp.default_line('01'), 'Füzuli 12', 'and it is the only default');
 
 -- Reads: only the owner (RLS); writes only through the functions.
 set local role authenticated;

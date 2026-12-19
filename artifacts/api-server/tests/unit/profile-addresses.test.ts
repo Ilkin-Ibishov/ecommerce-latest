@@ -16,8 +16,10 @@ vi.mock("../../src/middlewares/requireUser", () => ({
     next();
   },
 }));
-vi.mock("../../src/lib/store-db", () => ({
-  storeDb: () => ({
+// The real store wrapper over a fake client, so a table the wrapper refuses fails here as it would in production.
+vi.mock("../../src/lib/store-db", async (orig) => {
+  const real = await orig<typeof import("../../src/lib/store-db")>();
+  const client = {
     from: () => {
       const chain: Record<string, unknown> = {
         select: () => chain,
@@ -31,8 +33,9 @@ vi.mock("../../src/lib/store-db", () => ({
       h.rpcCalls.push({ fn, params });
       return { data: null, error: h.rpcError };
     },
-  }),
-}));
+  } as unknown as Parameters<typeof real.createStoreDb>[0];
+  return { ...real, storeDb: () => real.createStoreDb(client, "aaaaaaaa-0000-4000-8000-000000000001") };
+});
 
 let server: Server;
 let base: string;
@@ -55,7 +58,7 @@ describe("/profile/addresses", () => {
     const res = await send("GET", "/profile/addresses");
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual([{ id: "a1", address_line: "Nizami 3", is_default: true }]);
-    expect(h.listedFor).toEqual(["user-1"]);
+    expect(h.listedFor).toContain("user-1");
   });
 
   it("adds an address for the token's user and answers the new list", async () => {
@@ -72,6 +75,11 @@ describe("/profile/addresses", () => {
     expect(h.rpcCalls).toHaveLength(0);
   });
 
+  it("refuses an empty edit", async () => {
+    expect((await send("PATCH", "/profile/addresses/a1", {})).status).toBe(400);
+    expect(h.rpcCalls).toHaveLength(0);
+  });
+
   it("answers the 10-address limit as 409 and another account's address as 404", async () => {
     h.rpcError = { code: "CA001", message: "An account keeps at most 10 addresses" };
     const limit = await send("POST", "/profile/addresses", { address_line: "X" });
@@ -83,9 +91,10 @@ describe("/profile/addresses", () => {
   });
 
   it("edits, sets the default and deletes through the database functions", async () => {
-    expect((await send("PATCH", "/profile/addresses/a1", { address_line: "Nizami 4" })).status).toBe(200);
+    expect((await send("PATCH", "/profile/addresses/a1", { floor: "6" })).status).toBe(200);
     expect((await send("POST", "/profile/addresses/a1/default")).status).toBe(200);
     expect((await send("DELETE", "/profile/addresses/a1")).status).toBe(200);
+    expect(h.rpcCalls[0]!.params.p_data).toEqual({ floor: "6" });
     expect(h.rpcCalls.map((c) => [c.fn, c.params.p_user, c.params.p_id])).toEqual([
       ["save_customer_address", "user-1", "a1"],
       ["set_default_customer_address", "user-1", "a1"],

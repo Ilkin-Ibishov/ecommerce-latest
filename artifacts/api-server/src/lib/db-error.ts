@@ -175,6 +175,7 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   // #501 the customer's address book.
   CA001: { status: 409, error: "address_limit" },
   CA002: { status: 404, error: "not_found" },
+  CA003: { status: 409, error: "gift_address_not_default" },
 };
 
 function extractCode(err: unknown): { code?: string; message?: string } {

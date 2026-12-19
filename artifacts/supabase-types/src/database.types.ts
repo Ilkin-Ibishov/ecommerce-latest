@@ -2021,6 +2021,7 @@ export type Database = {
           floor: string | null;
           id: string;
           is_default: boolean;
+          is_gift: boolean;
           label: string | null;
           landmark: string | null;
           last_used_at: string;
@@ -2039,6 +2040,7 @@ export type Database = {
           floor?: string | null;
           id?: string;
           is_default?: boolean;
+          is_gift?: boolean;
           label?: string | null;
           landmark?: string | null;
           last_used_at?: string;
@@ -2056,6 +2058,7 @@ export type Database = {
           floor?: string | null;
           id?: string;
           is_default?: boolean;
+          is_gift?: boolean;
           label?: string | null;
           landmark?: string | null;
           last_used_at?: string;

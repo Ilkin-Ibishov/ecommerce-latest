@@ -4,9 +4,11 @@
 --   customer_address_id: the saved address the customer picked; the order keeps its id and the address is marked
 --     as just used. An id that is not the customer's (or was deleted meanwhile) is ignored.
 --   save (boolean), label, city, gift (boolean): for a newly typed address, save it to the book. Only an online order
---     of a signed-in customer saves. The same text in the same city only refreshes last_used_at (no duplicate). The
---     first saved address becomes the default, except a gift address (BR-21). An account with 10 addresses saves
---     nothing more; the order goes through. The order's own copy is what gets saved, so the book and the order agree.
+--     of a signed-in customer saves. The same text in the same city (or a saved one with no city) is not saved again:
+--     that saved address takes the order's details and city and is marked as just used. A new address becomes the
+--     default when the account has none, except a gift address (BR-21). An account with 10 addresses saves nothing
+--     more, and a blank address is not saved; the order goes through either way. The order's own copy is what gets
+--     saved, so the book and the order agree.
 -- Function only: no data changes.
 CREATE OR REPLACE FUNCTION public.apply_order_address(p_order uuid, p_address jsonb)
 RETURNS void
@@ -43,18 +45,21 @@ BEGIN
     WHERE a.id = (p_address->>'customer_address_id')::uuid
       AND a.store_id = v_order.store_id AND a.user_id = v_order.user_id
     RETURNING a.id INTO v_book;
-  ELSIF COALESCE((p_address->>'save')::boolean, false) THEN
+  ELSIF COALESCE((p_address->>'save')::boolean, false) AND btrim(v_order.delivery_address) <> '' THEN
     PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('customer_addresses:' || v_order.user_id::text, 0));
     v_city := NULLIF(btrim(p_address->>'city'), '');
     IF v_city IS NOT NULL AND NOT public.is_delivery_city(v_city) THEN
       v_city := NULL;
     END IF;
-    UPDATE public.customer_addresses AS a SET last_used_at = now()
+    UPDATE public.customer_addresses AS a
+    SET last_used_at = now(), updated_at = now(), city = COALESCE(a.city, v_city),
+        building = v_order.building, entrance = v_order.entrance, floor = v_order.floor,
+        apartment = v_order.apartment, landmark = v_order.landmark
     WHERE a.id = (SELECT b.id FROM public.customer_addresses AS b
                   WHERE b.store_id = v_order.store_id AND b.user_id = v_order.user_id
                     AND lower(regexp_replace(btrim(b.address_line), '\s+', ' ', 'g'))
                         = lower(regexp_replace(btrim(v_order.delivery_address), '\s+', ' ', 'g'))
-                    AND b.city IS NOT DISTINCT FROM v_city
+                    AND (b.city IS NULL OR b.city IS NOT DISTINCT FROM v_city)
                   ORDER BY b.last_used_at DESC, b.id LIMIT 1)
     RETURNING a.id INTO v_book;
     IF v_book IS NULL THEN
@@ -62,12 +67,14 @@ BEGIN
       WHERE a.store_id = v_order.store_id AND a.user_id = v_order.user_id;
       IF v_count < 10 THEN
         INSERT INTO public.customer_addresses (
-          store_id, user_id, label, city, address_line, building, entrance, floor, apartment, landmark, is_default
+          store_id, user_id, label, city, address_line, building, entrance, floor, apartment, landmark, is_gift, is_default
         ) VALUES (
           v_order.store_id, v_order.user_id, NULLIF(btrim(left(p_address->>'label', 40)), ''), v_city,
           left(btrim(v_order.delivery_address), 500), v_order.building, v_order.entrance, v_order.floor,
-          v_order.apartment, v_order.landmark,
-          v_count = 0 AND NOT COALESCE((p_address->>'gift')::boolean, false)
+          v_order.apartment, v_order.landmark, COALESCE((p_address->>'gift')::boolean, false),
+          NOT COALESCE((p_address->>'gift')::boolean, false)
+            AND NOT EXISTS (SELECT 1 FROM public.customer_addresses AS d
+                            WHERE d.store_id = v_order.store_id AND d.user_id = v_order.user_id AND d.is_default)
         ) RETURNING id INTO v_book;
       END IF;
     END IF;

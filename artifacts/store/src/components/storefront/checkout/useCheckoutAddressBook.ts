@@ -4,9 +4,15 @@ import { useAddressBook, type SavedAddress } from "@/lib/hooks/useAddressBook";
 /**
  * #501 (spec FR-20): saved addresses at checkout. The default one is picked once the list loads, so a returning
  * customer checks out without typing; picking a card fills the city, the address and the details through `apply`.
- * Typing over a picked address turns it into a new one (`detach`), which "Save this address" (on by default) keeps.
+ * Typing over a picked address, or changing the city, turns it into a new one (`detach`), which "Save this address"
+ * (on by default) keeps. The default is only filled in while `canPrefill` says the address field is still empty,
+ * so an address the customer already typed is never overwritten when the list arrives late.
  */
-export function useCheckoutAddressBook(enabled: boolean, apply: (address: SavedAddress) => void) {
+export function useCheckoutAddressBook(
+  enabled: boolean,
+  apply: (address: SavedAddress) => void,
+  canPrefill: () => boolean = () => true,
+) {
   const book = useAddressBook(enabled);
   const [savedId, setSavedId] = useState("");
   const [saveNew, setSaveNew] = useState(true);
@@ -14,10 +20,13 @@ export function useCheckoutAddressBook(enabled: boolean, apply: (address: SavedA
   const pickedDefault = useRef(false);
   const applyRef = useRef(apply);
   applyRef.current = apply;
+  const canPrefillRef = useRef(canPrefill);
+  canPrefillRef.current = canPrefill;
 
   useEffect(() => {
     if (pickedDefault.current || book.addresses.length === 0) return;
     pickedDefault.current = true;
+    if (!canPrefillRef.current()) return;
     const preferred = book.addresses.find((a) => a.is_default) ?? book.addresses[0]!;
     setSavedId(preferred.id);
     applyRef.current(preferred);

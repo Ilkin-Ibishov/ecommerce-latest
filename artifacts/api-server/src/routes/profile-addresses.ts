@@ -5,7 +5,7 @@ import { requireUser } from "../middlewares/requireUser";
 import { validate } from "../middlewares/validate";
 import { param } from "../lib/param";
 import { sendDbError } from "../lib/db-error";
-import { CustomerAddressSchema, type CustomerAddressInput } from "./schemas";
+import { CustomerAddressPatchSchema, CustomerAddressSchema, type CustomerAddressInput } from "./schemas";
 
 // #501 (docs/design-notes/delivery-v2-phase-2.md §2, spec FR-20): the signed-in customer's address book. The user id
 // always comes from the token. Writes go through the database functions, which keep the 10-address limit (CA001),
@@ -50,7 +50,7 @@ router.post("/profile/addresses", requireUser, validate(CustomerAddressSchema), 
   await save(req, res, null);
 });
 
-router.patch("/profile/addresses/:id", requireUser, validate(CustomerAddressSchema), async (req, res): Promise<void> => {
+router.patch("/profile/addresses/:id", requireUser, validate(CustomerAddressPatchSchema), async (req, res): Promise<void> => {
   await save(req, res, param(req, "id"));
 });
 
