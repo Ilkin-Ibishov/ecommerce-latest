@@ -69,6 +69,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   const [fieldErrors, setFieldErrors] = useState<FormFieldErrors>({});
   const [loadingProduct, setLoadingProduct] = useState(!!productId);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [initialSnapshot, setInitialSnapshot] = useState<string | null>(() =>
     productId
@@ -122,7 +123,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
 
   const brandSuggestions = useBrandSuggestions();
   useProductLoader(productId, retryCount, {
-    setAllCategories, setLoadError, setLoadingProduct, setSku, setBarcode, setBarcodeSource, setInitialBarcode, setSlug, setPriceInput,
+    setAllCategories, setLoadError, setNotFound, setLoadingProduct, setSku, setBarcode, setBarcodeSource, setInitialBarcode, setSlug, setPriceInput,
     setOriginalPriceInput, setBrand, setStock, setSortOrder, setIsFeatured, setIsOnSale,
     setIsDeal, setTranslations, setImages, setCategoryIds, setSpecs, setInitialSnapshot,
   });
@@ -308,6 +309,16 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
 
   if (loadingProduct) return <ProductFormSkeleton />;
 
+  if (notFound) return (
+    <div className="max-w-3xl space-y-4">
+      <AdminPageHeader
+        title={t("Admin.ProductForm.notFound")}
+        back={{ href: "/admin/products", label: t("Admin.ProductForm.backToProducts") }}
+      />
+      <p className="text-muted-foreground">{t("Admin.ProductForm.notFoundHint")}</p>
+    </div>
+  );
+
   if (loadError) return (
     <div className="max-w-3xl space-y-6">
       <AdminPageHeader
@@ -322,7 +333,6 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
         }
       >
         <p className="font-medium">{t("Admin.ProductForm.loadError")}</p>
-        <p className="text-muted-foreground">{loadError}</p>
       </Notice>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { selectCategoryOptions, selectProductForEdit, selectProductSpecs } from "@/lib/queries/admin-reads";
+import { isNoRowError, readErrorText } from "@/lib/supabase/read-error";
 import { LANGS, defaultTranslations } from "./constants";
 import type { ImageItem, SpecRow } from "./constants";
 
@@ -8,6 +9,8 @@ import type { ImageItem, SpecRow } from "./constants";
 export interface ProductLoaderSetters {
   setAllCategories: (v: any[]) => void;
   setLoadError: (v: string | null) => void;
+  /** No product with this id in the store (deleted, a wrong link or another store's id). */
+  setNotFound: (v: boolean) => void;
   setLoadingProduct: (v: boolean) => void;
   setSku: (v: string) => void;
   setBarcode: (v: string) => void;
@@ -59,7 +62,8 @@ export function useProductLoader(productId: string | undefined, retryCount: numb
           selectProductSpecs(supabase, productId),
         ]);
         if (productRes.error) {
-          s.setLoadError(productRes.error.message || "Unknown error loading product");
+          if (isNoRowError(productRes.error)) s.setNotFound(true);
+          else s.setLoadError(readErrorText(productRes.error, "load_failed"));
           s.setLoadingProduct(false);
           return;
         }

@@ -56,7 +56,10 @@ describe("Wave 2C Medium ORD + CNT fixes", () => {
           : jsonRes({ error: "Retry failed" }, 500),
     );
     render(React.createElement(OrderDetailPage, { id: "ord-12345678" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("DB timeout");
+    // D1 (tenant isolation test 2026-12-19): a load error shows the safe fallback, never the database text.
+    const loadAlert = (await screen.findByRole("alert")).textContent;
+    expect(loadAlert).toContain("Admin.Common.error");
+    expect(loadAlert).not.toContain("DB timeout");
     expect(screen.queryByText("Admin.OrderDetail.notFound")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Admin.Common.retry" }));

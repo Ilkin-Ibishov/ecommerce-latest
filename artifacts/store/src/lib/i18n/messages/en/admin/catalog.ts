@@ -146,6 +146,8 @@ const part = {
     originalPriceTooHigh: "Old price cannot be more than {max}.",
     slugRequired: "Enter the page address. It cannot be made from this name automatically.",
     loadError: "Failed to load product data",
+    notFound: "Product not found.",
+    notFoundHint: "The product was deleted or the link is wrong. Go back to the product list and search again.",
     draftRestored: "Unsaved draft restored.",
     discardDraft: "Discard draft",
   },

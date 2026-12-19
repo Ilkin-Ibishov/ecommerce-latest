@@ -88,8 +88,10 @@ var N=F.elements.name,L=F.elements.slug,P=F.elements.phone,K=F.elements.code,T=F
 function say(t,bad){S.textContent=t;S.className=bad?"er":""}
 function clr(el){var t=el||badEl;if(t){t.setAttribute("aria-invalid","false");t.removeAttribute("aria-describedby")}if(!el||badEl===el){badEl=null;if(S.className==="er")say("")}}
 function bad(el,msg){if(badEl&&badEl!==el){badEl.setAttribute("aria-invalid","false");badEl.removeAttribute("aria-describedby")}badEl=el;if(el){el.setAttribute("aria-invalid","true");el.setAttribute("aria-describedby","sm");el.focus()}say(msg,1)}
-N.addEventListener("input",function(){clr(N);if(!L.dataset.t){L.value=N.value.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30).replace(/-+$/,"");clr(L)}});
-L.addEventListener("input",function(){L.dataset.t=1;L.value=L.value.toLowerCase().replace(/[^a-z0-9-]/g,"");clr(L)});
+var AZ={"ə":"e","ş":"s","ç":"c","ğ":"g","ö":"o","ü":"u","ı":"i"};
+function lat(v){return v.replace(/İ/g,"i").toLowerCase().replace(/[əşçğöüı]/g,function(c){return AZ[c]}).normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"")}
+N.addEventListener("input",function(){clr(N);if(!L.dataset.t){L.value=lat(N.value).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30).replace(/-+$/,"");clr(L)}});
+L.addEventListener("input",function(){L.dataset.t=1;L.value=lat(L.value).replace(/[^a-z0-9-]/g,"");clr(L)});
 P.addEventListener("input",function(){clr(P)});
 K.addEventListener("input",function(){clr(K)});
 T.addEventListener("change",function(){clr(T)});

@@ -69,7 +69,10 @@ describe("CNT-020 & SHL-004: load errors, loading state, and mutation failure fe
       select: () => ({ order: async () => ({ data: null, error: { message: "Banners failed" } }) }),
     });
     render(React.createElement(BannersPage));
-    expect((await screen.findByRole("alert")).textContent).toContain("Banners failed");
+    // D1 (tenant isolation test 2026-12-19): the database's own text stays off the page.
+    const bannersAlert = (await screen.findByRole("alert")).textContent;
+    expect(bannersAlert).toContain("Admin.Common.error");
+    expect(bannersAlert).not.toContain("Banners failed");
     expect(screen.queryByText("Admin.Banners.emptyState")).toBeNull();
     cleanup();
 
