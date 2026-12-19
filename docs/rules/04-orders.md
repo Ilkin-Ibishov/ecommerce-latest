@@ -14,6 +14,9 @@ Status letters and sources: `docs/business-rules.md`.
   is computed, copied onto the order and never typed by hand [owner 2026-12-10, #259]. Built in S10; a store with no
   methods keeps the old settings fee until the owner adds one (removed after v1). Details:
   `docs/archive/design-notes/categories-and-delivery-methods.md` §1, board 39.
+- D A delivery address is the required text plus optional building, entrance, floor, apartment and landmark (each up
+  to 100 characters), entered at checkout and on the phone-order form. Staff and the courier see them; the courier
+  only while the order is open, like the phone [owner 2026-12-19, #500, FR-18, BR-19]. Built in #500.
 - D The free-delivery threshold is set per delivery method, not per store [owner 2026-12-10]. The courier fee is
   never a fixed amount: the owner sets each method's fee in settings [Ilkin 2026-12-13].
 - D Payment is on delivery (cash or card to the courier), or paid in advance by card-to-card transfer ("kartdan
