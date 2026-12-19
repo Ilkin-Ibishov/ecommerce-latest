@@ -2,7 +2,6 @@ import { isProductionRuntime } from "./lib/runtime-env";
 import express, { type Express } from "express";
 import cors from "cors";
 import helmet from "helmet";
-import rateLimit from "express-rate-limit";
 import pinoHttp from "pino-http";
 import { randomUUID } from "node:crypto";
 import router from "./routes";
@@ -16,6 +15,7 @@ import { sentryTunnelHandler } from "./routes/sentry-tunnel";
 import { CorsOriginError, corsRejection } from "./middlewares/corsRejection";
 import { jsonBodyLimit } from "./middlewares/jsonBodyLimit";
 import { config } from "./lib/config";
+import { TILL_LOOKUP_PATH, globalRateLimit, tillLookupRateLimit } from "./middlewares/rateLimits";
 
 const app: Express = express();
 
@@ -50,21 +50,8 @@ app.use(
 // A refused origin gets a clean 403, not the central handler's 500 (#384).
 app.use(corsRejection);
 
-// SEC-004: Global rate limit (100 req/min per IP).
-// CI only: E2E_DISABLE_GLOBAL_RATELIMIT=1 lifts it, because parallel Playwright workers all reach
-// the API from 127.0.0.1 and a 429 surfaces as a wrong UI state (the till shows "Not found").
-// NEVER set it in production — same rule as E2E_DISABLE_AUTH_RATELIMIT (middlewares/rateLimits.ts).
-const globalRateLimitDisabled = config.e2eDisableGlobalRateLimit;
-app.use(
-  rateLimit({
-    skip: () => globalRateLimitDisabled,
-    windowMs: 60_000,
-    max: 100,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { error: "Too many requests, please try again later" },
-  }),
-);
+app.use(TILL_LOOKUP_PATH, tillLookupRateLimit);
+app.use(globalRateLimit);
 
 app.use(
   pinoHttp({

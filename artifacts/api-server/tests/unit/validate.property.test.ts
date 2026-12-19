@@ -206,6 +206,10 @@ describe("Feature: architecture-refactoring, Property 8: Validation middleware p
     expect(errorFor(schema, { name: 123 })).toBe("name: Expected string, received number; age: Required");
     expect(errorFor(own, { name: "Ada", age: 1 })).toBe("Age is too low");
     expect(errorFor(schema, null)).toBe("Expected object, received null");
+
+    const named = z.object({ name: z.string().min(1, "Supplier name is required") });
+    expect(errorFor(named, { name: "" })).toBe("Supplier name is required");
+    expect(errorFor(named, {})).toBe("name: Required");
   });
 
   it("example: a non-object body (null) responds 400 without calling next()", () => {
