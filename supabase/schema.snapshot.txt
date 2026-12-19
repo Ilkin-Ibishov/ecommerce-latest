@@ -5903,16 +5903,58 @@ BEGIN
     FROM tx_net tn
     GROUP BY tn.variant_id
   ),
-  assembly_net AS (
+  part_use AS (
     SELECT
       sm.variant_id,
-      -SUM(sm.quantity_delta) AS net_used,
-      COUNT(DISTINCT sm.transaction_id) FILTER (WHERE sm.reason = 'assembly_consume')::integer AS batch_count
+      sm.transaction_id,
+      -SUM(sm.quantity_delta) AS used,
+      (SELECT COALESCE(SUM(p.quantity_delta), 0) FROM public.stock_movements p
+       WHERE p.transaction_id = sm.transaction_id AND p.reason = 'assembly_produce'
+         AND p.posting_date >= now() - (p_window_days || ' days')::interval) AS boxes
     FROM public.stock_movements sm
-    WHERE (sm.reason = 'assembly_consume' OR (sm.reason = 'assembly_break' AND sm.quantity_delta > 0))
+    WHERE sm.reason = 'assembly_consume'
+      AND sm.posting_date >= now() - (p_window_days || ' days')::interval
+    GROUP BY sm.variant_id, sm.transaction_id
+  ),
+  box_breaks AS (
+    -- Boxes leave oldest first: a break takes what is left of the window's opening stock, then boxes made inside it.
+    -- A box that comes back (a return, a stocktake) is an older box again, so only assembly_produce counts as made.
+    SELECT
+      sm.transaction_id,
+      -sm.quantity_delta AS broken,
+      GREATEST(0, -sm.quantity_delta - GREATEST(0, (
+        SELECT pv.on_hand - SUM(w.quantity_delta)
+               + COALESCE(SUM(w.quantity_delta) FILTER (WHERE w.reason <> 'assembly_produce' AND w.posting_date < sm.posting_date), 0)
+        FROM public.product_variants pv
+        JOIN public.stock_movements w ON w.variant_id = pv.id
+        WHERE pv.id = sm.variant_id
+          AND w.posting_date >= now() - (p_window_days || ' days')::interval
+        GROUP BY pv.on_hand
+      ))) AS fresh
+    FROM public.stock_movements sm
+    WHERE sm.reason = 'assembly_break' AND sm.quantity_delta < 0
+      AND sm.posting_date >= now() - (p_window_days || ' days')::interval
+  ),
+  part_returns AS (
+    SELECT
+      sm.variant_id,
+      ROUND(SUM(CASE WHEN bb.transaction_id IS NULL THEN sm.quantity_delta
+                     ELSE sm.quantity_delta * bb.fresh / bb.broken END), 3) AS returned
+    FROM public.stock_movements sm
+    LEFT JOIN box_breaks bb ON bb.transaction_id = sm.transaction_id
+    WHERE sm.reason = 'assembly_break' AND sm.quantity_delta > 0
       AND sm.posting_date >= now() - (p_window_days || ' days')::interval
     GROUP BY sm.variant_id
-    HAVING -SUM(sm.quantity_delta) > 0
+  ),
+  assembly_net AS (
+    SELECT
+      pu.variant_id,
+      SUM(pu.used) - COALESCE(MAX(pr.returned), 0) AS net_used,
+      GREATEST(COUNT(*), ROUND(SUM(pu.boxes) * (SUM(pu.used) - COALESCE(MAX(pr.returned), 0)) / SUM(pu.used)))::integer AS batch_count
+    FROM part_use pu
+    LEFT JOIN part_returns pr ON pr.variant_id = pu.variant_id
+    GROUP BY pu.variant_id
+    HAVING SUM(pu.used) - COALESCE(MAX(pr.returned), 0) > 0
   ),
   pending_needs_owner AS (
     SELECT
