@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { readErrorText } from "@/lib/supabase/read-error";
 import { selectAdminOrder } from "@/lib/queries/admin-reads";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
@@ -44,7 +45,7 @@ export function useOrderDetail(id: string) {
           setOrder(null);
         } else {
           setOrder(null);
-          setLoadError(fetchErr.message || tRef.current("Admin.Common.error"));
+          setLoadError(readErrorText(fetchErr, tRef.current("Admin.Common.error")));
         }
         return;
       }

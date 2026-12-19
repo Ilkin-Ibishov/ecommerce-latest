@@ -144,6 +144,8 @@ export default {
     originalPriceTooHigh: "Köhnə qiymət {max}-dən çox ola bilməz.",
     slugRequired: "Səhifə ünvanını yazın. Addan avtomatik düzəltmək olmur (ad latın hərfləri ilə deyil).",
     loadError: "Məhsul məlumatları yüklənə bilmədi",
+    notFound: "Məhsul tapılmadı.",
+    notFoundHint: "Məhsul silinib və ya link səhvdir. Məhsullar siyahısına qayıdıb yenidən axtarın.",
     draftRestored: "Yadda saxlanılmamış qaralama bərpa edildi.",
     discardDraft: "Qaralamanı sil",
   },

@@ -2,6 +2,7 @@ import { useEffect, useId, useState, useRef } from "react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Plus, Pencil, Trash2, Upload, X, ImageIcon, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { readErrorText } from "@/lib/supabase/read-error";
 import { selectAdminBanners } from "@/lib/queries/admin-reads";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
@@ -86,13 +87,13 @@ export default function BannersPage() {
       const supabase = createClient();
       const { data, error: loadErr } = await selectAdminBanners(supabase);
       if (loadErr) {
-        setPageError(loadErr.message || t("Admin.Common.error"));
+        setPageError(readErrorText(loadErr, t("Admin.Common.error")));
         return;
       }
       setPageError("");
       setBanners(data ?? []);
     } catch (e: unknown) {
-      setPageError(e instanceof Error ? e.message : t("Admin.Common.error"));
+      setPageError(readErrorText(e, t("Admin.Common.error")));
     } finally {
       setLoading(false);
     }

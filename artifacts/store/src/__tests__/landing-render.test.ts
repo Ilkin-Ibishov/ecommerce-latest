@@ -220,6 +220,25 @@ describe("landing QA fixes (D1-D5, D7)", () => {
     dom.window.close();
   }, 15_000);
 
+  it("keeps Azerbaijani letters in the slug as Latin letters, typed in the name or the slug field", () => {
+    const dom = new JSDOM(renderLanding("az", config), { runScripts: "dangerously", url: `https://${config.domain}/landing/` });
+    const w = dom.window;
+    const form = w.document.getElementById("su") as HTMLFormElement;
+    const name = form.elements.namedItem("name") as HTMLInputElement;
+    const slug = form.elements.namedItem("slug") as HTMLInputElement;
+    const typeName = (v: string) => {
+      name.value = v;
+      name.dispatchEvent(new w.Event("input", { bubbles: true }));
+      return slug.value;
+    };
+    expect(typeName("QA Test Mağaza")).toBe("qa-test-magaza");
+    expect(typeName("Çiçək Şöbəsi")).toBe("cicek-sobesi");
+    expect(typeName("Gül Dünyası")).toBe("gul-dunyasi");
+    expect(typeName("İlkin Ərzaq")).toBe("ilkin-erzaq");
+    slug.value = "ağac-ev";
+    slug.dispatchEvent(new w.Event("input", { bubbles: true }));
+    expect(slug.value).toBe("agac-ev");
+  });
   it("strips trailing hyphens on 30-char slug autofill, enforces 6-digit OTP, clears prior errors on resend, and surfaces 429 on slug-check", async () => {
     const html = renderLanding("az", config);
     const dom = new JSDOM(html, { runScripts: "dangerously", url: `https://${config.domain}/landing/` });
