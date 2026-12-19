@@ -518,8 +518,10 @@ export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
 export const OrderStatus = {
   pending: 'pending',
   phone_verified: 'phone_verified',
-  courier_assigned: 'courier_assigned',
+  preparing: 'preparing',
+  ready_for_dispatch: 'ready_for_dispatch',
   shipped: 'shipped',
+  delivery_failed: 'delivery_failed',
   delivered: 'delivered',
   refused_at_delivery: 'refused_at_delivery',
   cancelled: 'cancelled',
@@ -887,6 +889,14 @@ export const UpdateStoreSettingsRequestBrandBannerEnabled = {
   false: 'false',
 } as const;
 
+export type UpdateStoreSettingsRequestDeliveryPreparingStep = typeof UpdateStoreSettingsRequestDeliveryPreparingStep[keyof typeof UpdateStoreSettingsRequestDeliveryPreparingStep];
+
+
+export const UpdateStoreSettingsRequestDeliveryPreparingStep = {
+  true: 'true',
+  false: 'false',
+} as const;
+
 export interface UpdateStoreSettingsRequest {
   brand_banner_enabled?: UpdateStoreSettingsRequestBrandBannerEnabled;
   /** @pattern ^[1-9][0-9]*$ */
@@ -899,6 +909,8 @@ export interface UpdateStoreSettingsRequest {
   reorder_velocity_window_days?: string;
   /** @pattern ^[1-9][0-9]*$ */
   reorder_min_sales?: string;
+  /** #493. Orders pass through preparing between phone_verified and ready_for_dispatch. Off when unset. */
+  delivery_preparing_step?: UpdateStoreSettingsRequestDeliveryPreparingStep;
 }
 
 export interface WhatsappCredentialsInput {

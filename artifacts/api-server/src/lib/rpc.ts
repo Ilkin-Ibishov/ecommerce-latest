@@ -161,7 +161,7 @@ function callRpc(
 
 /**
  * Atomically transition an order's status and write order_status_history. S4: the order's stock steps run in the
- * same call (holds fulfilled and online_sale at courier_assigned, holds released at an early cancel, units with
+ * same call (holds fulfilled and online_sale at ready_for_dispatch, holds released at an early cancel, units with
  * the courier at a later cancel, a refusal or refused lines); orders placed before S4 restock as before.
  */
 export async function setOrderStatus(

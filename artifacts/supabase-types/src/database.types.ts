@@ -6698,8 +6698,10 @@ export type Database = {
       order_status:
         | "pending"
         | "phone_verified"
-        | "courier_assigned"
+        | "preparing"
+        | "ready_for_dispatch"
         | "shipped"
+        | "delivery_failed"
         | "delivered"
         | "refused_at_delivery"
         | "cancelled";
@@ -6852,8 +6854,10 @@ export const Constants = {
       order_status: [
         "pending",
         "phone_verified",
-        "courier_assigned",
+        "preparing",
+        "ready_for_dispatch",
         "shipped",
+        "delivery_failed",
         "delivered",
         "refused_at_delivery",
         "cancelled",

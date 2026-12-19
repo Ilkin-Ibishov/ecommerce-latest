@@ -249,7 +249,7 @@ describe("PATCH /admin/orders/:id", () => {
   it("refuses an order past the courier, a line of another order and an empty body", async () => {
     expect((await send("PATCH", "/admin/orders/o1", {})).status).toBe(400);
     expect((await send("PATCH", "/admin/orders/o1", { items: [{ item_id: "00000000-0000-4000-8000-0000000000b9", quantity: 1 }], preview: true })).status).toBe(404);
-    h.state.order = { ...h.state.order, status: "courier_assigned" };
+    h.state.order = { ...h.state.order, status: "ready_for_dispatch" };
     expect((await send("PATCH", "/admin/orders/o1", keep3)).status).toBe(409);
     h.state.order = null;
     expect((await send("PATCH", "/admin/orders/o1", keep3)).status).toBe(404);

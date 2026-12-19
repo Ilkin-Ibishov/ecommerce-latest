@@ -303,7 +303,7 @@ describe("Phase M4 Stock Signals Integration Tests", () => {
     const orderId = randomUUID();
 
     // S4: the order's units leave at courier assignment (decrement_order_stock is gone); a cancel at
-    // courier_assigned leaves them with the courier until the shop receives them back (customer_return).
+    // ready_for_dispatch leaves them with the courier until the shop receives them back (customer_return).
     const { data: vRow, error: vRowErr } = await db.from("product_variants").select("product_id").eq("id", varId).single();
     expect(vRowErr).toBeNull();
     const { error: placeErr } = await rpcDb.rpc("place_order", {
@@ -317,7 +317,7 @@ describe("Phase M4 Stock Signals Integration Tests", () => {
     const courierId = await createCourier();
     try {
       await giveOrderCourier(orderId, courierId);
-      for (const status of ["phone_verified", "courier_assigned", "cancelled"]) {
+      for (const status of ["phone_verified", "ready_for_dispatch", "cancelled"]) {
         const { error } = await rpcDb.rpc("set_order_status", { p_order: orderId, p_status: status, p_actor: actorId });
         expect(error).toBeNull();
       }

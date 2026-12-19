@@ -128,7 +128,7 @@ describe("S4 stock writers at the same moment", () => {
       let results: Result[];
       try {
         results = await Promise.all([
-          setStatus(a, actor, orderId, "courier_assigned"),
+          setStatus(a, actor, orderId, "ready_for_dispatch"),
           postSale(b, actor, [hi, lo]),
           postStocktake(a, actor, stocktake),
           postReceipt(b, actor, receipt),

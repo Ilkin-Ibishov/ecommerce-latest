@@ -8,12 +8,12 @@ import { shortOnHandItems } from "../lib/order-stock-errors";
 import { queueNotification } from "../lib/notifications";
 import { param } from "../lib/param";
 
-// S10 (rules §1, roles-and-permissions §4): the courier's own deliveries. Open ones (courier_assigned, shipped) and
+// S10 (rules §1, roles-and-permissions §4): the courier's own deliveries. Open ones (ready, shipped, failed) and
 // those finished in the last 24 hours; the customer's phone is shown only while the delivery is open. The amount to
 // collect is the total minus transfers recorded on the order (S9). The database refuses any order that is not theirs.
 const router: IRouter = Router();
 
-const OPEN = ["courier_assigned", "shipped"] as const;
+const OPEN = ["ready_for_dispatch", "shipped", "delivery_failed"] as const;
 const DONE = ["delivered", "refused_at_delivery", "cancelled"] as const;
 const isOpen = (s: string): boolean => (OPEN as readonly string[]).includes(s);
 const DAY_MS = 24 * 60 * 60 * 1000;

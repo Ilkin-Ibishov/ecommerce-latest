@@ -10,7 +10,7 @@ import { sendDbError } from "../../lib/db-error";
 import { courierUnitAction, type CourierUnitAction } from "../../lib/rpc";
 import { param } from "../../lib/param";
 
-// Units "with the courier" (S4 design note §1): after a cancel at courier_assigned, a refusal at delivery or
+// Units "with the courier" (S4 design note §1): after a cancel at ready_for_dispatch, a refusal at delivery or
 // refused lines at delivery, the shop receives them back (staff or owner) or the owner marks them not returned
 // and waives what the courier owes. The database checks the quantities, the owner and the store; this router
 // checks the line is on the order in the path and hides amounts from staff.

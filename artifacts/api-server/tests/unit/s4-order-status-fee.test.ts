@@ -61,7 +61,7 @@ vi.mock("../../src/middlewares/requireStaffOrAdmin", async (orig) => ({
   },
 }));
 vi.mock("../../src/lib/rpc", () => {
-  const ok = { old_status: "phone_verified", new_status: "courier_assigned", delivery_fee_azn: 5, total_azn: 35, restocked_count: 0 };
+  const ok = { old_status: "phone_verified", new_status: "ready_for_dispatch", delivery_fee_azn: 5, total_azn: 35, restocked_count: 0 };
   return {
     setOrderStatus: async (...args: unknown[]) => {
       h.state.statusCalls.push(args.slice(1));
@@ -95,16 +95,16 @@ const patch = (body: unknown) =>
 
 describe("PATCH /admin/orders/:id/status with a fee and a status (S4 audit finding 6)", () => {
   it("sends the fee and the status in one call, never the fee alone first", async () => {
-    const res = await patch({ delivery_fee_azn: "5.00", status: "courier_assigned" });
+    const res = await patch({ delivery_fee_azn: "5.00", status: "ready_for_dispatch" });
     expect(res.status).toBe(200);
-    expect(h.state.withFeeCalls).toEqual([["o1", "courier_assigned", "owner-1", 5, undefined]]);
+    expect(h.state.withFeeCalls).toEqual([["o1", "ready_for_dispatch", "owner-1", 5, undefined]]);
     expect(h.state.feeRpcCalls).toHaveLength(0);
     expect(h.state.statusCalls).toHaveLength(0);
   });
 
   it("answers a refused assignment with 409 short_on_hand and saves no fee on its own", async () => {
     h.state.error = { code: "ST070", message: "Not enough on hand", details: '[{"variant_id": "v1", "on_hand": 0, "needed": 1}]' };
-    const res = await patch({ delivery_fee_azn: "5.00", status: "courier_assigned" });
+    const res = await patch({ delivery_fee_azn: "5.00", status: "ready_for_dispatch" });
     expect(res.status).toBe(409);
     expect((await res.json()).error).toBe("short_on_hand");
     expect(h.state.feeRpcCalls).toHaveLength(0);
@@ -112,7 +112,7 @@ describe("PATCH /admin/orders/:id/status with a fee and a status (S4 audit findi
 
   it("answers a closed fee with 409 fee_closed", async () => {
     h.state.error = { code: "ST051", message: "Order status closed for fee modification" };
-    const res = await patch({ delivery_fee_azn: "5.00", status: "courier_assigned" });
+    const res = await patch({ delivery_fee_azn: "5.00", status: "ready_for_dispatch" });
     expect(res.status).toBe(409);
     expect((await res.json()).error).toBe("fee_closed");
   });
@@ -120,8 +120,8 @@ describe("PATCH /admin/orders/:id/status with a fee and a status (S4 audit findi
   it("still sets a fee alone through the fee call, and a status alone through set_order_status", async () => {
     expect((await patch({ delivery_fee_azn: "5.00" })).status).toBe(200);
     expect(h.state.feeRpcCalls).toHaveLength(1);
-    expect((await patch({ status: "courier_assigned" })).status).toBe(200);
-    expect(h.state.statusCalls).toEqual([["o1", "courier_assigned", "owner-1", undefined]]);
+    expect((await patch({ status: "ready_for_dispatch" })).status).toBe(200);
+    expect(h.state.statusCalls).toEqual([["o1", "ready_for_dispatch", "owner-1", undefined]]);
     expect(h.state.withFeeCalls).toHaveLength(0);
   });
 });

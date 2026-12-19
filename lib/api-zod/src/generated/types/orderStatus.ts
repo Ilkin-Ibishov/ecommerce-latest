@@ -12,8 +12,10 @@ export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
 export const OrderStatus = {
   pending: 'pending',
   phone_verified: 'phone_verified',
-  courier_assigned: 'courier_assigned',
+  preparing: 'preparing',
+  ready_for_dispatch: 'ready_for_dispatch',
   shipped: 'shipped',
+  delivery_failed: 'delivery_failed',
   delivered: 'delivered',
   refused_at_delivery: 'refused_at_delivery',
   cancelled: 'cancelled',

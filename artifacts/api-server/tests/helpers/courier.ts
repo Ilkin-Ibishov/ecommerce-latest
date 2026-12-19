@@ -3,9 +3,9 @@ import { cleanupTestUser } from "./cleanup.js";
 import { DEFAULT_STORE_ID, serviceClient } from "./store.js";
 
 /**
- * A delivery order with no delivery method reaches courier_assigned only with a courier whenever its store has one
+ * A delivery order with no delivery method reaches ready_for_dispatch only with a courier whenever its store has one
  * (DL023), and other test files keep couriers in the same store while they run. A test that walks such an order to
- * courier_assigned makes its own courier, puts it on the order first, and removes it afterwards.
+ * ready_for_dispatch makes its own courier, puts it on the order first, and removes it afterwards.
  */
 export async function createCourier(): Promise<string> {
   const admin = serviceClient(DEFAULT_STORE_ID);
@@ -19,7 +19,7 @@ export async function createCourier(): Promise<string> {
   return data.user.id;
 }
 
-/** Puts the courier on an order that has not reached courier_assigned yet. */
+/** Puts the courier on an order that has not reached ready_for_dispatch yet. */
 export async function giveOrderCourier(orderId: string, courierId: string): Promise<void> {
   const { error } = await serviceClient(DEFAULT_STORE_ID).from("orders").update({ courier_id: courierId }).eq("id", orderId);
   if (error) throw new Error(`order courier: ${error.message}`);
