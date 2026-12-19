@@ -17,5 +17,14 @@ export default {
     pickup: "Mağazadan götürmə",
     loadFailed: "Çatdırılma üsullarını yükləmək alınmadı.",
     methodUnavailable: "Seçdiyiniz çatdırılma üsulu artıq mümkün deyil. Yenidən seçin.",
+    // #500: address details.
+    detailsToggle: "Bina, giriş, mərtəbə, mənzil",
+    detailsHint: "İstəyə görə. Kuryer sizi zəngsiz tapsın.",
+    detailBuilding: "Bina",
+    detailEntrance: "Giriş",
+    detailFloor: "Mərtəbə",
+    detailApartment: "Mənzil",
+    detailLandmark: "Orientir",
+    landmarkPlaceholder: "Məs. aptekin yanı",
   },
 };

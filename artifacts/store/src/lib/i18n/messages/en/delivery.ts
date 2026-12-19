@@ -19,6 +19,15 @@ const part = {
     pickup: "Pick up at the store",
     loadFailed: "The delivery methods failed to load.",
     methodUnavailable: "The delivery method you chose is no longer available. Choose again.",
+    // #500: address details.
+    detailsToggle: "Building, entrance, floor, apartment",
+    detailsHint: "Optional. Helps the courier find you without calling.",
+    detailBuilding: "Building",
+    detailEntrance: "Entrance",
+    detailFloor: "Floor",
+    detailApartment: "Apartment",
+    detailLandmark: "Landmark",
+    landmarkPlaceholder: "E.g. next to the pharmacy",
   },
 } satisfies Partial<MessageSchema>;
 

@@ -3106,6 +3106,8 @@ export type Database = {
       };
       orders: {
         Row: {
+          apartment: string | null;
+          building: string | null;
           city: string | null;
           confirmed_total: number | null;
           coupon_id: string | null;
@@ -3120,8 +3122,11 @@ export type Database = {
           delivery_method_name: string | null;
           discount_azn: number;
           entered_by: string | null;
+          entrance: string | null;
+          floor: string | null;
           id: string;
           is_pickup: boolean;
+          landmark: string | null;
           notes: string | null;
           source: string;
           status: Database["public"]["Enums"]["order_status"];
@@ -3134,6 +3139,8 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          apartment?: string | null;
+          building?: string | null;
           city?: string | null;
           confirmed_total?: number | null;
           coupon_id?: string | null;
@@ -3148,8 +3155,11 @@ export type Database = {
           delivery_method_name?: string | null;
           discount_azn?: number;
           entered_by?: string | null;
+          entrance?: string | null;
+          floor?: string | null;
           id?: string;
           is_pickup?: boolean;
+          landmark?: string | null;
           notes?: string | null;
           source?: string;
           status?: Database["public"]["Enums"]["order_status"];
@@ -3161,6 +3171,8 @@ export type Database = {
           user_id?: string | null;
         };
         Update: {
+          apartment?: string | null;
+          building?: string | null;
           city?: string | null;
           confirmed_total?: number | null;
           coupon_id?: string | null;
@@ -3175,8 +3187,11 @@ export type Database = {
           delivery_method_name?: string | null;
           discount_azn?: number;
           entered_by?: string | null;
+          entrance?: string | null;
+          floor?: string | null;
           id?: string;
           is_pickup?: boolean;
+          landmark?: string | null;
           notes?: string | null;
           source?: string;
           status?: Database["public"]["Enums"]["order_status"];
@@ -5717,6 +5732,10 @@ export type Database = {
         Args: { p_actor_id: string; p_payload: Json; p_product_id: string };
         Returns: string;
       };
+      apply_order_address: {
+        Args: { p_address: Json; p_order: string };
+        Returns: undefined;
+      };
       apply_order_delivery: {
         Args: { p_city: string; p_method: string; p_order: string };
         Returns: number;
@@ -6248,6 +6267,7 @@ export type Database = {
       place_manual_order: {
         Args: {
           p_actor: string;
+          p_address?: Json;
           p_customer_name: string;
           p_customer_phone: string;
           p_delivery_address: string;
@@ -6264,6 +6284,7 @@ export type Database = {
       place_manual_order_with_delivery: {
         Args: {
           p_actor: string;
+          p_address?: Json;
           p_city: string;
           p_customer_name: string;
           p_customer_phone: string;
@@ -6281,6 +6302,7 @@ export type Database = {
       };
       place_order: {
         Args: {
+          p_address?: Json;
           p_coupon_id?: string;
           p_customer_name: string;
           p_customer_phone: string;
@@ -6298,6 +6320,7 @@ export type Database = {
       };
       place_order_with_delivery: {
         Args: {
+          p_address?: Json;
           p_city: string;
           p_coupon_id?: string;
           p_customer_name: string;

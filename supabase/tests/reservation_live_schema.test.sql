@@ -24,7 +24,7 @@ select ok(coalesce((select reloptions from pg_class where oid = 'public.product_
 -- S4: an online order holds its stock when placed (reserve_order_stock, called by place_order) instead of taking it
 -- out with decrement_order_stock, which is gone; the same four checks now read the new path.
 select hasnt_function('public', 'decrement_order_stock', array['uuid', 'jsonb', 'uuid'], 'decrement_order_stock is gone');
-select ok((select prosecdef from pg_proc where oid = 'public.place_order(uuid, uuid, text, text, text, numeric, numeric, numeric, jsonb, text, numeric, uuid)'::regprocedure), 'place_order is SECURITY DEFINER');
+select ok((select prosecdef from pg_proc where oid = 'public.place_order(uuid, uuid, text, text, text, numeric, numeric, numeric, jsonb, text, numeric, uuid, jsonb)'::regprocedure), 'place_order is SECURITY DEFINER');
 select ok((select prosrc from pg_proc where oid = 'public.reserve_order_stock(uuid, uuid)'::regprocedure) ~* 'ST014', 'reserve_order_stock raises ST014');
 select ok((select prosrc from pg_proc where oid = 'public.reserve_order_stock(uuid, uuid)'::regprocedure) ~* 'for update', 'reserve_order_stock locks variant rows');
 select ok((select prosrc from pg_proc where oid = 'public.fulfil_reservation(uuid, uuid, numeric, text)'::regprocedure) ~* 'ST015', 'fulfil_reservation raises ST015');
