@@ -3,6 +3,7 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useI18n } from "@/lib/i18n/context";
+import { unitLabel } from "@/lib/unit-label";
 import { VariantMovementHistoryModal } from "./VariantMovementHistoryModal";
 import { BarcodeScannerDialog } from "./BarcodeScannerDialog";
 import { BarcodeLabelPrintDialog, type PrintableLabelItem } from "./BarcodeLabelPrintDialog";
@@ -50,7 +51,7 @@ export function ProductVariantManager({
   const [barcode, setBarcode] = useState("");
   const [price, setPrice] = useState(0);
   const [initialQty, setInitialQty] = useState(0);
-  const [uom, setUom] = useState("pcs");
+  const [uom, setUom] = useState("");
   const [costPrice, setCostPrice] = useState("");
   const [costIsFree, setCostIsFree] = useState(false);
   const [trackStock, setTrackStock] = useState(true);
@@ -242,7 +243,7 @@ export function ProductVariantManager({
             </div>
             <div>
               <label htmlFor="variant-uom" className="text-xs text-muted-foreground">{t("Admin.Variants.uom")}</label>
-              <input id="variant-uom" name="unit_of_measure" value={uom} onChange={(e) => setUom(e.target.value)} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
+              <input id="variant-uom" name="unit_of_measure" placeholder={t("Admin.Variants.unitPcs")} value={uom} onChange={(e) => setUom(e.target.value)} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
             </div>
             <div>
               <label htmlFor="variant-cost-price" className="text-xs text-muted-foreground">{t("Admin.Variants.costAdmin")}</label>
@@ -286,7 +287,7 @@ export function ProductVariantManager({
                       {v.barcode && <span className="text-xs text-muted-foreground font-mono">[{v.barcode}]</span>}
                     </div>
                     <span className="text-xs text-muted-foreground">
-                      {Number(v.price).toFixed(2)} AZN • {v.unit_of_measure}
+                      {Number(v.price).toFixed(2)} AZN • {unitLabel(t, v.unit_of_measure)}
                       {v.track_stock === false ? ` • ${t("Admin.Variants.untracked")}` : v.low_stock_threshold != null ? ` • ${t("Admin.Variants.threshold").replace("{value}", String(v.low_stock_threshold))}` : ""}
                     </span>
                   </div>

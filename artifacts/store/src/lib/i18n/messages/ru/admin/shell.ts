@@ -88,5 +88,6 @@ export default {
     todayNoSales: "За этот период продаж ещё нет",
     todayStockTitle: "Заканчивающиеся товары",
     todayBest: "Лучший день",
+    todayAvgBasketSub: "По {count} заказам, без отменённых и отказов",
   },
 };

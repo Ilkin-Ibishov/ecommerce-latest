@@ -4,6 +4,7 @@ import { Switch, Route, Router as WouterRouter, Redirect, useLocation } from "wo
 import { useEffect, lazy, Suspense } from "react";
 import NotFound from "@/pages/not-found";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Toaster } from "@/components/ui/toaster";
 import { CartProvider } from "@/lib/cart/context";
 import { I18nProvider } from "@/lib/i18n/context";
@@ -160,6 +161,12 @@ function StorefrontLayout({ locale, children }: { locale: string; children: Reac
   );
 }
 
+/** A bare stocktake address opens what the role may see: the owner's review, a seller's blind count. */
+function StocktakeEntry({ id }: { id: string }) {
+  const { isAdmin, loading } = useAdminRole();
+  return loading ? <PageFallback /> : <Redirect to={`/admin/stocktakes/${id}/${isAdmin ? "review" : "count"}`} replace />;
+}
+
 function AdminRoutes() {
   return (
     <RouteSuspense>
@@ -191,6 +198,7 @@ function AdminRoutes() {
             <Route path="/admin/returns/:id">{(params) => <AdminReturnPage id={params.id} />}</Route>
             <Route path="/admin/stocktakes/:id/count">{(params) => <StocktakeCountPage id={params.id} />}</Route>
             <Route path="/admin/stocktakes/:id/review">{(params) => <StocktakeVariancePage id={params.id} />}</Route>
+            <Route path="/admin/stocktakes/:id">{(params) => <StocktakeEntry id={params.id} />}</Route>
             <Route path="/admin/stocktakes" component={AdminStocktakesPage} />
             <Route path="/admin/receipts/:id">{(params) => <AdminReceiptDetailPage id={params.id} />}</Route>
             <Route path="/admin/receipts" component={AdminReceiptsPage} />

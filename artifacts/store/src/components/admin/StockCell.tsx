@@ -5,6 +5,7 @@ import { adminFetch } from "@/lib/admin-fetch";
 import { Check, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { WRITE_OFF_REASONS, isCostRequired, readStockError } from "@/lib/stock-items-error";
+import { toast } from "@/hooks/use-toast";
 import { checkQuickStock } from "./stock-cell-checks";
 
 import { TONE_TEXT, stockTone } from "@/lib/design/tones";
@@ -88,6 +89,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
       setSaving(false);
       setEditing(false);
       onSaved(productId, actualStock);
+      toast({ title: t("Admin.StockCell.saved").replace("{count}", String(actualStock)) });
     } catch (err: unknown) {
       setSaving(false);
       setError(err instanceof Error && err.message ? err.message : t("Admin.StockCell.saveFailed"));

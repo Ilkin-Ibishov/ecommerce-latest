@@ -88,5 +88,6 @@ export default {
     todayNoSales: "No sales in this period yet",
     todayStockTitle: "Running low",
     todayBest: "Best day",
+    todayAvgBasketSub: "Over {count} orders, without cancelled and refused ones",
   },
 };

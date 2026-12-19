@@ -7,7 +7,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(13);
 
 -- The report RPCs read the request store: act as the API would, for the first store.
 set local request.jwt.claims = '{"role":"service_role"}';
@@ -126,6 +126,36 @@ select is(
   ),
   '2031-06-16',
   'get_dashboard_summary buckets daily_revenue by p_tz calendar day'
+);
+
+-- 6. An order discount comes off its lines by value, so top products and categories add up to the sales total.
+insert into public.products (id, slug, price, stock) values
+  ('00000000-0000-4000-8000-00000000d102', 'dash-test-product-2', 60.00, 5),
+  ('00000000-0000-4000-8000-00000000d103', 'dash-test-product-3', 40.00, 5);
+insert into public.categories (id, slug) values
+  ('00000000-0000-4000-8000-00000000d301', 'dash-test-cat-1'),
+  ('00000000-0000-4000-8000-00000000d302', 'dash-test-cat-2');
+insert into public.product_categories (product_id, category_id) values
+  ('00000000-0000-4000-8000-00000000d102', '00000000-0000-4000-8000-00000000d301'),
+  ('00000000-0000-4000-8000-00000000d103', '00000000-0000-4000-8000-00000000d302');
+insert into public.orders (id, user_id, customer_name, customer_phone, delivery_address, status, subtotal_azn, discount_azn, delivery_fee_azn, total_azn, created_at)
+values ('00000000-0000-4000-8000-00000000d204', '00000000-0000-4000-8000-00000000d001', 'Buyer', '+994501112233', 'Baku', 'delivered', 100.00, 10.00, 0.00, 90.00, '2031-09-10T10:00:00Z');
+insert into public.order_items (order_id, product_id, product_title_snapshot, product_price_snapshot, quantity, line_total)
+values
+  ('00000000-0000-4000-8000-00000000d204', '00000000-0000-4000-8000-00000000d102', 'Widget 60', 60.00, 1, 60.00),
+  ('00000000-0000-4000-8000-00000000d204', '00000000-0000-4000-8000-00000000d103', 'Widget 40', 40.00, 1, 40.00);
+
+select is(
+  (select array_agg((c->>'revenue')::numeric order by (c->>'revenue')::numeric desc)
+   from jsonb_array_elements(public.get_dashboard_summary('2031-09-01T00:00:00Z', '2031-09-30T23:59:59Z', '2031-08-01T00:00:00Z', '2031-08-31T23:59:59Z')->'revenue_by_category') c),
+  array[54.00, 36.00]::numeric[],
+  'revenue_by_category takes each line''s share of the order discount off'
+);
+select is(
+  (select sum((p->>'revenue')::numeric)
+   from jsonb_array_elements(public.get_dashboard_summary('2031-09-01T00:00:00Z', '2031-09-30T23:59:59Z', '2031-08-01T00:00:00Z', '2031-08-31T23:59:59Z')->'top_products') p),
+  (public.get_dashboard_summary('2031-09-01T00:00:00Z', '2031-09-30T23:59:59Z', '2031-08-01T00:00:00Z', '2031-08-31T23:59:59Z')->'current'->>'revenue')::numeric,
+  'top_products add up to the sales total after discount'
 );
 
 select * from finish();

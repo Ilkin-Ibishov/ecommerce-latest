@@ -63,7 +63,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
   const [recountingLine, setRecountingLine] = useState<StocktakeCountLine | null>(null);
   const [candidates, setCandidates] = useState<{ code: string; matches: BarcodeScanMatch[] } | null>(null);
   const [countedQty, setCountedQty] = useState("1");
-  const [currentLocation, setCurrentLocation] = useState<string>("shelf_a");
+  const [currentLocation, setCurrentLocation] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Typo edit modal state (R1)
@@ -122,17 +122,17 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
     setErrorMsg(null);
     try {
       const matches = await scanBarcode(code);
-      if (matches.length === 1) {
+      if (matches.length === 1 && !matches[0].byName) {
         pickMatch(matches[0]);
         setBarcodeInput("");
-      } else if (matches.length > 1) {
+      } else if (matches.length > 0) {
         setCandidates({ code, matches });
         setBarcodeInput("");
       } else {
         setErrorMsg(t("Admin.Stocktakes.itemNotFound").replace("{code}", code));
       }
     } catch {
-      setErrorMsg(t("Admin.Stocktakes.barcodeUnknown").replace("{code}", code));
+      setErrorMsg(t("Admin.Receipts.lookupFailed"));
     } finally {
       setSearching(false);
     }
@@ -165,7 +165,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
         body: JSON.stringify({
           variant_id: activeVariant.variant_id,
           counted_quantity: qty,
-          location_note: currentLocation,
+          location_note: currentLocation ?? undefined,
         }),
       });
 
@@ -225,7 +225,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
       product_title: line.product_title ?? "",
     });
     setCountedQty(String(line.counted_quantity));
-    if (line.location_note) setCurrentLocation(line.location_note);
+    setCurrentLocation(line.location_note);
     setErrorMsg(null);
   };
 
@@ -281,7 +281,8 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
             <button
               key={loc}
               type="button"
-              onClick={() => setCurrentLocation(loc)}
+              aria-pressed={currentLocation === loc}
+              onClick={() => setCurrentLocation((cur) => (cur === loc ? null : loc))}
               className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition ${
                 currentLocation === loc ? "bg-primary text-primary-foreground font-semibold" : "bg-muted text-muted-foreground hover:bg-muted/80"
               }`}
@@ -373,6 +374,12 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
         />
       </div>
 
+      {isAdmin && stocktake.status === "draft" && lines.length > 0 && (
+        <Link href={`/admin/stocktakes/${id}/review`} className={cn(dButtonVariants({ variant: "outline" }), "w-full")}>
+          {t("Admin.Stocktakes.reviewAction")}
+        </Link>
+      )}
+
       <StocktakeTypoModal
         open={Boolean(editingLine)}
         editQty={editQty}
@@ -385,6 +392,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
         <BarcodeVariantPicker
           barcode={candidates.code}
           matches={candidates.matches}
+          hideStock
           onSelect={pickMatch}
           onCancel={() => setCandidates(null)}
         />
