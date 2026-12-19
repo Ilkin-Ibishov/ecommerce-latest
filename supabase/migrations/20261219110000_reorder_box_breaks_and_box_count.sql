@@ -1,6 +1,7 @@
--- Follow-up to #442. (1) Breaking boxes made before the window no longer cancels demand inside it: the boxes in stock
--- when the window began are taken as broken first. (2) Each box made counts as one sale, in proportion to the parts
--- not returned, so one large batch is enough data; a batch without a box row still counts as one.
+-- Follow-up to #442. (1) Boxes leave oldest first: a break takes what is left of the window's opening stock, then boxes
+-- made inside the window, so breaking boxes made before the window no longer cancels demand inside it.
+-- (2) Each box made counts as one sale, in proportion to the parts not returned, so one large batch is enough data;
+-- a batch without a box row still counts as one.
 -- Source: get_reorder_suggestions from 20261218140000_reorder_counts_assembly_demand.sql, copied as is;
 -- only the assembly CTEs changed; signature, SECURITY DEFINER, search_path and grants unchanged; no data changes:
 -- same result on an empty database and on one with rows, except for parts used in gift boxes.
@@ -46,35 +47,30 @@ BEGIN
     GROUP BY sm.variant_id, sm.transaction_id
   ),
   box_breaks AS (
+    -- Boxes leave oldest first: a break takes what is left of the window's opening stock, then boxes made inside it.
     SELECT
-      sm.variant_id AS box_id,
-      -SUM(sm.quantity_delta) AS broken
+      sm.transaction_id,
+      -sm.quantity_delta AS broken,
+      GREATEST(0, -sm.quantity_delta - GREATEST(0, (
+        SELECT pv.on_hand - SUM(w.quantity_delta)
+               + COALESCE(SUM(w.quantity_delta) FILTER (WHERE w.quantity_delta < 0 AND w.posting_date < sm.posting_date), 0)
+        FROM public.product_variants pv
+        JOIN public.stock_movements w ON w.variant_id = pv.id
+        WHERE pv.id = sm.variant_id
+          AND w.posting_date >= now() - (p_window_days || ' days')::interval
+        GROUP BY pv.on_hand
+      ))) AS fresh
     FROM public.stock_movements sm
     WHERE sm.reason = 'assembly_break' AND sm.quantity_delta < 0
       AND sm.posting_date >= now() - (p_window_days || ' days')::interval
-    GROUP BY sm.variant_id
-  ),
-  box_fresh AS (
-    SELECT
-      bb.box_id,
-      bb.broken,
-      GREATEST(0, bb.broken - GREATEST(0, pv.on_hand - (
-        SELECT COALESCE(SUM(w.quantity_delta), 0) FROM public.stock_movements w
-        WHERE w.variant_id = bb.box_id
-          AND w.posting_date >= now() - (p_window_days || ' days')::interval
-      ))) AS fresh
-    FROM box_breaks bb
-    JOIN public.product_variants pv ON pv.id = bb.box_id
   ),
   part_returns AS (
     SELECT
       sm.variant_id,
-      ROUND(SUM(CASE WHEN bf.box_id IS NULL THEN sm.quantity_delta
-                     ELSE sm.quantity_delta * bf.fresh / bf.broken END), 3) AS returned
+      ROUND(SUM(CASE WHEN bb.transaction_id IS NULL THEN sm.quantity_delta
+                     ELSE sm.quantity_delta * bb.fresh / bb.broken END), 3) AS returned
     FROM public.stock_movements sm
-    LEFT JOIN public.stock_movements box
-      ON box.transaction_id = sm.transaction_id AND box.reason = 'assembly_break' AND box.quantity_delta < 0
-    LEFT JOIN box_fresh bf ON bf.box_id = box.variant_id
+    LEFT JOIN box_breaks bb ON bb.transaction_id = sm.transaction_id
     WHERE sm.reason = 'assembly_break' AND sm.quantity_delta > 0
       AND sm.posting_date >= now() - (p_window_days || ' days')::interval
     GROUP BY sm.variant_id

@@ -5,18 +5,18 @@
 -- counts as one sale per box made, in proportion to the parts not returned (a batch without a box row counts as one).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(22);
 
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-000000442a00', 'pgtap-reorder-assembly', 10);
 insert into public.product_variants (id, product_id, sku, price, is_default, track_stock)
 select ('00000000-0000-4000-8000-000000442b0' || to_hex(n))::uuid, '00000000-0000-4000-8000-000000442a00', 'R442-' || n, 10, n = 1, true
-from generate_series(1, 12) n;
-select public.set_opening_cost(('00000000-0000-4000-8000-000000442b0' || to_hex(n))::uuid, 1) from generate_series(1, 12) n;
+from generate_series(1, 14) n;
+select public.set_opening_cost(('00000000-0000-4000-8000-000000442b0' || to_hex(n))::uuid, 1) from generate_series(1, 14) n;
 
 -- 1 = part used in 3 batches only; 2 = part used in 3 batches, some boxes broken; 3 = fully broken back;
 -- 4 = the box (only broken); 5 = counter + online sale + one batch; 6 = used outside the window;
 -- 7/8 = part/box with a batch outside the window and a break of its box; 9/10 = the same with an older batch;
--- 11/12 = one large batch (5 boxes from 50 parts) with no break.
+-- 11/12 = one large batch (5 boxes from 50 parts) with no break; 13/14 = old boxes sold before a break, which takes new boxes.
 create function pg_temp.mv(p_n int, p_q numeric, p_reason text, p_tx uuid default null, p_ref text default null,
                            p_days int default 0) returns void language sql as $$
   insert into public.stock_movements (variant_id, quantity_delta, reason, transaction_id, reference_id, posting_date)
@@ -73,6 +73,17 @@ select pg_temp.mv(9, 6, 'assembly_break', '00000000-0000-4000-8000-0000004420a6'
 select pg_temp.mv(11, 60, 'manual_adjustment', null, null, 1);
 select pg_temp.mv(11, -50, 'assembly_consume', '00000000-0000-4000-8000-0000004420a7');
 select pg_temp.mv(12, 5, 'assembly_produce', '00000000-0000-4000-8000-0000004420a7');
+-- (j) 13 = part, 14 = box: 10 boxes made 40 days ago are sold 3 days ago; 12 boxes made 2 days ago; then 10 broken.
+-- The break takes the 10 boxes made in the window, so 10 of its parts return: 12 - 10 = 2 units, 2 boxes.
+-- Rows are ordered so no stock goes negative on insert.
+select pg_temp.mv(13, 14, 'manual_adjustment', null, null, 40);
+select pg_temp.mv(13, -10, 'assembly_consume', '00000000-0000-4000-8000-0000004420a8', null, 40);
+select pg_temp.mv(14, 10, 'assembly_produce', '00000000-0000-4000-8000-0000004420a8', null, 40);
+select pg_temp.mv(14, -10, 'counter_sale', null, 'r442-box', 3);
+select pg_temp.mv(13, 10, 'assembly_break', '00000000-0000-4000-8000-0000004420aa');
+select pg_temp.mv(13, -12, 'assembly_consume', '00000000-0000-4000-8000-0000004420a9', null, 2);
+select pg_temp.mv(14, 12, 'assembly_produce', '00000000-0000-4000-8000-0000004420a9', null, 2);
+select pg_temp.mv(14, -10, 'assembly_break', '00000000-0000-4000-8000-0000004420aa');
 
 -- The report runs as store_api, so row level security needs to know the store.
 set local request.headers = '{"x-store-id":"00000000-0000-4000-8000-000000000001"}';
@@ -101,6 +112,8 @@ select is((select units_sold_window from res where variant_id = '00000000-0000-4
 select is((select sales_count from res where variant_id = '00000000-0000-4000-8000-000000442b0b'), 5, '(i) one batch makes 5 sales, one per box');
 select is((select has_enough_data from res where variant_id = '00000000-0000-4000-8000-000000442b0b'), true, '(i) 5 boxes is enough data');
 select is((select suggested_qty from res where variant_id = '00000000-0000-4000-8000-000000442b0b'), 98::numeric, '(i) 60 days of cover at 50 in 28 days, less 10 on hand, rounded up');
+select is((select units_sold_window from res where variant_id = '00000000-0000-4000-8000-000000442b0d'), 2::numeric, '(j) a break takes boxes made in the window once older ones are sold');
+select is((select sales_count from res where variant_id = '00000000-0000-4000-8000-000000442b0d'), 2, '(j) the 2 boxes made in the window count as 2 sales');
 
 select * from finish();
 rollback;
