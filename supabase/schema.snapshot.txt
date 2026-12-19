@@ -509,12 +509,14 @@ column | delivery_method_cities.city | text not null
 column | delivery_method_cities.method_id | uuid not null
 column | delivery_method_cities.store_id | uuid not null default public.default_store_id()
 column | delivery_methods.created_at | timestamp with time zone not null default now()
+column | delivery_methods.default_carrier_name | text
 column | delivery_methods.eta_max_days | integer
 column | delivery_methods.eta_min_days | integer
 column | delivery_methods.free_over | numeric(10,2)
 column | delivery_methods.id | uuid not null default gen_random_uuid()
 column | delivery_methods.is_active | boolean not null default true
 column | delivery_methods.is_pickup | boolean not null default false
+column | delivery_methods.kind | text not null default 'own_courier'::text
 column | delivery_methods.name | text not null
 column | delivery_methods.position | integer not null default 0
 column | delivery_methods.price | numeric(10,2) not null
@@ -653,6 +655,7 @@ column | orders.customer_name | text not null
 column | orders.customer_phone | text not null
 column | orders.delivery_address | text not null
 column | orders.delivery_fee_azn | numeric(10,2)
+column | orders.delivery_kind | text
 column | orders.delivery_method_id | uuid
 column | orders.delivery_method_name | text
 column | orders.discount_azn | numeric(10,2) not null default 0
@@ -1395,7 +1398,10 @@ constraint | delivery_method_cities.chk_delivery_method_cities_city | CHECK (pub
 constraint | delivery_method_cities.delivery_method_cities_method_id_fkey | FOREIGN KEY (store_id, method_id) REFERENCES public.delivery_methods(store_id, id) ON DELETE CASCADE
 constraint | delivery_method_cities.delivery_method_cities_pkey | PRIMARY KEY (method_id, city)
 constraint | delivery_method_cities.delivery_method_cities_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | delivery_methods.chk_delivery_methods_default_carrier | CHECK (((default_carrier_name IS NULL) OR (((char_length(btrim(default_carrier_name)) >= 1) AND (char_length(btrim(default_carrier_name)) <= 60)) AND (kind = ANY (ARRAY['external'::text, 'post'::text])))))
 constraint | delivery_methods.chk_delivery_methods_eta | CHECK ((((eta_min_days IS NULL) = (eta_max_days IS NULL)) AND ((eta_min_days IS NULL) OR (eta_max_days >= eta_min_days))))
+constraint | delivery_methods.chk_delivery_methods_kind | CHECK ((kind = ANY (ARRAY['own_courier'::text, 'external'::text, 'post'::text, 'pickup'::text])))
+constraint | delivery_methods.chk_delivery_methods_kind_pickup | CHECK ((is_pickup = (kind = 'pickup'::text)))
 constraint | delivery_methods.delivery_methods_eta_max_days_check | CHECK (((eta_max_days IS NULL) OR ((eta_max_days >= 0) AND (eta_max_days <= 60))))
 constraint | delivery_methods.delivery_methods_eta_min_days_check | CHECK (((eta_min_days IS NULL) OR ((eta_min_days >= 0) AND (eta_min_days <= 60))))
 constraint | delivery_methods.delivery_methods_free_over_check | CHECK (((free_over IS NULL) OR (free_over > (0)::numeric)))
@@ -1492,6 +1498,8 @@ constraint | order_transfers.order_transfers_store_id_fkey | FOREIGN KEY (store_
 constraint | order_transfers.order_transfers_voided_by_fkey | FOREIGN KEY (store_id, voided_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | orders.chk_orders_city | CHECK (((city IS NULL) OR public.is_delivery_city(city)))
 constraint | orders.chk_orders_confirmed_total | CHECK (((confirmed_total IS NULL) OR (confirmed_total >= (0)::numeric)))
+constraint | orders.chk_orders_delivery_kind | CHECK (((delivery_kind IS NULL) OR (delivery_kind = ANY (ARRAY['own_courier'::text, 'external'::text, 'post'::text, 'pickup'::text]))))
+constraint | orders.chk_orders_delivery_kind_pickup | CHECK (((delivery_kind IS NULL) OR (is_pickup = (delivery_kind = 'pickup'::text))))
 constraint | orders.chk_orders_entered_by_manual | CHECK (((source = 'online'::text) = (entered_by IS NULL)))
 constraint | orders.chk_orders_fee_before_dispatch | CHECK (((status <> ALL (ARRAY['courier_assigned'::public.order_status, 'shipped'::public.order_status, 'delivered'::public.order_status])) OR (delivery_fee_azn IS NOT NULL))) NOT VALID
 constraint | orders.chk_orders_method_name | CHECK (((delivery_method_id IS NULL) OR (delivery_method_name IS NOT NULL)))
@@ -1760,24 +1768,24 @@ BEGIN
     RAISE EXCEPTION 'The store already has delivery methods' USING ERRCODE = 'DL041';
   END IF;
 
-  INSERT INTO public.delivery_methods (store_id, name, price, free_over, eta_min_days, eta_max_days, reach_all, position)
-  VALUES (v_store, 'Bakı daxili', 5, 150, 1, 1, false, 0) RETURNING id INTO v_id;
+  INSERT INTO public.delivery_methods (store_id, name, price, free_over, eta_min_days, eta_max_days, reach_all, kind, position)
+  VALUES (v_store, 'Bakı daxili', 5, 150, 1, 1, false, 'own_courier', 0) RETURNING id INTO v_id;
   INSERT INTO public.delivery_method_cities (store_id, method_id, city) VALUES (v_store, v_id, 'Bakı');
 
-  INSERT INTO public.delivery_methods (store_id, name, price, free_over, eta_min_days, eta_max_days, reach_all, position)
-  VALUES (v_store, 'Sumqayıt və Abşeron', 7, 150, 1, 2, false, 1) RETURNING id INTO v_id;
+  INSERT INTO public.delivery_methods (store_id, name, price, free_over, eta_min_days, eta_max_days, reach_all, kind, position)
+  VALUES (v_store, 'Sumqayıt və Abşeron', 7, 150, 1, 2, false, 'own_courier', 1) RETURNING id INTO v_id;
   INSERT INTO public.delivery_method_cities (store_id, method_id, city)
   SELECT v_store, v_id, c.name FROM public.delivery_cities() AS c
   WHERE c.name IN ('Sumqayıt', 'Abşeron (Xırdalan)', 'Xızı');
 
-  INSERT INTO public.delivery_methods (store_id, name, price, free_over, eta_min_days, eta_max_days, reach_all, position)
-  VALUES (v_store, 'Rayonlara', 10, 200, 2, 4, false, 2) RETURNING id INTO v_id;
+  INSERT INTO public.delivery_methods (store_id, name, price, free_over, eta_min_days, eta_max_days, reach_all, kind, position)
+  VALUES (v_store, 'Rayonlara', 10, 200, 2, 4, false, 'own_courier', 2) RETURNING id INTO v_id;
   INSERT INTO public.delivery_method_cities (store_id, method_id, city)
   SELECT v_store, v_id, c.name FROM public.delivery_cities() AS c
   WHERE c.name NOT IN ('Bakı', 'Sumqayıt', 'Abşeron (Xırdalan)', 'Xızı');
 
-  INSERT INTO public.delivery_methods (store_id, name, price, free_over, reach_all, is_pickup, position)
-  VALUES (v_store, 'Mağazadan götürmə', 0, NULL, true, true, 3);
+  INSERT INTO public.delivery_methods (store_id, name, price, free_over, reach_all, is_pickup, kind, position)
+  VALUES (v_store, 'Mağazadan götürmə', 0, NULL, true, true, 'pickup', 3);
   RETURN 4;
 END;
 $function$
@@ -2477,7 +2485,7 @@ BEGIN
     RAISE EXCEPTION 'Unknown city: %', p_city USING ERRCODE = 'DL001';
   END IF;
 
-  SELECT m.id, m.name, m.price, m.free_over, m.reach_all, m.is_pickup INTO v_method
+  SELECT m.id, m.name, m.price, m.free_over, m.reach_all, m.is_pickup, m.kind INTO v_method
   FROM public.delivery_methods AS m
   WHERE m.id = p_method AND m.store_id = v_order.store_id AND m.is_active;
   IF NOT FOUND THEN
@@ -2495,6 +2503,7 @@ BEGIN
       delivery_method_id = v_method.id,
       delivery_method_name = v_method.name,
       is_pickup = v_method.is_pickup,
+      delivery_kind = v_method.kind,
       delivery_fee_azn = v_fee
   WHERE o.id = p_order;
   RETURN v_fee;
@@ -6083,6 +6092,23 @@ AS $function$
   WHERE bp.box_product_id = p_product_id AND pv.track_stock;
 $function$
 
+function | guard_delivery_method_kind() | CREATE OR REPLACE FUNCTION public.guard_delivery_method_kind()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.kind IS DISTINCT FROM OLD.kind
+     AND EXISTS (SELECT 1 FROM public.orders AS o
+                 WHERE o.store_id = OLD.store_id
+                   AND o.delivery_method_id = OLD.id
+                   AND o.status <> ALL (ARRAY['delivered', 'refused_at_delivery', 'cancelled']::public.order_status[])) THEN
+    RAISE EXCEPTION 'This delivery method has open orders, so its kind cannot change' USING ERRCODE = 'DL043';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | guard_order_courier() | CREATE OR REPLACE FUNCTION public.guard_order_courier()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -9612,7 +9638,10 @@ DECLARE
   v_min integer;
   v_max integer;
   v_reach_all boolean := COALESCE((p_data->>'reach_all')::boolean, true);
-  v_pickup boolean := COALESCE((p_data->>'is_pickup')::boolean, false);
+  v_pickup_in boolean := (p_data->>'is_pickup')::boolean;
+  v_kind text := NULLIF(btrim(p_data->>'kind'), '');
+  v_carrier text := NULLIF(btrim(p_data->>'default_carrier_name'), '');
+  v_pickup boolean;
   v_active boolean := COALESCE((p_data->>'is_active')::boolean, true);
   v_position integer := (p_data->>'position')::integer;
   v_cities text[];
@@ -9645,6 +9674,25 @@ BEGIN
      OR (v_min IS NOT NULL AND (v_min NOT BETWEEN 0 AND 60 OR v_max NOT BETWEEN 0 AND 60 OR v_max < v_min)) THEN
     RAISE EXCEPTION 'days: both or neither, 0 to 60, latest not before earliest' USING ERRCODE = 'DL040';
   END IF;
+  -- #492: kind is the source; is_pickup alone (an older screen) still works and implies pickup or own_courier.
+  -- An edit that sends no kind keeps the method's kind unless its is_pickup says otherwise.
+  IF v_kind IS NULL AND v_id IS NOT NULL THEN
+    SELECT m.kind INTO v_kind FROM public.delivery_methods AS m WHERE m.id = v_id AND m.store_id = v_store;
+    IF v_kind IS NOT NULL AND v_pickup_in IS NOT NULL AND v_pickup_in <> (v_kind = 'pickup') THEN
+      v_kind := NULL;
+    END IF;
+  END IF;
+  IF v_kind IS NULL THEN
+    v_kind := CASE WHEN COALESCE(v_pickup_in, false) THEN 'pickup' ELSE 'own_courier' END;
+  ELSIF v_kind NOT IN ('own_courier', 'external', 'post', 'pickup') THEN
+    RAISE EXCEPTION 'kind must be own_courier, external, post or pickup' USING ERRCODE = 'DL040';
+  ELSIF v_pickup_in IS NOT NULL AND v_pickup_in <> (v_kind = 'pickup') THEN
+    RAISE EXCEPTION 'is_pickup does not match kind' USING ERRCODE = 'DL040';
+  END IF;
+  v_pickup := (v_kind = 'pickup');
+  IF v_carrier IS NOT NULL AND (v_kind NOT IN ('external', 'post') OR char_length(v_carrier) > 60) THEN
+    RAISE EXCEPTION 'a default carrier (up to 60 characters) is only for external and post methods' USING ERRCODE = 'DL040';
+  END IF;
   IF NOT v_reach_all AND cardinality(v_cities) = 0 THEN
     RAISE EXCEPTION 'choose at least one city' USING ERRCODE = 'DL040';
   END IF;
@@ -9661,13 +9709,15 @@ BEGIN
       SELECT COALESCE(max(m.position) + 1, 0) INTO v_position FROM public.delivery_methods AS m WHERE m.store_id = v_store;
     END IF;
     INSERT INTO public.delivery_methods (store_id, name, price, free_over, eta_min_days, eta_max_days, reach_all,
-                                         is_pickup, is_active, position)
-    VALUES (v_store, v_name, v_price, v_free, v_min, v_max, v_reach_all, v_pickup, v_active, v_position)
+                                         is_pickup, kind, default_carrier_name, is_active, position)
+    VALUES (v_store, v_name, v_price, v_free, v_min, v_max, v_reach_all, v_pickup, v_kind, v_carrier, v_active,
+            v_position)
     RETURNING id INTO v_id;
   ELSE
     UPDATE public.delivery_methods AS m
     SET name = v_name, price = v_price, free_over = v_free, eta_min_days = v_min, eta_max_days = v_max,
-        reach_all = v_reach_all, is_pickup = v_pickup, is_active = v_active,
+        reach_all = v_reach_all, is_pickup = v_pickup, kind = v_kind, default_carrier_name = v_carrier,
+        is_active = v_active,
         position = COALESCE(v_position, m.position)
     WHERE m.id = v_id AND m.store_id = v_store;
     IF NOT FOUND THEN
@@ -12370,6 +12420,7 @@ grant function | get_margin_report(p_start_date timestamp with time zone, p_end_
 grant function | get_reorder_suggestions(p_window_days integer, p_target_days integer, p_min_sales integer) | service_role:EXECUTE, store_api:EXECUTE
 grant function | get_store_metrics_orders(p_from timestamp with time zone, p_to timestamp with time zone) | service_role:EXECUTE, store_api:EXECUTE
 grant function | gift_box_max_boxes(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | guard_delivery_method_kind() | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_order_courier() | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_order_reconfirm() | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_pickup_payment() | postgres:EXECUTE, service_role:EXECUTE
@@ -13741,6 +13792,7 @@ trigger | public.customer_returns.trg_customer_returns_store_api_guard | CREATE 
 trigger | public.delivery_method_cities.trg_delivery_method_cities_guard_store_id | CREATE TRIGGER trg_delivery_method_cities_guard_store_id BEFORE UPDATE ON public.delivery_method_cities FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.delivery_method_cities.trg_delivery_method_cities_store_api_guard | CREATE TRIGGER trg_delivery_method_cities_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.delivery_method_cities FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.delivery_methods.trg_delivery_methods_guard_store_id | CREATE TRIGGER trg_delivery_methods_guard_store_id BEFORE UPDATE ON public.delivery_methods FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.delivery_methods.trg_delivery_methods_kind_lock | CREATE TRIGGER trg_delivery_methods_kind_lock BEFORE UPDATE OF kind ON public.delivery_methods FOR EACH ROW EXECUTE FUNCTION public.guard_delivery_method_kind() enabled=O
 trigger | public.delivery_methods.trg_delivery_methods_store_api_guard | CREATE TRIGGER trg_delivery_methods_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.delivery_methods FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.delivery_methods.trg_delivery_methods_updated_at | CREATE TRIGGER trg_delivery_methods_updated_at BEFORE UPDATE ON public.delivery_methods FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.expenses.trg_expenses_append_only | CREATE TRIGGER trg_expenses_append_only BEFORE DELETE OR UPDATE ON public.expenses FOR EACH ROW EXECUTE FUNCTION public.trg_s8_money_append_only() enabled=O
