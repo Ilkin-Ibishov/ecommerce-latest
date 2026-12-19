@@ -5,7 +5,7 @@ Phase 1 is #492 to #499. This note fixes the data model for the whole phase and 
 issues build on one agreed shape. Rules today: `docs/rules/04-orders.md` §4. Owner decisions on 2026-12-19 are in
 the epic (Q-01 prepaid only for external and post, Q-11 to Q-14).
 
-Status: **for review**. No code until the owner approves this note (AGENTS.md, phase work).
+Status: **approved** by the owner on 2026-12-19. #492 is built in PR #518.
 
 ## 1. Problem
 
