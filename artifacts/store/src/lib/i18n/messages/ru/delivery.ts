@@ -19,6 +19,15 @@ const part = {
     pickup: "Самовывоз",
     loadFailed: "Не удалось загрузить способы доставки.",
     methodUnavailable: "Выбранный способ доставки больше недоступен. Выберите снова.",
+    // #500: address details.
+    detailsToggle: "Дом, подъезд, этаж, квартира",
+    detailsHint: "Необязательно. Курьер найдёт вас без звонка.",
+    detailBuilding: "Дом",
+    detailEntrance: "Подъезд",
+    detailFloor: "Этаж",
+    detailApartment: "Квартира",
+    detailLandmark: "Ориентир",
+    landmarkPlaceholder: "Напр. рядом с аптекой",
   },
 } satisfies Partial<MessageSchema>;
 
