@@ -11,7 +11,7 @@ import { DEFAULT_STORE_ID, serviceClient } from "./helpers/store.js";
  * (checked in the database with the service role). Matrix: docs/tests/store-isolation-matrix.md.
  */
 const BASE = `http://localhost:${process.env.PORT || "5000"}/api`;
-const db = serviceClient();
+const db = serviceClient(null);
 const STORE_A = DEFAULT_STORE_ID;
 const run = randomUUID().slice(0, 8);
 const HOST_B = `cross-b-${run}.matrix.test`;

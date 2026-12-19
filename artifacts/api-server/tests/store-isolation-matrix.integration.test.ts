@@ -11,7 +11,7 @@ import { DEFAULT_STORE_ID, serviceClient } from "./helpers/store.js";
  * an admin of A is refused on B, and an unknown or unverified host resolves to no store.
  */
 const BASE = `http://localhost:${process.env.PORT || "5000"}/api`;
-const db = serviceClient();
+const db = serviceClient(null);
 
 const run = randomUUID().slice(0, 8);
 const HOST_B = `store-b-${run}.matrix.test`;
