@@ -7790,6 +7790,11 @@ components:
           description: Null once the delivery has finished.
         delivery_address:
           type: string
+        address_details:
+          allOf:
+            - $ref: "#/components/schemas/AddressDetails"
+          nullable: true
+          description: "#500. Null once the delivery has finished, like the phone."
         city:
           type: string
           nullable: true
@@ -8316,6 +8321,10 @@ components:
           type: string
           minLength: 1
           maxLength: 500
+        address_details:
+          allOf:
+            - $ref: "#/components/schemas/AddressDetails"
+          nullable: true
         notes:
           type: string
           maxLength: 1000
@@ -10352,6 +10361,30 @@ components:
         - phone
         - password
 
+    AddressDetails:
+      type: object
+      description: "#500. Optional parts of the delivery address; each is trimmed and an empty one is stored as null."
+      properties:
+        building:
+          type: string
+          maxLength: 100
+          nullable: true
+        entrance:
+          type: string
+          maxLength: 100
+          nullable: true
+        floor:
+          type: string
+          maxLength: 100
+          nullable: true
+        apartment:
+          type: string
+          maxLength: 100
+          nullable: true
+        landmark:
+          type: string
+          maxLength: 100
+          nullable: true
     CreateOrderRequest:
       type: object
       properties:
@@ -10395,6 +10428,10 @@ components:
           type: string
           minLength: 1
           maxLength: 500
+        address_details:
+          allOf:
+            - $ref: "#/components/schemas/AddressDetails"
+          nullable: true
         notes:
           type: string
           maxLength: 1000

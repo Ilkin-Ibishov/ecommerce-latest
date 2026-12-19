@@ -1,0 +1,39 @@
+// #500 (docs/design-notes/delivery-v2-phase-2.md §3.4): building, entrance, floor, apartment and landmark on an order.
+// Each is optional and at most 100 characters; only the text address stays required.
+
+export const ADDRESS_DETAIL_KEYS = ["building", "entrance", "floor", "apartment", "landmark"] as const;
+export type AddressDetailKey = (typeof ADDRESS_DETAIL_KEYS)[number];
+export type AddressDetails = Record<AddressDetailKey, string>;
+export const ADDRESS_DETAIL_MAX = 100;
+
+export const EMPTY_ADDRESS_DETAILS: AddressDetails = { building: "", entrance: "", floor: "", apartment: "", landmark: "" };
+
+/** The request field: only the filled details, trimmed; undefined when none is filled. */
+export function addressDetailsBody(details: AddressDetails): Partial<AddressDetails> | undefined {
+  const out: Partial<AddressDetails> = {};
+  for (const key of ADDRESS_DETAIL_KEYS) {
+    const value = details[key].trim();
+    if (value) out[key] = value;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+type Row = Partial<Record<AddressDetailKey, string | null | undefined>>;
+type Translate = (key: "Delivery.detailBuilding" | "Delivery.detailEntrance" | "Delivery.detailFloor"
+  | "Delivery.detailApartment" | "Delivery.detailLandmark") => string;
+
+/** "Building 12A · Entrance 2 · Landmark: metro", only the filled parts; "" for an order without details. */
+export function formatAddressDetails(row: Row | null | undefined, t: Translate): string {
+  if (!row) return "";
+  const parts: string[] = [];
+  const add = (value: string | null | undefined, label: string, sep = " ") => {
+    const v = value?.trim();
+    if (v) parts.push(`${label}${sep}${v}`);
+  };
+  add(row.building, t("Delivery.detailBuilding"));
+  add(row.entrance, t("Delivery.detailEntrance"));
+  add(row.floor, t("Delivery.detailFloor"));
+  add(row.apartment, t("Delivery.detailApartment"));
+  add(row.landmark, t("Delivery.detailLandmark"), ": ");
+  return parts.join(" · ");
+}

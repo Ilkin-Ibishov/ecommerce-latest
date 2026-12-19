@@ -11,6 +11,7 @@ export * from './addOwnDomainRequest';
 export * from './addProductImage201';
 export * from './addProductImageRequest';
 export * from './addProductImageRequestSource';
+export * from './addressDetails';
 export * from './addStocktakeLineRequest';
 export * from './addStoreDomain201';
 export * from './addStoreDomainRequest';

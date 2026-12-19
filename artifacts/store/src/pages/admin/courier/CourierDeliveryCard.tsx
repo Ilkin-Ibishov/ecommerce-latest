@@ -8,12 +8,15 @@ import { Notice } from "@/components/ui/notice";
 import { CourierMapDialog, openMapDialog } from "./CourierMapDialog";
 
 import { Badge } from "@/components/ui/badge";
+import { formatAddressDetails } from "@/lib/address-details";
 export interface CourierOrder {
   id: string;
   status: string;
   customer_name: string;
   customer_phone: string | null;
   delivery_address: string;
+  /** #500: null once the delivery has finished, or when the order has no details. */
+  address_details?: Partial<Record<"building" | "entrance" | "floor" | "apartment" | "landmark", string | null>> | null;
   city: string | null;
   delivery_method_name: string | null;
   notes: string | null;
@@ -34,6 +37,7 @@ export function CourierDeliveryCard({ order, statusLabel, act }: { order: Courie
   const [note, setNote] = useState(order.courier_note ?? "");
   const [noteSaved, setNoteSaved] = useState(false);
   const address = [order.city, order.delivery_address].filter(Boolean).join(", ");
+  const details = formatAddressDetails(order.address_details, t);
   const telHref = order.customer_phone ? `tel:${order.customer_phone.replace(/\s+/g, "")}` : null;
   const waHref = whatsappLink(order.customer_phone);
 
@@ -68,6 +72,7 @@ export function CourierDeliveryCard({ order, statusLabel, act }: { order: Courie
               <ExternalLink size={13} className="mt-1 shrink-0 text-muted-foreground" aria-hidden="true" />
             </button>
           )}
+          {details && <p className="mt-1 text-sm text-ink">{details}</p>}
         </div>
         <Badge variant={order.status === "shipped" ? "warning" : "neutral"} className="shrink-0">{statusLabel(order.status)}</Badge>
       </div>

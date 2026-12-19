@@ -5,6 +5,7 @@ import { Money } from "@/components/ui/money";
 import { Badge } from "@/components/ui/badge";
 
 import { Panel } from "@/components/ui/panel";
+import { formatAddressDetails } from "@/lib/address-details";
 import { actualTotal, keptAmount, type DeliveredByItem } from "./refused-lines";
 /** One label and value row; the label keeps its trailing colon in the text for screen readers. */
 function Row({ label, children, strong = false }: { label: string; children: ReactNode; strong?: boolean }) {
@@ -30,7 +31,12 @@ export function OrderSummaryCards({ order, delivered }: { order: any; delivered?
             <Row label={t("Admin.OrderDetail.fieldPhone")}>
               <a href={`tel:${order.customer_phone}`} className="d-link tabular">{order.customer_phone}</a>
             </Row>
-            <Row label={t("Admin.OrderDetail.fieldAddress")}>{order.delivery_address}</Row>
+            <Row label={t("Admin.OrderDetail.fieldAddress")}>
+              {order.delivery_address}
+              {formatAddressDetails(order, t) && (
+                <span className="mt-0.5 block text-muted-foreground">{formatAddressDetails(order, t)}</span>
+              )}
+            </Row>
             {order.notes && <Row label={t("Admin.OrderDetail.fieldNotes")}>{order.notes}</Row>}
           </dl>
         </Panel>
