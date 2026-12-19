@@ -11,6 +11,9 @@ export type SavedAddress = {
   address_line: string;
   is_default: boolean;
   last_used_at: string;
+  /** #502: the saved map pin, both or neither. */
+  lat?: number | null;
+  lng?: number | null;
 } & Record<AddressDetailKey, string | null>;
 
 export type SavedAddressInput = Partial<Record<AddressDetailKey, string | null>> & {

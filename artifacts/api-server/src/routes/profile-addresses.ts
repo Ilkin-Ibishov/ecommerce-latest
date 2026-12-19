@@ -12,7 +12,8 @@ import { CustomerAddressPatchSchema, CustomerAddressSchema, type CustomerAddress
 // one default, and the default moving to the most recently used address when the default is deleted (E-19).
 const router = Router();
 
-const COLUMNS = "id, label, city, address_line, building, entrance, floor, apartment, landmark, is_default, last_used_at";
+const COLUMNS =
+  "id, label, city, address_line, building, entrance, floor, apartment, landmark, lat, lng, is_default, last_used_at";
 
 async function list(req: Request, res: Response): Promise<void> {
   const { data, error } = await storeDb(req)

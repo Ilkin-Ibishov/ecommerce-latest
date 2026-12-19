@@ -36,3 +36,14 @@ describe("addressArg with the address book (#501)", () => {
     expect(addressArg(null, { save: false, label: "Ev" })).toBeUndefined();
   });
 });
+
+describe("addressArg with the map pin (#502)", () => {
+  it("passes the point, the source and a trimmed place id", () => {
+    expect(addressArg(null, null, { lat: 40.4093, lng: 49.8671, source: "autocomplete", place_id: " ChIJ " }))
+      .toEqual({ lat: 40.4093, lng: 49.8671, address_source: "autocomplete", place_id: "ChIJ" });
+  });
+  it("sends a pin together with details and a saved address", () => {
+    expect(addressArg({ floor: "2" }, { customerAddressId: "a1" }, { lat: 40.4, lng: 49.8, source: "pin" }))
+      .toEqual({ floor: "2", customer_address_id: "a1", lat: 40.4, lng: 49.8, address_source: "pin" });
+  });
+});

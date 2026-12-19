@@ -18,12 +18,24 @@ export interface AddressBookChoice {
   city?: string | null;
 }
 
+/** #502: the delivery pin the customer confirmed on the map (validated against Azerbaijan's box by the request schema). */
+export interface DeliveryLocationInput {
+  lat: number;
+  lng: number;
+  source: "autocomplete" | "pin";
+  place_id?: string | null;
+}
+
 /**
  * The p_address argument for an order, or undefined when there is nothing to pass (the database keeps the details
  * null and touches no address book).
  */
-export function addressArg(details: AddressDetails | null | undefined, book?: AddressBookChoice | null): Json | undefined {
-  const out: Record<string, string | boolean> = {};
+export function addressArg(
+  details: AddressDetails | null | undefined,
+  book?: AddressBookChoice | null,
+  location?: DeliveryLocationInput | null,
+): Json | undefined {
+  const out: Record<string, string | boolean | number> = {};
   for (const key of ADDRESS_DETAIL_KEYS) {
     const value = details?.[key]?.trim();
     if (value) out[key] = value;
@@ -36,6 +48,13 @@ export function addressArg(details: AddressDetails | null | undefined, book?: Ad
     if (label) out.label = label;
     const city = book.city?.trim();
     if (city) out.city = city;
+  }
+  if (location) {
+    out.lat = location.lat;
+    out.lng = location.lng;
+    out.address_source = location.source;
+    const placeId = location.place_id?.trim();
+    if (placeId) out.place_id = placeId;
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }
