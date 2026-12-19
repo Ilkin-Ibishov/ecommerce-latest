@@ -7,7 +7,7 @@ import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/re
 const mocks = vi.hoisted(() => ({ adminJson: vi.fn() }));
 vi.mock("@/lib/admin-fetch", () => ({ adminJson: mocks.adminJson, adminFetch: vi.fn() }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 
 import { ExchangeBox } from "@/components/admin/returns/ExchangeBox";
 

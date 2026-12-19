@@ -11,7 +11,7 @@ vi.mock("../../src/middlewares/requireAdmin", () => ({
   requireAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
     req.admin = mocks.mockAdmin;
     req.user = { id: "admin-1" };
-    req.storeId = "00000000-0000-4000-8000-000000000001";
+    req.storeId = DEFAULT_STORE_ID;
     next();
   },
 }));
@@ -26,6 +26,7 @@ vi.mock("../../src/lib/whatsapp", () => ({
 }));
 
 import whatsappRouter from "../../src/routes/admin/whatsapp";
+import { DEFAULT_STORE_ID } from "../helpers/store.js";
 
 interface RouteLayer {
   route?: {
@@ -59,7 +60,7 @@ describe("ORD-017: notification retry updates existing row atomically and reject
   it("retries failed notification once in-place without inserting a new row and returns 409 on second click", async () => {
     const row = {
       id: "notif-1",
-      store_id: "00000000-0000-4000-8000-000000000001",
+      store_id: DEFAULT_STORE_ID,
       type: "status_changed",
       recipient: "+994501112233",
       payload: { order_id: "ord-1", status: "shipped" },
@@ -123,7 +124,7 @@ describe("ORD-017: notification retry updates existing row atomically and reject
 
     mocks.mockAdmin = {
       from: () => ({
-        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "n2", store_id: "00000000-0000-4000-8000-000000000001", status: "sent", attempts: 1 }, error: null }) }) }),
+        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "n2", store_id: DEFAULT_STORE_ID, status: "sent", attempts: 1 }, error: null }) }) }),
       }),
     };
     expect((await invokeRetry("n2")).status).toBe(409);

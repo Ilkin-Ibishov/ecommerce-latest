@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
+import { DEFAULT_STORE_ID } from "./helpers/store.js";
 
 /**
  * M2c sales against the live ledger (migrations 20261111110000 and 20261111110100):
@@ -12,7 +13,7 @@ import { randomUUID } from "node:crypto";
  */
 // Untyped: the generated Database types predate these RPCs' current signatures.
 const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-  global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } },
+  global: { headers: { "x-store-id": DEFAULT_STORE_ID } },
   auth: { autoRefreshToken: false, persistSession: false },
 });
 

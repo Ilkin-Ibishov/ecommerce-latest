@@ -20,9 +20,7 @@ vi.mock("@/lib/admin-fetch", () => ({
   adminJson: mocks.adminJsonSpy,
 }));
 
-vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+vi.mock("@/lib/i18n/context");
 
 vi.mock("@/components/admin/ProductImagePanel", () => ({
   ProductImagePanel: () => React.createElement("div", { "data-testid": "image-panel" }, "ImagePanel"),

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
-import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { createStockedVariant } from "./helpers/stocked-variant.js";
+import { anonClient, serviceClient } from "./helpers/store.js";
 
 /**
  * M3a counter functions against the live ledger (migrations 20261111120000-120700).
@@ -9,9 +9,8 @@ import { createStockedVariant } from "./helpers/stocked-variant.js";
  * lib/counter-pricing in Express and unit-tested there; here every line is priced at list.
  * Runs in CI `integration-e2e` (api-integration project).
  */
-const url = process.env.SUPABASE_URL!;
-const db = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } }, auth: { persistSession: false } });
-const anon = createClient(url, process.env.SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
+const db = serviceClient();
+const anon = anonClient();
 
 let actor: string;
 

@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { loginTestUser, type AuthSession } from "../helpers/auth.js";
 import { cleanupTestUser } from "../helpers/cleanup.js";
 import { generatePhone } from "../helpers/isolation.js";
+import { serviceClient } from "../helpers/store.js";
 
 /**
  * S8 money page through Express (docs/archive/tasks/s8-money-page.md): who may see it, expenses with a client key, the bank
@@ -11,7 +11,7 @@ import { generatePhone } from "../helpers/isolation.js";
  * and parallel files would move expected cash and bank between a read and a check.
  */
 const BASE = `http://localhost:${process.env.PORT || "5000"}/api`;
-const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } }, auth: { persistSession: false } });
+const db = serviceClient();
 
 let session: AuthSession;
 

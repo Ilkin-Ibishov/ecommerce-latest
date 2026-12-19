@@ -27,13 +27,7 @@ vi.mock("@/components/admin/LocaleSwitcher", () => ({
 
 import NotificationCenterPage from "@/pages/admin/NotificationCenterPage";
 import { AdminSidebar } from "@/pages/admin/admin-layout/AdminSidebar";
-
-function jsonRes(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
+import { jsonResponse as jsonRes } from "@/__tests__/helpers/http";
 
 describe("NotificationCenterPage pagination and AdminSidebar sticky/no-scroll", () => {
   beforeEach(() => {

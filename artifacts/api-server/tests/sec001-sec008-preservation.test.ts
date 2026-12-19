@@ -1,13 +1,13 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import fc from "fast-check";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@workspace/supabase-types";
 import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
+import { serviceClient } from "./helpers/store.js";
 
 const BASE_URL = process.env.API_URL || "http://localhost:5000";
-const SUPABASE_URL = process.env.SUPABASE_URL!;
 
 function profileText(minLength: number, maxLength: number) {
   return fc
@@ -20,14 +20,7 @@ describe("SEC-001/SEC-008 preservation: service-role, /api/profile, and signup",
   let session: AuthSession;
   const phone = generatePhone();
 
-  const admin: SupabaseClient<Database> = createClient<Database>(
-    SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } },
-      auth: { autoRefreshToken: false, persistSession: false },
-    },
-  );
+  const admin: SupabaseClient<Database> = serviceClient();
 
   beforeAll(async () => {
     session = await loginTestUser(BASE_URL, phone);

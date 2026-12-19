@@ -6,6 +6,7 @@ import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { createRequire } from "node:module";
 import type { Request, Response, NextFunction } from "express";
+import { DEFAULT_STORE_ID } from "../helpers/store.js";
 
 const h = vi.hoisted(() => ({
   userRole: "admin" as "admin" | "staff" | "customer",
@@ -135,7 +136,7 @@ describe("#440 (F-07) GET /api/admin/orders/aged-holds", () => {
       oldest_hold_at: new Date(Date.now() - 50 * 3600_000).toISOString(),
       held_units: 3,
       held_lines: 2,
-      store_id: "00000000-0000-4000-8000-000000000001",
+      store_id: DEFAULT_STORE_ID,
     }];
     h.orderMarksRows = [{ order_id: "ord-aged-1", unanswered_calls: 3, no_answer: true }];
 

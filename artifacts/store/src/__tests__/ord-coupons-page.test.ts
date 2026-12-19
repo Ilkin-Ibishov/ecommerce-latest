@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import AdminCouponsPage from "@/pages/admin/CouponsPage";
+import { jsonResponse } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({
   adminFetchSpy: vi.fn(),
@@ -17,16 +18,7 @@ vi.mock("@/lib/api", () => ({
   apiUrl: (p: string) => `/api${p}`,
 }));
 
-vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
+vi.mock("@/lib/i18n/context");
 
 const SAMPLE_COUPON = {
   id: "coupon-1",

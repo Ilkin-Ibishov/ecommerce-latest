@@ -9,19 +9,17 @@ import { OrderMarkBadges } from "@/components/admin/order-desk/OrderMarkBadges";
 import { addVariantLine, linesSubtotal, type DeskLine } from "@/components/admin/order-desk/OrderLinesEditor";
 import { isStaffAllowedAdminPath } from "@/pages/admin/admin-layout/nav";
 import { MODULES } from "@/pages/admin/admin-layout/modules";
+import { jsonResponse as json } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), navigateSpy: vi.fn() }));
 
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 vi.mock("wouter", () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => React.createElement("a", { href }, children),
   useLocation: () => ["/admin/orders/new", mocks.navigateSpy],
 }));
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 const LOOKUP_ITEM = {
   variant_id: "11111111-1111-4111-8111-111111111111",

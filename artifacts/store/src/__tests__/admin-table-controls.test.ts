@@ -9,9 +9,7 @@ import { Pagination } from "@/components/admin/Pagination";
 import { SortableHeader } from "@/components/admin/SortableHeader";
 import { SearchInput } from "@/components/admin/SearchInput";
 
-vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+vi.mock("@/lib/i18n/context");
 
 afterEach(() => {
   cleanup();

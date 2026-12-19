@@ -1,18 +1,14 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@workspace/supabase-types";
 import { loginTestUser, type AuthSession } from "../helpers/auth";
 import { generatePhone } from "../helpers/isolation";
+import { serviceClient } from "../helpers/store.js";
 
 /**
  * Delivery cost integration tests (spec §11).
  * Runs in CI serial tier against live Supabase and running API.
  */
 const ORIGIN = `http://localhost:${process.env.PORT || "5000"}`;
-const db = createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-  global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } },
-  auth: { persistSession: false },
-});
+const db = serviceClient();
 
 let adminSession: AuthSession;
 let originalSettings: DeliverySettings | null = null;

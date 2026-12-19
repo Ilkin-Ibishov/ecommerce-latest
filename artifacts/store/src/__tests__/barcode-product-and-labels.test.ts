@@ -7,19 +7,14 @@ const mocks = vi.hoisted(() => ({
   adminJsonSpy: vi.fn(),
 }));
 
-vi.mock("wouter", () => ({
-  Link: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
-    React.createElement("a", { href, className }, children),
-}));
+vi.mock("wouter");
 
 vi.mock("@/lib/admin-fetch", () => ({
   adminFetch: vi.fn(),
   adminJson: mocks.adminJsonSpy,
 }));
 
-vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+vi.mock("@/lib/i18n/context");
 
 vi.mock("@/lib/camera-barcode-scanner", () => ({
   startCameraBarcodeScanner: vi.fn(async () => ({

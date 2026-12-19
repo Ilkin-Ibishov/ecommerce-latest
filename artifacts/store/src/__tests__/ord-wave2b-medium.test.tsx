@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy, adminJson: vi.fn() }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 vi.mock("@/components/ui/dialog", () => ({
   Dialog: ({ open, children }: { open: boolean; children: React.ReactNode }) => (open ? React.createElement("div", null, children) : null),
   DialogContent: ({ children }: { children: React.ReactNode }) => React.createElement("div", null, children),
@@ -21,9 +21,7 @@ import AdminCouponsPage from "@/pages/admin/CouponsPage";
 import { AgedReservationsList } from "@/components/admin/AgedReservationsList";
 import { CreateDepositModal } from "@/components/admin/CreateDepositModal";
 import { ReceiptBody } from "@/components/admin/counter/ReceiptBody";
-
-const jsonRes = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+import { jsonResponse as jsonRes } from "@/__tests__/helpers/http";
 
 beforeEach(() => { vi.clearAllMocks(); });
 afterEach(() => { cleanup(); });
@@ -34,7 +32,7 @@ describe("Wave 2B Medium ORD fixes", () => {
     mocks.adminFetchSpy.mockImplementation(async (_u: string, init?: RequestInit) =>
       init?.method === "DELETE" ? jsonRes({ error: "Cannot delete a coupon that has been used in orders. Deactivate it instead." }, 409) : jsonRes([coupon]),
     );
-    render(React.createElement(AdminCouponsPage));
+    render(<AdminCouponsPage />);
     await screen.findByText("USED10");
 
     fireEvent.click(screen.getByRole("button", { name: "Admin.Common.delete" }));
@@ -49,7 +47,7 @@ describe("Wave 2B Medium ORD fixes", () => {
 
   it("ORD-007: AgedReservationsList sends days param", async () => {
     mocks.adminFetchSpy.mockResolvedValue(jsonRes([]));
-    render(React.createElement(AgedReservationsList, { isOwner: true }));
+    render(<AgedReservationsList isOwner />);
     await waitFor(() => expect(mocks.adminFetchSpy).toHaveBeenCalledWith("/api/admin/reservations/aged?days=30"));
 
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "60" } });
@@ -58,32 +56,34 @@ describe("Wave 2B Medium ORD fixes", () => {
 
   it("ORD-008: CreateDepositModal resets customer fields on reopen and updates price across variants", async () => {
     mocks.adminFetchSpy.mockResolvedValue(jsonRes({ items: [{ variant_id: "v1", sku: "S1", title: "Item 1", price: 42, available: 2 }] }));
-    const { rerender } = render(React.createElement(CreateDepositModal, { open: true, onClose: vi.fn(), onCreated: vi.fn() }));
+    const { rerender } = render(<CreateDepositModal open onClose={vi.fn()} onCreated={vi.fn()} />);
     fireEvent.change(screen.getByLabelText("Admin.Reservations.customerName"), { target: { value: "Orkhan" } });
     fireEvent.change(screen.getByLabelText("Admin.Reservations.itemVariant"), { target: { value: "S1" } });
     fireEvent.click(await screen.findByText(/Item 1/));
     expect((screen.getByLabelText("Admin.Reservations.agreedPrice") as HTMLInputElement).value).toBe("42");
 
-    rerender(React.createElement(CreateDepositModal, { open: false, onClose: vi.fn(), onCreated: vi.fn() }));
-    rerender(React.createElement(CreateDepositModal, { open: true, onClose: vi.fn(), onCreated: vi.fn() }));
+    rerender(<CreateDepositModal open={false} onClose={vi.fn()} onCreated={vi.fn()} />);
+    rerender(<CreateDepositModal open onClose={vi.fn()} onCreated={vi.fn()} />);
     expect((screen.getByLabelText("Admin.Reservations.customerName") as HTMLInputElement).value).toBe("");
     expect((screen.getByLabelText("Admin.Reservations.agreedPrice") as HTMLInputElement).value).toBe("");
   });
 
   it("ORD-010: ReceiptBody prints gross line amounts so lines - discount === total", () => {
-    render(React.createElement(ReceiptBody, {
-      id: "inpage-receipt",
-      sale: {
-        sale_number: 7, sold_at: "2026-12-06T10:00:00Z", payment_method: "cash", status: "posted",
-        bundle_discount: 15, owner_discount: 5, total_amount: 80,
-        lines: [
-          { line_no: 1, quantity: 2, charged_unit_price: 50, net_line_total: 80, product_variants: { sku: "SKU1", products: { product_translations: [{ lang_code: "en", title: "Kettle" }] } } },
-        ],
-      },
-      shop: { name: "Test Shop", phone: "" },
-      locale: "en",
-      labels: { defaultTitle: "Receipt", salePrefix: "Sale", voidedSuffix: " (VOID)", cashierLabel: "Cashier:", productFallback: "Item", discountLabel: "Discount:", totalLabel: "TOTAL:", paymentMethodLabel: "Pay:", paymentMethods: { cash: "Cash" }, thankYou: "Thanks", currencyCode: "AZN", showLineCurrency: true },
-    }));
+    render(
+      <ReceiptBody
+        id="inpage-receipt"
+        sale={{
+          sale_number: 7, sold_at: "2026-12-06T10:00:00Z", payment_method: "cash", status: "posted",
+          bundle_discount: 15, owner_discount: 5, total_amount: 80,
+          lines: [
+            { line_no: 1, quantity: 2, charged_unit_price: 50, net_line_total: 80, product_variants: { sku: "SKU1", products: { product_translations: [{ lang_code: "en", title: "Kettle" }] } } },
+          ],
+        }}
+        shop={{ name: "Test Shop", phone: "" }}
+        locale="en"
+        labels={{ defaultTitle: "Receipt", salePrefix: "Sale", voidedSuffix: " (VOID)", cashierLabel: "Cashier:", productFallback: "Item", discountLabel: "Discount:", totalLabel: "TOTAL:", paymentMethodLabel: "Pay:", paymentMethods: { cash: "Cash" }, thankYou: "Thanks", currencyCode: "AZN", showLineCurrency: true }}
+      />,
+    );
     expect(screen.getByText("100.00 AZN")).toBeTruthy();
     expect(screen.getByText("−20.00 AZN")).toBeTruthy();
     expect(screen.getByText("80.00 AZN")).toBeTruthy();

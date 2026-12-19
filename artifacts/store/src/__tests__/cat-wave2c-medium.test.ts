@@ -17,7 +17,7 @@ vi.mock("wouter", () => ({
 }));
 vi.mock("@/lib/admin-fetch", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/admin-fetch")>()), adminFetch: mocks.adminFetchSpy, adminJson: mocks.adminJsonSpy }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 vi.mock("@/lib/hooks/useAdminRole", () => ({ useAdminRole: () => mocks.roleState }));
 vi.mock("@/lib/hooks/useAdminList", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/hooks/useAdminList")>()),
@@ -50,7 +50,7 @@ import AdminInventoryPage from "@/pages/admin/InventoryPage";
 import ProductFormPage from "@/pages/admin/ProductFormPage";
 import { BulkPriceModal } from "@/components/admin/BulkPriceModal";
 import { AdminApiError } from "@/lib/admin-fetch";
-const jsonRes = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+import { jsonResponse as jsonRes } from "@/__tests__/helpers/http";
 beforeEach(() => { vi.clearAllMocks(); mocks.roleState = { role: "admin", isAdmin: true, isStaff: false, loading: false }; mocks.supabaseData = { categories: [], categoriesError: null, product: null }; mocks.listResult.error = null; mocks.listResult.rows = []; });
 afterEach(() => cleanup());
 

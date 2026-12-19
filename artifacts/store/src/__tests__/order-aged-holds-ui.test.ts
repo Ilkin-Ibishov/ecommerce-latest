@@ -35,9 +35,7 @@ vi.mock("@/lib/admin-fetch", async (orig) => ({
   adminJson: uiMocks.adminJsonSpy,
 }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+vi.mock("@/lib/i18n/context");
 vi.mock("@/lib/cart/context", () => ({
   useCart: () => uiMocks.stableCart,
 }));

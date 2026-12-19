@@ -4,6 +4,7 @@ import type { Database } from "@workspace/supabase-types";
 import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
+import { serviceClient } from "./helpers/store.js";
 
 const BASE_URL = process.env.API_URL || "http://localhost:5000";
 const SUPABASE_URL = process.env.SUPABASE_URL!;
@@ -13,14 +14,7 @@ describe("SEC-001 RLS integration: role immutable from the client", () => {
   let session: AuthSession;
   const phone = generatePhone();
 
-  const admin: SupabaseClient<Database> = createClient<Database>(
-    SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } },
-      auth: { autoRefreshToken: false, persistSession: false },
-    },
-  );
+  const admin: SupabaseClient<Database> = serviceClient();
 
   function authedAnonClient(accessToken: string): SupabaseClient<Database> {
     return createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {

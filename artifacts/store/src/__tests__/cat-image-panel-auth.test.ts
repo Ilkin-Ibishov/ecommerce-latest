@@ -8,13 +8,11 @@ import { ImagePasteTab } from "@/components/admin/ImagePasteTab";
 import { ImageUploadTab } from "@/components/admin/ImageUploadTab";
 import { ImageBarcodeTab } from "@/components/admin/ImageBarcodeTab";
 import { ImageSearchTab } from "@/components/admin/ImageSearchTab";
+import { jsonResponse } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), rawFetchSpy: vi.fn(), t: (k: string) => k }));
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
 vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: mocks.t, locale: "en" }) }));
-
-const jsonResponse = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 beforeEach(() => {
   vi.clearAllMocks();

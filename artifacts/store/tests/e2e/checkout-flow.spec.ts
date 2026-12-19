@@ -19,7 +19,6 @@ test.describe("Checkout Flow", () => {
     // checkout page's server-side price/stock check (POST /api/products/prices) finds a real
     // row instead of emptying the cart.
     await page.goto("/az/products");
-    await page.waitForLoadState("networkidle");
     const addToCartBtn = page.getByRole("button", { name: "Səbətə əlavə et" }).first();
     await expect(addToCartBtn).toBeVisible({ timeout: 15_000 });
     await addToCartBtn.click();
@@ -27,7 +26,6 @@ test.describe("Checkout Flow", () => {
 
   test("checkout page shows order summary", async ({ page }) => {
     await page.goto("/az/checkout");
-    await page.waitForLoadState("networkidle");
 
     // Should show the checkout heading
     const heading = page.locator("h1");
@@ -43,7 +41,6 @@ test.describe("Checkout Flow", () => {
 
   test("form validation shows errors for empty fields", async ({ page }) => {
     await page.goto("/az/checkout");
-    await page.waitForLoadState("networkidle");
 
     // Click submit without filling form
     const submitBtn = checkoutForm(page).locator('button[type="submit"]');
@@ -58,7 +55,8 @@ test.describe("Checkout Flow", () => {
 
   test("phone validation rejects invalid format", async ({ page }) => {
     await page.goto("/az/checkout");
-    await page.waitForLoadState("networkidle");
+    // The form is ready once the cart line from beforeEach is listed
+    await expect(checkoutForm(page).locator("ul li").first()).toBeVisible({ timeout: 10_000 });
 
     // Fill name and address but invalid phone
     const nameInput = checkoutForm(page).locator("input").nth(0);
@@ -80,7 +78,6 @@ test.describe("Checkout Flow", () => {
 
   test("coupon code field shows error for invalid coupon", async ({ page }) => {
     await page.goto("/az/checkout");
-    await page.waitForLoadState("networkidle");
 
     // CheckoutPage has no toggle to expand the coupon field — it's always
     // visible directly (see artifacts/store/src/pages/storefront/
@@ -103,7 +100,8 @@ test.describe("Checkout Flow", () => {
 
   test("checkout requires authentication", async ({ page }) => {
     await page.goto("/az/checkout");
-    await page.waitForLoadState("networkidle");
+    // The form is ready once the cart line from beforeEach is listed
+    await expect(checkoutForm(page).locator("ul li").first()).toBeVisible({ timeout: 10_000 });
 
     // Fill in valid form data
     const nameInput = checkoutForm(page).locator("input").nth(0);

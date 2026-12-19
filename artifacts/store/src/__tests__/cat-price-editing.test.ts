@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import { PriceCell } from "@/components/admin/PriceCell";
+import { jsonResponse } from "@/__tests__/helpers/http";
 
 vi.mock("@/lib/i18n/context", async () => {
   // The admin UI runs in English by default: render the real English dictionary.
@@ -13,9 +14,6 @@ vi.mock("@/lib/i18n/context", async () => {
 
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn() }));
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
-
-const jsonResponse = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => cleanup());

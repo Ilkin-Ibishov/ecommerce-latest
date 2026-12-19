@@ -56,10 +56,8 @@ test("clicking export triggers a download", async ({ mount, page }) => {
       <CSVExportButton data={data} columns={columns} filename="test-export" />
     </I18nProvider>
   );
-  const downloadPromise = page.waitForEvent("download", { timeout: 5000 }).catch(() => null);
+  const downloadPromise = page.waitForEvent("download", { timeout: 5000 });
   await component.click();
   const download = await downloadPromise;
-  if (download) {
-    expect(download.suggestedFilename()).toMatch(/^test-export-\d{4}-\d{2}-\d{2}\.csv$/);
-  }
+  expect(download.suggestedFilename()).toMatch(/^test-export-\d{4}-\d{2}-\d{2}\.csv$/);
 });
