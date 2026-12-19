@@ -145,6 +145,7 @@ const part = {
     errPercentMax: "Percentage discount cannot exceed 100%",
     errMinOrder: "Minimum order amount cannot be negative",
     errMaxUses: "Max uses must be a positive whole number",
+    errInUse: "This coupon has been used in orders and cannot be deleted. Deactivate it instead.",
     errDuplicate: "This code already exists",
     expiredWarning: "This date has passed, so the coupon will not work",
   },

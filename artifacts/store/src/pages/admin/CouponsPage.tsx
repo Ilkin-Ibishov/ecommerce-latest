@@ -166,7 +166,7 @@ export default function AdminCouponsPage() {
     try {
       const res = await adminFetch(apiUrl(`/admin/coupons/${id}`), { method: "DELETE" });
       if (!res.ok) {
-        setError(t("Admin.Common.error"));
+        setError(res.status === 409 ? t("Admin.Coupons.errInUse") : t("Admin.Common.error"));
         return;
       }
       refetch();

@@ -143,6 +143,7 @@ export default {
     errPercentMax: "Faiz endirimi 100%-dən çox ola bilməz",
     errMinOrder: "Minimum sifariş məbləği mənfi ola bilməz",
     errMaxUses: "İstifadə limiti müsbət tam ədəd olmalıdır",
+    errInUse: "Bu kupon sifarişlərdə işlədilib, silmək olmaz. Əvəzinə deaktiv edin.",
     errDuplicate: "Bu kod artıq var",
     expiredWarning: "Bu tarix keçib, kupon artıq işləməyəcək",
   },
