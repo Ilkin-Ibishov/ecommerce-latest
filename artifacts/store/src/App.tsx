@@ -93,6 +93,7 @@ const PlanPaymentsPage = lazy(() => import("@/pages/platform/PlanPaymentsPage"))
 const AnalyticsPage = lazy(() => import("@/pages/platform/AnalyticsPage"));
 const PlatformLoginPage = lazy(() => import("@/pages/platform/PlatformLoginPage"));
 import { PlatformAuthProvider, usePlatformAuth } from "@/lib/platform/context";
+import { PlatformShell } from "@/components/platform/PlatformShell";
 
 const queryClient = new QueryClient();
 const LOCALES = ["az", "ru", "en"];
@@ -259,29 +260,9 @@ function PlatformLayout({ children }: { children: React.ReactNode }) {
     <SettingsProvider>
       <ThemeApplier />
       <I18nProvider locale="en" includeAdmin>
-        <div className="min-h-screen flex flex-col">
-          <header className="border-b bg-background px-6 py-3 flex items-center justify-between">
-            <span className="text-lg font-bold">Platform Control Plane</span>
-            <nav className="flex items-center gap-4 text-sm">
-              <a href="/platform" className="hover:underline">Stores</a>
-              <a href="/platform/plans" className="hover:underline">Plans</a>
-              <a href="/platform/billing" className="hover:underline">Billing</a>
-              <a href="/platform/plan-payments" className="hover:underline">Plan payments</a>
-              <a href="/platform/analytics" className="hover:underline">Analytics</a>
-              {user && (
-                <button
-                  onClick={() => signOut()}
-                  className="text-xs text-muted-foreground hover:text-foreground transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded px-2 py-1"
-                >
-                  Sign Out
-                </button>
-              )}
-            </nav>
-          </header>
-          <main className="flex-1 p-6">
-            <RouteSuspense>{children}</RouteSuspense>
-          </main>
-        </div>
+        <PlatformShell onSignOut={user ? () => void signOut() : undefined}>
+          <RouteSuspense>{children}</RouteSuspense>
+        </PlatformShell>
       </I18nProvider>
     </SettingsProvider>
   );
