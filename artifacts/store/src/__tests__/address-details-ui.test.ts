@@ -50,6 +50,18 @@ describe("AddressDetailsFields", () => {
   });
 });
 
+describe("AddressDetailsFields stays open", () => {
+  it("does not fold shut when the last filled detail is cleared", () => {
+    const Harness = () => {
+      const [value, setValue] = React.useState({ ...EMPTY_ADDRESS_DETAILS, floor: "5" });
+      return h(AddressDetailsFields, { idPrefix: "t", value, onChange: setValue });
+    };
+    const { container } = render(h(Harness));
+    fireEvent.change(screen.getByLabelText("Delivery.detailFloor"), { target: { value: "" } });
+    expect(container.querySelector("details")?.hasAttribute("open")).toBe(true);
+  });
+});
+
 describe("CourierDeliveryCard address details", () => {
   const order: CourierOrder = {
     id: "abcdef12-0000-4000-8000-000000000000", status: "shipped", customer_name: "Aysel", customer_phone: "+994501112233",

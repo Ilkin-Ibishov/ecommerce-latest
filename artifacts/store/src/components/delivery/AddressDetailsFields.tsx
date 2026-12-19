@@ -1,4 +1,4 @@
-import type { ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n/context";
@@ -14,18 +14,20 @@ interface AddressDetailsFieldsProps {
 
 /**
  * #500: the optional parts of a delivery address under the text address, folded in a native disclosure so the
- * required field stays first. Opens by itself when a value is already filled.
+ * required field stays first. Opens by itself when a value is filled, and stays open while the user clears a field.
  */
 export function AddressDetailsFields({ value, onChange, size = "default", idPrefix }: AddressDetailsFieldsProps) {
   const { t } = useI18n();
   const filled = Object.values(value).some((v) => v.trim() !== "");
+  const [open, setOpen] = useState(filled);
+  useEffect(() => { if (filled) setOpen(true); }, [filled]);
   const set = (key: AddressDetailKey) => (e: ChangeEvent<HTMLInputElement>) => onChange({ ...value, [key]: e.target.value });
   const input = (key: AddressDetailKey, autoComplete?: string, placeholder?: string) => (
     <Input size={size} className="rounded-[10px]" value={value[key]} maxLength={ADDRESS_DETAIL_MAX}
       autoComplete={autoComplete} placeholder={placeholder} onChange={set(key)} />
   );
   return (
-    <details open={filled || undefined} className="group rounded-[10px] border px-3.5 py-2.5">
+    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="group rounded-[10px] border px-3.5 py-2.5">
       <summary className="cursor-pointer text-sm font-medium text-ink marker:text-muted-foreground">
         {t("Delivery.detailsToggle")}
       </summary>

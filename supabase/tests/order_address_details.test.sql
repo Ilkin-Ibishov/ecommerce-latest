@@ -4,7 +4,7 @@
 -- Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(22);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000005000a01', 'k500-owner@example.invalid'),
@@ -83,6 +83,14 @@ select lives_ok($$select public.place_manual_order_with_delivery(pg_temp.o('22')
   'phone', 'Phone K', '+994500005001', 'Nizami 4', 10, pg_temp.items(), 'Bakı', pg_temp.method(), null, null,
   pg_temp.fee(), '{"landmark":"Metro"}')$$, 'a manual order with a method and details is placed');
 select is(pg_temp.details(pg_temp.o('22')), '(,,,,Metro)', 'the manual wrapper passes the details');
+
+-- Review fix: a changed address or a move to pickup drops the old details; other edits keep them.
+update public.orders set notes = 'call first' where id = pg_temp.o('11');
+select is(pg_temp.details(pg_temp.o('11')), '(,1,,7,)', 'an edit that leaves the address keeps the details');
+update public.orders set delivery_address = 'Füzuli 20' where id = pg_temp.o('11');
+select is(pg_temp.details(pg_temp.o('11')), '(,,,,)', 'a changed address drops the old details');
+update public.orders set is_pickup = true where id = pg_temp.o('01');
+select is(pg_temp.details(pg_temp.o('01')), '(,,,,)', 'a move to pickup drops the details');
 
 -- The copy function is internal.
 select is(has_function_privilege('authenticated', 'public.apply_order_address(uuid, jsonb)', 'EXECUTE'), false,

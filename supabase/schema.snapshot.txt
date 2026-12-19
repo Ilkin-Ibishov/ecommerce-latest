@@ -6816,6 +6816,23 @@ AS $function$
       AND sm.reason = 'online_sale'::public.stock_movement_reason AND sm.variant_id = l.variant_id)
 $function$
 
+function | orders_clear_stale_details() | CREATE OR REPLACE FUNCTION public.orders_clear_stale_details()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.delivery_address IS DISTINCT FROM OLD.delivery_address OR (NEW.is_pickup AND NOT OLD.is_pickup) THEN
+    NEW.building := NULL;
+    NEW.entrance := NULL;
+    NEW.floor := NULL;
+    NEW.apartment := NULL;
+    NEW.landmark := NULL;
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | orders_compute_total() | CREATE OR REPLACE FUNCTION public.orders_compute_total()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -12481,6 +12498,7 @@ grant function | order_delivery_mark(p_order uuid, p_agreed numeric) | postgres:
 grant function | order_item_paid_totals(p_order uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | order_item_variants(p_order_id uuid) | postgres:EXECUTE
 grant function | order_items_taken_out(p_order_id uuid) | postgres:EXECUTE
+grant function | orders_clear_stale_details() | postgres:EXECUTE, service_role:EXECUTE
 grant function | orders_compute_total() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | otp_ip_gate(p_store_id uuid, p_ip text, p_max integer) | postgres:EXECUTE, service_role:EXECUTE
 grant function | password_login_blocked_until(p_store_id uuid, p_phone text) | postgres:EXECUTE, service_role:EXECUTE
@@ -13872,6 +13890,7 @@ trigger | public.order_status_history.trg_order_status_history_store_api_guard |
 trigger | public.order_transfers.trg_order_transfers_guard | CREATE TRIGGER trg_order_transfers_guard BEFORE DELETE OR UPDATE ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.trg_order_transfers_guard() enabled=O
 trigger | public.order_transfers.trg_order_transfers_guard_store_id | CREATE TRIGGER trg_order_transfers_guard_store_id BEFORE UPDATE ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_transfers.trg_order_transfers_store_api_guard | CREATE TRIGGER trg_order_transfers_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.orders.trg_orders_clear_stale_details | CREATE TRIGGER trg_orders_clear_stale_details BEFORE UPDATE OF delivery_address, is_pickup ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_clear_stale_details() enabled=O
 trigger | public.orders.trg_orders_compute_total | CREATE TRIGGER trg_orders_compute_total BEFORE INSERT OR UPDATE OF subtotal_azn, discount_azn, delivery_fee_azn, total_azn ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_compute_total() enabled=O
 trigger | public.orders.trg_orders_courier_guard | CREATE TRIGGER trg_orders_courier_guard BEFORE UPDATE OF status, courier_id ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_order_courier() enabled=O
 trigger | public.orders.trg_orders_guard_store_id | CREATE TRIGGER trg_orders_guard_store_id BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
