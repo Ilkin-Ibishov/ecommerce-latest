@@ -1,0 +1,108 @@
+# Design note: delivery v2, phase 1 (epic #515, first issue #492)
+
+Epic #515 reworks delivery so that every store, with or without its own courier, can finish a delivery order.
+Phase 1 is #492 to #499. This note fixes the data model for the whole phase and the exact plan for #492, so later
+issues build on one agreed shape. Rules today: `docs/rules/04-orders.md` §4. Owner decisions on 2026-12-19 are in
+the epic (Q-01 prepaid only for external and post, Q-11 to Q-14).
+
+Status: **approved** by the owner on 2026-12-19. #492 is built in PR #518.
+
+## 1. Problem
+
+`delivery_methods` has one kind flag, `is_pickup`. Every other method is treated as "our own courier":
+`guard_order_courier` (DL023) and `assign_order_courier` (DL020) demand a staff member with the courier role. So:
+
+- a store with no courier cannot move a delivery order past `phone_verified` (only cancel);
+- a post method needs a courier too, although rules §4 says post reads `courier_assigned` as "handed to post";
+- Bolt, Wolt or a taxi cannot be recorded at all.
+
+## 2. Phase 1 shape (agreed once, built issue by issue)
+
+| Issue | What lands | Main objects |
+|---|---|---|
+| #492 | Method kind, copied onto the order | `delivery_methods.kind`, `delivery_methods.default_carrier_name`, `orders.delivery_kind` |
+| #493 | Status model v2 | enum: rename `courier_assigned` → `ready_for_dispatch`, add `preparing`, `delivery_failed` |
+| #494 | Owner or seller delivers | `orders.carrier_user_id`, DL023 only for `own_courier` on `shipped`, `set_self_delivered` |
+| #495 | External and post hand-off | `orders.carrier_name`, `tracking_ref`, `carrier_cost_azn`, DL024, DL025 |
+| #496 | Failed attempt, redelivery | `order_delivery_attempts`, `record_delivery_attempt` |
+| #497 | Cancel in transit | `orders.cancel_reason`, `cancelled_by_role` |
+| #498 | Bulk reassign | API only, uses #494's function |
+| #499 | Short item at preparing or ready | extends `edit_order` window |
+
+Order of work: #492 → #493 → #494 → #495 → #496, then #497 to #499. #493 to #496 all touch `set_order_status`
+and the two `order-status.ts` files, so they are never built in parallel.
+
+## 3. #492 in detail
+
+### 3.1 Kind as text with a CHECK
+
+`delivery_methods.kind text NOT NULL DEFAULT 'own_courier'`, CHECK in (`own_courier`, `external`, `post`,
+`pickup`). Text with a CHECK follows `users.role` and keeps later values a one-line change; an enum would need
+`ALTER TYPE` for each.
+
+`is_pickup` stays for this phase, because about 30 files read it (DeliveryPicker, CourierPanel, the order functions,
+generated types). A CHECK keeps the two in step: `is_pickup = (kind = 'pickup')`. Alternative considered: turning
+`is_pickup` into a generated column. That needs a drop and re-add of a column that functions and the order copy
+read, for no gain now; dropping `is_pickup` is a v2 clean-up once every reader uses `kind`.
+
+`delivery_methods.default_carrier_name text NULL`, 1 to 60 characters, allowed only when kind is `external` or
+`post` (CHECK). It prefills the carrier name in #495 ("Wolt", "Azərpoçt").
+
+### 3.2 Kind on the order
+
+`orders.delivery_kind text NULL`, same CHECK. `apply_order_delivery` (latest definition:
+`20261215140300_order_delivery_functions.sql`) copies `kind` beside the name and the pickup flag, as it does
+today. Orders with no method keep `delivery_kind` NULL and behave as now. A CHECK keeps
+`is_pickup = (delivery_kind = 'pickup')` when `delivery_kind` is set.
+
+### 3.3 Kind cannot change under open orders
+
+A new trigger on `delivery_methods` refuses a kind change while the method has an order in `pending`,
+`phone_verified`, `courier_assigned` or `shipped` (new code **DL043**, unused today). Closed orders keep their copied
+kind, so a later change is safe. Price, name and active flag stay editable as today (the order already has copies).
+
+### 3.4 Writes
+
+- `save_delivery_method` (latest: `20261215140400_save_delivery_method.sql`) takes `kind` and
+  `default_carrier_name`. For one release it still accepts `is_pickup` alone (kind derived: pickup or own courier),
+  so an old screen cannot break. Both given and disagreeing → DL040.
+- `add_delivery_preset` sets kinds: the three city methods `own_courier`, "Mağazadan götürmə" `pickup`.
+
+### 3.5 Backfill (one migration per concern, dated after `20261219120000`)
+
+1. `delivery_methods.kind` + CHECKs + backfill: `is_pickup = true` → `pickup`, otherwise `own_courier`.
+2. `delivery_methods.default_carrier_name` + CHECK (no backfill).
+3. `orders.delivery_kind` + CHECK + backfill from the order's own `is_pickup` where `delivery_method_name` is set.
+4. Functions: `apply_order_delivery`, `save_delivery_method`, `add_delivery_preset` (same signatures, security and
+   grants).
+5. Kind lock trigger (DL043).
+
+Empty database: all five apply, no rows touched. Store with methods and orders: every method gets the kind its
+pickup flag implies, every order with a method gets the same; behaviour does not change, because nothing reads
+`kind` yet except the new lock. A store with no methods: no rows.
+
+### 3.6 API and screens
+
+- `openapi.yaml`: `DeliveryMethod.kind` (required in responses), `default_carrier_name`;
+  `DeliveryMethodInput.kind` and `default_carrier_name` optional; admin order responses gain `delivery_kind`.
+  Codegen (skill `openapi-codegen`).
+- Admin method form: the "pickup" checkbox becomes a four-way choice (own courier, external service, post,
+  pickup) with a short hint each; "default carrier" field shown for external and post. AZ, RU, EN texts.
+- Storefront: unchanged; it still reads `is_pickup`.
+
+### 3.7 Tests
+
+- pgTAP `s10_delivery_methods.test.sql`: backfill result, both CHECKs, preset kinds, DL040 on disagreeing input,
+  DL043 with an open order, kind change allowed once orders are closed.
+- pgTAP `s10_order_delivery.test.sql`: `delivery_kind` copied on placement and on method change.
+- Unit `s10-delivery.test.ts` (API service mapping) and `s10-delivery-ui.test.ts` (form sends `kind`).
+- `pnpm db:rebuild --skip-api`, snapshot committed; `typecheck`, `test:unit`, `audit:invariants`.
+
+## 4. Not in #492
+
+DL023 still applies to every non-pickup method until #494; post and external orders keep their current behaviour
+until #494 and #495 land. No status, enum or courier change here.
+
+## 5. Question for the owner
+
+None blocking. Default answer taken: a kind change is refused only while open orders exist (§3.3).
