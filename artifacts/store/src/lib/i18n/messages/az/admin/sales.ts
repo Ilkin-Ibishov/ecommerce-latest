@@ -111,6 +111,7 @@ export default {
     itemDelivered: "Çatdırıldı: {count}",
     itemRefused: "Qapıda imtina: {count}",
     itemKeptAmount: "Faktiki məbləğ",
+    actualTotal: "Faktiki cəmi",
     sent: "Göndərildi",
   },
   Coupons: {

@@ -15,9 +15,34 @@ export function deliveredByItem(raw: unknown): DeliveredByItem {
   return out;
 }
 
-/** What a line is worth for the units that stayed with the customer (the server's rule: line total x kept / ordered). */
+/**
+ * The value of the refused units in qəpik, as public.courier_order_due takes it off: round(line_total * refused / quantity, 2).
+ * Integer arithmetic, halves round up like Postgres numeric.
+ */
+export function refusedCents(lineTotal: number, quantity: number, delivered: number): number {
+  const lineCents = Math.round(lineTotal * 100);
+  const refused = quantity - delivered;
+  if (quantity <= 0 || refused <= 0) return 0;
+  return Math.floor((2 * lineCents * refused + quantity) / (2 * quantity));
+}
+
+/** What a line is worth for the units that stayed with the customer: the line total less the refused value. */
 export function keptAmount(lineTotal: number, quantity: number, delivered: number): number {
-  return quantity > 0 ? Math.round((lineTotal * delivered * 100) / quantity) / 100 : lineTotal;
+  return (Math.round(lineTotal * 100) - refusedCents(lineTotal, quantity, delivered)) / 100;
+}
+
+/** The order total less the refused value of every line (null when nothing was refused). */
+export function actualTotal(
+  total: number,
+  items: ReadonlyArray<{ id: string; line_total: unknown; quantity: unknown }>,
+  delivered: DeliveredByItem | null | undefined,
+): number | null {
+  let refused = 0;
+  for (const i of items) {
+    const kept = delivered?.[i.id];
+    if (kept !== undefined) refused += refusedCents(Number(i.line_total), Number(i.quantity), kept);
+  }
+  return refused > 0 ? (Math.round(total * 100) - refused) / 100 : null;
 }
 
 /**

@@ -113,6 +113,7 @@ const part = {
     itemDelivered: "Delivered: {count}",
     itemRefused: "Refused at the door: {count}",
     itemKeptAmount: "Actual amount",
+    actualTotal: "Actual total after refusal",
     sent: "Sent",
   },
   Coupons: {

@@ -56,8 +56,13 @@ export function validateAzPhone(phone: string): boolean {
   return /^\+994\d{9}$/.test(phone);
 }
 
-/** A phone typed by staff (any spacing or a leading 0): true when it is a whole Azerbaijani number. */
+/**
+ * A phone typed by staff: a whole Azerbaijani number (any spacing, or a leading 0), or an international one typed
+ * with a leading + (8 to 15 digits, not +994). A foreign number is never passed through normalizePhone.
+ */
 export function isValidTypedPhone(phone: string): boolean {
+  const plain = phone.replace(/[\s()-]/g, "");
+  if (plain.startsWith("+") && !plain.startsWith("+994")) return /^\+\d{8,15}$/.test(plain);
   return validateAzPhone(normalizePhone(phone));
 }
 

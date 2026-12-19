@@ -111,12 +111,18 @@ describe("POST /admin/orders/manual", () => {
   });
 
   it("refuses a phone that is not a whole number before pricing or saving", async () => {
-    for (const customer_phone of ["12", "+99450123", "abc"]) {
+    for (const customer_phone of ["12", "+99450123", "abc", "+9053"]) {
       const res = await send("POST", "/admin/orders/manual", { ...manual, customer_phone });
       expect(res.status).toBe(400);
       expect(await res.json()).toEqual({ error: "invalid_phone" });
     }
     expect(h.state.rpcCalls).toHaveLength(0);
+  });
+
+  it("takes an international number typed with a +", async () => {
+    const res = await send("POST", "/admin/orders/manual", { ...manual, customer_phone: "+90 532 123 45 67" });
+    expect(res.status).toBe(201);
+    expect(h.state.rpcCalls[0]!.params.p_customer_phone).toBe("+90 532 123 45 67");
   });
 
   it("links no account when two customers share the phone", async () => {
@@ -237,6 +243,7 @@ describe("PATCH /admin/orders/:id", () => {
     h.state.order = { ...h.state.order, customer_phone: "12" };
     expect((await send("PATCH", "/admin/orders/o1", { contact: { customer_phone: "12", delivery_address: "Sumqayit" } })).status).toBe(200);
     expect((await send("PATCH", "/admin/orders/o1", { contact: { customer_phone: "050 111 22 33" } })).status).toBe(200);
+    expect((await send("PATCH", "/admin/orders/o1", { contact: { customer_phone: "+905321234567" } })).status).toBe(200);
   });
 
   it("refuses an order past the courier, a line of another order and an empty body", async () => {

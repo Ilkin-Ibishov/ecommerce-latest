@@ -113,6 +113,7 @@ const part = {
     itemDelivered: "Доставлено: {count}",
     itemRefused: "Отказ на месте: {count}",
     itemKeptAmount: "Фактическая сумма",
+    actualTotal: "Фактический итог после отказа",
     sent: "Отправлено",
   },
   Coupons: {

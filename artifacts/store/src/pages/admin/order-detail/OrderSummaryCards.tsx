@@ -5,7 +5,7 @@ import { Money } from "@/components/ui/money";
 import { Badge } from "@/components/ui/badge";
 
 import { Panel } from "@/components/ui/panel";
-import { keptAmount, type DeliveredByItem } from "./refused-lines";
+import { actualTotal, keptAmount, type DeliveredByItem } from "./refused-lines";
 /** One label and value row; the label keeps its trailing colon in the text for screen readers. */
 function Row({ label, children, strong = false }: { label: string; children: ReactNode; strong?: boolean }) {
   return (
@@ -19,6 +19,7 @@ function Row({ label, children, strong = false }: { label: string; children: Rea
 export function OrderSummaryCards({ order, delivered }: { order: any; delivered?: DeliveredByItem | null }) {
   const { t } = useI18n();
   const items = order.order_items ?? [];
+  const realTotal = actualTotal(Number(order.total_azn), items, delivered);
   const feeMissing = order.delivery_fee_azn === null || order.delivery_fee_azn === undefined;
   return (
     <>
@@ -56,6 +57,12 @@ export function OrderSummaryCards({ order, delivered }: { order: any; delivered?
               <dt className="font-semibold text-ink">{t("Admin.OrderDetail.fieldTotal").replace(/:$/, "")}</dt>
               <dd className="text-lg font-semibold text-ink"><Money value={order.total_azn} /></dd>
             </div>
+            {realTotal !== null && (
+              <div className="flex items-baseline justify-between gap-3 pt-1">
+                <dt className="font-semibold text-warning">{t("Admin.OrderDetail.actualTotal")}</dt>
+                <dd className="text-lg font-semibold text-ink"><Money value={realTotal} /></dd>
+              </div>
+            )}
           </dl>
         </Panel>
       </div>
