@@ -126,3 +126,13 @@ None blocking. Default answer taken: a kind change is refused only while open or
   E-08 (an order on the way whose courier leaves goes back to ready) is not built: the order keeps its status and loses
   its courier, as today; the owner gives it to someone else.
 
+## 7. #495 as built (PR for #495)
+
+- `orders.carrier_name`, `tracking_ref`, `carrier_cost_azn` (0 or more) hold who took a service or post order.
+- `guard_order_courier` refuses the move to `shipped` for external and post orders without a service name (DL024),
+  a post order without its tracking number (DL025) and an order with money still to collect (DL029: prepaid only).
+- `hand_order_to_carrier(order, actor, name, tracking, cost)` fills these (the method's `default_carrier_name` when no
+  name is given) and moves the order to `shipped` in one step; only external and post orders (DL031).
+- `delivery_service_cost(start, end)` sums `carrier_cost_azn` for orders handed over in the period; the margin report
+  shows it as its own figure, because the per-product rows can't carry a per-order cost.
+- The service's result (delivered or refused) is recorded with the usual status buttons. A failed attempt is #496.

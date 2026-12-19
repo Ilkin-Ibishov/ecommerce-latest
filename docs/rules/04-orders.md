@@ -66,3 +66,8 @@ Status letters and sources: `docs/business-rules.md`.
   hands an order over they record cash or card: the money goes straight into the cash box or card money and no
   courier debt is created. The cash box counts since its last close, so cash recorded after a close counts in the
   next one. A seller who leaves the team leaves the open orders they carry.
+- D Bolt, Wolt and post orders (#495, owner 2026-12-19, FR-03, BR-13, BR-14, Q-01): no person carries them. The owner
+  or a seller hands the order to the service from ready_for_dispatch; that moves it to shipped. The service's name is
+  needed (the method's default service when left empty, DL024), a post order also needs its tracking number (DL025),
+  and the order goes only once it is paid in full by transfer (prepaid only at first, DL029). What the shop paid the
+  service is kept on the order and shown on the margin report as delivery services, apart from the delivery fee.
