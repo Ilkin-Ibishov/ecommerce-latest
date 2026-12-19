@@ -11,7 +11,9 @@ export function useStoreSetting(key: string, enabled = true): string | null {
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    adminJson<Record<string, string>>(apiUrl("/admin/settings"))
+    // Promise.resolve: a screen test may stub adminJson with a bare function that returns nothing.
+    Promise.resolve()
+      .then(() => adminJson<Record<string, string>>(apiUrl("/admin/settings")))
       .then((settings) => { if (!cancelled) setValue(settings?.[key] ?? null); })
       .catch(() => { if (!cancelled) setValue(null); });
     return () => { cancelled = true; };

@@ -8,7 +8,8 @@ select plan(17);
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000493a01', 'v2-owner@example.invalid'),
   ('00000000-0000-4000-8000-000000493a02', 'v2-buyer@example.invalid'),
-  ('00000000-0000-4000-8000-000000493a03', 'v2-courier@example.invalid');
+  ('00000000-0000-4000-8000-000000493a03', 'v2-courier@example.invalid'),
+  ('00000000-0000-4000-8000-000000493a04', 'v2-buyer2@example.invalid');
 set local session_replication_role = replica;
 update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000000493a01';
 update public.users set role = 'courier' where id = '00000000-0000-4000-8000-000000493a03';
@@ -103,7 +104,8 @@ insert into public.stock_movements (variant_id, quantity_delta, reason)
 values ('00000000-0000-4000-8000-000000493b01', 20, 'manual_adjustment');
 select public.add_delivery_preset();
 create function pg_temp.place(p_id uuid) returns uuid language sql as $$
-  select public.place_order_with_delivery(p_id, pg_temp.u('02'), 'Buyer', '+994500004933', 'Nizami 9', 10, 0, 15,
+  -- A second buyer: the matrix left the first one with many pending orders (OR014 caps pending at 3).
+  select public.place_order_with_delivery(p_id, pg_temp.u('04'), 'Buyer', '+994500004933', 'Nizami 9', 10, 0, 15,
     jsonb_build_array(jsonb_build_object('product_id', '00000000-0000-4000-8000-000000493b00',
       'variant_id', '00000000-0000-4000-8000-000000493b01', 'quantity', 1, 'product_price_snapshot', 10,
       'product_title_snapshot', 'V2', 'line_total', 10)),
