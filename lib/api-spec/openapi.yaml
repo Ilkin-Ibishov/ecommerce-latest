@@ -4294,6 +4294,21 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/preparing-step:
+    get:
+      operationId: getPreparingStep
+      tags: [delivery]
+      summary: Whether the store uses the preparing step
+      description: "#493. Owner and sellers. On when the store setting delivery_preparing_step is true."
+      responses:
+        "200":
+          description: The step's state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreparingStepState"
+        "403":
+          description: Forbidden
   /admin/settings:
     get:
       operationId: getStoreSettings
@@ -10400,6 +10415,12 @@ components:
         - delivery_address
         - displayed_total
 
+    PreparingStepState:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
     SuccessResponse:
       type: object
       properties:

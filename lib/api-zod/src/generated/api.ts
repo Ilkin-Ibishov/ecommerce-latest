@@ -5527,3 +5527,10 @@ export const RejectCustomerReturnResponse = zod.object({
 })
 
 
+/**
+ * #493. Owner and sellers. On when the store setting delivery_preparing_step is true.
+ * @summary Whether the store uses the preparing step
+ */
+export const GetPreparingStepResponse = zod.object({
+  "enabled": zod.boolean()
+})

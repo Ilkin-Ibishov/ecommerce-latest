@@ -8,6 +8,9 @@ Status letters and sources: `docs/business-rules.md`.
   preparing is optional, behind the store setting `delivery_preparing_step` (off by default). A pickup order goes
   from ready_for_dispatch straight to delivered and is never shipped (one shipped before #493 still finishes from
   shipped). Allowed transitions are in `order-status.ts` and `set_order_status` [owner 2026-12-19, epic #515].
+  In preparing, as in phone_verified, a raised total waits for the customer's yes before a courier. Until #499 an
+  order in preparing is not edited (lines, contact or delivery): it is cancelled and entered again. A pickup order's
+  ready step reads "ready for pickup".
 - D The shop confirms every online order by phone before dispatch. The customer is told it will be confirmed "as soon
   as possible", with no time named [Ilkin 2026-12-13].
 - B An order taken by phone or WhatsApp is entered by a seller in admin and starts as `phone_verified`, with no

@@ -123,6 +123,7 @@ OrderTracking: {
   stepPending: "Pending",
   stepVerified: "Verified",
   stepReady: "Ready",
+  stepReadyPickup: "Ready for pickup",
   stepShipped: "Shipped",
   stepDelivered: "Delivered",
   estimatedDelivery: "Estimated delivery: 1-3 business days",

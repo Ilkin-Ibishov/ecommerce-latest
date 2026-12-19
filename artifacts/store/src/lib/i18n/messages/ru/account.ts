@@ -123,6 +123,7 @@ OrderTracking: {
   stepPending: "В ожидании",
   stepVerified: "Подтверждён",
   stepReady: "Готов",
+  stepReadyPickup: "Готов к выдаче",
   stepShipped: "Отправлен",
   stepDelivered: "Доставлен",
   estimatedDelivery: "Ожидаемая доставка: 1-3 рабочих дня",
