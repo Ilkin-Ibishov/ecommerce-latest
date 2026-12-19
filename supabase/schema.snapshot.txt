@@ -469,6 +469,21 @@ column | courier_handovers.reopened_by | uuid
 column | courier_handovers.shortfall | numeric(12,2) not null
 column | courier_handovers.status | text not null
 column | courier_handovers.store_id | uuid not null default public.default_store_id()
+column | customer_addresses.address_line | text not null
+column | customer_addresses.apartment | text
+column | customer_addresses.building | text
+column | customer_addresses.city | text
+column | customer_addresses.created_at | timestamp with time zone not null default now()
+column | customer_addresses.entrance | text
+column | customer_addresses.floor | text
+column | customer_addresses.id | uuid not null default gen_random_uuid()
+column | customer_addresses.is_default | boolean not null default false
+column | customer_addresses.label | text
+column | customer_addresses.landmark | text
+column | customer_addresses.last_used_at | timestamp with time zone not null default now()
+column | customer_addresses.store_id | uuid not null default public.default_store_id()
+column | customer_addresses.updated_at | timestamp with time zone not null default now()
+column | customer_addresses.user_id | uuid not null
 column | customer_return_lines.created_at | timestamp with time zone not null default now()
 column | customer_return_lines.id | uuid not null default gen_random_uuid()
 column | customer_return_lines.line_no | integer
@@ -653,6 +668,7 @@ column | orders.coupon_id | uuid
 column | orders.courier_id | uuid
 column | orders.courier_note | text
 column | orders.created_at | timestamp with time zone not null default now()
+column | orders.customer_address_id | uuid
 column | orders.customer_name | text not null
 column | orders.customer_phone | text not null
 column | orders.delivery_address | text not null
@@ -1363,6 +1379,17 @@ constraint | courier_handovers.courier_handovers_shortfall_check | CHECK ((short
 constraint | courier_handovers.courier_handovers_status_check | CHECK ((status = ANY (ARRAY['waiting_owner'::text, 'confirmed'::text, 'reopened'::text])))
 constraint | courier_handovers.courier_handovers_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | courier_handovers.courier_handovers_store_id_id_key | UNIQUE (store_id, id)
+constraint | customer_addresses.chk_customer_addresses_apartment_len | CHECK (((char_length(apartment) >= 1) AND (char_length(apartment) <= 100)))
+constraint | customer_addresses.chk_customer_addresses_building_len | CHECK (((char_length(building) >= 1) AND (char_length(building) <= 100)))
+constraint | customer_addresses.chk_customer_addresses_city | CHECK (((city IS NULL) OR public.is_delivery_city(city)))
+constraint | customer_addresses.chk_customer_addresses_entrance_len | CHECK (((char_length(entrance) >= 1) AND (char_length(entrance) <= 100)))
+constraint | customer_addresses.chk_customer_addresses_floor_len | CHECK (((char_length(floor) >= 1) AND (char_length(floor) <= 100)))
+constraint | customer_addresses.chk_customer_addresses_label_len | CHECK (((char_length(label) >= 1) AND (char_length(label) <= 40)))
+constraint | customer_addresses.chk_customer_addresses_landmark_len | CHECK (((char_length(landmark) >= 1) AND (char_length(landmark) <= 100)))
+constraint | customer_addresses.chk_customer_addresses_line_len | CHECK (((char_length(address_line) >= 1) AND (char_length(address_line) <= 500)))
+constraint | customer_addresses.customer_addresses_pkey | PRIMARY KEY (id)
+constraint | customer_addresses.customer_addresses_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | customer_addresses.customer_addresses_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id) ON DELETE CASCADE
 constraint | customer_return_lines.chk_customer_return_lines_ref | CHECK (((line_no IS NULL) <> (order_item_id IS NULL)))
 constraint | customer_return_lines.customer_return_lines_order_item_id_fkey | FOREIGN KEY (store_id, order_item_id) REFERENCES public.order_items(store_id, id) ON DELETE RESTRICT
 constraint | customer_return_lines.customer_return_lines_pkey | PRIMARY KEY (id)
@@ -2478,6 +2505,11 @@ function | apply_order_address(p_order uuid, p_address jsonb) | CREATE OR REPLAC
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
+DECLARE
+  v_order record;
+  v_book uuid;
+  v_city text;
+  v_count integer;
 BEGIN
   IF p_address IS NULL OR jsonb_typeof(p_address) <> 'object' THEN
     RETURN;
@@ -2488,7 +2520,53 @@ BEGIN
       floor = NULLIF(btrim(p_address->>'floor'), ''),
       apartment = NULLIF(btrim(p_address->>'apartment'), ''),
       landmark = NULLIF(btrim(p_address->>'landmark'), '')
-  WHERE o.id = p_order;
+  WHERE o.id = p_order
+  RETURNING o.store_id, o.user_id, o.source, o.delivery_address, o.building, o.entrance, o.floor, o.apartment, o.landmark
+  INTO v_order;
+
+  -- #501: the address book, for an online order of a signed-in customer only.
+  IF v_order.user_id IS NULL OR v_order.source <> 'online' THEN
+    RETURN;
+  END IF;
+
+  IF p_address->>'customer_address_id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
+    UPDATE public.customer_addresses AS a SET last_used_at = now()
+    WHERE a.id = (p_address->>'customer_address_id')::uuid
+      AND a.store_id = v_order.store_id AND a.user_id = v_order.user_id
+    RETURNING a.id INTO v_book;
+  ELSIF COALESCE((p_address->>'save')::boolean, false) THEN
+    PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('customer_addresses:' || v_order.user_id::text, 0));
+    v_city := NULLIF(btrim(p_address->>'city'), '');
+    IF v_city IS NOT NULL AND NOT public.is_delivery_city(v_city) THEN
+      v_city := NULL;
+    END IF;
+    UPDATE public.customer_addresses AS a SET last_used_at = now()
+    WHERE a.id = (SELECT b.id FROM public.customer_addresses AS b
+                  WHERE b.store_id = v_order.store_id AND b.user_id = v_order.user_id
+                    AND lower(regexp_replace(btrim(b.address_line), '\s+', ' ', 'g'))
+                        = lower(regexp_replace(btrim(v_order.delivery_address), '\s+', ' ', 'g'))
+                    AND b.city IS NOT DISTINCT FROM v_city
+                  ORDER BY b.last_used_at DESC, b.id LIMIT 1)
+    RETURNING a.id INTO v_book;
+    IF v_book IS NULL THEN
+      SELECT count(*) INTO v_count FROM public.customer_addresses AS a
+      WHERE a.store_id = v_order.store_id AND a.user_id = v_order.user_id;
+      IF v_count < 10 THEN
+        INSERT INTO public.customer_addresses (
+          store_id, user_id, label, city, address_line, building, entrance, floor, apartment, landmark, is_default
+        ) VALUES (
+          v_order.store_id, v_order.user_id, NULLIF(btrim(left(p_address->>'label', 40)), ''), v_city,
+          left(btrim(v_order.delivery_address), 500), v_order.building, v_order.entrance, v_order.floor,
+          v_order.apartment, v_order.landmark,
+          v_count = 0 AND NOT COALESCE((p_address->>'gift')::boolean, false)
+        ) RETURNING id INTO v_book;
+      END IF;
+    END IF;
+  END IF;
+
+  IF v_book IS NOT NULL THEN
+    UPDATE public.orders AS o SET customer_address_id = v_book WHERE o.id = p_order;
+  END IF;
 END;
 $function$
 
@@ -4794,6 +4872,34 @@ AS $function$
     case when nullif(current_setting('request.jwt.claims', true), '') is null
       then '00000000-0000-4000-8000-000000000001'::uuid end
   )
+$function$
+
+function | delete_customer_address(p_user uuid, p_id uuid) | CREATE OR REPLACE FUNCTION public.delete_customer_address(p_user uuid, p_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+  v_was_default boolean;
+BEGIN
+  PERFORM public.assert_row_in_store('users', p_user);
+  SELECT u.store_id INTO v_store FROM public.users AS u WHERE u.id = p_user;
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('customer_addresses:' || p_user::text, 0));
+  DELETE FROM public.customer_addresses AS a
+  WHERE a.id = p_id AND a.store_id = v_store AND a.user_id = p_user
+  RETURNING a.is_default INTO v_was_default;
+  IF v_was_default IS NULL THEN
+    RAISE EXCEPTION 'Address not found' USING ERRCODE = 'CA002';
+  END IF;
+  IF v_was_default THEN
+    UPDATE public.customer_addresses AS a SET is_default = true, updated_at = now()
+    WHERE a.id = (SELECT b.id FROM public.customer_addresses AS b
+                  WHERE b.store_id = v_store AND b.user_id = p_user
+                  ORDER BY b.last_used_at DESC, b.created_at DESC, b.id LIMIT 1);
+  END IF;
+END;
 $function$
 
 function | delivery_cities() | CREATE OR REPLACE FUNCTION public.delivery_cities()
@@ -9676,6 +9782,62 @@ BEGIN
 END;
 $function$
 
+function | save_customer_address(p_user uuid, p_id uuid, p_data jsonb) | CREATE OR REPLACE FUNCTION public.save_customer_address(p_user uuid, p_id uuid, p_data jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+  v_id uuid;
+  v_count integer;
+BEGIN
+  IF p_user IS NULL OR p_data IS NULL OR jsonb_typeof(p_data) <> 'object' THEN
+    RAISE EXCEPTION 'A user and an address object are required' USING ERRCODE = '22023';
+  END IF;
+  PERFORM public.assert_row_in_store('users', p_user);
+  SELECT u.store_id INTO v_store FROM public.users AS u WHERE u.id = p_user;
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('customer_addresses:' || p_user::text, 0));
+
+  IF p_id IS NULL THEN
+    SELECT count(*) INTO v_count FROM public.customer_addresses AS a WHERE a.store_id = v_store AND a.user_id = p_user;
+    IF v_count >= 10 THEN
+      RAISE EXCEPTION 'An account keeps at most 10 addresses' USING ERRCODE = 'CA001';
+    END IF;
+    INSERT INTO public.customer_addresses (
+      store_id, user_id, label, city, address_line, building, entrance, floor, apartment, landmark, is_default
+    ) VALUES (
+      v_store, p_user, NULLIF(btrim(p_data->>'label'), ''), NULLIF(btrim(p_data->>'city'), ''),
+      btrim(p_data->>'address_line'), NULLIF(btrim(p_data->>'building'), ''), NULLIF(btrim(p_data->>'entrance'), ''),
+      NULLIF(btrim(p_data->>'floor'), ''), NULLIF(btrim(p_data->>'apartment'), ''), NULLIF(btrim(p_data->>'landmark'), ''),
+      v_count = 0
+    ) RETURNING id INTO v_id;
+  ELSE
+    UPDATE public.customer_addresses AS a
+    SET label = NULLIF(btrim(p_data->>'label'), ''),
+        city = NULLIF(btrim(p_data->>'city'), ''),
+        address_line = btrim(p_data->>'address_line'),
+        building = NULLIF(btrim(p_data->>'building'), ''),
+        entrance = NULLIF(btrim(p_data->>'entrance'), ''),
+        floor = NULLIF(btrim(p_data->>'floor'), ''),
+        apartment = NULLIF(btrim(p_data->>'apartment'), ''),
+        landmark = NULLIF(btrim(p_data->>'landmark'), ''),
+        updated_at = now()
+    WHERE a.id = p_id AND a.store_id = v_store AND a.user_id = p_user
+    RETURNING a.id INTO v_id;
+    IF v_id IS NULL THEN
+      RAISE EXCEPTION 'Address not found' USING ERRCODE = 'CA002';
+    END IF;
+  END IF;
+
+  IF COALESCE((p_data->>'is_default')::boolean, false) THEN
+    PERFORM public.set_default_customer_address(p_user, v_id);
+  END IF;
+  RETURN v_id;
+END;
+$function$
+
 function | save_delivery_method(p_data jsonb, p_id uuid) | CREATE OR REPLACE FUNCTION public.save_delivery_method(p_data jsonb, p_id uuid DEFAULT NULL::uuid)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -9962,6 +10124,29 @@ BEGIN
     SET commission_pct = EXCLUDED.commission_pct, updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at
   RETURNING * INTO v_row;
   RETURN to_jsonb(v_row);
+END;
+$function$
+
+function | set_default_customer_address(p_user uuid, p_id uuid) | CREATE OR REPLACE FUNCTION public.set_default_customer_address(p_user uuid, p_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+BEGIN
+  PERFORM public.assert_row_in_store('users', p_user);
+  SELECT u.store_id INTO v_store FROM public.users AS u WHERE u.id = p_user;
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('customer_addresses:' || p_user::text, 0));
+  IF NOT EXISTS (SELECT 1 FROM public.customer_addresses AS a
+                 WHERE a.id = p_id AND a.store_id = v_store AND a.user_id = p_user) THEN
+    RAISE EXCEPTION 'Address not found' USING ERRCODE = 'CA002';
+  END IF;
+  UPDATE public.customer_addresses AS a SET is_default = false, updated_at = now()
+  WHERE a.store_id = v_store AND a.user_id = p_user AND a.is_default AND a.id <> p_id;
+  UPDATE public.customer_addresses AS a SET is_default = true, updated_at = now()
+  WHERE a.id = p_id AND NOT a.is_default;
 END;
 $function$
 
@@ -12454,6 +12639,7 @@ grant function | customer_return_source(p_source text, p_sale_number bigint, p_o
 grant function | damage_assembly_part(p_batch_id uuid, p_variant_id uuid, p_quantity integer, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | decrement_stock_safe(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | default_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | delete_customer_address(p_user uuid, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delivery_cities() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delivery_fee_for(p_price numeric, p_free_over numeric, p_goods numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | edit_order(p_order uuid, p_actor uuid, p_contact jsonb, p_items jsonb, p_subtotal numeric, p_discount numeric, p_set_fee boolean, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -12548,10 +12734,12 @@ grant function | reverse_counter_debt_entry(p_entry_id uuid, p_reason text, p_se
 grant function | reverse_expense(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | reverse_goods_receipt(p_receipt_id uuid, p_actor_id uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | revoke_user_sessions(p_user_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | save_customer_address(p_user uuid, p_id uuid, p_data jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | save_delivery_method(p_data jsonb, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | save_gift_box(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE
 grant function | search_products(query_text text, lang_code text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | set_bank_commission(p_pct numeric, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | set_default_customer_address(p_user uuid, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_opening_cost(p_variant_id uuid, p_cost numeric, p_is_free boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_courier_note(p_order uuid, p_courier uuid, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_delivery_fee(p_actor uuid, p_order uuid, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -12684,6 +12872,7 @@ grant relation | coupons | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, a
 grant relation | courier_debt_writeoffs | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | courier_handover_orders | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | courier_handovers | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | customer_addresses | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | customer_return_lines | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | customer_return_refunds | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | customer_returns | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
@@ -12930,6 +13119,9 @@ index | courier_handovers.idx_courier_handovers_reopened_by | CREATE INDEX idx_c
 index | courier_handovers.idx_courier_handovers_store_accepted | CREATE INDEX idx_courier_handovers_store_accepted ON public.courier_handovers USING btree (store_id, accepted_at)
 index | courier_handovers.idx_courier_handovers_waiting | CREATE INDEX idx_courier_handovers_waiting ON public.courier_handovers USING btree (store_id) WHERE (status = 'waiting_owner'::text)
 index | courier_handovers.uq_courier_handovers_client_key | CREATE UNIQUE INDEX uq_courier_handovers_client_key ON public.courier_handovers USING btree (store_id, client_key)
+index | customer_addresses.customer_addresses_one_default | CREATE UNIQUE INDEX customer_addresses_one_default ON public.customer_addresses USING btree (store_id, user_id) WHERE is_default
+index | customer_addresses.customer_addresses_pkey | CREATE UNIQUE INDEX customer_addresses_pkey ON public.customer_addresses USING btree (id)
+index | customer_addresses.customer_addresses_user_idx | CREATE INDEX customer_addresses_user_idx ON public.customer_addresses USING btree (store_id, user_id)
 index | customer_return_lines.customer_return_lines_pkey | CREATE UNIQUE INDEX customer_return_lines_pkey ON public.customer_return_lines USING btree (id)
 index | customer_return_lines.idx_customer_return_lines_order_item | CREATE INDEX idx_customer_return_lines_order_item ON public.customer_return_lines USING btree (store_id, order_item_id) WHERE (order_item_id IS NOT NULL)
 index | customer_return_lines.idx_customer_return_lines_return | CREATE INDEX idx_customer_return_lines_return ON public.customer_return_lines USING btree (return_id)
@@ -13265,6 +13457,9 @@ policy | public.courier_handover_orders.store_isolation | RESTRICTIVE | ALL | an
 policy | public.courier_handovers.CourierHandovers: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.courier_handovers.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.courier_handovers.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.customer_addresses.CustomerAddresses: own read | PERMISSIVE | SELECT | authenticated | using (user_id = auth.uid())
+policy | public.customer_addresses.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.customer_addresses.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.customer_return_lines.CustomerReturnLines: read with the return | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
    FROM public.customer_returns r
   WHERE (r.id = customer_return_lines.return_id)))
@@ -13667,6 +13862,7 @@ table | coupons | rls=true forced=false replica=d
 table | courier_debt_writeoffs | rls=true forced=false replica=d
 table | courier_handover_orders | rls=true forced=false replica=d
 table | courier_handovers | rls=true forced=false replica=d
+table | customer_addresses | rls=true forced=false replica=d
 table | customer_return_lines | rls=true forced=false replica=d
 table | customer_return_refunds | rls=true forced=false replica=d
 table | customer_returns | rls=true forced=false replica=d
@@ -13835,6 +14031,8 @@ trigger | public.courier_handover_orders.trg_courier_handover_orders_store_api_g
 trigger | public.courier_handovers.trg_courier_handovers_guard_store_id | CREATE TRIGGER trg_courier_handovers_guard_store_id BEFORE UPDATE ON public.courier_handovers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.courier_handovers.trg_courier_handovers_status_path | CREATE TRIGGER trg_courier_handovers_status_path BEFORE DELETE OR UPDATE ON public.courier_handovers FOR EACH ROW EXECUTE FUNCTION public.trg_courier_handovers_status_path() enabled=O
 trigger | public.courier_handovers.trg_courier_handovers_store_api_guard | CREATE TRIGGER trg_courier_handovers_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.courier_handovers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.customer_addresses.trg_customer_addresses_guard_store_id | CREATE TRIGGER trg_customer_addresses_guard_store_id BEFORE UPDATE ON public.customer_addresses FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.customer_addresses.trg_customer_addresses_store_api_guard | CREATE TRIGGER trg_customer_addresses_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.customer_addresses FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.customer_return_lines.trg_customer_return_lines_append_only | CREATE TRIGGER trg_customer_return_lines_append_only BEFORE DELETE OR UPDATE ON public.customer_return_lines FOR EACH ROW EXECUTE FUNCTION public.trg_customer_return_rows_append_only() enabled=O
 trigger | public.customer_return_lines.trg_customer_return_lines_guard_store_id | CREATE TRIGGER trg_customer_return_lines_guard_store_id BEFORE UPDATE ON public.customer_return_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.customer_return_lines.trg_customer_return_lines_store_api_guard | CREATE TRIGGER trg_customer_return_lines_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.customer_return_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
