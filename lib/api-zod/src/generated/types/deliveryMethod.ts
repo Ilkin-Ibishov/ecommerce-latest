@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { DeliveryKind } from './deliveryKind';
 
 export interface DeliveryMethod {
   id: string;
@@ -14,7 +15,11 @@ export interface DeliveryMethod {
   eta_min_days: number | null;
   eta_max_days: number | null;
   reach_all: boolean;
+  /** True exactly when kind is pickup. Kept while readers move to kind. */
   is_pickup: boolean;
+  kind: DeliveryKind;
+  /** The service an external or post method's orders usually go to, such as Wolt. */
+  default_carrier_name: string | null;
   is_active: boolean;
   position: number;
   cities: string[];

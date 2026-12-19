@@ -75,8 +75,20 @@ describe("S10 delivery method form", () => {
     const r = draftToBody({ ...EMPTY_DRAFT, name: " Kuryer ", price: "5", free_over: "100", cities: ["Bakı"] });
     expect(r.body).toEqual({
       name: "Kuryer", price: 5, free_over: 100, eta_min_days: null, eta_max_days: null,
-      reach_all: false, is_pickup: false, is_active: true, cities: ["Bakı"],
+      reach_all: false, kind: "own_courier", is_pickup: false, default_carrier_name: null, is_active: true, cities: ["Bakı"],
     });
+  });
+
+  it("sends the kind, with the default carrier only for external and post (#492)", () => {
+    const base = { ...EMPTY_DRAFT, name: "Wolt", price: "4", reach_all: true };
+    expect(draftToBody({ ...base, kind: "external", default_carrier_name: " Wolt " }).body).toMatchObject({
+      kind: "external", is_pickup: false, default_carrier_name: "Wolt",
+    });
+    expect(draftToBody({ ...base, kind: "own_courier", default_carrier_name: "Wolt" }).body).toMatchObject({
+      kind: "own_courier", default_carrier_name: null,
+    });
+    expect(draftToBody({ ...base, kind: "pickup" }).body).toMatchObject({ kind: "pickup", is_pickup: true });
+    expect(draftToBody({ ...base, kind: "post", default_carrier_name: "x".repeat(61) }).error).toBe("Admin.Delivery.err_carrier");
   });
 });
 

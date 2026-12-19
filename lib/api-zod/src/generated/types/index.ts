@@ -176,6 +176,7 @@ export * from './deadStockVariant';
 export * from './deleteBundle200';
 export * from './deliveryCity';
 export * from './deliveryCityList';
+export * from './deliveryKind';
 export * from './deliveryMethod';
 export * from './deliveryMethodInput';
 export * from './deliveryMethodList';

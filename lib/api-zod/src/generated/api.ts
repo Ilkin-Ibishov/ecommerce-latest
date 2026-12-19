@@ -4918,7 +4918,9 @@ export const ListDeliveryMethodsResponse = zod.object({
   "eta_min_days": zod.number().nullable(),
   "eta_max_days": zod.number().nullable(),
   "reach_all": zod.boolean(),
-  "is_pickup": zod.boolean(),
+  "is_pickup": zod.boolean().describe('True exactly when kind is pickup. Kept while readers move to kind.'),
+  "kind": zod.enum(['own_courier', 'external', 'post', 'pickup']).describe('Who carries the method\'s orders - the store\'s own courier, an outside service (Bolt, Wolt, taxi), post, or the shopper at the shop.'),
+  "default_carrier_name": zod.string().nullable().describe('The service an external or post method\'s orders usually go to, such as Wolt.'),
   "is_active": zod.boolean(),
   "position": zod.number(),
   "cities": zod.array(zod.string())
@@ -4938,7 +4940,9 @@ export const ListAdminDeliveryMethodsResponseItem = zod.object({
   "eta_min_days": zod.number().nullable(),
   "eta_max_days": zod.number().nullable(),
   "reach_all": zod.boolean(),
-  "is_pickup": zod.boolean(),
+  "is_pickup": zod.boolean().describe('True exactly when kind is pickup. Kept while readers move to kind.'),
+  "kind": zod.enum(['own_courier', 'external', 'post', 'pickup']).describe('Who carries the method\'s orders - the store\'s own courier, an outside service (Bolt, Wolt, taxi), post, or the shopper at the shop.'),
+  "default_carrier_name": zod.string().nullable().describe('The service an external or post method\'s orders usually go to, such as Wolt.'),
   "is_active": zod.boolean(),
   "position": zod.number(),
   "cities": zod.array(zod.string())
@@ -4964,6 +4968,8 @@ export const createDeliveryMethodBodyEtaMinDaysMax = 60;
 export const createDeliveryMethodBodyEtaMaxDaysMin = 0;
 export const createDeliveryMethodBodyEtaMaxDaysMax = 60;
 
+export const createDeliveryMethodBodyDefaultCarrierNameMax = 60;
+
 export const createDeliveryMethodBodyPositionMin = 0;
 export const createDeliveryMethodBodyPositionMax = 1000;
 
@@ -4980,7 +4986,9 @@ export const CreateDeliveryMethodBody = zod.object({
   "eta_min_days": zod.number().min(createDeliveryMethodBodyEtaMinDaysMin).max(createDeliveryMethodBodyEtaMinDaysMax).nullish(),
   "eta_max_days": zod.number().min(createDeliveryMethodBodyEtaMaxDaysMin).max(createDeliveryMethodBodyEtaMaxDaysMax).nullish(),
   "reach_all": zod.boolean().optional(),
-  "is_pickup": zod.boolean().optional(),
+  "is_pickup": zod.boolean().optional().describe('Older input. Sent alone it means pickup or own courier; with kind it must agree.'),
+  "kind": zod.enum(['own_courier', 'external', 'post', 'pickup']).optional().describe('Who carries the method\'s orders - the store\'s own courier, an outside service (Bolt, Wolt, taxi), post, or the shopper at the shop.'),
+  "default_carrier_name": zod.string().max(createDeliveryMethodBodyDefaultCarrierNameMax).nullish().describe('Only for external and post methods.'),
   "is_active": zod.boolean().optional(),
   "position": zod.number().min(createDeliveryMethodBodyPositionMin).max(createDeliveryMethodBodyPositionMax).optional(),
   "cities": zod.array(zod.string().max(createDeliveryMethodBodyCitiesItemMax)).max(createDeliveryMethodBodyCitiesMax).optional()
@@ -5009,6 +5017,8 @@ export const updateDeliveryMethodBodyEtaMinDaysMax = 60;
 export const updateDeliveryMethodBodyEtaMaxDaysMin = 0;
 export const updateDeliveryMethodBodyEtaMaxDaysMax = 60;
 
+export const updateDeliveryMethodBodyDefaultCarrierNameMax = 60;
+
 export const updateDeliveryMethodBodyPositionMin = 0;
 export const updateDeliveryMethodBodyPositionMax = 1000;
 
@@ -5025,7 +5035,9 @@ export const UpdateDeliveryMethodBody = zod.object({
   "eta_min_days": zod.number().min(updateDeliveryMethodBodyEtaMinDaysMin).max(updateDeliveryMethodBodyEtaMinDaysMax).nullish(),
   "eta_max_days": zod.number().min(updateDeliveryMethodBodyEtaMaxDaysMin).max(updateDeliveryMethodBodyEtaMaxDaysMax).nullish(),
   "reach_all": zod.boolean().optional(),
-  "is_pickup": zod.boolean().optional(),
+  "is_pickup": zod.boolean().optional().describe('Older input. Sent alone it means pickup or own courier; with kind it must agree.'),
+  "kind": zod.enum(['own_courier', 'external', 'post', 'pickup']).optional().describe('Who carries the method\'s orders - the store\'s own courier, an outside service (Bolt, Wolt, taxi), post, or the shopper at the shop.'),
+  "default_carrier_name": zod.string().max(updateDeliveryMethodBodyDefaultCarrierNameMax).nullish().describe('Only for external and post methods.'),
   "is_active": zod.boolean().optional(),
   "position": zod.number().min(updateDeliveryMethodBodyPositionMin).max(updateDeliveryMethodBodyPositionMax).optional(),
   "cities": zod.array(zod.string().max(updateDeliveryMethodBodyCitiesItemMax)).max(updateDeliveryMethodBodyCitiesMax).optional()
@@ -5039,7 +5051,9 @@ export const UpdateDeliveryMethodResponse = zod.object({
   "eta_min_days": zod.number().nullable(),
   "eta_max_days": zod.number().nullable(),
   "reach_all": zod.boolean(),
-  "is_pickup": zod.boolean(),
+  "is_pickup": zod.boolean().describe('True exactly when kind is pickup. Kept while readers move to kind.'),
+  "kind": zod.enum(['own_courier', 'external', 'post', 'pickup']).describe('Who carries the method\'s orders - the store\'s own courier, an outside service (Bolt, Wolt, taxi), post, or the shopper at the shop.'),
+  "default_carrier_name": zod.string().nullable().describe('The service an external or post method\'s orders usually go to, such as Wolt.'),
   "is_active": zod.boolean(),
   "position": zod.number(),
   "cities": zod.array(zod.string())

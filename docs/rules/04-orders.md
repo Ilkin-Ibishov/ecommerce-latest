@@ -9,7 +9,8 @@ Status letters and sources: `docs/business-rules.md`.
 - B An order taken by phone or WhatsApp is entered by a seller in admin and starts as `phone_verified`, with no
   confirmation call [Ilkin 2026-12-13; built S9, `/admin/orders/new`].
 - D Delivery works exactly as in dukanim.az: the store lists delivery methods (price, free-over amount, days, cities
-  reached, pickup flag); the customer picks a city from a fixed list of 73 and sees only methods reaching it; the fee
+  reached, and who carries its orders: own courier, external service such as Bolt or Wolt, post or pickup [owner
+  2026-12-19, #492]); the customer picks a city from a fixed list of 73 and sees only methods reaching it; the fee
   is computed, copied onto the order and never typed by hand [owner 2026-12-10, #259]. Built in S10; a store with no
   methods keeps the old settings fee until the owner adds one (removed after v1). Details:
   `docs/archive/design-notes/categories-and-delivery-methods.md` §1, board 39.
