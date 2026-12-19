@@ -169,7 +169,9 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
   const hasUnsavedOpeningCosts = isOpeningDraft && hasUnsavedCosts(items, costInputs, freeInputs);
 
   const handlePost = () => {
-    const baseMessage = t("Admin.Stocktakes.postConfirm");
+    const baseMessage = isFullDraft
+      ? t("Admin.Stocktakes.postConfirm")
+      : `${t("Admin.Stocktakes.postConfirm")} ${t("Admin.Stocktakes.postConfirmPartial")}`;
     const message =
       isOpeningDraft && missingOpeningCostCount > 0
         ? `${t("Admin.Stocktakes.postConfirmUnvalued").replace("{count}", String(missingOpeningCostCount))} ${baseMessage}`

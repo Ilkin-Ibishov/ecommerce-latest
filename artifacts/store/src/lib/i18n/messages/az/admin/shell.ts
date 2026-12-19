@@ -88,5 +88,6 @@ export default {
     todayNoSales: "Bu dövrdə hələ satış yoxdur",
     todayStockTitle: "Bitən və azalan mallar",
     todayBest: "Ən yaxşı gün",
+    todayAvgBasketSub: "{count} sifariş üzrə, ləğv və imtinalar çıxılıb",
   },
 };

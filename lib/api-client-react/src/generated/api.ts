@@ -3839,7 +3839,7 @@ export const getListCounterSalesUrl = (params?: ListCounterSalesParams,) => {
 }
 
 /**
- * @summary List counter sales; flags only for the owner
+ * @summary List counter sales; flags and flagged lines (counter_sale_lines) only for the owner
  */
 export const listCounterSales = async (params?: ListCounterSalesParams, options?: RequestInit): Promise<ListCounterSales200> => {
 
@@ -3886,7 +3886,7 @@ export type ListCounterSalesQueryError = ErrorType<ErrorResponse | void>
 
 
 /**
- * @summary List counter sales; flags only for the owner
+ * @summary List counter sales; flags and flagged lines (counter_sale_lines) only for the owner
  */
 
 export function useListCounterSales<TData = Awaited<ReturnType<typeof listCounterSales>>, TError = ErrorType<ErrorResponse | void>>(

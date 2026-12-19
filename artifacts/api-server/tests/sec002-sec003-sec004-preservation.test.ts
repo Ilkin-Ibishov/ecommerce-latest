@@ -1,24 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@workspace/supabase-types";
+import { DEFAULT_STORE_ID, anonClient, serviceClient } from "./helpers/store.js";
 
 const BASE_URL = process.env.API_URL || "http://localhost:5000";
-const SUPABASE_URL = process.env.SUPABASE_URL!;
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY!;
-
-function serviceClient(): SupabaseClient<Database> {
-  return createClient<Database>(SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-    global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } },
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
-
-function anonClient(): SupabaseClient<Database> {
-  return createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } },
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-}
 
 describe("SEC-002 preservation: size_guides public read + service-role write", () => {
   const admin = serviceClient();
@@ -56,7 +41,7 @@ describe("SEC-002 preservation: size_guides public read + service-role write", (
     expect(created?.id).toBeTruthy();
     insertedId = created!.id;
 
-    const anon = anonClient();
+    const anon = anonClient(DEFAULT_STORE_ID);
     const { data, error } = await anon.from("size_guides").select("id, category_id").eq("id", insertedId);
 
     expect(error).toBeNull();

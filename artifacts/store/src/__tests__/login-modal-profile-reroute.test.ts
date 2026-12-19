@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import { LoginModal } from "@/components/auth/LoginModal";
+import { jsonResponse } from "@/__tests__/helpers/http";
 
 /**
  * SEC-008 — `LoginModal` name step re-routes through the authenticated profile
@@ -60,18 +61,10 @@ vi.mock("@/lib/supabase/client", () => ({
 vi.mock("@/lib/cart/context", () => ({
   useCart: () => ({ sessionId: null }),
 }));
-vi.mock("@/lib/i18n/context", () => ({
-  // t() echoes the key so headings/labels are deterministic, queryable strings.
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+// t() echoes the key so headings/labels are deterministic, queryable strings (src/lib/i18n/__mocks__/context.ts).
+vi.mock("@/lib/i18n/context");
 
 /** Build a real Response so the component's `res.json()` / `res.ok` work. */
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
 
 beforeEach(() => {
   vi.clearAllMocks();

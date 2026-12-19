@@ -6,7 +6,7 @@ import React from "react";
 import { render, fireEvent, screen, cleanup, act } from "@testing-library/react";
 import { renderHook } from "@testing-library/react";
 
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 vi.mock("@/lib/admin-fetch", async () => {
   const actual = await vi.importActual<typeof import("@/lib/admin-fetch")>("@/lib/admin-fetch");
   return { ...actual, adminFetch: vi.fn(async () => new Response(JSON.stringify({ items: [] }), { status: 200 })) };

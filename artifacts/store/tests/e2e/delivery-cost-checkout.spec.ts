@@ -15,7 +15,6 @@ test.describe("Checkout Delivery Cost at Confirmation", () => {
   test.beforeEach(async ({ page }) => {
     // Add an item to cart from storefront
     await page.goto("/az/products");
-    await page.waitForLoadState("networkidle");
     const addToCartBtn = page.getByRole("button", { name: "Səbətə əlavə et" }).first();
     await expect(addToCartBtn).toBeVisible({ timeout: 15_000 });
     await addToCartBtn.click();
@@ -23,7 +22,6 @@ test.describe("Checkout Delivery Cost at Confirmation", () => {
 
   test("checkout summary shows told at confirmation and goods total without unsupported fee", async ({ page }) => {
     await page.goto("/az/checkout");
-    await page.waitForLoadState("networkidle");
 
     // Delivery row must show "Təsdiq zamanı bildirilir" when quote is null
     const deliveryRow = page.locator("text=Təsdiq zamanı bildirilir");
@@ -45,7 +43,8 @@ test.describe("Checkout Delivery Cost at Confirmation", () => {
 
   test("form inputs have maxLength guards and submit verifies displayed total", async ({ page }) => {
     await page.goto("/az/checkout");
-    await page.waitForLoadState("networkidle");
+    // The form is ready once the cart line from beforeEach is listed
+    await expect(checkoutForm(page).locator("ul li").first()).toBeVisible({ timeout: 10_000 });
 
     const nameInput = checkoutForm(page).locator("input").nth(0);
     const phoneInput = page.locator('input[type="tel"]');

@@ -46,6 +46,7 @@ const part = {
     loadMore: "Load more ({shown} / {total})",
     loadHistoryFailed: "Failed to load movement history",
     loadMovementsFailed: "Failed to load movements",
+    unitPcs: "pcs",
   },
   ProductImages: {
     tabSearch: "Search",

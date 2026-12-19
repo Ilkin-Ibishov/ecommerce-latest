@@ -1,12 +1,15 @@
 import type { BarcodeScanMatch } from "@workspace/api-client-react";
 import { Check, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { unitLabel } from "@/lib/unit-label";
 
 export interface BarcodeVariantPickerProps {
   barcode: string;
   matches: BarcodeScanMatch[];
   onSelect: (selected: BarcodeScanMatch) => void;
   onCancel?: () => void;
+  /** A stocktake is blind: the counter must not see the system quantity. */
+  hideStock?: boolean;
 }
 
 /**
@@ -19,6 +22,7 @@ export function BarcodeVariantPicker({
   matches,
   onSelect,
   onCancel,
+  hideStock = false,
 }: BarcodeVariantPickerProps) {
   const { t } = useI18n();
   return (
@@ -73,7 +77,9 @@ export function BarcodeVariantPicker({
                     <div className="font-medium text-sm text-foreground">{product.title}</div>
                     <div className="text-xs text-brand font-medium">{optionsStr}</div>
                     <div className="text-[11px] text-muted-foreground font-mono mt-0.5">
-                      {t("Admin.BarcodePicker.skuStock").replace("{sku}", variant.sku || "—").replace("{stock}", String(variant.on_hand)).replace("{unit}", String(variant.unit_of_measure ?? ""))}
+                      {hideStock
+                        ? t("Admin.Stocktakes.skuLabel").replace("{sku}", variant.sku || "—")
+                        : t("Admin.BarcodePicker.skuStock").replace("{sku}", variant.sku || "—").replace("{stock}", String(variant.on_hand)).replace("{unit}", unitLabel(t, variant.unit_of_measure))}
                     </div>
                   </div>
                 </div>

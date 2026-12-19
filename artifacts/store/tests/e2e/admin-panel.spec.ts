@@ -71,12 +71,12 @@ test.describe("Admin Panel", () => {
     });
 
     test("bulk selection shows action bar", async ({ page }) => {
+      // Every product row has a checkbox (ProductRow.tsx) and the seed data guarantees rows.
       const firstCheckbox = page.locator("table tbody tr input[type=checkbox]").first();
-      if (await firstCheckbox.isVisible().catch(() => false)) {
-        await firstCheckbox.check();
-        await expect(page.getByText("1 selected")).toBeVisible();
-        await expect(page.getByText("Bulk Price")).toBeVisible();
-      }
+      await expect(firstCheckbox).toBeVisible({ timeout: 10_000 });
+      await firstCheckbox.check();
+      await expect(page.getByText("1 selected")).toBeVisible();
+      await expect(page.getByText("Bulk Price")).toBeVisible();
     });
 
     test("category filter is available", async ({ page }) => {
@@ -124,13 +124,15 @@ test.describe("Admin Panel", () => {
     });
 
     test("inline stock editing", async ({ page }) => {
-      const stockCell = page.locator("button[title='Click to edit stock']").first();
-      if (await stockCell.isVisible().catch(() => false)) {
-        await stockCell.click();
-        const input = page.locator("input[type=number]").first();
-        await expect(input).toBeVisible();
-        await input.press("Escape");
-      }
+      // StockCell's edit button (owner, single-variant product); Escape cancels without saving.
+      const editButton = page.getByTitle(/^Click to change the number on the shelf/).first();
+      await expect(editButton).toBeVisible({ timeout: 20000 });
+      await editButton.click();
+      const input = page.getByTitle("Physical on-hand quantity");
+      await expect(input).toBeVisible();
+      await input.press("Escape");
+      await expect(input).toHaveCount(0);
+      await expect(editButton).toBeVisible();
     });
   });
 

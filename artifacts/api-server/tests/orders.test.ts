@@ -1,8 +1,8 @@
 import { describe, it, expect, afterAll, beforeAll } from "vitest";
-import { createClient } from "@supabase/supabase-js";
 import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
+import { serviceClient } from "./helpers/store.js";
 
 const BASE_URL = process.env.API_URL || "http://localhost:5000";
 const TEST_PHONE = "+994501234003";
@@ -14,11 +14,7 @@ describe("Orders Integration Tests", () => {
   let createdOrderId: string;
   let setupFailed = false;
 
-  const admin = createClient(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } } }
-  );
+  const admin = serviceClient();
 
   beforeAll(async () => {
     try {
@@ -228,11 +224,7 @@ describe("Orders #440 (F-07): pending cap, verified phone, and aged holds", () =
   let productPrice = 0;
   let setupSkipped = false;
 
-  const admin = createClient(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } } },
-  );
+  const admin = serviceClient();
 
   beforeAll(async () => {
     try {

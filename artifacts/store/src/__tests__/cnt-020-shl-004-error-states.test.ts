@@ -21,7 +21,7 @@ vi.mock("@/lib/admin-fetch", () => ({
   adminJson: mocks.adminJsonSpy,
 }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 vi.mock("@/hooks/use-toast", () => ({ toast: mocks.toastSpy }));
 vi.mock("@/lib/hooks/useConfirm", () => ({
   useConfirm: () => ({

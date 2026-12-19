@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import OrderDetailPage from "@/pages/admin/OrderDetailPage";
+import { jsonResponse } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({
   adminFetchSpy: vi.fn(),
@@ -11,11 +12,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
-vi.mock("wouter", () => ({
-  Link: ({ children, href }: { children: React.ReactNode; href: string }) =>
-    React.createElement("a", { href }, children),
-}));
+vi.mock("@/lib/i18n/context");
+vi.mock("wouter");
 // S9: the page shows the owner's panels to the owner, and reads calls, transfers and marks.
 vi.mock("@/lib/hooks/useAdminRole", () => ({
   useAdminRole: () => ({ role: "admin", userId: "u-owner", isAdmin: true, isStaff: false, loading: false }),
@@ -36,10 +34,6 @@ vi.mock("@/lib/supabase/client", () => ({
     }),
   }),
 }));
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-}
 
 beforeEach(() => {
   vi.clearAllMocks();

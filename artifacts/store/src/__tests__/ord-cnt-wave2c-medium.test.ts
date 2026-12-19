@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => {
 
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy, adminJson: mocks.adminJsonSpy }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 vi.mock("@/hooks/use-toast", () => ({ toast: mocks.toastSpy }));
 vi.mock("wouter", () => ({ Link: ({ children, href }: { children: React.ReactNode; href: string }) => React.createElement("a", { href }, children), useLocation: () => ["/admin/pages/new/edit", mocks.navigateSpy], useSearch: () => "" }));
 vi.mock("@tiptap/react", () => ({ useEditor: () => mocks.fakeEditor, EditorContent: () => React.createElement("div") }));
@@ -39,8 +39,7 @@ import OrderDetailPage from "@/pages/admin/OrderDetailPage";
 import AdminCouponsPage, { toCouponEndOfDayIso } from "@/pages/admin/CouponsPage";
 import CounterSalesPage from "@/pages/admin/CounterSalesPage";
 import PageEditorPage, { generateSlug } from "@/pages/admin/PageEditorPage";
-
-const jsonRes = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+import { jsonResponse as jsonRes } from "@/__tests__/helpers/http";
 
 beforeEach(() => { vi.clearAllMocks(); mocks.adminFetchSpy.mockReset(); mocks.adminJsonSpy.mockReset(); mocks.orderSingleResults = []; mocks.editorState.html = "<p>Body</p>"; });
 afterEach(() => { cleanup(); });
@@ -87,6 +86,10 @@ describe("Wave 2C Medium ORD + CNT fixes", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("100%");
     expect(mocks.adminFetchSpy.mock.calls.some((c) => c[1]?.method === "POST")).toBe(false);
     expect(toCouponEndOfDayIso("2026-12-31")).toBe("2026-12-31T19:59:59.999Z");
+  });
+
+  it.each(["2026-13-45", "not-a-date"])("toCouponEndOfDayIso passes the invalid date %s through for the API to reject", (value) => {
+    expect(toCouponEndOfDayIso(value)).toBe(value);
   });
 
   it("ORD-018: CounterSalesPage shows error+retry, empty state, and accessible void dialog", async () => {

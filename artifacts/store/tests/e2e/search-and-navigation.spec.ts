@@ -12,53 +12,32 @@ import { test, expect } from "@playwright/test";
 
 test.describe("Search and Navigation", () => {
   test("search returns results for valid query", async ({ page }) => {
-    await page.goto("/az");
-    await page.waitForLoadState("networkidle");
+    // English: scripts/seed-test-data.ts seeds the product titles in English only.
+    await page.goto("/en");
 
-    // Find and click search button/bar
-    const searchBtn = page.locator('[aria-label="Search"], [aria-label="Axtar"], [aria-label="Поиск"]').first();
-    if (await searchBtn.isVisible()) {
-      await searchBtn.click();
-      await page.waitForTimeout(300);
-    }
+    // The inline header search (md and up) submits to /en/search?q=… on Enter
+    const searchInput = page.getByRole("banner").getByRole("searchbox");
+    await expect(searchInput).toBeVisible({ timeout: 10_000 });
+    await searchInput.fill("Test Product");
+    await searchInput.press("Enter");
 
-    // Type in search (look for any visible search input)
-    const searchInput = page.locator('input[type="search"], input[placeholder*="axtar" i], input[placeholder*="search" i]').first();
-    if (await searchInput.isVisible({ timeout: 3_000 }).catch(() => false)) {
-      await searchInput.fill("samsung");
-      await page.waitForTimeout(1500); // Wait for search suggestions
-
-      // Should show results or navigate to search page
-      const results = page.locator('[class*="suggestion"], [class*="result"], a[href*="search"]');
-      const hasResults = await results.first().isVisible({ timeout: 5_000 }).catch(() => false);
-
-      if (!hasResults) {
-        // Maybe it navigates on Enter
-        await searchInput.press("Enter");
-        await page.waitForLoadState("networkidle");
-        // Search results page should load
-        await expect(page.locator("body")).toContainText(/samsung|nəticə|result/i, { timeout: 5_000 });
-      }
-    }
+    await expect(page).toHaveURL(/\/en\/search\?q=Test(%20|\+)Product/);
+    await expect(page.getByRole("main").getByText(/Test Product 1/).first()).toBeVisible({ timeout: 10_000 });
   });
 
   test("search handles empty results gracefully", async ({ page }) => {
     await page.goto("/az/search?q=xyznonexistentproduct123");
-    await page.waitForLoadState("networkidle");
 
-    // Should show "no results" state, not an error
+    // Should show a friendly no-results message, not an error
+    const noResults = page.locator("text=/tapmadıq|tapılmadı|found nothing|no results|не нашли|не найден/i");
+    await expect(noResults.first()).toBeVisible({ timeout: 10_000 });
     const body = await page.textContent("body");
     expect(body).not.toContain("500");
     expect(body).not.toContain("Internal Server Error");
-
-    // Should show a friendly no-results message
-    const noResults = page.locator("text=/tapmadıq|tapılmadı|found nothing|no results|не нашли|не найден/i");
-    await expect(noResults.first()).toBeVisible({ timeout: 5_000 });
   });
 
   test("non-existent product shows 404 page", async ({ page }) => {
     await page.goto("/az/products/this-product-does-not-exist-xyz");
-    await page.waitForLoadState("networkidle");
 
     // Should show product not found message
     const notFoundText = page.locator("text=/tapılmadı|not found|не найден/i");
@@ -71,49 +50,37 @@ test.describe("Search and Navigation", () => {
 
   test("header navigation links are functional", async ({ page }) => {
     await page.goto("/az");
-    await page.waitForLoadState("networkidle");
 
     // Find navigation links in header
     const header = page.getByRole("banner");
-    const navLinks = header.locator("a[href*='/az/']");
-    const linkCount = await navLinks.count();
-
-    expect(linkCount).toBeGreaterThan(0);
+    const firstLink = header.locator("a[href*='/az/']").first();
+    await expect(firstLink).toBeVisible({ timeout: 10_000 });
 
     // Click the first nav link and verify navigation
-    if (linkCount > 0) {
-      const firstLink = navLinks.first();
-      const href = await firstLink.getAttribute("href");
-      await firstLink.click();
-      await page.waitForLoadState("networkidle");
-
-      // Should have navigated
-      if (href) {
-        expect(page.url()).toContain(href.split("?")[0]);
-      }
-    }
+    const href = await firstLink.getAttribute("href");
+    expect(href).toBeTruthy();
+    await firstLink.click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe(href!.split("?")[0]);
   });
 
   test("footer contains expected links", async ({ page }) => {
     await page.goto("/az");
-    await page.waitForLoadState("networkidle");
 
     // Footer should exist
     const footer = page.locator("footer");
     await expect(footer).toBeVisible();
 
     // Footer should contain contact or policy links
-    const footerLinks = footer.locator("a");
-    const count = await footerLinks.count();
-    expect(count).toBeGreaterThan(0);
+    await expect(footer.locator("a").first()).toBeVisible();
   });
 
   test("CMS page loads correctly", async ({ page }) => {
     // Navigate to a known system page
     await page.goto("/az/page/delivery");
-    await page.waitForLoadState("networkidle");
 
     // Should either show page content or a proper 404 (not a crash)
+    await expect(page.getByRole("main")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("main")).not.toBeEmpty();
     const body = await page.textContent("body");
     expect(body).not.toContain("500");
     expect(body).not.toContain("Internal Server Error");

@@ -104,7 +104,7 @@ const logoUrlPattern = /^(data:image\/svg\+xml|https:\/\/)/;
 
 const brandSortOrder = z.number().int().min(0).max(999).optional();
 const brandLogoUrl = z.string().min(1).max(100_000).regex(logoUrlPattern,
-  "Must be a data:image/svg+xml URI or https:// URL");
+  "Logo URL must be a data:image/svg+xml URI or https:// URL");
 
 export const CreateBrandSchema = CreateBrandBody.extend({
   name: z.string().min(1).max(100),

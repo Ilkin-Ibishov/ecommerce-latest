@@ -203,14 +203,14 @@ const part = {
   },
   Margins: {
     uncategorized: "Без категории",
-    title: "Отчет по марже",
-    subtitle: "Выручка, себестоимость (COGS) и валовая прибыль",
+    title: "Отчёт о прибыли",
+    subtitle: "Выручка, себестоимость и прибыль",
     dateRange: "Диапазон дат",
     from: "С",
     to: "По",
     allCategories: "Все категории",
     revenue: "Выручка",
-    cogs: "Себестоимость (COGS)",
+    cogs: "Себестоимость",
     grossMargin: "Валовая прибыль",
     marginPercent: "Рентабельность %",
     costMissing: "Себестоимость не указана",
@@ -225,7 +225,7 @@ const part = {
     margin: "Прибыль",
     empty: "Нет данных о продажах за выбранный период",
     unpricedUnitsNote: "единиц выбыло по неизвестной цене",
-    unpricedUnitsExplanation: "Неоцененные выбытия исключены из выручки и себестоимости (COGS) для предотвращения искажения маржи.",
+    unpricedUnitsExplanation: "Эти товары не входят в выручку и себестоимость, чтобы прибыль считалась верно.",
   },
 } satisfies Partial<MessageSchema["Admin"]>;
 

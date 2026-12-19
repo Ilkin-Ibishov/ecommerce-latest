@@ -5369,9 +5369,11 @@ AS $function$
     ORDER BY COUNT(*) DESC, o.status::text ASC
   ),
   revenue_items AS (
-    SELECT oi.product_id, oi.product_title_snapshot, oi.quantity, oi.line_total
-    FROM public.order_items oi
-    JOIN public.orders o ON o.id = oi.order_id
+    SELECT oi.product_id, oi.product_title_snapshot, oi.quantity,
+      pt.paid_total AS line_total
+    FROM public.orders o
+    CROSS JOIN LATERAL public.order_item_paid_totals(o.id) pt
+    JOIN public.order_items oi ON oi.id = pt.item_id
     WHERE o.created_at >= p_from AND o.created_at <= p_to
       AND o.status NOT IN ('cancelled'::public.order_status, 'refused_at_delivery'::public.order_status)
   ),
@@ -5901,6 +5903,59 @@ BEGIN
     FROM tx_net tn
     GROUP BY tn.variant_id
   ),
+  part_use AS (
+    SELECT
+      sm.variant_id,
+      sm.transaction_id,
+      -SUM(sm.quantity_delta) AS used,
+      (SELECT COALESCE(SUM(p.quantity_delta), 0) FROM public.stock_movements p
+       WHERE p.transaction_id = sm.transaction_id AND p.reason = 'assembly_produce'
+         AND p.posting_date >= now() - (p_window_days || ' days')::interval) AS boxes
+    FROM public.stock_movements sm
+    WHERE sm.reason = 'assembly_consume'
+      AND sm.posting_date >= now() - (p_window_days || ' days')::interval
+    GROUP BY sm.variant_id, sm.transaction_id
+  ),
+  box_breaks AS (
+    -- Boxes leave oldest first: a break takes what is left of the window's opening stock, then boxes made inside it.
+    -- A box that comes back (a return, a stocktake) is an older box again, so only assembly_produce counts as made.
+    SELECT
+      sm.transaction_id,
+      -sm.quantity_delta AS broken,
+      GREATEST(0, -sm.quantity_delta - GREATEST(0, (
+        SELECT pv.on_hand - SUM(w.quantity_delta)
+               + COALESCE(SUM(w.quantity_delta) FILTER (WHERE w.reason <> 'assembly_produce' AND w.posting_date < sm.posting_date), 0)
+        FROM public.product_variants pv
+        JOIN public.stock_movements w ON w.variant_id = pv.id
+        WHERE pv.id = sm.variant_id
+          AND w.posting_date >= now() - (p_window_days || ' days')::interval
+        GROUP BY pv.on_hand
+      ))) AS fresh
+    FROM public.stock_movements sm
+    WHERE sm.reason = 'assembly_break' AND sm.quantity_delta < 0
+      AND sm.posting_date >= now() - (p_window_days || ' days')::interval
+  ),
+  part_returns AS (
+    SELECT
+      sm.variant_id,
+      ROUND(SUM(CASE WHEN bb.transaction_id IS NULL THEN sm.quantity_delta
+                     ELSE sm.quantity_delta * bb.fresh / bb.broken END), 3) AS returned
+    FROM public.stock_movements sm
+    LEFT JOIN box_breaks bb ON bb.transaction_id = sm.transaction_id
+    WHERE sm.reason = 'assembly_break' AND sm.quantity_delta > 0
+      AND sm.posting_date >= now() - (p_window_days || ' days')::interval
+    GROUP BY sm.variant_id
+  ),
+  assembly_net AS (
+    SELECT
+      pu.variant_id,
+      SUM(pu.used) - COALESCE(MAX(pr.returned), 0) AS net_used,
+      GREATEST(COUNT(*), ROUND(SUM(pu.boxes) * (SUM(pu.used) - COALESCE(MAX(pr.returned), 0)) / SUM(pu.used)))::integer AS batch_count
+    FROM part_use pu
+    LEFT JOIN part_returns pr ON pr.variant_id = pu.variant_id
+    GROUP BY pu.variant_id
+    HAVING SUM(pu.used) - COALESCE(MAX(pr.returned), 0) > 0
+  ),
   pending_needs_owner AS (
     SELECT
       csl.variant_id,
@@ -5915,11 +5970,12 @@ BEGIN
   variant_sales AS (
     SELECT
       pv.id AS v_id,
-      COALESCE(sm.net_sold, 0) + COALESCE(pno.pending_sold, 0) AS total_sold,
-      COALESCE(sm.tx_count, 0) + COALESCE(pno.pending_tx_count, 0) AS total_tx
+      COALESCE(sm.net_sold, 0) + COALESCE(pno.pending_sold, 0) + COALESCE(an.net_used, 0) AS total_sold,
+      COALESCE(sm.tx_count, 0) + COALESCE(pno.pending_tx_count, 0) + COALESCE(an.batch_count, 0) AS total_tx
     FROM public.product_variants pv
     LEFT JOIN sales_movements sm ON sm.variant_id = pv.id
     LEFT JOIN pending_needs_owner pno ON pno.variant_id = pv.id
+    LEFT JOIN assembly_net an ON an.variant_id = pv.id
     WHERE pv.track_stock = true
   ),
   recent_suppliers AS (
@@ -7787,6 +7843,7 @@ AS $function$
     from public.categories c
     left join public.categories p on p.id = c.parent_id and p.store_id = c.store_id
     where c.id = p_category_id
+      and c.store_id = (select public.current_store_id())
   ), false)
 $function$
 
@@ -12333,7 +12390,7 @@ grant function | money_summary(p_from date, p_to date, p_session_user uuid) | po
 grant function | next_store_counter(p_store_id uuid, p_counter_key text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | order_delivered_at(p_order_id uuid) | postgres:EXECUTE
 grant function | order_delivery_mark(p_order uuid, p_agreed numeric) | postgres:EXECUTE, service_role:EXECUTE
-grant function | order_item_paid_totals(p_order uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | order_item_paid_totals(p_order uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | order_item_variants(p_order_id uuid) | postgres:EXECUTE
 grant function | order_items_taken_out(p_order_id uuid) | postgres:EXECUTE
 grant function | orders_compute_total() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE

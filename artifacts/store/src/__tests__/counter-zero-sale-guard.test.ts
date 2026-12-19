@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, screen, cleanup } from "@testing-library/react";
 
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 
 import { CounterCheckoutPanel } from "@/components/admin/counter/CounterCheckoutPanel";
 import { PaymentConfirmationModal } from "@/components/admin/counter/PaymentConfirmationModal";

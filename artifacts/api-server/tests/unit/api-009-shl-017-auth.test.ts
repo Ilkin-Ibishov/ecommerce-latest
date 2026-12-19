@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 import type { Request, Response, NextFunction } from "express";
+import { DEFAULT_STORE_ID } from "../helpers/store.js";
 
 const mocks = vi.hoisted(() => ({
   adminMock: null as unknown,
@@ -83,7 +84,7 @@ describe("API-009 & SHL-017: OTP validation, atomic limits, and paged auth recov
     expect(reqResults.filter((r) => r.status === 200)).toHaveLength(1);
     expect(reqResults.filter((r) => r.status === 429)).toHaveLength(9);
 
-    const realCode = otp.devGetLastOTP("00000000-0000-4000-8000-000000000001", "+994502223344")!;
+    const realCode = otp.devGetLastOTP(DEFAULT_STORE_ID, "+994502223344")!;
     const wrongCode = realCode === "000000" ? "111111" : "000000";
     const wrongResults = await Promise.all(
       Array.from({ length: 50 }, () =>
@@ -108,16 +109,16 @@ describe("API-009 & SHL-017: OTP validation, atomic limits, and paged auth recov
     });
     mocks.adminMock = { rpc: rpcSpy };
     const otp = await import("../../src/lib/otp");
-    const reqRes = await otp.requestOTP("00000000-0000-4000-8000-000000000001", "+994503334455");
+    const reqRes = await otp.requestOTP(DEFAULT_STORE_ID, "+994503334455");
     expect(reqRes.allowed).toBe(true);
-    const verRes = await otp.verifyOTP("00000000-0000-4000-8000-000000000001", "+994503334455", "654321");
+    const verRes = await otp.verifyOTP(DEFAULT_STORE_ID, "+994503334455", "654321");
     expect(verRes).toEqual({ valid: false, reason: "max_attempts" });
     expect(rpcSpy.mock.calls.map((c) => c[0])).toEqual(["request_otp_code", "consume_otp_attempt"]);
   });
 
   it("SHL-017: recovers auth user on page 2 (>1000 users) and via find_auth_user_id_by_email RPC", async () => {
     vi.resetModules();
-    const page1Users = Array.from({ length: 1000 }, (_, i) => ({ id: `u-${i}`, email: `99450000${String(i).padStart(4, "0")}.00000000-0000-4000-8000-000000000001@phoneauth.internal` }));
+    const page1Users = Array.from({ length: 1000 }, (_, i) => ({ id: `u-${i}`, email: `99450000${String(i).padStart(4, "0")}.${DEFAULT_STORE_ID}@phoneauth.internal` }));
     const usersTable = {
       select: () => usersTable,
       eq: () => usersTable,
@@ -126,7 +127,7 @@ describe("API-009 & SHL-017: OTP validation, atomic limits, and paged auth recov
     };
     const listUsersSpy = vi.fn(async ({ page }: { page: number }) => ({
       // Server-made users carry their store in app_metadata (S16): only such a user is adopted.
-      data: { users: page === 1 ? page1Users : [{ id: "u-page2", email: "994550000001.00000000-0000-4000-8000-000000000001@phoneauth.internal", app_metadata: { store_id: "00000000-0000-4000-8000-000000000001" } }] },
+      data: { users: page === 1 ? page1Users : [{ id: "u-page2", email: `994550000001.${DEFAULT_STORE_ID}@phoneauth.internal`, app_metadata: { store_id: DEFAULT_STORE_ID } }] },
       error: null,
     }));
     mocks.adminMock = {
@@ -166,7 +167,7 @@ describe("API-009 & SHL-017: OTP validation, atomic limits, and paged auth recov
     };
     const rpcRes = await invokeAuth(authRouter, "/auth/otp/verify", { phone: "+994550000001", code: "999999" });
     expect(rpcRes.status).toBe(200);
-    expect(rpcSpy).toHaveBeenCalledWith("find_auth_user_id_by_email", { p_email: "994550000001.00000000-0000-4000-8000-000000000001@phoneauth.internal" });
+    expect(rpcSpy).toHaveBeenCalledWith("find_auth_user_id_by_email", { p_email: `994550000001.${DEFAULT_STORE_ID}@phoneauth.internal` });
   });
 
   it("S16 review A2: does not adopt an Auth user someone made through the public sign-up API", async () => {
@@ -185,7 +186,7 @@ describe("API-009 & SHL-017: OTP validation, atomic limits, and paged auth recov
           createUser: async () => ({ data: null, error: { message: "already registered" } }),
           // Same address, no app_metadata: made with the anon key, not by the server.
           listUsers: vi.fn(async () => ({
-            data: { users: [{ id: "u-self-made", email: "994550000001.00000000-0000-4000-8000-000000000001@phoneauth.internal" }] },
+            data: { users: [{ id: "u-self-made", email: `994550000001.${DEFAULT_STORE_ID}@phoneauth.internal` }] },
             error: null,
           })),
           updateUserById: async () => ({ data: {}, error: null }),

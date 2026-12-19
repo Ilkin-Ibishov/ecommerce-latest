@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
 import { createStockedVariant } from "./helpers/stocked-variant.js";
+import { DEFAULT_STORE_ID, serviceClient } from "./helpers/store.js";
 
 /**
  * S6 till payments through Express (docs/archive/tasks/s6-till-payments.md): split legs, till customers and debt, a seller's
@@ -13,7 +13,7 @@ import { createStockedVariant } from "./helpers/stocked-variant.js";
  * till settings are put back as they were.
  */
 const BASE = `http://localhost:${process.env.PORT || "5000"}/api`;
-const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } }, auth: { persistSession: false } });
+const db = serviceClient();
 
 let session: AuthSession;
 let variantId: string;
@@ -53,7 +53,7 @@ beforeAll(async () => {
 afterAll(async () => {
   if (!session) return;
   if (savedSettings) await db.from("counter_settings").upsert(savedSettings);
-  else await db.from("counter_settings").delete().eq("store_id", "00000000-0000-4000-8000-000000000001");
+  else await db.from("counter_settings").delete().eq("store_id", DEFAULT_STORE_ID);
   await setRole("customer");
   await cleanupTestUser(session.userId);
 });

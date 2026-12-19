@@ -2,6 +2,7 @@ import { useState } from "react";
 import type React from "react";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { unitLabel } from "@/lib/unit-label";
 
 export interface ReceiptLineItem {
   id: string;
@@ -156,7 +157,7 @@ export function ReceiptLinesTable({
             {lines.map((line) => {
               const title = line.product_title || line.sku || line.variant_id.slice(0, 8);
               const sku = line.sku ?? line.variant_id.slice(0, 8);
-              const uom = line.unit_of_measure ?? "pcs";
+              const uom = unitLabel(t, line.unit_of_measure);
               const missingCost = isDraft && isAdmin && line.unit_cost == null;
               const isSaving = savingLineId === line.id;
 

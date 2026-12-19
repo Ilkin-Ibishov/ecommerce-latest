@@ -41,6 +41,10 @@ export default function ReportsPage() {
       )}
 
       <PeriodNumbers loading={loading} kpis={kpis} preset={preset} dateRange={dateRange} onPreset={changePreset} />
+      <p className="text-sm text-muted-foreground">
+        {t("Admin.Money.reportsOrdersOnly")}{" "}
+        <Link href="/admin/money" className="d-link font-medium text-ink">{t("Admin.Money.reportsOrdersOnlyLink")}</Link>
+      </p>
       <Link href="/admin/margins" className="d-link self-start text-sm font-medium text-ink">
         {t("Admin.Nav.margins")}
       </Link>

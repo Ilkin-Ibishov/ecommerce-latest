@@ -2,6 +2,7 @@ import { AddProductImageBody } from "@workspace/api-zod";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import { reportRequestError } from "../lib/observability";
 import { router, MAX_IMAGES_PER_PRODUCT, paramStr, productExists, getImageCount, getNextSortOrder } from "./product-images-shared";
+import { zodErrorText } from "../lib/zod-error";
 
 // ---------------------------------------------------------------------------
 // 5.1 — Core CRUD Routes
@@ -57,7 +58,7 @@ router.post("/admin/products/:id/images", requireAdmin, async (req, res): Promis
   // AddProductImageBody allows only https:// URLs (so no data: or blob: URIs) and the four known sources.
   const parsed = AddProductImageBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
   const { url, alt_text, source } = parsed.data;

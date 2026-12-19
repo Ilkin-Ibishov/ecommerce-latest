@@ -1,13 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createClient } from "@supabase/supabase-js";
 import { cleanupTestCoupon } from "./helpers/cleanup.js";
+import { serviceClient } from "./helpers/store.js";
 
 const BASE_URL = process.env.API_URL || "http://localhost:5000";
 
-const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-  global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } },
-  auth: { autoRefreshToken: false, persistSession: false },
-});
+const admin = serviceClient();
 
 const suffix = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
 const VALID_CODE = `TEST_10PCT_${suffix}`;

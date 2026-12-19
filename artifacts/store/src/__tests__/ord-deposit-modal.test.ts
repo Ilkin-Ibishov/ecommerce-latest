@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import { CreateDepositModal } from "@/components/admin/CreateDepositModal";
+import { jsonResponse } from "@/__tests__/helpers/http";
 
 vi.mock("@/lib/i18n/context", async () => {
   // The admin UI runs in English by default: render the real English dictionary.
@@ -43,10 +44,6 @@ vi.mock("@/components/ui/dialog", () => ({
   DialogHeader: ({ children }: { children: React.ReactNode }) => React.createElement("div", null, children),
   DialogTitle: ({ children }: { children: React.ReactNode }) => React.createElement("h2", null, children),
 }));
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-}
 
 beforeEach(() => { vi.clearAllMocks(); });
 afterEach(() => { cleanup(); });

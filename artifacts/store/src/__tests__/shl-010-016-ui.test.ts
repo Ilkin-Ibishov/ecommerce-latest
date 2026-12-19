@@ -35,10 +35,7 @@ vi.mock("@/lib/admin-fetch", async (importOriginal) => ({
   adminJson: mocks.adminJsonSpy,
 }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({
-  I18nProvider: ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children),
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+vi.mock("@/lib/i18n/context");
 vi.mock("@/components/auth/LoginModal", () => ({ LoginModal: () => null }));
 vi.mock("@/components/admin/LocaleSwitcher", () => ({ LocaleSwitcher: () => null }));
 vi.mock("@/hooks/use-toast", () => ({ toast: vi.fn(), toastAdminError: vi.fn() }));
@@ -52,9 +49,7 @@ import AdminLayout from "@/pages/admin/AdminLayout";
 import DashboardPage from "@/pages/admin/DashboardPage";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { EMPTY_KPIS } from "@/components/admin/dashboard/dashboard-summary";
-
-const jsonRes = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+import { jsonResponse as jsonRes } from "@/__tests__/helpers/http";
 
 function RoleConsumerProbe() {
   const { isAdmin, userId, loading } = useAdminRole();

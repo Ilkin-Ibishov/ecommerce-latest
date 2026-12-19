@@ -1,9 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { ownedStoragePath } from "../../src/lib/storage-path";
+import { DEFAULT_STORE_ID } from "../helpers/store.js";
 
 const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
-const FIRST = "00000000-0000-4000-8000-000000000001";
+const FIRST = DEFAULT_STORE_ID;
 const base = "https://x.supabase.co/storage/v1/object/public/site-assets/";
 
 describe("ownedStoragePath", () => {

@@ -51,7 +51,7 @@ describe("S12d category page", () => {
   it("shows Hamısı and each subcategory with products, with counts, and passes the chosen sub to the API", async () => {
     mocks.search = "sub=koynek";
     mocks.apiFetch.mockResolvedValue(page(cat("geyim", null, 7), [cat("koynek", "geyim", 4), cat("sapka", "geyim", 0)]));
-    render(React.createElement(CategoryPage, { locale: "az", slug: "geyim" }));
+    render(<CategoryPage locale="az" slug="geyim" />);
     const all = await screen.findByRole("link", { name: /CategoryPage.allChip/ });
     // Design D: the count is a quiet number after the label, no brackets.
     expect(all.querySelector("span")?.textContent).toBe("7");
@@ -65,14 +65,14 @@ describe("S12d category page", () => {
   it("an unknown subcategory link opens the whole category instead of not found", async () => {
     mocks.search = "sub=old&sort=newest&page=2";
     mocks.apiFetch.mockResolvedValue(json({ error: "Subcategory not found" }, 404));
-    render(React.createElement(CategoryPage, { locale: "az", slug: "geyim" }));
+    render(<CategoryPage locale="az" slug="geyim" />);
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/az/categories/geyim?sort=newest", { replace: true }));
     expect(screen.queryByText("CategoryPage.notFound")).toBeNull();
   });
 
   it("moves an old link to the category's live link", async () => {
     mocks.apiFetch.mockResolvedValue(page(cat("geyim-yeni", null, 1), []));
-    render(React.createElement(CategoryPage, { locale: "az", slug: "geyim" }));
+    render(<CategoryPage locale="az" slug="geyim" />);
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith("/az/categories/geyim-yeni", { replace: true }));
   });
 });
@@ -81,7 +81,7 @@ describe("S12d review form", () => {
   it("a 403 that is not the eligibility answer shows the plain error, not the delivery message", async () => {
     mocks.apiJson.mockResolvedValue({ status: "ok" });
     mocks.apiFetch.mockResolvedValue({ ok: false, status: 403, json: async () => ({ error: "forbidden" }) });
-    render(React.createElement(ReviewForm, { productId: "p1", userId: "u1", onSignIn: vi.fn() }));
+    render(<ReviewForm productId="p1" userId="u1" onSignIn={vi.fn()} />);
     fireEvent.change(await screen.findByRole("textbox"), { target: { value: "Text" } });
     fireEvent.click(screen.getByRole("button", { name: /ProductDetail.submitReview/ }));
     await screen.findByText("ProductDetail.reviewError");
@@ -91,7 +91,7 @@ describe("S12d review form", () => {
 
   it("a guest is asked to sign in and no eligibility check runs", () => {
     const onSignIn = vi.fn();
-    render(React.createElement(ReviewForm, { productId: "p1", userId: null, onSignIn }));
+    render(<ReviewForm productId="p1" userId={null} onSignIn={onSignIn} />);
     fireEvent.click(screen.getByRole("button", { name: "ProductDetail.signInToReview" }));
     expect(onSignIn).toHaveBeenCalled();
     expect(mocks.apiJson).not.toHaveBeenCalled();
@@ -99,7 +99,7 @@ describe("S12d review form", () => {
 
   it("a customer without a delivered order is told why and gets no form", async () => {
     mocks.apiJson.mockResolvedValue({ status: "no_delivered_order" });
-    render(React.createElement(ReviewForm, { productId: "p1", userId: "u1", onSignIn: vi.fn() }));
+    render(<ReviewForm productId="p1" userId="u1" onSignIn={vi.fn()} />);
     await screen.findByText("ProductDetail.reviewNeedsDelivery");
     expect(mocks.apiJson).toHaveBeenCalledWith("/products/p1/comments/eligibility", { auth: "user" });
     expect(screen.queryByRole("textbox")).toBeNull();
@@ -108,7 +108,7 @@ describe("S12d review form", () => {
   it("an eligible customer sends a review and sees it is waiting for approval", async () => {
     mocks.apiJson.mockResolvedValue({ status: "ok" });
     mocks.apiFetch.mockResolvedValue(json({}, 201));
-    render(React.createElement(ReviewForm, { productId: "p1", userId: "u1", onSignIn: vi.fn() }));
+    render(<ReviewForm productId="p1" userId="u1" onSignIn={vi.fn()} />);
     fireEvent.change(await screen.findByRole("textbox"), { target: { value: "Yaxşıdır" } });
     fireEvent.click(screen.getByRole("button", { name: /ProductDetail.submitReview/ }));
     expect((await screen.findByRole("status")).textContent).toBe("ProductDetail.reviewSuccess");
@@ -118,7 +118,7 @@ describe("S12d review form", () => {
   it("an already reviewed answer from the server replaces the form", async () => {
     mocks.apiJson.mockResolvedValue({ status: "ok" });
     mocks.apiFetch.mockResolvedValue(json({ error: "review_exists" }, 409));
-    render(React.createElement(ReviewForm, { productId: "p1", userId: "u1", onSignIn: vi.fn() }));
+    render(<ReviewForm productId="p1" userId="u1" onSignIn={vi.fn()} />);
     fireEvent.change(await screen.findByRole("textbox"), { target: { value: "Again" } });
     fireEvent.click(screen.getByRole("button", { name: /ProductDetail.submitReview/ }));
     await screen.findByText("ProductDetail.reviewAlreadyDone");

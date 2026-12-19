@@ -33,10 +33,7 @@ vi.mock("@/components/storefront/home/useHomeData", () => ({
   useHomeBanners: () => [],
 }));
 
-vi.mock("wouter", () => ({
-  Link: ({ children, href, ...props }: { children: React.ReactNode; href: string }) =>
-    React.createElement("a", { href, ...props }, children),
-}));
+vi.mock("wouter");
 
 import { HeaderBrand } from "@/components/storefront/header/HeaderBrand";
 import StorefrontFooter from "@/components/storefront/Footer";

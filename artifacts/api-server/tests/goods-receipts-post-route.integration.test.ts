@@ -4,6 +4,7 @@ import type { Database } from "@workspace/supabase-types";
 import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
+import { DEFAULT_STORE_ID } from "./helpers/store.js";
 
 /**
  * Goods Receipts Post Route Integration Test (M2a F1 Fix Verification).
@@ -32,7 +33,7 @@ describe("Goods Receipts Post Route & Service-Role RPC (api-integration)", () =>
       throw new Error("Missing required Supabase credentials in environment");
     }
 
-    serviceClient = createClient<Database>(url, serviceKey, { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } } });
+    serviceClient = createClient<Database>(url, serviceKey, { global: { headers: { "x-store-id": DEFAULT_STORE_ID } } });
 
     // 1. Provision an admin session for testing the Express route
     const adminPhone = generatePhone();

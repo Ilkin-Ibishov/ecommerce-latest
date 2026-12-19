@@ -29,12 +29,18 @@ interface Coupon {
 
 const EMPTY = { code: "", description: "", discount_type: "percentage" as "percentage" | "fixed", discount_value: 10, min_order_amount: null as number | null, max_uses: null as number | null, is_active: true, expires_at: null as string | null };
 
-/** Convert a date-only `YYYY-MM-DD` expiry value to end-of-day Asia/Baku (`23:59:59.999+04:00`). */
+/**
+ * Convert a date-only `YYYY-MM-DD` expiry value to end-of-day Asia/Baku (`23:59:59.999+04:00`).
+ * An invalid date is passed through: the API answers 400 and the form shows its message.
+ */
 export function toCouponEndOfDayIso(value: string | null): string | null {
   if (!value) return null;
   const trimmed = value.trim();
   if (!trimmed) return null;
-  return dateOnlyToBakuEndOfDayIso(trimmed) ?? new Date(trimmed).toISOString();
+  const endOfDay = dateOnlyToBakuEndOfDayIso(trimmed);
+  if (endOfDay) return endOfDay;
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? trimmed : parsed.toISOString();
 }
 
 export function validateCouponForm(form: typeof EMPTY): string | null {

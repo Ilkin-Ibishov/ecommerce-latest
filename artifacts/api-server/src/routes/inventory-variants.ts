@@ -8,6 +8,7 @@ import { sendDbError } from "../lib/db-error";
 import { detectBarcodeSource } from "../lib/barcode-lookup";
 import { sendBarcodeConflictIfDuplicate } from "./admin/products-shared";
 import { setOpeningCost } from "../lib/inventory/variant-cost";
+import { zodErrorText } from "../lib/zod-error";
 
 // ─── 2. Variant Movement History (Deliverables §7 item 6 / F4 unit_cost secrecy) ──
 router.get("/admin/variants/:id/movements", requireStaffOrAdmin, async (req: Request, res: Response) => {
@@ -114,7 +115,7 @@ router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Req
   // Validated after the role check so staff still get 403, whatever they send.
   const parsed = CreateVariantBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
   const body = parsed.data;

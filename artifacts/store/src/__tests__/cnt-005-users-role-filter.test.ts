@@ -6,6 +6,7 @@ import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import AdminUsersPage, { buildUsersHref } from "@/pages/admin/UsersPage";
 import StaffSection from "@/pages/admin/settings/StaffSection";
+import { jsonResponse } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({
   adminFetchSpy: vi.fn(),
@@ -23,9 +24,7 @@ vi.mock("@/lib/supabase/client", () => ({
   }),
 }));
 
-vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+vi.mock("@/lib/i18n/context");
 
 vi.mock("@/components/admin/AddStaffModal", () => ({
   AddStaffModal: ({
@@ -55,13 +54,6 @@ vi.mock("@/components/admin/AddStaffModal", () => ({
         )
       : null,
 }));
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
 
 const CUSTOMERS = [
   { id: "u-cust", phone: "+994502222222", full_name: "Shopper One", role: "customer", order_count: 3, created_at: "2026-01-02T00:00:00Z" },

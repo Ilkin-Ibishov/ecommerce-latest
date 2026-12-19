@@ -61,7 +61,7 @@ export function PeriodNumbers({
           <div className="grid grid-cols-2 gap-px border-y border-border bg-border lg:grid-cols-4">
             <KpiCard className={TILE} label={t("Admin.Shell.todayRevenue")} value={money(kpis.revenueCurrent)} accent="" pct={computeDelta(kpis.revenueCurrent, kpis.revenuePrev)} />
             <KpiCard className={cn(TILE, "max-lg:pr-0")} delayMs={80} label={t("Admin.Nav.orders")} value={kpis.ordersCurrent} sub={t("Admin.Shell.todayPendingSub").replace("{count}", String(kpis.pendingCurrent))} accent="" pct={computeDelta(kpis.ordersCurrent, kpis.ordersPrev)} />
-            <KpiCard className={cn(TILE, "max-lg:pl-0")} delayMs={160} label={t("Admin.Shell.todayAvgBasket")} value={money(kpis.aovCurrent)} accent="" pct={computeDelta(kpis.aovCurrent, kpis.aovPrev)} />
+            <KpiCard className={cn(TILE, "max-lg:pl-0")} delayMs={160} label={t("Admin.Shell.todayAvgBasket")} value={money(kpis.aovCurrent)} sub={t("Admin.Shell.todayAvgBasketSub").replace("{count}", String(kpis.revenueOrdersCurrent))} accent="" pct={computeDelta(kpis.aovCurrent, kpis.aovPrev)} />
             <KpiCard className={cn(TILE, "max-lg:pr-0")} delayMs={240} label={t("Admin.Shell.todayCustomers")} value={kpis.customersCurrent} accent="" pct={computeDelta(kpis.customersCurrent, kpis.customersPrev)} />
           </div>
           <div className="grid grid-cols-3 gap-px border-b border-border bg-border">

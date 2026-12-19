@@ -24,9 +24,7 @@ vi.mock("@/lib/admin-fetch", () => ({
   adminFetch: vi.fn(),
   adminJson: mocks.adminJsonSpy,
 }));
-vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+vi.mock("@/lib/i18n/context");
 vi.mock("@/components/admin/ProductImagePanel", () => ({ ProductImagePanel: () => null }));
 vi.mock("@/components/admin/ProductVariantManager", () => ({ ProductVariantManager: () => null }));
 vi.mock("@/lib/supabase/client", () => ({
