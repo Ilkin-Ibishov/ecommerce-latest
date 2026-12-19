@@ -5,6 +5,7 @@ import { Money } from "@/components/ui/money";
 import { Badge } from "@/components/ui/badge";
 
 import { Panel } from "@/components/ui/panel";
+import { actualTotal, keptAmount, type DeliveredByItem } from "./refused-lines";
 /** One label and value row; the label keeps its trailing colon in the text for screen readers. */
 function Row({ label, children, strong = false }: { label: string; children: ReactNode; strong?: boolean }) {
   return (
@@ -15,9 +16,10 @@ function Row({ label, children, strong = false }: { label: string; children: Rea
   );
 }
 
-export function OrderSummaryCards({ order }: { order: any }) {
+export function OrderSummaryCards({ order, delivered }: { order: any; delivered?: DeliveredByItem | null }) {
   const { t } = useI18n();
   const items = order.order_items ?? [];
+  const realTotal = actualTotal(Number(order.total_azn), items, delivered);
   const feeMissing = order.delivery_fee_azn === null || order.delivery_fee_azn === undefined;
   return (
     <>
@@ -55,6 +57,12 @@ export function OrderSummaryCards({ order }: { order: any }) {
               <dt className="font-semibold text-ink">{t("Admin.OrderDetail.fieldTotal").replace(/:$/, "")}</dt>
               <dd className="text-lg font-semibold text-ink"><Money value={order.total_azn} /></dd>
             </div>
+            {realTotal !== null && (
+              <div className="flex items-baseline justify-between gap-3 pt-1">
+                <dt className="font-semibold text-warning">{t("Admin.OrderDetail.actualTotal")}</dt>
+                <dd className="text-lg font-semibold text-ink"><Money value={realTotal} /></dd>
+              </div>
+            )}
           </dl>
         </Panel>
       </div>
@@ -65,15 +73,33 @@ export function OrderSummaryCards({ order }: { order: any }) {
         action={<span className="text-sm text-muted-foreground">{t("Admin.SellUi.itemsCount").replace("{count}", String(items.length))}</span>}
       >
         <ul className="-mt-2 divide-y divide-border">
-          {items.map((item: any) => (
-            <li key={item.id} className="flex items-baseline justify-between gap-4 py-3 text-sm">
-              <span className="min-w-0 text-ink">
-                {item.product_title_snapshot ?? item.products?.product_translations?.[0]?.title ?? t("Admin.Counter.productFallback")}
-                <span className="tabular ml-1.5 text-muted-foreground">×{item.quantity}</span>
-              </span>
-              <Money value={item.line_total} className="font-semibold text-ink" />
-            </li>
-          ))}
+          {items.map((item: any) => {
+            const kept = delivered?.[item.id];
+            const refused = kept === undefined ? 0 : Number(item.quantity) - kept;
+            return (
+              <li key={item.id} className="flex items-baseline justify-between gap-4 py-3 text-sm">
+                <span className="min-w-0 text-ink">
+                  {item.product_title_snapshot ?? item.products?.product_translations?.[0]?.title ?? t("Admin.Counter.productFallback")}
+                  <span className="tabular ml-1.5 text-muted-foreground">×{item.quantity}</span>
+                  {refused > 0 && kept !== undefined && (
+                    <span className="mt-0.5 block text-xs text-warning">
+                      {t("Admin.OrderDetail.itemDelivered").replace("{count}", String(kept))}
+                      {" · "}
+                      {t("Admin.OrderDetail.itemRefused").replace("{count}", String(refused))}
+                    </span>
+                  )}
+                </span>
+                <span className="text-right">
+                  <Money value={item.line_total} className={refused > 0 ? "font-semibold text-muted-foreground line-through" : "font-semibold text-ink"} />
+                  {refused > 0 && kept !== undefined && (
+                    <span className="block text-xs text-ink">
+                      {t("Admin.OrderDetail.itemKeptAmount")}: <Money value={keptAmount(Number(item.line_total), Number(item.quantity), kept)} className="font-semibold" />
+                    </span>
+                  )}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       </Panel>
     </>

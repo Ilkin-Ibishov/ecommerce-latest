@@ -18,7 +18,7 @@ export default {
       saleHint: "Köhnə qiymət üstündən xətlə görünür",
       dealHint: "Bir anda yalnız bir məhsul",
       codeTitle: "Kod və ünvan",
-      codeHint: "İstəyə görə. Boş qala bilər.",
+      codeHint: "İstəyə görə. Ünvan boş qalsa, addan düzələcək.",
       language: "Dil",
       emptyLanguage: "Bu dildə boşdur — vitrin azərbaycanca göstərəcək.",
       categoryHint: "Hər məhsul bir kateqoriyadadır.",

@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { loginTestUser, type AuthSession } from "../helpers/auth";
 import { generatePhone } from "../helpers/isolation";
 import { serviceClient } from "../helpers/store.js";
+import { createCourier, giveOrderCourier, removeCourier } from "../helpers/courier.js";
 
 /**
  * Delivery cost integration tests (spec §11).
@@ -221,14 +222,21 @@ describe("Delivery cost at confirmation serial integration suite", () => {
     const cust = await createCustomer();
     const order = await insertOrder(cust.id, cust.phone, null, "pending");
     expect((await adminPatch(`/admin/orders/${order.id}/status`, { status: "phone_verified" })).status).toBe(200);
+    // A store with a courier needs one on a method-less delivery order (DL023); other files keep couriers here.
+    const courierId = await createCourier();
+    try {
+      await giveOrderCourier(order.id, courierId);
 
-    const resNull = await adminPatch(`/admin/orders/${order.id}/status`, { status: "courier_assigned" });
-    expect(resNull.status).toBe(409);
-    expect(((await resNull.json()) as { error?: string }).error).toBe("delivery_fee_required");
+      const resNull = await adminPatch(`/admin/orders/${order.id}/status`, { status: "courier_assigned" });
+      expect(resNull.status).toBe(409);
+      expect(((await resNull.json()) as { error?: string }).error).toBe("delivery_fee_required");
 
-    expect((await adminPatch(`/admin/orders/${order.id}/status`, { delivery_fee_azn: "0.00", status: "courier_assigned" })).status).toBe(200);
-    expect((await adminPatch(`/admin/orders/${order.id}/status`, { status: "shipped" })).status).toBe(200);
-    expect((await adminPatch(`/admin/orders/${order.id}/status`, { status: "delivered" })).status).toBe(200);
+      expect((await adminPatch(`/admin/orders/${order.id}/status`, { delivery_fee_azn: "0.00", status: "courier_assigned" })).status).toBe(200);
+      expect((await adminPatch(`/admin/orders/${order.id}/status`, { status: "shipped" })).status).toBe(200);
+      expect((await adminPatch(`/admin/orders/${order.id}/status`, { status: "delivered" })).status).toBe(200);
+    } finally {
+      await removeCourier(courierId);
+    }
   });
 
   it("the database refuses the same transition when the route is bypassed — service client moves a NULL-fee order straight to shipped and CHECK raises", async () => {
@@ -246,10 +254,16 @@ describe("Delivery cost at confirmation serial integration suite", () => {
 
     const order2 = await insertOrder(cust.id, cust.phone, null);
     expect((await adminPatch(`/admin/orders/${order2.id}/status`, { status: "phone_verified" })).status).toBe(200);
-    expect((await adminPatch(`/admin/orders/${order2.id}/status`, { delivery_fee_azn: "0.00", status: "courier_assigned" })).status).toBe(200);
-    expect((await adminPatch(`/admin/orders/${order2.id}/status`, { status: "shipped" })).status).toBe(200);
-    const res2 = await adminPatch(`/admin/orders/${order2.id}/status`, { status: "refused_at_delivery" });
-    expect(res2.status).toBe(200);
+    const courierId = await createCourier();
+    try {
+      await giveOrderCourier(order2.id, courierId);
+      expect((await adminPatch(`/admin/orders/${order2.id}/status`, { delivery_fee_azn: "0.00", status: "courier_assigned" })).status).toBe(200);
+      expect((await adminPatch(`/admin/orders/${order2.id}/status`, { status: "shipped" })).status).toBe(200);
+      const res2 = await adminPatch(`/admin/orders/${order2.id}/status`, { status: "refused_at_delivery" });
+      expect(res2.status).toBe(200);
+    } finally {
+      await removeCourier(courierId);
+    }
   });
 
   it("raising the shop-wide setting later does not move any stored order's fee or total", async () => {

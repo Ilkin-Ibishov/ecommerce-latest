@@ -131,6 +131,7 @@ const part = {
     totalInventoryValue: "Total value on shelf:",
     subtotalFiltered: "Total for this view:",
     searchPlaceholder: "Name, code or brand…",
+    resultsFound: "{count} products match the current search or filter. The cards above count all products.",
     filterNotSelling: "Not selling",
     windowDays: "For:",
     days30: "30 days",

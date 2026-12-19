@@ -6,7 +6,7 @@ import { quoteOrder, type OrderDb, type OrderItemInput, type QuotedOrderItem } f
 import { priceLines } from "../../services/order-lines-price";
 import { shortLines } from "../../services/order-short-lines";
 import { idForAttempt, isDuplicateOf, readIdempotencyKey } from "../../lib/idempotency";
-import { normalizePhone } from "../../lib/otp";
+import { isValidTypedPhone, normalizePhone } from "../../lib/otp";
 import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
 import { isStErrorCode, sendDbError } from "../../lib/db-error";
@@ -83,6 +83,10 @@ router.post("/admin/orders/manual", requireStaffOrAdmin, async (req: Request, re
     return;
   }
   const body = parsed.data;
+  if (!isValidTypedPhone(body.customer_phone)) {
+    res.status(400).json({ error: "invalid_phone" });
+    return;
+  }
   const db = req.admin!;
   const actorId = req.user!.id;
 

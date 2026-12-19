@@ -11,7 +11,10 @@ import { jsonResponse as json } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), orderRow: null as Record<string, unknown> | null }));
 
-vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
+vi.mock("@/lib/admin-fetch", () => ({
+  adminFetch: mocks.adminFetchSpy,
+  adminJson: async (url: string) => ((await mocks.adminFetchSpy(url)) as Response).json(),
+}));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 // Error keys translate to a sentence, so the page shows the sentence and not the machine code.
 vi.mock("@/lib/i18n/context", () => ({

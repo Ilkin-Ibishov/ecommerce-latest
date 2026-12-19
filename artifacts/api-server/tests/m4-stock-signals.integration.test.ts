@@ -6,6 +6,7 @@ import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
 import { DEFAULT_STORE_ID, anonClient, serviceClient } from "./helpers/store.js";
+import { createCourier, giveOrderCourier, removeCourier } from "./helpers/courier.js";
 
 /** Phase M4 Stock Signals integration suite: RPCs, route endpoints, and RBAC privacy. */
 const BASE = `http://localhost:${process.env.PORT || "5000"}/api`;
@@ -312,9 +313,16 @@ describe("Phase M4 Stock Signals Integration Tests", () => {
         product_title_snapshot: "Signals", line_total: 50 }],
     });
     expect(placeErr).toBeNull();
-    for (const status of ["phone_verified", "courier_assigned", "cancelled"]) {
-      const { error } = await rpcDb.rpc("set_order_status", { p_order: orderId, p_status: status, p_actor: actorId });
-      expect(error).toBeNull();
+    // A store with a courier needs one on a method-less delivery order (DL023); other files keep couriers here.
+    const courierId = await createCourier();
+    try {
+      await giveOrderCourier(orderId, courierId);
+      for (const status of ["phone_verified", "courier_assigned", "cancelled"]) {
+        const { error } = await rpcDb.rpc("set_order_status", { p_order: orderId, p_status: status, p_actor: actorId });
+        expect(error).toBeNull();
+      }
+    } finally {
+      await removeCourier(courierId);
     }
     const { data: item, error: itemErr } = await db.from("order_items").select("id").eq("order_id", orderId).single();
     expect(itemErr).toBeNull();

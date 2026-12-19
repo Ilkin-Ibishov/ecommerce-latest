@@ -102,6 +102,8 @@ const part = {
     err_unknown_city: "That city is not on the list.",
     err_fee_from_delivery_method: "This order's fee comes from its delivery method. Change the method instead.",
     err_courier_required: "Assign a courier first.",
+    err_invalid_phone: "The phone number is incomplete. Type an Azerbaijani number like 050 123 45 67, or a foreign one with the country code, starting with +.",
+    quantityMax: "A line can hold at most {max} units.",
     err_pickup_no_courier: "A pickup order takes no courier.",
     err_not_a_courier: "That user is not a courier.",
     err_courier_debt_over_limit: "This courier owes more cash than the store's limit. Settle or write off their debt, or choose another courier.",

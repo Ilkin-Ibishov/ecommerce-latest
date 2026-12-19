@@ -41,7 +41,7 @@ describe("Wave 2B Medium ORD fixes", () => {
     const confirmButtons = screen.getAllByRole("button", { name: "Admin.Common.delete" });
     fireEvent.click(confirmButtons[confirmButtons.length - 1]);
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Deactivate it instead");
+    expect(alert.textContent).toContain("Admin.Coupons.errInUse");
     expect(screen.getByText("USED10")).toBeTruthy();
   });
 
