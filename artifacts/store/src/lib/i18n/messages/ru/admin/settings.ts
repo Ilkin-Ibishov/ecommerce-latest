@@ -187,6 +187,7 @@ const part = {
       counter_debt_reversal: "Запись по долгу отменена",
       add_delivery_preset: "Добавлен способ доставки",
       approve_cash_close: "Закрытие кассы подтверждено",
+      assign_order_carrier: "Выбран, кто доставит заказ",
       assign_order_courier: "Заказ передан курьеру",
       close_cash_box: "Касса закрыта",
       confirm_courier_handover: "Сдача денег курьером подтверждена",

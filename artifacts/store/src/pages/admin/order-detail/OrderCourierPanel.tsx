@@ -7,6 +7,7 @@ import { NativeSelect } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { deskErrorText } from "./constants";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 
 interface Courier {
   id: string;
@@ -21,7 +22,9 @@ interface CourierOrder {
   city?: string | null;
   delivery_method_name?: string | null;
   is_pickup?: boolean | null;
+  delivery_kind?: string | null;
   courier_id?: string | null;
+  carrier_user_id?: string | null;
   courier_note?: string | null;
 }
 
@@ -39,6 +42,8 @@ const PICKUP_NEXT: Record<string, { status: string; labelKey: string; method?: "
   shipped: PICKUP_HANDOVER,
 };
 const ASSIGNABLE = new Set(["phone_verified", "preparing", "ready_for_dispatch", "delivery_failed"]);
+// #494: a service or the post carries these, never a person.
+const SERVICE_KINDS = new Set(["external", "post"]);
 
 /**
  * S10: the order's city and delivery method, and who delivers it. A seller or the owner picks a courier once the
@@ -47,16 +52,24 @@ const ASSIGNABLE = new Set(["phone_verified", "preparing", "ready_for_dispatch",
 export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; onChanged: () => void }) {
   const { t } = useI18n();
   const [couriers, setCouriers] = useState<Courier[] | null>(null);
-  const [choice, setChoice] = useState(order.courier_id ?? "");
+  const [choice, setChoice] = useState(order.carrier_user_id ?? order.courier_id ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const canAssign = !order.is_pickup && ASSIGNABLE.has(order.status);
+  const { userId } = useAdminRole();
+  const [selfEnabled, setSelfEnabled] = useState(false);
+  const canAssign = !order.is_pickup && !SERVICE_KINDS.has(order.delivery_kind ?? "") && ASSIGNABLE.has(order.status);
   const pickupSteps = order.is_pickup ? PICKUP_NEXT[order.status] : undefined;
+  // #494: an order the owner or a seller carries (a carrier, no courier) goes out and is handed over from here.
+  const selfCarried = !order.is_pickup && !!order.carrier_user_id && !order.courier_id;
 
-  useEffect(() => setChoice(order.courier_id ?? ""), [order.courier_id]);
+  useEffect(() => setChoice(order.carrier_user_id ?? order.courier_id ?? ""), [order.carrier_user_id, order.courier_id]);
   useEffect(() => {
     if (order.is_pickup || !order.delivery_method_name) return;
     adminJson<Courier[]>(apiUrl("/admin/couriers")).then(setCouriers).catch(() => setCouriers([]));
+    Promise.resolve()
+      .then(() => adminJson<{ enabled: boolean }>(apiUrl("/admin/self-delivery")))
+      .then((r) => setSelfEnabled(r?.enabled === true))
+      .catch(() => setSelfEnabled(false));
   }, [order.is_pickup, order.delivery_method_name]);
 
   if (!order.delivery_method_name) return null;
@@ -89,7 +102,13 @@ export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; o
         {!order.is_pickup && (
           <div>
             <dt className="text-muted-foreground">{t("Admin.Delivery.courier")}</dt>
-            <dd>{order.courier_id ? (current?.name ?? current?.phone ?? t("Admin.Delivery.courierAssigned")) : "—"}</dd>
+            <dd>
+              {order.courier_id
+                ? (current?.name ?? current?.phone ?? t("Admin.Delivery.courierAssigned"))
+                : selfCarried
+                  ? t(order.carrier_user_id === userId ? "Admin.Delivery.carrierYou" : "Admin.Delivery.carrierStaff")
+                  : "—"}
+            </dd>
           </div>
         )}
       </dl>
@@ -98,14 +117,14 @@ export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; o
       )}
       {order.is_pickup && <p className="text-xs text-muted-foreground">{t("Admin.Delivery.pickupNoCourier")}</p>}
 
-      {canAssign && couriers !== null && couriers.length === 0 && <Notice tone="info">{t("Admin.Delivery.noCouriers")}</Notice>}
-      {canAssign && couriers !== null && couriers.length > 0 && (
+      {canAssign && couriers !== null && couriers.length === 0 && !selfEnabled && <Notice tone="info">{t("Admin.Delivery.noCouriers")}</Notice>}
+      {canAssign && couriers !== null && (couriers.length > 0 || (selfEnabled && !!userId)) && (
         <form
           className="flex flex-wrap items-end gap-3 no-print"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!choice || choice === order.courier_id) return;
-            void send(`/admin/orders/${order.id}/courier`, { method: "POST", body: JSON.stringify({ courier_id: choice }) });
+            if (!choice || choice === order.carrier_user_id) return;
+            void send(`/admin/orders/${order.id}/carrier`, { method: "POST", body: JSON.stringify({ carrier_id: choice }) });
           }}
         >
           <Field label={t("Admin.Delivery.chooseCourier")} className="min-w-56 flex-1">
@@ -116,10 +135,11 @@ export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; o
                   {`${c.name ?? c.phone ?? c.id.slice(0, 8)} · ${t("Admin.Delivery.openOrders").replace("{count}", String(c.open_orders))}`}
                 </option>
               ))}
+              {selfEnabled && userId && <option value={userId}>{t("Admin.Delivery.selfDeliver")}</option>}
             </NativeSelect>
           </Field>
-          <Button type="submit" disabled={busy || !choice || choice === order.courier_id}>
-            {order.courier_id ? t("Admin.Delivery.reassign") : t("Admin.Delivery.assign")}
+          <Button type="submit" disabled={busy || !choice || choice === order.carrier_user_id}>
+            {order.carrier_user_id ? t("Admin.Delivery.reassign") : t("Admin.Delivery.assign")}
           </Button>
         </form>
       )}
@@ -141,6 +161,25 @@ export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; o
           ))}
         </div>
       )}
+      {selfCarried && order.status === "ready_for_dispatch" && (
+        <div className="no-print">
+          <Button type="button" variant="secondary" disabled={busy}
+            onClick={() => void send(`/admin/orders/${order.id}/status`, { method: "PATCH", body: JSON.stringify({ status: "shipped" }) })}>
+            {t("Admin.Delivery.selfOnTheWay")}
+          </Button>
+        </div>
+      )}
+      {selfCarried && order.status === "shipped" && (<>
+        <div className="flex flex-wrap gap-2 no-print">
+          {(["cash", "card"] as const).map((method) => (
+            <Button key={method} type="button" variant="secondary" disabled={busy}
+              onClick={() => void send(`/admin/orders/${order.id}/self-delivered`, { method: "POST", body: JSON.stringify({ method }) })}>
+              {t(method === "cash" ? "Admin.Delivery.selfPaidCash" : "Admin.Delivery.selfPaidCard")}
+            </Button>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">{t("Admin.Delivery.selfPaidHint")}</p>
+      </>)}
       {order.is_pickup && (order.status === "ready_for_dispatch" || order.status === "shipped") && (
         <p className="text-xs text-muted-foreground">{t("Admin.Delivery.pickupPaidHint")}</p>
       )}

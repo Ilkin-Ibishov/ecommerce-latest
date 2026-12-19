@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { DeliveryMethodsSection } from "./DeliveryMethodsSection";
-import { PreparingStepToggle } from "./PreparingStepToggle";
+import { DeliverySettingSwitch } from "./DeliverySettingSwitch";
 import type { SiteSettings } from "@/lib/settings/context";
 import { useI18n } from "@/lib/i18n/context";
 import type { ValidationErrors } from "./validate-settings";
@@ -62,7 +62,10 @@ export default function DeliveryTab({ settings, onChange, errors = {} }: Deliver
 
       <DeliveryMethodsSection onCountChange={setMethodCount} />
 
-      <PreparingStepToggle />
+      <DeliverySettingSwitch settingKey="delivery_self_delivery" labelKey="Admin.Delivery.selfDeliveryStep"
+        hintKey="Admin.Delivery.selfDeliveryStepHint" defaultOn />
+      <DeliverySettingSwitch settingKey="delivery_preparing_step" labelKey="Admin.Delivery.preparingStep"
+        hintKey="Admin.Delivery.preparingStepHint" defaultOn={false} />
 
       {methodCount === 0 && (<>
       <h3 className="font-semibold text-sm border-t border-border pt-4">{t("Admin.Delivery.legacyTitle")}</h3>
