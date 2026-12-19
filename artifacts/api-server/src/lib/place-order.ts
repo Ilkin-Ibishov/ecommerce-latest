@@ -34,13 +34,13 @@ interface RpcError {
 function mapError(err: RpcError): PlaceOrderResult | null {
   const msg = err.message ?? "";
   if (msg.includes("coupon_user_limit")) {
-    return { ok: false, status: 400, body: { error: "Coupon usage limit reached for your account" } };
+    return { ok: false, status: 400, body: { error: "Coupon usage limit reached for your account", code: "coupon_usage_limit" } };
   }
   if (msg.includes("coupon_limit")) {
-    return { ok: false, status: 400, body: { error: "Coupon usage limit exceeded" } };
+    return { ok: false, status: 400, body: { error: "Coupon usage limit exceeded", code: "coupon_usage_limit" } };
   }
   if (msg.includes("coupon_unavailable")) {
-    return { ok: false, status: 400, body: { error: "Coupon is no longer available" } };
+    return { ok: false, status: 400, body: { error: "Coupon is no longer available", code: "coupon_unavailable" } };
   }
   // S10: the method's fee moved since the quote (DL004), or the method no longer reaches the city (DL001-DL003).
   if (err.code === "DL004") return { ok: false, status: 409, body: { error: "total_changed", code: "DL004" } };

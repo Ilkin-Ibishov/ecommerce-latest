@@ -102,7 +102,7 @@ describe("ORD-004 & API-006: CouponsPage edit preservation and error handling", 
     fireEvent.click(screen.getByRole("button", { name: "Admin.Coupons.saveCoupon" }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Coupon code conflict");
+    expect(alert.textContent).toContain("Admin.Coupons.errDuplicate");
     expect(screen.getByRole("button", { name: "Admin.Coupons.saveCoupon" })).toBeTruthy();
   });
 });

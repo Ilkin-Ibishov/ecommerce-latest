@@ -6212,11 +6212,16 @@ paths:
                 type: object
                 additionalProperties: true
         "400":
-          description: Invalid body, or the coupon does not apply
+          description: Invalid body, or the coupon does not apply. `code` is coupon_not_found, coupon_expired, coupon_usage_limit or coupon_min_order (with `min_order_amount`).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                allOf:
+                  - $ref: "#/components/schemas/ErrorResponse"
+                  - type: object
+                    properties:
+                      min_order_amount:
+                        type: number
 
   /products/{productId}/comments/eligibility:
     get:

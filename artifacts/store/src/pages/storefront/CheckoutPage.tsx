@@ -1,5 +1,6 @@
 import { couponItems } from "@/lib/cart/coupon-items";
 import { apiFetch } from "@/lib/api-client";
+import { couponErrorText, orderErrorText } from "@/lib/checkout-errors";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { ShoppingBag } from "lucide-react";
@@ -57,6 +58,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const { t } = useI18n();
 
   const [user, setUser] = useState<any>(null);
+  // `user` is null until getUser() answers; the sign-in hint waits for this so a signed-in shopper never sees it.
+  const [authKnown, setAuthKnown] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
   const [loading, setLoading] = useState(false);
   const [placed, setPlaced] = useState(false);
@@ -89,8 +92,11 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   }, [form]);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }: any) => setUser(data.user ?? null));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_: any, session: any) => setUser(session?.user ?? null));
+    supabase.auth.getUser()
+      .then(({ data }: any) => setUser(data.user ?? null))
+      .catch(() => { /* treated as signed out */ })
+      .finally(() => setAuthKnown(true));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_: any, session: any) => { setUser(session?.user ?? null); setAuthKnown(true); });
     return () => subscription.unsubscribe();
   }, []);
 
@@ -194,7 +200,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
         body: JSON.stringify({ code: codeToApply, subtotal, items: couponItems(items) }),
       });
       const data = await res.json();
-      if (!res.ok) { setCouponError(data.error ?? t("Checkout.invalidCoupon")); setCoupon(null); }
+      if (!res.ok) { setCouponError(couponErrorText(t, data, "Checkout.invalidCoupon")); setCoupon(null); }
       else {
         setCoupon(data);
         setCouponCode(codeToApply);
@@ -222,7 +228,9 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     if (Object.keys(errors).length > 0) { setFieldErrors(errors); return; }
     setFieldErrors({});
 
-    if (!user) { setShowLogin(true); return; }
+    // Before the first answer, ask directly instead of opening the login window for someone who is signed in.
+    const signedIn = authKnown ? user : (await supabase.auth.getUser().catch(() => ({ data: { user: null } }))).data.user;
+    if (!signedIn) { setShowLogin(true); return; }
     if (items.length === 0) return;
     setError(""); setLoading(true);
     try {
@@ -287,7 +295,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           setError(t("Checkout.verifiedPhoneRequired"));
           return;
         }
-        setError(data.error ?? t("StoreBuy.checkout.placeFailed"));
+        setError(orderErrorText(t, data));
         return;
       }
       setOrderId(data.orderId);
@@ -351,7 +359,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
         >
           <div className="order-2 flex flex-col gap-3 sm:gap-4 lg:order-1 lg:gap-10">
             <CheckoutSection step={1} title={t("StoreBuy.checkout.contactTitle")} hint={t("StoreBuy.checkout.contactHint")}>
-              {!user && (
+              {authKnown && !user && (
                 <p className="d-fade rounded-xl bg-muted px-4 py-3 text-sm leading-relaxed text-text-2 lg:bg-secondary">
                   {t("Checkout.signInRequired")}{" "}
                   <button type="button" onClick={() => setShowLogin(true)} className="d-link font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">

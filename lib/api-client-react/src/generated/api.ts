@@ -331,6 +331,7 @@ import type {
   UserList,
   UserRoleChangeResult,
   ValidateCoupon200,
+  ValidateCoupon400,
   ValidateCouponRequest,
   VerifyOtpRequest,
   VoidCounterSale200,
@@ -14117,7 +14118,7 @@ export const validateCoupon = async (validateCouponRequest: ValidateCouponReques
 
 
 
-export const getValidateCouponMutationOptions = <TError = ErrorType<ErrorResponse>,
+export const getValidateCouponMutationOptions = <TError = ErrorType<ValidateCoupon400>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof validateCoupon>>, TError,{data: BodyType<ValidateCouponRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof validateCoupon>>, TError,{data: BodyType<ValidateCouponRequest>}, TContext> => {
 
@@ -14146,12 +14147,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ValidateCouponMutationResult = NonNullable<Awaited<ReturnType<typeof validateCoupon>>>
     export type ValidateCouponMutationBody = BodyType<ValidateCouponRequest>
-    export type ValidateCouponMutationError = ErrorType<ErrorResponse>
+    export type ValidateCouponMutationError = ErrorType<ValidateCoupon400>
 
     /**
  * @summary Check a coupon code against a cart subtotal (public, rate limited)
  */
-export const useValidateCoupon = <TError = ErrorType<ErrorResponse>,
+export const useValidateCoupon = <TError = ErrorType<ValidateCoupon400>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof validateCoupon>>, TError,{data: BodyType<ValidateCouponRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof validateCoupon>>,
