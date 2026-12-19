@@ -80,7 +80,7 @@ describe("Category image upload alongside URL input", () => {
     await waitFor(() => expect(urlInput.value).toBe(uploadedUrl));
     expect((document.querySelector(`img[src="${uploadedUrl}"]`) as HTMLImageElement | null)).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText("Slug"), { target: { value: "audio" } });
+    fireEvent.change(screen.getByLabelText(/Page address/), { target: { value: "audio" } });
     fireEvent.change(screen.getByLabelText("Title (az)"), { target: { value: "Audio" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 

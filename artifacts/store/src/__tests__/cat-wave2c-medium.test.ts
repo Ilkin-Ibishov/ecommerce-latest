@@ -56,7 +56,7 @@ afterEach(() => cleanup());
 
 describe("Wave 2C Medium CAT fixes", () => {
   it("CAT-011: CategoriesPage keeps form open with error on duplicate slug and shows Brands/Bundles errors", async () => {
-    mocks.adminJsonSpy.mockRejectedValueOnce(new Error("conflict"));
+    mocks.adminJsonSpy.mockRejectedValueOnce(new AdminApiError("conflict", 409));
     render(React.createElement(AdminCategoriesPage));
     await screen.findByText("Admin.Categories.title");
     fireEvent.click(screen.getByRole("button", { name: /Admin\.Categories\.newCategory/ }));
@@ -64,7 +64,7 @@ describe("Wave 2C Medium CAT fixes", () => {
     fireEvent.change(inputs[0], { target: { value: "phones" } });
     fireEvent.change(inputs[2], { target: { value: "Phones" } });
     fireEvent.click(screen.getByRole("button", { name: "Admin.Common.save" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("conflict");
+    expect((await screen.findByRole("alert")).textContent).toContain("Admin.Categories.slugTaken");
     expect((screen.getAllByRole("textbox")[0] as HTMLInputElement).value).toBe("phones");
     cleanup();
 
