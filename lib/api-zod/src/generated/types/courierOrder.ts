@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AddressDetails } from './addressDetails';
 import type { CourierOrderLine } from './courierOrderLine';
 
 export interface CourierOrder {
@@ -14,6 +15,8 @@ export interface CourierOrder {
   /** Null once the delivery has finished. */
   customer_phone: string | null;
   delivery_address: string;
+  /** #500. Null once the delivery has finished, like the phone. */
+  address_details?: AddressDetails | null;
   city: string | null;
   delivery_method_name: string | null;
   notes: string | null;

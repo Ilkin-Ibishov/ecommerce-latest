@@ -12,6 +12,7 @@ import { writeAudit } from "../../lib/audit";
 import { isStErrorCode, sendDbError } from "../../lib/db-error";
 import type { DbHandle } from "../../lib/store-db";
 import { storeIdOf } from "../../lib/store-scope";
+import { addressArg } from "../../lib/address-details";
 
 // S9 (rules §4, design note s9-manual-orders §3): staff type a phone or WhatsApp order. Priced like checkout with the
 // current list prices and the store's fee rule or the chosen delivery method (S10) (no coupon), placed by place_manual_order in one transaction that holds
@@ -135,6 +136,7 @@ router.post("/admin/orders/manual", requireStaffOrAdmin, async (req: Request, re
     p_subtotal: subtotal,
     p_delivery_fee: deliveryFee ?? undefined,
     p_items: items as unknown as Json,
+    p_address: addressArg(body.address_details),
   };
   // S10: on a store with delivery methods the order also takes its city and method (the database prices the fee again).
   const { error } = delivery

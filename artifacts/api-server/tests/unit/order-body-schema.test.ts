@@ -26,3 +26,9 @@ it("rejects a non-uuid product id and a negative displayed total", () => {
   expect(OrderBodySchema.safeParse({ ...base, items: [{ product_id: "x", quantity: 1 }] }).success).toBe(false);
   expect(OrderBodySchema.safeParse({ ...base, displayed_total: -1 }).success).toBe(false);
 });
+
+it("takes optional address details of at most 100 characters each (#500)", () => {
+  expect(OrderBodySchema.safeParse({ ...base, address_details: { building: "12A", floor: null } }).success).toBe(true);
+  expect(OrderBodySchema.safeParse({ ...base, address_details: null }).success).toBe(true);
+  expect(OrderBodySchema.safeParse({ ...base, address_details: { landmark: "a".repeat(101) } }).success).toBe(false);
+});

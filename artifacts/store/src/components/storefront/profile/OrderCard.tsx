@@ -120,7 +120,7 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
         </span>
       </div>
 
-      {!failed && <OrderProgressBars status={status} />}
+      {!failed && <OrderProgressBars status={status} isPickup={order.is_pickup === true} />}
 
       <div className="flex flex-wrap items-center gap-2">
         <Link href={`/${locale}/orders/${order.id.slice(0, 8)}`} className={outlineBtn}>

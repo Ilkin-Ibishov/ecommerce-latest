@@ -2,6 +2,7 @@ import type { Json } from "@workspace/supabase-types";
 import type { DbHandle } from "./store-db";
 import { isDuplicateOf } from "./idempotency";
 import { normalizePhone, validateAzPhone } from "./otp";
+import { addressArg, type AddressBookChoice, type AddressDetails } from "./address-details";
 
 export interface PlaceOrderInput {
   orderId: string;
@@ -9,6 +10,10 @@ export interface PlaceOrderInput {
   customerName: string;
   customerPhone: string;
   deliveryAddress: string;
+  /** #500: building, entrance, floor, apartment, landmark (each optional). */
+  addressDetails?: AddressDetails | null;
+  /** #501: the saved address picked, or whether to save the typed one. */
+  addressBook?: AddressBookChoice | null;
   notes: string | null;
   subtotal: number;
   discount: number;
@@ -98,6 +103,9 @@ export async function placeOrder(db: DbHandle, input: PlaceOrderInput): Promise<
     p_total: input.total,
     p_coupon_id: input.couponId ?? undefined,
     p_items: input.items as unknown as Json,
+    p_address: addressArg(input.addressDetails, input.addressBook
+      ? { ...input.addressBook, city: input.addressBook.city ?? input.delivery?.city ?? null }
+      : null),
   };
   const { error } = input.delivery
     ? await db.rpc("place_order_with_delivery", { ...args, p_city: input.delivery.city, p_method: input.delivery.methodId })

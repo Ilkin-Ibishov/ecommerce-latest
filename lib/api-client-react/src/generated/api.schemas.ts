@@ -128,6 +128,8 @@ export interface CourierOrder {
   /** Null once the delivery has finished. */
   customer_phone: string | null;
   delivery_address: string;
+  /** #500. Null once the delivery has finished, like the phone. */
+  address_details?: AddressDetails | null;
   city: string | null;
   delivery_method_name: string | null;
   notes: string | null;
@@ -569,6 +571,7 @@ export interface ManualOrderRequest {
      * @maxLength 500
      */
   delivery_address: string;
+  address_details?: AddressDetails | null;
   /** @maxLength 1000 */
   notes?: string | null;
   /**
@@ -2129,6 +2132,22 @@ export interface PasswordLoginRequest {
   password: string;
 }
 
+/**
+ * #500. Optional parts of the delivery address; each is trimmed and an empty one is stored as null.
+ */
+export interface AddressDetails {
+  /** @maxLength 100 */
+  building?: string | null;
+  /** @maxLength 100 */
+  entrance?: string | null;
+  /** @maxLength 100 */
+  floor?: string | null;
+  /** @maxLength 100 */
+  apartment?: string | null;
+  /** @maxLength 100 */
+  landmark?: string | null;
+}
+
 export type CreateOrderRequestItemsItem = {
   product_id: string;
   variant_id?: string;
@@ -2167,6 +2186,16 @@ export interface CreateOrderRequest {
      * @maxLength 500
      */
   delivery_address: string;
+  address_details?: AddressDetails | null;
+  /** #501. The saved address the customer picked; the order still carries its own address text and details. */
+  customer_address_id?: string;
+  /** #501. Save this newly typed address to the customer's address book (the first one becomes the default). */
+  save_address?: boolean;
+  /**
+     * #501. Label for the saved address, such as Home or Work.
+     * @maxLength 40
+     */
+  address_label?: string;
   /** @maxLength 1000 */
   notes?: string | null;
   /** @maxLength 50 */

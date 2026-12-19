@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AddressDetails } from './addressDetails';
 import type { CreateOrderRequestItemsItem } from './createOrderRequestItemsItem';
 
 export interface CreateOrderRequest {
@@ -35,6 +36,16 @@ export interface CreateOrderRequest {
      * @maxLength 500
      */
   delivery_address: string;
+  address_details?: AddressDetails | null;
+  /** #501. The saved address the customer picked; the order still carries its own address text and details. */
+  customer_address_id?: string;
+  /** #501. Save this newly typed address to the customer's address book (the first one becomes the default). */
+  save_address?: boolean;
+  /**
+     * #501. Label for the saved address, such as Home or Work.
+     * @maxLength 40
+     */
+  address_label?: string;
   /** @maxLength 1000 */
   notes?: string | null;
   /** @maxLength 50 */

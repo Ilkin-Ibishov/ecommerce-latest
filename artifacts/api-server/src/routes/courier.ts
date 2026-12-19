@@ -7,6 +7,7 @@ import { sendDbError } from "../lib/db-error";
 import { shortOnHandItems } from "../lib/order-stock-errors";
 import { queueNotification } from "../lib/notifications";
 import { param } from "../lib/param";
+import { addressDetailsOf } from "../lib/address-details";
 
 // S10 (rules §1, roles-and-permissions §4): the courier's own deliveries. Open ones (ready, shipped, failed) and
 // those finished in the last 24 hours; the customer's phone is shown only while the delivery is open. The amount to
@@ -24,7 +25,7 @@ router.get("/courier/orders", platformStatus("admin_read"), requireCourier, asyn
   const since = new Date(Date.now() - DAY_MS).toISOString();
   const { data: orders, error } = await db
     .from("orders")
-    .select("id, status, customer_name, customer_phone, delivery_address, city, delivery_method_name, notes, courier_note, total_azn, created_at, updated_at, order_items(id, product_title_snapshot, variant_title_snapshot, quantity)")
+    .select("id, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, city, delivery_method_name, notes, courier_note, total_azn, created_at, updated_at, order_items(id, product_title_snapshot, variant_title_snapshot, quantity)")
     .eq("courier_id", req.user!.id)
     .or(`status.in.(${OPEN.join(",")}),and(status.in.(${DONE.join(",")}),updated_at.gte."${since}")`)
     .order("created_at", { ascending: true })
@@ -52,6 +53,7 @@ router.get("/courier/orders", platformStatus("admin_read"), requireCourier, asyn
       customer_name: o.customer_name,
       customer_phone: open ? o.customer_phone : null,
       delivery_address: o.delivery_address,
+      address_details: open ? addressDetailsOf(o) : null,
       city: o.city,
       delivery_method_name: o.delivery_method_name,
       notes: o.notes,

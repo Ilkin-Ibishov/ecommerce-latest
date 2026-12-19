@@ -8,6 +8,9 @@ Status letters and sources: `docs/business-rules.md`.
   preparing is optional, behind the store setting `delivery_preparing_step` (off by default). A pickup order goes
   from ready_for_dispatch straight to delivered and is never shipped (one shipped before #493 still finishes from
   shipped). Allowed transitions are in `order-status.ts` and `set_order_status` [owner 2026-12-19, epic #515].
+  In preparing, as in phone_verified, a raised total waits for the customer's yes before a courier. Until #499 an
+  order in preparing is not edited (lines, contact or delivery): it is cancelled and entered again. A pickup order's
+  ready step reads "ready for pickup".
 - D The shop confirms every online order by phone before dispatch. The customer is told it will be confirmed "as soon
   as possible", with no time named [Ilkin 2026-12-13].
 - B An order taken by phone or WhatsApp is entered by a seller in admin and starts as `phone_verified`, with no
@@ -18,6 +21,17 @@ Status letters and sources: `docs/business-rules.md`.
   is computed, copied onto the order and never typed by hand [owner 2026-12-10, #259]. Built in S10; a store with no
   methods keeps the old settings fee until the owner adds one (removed after v1). Details:
   `docs/archive/design-notes/categories-and-delivery-methods.md` §1, board 39.
+- D A delivery address is the required text plus optional building, entrance, floor, apartment and landmark (each up
+  to 100 characters), entered at checkout and on the phone-order form. Staff and the courier see them; the courier
+  only while the order is open (ready_for_dispatch, shipped or delivery_failed) [owner 2026-12-19, delivery technical document FR-18,
+  BR-19; issues #500, #503]. Changing the text address or moving the order to pickup clears the details. Built in #500.
+- D Customers keep an address book (up to 10 per account, one default, per store and visible only to them). The
+  first online order saves its address as the default unless the customer unticks "Save this address"; the same
+  text in the same city is not saved twice, it only refreshes the saved details (the 50 m pin rule comes with #502).
+  A gift address is saved but never as the default. The order keeps its own copy, so editing or deleting a saved
+  address never changes an order; deleting the default makes the most recently used non-gift address the default.
+  Phone orders do not write to the book. The old single profile address moved into the book [owner 2026-12-19,
+  delivery technical document FR-20, BR-17, BR-18, BR-21; issue #501]. Built in #501.
 - D The free-delivery threshold is set per delivery method, not per store [owner 2026-12-10]. The courier fee is
   never a fixed amount: the owner sets each method's fee in settings [Ilkin 2026-12-13].
 - D Payment is on delivery (cash or card to the courier), or paid in advance by card-to-card transfer ("kartdan

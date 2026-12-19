@@ -121,6 +121,7 @@ OrderTracking: {
   stepPending: "Gözləmədə",
   stepVerified: "Təsdiqlənib",
   stepReady: "Hazırdır",
+  stepReadyPickup: "Götürməyə hazırdır",
   stepShipped: "Göndərilib",
   stepDelivered: "Çatdırılıb",
   estimatedDelivery: "Təxmini çatdırılma: 1-3 iş günü",

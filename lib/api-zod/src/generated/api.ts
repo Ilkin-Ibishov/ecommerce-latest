@@ -71,6 +71,18 @@ export const createOrderBodyCustomerPhoneMax = 30;
 
 export const createOrderBodyDeliveryAddressMax = 500;
 
+export const createOrderBodyAddressDetailsBuildingMax = 100;
+
+export const createOrderBodyAddressDetailsEntranceMax = 100;
+
+export const createOrderBodyAddressDetailsFloorMax = 100;
+
+export const createOrderBodyAddressDetailsApartmentMax = 100;
+
+export const createOrderBodyAddressDetailsLandmarkMax = 100;
+
+export const createOrderBodyAddressLabelMax = 40;
+
 export const createOrderBodyNotesMax = 1000;
 
 export const createOrderBodyCouponCodeMax = 50;
@@ -92,6 +104,16 @@ export const CreateOrderBody = zod.object({
   "customer_name": zod.string().min(1).max(createOrderBodyCustomerNameMax),
   "customer_phone": zod.string().max(createOrderBodyCustomerPhoneMax).optional().describe('Deprecated and ignored server-side; the server sets customer_phone from the verified user profile.'),
   "delivery_address": zod.string().min(1).max(createOrderBodyDeliveryAddressMax),
+  "address_details": zod.object({
+  "building": zod.string().max(createOrderBodyAddressDetailsBuildingMax).nullish(),
+  "entrance": zod.string().max(createOrderBodyAddressDetailsEntranceMax).nullish(),
+  "floor": zod.string().max(createOrderBodyAddressDetailsFloorMax).nullish(),
+  "apartment": zod.string().max(createOrderBodyAddressDetailsApartmentMax).nullish(),
+  "landmark": zod.string().max(createOrderBodyAddressDetailsLandmarkMax).nullish()
+}).nullish(),
+  "customer_address_id": zod.string().uuid().optional().describe('#501. The saved address the customer picked; the order still carries its own address text and details.'),
+  "save_address": zod.boolean().optional().describe('#501. Save this newly typed address to the customer\'s address book (the first one becomes the default).'),
+  "address_label": zod.string().max(createOrderBodyAddressLabelMax).optional().describe('#501. Label for the saved address, such as Home or Work.'),
   "notes": zod.string().max(createOrderBodyNotesMax).nullish(),
   "coupon_code": zod.string().max(createOrderBodyCouponCodeMax).optional(),
   "displayed_total": zod.number().min(createOrderBodyDisplayedTotalMin),
@@ -3439,6 +3461,16 @@ export const createManualOrderBodyCustomerPhoneMax = 30;
 
 export const createManualOrderBodyDeliveryAddressMax = 500;
 
+export const createManualOrderBodyAddressDetailsBuildingMax = 100;
+
+export const createManualOrderBodyAddressDetailsEntranceMax = 100;
+
+export const createManualOrderBodyAddressDetailsFloorMax = 100;
+
+export const createManualOrderBodyAddressDetailsApartmentMax = 100;
+
+export const createManualOrderBodyAddressDetailsLandmarkMax = 100;
+
 export const createManualOrderBodyNotesMax = 1000;
 
 export const createManualOrderBodyItemsItemQuantityMax = 99;
@@ -3454,6 +3486,13 @@ export const CreateManualOrderBody = zod.object({
   "customer_name": zod.string().min(1).max(createManualOrderBodyCustomerNameMax),
   "customer_phone": zod.string().min(1).max(createManualOrderBodyCustomerPhoneMax),
   "delivery_address": zod.string().min(1).max(createManualOrderBodyDeliveryAddressMax),
+  "address_details": zod.object({
+  "building": zod.string().max(createManualOrderBodyAddressDetailsBuildingMax).nullish(),
+  "entrance": zod.string().max(createManualOrderBodyAddressDetailsEntranceMax).nullish(),
+  "floor": zod.string().max(createManualOrderBodyAddressDetailsFloorMax).nullish(),
+  "apartment": zod.string().max(createManualOrderBodyAddressDetailsApartmentMax).nullish(),
+  "landmark": zod.string().max(createManualOrderBodyAddressDetailsLandmarkMax).nullish()
+}).nullish(),
   "notes": zod.string().max(createManualOrderBodyNotesMax).nullish(),
   "items": zod.array(zod.object({
   "product_id": zod.string().uuid(),
@@ -5149,12 +5188,29 @@ export const GetSelfDeliveryResponse = zod.object({
  * S10. Couriers only. Open deliveries (ready_for_dispatch, shipped, delivery_failed) and those finished in the last 24 hours, with the amount to collect (total minus recorded transfers).
  * @summary The signed-in courier's deliveries
  */
+export const listCourierOrdersResponseAddressDetailsBuildingMax = 100;
+
+export const listCourierOrdersResponseAddressDetailsEntranceMax = 100;
+
+export const listCourierOrdersResponseAddressDetailsFloorMax = 100;
+
+export const listCourierOrdersResponseAddressDetailsApartmentMax = 100;
+
+export const listCourierOrdersResponseAddressDetailsLandmarkMax = 100;
+
 export const ListCourierOrdersResponseItem = zod.object({
   "id": zod.string().uuid(),
   "status": zod.string(),
   "customer_name": zod.string(),
   "customer_phone": zod.string().nullable().describe('Null once the delivery has finished.'),
   "delivery_address": zod.string(),
+  "address_details": zod.object({
+  "building": zod.string().max(listCourierOrdersResponseAddressDetailsBuildingMax).nullish(),
+  "entrance": zod.string().max(listCourierOrdersResponseAddressDetailsEntranceMax).nullish(),
+  "floor": zod.string().max(listCourierOrdersResponseAddressDetailsFloorMax).nullish(),
+  "apartment": zod.string().max(listCourierOrdersResponseAddressDetailsApartmentMax).nullish(),
+  "landmark": zod.string().max(listCourierOrdersResponseAddressDetailsLandmarkMax).nullish()
+}).nullish().describe('#500. Null once the delivery has finished, like the phone.'),
   "city": zod.string().nullable(),
   "delivery_method_name": zod.string().nullable(),
   "notes": zod.string().nullable(),
@@ -5570,3 +5626,10 @@ export const RejectCustomerReturnResponse = zod.object({
 })
 
 
+/**
+ * #493. Owner and sellers. On when the store setting delivery_preparing_step is true.
+ * @summary Whether the store uses the preparing step
+ */
+export const GetPreparingStepResponse = zod.object({
+  "enabled": zod.boolean()
+})

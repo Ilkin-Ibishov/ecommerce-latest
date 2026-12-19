@@ -12,6 +12,7 @@ import { OrderBodySchema } from "./admin/schemas";
 import { param } from "../lib/param";
 import { idForAttempt, readIdempotencyKey } from "../lib/idempotency";
 import { findOrderReplay } from "../lib/order-replay";
+import { addressDetailsOf } from "../lib/address-details";
 
 const router = Router();
 
@@ -27,6 +28,10 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     items,
     customer_name,
     delivery_address,
+    address_details,
+    customer_address_id,
+    save_address,
+    address_label,
     notes,
     coupon_code,
     displayed_total,
@@ -83,6 +88,8 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
       customerName: customer_name,
       customerPhone: verifiedPhone,
       deliveryAddress: delivery_address,
+      addressDetails: address_details,
+      addressBook: { customerAddressId: customer_address_id ?? null, save: save_address ?? false, label: address_label ?? null },
       notes: notes ?? null,
       subtotal,
       discount: discountAmount,
@@ -155,7 +162,7 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
   // Fetch order — support full UUID (36 chars) or short ID (prefix match)
   let orderQuery = admin
     .from("orders")
-    .select("id, status, customer_name, customer_phone, delivery_address, total_azn, discount_azn, subtotal_azn, delivery_fee_azn, created_at, user_id");
+    .select("id, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, total_azn, discount_azn, subtotal_azn, delivery_fee_azn, created_at, user_id, is_pickup");
 
   if (id.length === 36) {
     orderQuery = orderQuery.eq("id", id);
@@ -200,11 +207,14 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
     customer_name: order.customer_name,
     customer_phone: order.customer_phone,
     delivery_address: order.delivery_address,
+    address_details: addressDetailsOf(order),
     total_azn: order.total_azn,
     discount_azn: order.discount_azn,
     subtotal_azn: order.subtotal_azn,
     delivery_fee_azn: order.delivery_fee_azn,
     created_at: order.created_at,
+    // #493: the tracking page shows a pickup order without a shipped step.
+    is_pickup: order.is_pickup === true,
     order_items,
     status_history: history ?? [],
   });
