@@ -3,7 +3,7 @@
 -- failed attempt; preparing in the held-stock readers. Ids use the prefix 00000000-0000-4000-8000-000000493. Rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(22);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000493a01', 'v2-owner@example.invalid'),
@@ -148,6 +148,41 @@ select is(row(pg_temp.on_hand(), (select count(*) from public.stock_movements wh
 select is((select count(*)::int from public.order_status_history where order_id = '00000000-0000-4000-8000-000000493c10'
            and new_status in ('preparing', 'ready_for_dispatch', 'shipped', 'delivery_failed')), 5,
   'the history records preparing, both ready steps, shipped and the failed attempt');
+
+-- 5. Cancelling before the goods leave: from preparing the hold is released and nothing is recorded with the courier.
+select pg_temp.place('00000000-0000-4000-8000-000000493c11');
+select public.set_order_status('00000000-0000-4000-8000-000000493c11', 'phone_verified', pg_temp.u('01'));
+select public.set_order_status('00000000-0000-4000-8000-000000493c11', 'preparing', pg_temp.u('01'));
+select public.set_order_status('00000000-0000-4000-8000-000000493c11', 'cancelled', pg_temp.u('01'));
+select is((select count(*)::int from public.reservations r join public.order_items oi on oi.id = r.order_item_id
+           where oi.order_id = '00000000-0000-4000-8000-000000493c11' and r.status = 'active'), 0,
+  'cancelling from preparing releases the order''s hold');
+select is((select count(*)::int from public.order_courier_events where order_id = '00000000-0000-4000-8000-000000493c11'), 0,
+  'cancelling from preparing records nothing with the courier: the goods never left the shelf');
+
+-- 6. Cancelling after a failed attempt: the goods are with the courier, so they are recorded as coming back.
+select pg_temp.place('00000000-0000-4000-8000-000000493c12');
+select public.set_order_status('00000000-0000-4000-8000-000000493c12', 'phone_verified', pg_temp.u('01'));
+select public.assign_order_courier('00000000-0000-4000-8000-000000493c12', pg_temp.u('03'), pg_temp.u('01'));
+select public.set_order_status('00000000-0000-4000-8000-000000493c12', 'shipped', pg_temp.u('01'));
+select public.set_order_status('00000000-0000-4000-8000-000000493c12', 'delivery_failed', pg_temp.u('01'));
+create temp table v2_failed as
+  select count(*) as events from public.order_courier_events where order_id = '00000000-0000-4000-8000-000000493c12';
+select public.set_order_status('00000000-0000-4000-8000-000000493c12', 'cancelled', pg_temp.u('01'));
+select ok((select count(*) from public.order_courier_events where order_id = '00000000-0000-4000-8000-000000493c12')
+          > (select events from v2_failed),
+  'cancelling after a failed attempt records the goods the courier holds');
+
+-- 7. A raised total in preparing waits for the customer's yes, as in phone_verified: no courier before it.
+insert into public.orders (id, user_id, status, subtotal_azn, discount_azn, delivery_fee_azn, total_azn, customer_name,
+  customer_phone, delivery_address, courier_id) values
+  ('00000000-0000-4000-8000-000000493c13', pg_temp.u('02'), 'phone_verified', 50, 0, 5, 55, 'Fee', '+994500004934', 'Baku', pg_temp.u('03'));
+select public.set_order_status('00000000-0000-4000-8000-000000493c13', 'preparing', pg_temp.u('01'));
+select null::void from public.set_order_delivery_fee(pg_temp.u('01'), '00000000-0000-4000-8000-000000493c13', 15);
+select is((select confirmed_total from public.orders where id = '00000000-0000-4000-8000-000000493c13'), 55.00::numeric(10,2),
+  'a fee raised in preparing keeps the total the customer agreed to');
+select throws_ok($$select public.set_order_status('00000000-0000-4000-8000-000000493c13', 'ready_for_dispatch', '00000000-0000-4000-8000-000000493a01')$$,
+  'OR008', null, 'and the order is not ready for a courier until the customer says yes');
 
 select * from finish();
 rollback;

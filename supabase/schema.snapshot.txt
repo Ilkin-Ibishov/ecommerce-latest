@@ -6710,7 +6710,7 @@ DECLARE
   v_total numeric;
 BEGIN
   SELECT o.status, o.total_azn INTO v_status, v_total FROM public.orders AS o WHERE o.id = p_order;
-  IF v_status = 'phone_verified'::public.order_status AND v_total > p_agreed THEN
+  IF v_status IN ('phone_verified'::public.order_status, 'preparing'::public.order_status) AND v_total > p_agreed THEN
     UPDATE public.orders AS o SET confirmed_total = p_agreed WHERE o.id = p_order;
     RETURN true;
   END IF;
@@ -10030,7 +10030,7 @@ BEGIN
 
   -- A first fee (none before) is the usual step on the way to a courier: it asks nothing. A changed fee does.
   IF v_old_fee IS NOT NULL THEN
-    IF v_status = 'phone_verified'::public.order_status AND v_new_total > v_agreed THEN
+    IF v_status IN ('phone_verified'::public.order_status, 'preparing'::public.order_status) AND v_new_total > v_agreed THEN
       UPDATE public.orders AS o SET confirmed_total = v_agreed WHERE o.id = p_order;
     ELSE
       UPDATE public.orders AS o SET confirmed_total = NULL WHERE o.id = p_order AND o.confirmed_total IS NOT NULL;
