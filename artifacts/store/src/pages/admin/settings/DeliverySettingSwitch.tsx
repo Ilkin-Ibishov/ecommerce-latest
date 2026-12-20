@@ -6,12 +6,12 @@ import { useStoreSetting } from "@/lib/hooks/useStoreSetting";
 import { Switch } from "@/components/ui/switch";
 import { Notice } from "@/components/ui/notice";
 
-type DeliverySettingKey = "delivery_preparing_step" | "delivery_self_delivery";
+type DeliverySettingKey = "delivery_preparing_step" | "delivery_self_delivery" | "delivery_failed_owner_whatsapp";
 
 /**
  * An on/off delivery setting in store_settings, read and saved through /admin/settings.
  * #493 (FR-10) delivery_preparing_step: off when unset. #494 (BR-11, Q-10) delivery_self_delivery: unset, on only in a
- * store with no courier (the caller passes what the server says).
+ * store with no courier (the caller passes what the server says). #496 delivery_failed_owner_whatsapp: on when unset.
  */
 export function DeliverySettingSwitch({ settingKey, labelKey, hintKey, defaultOn }: {
   settingKey: DeliverySettingKey;

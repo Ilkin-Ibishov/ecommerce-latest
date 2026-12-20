@@ -114,6 +114,7 @@ export default {
     deliveryReceipt: "Çatdırılma Qaiməsi",
     notifTypeOrderConfirmed: "Sifariş təsdiqi",
     notifTypeStatusChanged: "Status dəyişikliyi",
+    notifTypeOwnerDeliveryFailed: "Sahibə: çatdırılmadı",
     notifTypeDeliveryFeeSet: "Çatdırılma haqqı",
     notifNotSent: "Mesaj göndərilmədi",
     itemDelivered: "Çatdırıldı: {count}",

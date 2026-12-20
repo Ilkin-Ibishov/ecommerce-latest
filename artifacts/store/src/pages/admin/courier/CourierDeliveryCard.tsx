@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import { CourierMapDialog, openMapDialog } from "./CourierMapDialog";
+import { DeliveryAttemptForm } from "../order-detail/DeliveryAttemptForm";
 
 import { Badge } from "@/components/ui/badge";
 import { formatAddressDetails } from "@/lib/address-details";
@@ -41,6 +42,8 @@ export function CourierDeliveryCard({ order, statusLabel, act }: { order: Courie
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState(order.courier_note ?? "");
   const [noteSaved, setNoteSaved] = useState(false);
+  // #496: "Not delivered" opens the reason form.
+  const [failing, setFailing] = useState(false);
   const address = [order.city, order.delivery_address].filter(Boolean).join(", ");
   const details = formatAddressDetails(order.address_details, t);
   const telHref = order.customer_phone ? `tel:${order.customer_phone.replace(/\s+/g, "")}` : null;
@@ -152,8 +155,13 @@ export function CourierDeliveryCard({ order, statusLabel, act }: { order: Courie
         {order.status === "shipped" && (<>
           <Button type="button" variant="accent" size="md" className="rounded-[10px]" disabled={busy} onClick={() => status("delivered", "Admin.Delivery.confirmDelivered")}>{t("Admin.Delivery.markDelivered")}</Button>
           <Button type="button" variant="outline" size="md" className="rounded-[10px]" disabled={busy} onClick={() => status("refused_at_delivery", "Admin.Delivery.confirmRefused")}>{t("Admin.Delivery.markRefused")}</Button>
+          <Button type="button" variant="outline" size="md" className="rounded-[10px]" disabled={busy || failing} onClick={() => setFailing(true)}>{t("Admin.Delivery.notDelivered")}</Button>
         </>)}
       </div>
+      {failing && order.status === "shipped" && (
+        <DeliveryAttemptForm idPrefix={`courier-attempt-${order.id}`} busy={busy} onClose={() => setFailing(false)}
+          onSubmit={(body) => void run("attempts", { method: "POST", body: JSON.stringify(body) }).then((ok) => ok && setFailing(false))} />
+      )}
 
       <form
         className="space-y-2 border-t border-border pt-4"

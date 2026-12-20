@@ -27,6 +27,7 @@ import { OrderTransfersPanel } from "./order-detail/OrderTransfersPanel";
 import { OrderEditPanel } from "./order-detail/OrderEditPanel";
 import { OrderCourierPanel } from "./order-detail/OrderCourierPanel";
 import { OrderAddressPanel } from "./order-detail/OrderAddressPanel";
+import { OrderAttemptsPanel } from "./order-detail/OrderAttemptsPanel";
 import { useDeliveredByItem } from "./order-detail/refused-lines";
 
 import { dButtonVariants } from "@/components/ui/button";
@@ -78,7 +79,9 @@ export default function OrderDetailPage({ id }: { id: string }) {
   const allowedNextStatuses = getAllowedNextStatuses(order.status, { isPickup: order.is_pickup === true, preparingEnabled })
     .filter((s) => s !== "delivery_failed")
     // #495: a Bolt, Wolt or post order goes on the way through the hand-over form in the delivery panel.
-    .filter((s) => !(s === "shipped" && (order.delivery_kind === "external" || order.delivery_kind === "post")));
+    .filter((s) => !(s === "shipped" && (order.delivery_kind === "external" || order.delivery_kind === "post")))
+    // #496: a failed order goes out again or is cancelled with who caused it, in the attempts panel.
+    .filter((s) => !(order.status === "delivery_failed" && (s === "ready_for_dispatch" || s === "cancelled")));
   const selectableStatuses = [order.status, ...allowedNextStatuses];
   const isTerminalStatus = allowedNextStatuses.length === 0;
   const stockNoticeKey = orderStockNoticeKey(order, newStatus);
@@ -126,6 +129,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
           <OrderSummaryCards order={order} delivered={delivered} />
 
           <OrderCourierPanel order={order} onChanged={() => void loadOrder(true)} />
+          <OrderAttemptsPanel order={order} onChanged={() => void loadOrder(true)} />
           <OrderEditPanel order={order} onSaved={() => { void loadOrder(true); void desk.reload(); }} />
           <OrderAddressPanel order={order} isOwner={isAdmin} onSaved={() => void loadOrder(true)} />
           <OrderCallsPanel status={order.status} calls={desk.calls} logCall={desk.logCall} />

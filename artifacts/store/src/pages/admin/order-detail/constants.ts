@@ -16,6 +16,7 @@ export const NOTIF_TYPE_KEY_MAP: Record<string, string> = {
   order_confirmed: "notifTypeOrderConfirmed",
   status_changed: "notifTypeStatusChanged",
   delivery_fee_set: "notifTypeDeliveryFeeSet",
+  owner_delivery_failed: "notifTypeOwnerDeliveryFailed",
 };
 
 export type Notification = {

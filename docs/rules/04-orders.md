@@ -110,3 +110,12 @@ Status letters and sources: `docs/business-rules.md`.
   and the order goes only once it is paid in full by transfer (prepaid only at first, DL029). What the shop paid the
   service is kept per trip (a redelivery adds a trip), seen only by the owner, and shown on the margin report as
   delivery services, apart from the delivery fee; a report narrowed to one category leaves it out.
+- D Failed delivery attempts (#496, owner 2026-12-19, FR-05, FR-06, BR-15, Q-11): the courier, a seller or the owner
+  records why an order on its way was not delivered (not home, no answer, wrong address, moved to another day, other
+  with a note) and, if known, the next day (today to 30 days ahead, Baku time); the order moves to delivery_failed and
+  the owner gets a WhatsApp message unless `delivery_failed_owner_whatsapp` is false. A seller sends it out again
+  (ready_for_dispatch, keeping its courier; a service or post order is handed over again); after
+  `delivery_max_attempts` attempts (3 when unset) only the owner does. Only the owner cancels a failed order and says
+  who caused it: the customer's fault keeps the delivery fee out of a transfer already paid, the shop's refunds all of
+  it. The refund itself is recorded on the money page; the kept fee is not yet in the revenue reports. These three
+  moves happen only through their own steps (DL032), never through the plain status change.
