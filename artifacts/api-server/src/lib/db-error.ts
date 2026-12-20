@@ -159,6 +159,9 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   // #504: after dispatch only the owner changes the address, and gives a reason.
   OR015: { status: 403, error: "address_change_owner_only" },
   OR016: { status: 400, error: "reason_required" },
+  // #499: a change of lines at packing needs a reason, and stops once the goods went out with a courier.
+  OR017: { status: 400, error: "packing_reason_required" },
+  OR018: { status: 409, error: "packing_edit_after_trip" },
   // S10 delivery methods, the order's delivery and couriers.
   DL001: { status: 400, error: "unknown_city" },
   DL002: { status: 400, error: "delivery_method_unavailable" },

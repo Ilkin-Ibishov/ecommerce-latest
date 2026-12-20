@@ -186,3 +186,21 @@ None blocking. Default answer taken: a kind change is refused only while open or
   One transaction.
 - `GET /admin/couriers/:id/orders` lists the movable orders; `POST /admin/couriers/:id/reassign` moves them. The orders
   page has a "Move a courier's orders" panel: ready orders ticked, orders on their way the owner's to add.
+
+## 11. #499 as built (PR for #499)
+
+- `edit_packed_order(order, actor, items, subtotal, discount, set_fee, fee, reason, stock_reason)`: preparing or
+  ready_for_dispatch only (OR001), lines only, a reason of 1 to 500 characters (OR017), stock reason `missing`,
+  `damaged` or `customer_change`; refused once the order had an attempt or courier units (OR018). `edit_order` lets
+  those two statuses through only while `app.packing_edit` names that order, so the plain edit is unchanged.
+- Ready order: every unit taken comes back as `customer_return` on the order (at the cost its line kept), the taken
+  holds lose their line link, `edit_order` changes and holds the lines, `assign_order_stock` takes them out again. Net
+  the stock moves by the change only. Units that left the order are written off (`damage_write_off`, note `lost:` or
+  `damaged:`, so the loss report shows them) unless the customer changed their mind. Preparing: holds only, then the
+  same write-off.
+- The fee follows the order's own method (price and "free over", even if switched off since) or the store's fee rule;
+  a total above the agreed one sets `confirmed_total`, and `guard_order_reconfirm` now also stops the move to shipped
+  (OR008) until an answered call clears it. One `audit_log` row (`packing_edit`) with reason, stock reason and totals.
+- `PATCH /admin/orders/:id` takes `packing` (reason, stock_reason, customer_agreed) for these statuses; contact or
+  delivery there is 409 `packing_edit_lines_only`. The order page shows "Change at packing" with the items, the
+  reason, what happened to the item and the customer's yes.

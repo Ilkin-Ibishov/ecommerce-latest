@@ -144,7 +144,8 @@ export function useOrderEdit(order: EditableOrder, onSaved: () => void) {
     if (r) setPreview(r);
   };
 
-  const save = async () => {
+  /** extra: #499's packing fields (reason, stock reason, the customer's yes) for a change at packing. */
+  const save = async (extra?: Record<string, unknown>) => {
     if (busy) return;
     const c = contact();
     // Only a phone that was changed is checked: an old order with a bad phone still saves its other edits.
@@ -158,7 +159,7 @@ export function useOrderEdit(order: EditableOrder, onSaved: () => void) {
     if (moneyDirty && preview) {
       Object.assign(body, { ...(linesDirty ? { items: items() } : {}), ...deliveryBody(), displayed_total: preview.new_total });
     }
-    const r = await patch(body);
+    const r = await patch(extra ? { ...body, ...extra } : body);
     if (!r) return;
     setDone(moneyDirty ? t("Admin.OrderDesk.edited") : t("Admin.OrderDesk.contactSaved"));
     onSaved();

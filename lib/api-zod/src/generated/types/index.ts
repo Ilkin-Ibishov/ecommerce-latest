@@ -188,6 +188,8 @@ export * from './deliveryMethodInput';
 export * from './deliveryMethodList';
 export * from './editOrderContact';
 export * from './editOrderLine';
+export * from './editOrderPacking';
+export * from './editOrderPackingStockReason';
 export * from './editOrderRequest';
 export * from './editOrderResult';
 export * from './errorResponse';

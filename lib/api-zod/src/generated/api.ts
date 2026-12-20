@@ -3578,6 +3578,8 @@ export const editOrderBodyItemsItemQuantityMax = 99;
 
 export const editOrderBodyItemsMax = 50;
 
+export const editOrderBodyPackingReasonMax = 500;
+
 
 
 export const EditOrderBody = zod.object({
@@ -3596,7 +3598,12 @@ export const EditOrderBody = zod.object({
   "quantity": zod.number().min(1).max(editOrderBodyItemsItemQuantityMax)
 }).describe('A kept line names item_id; a new line names product_id (and variant_id when it has one).')).min(1).max(editOrderBodyItemsMax).optional(),
   "preview": zod.boolean().optional(),
-  "displayed_total": zod.number().optional().describe('The new total staff saw in the preview; required when saving new lines.')
+  "displayed_total": zod.number().optional().describe('The new total staff saw in the preview; required when saving new lines.'),
+  "packing": zod.object({
+  "reason": zod.string().min(1).max(editOrderBodyPackingReasonMax),
+  "stock_reason": zod.enum(['missing', 'damaged', 'customer_change']).describe('missing or damaged writes off the units that left the order; customer_change puts them back on the shelf.'),
+  "customer_agreed": zod.boolean().describe('The customer said yes to the change; must be true.')
+}).optional().describe('#499. Required to save a change of lines while the order is preparing or ready_for_dispatch (an item missing or damaged at packing). Lines only: contact and delivery stay as they are.')
 })
 
 export const EditOrderResponse = zod.object({

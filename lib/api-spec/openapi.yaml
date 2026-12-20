@@ -5199,7 +5199,7 @@ paths:
       operationId: editOrder
       tags: [orders]
       summary: Change an order before a courier is assigned
-      description: S9. Staff and owner. Contact and lines; kept lines keep their price, new lines take the current price; holds, discount, fee and total are recomputed. preview answers the new totals without saving. A raised total on a confirmed order waits for the customer's yes (reconfirm).
+      description: S9. Staff and owner. Contact and lines; kept lines keep their price, new lines take the current price; holds, discount, fee and total are recomputed. preview answers the new totals without saving. A raised total on a confirmed order waits for the customer's yes (reconfirm). #499 also lets the lines change while the order is preparing or ready_for_dispatch, with packing (reason, stock reason and the customer's yes).
       parameters:
         - name: id
           in: path
@@ -5234,7 +5234,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: order_not_editable, legacy_order_lines, total_changed, insufficient_available_stock (with the short lines) or order_changed
+          description: order_not_editable, legacy_order_lines, total_changed, insufficient_available_stock (with the short lines), order_changed or packing_edit_after_trip
           content:
             application/json:
               schema:
@@ -9185,6 +9185,24 @@ components:
         displayed_total:
           type: number
           description: The new total staff saw in the preview; required when saving new lines.
+        packing:
+          $ref: "#/components/schemas/EditOrderPacking"
+    EditOrderPacking:
+      type: object
+      description: "#499. Required to save a change of lines while the order is preparing or ready_for_dispatch (an item missing or damaged at packing). Lines only: contact and delivery stay as they are."
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        stock_reason:
+          type: string
+          enum: [missing, damaged, customer_change]
+          description: missing or damaged writes off the units that left the order; customer_change puts them back on the shelf.
+        customer_agreed:
+          type: boolean
+          description: The customer said yes to the change; must be true.
+      required: [reason, stock_reason, customer_agreed]
     EditOrderResult:
       type: object
       properties:
