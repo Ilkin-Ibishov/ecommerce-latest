@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { deskErrorText } from "./constants";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { OrderHandoffForm } from "./OrderHandoffForm";
 import { RefusedLinesInput } from "./RefusedLinesInput";
 
 interface Courier {
@@ -27,6 +28,8 @@ interface CourierOrder {
   courier_id?: string | null;
   carrier_user_id?: string | null;
   courier_note?: string | null;
+  carrier_name?: string | null;
+  tracking_ref?: string | null;
   order_items?: { id: string; quantity: number; product_title_snapshot?: string | null; sku_snapshot?: string | null }[];
 }
 
@@ -146,6 +149,10 @@ export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; o
             {order.carrier_user_id ? t("Admin.Delivery.reassign") : t("Admin.Delivery.assign")}
           </Button>
         </form>
+      )}
+      {SERVICE_KINDS.has(order.delivery_kind ?? "") && (
+        <OrderHandoffForm order={order} busy={busy}
+          onSubmit={(body) => void send(`/admin/orders/${order.id}/handoff`, { method: "POST", body: JSON.stringify(body) })} />
       )}
       {pickupSteps && (
         <div className="flex flex-wrap gap-2 no-print">

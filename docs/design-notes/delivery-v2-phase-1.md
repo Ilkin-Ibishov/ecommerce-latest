@@ -128,3 +128,17 @@ None blocking. Default answer taken: a kind change is refused only while open or
   history row, no stock step: the goods left the shelf already). E-09: when self-delivery turns on by itself an
   `audit_log` row `self_delivery_auto_on` reaches the owner's inbox.
 
+## 7. #495 as built (PR for #495)
+
+- `orders.carrier_name`, `tracking_ref` hold the latest service and tracking. `order_carrier_handoffs` keeps one row per
+  hand-over (service, tracking, `cost_azn`), written once (ST148) and read only by the owner and the server, so a
+  redelivery after a failed attempt keeps the first trip's cost and a customer never sees what the shop paid.
+- `guard_order_courier` refuses the move to `shipped` for external and post orders without a service name (DL024),
+  a post order without its tracking number (DL025) and an order with money still to collect (DL029: prepaid only).
+- `hand_order_to_carrier(order, actor, name, tracking, cost)` fills these (the method's `default_carrier_name` when no
+  name is given), moves the order to `shipped` and adds the hand-over row in one step; only external and post orders
+  (DL031).
+- `delivery_service_cost(start, end)` sums the hand-overs of the period; the margin report shows it as its own figure
+  (the per-product rows can't carry a per-order cost), leaves it out for a category, and shows "—" if it can't be read.
+- The service's result (delivered or refused) is recorded with the usual status buttons. A failed attempt is #496.
+  A cost typed wrong is not corrected yet (rows are written once); a correction row is a follow-up if needed.

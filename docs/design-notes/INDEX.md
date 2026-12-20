@@ -10,7 +10,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | File | Title | Subject | Size |
 |---|---|---|---|
 | [`data-map-and-flows.md`](data-map-and-flows.md) | Design note: data map and main business flows | What the system stores, area by area, and how the main jobs of a shop move through it. | 12 KB |
-| [`delivery-v2-phase-1.md`](delivery-v2-phase-1.md) | Design note: delivery v2, phase 1 (epic #515, first issue #492) | Epic #515 reworks delivery so that every store, with or without its own courier, can finish a delivery order. | 8 KB |
+| [`delivery-v2-phase-1.md`](delivery-v2-phase-1.md) | Design note: delivery v2, phase 1 (epic #515, first issue #492) | Epic #515 reworks delivery so that every store, with or without its own courier, can finish a delivery order. | 9 KB |
 | [`delivery-v2-phase-2.md`](delivery-v2-phase-2.md) | Design note: delivery v2, phase 2 (epic #515, issues #500 to #505) | Phase 2 of epic #515 gives an order a precise address: details (entrance, floor), a saved address book, a Google Maps pin, map links by coordinates, address cha | 7 KB |
 | [`design-d-full-rollout.md`](design-d-full-rollout.md) | Design D full rollout (latest canvas, all surfaces) | Goal: bring the whole product to the owner's latest "E-commerce UI Redesign" canvas (local copy `Documents\Claude\ecommerce-design\01-E-commerce-UI-Redesign`, v | 6 KB |
 | [`nav-1-admin-modules.md`](nav-1-admin-modules.md) | NAV-1: admin menu by module, a calmer "Bu gün" | table, tiles and labels live there). | 4 KB |

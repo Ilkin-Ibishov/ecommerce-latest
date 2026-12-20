@@ -104,3 +104,9 @@ Status letters and sources: `docs/business-rules.md`.
   courier's and waits for the owner. A courier or seller who leaves with an order on the way sends it back to
   ready_for_dispatch with nobody carrying it; their other open orders lose their carrier.
   A service or post order with money still to collect is not delivered (DL029): such orders are prepaid only.
+- D Bolt, Wolt and post orders (#495, owner 2026-12-19, FR-03, BR-13, BR-14, Q-01): no person carries them. The owner
+  or a seller hands the order to the service from ready_for_dispatch; that moves it to shipped. The service's name is
+  needed (the method's default service when left empty, DL024), a post order also needs its tracking number (DL025),
+  and the order goes only once it is paid in full by transfer (prepaid only at first, DL029). What the shop paid the
+  service is kept per trip (a redelivery adds a trip), seen only by the owner, and shown on the margin report as
+  delivery services, apart from the delivery fee; a report narrowed to one category leaves it out.

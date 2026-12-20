@@ -2564,6 +2564,8 @@ export interface MarginReportResponse {
   total_units_sold: number;
   total_unpriced_units?: number;
   unpriced_units_out?: number;
+  /** #495. What the shop paid delivery services for hand-overs in the period; left out for a category, null when it could not be read. */
+  total_delivery_service_cost?: number | null;
   variants: MarginReportVariantRow[];
   categories: MarginReportCategoryRow[];
   best_contributors: MarginReportVariantRow[];

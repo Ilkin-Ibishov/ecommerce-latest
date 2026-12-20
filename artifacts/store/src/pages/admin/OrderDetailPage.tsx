@@ -76,7 +76,9 @@ export default function OrderDetailPage({ id }: { id: string }) {
   // #493: the order's kind and the store's preparing step shape the next statuses. A failed attempt is recorded with
   // its reason on its own screen (#496), so it is not offered here.
   const allowedNextStatuses = getAllowedNextStatuses(order.status, { isPickup: order.is_pickup === true, preparingEnabled })
-    .filter((s) => s !== "delivery_failed");
+    .filter((s) => s !== "delivery_failed")
+    // #495: a Bolt, Wolt or post order goes on the way through the hand-over form in the delivery panel.
+    .filter((s) => !(s === "shipped" && (order.delivery_kind === "external" || order.delivery_kind === "post")));
   const selectableStatuses = [order.status, ...allowedNextStatuses];
   const isTerminalStatus = allowedNextStatuses.length === 0;
   const stockNoticeKey = orderStockNoticeKey(order, newStatus);
