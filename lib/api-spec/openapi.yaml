@@ -5161,6 +5161,39 @@ paths:
               schema:
                 $ref: "#/components/schemas/OrderDeskConflict"
 
+  /admin/location-link:
+    post:
+      operationId: resolveLocationLink
+      tags: [orders]
+      summary: Read a map pin from a pasted location link
+      description: "#505. Staff and owner. Takes a Google Maps link (a maps.app.goo.gl short link is followed on Google domains only) or \"lat, lng\" and answers the point inside Azerbaijan."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocationLinkRequest"
+      responses:
+        "200":
+          description: The point
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MapPoint"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "422":
+          description: unknown_format, not_google, outside_azerbaijan or unreachable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /admin/orders/{id}:
     patch:
       operationId: editOrder
@@ -8330,6 +8363,22 @@ components:
           allOf:
             - $ref: "#/components/schemas/AddressDetails"
           nullable: true
+        delivery_location:
+          type: object
+          nullable: true
+          description: "#505. The pin read from the customer's location link (POST /admin/location-link), inside Azerbaijan."
+          properties:
+            lat:
+              type: number
+              minimum: 38.3
+              maximum: 41.95
+            lng:
+              type: number
+              minimum: 44.7
+              maximum: 50.9
+          required:
+            - lat
+            - lng
         notes:
           type: string
           maxLength: 1000
@@ -10390,6 +10439,16 @@ components:
           type: string
           maxLength: 100
           nullable: true
+    LocationLinkRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: What the customer sent, such as a Google Maps link or "40.4093, 49.8671".
+      required:
+        - text
     MapPoint:
       type: object
       description: "#503. A point on the map."
