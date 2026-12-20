@@ -5430,13 +5430,15 @@ export const ReassignCourierOrdersParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const reassignCourierOrdersBodyOrderIdsMin = 1;
+
 export const reassignCourierOrdersBodyOrderIdsMax = 200;
 
 export const reassignCourierOrdersBodyReasonMax = 500;
 
 export const ReassignCourierOrdersBody = zod.object({
   "to_user_id": zod.string().uuid(),
-  "order_ids": zod.array(zod.string().uuid()).max(reassignCourierOrdersBodyOrderIdsMax).optional(),
+  "order_ids": zod.array(zod.string().uuid()).min(reassignCourierOrdersBodyOrderIdsMin).max(reassignCourierOrdersBodyOrderIdsMax).optional(),
   "reason": zod.string().max(reassignCourierOrdersBodyReasonMax).optional().describe('Needed when an order on its way is on the list.')
 })
 

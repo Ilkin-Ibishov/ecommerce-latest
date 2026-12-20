@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch, adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
@@ -22,6 +22,8 @@ export function useCourierReassign() {
   const [orders, setOrders] = useState<MovableOrder[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A quick switch of courier keeps only the answer for the one still chosen.
+  const current = useRef("");
 
   useEffect(() => {
     adminJson<Carrier[]>(apiUrl("/admin/couriers")).then((r) => setCouriers(Array.isArray(r) ? r : [])).catch(() => setCouriers([]));
@@ -29,12 +31,14 @@ export function useCourierReassign() {
   }, []);
 
   const loadOrders = async (from: string): Promise<MovableOrder[]> => {
+    current.current = from;
     setOrders(null);
     setError(null);
     if (!from) return [];
     try {
       const r = await adminJson<MovableOrder[]>(apiUrl(`/admin/couriers/${from}/orders`));
       const list = Array.isArray(r) ? r : [];
+      if (current.current !== from) return [];
       setOrders(list);
       return list;
     } catch {

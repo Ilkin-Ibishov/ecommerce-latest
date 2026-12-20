@@ -8710,16 +8710,20 @@ BEGIN
     RAISE EXCEPTION 'Choose someone else to take the orders' USING ERRCODE = 'DL046';
   END IF;
   IF char_length(COALESCE(v_reason, '')) > 500 THEN
-    RAISE EXCEPTION 'A reason is at most 500 characters' USING ERRCODE = 'DL039';
+    RAISE EXCEPTION 'A reason is at most 500 characters' USING ERRCODE = 'DL047';
   END IF;
   SELECT u.role INTO v_to_role FROM public.users AS u WHERE u.id = p_to AND u.store_id = v_store;
 
-  IF p_orders IS NOT NULL AND EXISTS (
-    SELECT 1 FROM unnest(p_orders) AS l(id)
-    WHERE NOT EXISTS (SELECT 1 FROM public.orders AS o
-                      WHERE o.id = l.id AND o.store_id = v_store AND o.carrier_user_id = p_from
-                        AND o.status IN ('ready_for_dispatch'::public.order_status, 'shipped'::public.order_status))) THEN
-    RAISE EXCEPTION 'Every order on the list is one this person carries, ready or on its way' USING ERRCODE = 'DL046';
+  -- A list is locked first, in id order as record_courier_handover locks, and checked under the lock, so an order
+  -- delivered or moved meanwhile is refused, not moved.
+  IF p_orders IS NOT NULL THEN
+    PERFORM 1 FROM public.orders AS o WHERE o.id = ANY (p_orders) AND o.store_id = v_store ORDER BY o.id FOR UPDATE;
+    IF cardinality(p_orders) = 0 OR (SELECT count(*) FROM public.orders AS o
+        WHERE o.id = ANY (p_orders) AND o.store_id = v_store AND o.carrier_user_id = p_from
+          AND o.status IN ('ready_for_dispatch'::public.order_status, 'shipped'::public.order_status))
+       <> (SELECT count(DISTINCT l.id) FROM unnest(p_orders) AS l(id)) THEN
+      RAISE EXCEPTION 'Every order on the list is one this person carries, ready or on its way' USING ERRCODE = 'DL046';
+    END IF;
   END IF;
 
   FOR v_order IN
@@ -8728,18 +8732,26 @@ BEGIN
     WHERE o.store_id = v_store AND o.carrier_user_id = p_from
       AND ((p_orders IS NULL AND o.status = 'ready_for_dispatch'::public.order_status)
            OR (p_orders IS NOT NULL AND o.id = ANY (p_orders)))
-    ORDER BY o.created_at, o.id
+    ORDER BY o.id
     FOR UPDATE
   LOOP
     IF v_order.status = 'ready_for_dispatch'::public.order_status THEN
       PERFORM public.assign_order_carrier(v_order.id, p_to, p_actor);
+    ELSIF v_order.status <> 'shipped'::public.order_status THEN
+      RAISE EXCEPTION 'Order % is neither ready nor on its way', v_order.id USING ERRCODE = 'DL046';
     ELSE
       -- On its way: the owner, with a reason, and the checks assign_order_carrier makes for a new carrier.
       IF v_actor_role <> 'admin' THEN
         RAISE EXCEPTION 'Only the owner moves an order on its way' USING ERRCODE = 'DL044';
       END IF;
       IF v_reason IS NULL THEN
-        RAISE EXCEPTION 'Moving an order on its way needs a reason' USING ERRCODE = 'DL039';
+        RAISE EXCEPTION 'Moving an order on its way needs a reason' USING ERRCODE = 'DL047';
+      END IF;
+      IF v_order.is_pickup THEN
+        RAISE EXCEPTION 'A pickup order takes no courier' USING ERRCODE = 'DL021';
+      END IF;
+      IF v_order.delivery_kind IN ('external', 'post') THEN
+        RAISE EXCEPTION 'A service or the post carries this order, not a person' USING ERRCODE = 'DL026';
       END IF;
       IF v_to_role IS NULL OR v_to_role NOT IN ('courier', 'staff', 'admin') THEN
         RAISE EXCEPTION 'Not someone of this store who can deliver: %', p_to USING ERRCODE = 'DL020';

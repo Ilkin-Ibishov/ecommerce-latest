@@ -174,10 +174,11 @@ const part = {
     reassignNone: "This courier has no orders to move.",
     reassignOnTheWay: "On its way: the goods are with the courier, so write a reason to move it.",
     reassignOnTheWayOwner: "On its way: only the owner can move it.",
-    reassignReason: "Reason",
+    reassignReason: "Reason: also say the goods reached the new courier",
     reassignSubmit: "Move {count} orders",
     reassignDone: "{count} orders moved to {name}.",
     err_not_movable: "One of the listed orders is no longer with this courier or cannot be moved. Refresh the list.",
+    err_reassign_reason_required: "Write a reason of at most 500 characters to move an order on its way.",
   },
 } satisfies Partial<MessageSchema["Admin"]>;
 

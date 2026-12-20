@@ -130,5 +130,6 @@ Status letters and sources: `docs/business-rules.md`.
 - D Moving a courier's orders (#498, owner 2026-12-19, AU-04, FR-24): when a courier cannot come, the owner or a seller
   moves that person's ready_for_dispatch orders to another courier, or to the owner or a seller while self-delivery is
   on, in one step; the usual checks for a new carrier apply (debt limit, self-delivery), and one refused order moves
-  none. An order on its way moves only by the owner and with a reason, since the goods are with the first courier.
-  Each move is written to the order's audit log.
+  none. An order on its way moves only by the owner and with a reason, since the goods are with the first courier;
+  from then on the new carrier collects its cash and answers for its goods. Each move is written to the audit log
+  on the order (owner's Audit page); a history list on the order page is a later step.

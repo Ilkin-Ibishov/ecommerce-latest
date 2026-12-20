@@ -174,10 +174,11 @@ const part = {
     reassignNone: "У этого курьера нет заказов для передачи.",
     reassignOnTheWay: "В пути: товар у курьера, для передачи укажите причину.",
     reassignOnTheWayOwner: "В пути: передать может только владелец.",
-    reassignReason: "Причина",
+    reassignReason: "Причина: укажите и то, что товар передан новому курьеру",
     reassignSubmit: "Передать заказов: {count}",
     reassignDone: "Передано заказов: {count}, теперь у: {name}.",
     err_not_movable: "Один из заказов в списке уже не у этого курьера или не может быть передан. Обновите список.",
+    err_reassign_reason_required: "Чтобы передать заказ в пути, укажите причину до 500 символов.",
   },
 } satisfies Partial<MessageSchema["Admin"]>;
 

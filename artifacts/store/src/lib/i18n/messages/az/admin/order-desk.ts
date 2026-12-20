@@ -144,6 +144,7 @@ export default {
     err_next_date_out_of_range: "Növbəti gün bu gün və ya 30 gün içində olmalıdır.",
     err_transfer_locked_by_cancel: "Sifariş çatdırılmadıqdan sonra ləğv olunub və qaytarılacaq məbləğ bu köçürmələrdən hesablanıb, ona görə köçürmə ləğv edilmir.",
     err_not_movable: "Siyahıdakı sifarişlərdən biri artıq bu kuryerdə deyil və ya köçürülə bilməz. Siyahını yeniləyin.",
+    err_reassign_reason_required: "Yolda olan sifarişi köçürmək üçün 500 simvoldan çox olmayan səbəb yazın.",
     err_not_a_courier: "Bu istifadəçi kuryer deyil.",
     err_courier_debt_over_limit: "Bu kuryerin nağd borcu mağazanın limitindən çoxdur. Borcu təhvillə bağlayın və ya silin, yaxud başqa kuryer seçin.",
     err_invalid_pickup_handover: "Bu sifarişi belə vermək olmur: o, mağazadan götürülən sifariş deyil və ya hələ müştəri gəlib çatmayıb.",

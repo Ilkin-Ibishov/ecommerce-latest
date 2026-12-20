@@ -172,9 +172,10 @@ export default {
     reassignNone: "Bu kuryerdə köçürüləcək sifariş yoxdur.",
     reassignOnTheWay: "Yoldadır: mal kuryerdədir, köçürmək üçün səbəb yazın.",
     reassignOnTheWayOwner: "Yoldadır: yalnız sahib köçürə bilər.",
-    reassignReason: "Səbəb",
+    reassignReason: "Səbəb: malın yeni kuryerə çatdığını da yazın",
     reassignSubmit: "{count} sifarişi köçür",
     reassignDone: "{count} sifariş {name} adına keçdi.",
     err_not_movable: "Siyahıdakı sifarişlərdən biri artıq bu kuryerdə deyil və ya köçürülə bilməz. Siyahını yeniləyin.",
+    err_reassign_reason_required: "Yolda olan sifarişi köçürmək üçün 500 simvoldan çox olmayan səbəb yazın.",
   },
 };

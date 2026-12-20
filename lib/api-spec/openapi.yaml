@@ -7636,7 +7636,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ReassignCourierOrdersResult"
         "400":
-          description: invalid_input or cancel_reason_required (DL039, a reason for an order on its way)
+          description: invalid_input or reassign_reason_required (DL047, a reason for an order on its way)
           content:
             application/json:
               schema:
@@ -8463,6 +8463,7 @@ components:
           format: uuid
         order_ids:
           type: array
+          minItems: 1
           maxItems: 200
           items:
             type: string

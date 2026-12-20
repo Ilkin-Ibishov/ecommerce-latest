@@ -80,6 +80,8 @@ describe("#498 move a courier's orders", () => {
     expect(r.status).toBe(409);
     expect(r.json.error).toBe("not_movable");
     expect(mapDbError({ code: "DL044", message: "" }).status).toBe(403);
+    expect(mapDbError({ code: "DL047", message: "" }).body.error).toBe("reassign_reason_required");
+    expect((await call("post", "/admin/couriers/:id/reassign", { id: "c4" }, { to_user_id: TO, order_ids: [] })).status).toBe(400);
   });
 
   it("lists the person's ready and shipped orders with numbers as numbers", async () => {

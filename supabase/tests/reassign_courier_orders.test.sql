@@ -2,7 +2,7 @@
 -- 00000000-0000-4000-8000-000000498. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(24);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000498a01', 'rc-owner@example.invalid'),
@@ -61,7 +61,7 @@ select is((select status::text from public.orders where id = pg_temp.o('01')), '
 -- 3. An order on its way: the owner, with a reason, only when listed.
 select throws_ok($$select pg_temp.move('04', '05', '02', array[pg_temp.o('03')], 'sick')$$, 'DL044', null,
   'a seller cannot move an order on its way');
-select throws_ok($$select pg_temp.move('04', '05', '01', array[pg_temp.o('03')], null)$$, 'DL039', null,
+select throws_ok($$select pg_temp.move('04', '05', '01', array[pg_temp.o('03')], null)$$, 'DL047', null,
   'the owner needs a reason');
 select is(pg_temp.move('04', '05', '01', array[pg_temp.o('03')], 'Courier fell ill, goods handed over at the shop'), 1,
   'the owner moves it with a reason');
@@ -74,6 +74,37 @@ select throws_ok($$select pg_temp.move('04', '05', '02', array[pg_temp.o('04')],
 select throws_ok($$select pg_temp.move('05', '02', '02', null, null)$$, 'DL027', null,
   'a seller takes orders only while the store lets the owner and sellers deliver');
 select is(pg_temp.carrier(pg_temp.o('04')), pg_temp.u('05'), 'and nothing moved');
+select throws_ok($$select pg_temp.move('05', '04', '02', array[]::uuid[], null)$$, 'DL046', null, 'an empty list moves nothing');
+select throws_ok($$select pg_temp.move('05', '04', '02', array[pg_temp.o('01'), pg_temp.o('03')], null)$$, 'DL044', null,
+  'a batch with an order the seller may not move is refused');
+select is(pg_temp.carrier(pg_temp.o('01')), pg_temp.u('05'), 'and the order before it in the batch did not move either');
+
+-- 5. Money after a move on the way: the new carrier delivers and owes the cash; the first one no longer can.
+select throws_ok($$select * from public.courier_set_order_status(pg_temp.o('03'), pg_temp.u('04'), 'delivered')$$, 'DL030', null,
+  'the first courier cannot mark it delivered');
+select lives_ok($$select * from public.courier_set_order_status(pg_temp.o('03'), pg_temp.u('05'), 'delivered')$$,
+  'the new courier delivers it');
+select is((select array[
+    exists (select 1 from jsonb_array_elements(public.courier_orders_to_settle(pg_temp.u('05'), pg_temp.u('01'))) e
+            where (e ->> 'order_id')::uuid = pg_temp.o('03')),
+    exists (select 1 from jsonb_array_elements(public.courier_orders_to_settle(pg_temp.u('04'), pg_temp.u('01'))) e
+            where (e ->> 'order_id')::uuid = pg_temp.o('03'))]),
+  array[true, false], 'its cash is the new courier''s to hand over, not the first''s');
+-- A delivered order on a list is refused, not moved.
+select throws_ok($$select pg_temp.move('05', '04', '01', array[pg_temp.o('03')], 'late')$$, 'DL046', null,
+  'a delivered order is not moved');
+-- An order on its way given to the owner: the owner hands it over and the cash goes to the box.
+insert into public.store_settings (key, value) values ('delivery_self_delivery', 'true');
+select pg_temp.place(pg_temp.o('06'), '06');
+select null::void from public.set_order_status(pg_temp.o('06'), 'phone_verified', pg_temp.u('01'));
+select public.assign_order_courier(pg_temp.o('06'), pg_temp.u('04'), pg_temp.u('01'));
+select null::void from public.set_order_status(pg_temp.o('06'), 'shipped', pg_temp.u('01'));
+select is(pg_temp.move('04', '01', '01', array[pg_temp.o('06')], 'Owner took it over at the corner'), 1,
+  'the owner takes over an order on its way');
+select lives_ok($$select * from public.set_self_delivered(pg_temp.o('06'), 'cash', pg_temp.u('01'))$$,
+  'the owner hands it over, paid in cash');
+select is((select count(*)::int from public.pickup_payments where order_id = pg_temp.o('06')), 1,
+  'and the cash is recorded once, for the cash box');
 
 select * from finish();
 rollback;
