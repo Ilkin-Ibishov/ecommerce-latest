@@ -2901,6 +2901,8 @@ export const updateStoreSettingsBodyReorderTargetDaysRegExp = new RegExp('^[1-9]
 export const updateStoreSettingsBodyReorderVelocityWindowDaysRegExp = new RegExp('^[1-9][0-9]\*$');
 export const updateStoreSettingsBodyReorderMinSalesRegExp = new RegExp('^[1-9][0-9]\*$');
 
+export const updateStoreSettingsBodyDeliveryMaxAttemptsRegExp = new RegExp('^[1-9][0-9]?$');
+
 
 export const UpdateStoreSettingsBody = zod.object({
   "brand_banner_enabled": zod.enum(['true', 'false']).optional(),
@@ -2909,8 +2911,10 @@ export const UpdateStoreSettingsBody = zod.object({
   "reorder_target_days": zod.string().regex(updateStoreSettingsBodyReorderTargetDaysRegExp).optional(),
   "reorder_velocity_window_days": zod.string().regex(updateStoreSettingsBodyReorderVelocityWindowDaysRegExp).optional(),
   "reorder_min_sales": zod.string().regex(updateStoreSettingsBodyReorderMinSalesRegExp).optional(),
-  "delivery_self_delivery": zod.enum(['true', 'false']).optional().describe('#494. The owner and sellers may carry own-courier orders. On when unset.'),
-  "delivery_preparing_step": zod.enum(['true', 'false']).optional().describe('#493. Orders pass through preparing between phone_verified and ready_for_dispatch. Off when unset.')
+  "delivery_self_delivery": zod.enum(['true', 'false']).optional().describe('#494. The owner and sellers may carry own-courier orders. Unset, on only in a store with no courier.'),
+  "delivery_preparing_step": zod.enum(['true', 'false']).optional().describe('#493. Orders pass through preparing between phone_verified and ready_for_dispatch. Off when unset.'),
+  "delivery_max_attempts": zod.string().regex(updateStoreSettingsBodyDeliveryMaxAttemptsRegExp).optional().describe('#496. Failed delivery attempts after which only the owner sends an order out again. 3 when unset.'),
+  "delivery_failed_owner_whatsapp": zod.enum(['true', 'false']).optional().describe('#496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset.')
 })
 
 export const UpdateStoreSettingsResponse = zod.object({
@@ -5301,6 +5305,101 @@ export const HandOrderToCarrierBody = zod.object({
 
 
 /**
+ * #496. Owner and sellers. The attempts in order, the store's limit of attempts and, once the owner cancelled a failed order, who caused it (the refund amounts only for the owner).
+ * @summary The failed delivery attempts of an order
+ */
+export const ListDeliveryAttemptsParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ListDeliveryAttemptsResponse = zod.object({
+  "max_attempts": zod.number(),
+  "attempts": zod.array(zod.object({
+  "attempt_no": zod.number(),
+  "reason": zod.string(),
+  "note": zod.string().nullable(),
+  "next_delivery_date": zod.string().nullable(),
+  "actor_id": zod.string(),
+  "created_at": zod.string()
+})),
+  "failed_cancel": zod.object({
+  "fault": zod.enum(['customer', 'shop']),
+  "paid_by_transfer": zod.number().optional(),
+  "kept_fee": zod.number().optional(),
+  "refund_due": zod.number().optional(),
+  "reason": zod.string().nullable().optional(),
+  "created_at": zod.string()
+}).nullable()
+})
+
+
+/**
+ * #496. Owner and sellers. The order must be on its way; it moves to delivery_failed and the owner hears of it by WhatsApp unless the store setting delivery_failed_owner_whatsapp is false.
+ * @summary Record a failed delivery attempt
+ */
+export const RecordDeliveryAttemptParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const recordDeliveryAttemptBodyNoteMax = 500;
+
+export const recordDeliveryAttemptBodyNextDeliveryDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+export const RecordDeliveryAttemptBody = zod.object({
+  "reason": zod.enum(['not_home', 'no_answer', 'wrong_address', 'customer_rescheduled', 'other']),
+  "note": zod.string().max(recordDeliveryAttemptBodyNoteMax).optional().describe('Required with reason other.'),
+  "next_delivery_date": zod.string().regex(recordDeliveryAttemptBodyNextDeliveryDateRegExp).optional().describe('Today or up to 30 days ahead, Baku time.')
+})
+
+export const RecordDeliveryAttemptResponse = zod.object({
+  "attempt_no": zod.number(),
+  "max_attempts": zod.number()
+})
+
+
+/**
+ * #496. Owner and sellers; after the store's limit of attempts (delivery_max_attempts, 3 when unset) only the owner. The order goes back to ready_for_dispatch; a service or post order needs a new hand-over.
+ * @summary Send a failed order out again
+ */
+export const RedeliverOrderParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const redeliverOrderBodyNextDeliveryDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+export const RedeliverOrderBody = zod.object({
+  "next_delivery_date": zod.string().regex(redeliverOrderBodyNextDeliveryDateRegExp).optional().describe('Today or up to 30 days ahead, Baku time.')
+})
+
+export const RedeliverOrderResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * #496 (Q-11). Owner only. The customer's fault keeps the delivery fee out of a transfer already paid; the shop's fault refunds all of it. Returns what is owed back; the transfer itself is recorded on the money page.
+ * @summary Cancel a failed order and say who caused it
+ */
+export const CancelFailedDeliveryParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const cancelFailedDeliveryBodyReasonMax = 500;
+
+export const CancelFailedDeliveryBody = zod.object({
+  "fault": zod.enum(['customer', 'shop']),
+  "reason": zod.string().max(cancelFailedDeliveryBodyReasonMax).optional()
+})
+
+export const CancelFailedDeliveryResponse = zod.object({
+  "fault": zod.enum(['customer', 'shop']),
+  "paid_by_transfer": zod.number(),
+  "kept_fee": zod.number(),
+  "refund_due": zod.number()
+})
+
+
+/**
  * #494. Owner and sellers. On unless the owner turned the store setting delivery_self_delivery off.
  * @summary Whether the owner and sellers may carry orders
  */
@@ -5381,6 +5480,30 @@ export const SetCourierOrderStatusBody = zod.object({
 
 export const SetCourierOrderStatusResponse = zod.object({
   "success": zod.boolean()
+})
+
+
+/**
+ * #496. Couriers only, on an order on its way that is theirs. Same body and result as the owner's route.
+ * @summary The courier records a failed delivery attempt
+ */
+export const RecordCourierDeliveryAttemptParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const recordCourierDeliveryAttemptBodyNoteMax = 500;
+
+export const recordCourierDeliveryAttemptBodyNextDeliveryDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+export const RecordCourierDeliveryAttemptBody = zod.object({
+  "reason": zod.enum(['not_home', 'no_answer', 'wrong_address', 'customer_rescheduled', 'other']),
+  "note": zod.string().max(recordCourierDeliveryAttemptBodyNoteMax).optional().describe('Required with reason other.'),
+  "next_delivery_date": zod.string().regex(recordCourierDeliveryAttemptBodyNextDeliveryDateRegExp).optional().describe('Today or up to 30 days ahead, Baku time.')
+})
+
+export const RecordCourierDeliveryAttemptResponse = zod.object({
+  "attempt_no": zod.number(),
+  "max_attempts": zod.number()
 })
 
 

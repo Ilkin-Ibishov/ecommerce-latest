@@ -7432,6 +7432,161 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /admin/orders/{id}/attempts:
+    get:
+      operationId: listDeliveryAttempts
+      tags: [delivery]
+      summary: The failed delivery attempts of an order
+      description: "#496. Owner and sellers. The attempts in order, the store's limit of attempts and, once the owner cancelled a failed order, who caused it (the refund amounts only for the owner)."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Attempts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryAttemptsResponse"
+        "403":
+          description: Forbidden
+    post:
+      operationId: recordDeliveryAttempt
+      tags: [delivery]
+      summary: Record a failed delivery attempt
+      description: "#496. Owner and sellers. The order must be on its way; it moves to delivery_failed and the owner hears of it by WhatsApp unless the store setting delivery_failed_owner_whatsapp is false."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordDeliveryAttemptRequest"
+      responses:
+        "200":
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryAttemptResult"
+        "400":
+          description: invalid_input, invalid_attempt (DL035) or next_date_out_of_range (DL036)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: wrong_step (DL034)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/orders/{id}/redeliver:
+    post:
+      operationId: redeliverOrder
+      tags: [delivery]
+      summary: Send a failed order out again
+      description: "#496. Owner and sellers; after the store's limit of attempts (delivery_max_attempts, 3 when unset) only the owner. The order goes back to ready_for_dispatch; a service or post order needs a new hand-over."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RedeliverRequest"
+      responses:
+        "200":
+          description: Back to ready for dispatch
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: invalid_input, invalid_attempt (DL035) or next_date_out_of_range (DL036)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: wrong_step (DL034) or owner_only_after_attempts (DL033)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/orders/{id}/failed-cancel:
+    post:
+      operationId: cancelFailedDelivery
+      tags: [delivery]
+      summary: Cancel a failed order and say who caused it
+      description: "#496 (Q-11). Owner only. The customer's fault keeps the delivery fee out of a transfer already paid; the shop's fault refunds all of it. Returns what is owed back; the transfer itself is recorded on the money page."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FailedCancelRequest"
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FailedCancelResult"
+        "400":
+          description: invalid_input, invalid_attempt (DL035) or next_date_out_of_range (DL036)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: wrong_step (DL034)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /admin/self-delivery:
     get:
       operationId: getSelfDelivery
@@ -7503,6 +7658,51 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OrderStatusConflict"
+  /courier/orders/{id}/attempts:
+    post:
+      operationId: recordCourierDeliveryAttempt
+      tags: [delivery]
+      summary: The courier records a failed delivery attempt
+      description: "#496. Couriers only, on an order on its way that is theirs. Same body and result as the owner's route."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordDeliveryAttemptRequest"
+      responses:
+        "200":
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryAttemptResult"
+        "400":
+          description: invalid_input, invalid_attempt (DL035) or next_date_out_of_range (DL036)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: wrong_step (DL034)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /courier/orders/{id}/note:
     patch:
       operationId: setCourierOrderNote
@@ -8067,6 +8267,106 @@ components:
         carrier_cost_azn:
           type: number
           minimum: 0
+    RecordDeliveryAttemptRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          enum: [not_home, no_answer, wrong_address, customer_rescheduled, other]
+        note:
+          type: string
+          maxLength: 500
+          description: Required with reason other.
+        next_delivery_date:
+          type: string
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+          description: Today or up to 30 days ahead, Baku time.
+      required: [reason]
+    DeliveryAttemptResult:
+      type: object
+      properties:
+        attempt_no:
+          type: integer
+        max_attempts:
+          type: integer
+      required: [attempt_no, max_attempts]
+    DeliveryAttempt:
+      type: object
+      properties:
+        attempt_no:
+          type: integer
+        reason:
+          type: string
+        note:
+          type: string
+          nullable: true
+        next_delivery_date:
+          type: string
+          nullable: true
+        actor_id:
+          type: string
+        created_at:
+          type: string
+      required: [attempt_no, reason, note, next_delivery_date, actor_id, created_at]
+    DeliveryAttemptsResponse:
+      type: object
+      properties:
+        max_attempts:
+          type: integer
+        attempts:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliveryAttempt"
+        failed_cancel:
+          type: object
+          nullable: true
+          properties:
+            fault:
+              type: string
+              enum: [customer, shop]
+            paid_by_transfer:
+              type: number
+            kept_fee:
+              type: number
+            refund_due:
+              type: number
+            reason:
+              type: string
+              nullable: true
+            created_at:
+              type: string
+          required: [fault, created_at]
+      required: [max_attempts, attempts, failed_cancel]
+    RedeliverRequest:
+      type: object
+      properties:
+        next_delivery_date:
+          type: string
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+          description: Today or up to 30 days ahead, Baku time.
+    FailedCancelRequest:
+      type: object
+      properties:
+        fault:
+          type: string
+          enum: [customer, shop]
+        reason:
+          type: string
+          maxLength: 500
+      required: [fault]
+    FailedCancelResult:
+      type: object
+      properties:
+        fault:
+          type: string
+          enum: [customer, shop]
+        paid_by_transfer:
+          type: number
+        kept_fee:
+          type: number
+        refund_due:
+          type: number
+      required: [fault, paid_by_transfer, kept_fee, refund_due]
     SelfDeliveryState:
       type: object
       properties:
@@ -9227,11 +9527,19 @@ components:
         delivery_self_delivery:
           type: string
           enum: ["true", "false"]
-          description: "#494. The owner and sellers may carry own-courier orders. On when unset."
+          description: "#494. The owner and sellers may carry own-courier orders. Unset, on only in a store with no courier."
         delivery_preparing_step:
           type: string
           enum: ["true", "false"]
           description: "#493. Orders pass through preparing between phone_verified and ready_for_dispatch. Off when unset."
+        delivery_max_attempts:
+          type: string
+          pattern: "^[1-9][0-9]?$"
+          description: "#496. Failed delivery attempts after which only the owner sends an order out again. 3 when unset."
+        delivery_failed_owner_whatsapp:
+          type: string
+          enum: ["true", "false"]
+          description: "#496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset."
     WhatsappCredentialsInput:
       type: object
       properties:

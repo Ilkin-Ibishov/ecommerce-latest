@@ -73,6 +73,11 @@ const STORE_AWARE: Record<string, boolean> = {
   assign_order_carrier: true,
   set_self_delivered: true,
   hand_order_to_carrier: true,
+  // #496: each asserts the order's store first, then set_order_status; the limit reads the store passed in.
+  record_delivery_attempt: true,
+  redeliver_order: true,
+  cancel_failed_delivery: true,
+  delivery_max_attempts: true,
   self_delivery_enabled: true,
   courier_set_order_status: true,
   // S16 review A7: S7 pickup hand-over; asserts the order's store first, then set_order_status. It was missing here,

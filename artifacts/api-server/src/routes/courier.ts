@@ -9,6 +9,7 @@ import { shortOnHandItems } from "../lib/order-stock-errors";
 import { queueNotification } from "../lib/notifications";
 import { param } from "../lib/param";
 import { addressDetailsOf } from "../lib/address-details";
+import { recordDeliveryAttempt } from "../lib/delivery-attempts";
 
 // S10 (rules §1, roles-and-permissions §4): the courier's own deliveries. Open ones (ready, shipped, failed) and
 // those finished in the last 24 hours; the customer's phone is shown only while the delivery is open. The amount to
@@ -133,6 +134,11 @@ router.post("/courier/orders/:id/status", platformStatus("admin_write"), require
     }
   }
   res.json({ success: true });
+});
+
+// #496 (FR-05): the courier could not deliver; the database checks that the order is theirs and on its way.
+router.post("/courier/orders/:id/attempts", platformStatus("admin_write"), requireCourier, async (req: Request, res: Response): Promise<void> => {
+  await recordDeliveryAttempt(req, res, param(req, "id"), "courier");
 });
 
 router.patch("/courier/orders/:id/note", platformStatus("admin_write"), requireCourier, async (req: Request, res: Response): Promise<void> => {

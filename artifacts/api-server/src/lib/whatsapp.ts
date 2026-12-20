@@ -185,6 +185,26 @@ export async function sendWhatsAppDeliveryFeeSet(
   return sendMessage(storeId, phone, message);
 }
 
+const ATTEMPT_REASONS_AZ: Record<string, string> = {
+  not_home: "evdə yoxdur",
+  no_answer: "telefona cavab vermir",
+  wrong_address: "ünvan səhvdir və ya tapılmadı",
+  customer_rescheduled: "müştəri başqa gün istədi",
+  other: "digər",
+};
+
+/** #496 (FR-05): tells the owner that a delivery attempt failed, with its number and reason. */
+export async function sendWhatsAppOwnerDeliveryFailed(
+  storeId: string, phone: string, orderId: string, attemptNo: number, reason: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const ctx = await storeContext(storeId);
+  const shortId = orderId.slice(0, 8).toUpperCase();
+  const message =
+    `⚠️ ${ctx.name} — Sifariş #${shortId}\n\n` +
+    `Çatdırılmadı. Cəhd sayı: ${attemptNo}. Səbəb: ${ATTEMPT_REASONS_AZ[reason] ?? reason}.`;
+  return sendMessage(storeId, phone, message);
+}
+
 export async function sendWhatsAppTestMessage(storeId: string, phone: string): Promise<{ ok: boolean; error?: string }> {
   const ctx = await storeContext(storeId);
   const message =
