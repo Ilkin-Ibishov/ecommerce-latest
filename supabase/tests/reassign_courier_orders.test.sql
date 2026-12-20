@@ -39,7 +39,8 @@ create function pg_temp.move(p_from text, p_to text, p_actor text, p_orders uuid
 -- 04 ready with courier 05.
 select pg_temp.place(pg_temp.o(n), '03') from (values ('01'), ('02'), ('03')) v(n);
 select pg_temp.place(pg_temp.o('04'), '06');
-select null::void from public.set_order_status(pg_temp.o(n), 'phone_verified', pg_temp.u('01')) from (values ('01'), ('02'), ('03'), ('04')) v(n);
+select null::void from (values ('01'), ('02'), ('03'), ('04')) v(n),
+  lateral public.set_order_status(pg_temp.o(v.n), 'phone_verified', pg_temp.u('01')) s;
 select public.assign_order_courier(pg_temp.o(n), pg_temp.u('04'), pg_temp.u('01')) from (values ('01'), ('02'), ('03')) v(n);
 select public.assign_order_courier(pg_temp.o('04'), pg_temp.u('05'), pg_temp.u('01'));
 select null::void from public.set_order_status(pg_temp.o('03'), 'shipped', pg_temp.u('01'));
