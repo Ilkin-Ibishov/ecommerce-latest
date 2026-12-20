@@ -22,6 +22,8 @@ const ORDERS = [
 ORDERS.push({
   ...ORDERS[0]!, id: "ord-3", status: "shipped", customer_name: "No pin", delivery_lat: null, delivery_lng: null,
 } as unknown as (typeof ORDERS)[number]);
+// Open deliveries come first, so rows are found by id.
+const byId = (body: Array<Record<string, unknown> & { id: string }>, id: string) => body.find((o) => o.id === id)!;
 const TRANSFERS = [{ order_id: "ord-1", amount: 15 }];
 
 function mockSupabase() {
@@ -62,20 +64,20 @@ describe("GET /courier/orders", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body).toHaveLength(3);
-    expect(body[0].to_collect).toBe(35);
+    expect(byId(body, "ord-1").to_collect).toBe(35);
   });
 
   it("shows the address details on an open order and hides them once it is finished (#500, BR-19)", async () => {
     const body = await (await fetch(`${base}/courier/orders`)).json();
-    expect(body[0].address_details).toEqual({ building: "12A", entrance: "2", floor: null, apartment: "41", landmark: null });
-    expect(body[1].address_details).toBeNull();
-    expect(body[1].customer_phone).toBeNull();
+    expect(byId(body, "ord-1").address_details).toEqual({ building: "12A", entrance: "2", floor: null, apartment: "41", landmark: null });
+    expect(byId(body, "ord-2").address_details).toBeNull();
+    expect(byId(body, "ord-2").customer_phone).toBeNull();
   });
 
   it("gives the map pin on an open order and hides it once it is finished (#503, BR-19)", async () => {
     const body = await (await fetch(`${base}/courier/orders`)).json();
-    expect(body[0].location).toEqual({ lat: 40.4093, lng: 49.8671 });
-    expect(body[1].location).toBeNull();
-    expect(body.find((o: { id: string }) => o.id === "ord-3").location).toBeNull();
+    expect(byId(body, "ord-1").location).toEqual({ lat: 40.4093, lng: 49.8671 });
+    expect(byId(body, "ord-2").location).toBeNull();
+    expect(byId(body, "ord-3").location).toBeNull();
   });
 });
