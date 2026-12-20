@@ -1,89 +1,67 @@
-# Design note: roles and permissions (#276)
+# Design note: roles and permissions (#276; store roles since #544)
 
-Who may do what in a store's admin. The rules behind it are in `docs/business-rules.md` §1, §5 and §6, decided on
-2026-12-13 under the owner's delegation. This note is the full list the API and the admin menu follow.
+Who may do what in a store's admin. Since RBAC v1 (epic #544, approved by Ilkin 2026-12-20) the owner gives each
+employee a store role: a set of permission keys. The rules behind it are in `docs/business-rules.md` §1, §5 and §6.
+The full design, with the route, function and policy maps, is `docs/archive/design-notes/rbac-v1-full.md` (summary:
+`docs/archive/design-notes/rbac-v1.md`); "spec §n" below points there. The code is the source of truth: keys in
+`lib/common/src/permissions.ts`, templates in `supabase/migrations/20261221100000_rbac_catalog.sql`, the route map in
+`artifacts/api-server/src/lib/route-permissions*`, the menu in `artifacts/store/src/pages/admin/admin-layout/modules.ts`.
 
 ## 1. Roles
 
-| Role | In code today | Who |
+| Role | In code (`users.role`) | Who |
 |---|---|---|
-| Owner | `admin` | The store's owner. One per store, plus an optional recovery phone. |
-| Seller | `staff` | Works the counter and handles orders and stock. |
-| Courier | `courier` | Delivers orders and hands over cash. Sees nothing else. |
+| Owner | `admin` | The store's owner. One per store, plus an optional recovery phone. Holds every key; never locked out. |
+| Employee | `staff` + `users.store_role_id` | Has exactly one store role. A new employee gets the store's default role "Satıcı" (database trigger, S32). |
+| Courier | `courier` | Delivers orders and hands over cash (§4). A system role with no keys. |
 | Customer | `customer` | Storefront only; no admin access. |
 
-A person has one role per store. The owner adds and removes staff and picks their role.
+A store role is a copy of a read-only template; editing a template never changes copies (S12). Only the owner creates,
+edits and deletes roles (S3), at most 20 per store (S27); a role with members cannot be deleted (S7). Someone with
+`employees.manage` adds, moves and removes employees only within the subset rule (spec §11): never the owner, never
+themselves, never a stronger person or a peer who also manages employees, never into a role stronger than their own; a
+courier counts as `orders.manage` + `money.manage`.
 
-## 2. Permissions
+## 2. Permission keys and templates
 
-✓ allowed · ◐ allowed within a limit or with the owner's approval on the phone · — not allowed
+Module keys, each `view` / `manage` (`manage` needs `view`): `products`, `stock`, `counter`, `orders`, `money`, `coupons`,
+`storefront`, `employees`; `customers.view` (view only). Sensitive keys:
 
-| Area | Action | Owner | Seller | Courier |
-|---|---|---|---|---|
-| Counter | Sell, take cash, card or kartdan karta | ✓ | ✓ | — |
-| Counter | Sell on debt (Borc) | ✓ | ◐ up to the customer's debt limit, with no overdue debt and the store's total under its cap; otherwise the owner approves | — |
-| Counter | Change the default debt limit, one customer's limit, the overdue days or the store-wide debt cap | ✓ | — | — |
-| Customers | Take a debt repayment | ✓ | ✓ | — |
-| Customers | Write a debt off | ✓ | — | — |
-| Counter | Change a line price or give a sale discount | ✓ | ◐ within the discount limit | — |
-| Counter | Sell above the standard price | ✓ | ◐ when the store allows it, up to the owner's maximum | — |
-| Settings | Allow selling above the standard price, set its maximum | ✓ | — | — |
-| Counter | Sale total below cost | ✓ (flagged) | ◐ owner approves | — |
-| Counter | Return or refund | ✓ | ◐ owner approves | — |
-| Cash | Open the box, count and close the day | ✓ | ✓ | — |
-| Cash | Close with a difference over 5 AZN | ✓ | ◐ owner approves | — |
-| Cash | Owner take-out or top-up | ✓ | — | — |
-| Cash | Enter or void an expense | ✓ | — | — |
-| Cash | Settle courier cash | ✓ | ◐ accepts, the owner confirms | — |
-| Cash | See the money page (sales totals, profit, cash box, bank balance, card money in transit) | ✓ | — (sees only "Close the till" and their own sales) | — |
-| Cash | Mark card money received, check the bank balance | ✓ | — | — |
-| Orders | See all orders | ✓ | ✓ | own assigned only |
-| Orders | Confirm by phone, log a call | ✓ | ✓ | — |
-| Orders | Mark an order "paid, transfer" | ✓ | ✓ | — |
-| Orders | Edit before a courier is assigned | ✓ | ✓ | — |
-| Orders | Assign a courier | ✓ | ✓ | — |
-| Orders | Deliver an order themselves and hand it over (#494) | ✓ | ✓ while self-delivery is on | — |
-| Orders | Hand a Bolt, Wolt or post order to the service (#495) | ✓ | ✓ | — |
-| Orders | Record a failed delivery attempt (#496) | ✓ | ✓ | ✓ their own order |
-| Orders | Send a failed order out again (#496) | ✓ | ✓ until the store's limit of attempts | — |
-| Orders | Cancel a failed order and say who caused it (#496) | ✓ | — | — |
-| Orders | Move a courier's ready orders to someone else in one step (#498) | ✓ | ✓ | — |
-| Orders | Move a courier's orders on their way, with a reason (#498) | ✓ | — | — |
-| Orders | Mark delivered, refused or partly refused | ✓ | ✓ | own assigned only |
-| Orders | Cancel, with a reason; also on its way (#497) | ✓ | — | — |
-| Reservations | Create, take a deposit, fulfil | ✓ | ✓ | — |
-| Reservations | Release after the hold date (refund or keep the deposit) | ✓ | — | — |
-| Stock | Goods receipt: enter and confirm | ✓ | ✓ | — |
-| Stock | Cancel a goods receipt | ✓ | — | — |
-| Stock | Count in a stocktake | ✓ | ✓ | — |
-| Stock | Confirm a stocktake | ✓ | — | — |
-| Stock | Write off | ✓ | — | — |
-| Stock | One-tap correction at the counter when on hand is 0 | ✓ | ✓ (logged) | — |
-| Catalog | Products, categories, bundles: create and edit | ✓ | ✓ | — |
-| Catalog | Change list prices | ✓ | — | — |
-| Catalog | Create or edit a bundle (parts, price) | ✓ | — | — |
-| Counter | Sell a bundle (never below its price) | ✓ | ✓ | — |
-| Stock | Plan, close or cancel a box preparing batch | ✓ | — | — |
-| Stock | Confirm prepared boxes, record a part damaged while preparing | ✓ | ✓ | — |
-| Stock | Break boxes back into parts | ✓ | — | — |
-| Catalog | See cost price | ✓ | — | — |
-| Marketing | Coupons, banners, pages | ✓ | — | — |
-| Marketing | Approve or hide reviews | ✓ | ✓ | — |
-| Reports | Sales totals | ✓ | own sales only | — |
-| Reports | Margin, profit, stock value, expenses | ✓ | — | — |
-| Store | Settings, delivery methods, WhatsApp, plan and billing | ✓ | — | — |
-| Store | Add or remove staff, change roles | ✓ | — | — |
-| Store | Connect or remove the shop's own domain | ✓ | — | — |
-| Store | Audit log | ✓ | — | — |
-| Customers | Remove a customer's personal data on request (after v1; by hand in v1) | ✓ | — | — |
+| Key | Lets the holder |
+|---|---|
+| `refunds.approve` | approve or reject returns, void a till sale, release an expired reservation, see everyone's returns |
+| `money.out` | any expense, reverse money entries, write debts off, waive courier units, void a transfer |
+| `discounts.override` | sell past the seller limits (discount, above list, below cost, debt), approve waiting till sales |
+| `stock.adjust` | confirm stocktakes, opening count, write off, cancel a goods receipt, delete suppliers, reorder list |
+| `orders.cancel` | order overrides: cancel (also on its way), cancel a failed order, move orders on their way, address after dispatch, redeliver past the limit |
+| `orders.delivery_fee` | change an order's delivery fee (in no template, S13) |
+| `reviews.moderate` | approve or hide reviews |
 
-## 3. Owner approval on the phone
+| Template (AZ name) | Keys |
+|---|---|
+| Seller (Satıcı, the default role) | `stock.*`, `counter.*`, `orders.*`, `reviews.moderate`: exactly what `staff` could do on the server before RBAC (S31) |
+| Cashier (Kassir) | `stock.view`, `counter.*` |
+| Order desk (Sifariş operatoru) | `products.view`, `stock.view`, `orders.*` |
+| Stockkeeper (Anbardar) | `products.view`, `stock.*`, `stock.adjust` |
+| Marketer (Marketoloq) | `products.view`, `coupons.*`, `storefront.*`, `reviews.moderate` |
+| Accountant (Mühasib) | `counter.view`, `orders.view`, `money.*`, `money.out` |
+| Manager (Menecer) | every key but `employees.manage`, `money.out`, `orders.delivery_fee` |
 
-A ◐ action that needs approval sends the owner a WhatsApp approval request (already a notification switch, §4). The
-seller's screen waits with the request open. A request never expires: it stays open until the owner approves or
-declines it, or the seller withdraws it (the sale then goes on without the change, or is dropped) [Ilkin 2026-12-13]. The owner approves or declines in the admin on their phone; the
-decision, the owner and the time are kept on the sale, return or close. No approval by password or PIN typed on the
-seller's device.
+Limits stay rules, not keys (S41): the base key acts within the store's limit (discount limit, debt limits, the 5 AZN
+close tolerance, delivery attempts, today's cash expense only), the stronger key lifts it. Cost, margin and all
+cashiers' sales need `money.view`.
+
+Owner only, not delegable in v1 (spec §4.4): store and site settings, domain, WhatsApp, plan; till settings, delivery
+methods, bank commission, one customer's debt limit (BA-4); roles; an employee's password reset; audit log, exports,
+the owner's order notes and an order's notification log (BA-5); the activity feed.
+
+## 3. Approvals
+
+Someone with the approving key acts directly. Someone with only the base key creates a request that waits ("Təsdiq
+gözləyir"); anyone with the approving key, and always the owner, approves or declines it in the admin (S29). The
+decision, who made it and when are kept on the sale, return, hand-over or close. A request never expires [Ilkin
+2026-12-13]. In-app only: no WhatsApp approval message in v1 (BA-2), no approval by password or PIN typed on the
+employee's device, no four-eyes rule (BA-3).
 
 ## 4. Courier view
 
@@ -93,10 +71,35 @@ partly refused (per line), and a note. Their cash to hand over and their debt ar
 
 ## 5. Audit log
 
-Every action marked ◐, every owner-only action in §2 and every role change writes one audit row: who, what, before
-and after values, when. Kept as long as the store exists.
+Every action that waits for approval and its decision, every owner-only action, every role change of a person and
+every store role created, edited or deleted (with its name and keys, S33) writes one audit row: who, what, before and
+after, when. Kept as long as the store exists.
 
-## 6. Open
+## 6. Rollout (the owner's step)
 
-- Whether a seller may change list prices for one product line when stock arrives at a new cost. Today: owner only.
+Permission checks are always on. Only the role editor (create, edit, delete roles) is switched by the API variable
+`RBAC_ROLE_EDITOR`: `off` (default), `all`, or store ids separated by commas (S39). While it is off for a store, every
+employee keeps the default role. Opening it is the owner's ops step: 2–3 pilot stores first, then `all` (S40). Once a
+store has a custom role, only forward fixes: reverting the API, database-function or RLS phases would make every
+employee a full seller again (S40, spec §14.2). Send §7 to sellers when the permission-based menu goes live.
+
+## 7. Release note for sellers (BA-1)
+
+The default role changes no right, but the menu now shows four screens the server already allowed a seller and the
+old menu hid, and two new counts (BA-9). The owner sends it in their own words or as is; nothing sends it automatically.
+
+AZ: «Salam! Admin paneldə menyu yeniləndi. İndi bu bölmələri də görəcəksiniz: Anbar → «Mal qəbulu» və
+«Təchizatçılar», Məhsullar → «Kateqoriyalar», Müştərilər → «Rəylər». Hüquqlarınız dəyişməyib, bu bölmələr sadəcə
+indi menyuda görünür. Menyuda yeni sifarişlərin və yoxlanmamış rəylərin sayı da çıxacaq. Sualınız olsa, mənə yazın.»
+
+RU: «Здравствуйте! В админ-панели обновилось меню. Теперь вы увидите и эти разделы: Склад → «Приёмка товара» и
+«Поставщики», Товары → «Категории», Клиенты → «Отзывы». Ваши права не изменились, эти разделы просто теперь видны в
+меню. В меню также появится число новых заказов и непроверенных отзывов. Если есть вопросы, напишите мне.»
+
+If the owner does not want this, once the role editor is on they remove `reviews.moderate` (hides Reviews) or
+`stock.manage` (no receiving, supplier or category edits; hides Categories) from their Satıcı role.
+
+## 8. Open
+
+- Whether a seller may change list prices for one product line when stock arrives at a new cost. Today: `products.manage`.
 - The default discount limit (10%) should be checked with the first shop after a month of sales.
