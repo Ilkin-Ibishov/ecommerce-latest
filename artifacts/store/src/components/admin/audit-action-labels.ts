@@ -8,6 +8,8 @@ export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
   adjust_stock_movement: "Admin.Audit.actions.adjust_stock_movement",
   approve_cash_close: "Admin.Audit.actions.approve_cash_close",
   approve_customer_return: "Admin.Audit.actions.approve_customer_return",
+  assign_order_carrier: "Admin.Audit.actions.assign_order_carrier",
+  self_delivery_auto_on: "Admin.Audit.actions.self_delivery_auto_on",
   assign_order_courier: "Admin.Audit.actions.assign_order_courier",
   auth_denied: "Admin.Audit.actions.auth_denied",
   bank_transfer_in: "Admin.Audit.actions.bank_transfer_in",

@@ -42,8 +42,9 @@ select throws_ok($$select public.assign_order_courier(pg_temp.o('01'), pg_temp.u
 select pg_temp.st(pg_temp.o('01'), 'phone_verified');
 select throws_ok($$select public.assign_order_courier(pg_temp.o('01'), pg_temp.u('02'), pg_temp.u('02'))$$, 'DL020', null,
   'AC10 only a courier can carry an order');
-select throws_ok($$select pg_temp.st(pg_temp.o('01'), 'ready_for_dispatch', '01')$$, 'DL023', null,
-  'AC10 a delivery order does not reach ready_for_dispatch without a courier');
+-- #494: the courier is needed on the way out (shipped), not to be ready; self_delivery_test covers DL023 there.
+select ok(not public.self_delivery_enabled(public.default_store_id()),
+  '#494 in a store with a courier the owner and sellers deliver only if the owner turns it on (Q-10)');
 select is(public.assign_order_courier(pg_temp.o('01'), pg_temp.u('04'), pg_temp.u('02')) - 'old_courier_id',
   jsonb_build_object('old_status', 'phone_verified', 'new_status', 'ready_for_dispatch', 'courier_id', pg_temp.u('04')),
   'AC10 the seller assigns a courier and the order moves on');

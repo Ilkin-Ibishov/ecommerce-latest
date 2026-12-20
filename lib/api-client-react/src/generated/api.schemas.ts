@@ -979,6 +979,14 @@ export const UpdateStoreSettingsRequestBrandBannerEnabled = {
   false: 'false',
 } as const;
 
+export type UpdateStoreSettingsRequestDeliverySelfDelivery = typeof UpdateStoreSettingsRequestDeliverySelfDelivery[keyof typeof UpdateStoreSettingsRequestDeliverySelfDelivery];
+
+
+export const UpdateStoreSettingsRequestDeliverySelfDelivery = {
+  true: 'true',
+  false: 'false',
+} as const;
+
 export type UpdateStoreSettingsRequestDeliveryPreparingStep = typeof UpdateStoreSettingsRequestDeliveryPreparingStep[keyof typeof UpdateStoreSettingsRequestDeliveryPreparingStep];
 
 
@@ -999,6 +1007,8 @@ export interface UpdateStoreSettingsRequest {
   reorder_velocity_window_days?: string;
   /** @pattern ^[1-9][0-9]*$ */
   reorder_min_sales?: string;
+  /** #494. The owner and sellers may carry own-courier orders. On when unset. */
+  delivery_self_delivery?: UpdateStoreSettingsRequestDeliverySelfDelivery;
   /** #493. Orders pass through preparing between phone_verified and ready_for_dispatch. Off when unset. */
   delivery_preparing_step?: UpdateStoreSettingsRequestDeliveryPreparingStep;
 }
@@ -1753,6 +1763,7 @@ export const InboxEventKind = {
   counter_sale_mismatch: 'counter_sale_mismatch',
   stocktake_posted: 'stocktake_posted',
   till_correction: 'till_correction',
+  self_delivery_on: 'self_delivery_on',
 } as const;
 
 export interface InboxEvent {

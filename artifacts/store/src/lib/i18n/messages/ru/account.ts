@@ -180,6 +180,7 @@ Notifications: {
   eventMismatch: "Продажа #{number} проведена с отклонением ({flags}): {name}",
   eventStocktake: "Инвентаризация #{number} проведена: {title} ({name})",
   eventTillCorrection: "Остаток исправлен на кассе: {sku} {units} ({name})",
+  eventSelfDeliveryOn: "Последний курьер ушёл, {count} заказ(ов) ждут доставки: «Доставлю сам» включено автоматически.",
   flagTotalMismatch: "несовпадение суммы",
   flagPriceMismatch: "несовпадение цены",
   flagReservationOverride: "переопределение брони",

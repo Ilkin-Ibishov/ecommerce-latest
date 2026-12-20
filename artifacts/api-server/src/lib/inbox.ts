@@ -35,6 +35,7 @@ export const inboxEventSchema = z.object({
     "counter_sale_mismatch",
     "stocktake_posted",
     "till_correction",
+    "self_delivery_on",
   ]),
   time: z.string(),
   actor_id: z.string().nullable(),
