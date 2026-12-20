@@ -18,9 +18,9 @@ declare global {
   namespace Express {
     interface Request {
       user?: { id: string; [k: string]: unknown };
-      admin?: StoreDb; // store-scoped service-role handle attached by requireAdmin / requireStaffOrAdmin
+      admin?: StoreDb; // store-scoped service-role handle attached by requireAdmin / requireTeam
       storeId?: string; // attached by requireAdmin: the admin's own store
-      userRole?: "admin" | "staff" | "courier"; // attached by requireTeam / requireStaffOrAdmin (or requireCourier, S10)
+      userRole?: "admin" | "staff" | "courier"; // attached by requireTeam / requireAdmin (or requireCourier, S10)
       permissions?: Set<Permission>; // attached by requireTeam: the store role's keys (#538; the owner passes every check)
       storeRole?: { id: string; name: string } | null; // attached by requireTeam: the seller's store role (#538)
       store?: { id: string; slug: string; status: string }; // attached by storeContext

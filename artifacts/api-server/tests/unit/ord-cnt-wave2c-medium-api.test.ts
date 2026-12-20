@@ -6,20 +6,19 @@ const mocks = vi.hoisted(() => ({
 }));
 
 // #538: the routes moved to requireTeam + guard(); requireTeam runs this file's old mock for the route: the coupon
-// routes were requireAdmin, the others requireStaffOrAdmin (helpers/team-mock).
+// routes were requireAdmin, the others the session mock (helpers/team-mock, helpers/session-stub).
 vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => {
   const { requireAdmin } = await import("../../src/middlewares/requireAdmin");
-  const { requireStaffOrAdmin } = await import("../../src/middlewares/requireStaffOrAdmin");
+  const { session } = await import("./helpers/session-stub");
   return (await import("./helpers/team-mock")).teamMock(await importOriginal(), (req, res, next) =>
-    (String((req as { route?: { path?: string } }).route?.path).startsWith("/admin/coupons") ? requireAdmin : requireStaffOrAdmin)(req, res, next));
+    (String((req as { route?: { path?: string } }).route?.path).startsWith("/admin/coupons") ? requireAdmin : session)(req, res, next));
 });
-vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({
-  requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
+vi.mock("./helpers/session-stub", () => ({
+  session: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
     req.admin = { from: () => ({}) };
     req.user = { id: "staff-1" };
     next();
   },
-  ownerOnly: (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
 vi.mock("../../src/middlewares/requireAdmin", () => ({
   requireAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {

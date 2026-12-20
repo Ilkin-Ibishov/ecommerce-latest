@@ -32,9 +32,9 @@ const mocks = vi.hoisted(() => ({
   permissions: undefined as Set<string> | undefined,
 }));
 
-// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's requireStaffOrAdmin mock (helpers/team-mock).
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's session mock (helpers/team-mock).
 vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
-  .teamMock(await importOriginal(), (await import("../../src/middlewares/requireStaffOrAdmin")).requireStaffOrAdmin));
+  .teamMock(await importOriginal(), (await import("./helpers/session-stub")).session));
 vi.mock("../../src/middlewares/requireAdmin", () => ({
   requireAdmin: (req: { user?: { id: string }; admin?: unknown }, _res: unknown, next: () => void) => {
     req.user = { id: "admin-user-1" };
@@ -43,8 +43,8 @@ vi.mock("../../src/middlewares/requireAdmin", () => ({
   },
 }));
 
-vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({
-  requireStaffOrAdmin: (req: { user?: { id: string }; admin?: unknown; userRole?: string; permissions?: Set<string> }, _res: unknown, next: () => void) => {
+vi.mock("./helpers/session-stub", () => ({
+  session: (req: { user?: { id: string }; admin?: unknown; userRole?: string; permissions?: Set<string> }, _res: unknown, next: () => void) => {
     req.user = { id: "admin-user-1" };
     req.admin = { rpc: mocks.rpcSpy, from: mocks.fromSpy };
     req.userRole = mocks.role;

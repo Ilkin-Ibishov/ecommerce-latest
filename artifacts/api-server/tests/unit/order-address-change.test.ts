@@ -19,11 +19,11 @@ const h = vi.hoisted(() => {
   return { state, db };
 });
 
-// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's requireStaffOrAdmin mock (helpers/team-mock).
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's session mock (helpers/team-mock).
 vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
-  .teamMock(await importOriginal(), (await import("../../src/middlewares/requireStaffOrAdmin")).requireStaffOrAdmin));
-vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({
-  requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void): void => {
+  .teamMock(await importOriginal(), (await import("./helpers/session-stub")).session));
+vi.mock("./helpers/session-stub", () => ({
+  session: (req: Record<string, unknown>, _res: unknown, next: () => void): void => {
     req.user = { id: "actor-1" };
     req.userRole = "staff";
     req.admin = h.db;

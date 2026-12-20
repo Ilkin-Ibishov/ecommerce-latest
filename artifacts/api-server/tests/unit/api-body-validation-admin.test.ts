@@ -32,11 +32,11 @@ const h = vi.hoisted(() => {
   return { writes, db, asAdmin };
 });
 
-// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's requireStaffOrAdmin mock (helpers/team-mock).
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's session mock (helpers/team-mock).
 vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
-  .teamMock(await importOriginal(), (await import("../../src/middlewares/requireStaffOrAdmin")).requireStaffOrAdmin));
+  .teamMock(await importOriginal(), (await import("./helpers/session-stub")).session));
 vi.mock("../../src/middlewares/requireAdmin", () => ({ requireAdmin: h.asAdmin }));
-vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({ requireStaffOrAdmin: h.asAdmin, ownerOnly: h.asAdmin }));
+vi.mock("./helpers/session-stub", () => ({ session: h.asAdmin }));
 vi.mock("../../src/middlewares/requireSuperAdmin", () => ({ requireSuperAdmin: h.asAdmin }));
 vi.mock("../../src/middlewares/platformStatus", () => ({
   platformStatus: () => (_req: unknown, _res: unknown, next: () => void) => next(),

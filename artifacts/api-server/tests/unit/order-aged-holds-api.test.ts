@@ -16,11 +16,11 @@ const h = vi.hoisted(() => ({
   lastOldestHoldLte: undefined as string | undefined,
 }));
 
-// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's requireStaffOrAdmin mock (helpers/team-mock).
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's session mock (helpers/team-mock).
 vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
-  .teamMock(await importOriginal(), (await import("../../src/middlewares/requireStaffOrAdmin")).requireStaffOrAdmin));
-vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({
-  requireStaffOrAdmin: (req: Request, res: Response, next: NextFunction) => {
+  .teamMock(await importOriginal(), (await import("./helpers/session-stub")).session));
+vi.mock("./helpers/session-stub", () => ({
+  session: (req: Request, res: Response, next: NextFunction) => {
     if (h.userRole !== "admin" && h.userRole !== "staff") {
       res.status(403).json({ error: "Forbidden" });
       return;
@@ -29,13 +29,6 @@ vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({
       id: "00000000-0000-4000-8000-000000000001",
     };
     (req as unknown as { userRole: string }).userRole = h.userRole;
-    next();
-  },
-  ownerOnly: (req: Request, res: Response, next: NextFunction) => {
-    if (h.userRole !== "admin") {
-      res.status(403).json({ error: "owner_only" });
-      return;
-    }
     next();
   },
 }));

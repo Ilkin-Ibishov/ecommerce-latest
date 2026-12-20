@@ -6,9 +6,9 @@ const mocks = vi.hoisted(() => ({
   writeAuditSpy: vi.fn(),
 }));
 
-// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's requireStaffOrAdmin mock (helpers/team-mock).
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's session mock (helpers/team-mock).
 vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
-  .teamMock(await importOriginal(), (await import("../../src/middlewares/requireStaffOrAdmin")).requireStaffOrAdmin));
+  .teamMock(await importOriginal(), (await import("./helpers/session-stub")).session));
 vi.mock("../../src/middlewares/requireAdmin", () => ({
   requireAdmin: (req: Request, _res: Response, next: NextFunction) => {
     req.user = mocks.user;
@@ -16,8 +16,8 @@ vi.mock("../../src/middlewares/requireAdmin", () => ({
     next();
   },
 }));
-vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({
-  requireStaffOrAdmin: (req: Request, _res: Response, next: NextFunction) => {
+vi.mock("./helpers/session-stub", () => ({
+  session: (req: Request, _res: Response, next: NextFunction) => {
     req.user = mocks.user;
     req.userRole = "admin";
     next();
