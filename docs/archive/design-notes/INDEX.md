@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-62 files. The subject column is the file's own first sentence, so a
+63 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -43,6 +43,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`platform-plan-payments.md`](platform-plan-payments.md) | Design note: platform Plan payments page | ("is there no admin page for me in v1?"). | 2 KB |
 | [`product-import.md`](product-import.md) | Design note: product import from CSV/Excel (#257) | A new seller types 200-500 SKUs by hand. | 4 KB |
 | [`product-specs.md`](product-specs.md) | Design note: product specifications get a real table | (2026-12-04, answer "Saxla"). | 4 KB |
+| [`rbac-v1-full.md`](rbac-v1-full.md) | Roles and permissions v1: full specification (epic #544) | The full technical specification behind `docs/design-notes/rbac-v1.md`, which carries its summary and links here. | 134 KB |
 | [`refactor-i18n-split.md`](refactor-i18n-split.md) | Design note: split i18n message files | `lib/i18n/messages/{az,en,ru}.ts` (~1900 lines each) become folders `az/`, `en/`, `ru/`. | 1 KB |
 | [`refactor-products-split.md`](refactor-products-split.md) | Design note: split admin/products.ts | `routes/admin/products.ts` (710 lines) becomes a thin composer. | 1 KB |
 | [`refactor-routes-split.md`](refactor-routes-split.md) | Design note: split admin stocktakes and receipts routes | Same pattern as `products-*` (see refactor-products-split.md): `<name>-shared.ts` holds the shared `Router`, types, Zod schemas and helpers; route modules regis | 1 KB |
