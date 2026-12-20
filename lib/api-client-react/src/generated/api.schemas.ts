@@ -129,6 +129,54 @@ export interface MapPoint {
   lng: number;
 }
 
+/**
+ * #504. The new address; a key left out keeps its value.
+ */
+export interface OrderAddressChange {
+  /**
+   * @minLength 1
+   * @maxLength 500
+   */
+  delivery_address?: string;
+  /** @maxLength 100 */
+  building?: string | null;
+  /** @maxLength 100 */
+  entrance?: string | null;
+  /** @maxLength 100 */
+  floor?: string | null;
+  /** @maxLength 100 */
+  apartment?: string | null;
+  /** @maxLength 100 */
+  landmark?: string | null;
+  /**
+   * @minimum 38.3
+   * @maximum 41.95
+   * @nullable
+   */
+  lat?: number | null;
+  /**
+   * @minimum 44.7
+   * @maximum 50.9
+   * @nullable
+   */
+  lng?: number | null;
+}
+
+export interface ChangeOrderAddressRequest {
+  address: OrderAddressChange;
+  /**
+   * Required from the owner once the order is shipped.
+   * @maxLength 500
+   */
+  reason?: string;
+}
+
+export interface ChangeOrderAddressResult {
+  changed: boolean;
+  /** A courier already has the order and sees the change on their screen. */
+  notify_courier: boolean;
+}
+
 export interface CourierOrder {
   id: string;
   status: string;
@@ -140,6 +188,8 @@ export interface CourierOrder {
   address_details?: AddressDetails | null;
   /** #503. The customer's map pin; null once the delivery has finished, or without a pin. */
   location?: MapPoint | null;
+  /** #504. When staff last changed the address; null once the delivery has finished, or never changed. */
+  address_changed_at?: string | null;
   city: string | null;
   delivery_method_name: string | null;
   notes: string | null;
@@ -181,6 +231,19 @@ export interface CourierStatusRequest {
 export interface CourierNoteRequest {
   /** @maxLength 500 */
   note: string | null;
+}
+
+export interface CourierPinRequest {
+  /**
+   * @minimum 38.3
+   * @maximum 41.95
+   */
+  lat: number;
+  /**
+   * @minimum 44.7
+   * @maximum 50.9
+   */
+  lng: number;
 }
 
 export type AdminProductListProductsItem = { [key: string]: unknown };

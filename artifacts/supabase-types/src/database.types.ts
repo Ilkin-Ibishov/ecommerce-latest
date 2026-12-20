@@ -2748,6 +2748,58 @@ export type Database = {
           },
         ];
       };
+      order_address_changes: {
+        Row: {
+          changed_at: string;
+          changed_by: string | null;
+          id: string;
+          kind: string;
+          new_value: Json;
+          old_value: Json;
+          order_id: string;
+          reason: string | null;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          changed_at?: string;
+          changed_by?: string | null;
+          id?: string;
+          kind: string;
+          new_value: Json;
+          old_value: Json;
+          order_id: string;
+          reason?: string | null;
+          store_id?: string;
+        };
+        Update: {
+          changed_at?: string;
+          changed_by?: string | null;
+          id?: string;
+          kind?: string;
+          new_value?: Json;
+          old_value?: Json;
+          order_id?: string;
+          reason?: string | null;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "order_address_changes_order_id_fkey";
+            columns: ["store_id", "order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "order_address_changes_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       order_admin_notes: {
         Row: {
           notes: string;
@@ -3219,6 +3271,7 @@ export type Database = {
       };
       orders: {
         Row: {
+          address_changed_at: string | null;
           address_source: string | null;
           apartment: string | null;
           building: string | null;
@@ -3260,6 +3313,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          address_changed_at?: string | null;
           address_source?: string | null;
           apartment?: string | null;
           building?: string | null;
@@ -3300,6 +3354,7 @@ export type Database = {
           user_id?: string | null;
         };
         Update: {
+          address_changed_at?: string | null;
           address_source?: string | null;
           apartment?: string | null;
           building?: string | null;
@@ -5950,6 +6005,15 @@ export type Database = {
           product_count: number;
         }[];
       };
+      change_order_address: {
+        Args: {
+          p_actor: string;
+          p_address: Json;
+          p_order: string;
+          p_reason?: string;
+        };
+        Returns: Json;
+      };
       close_cash_box: {
         Args: {
           p_kept_amount: number;
@@ -6077,6 +6141,15 @@ export type Database = {
           shortfall_total: number;
           written_off_total: number;
         }[];
+      };
+      courier_fix_pin: {
+        Args: {
+          p_courier: string;
+          p_lat: number;
+          p_lng: number;
+          p_order: string;
+        };
+        Returns: undefined;
       };
       courier_line_balance: { Args: { p_item_id: string }; Returns: Json };
       courier_order_due: { Args: { p_order_id: string }; Returns: number };
@@ -6368,6 +6441,7 @@ export type Database = {
         Args: { p_counter_key: string; p_store_id: string };
         Returns: number;
       };
+      order_address_json: { Args: { p_order: string }; Returns: Json };
       order_delivered_at: { Args: { p_order_id: string }; Returns: string };
       order_delivery_mark: {
         Args: { p_agreed: number; p_order: string };

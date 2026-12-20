@@ -86,3 +86,12 @@ export async function selectInventoryProductsPage(supabase: Client, offset: numb
 export function selectUserRole(supabase: Client, userId: string) {
   return supabase.from("users").select("role").eq("id", userId).single();
 }
+
+/** #504: an order's address changes, newest first (staff and owner read them through RLS). */
+export function selectOrderAddressChanges(supabase: Client, orderId: string) {
+  return supabase
+    .from("order_address_changes")
+    .select("id, kind, reason, old_value, new_value, changed_at")
+    .eq("order_id", orderId)
+    .order("changed_at", { ascending: false });
+}

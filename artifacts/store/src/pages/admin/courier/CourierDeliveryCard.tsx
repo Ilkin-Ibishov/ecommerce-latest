@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ExternalLink, MapPin, MessageCircle, Navigation, Phone } from "lucide-react";
+import { Crosshair, ExternalLink, MapPin, MessageCircle, Navigation, Phone } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { whatsappLink } from "@/components/admin/cash/cash-api";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,8 @@ export interface CourierOrder {
   address_details?: Partial<Record<"building" | "entrance" | "floor" | "apartment" | "landmark", string | null>> | null;
   /** #503: the customer's map pin; null once the delivery has finished, or without a pin. */
   location?: MapPoint | null;
+  /** #504: when staff last changed the address. */
+  address_changed_at?: string | null;
   city: string | null;
   delivery_method_name: string | null;
   notes: string | null;
@@ -44,6 +46,16 @@ export function CourierDeliveryCard({ order, statusLabel, act }: { order: Courie
   const telHref = order.customer_phone ? `tel:${order.customer_phone.replace(/\s+/g, "")}` : null;
   const waHref = whatsappLink(order.customer_phone);
   const point = order.location ?? null;
+  // #504: "Pin is wrong" saves where the courier stands as the corrected pin.
+  const fixPin = () => {
+    if (!navigator.geolocation) { setError(t("Admin.Delivery.pinLocationDenied")); return; }
+    if (!window.confirm(t("Admin.Delivery.pinWrongConfirm"))) return;
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => void run("pin", { method: "POST", body: JSON.stringify({ lat: coords.latitude, lng: coords.longitude }) }),
+      () => setError(t("Admin.Delivery.pinLocationDenied")),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+  };
 
   const run = async (path: string, init: RequestInit) => {
     setBusy(true);
@@ -77,11 +89,22 @@ export function CourierDeliveryCard({ order, statusLabel, act }: { order: Courie
             </button>
           )}
           {details && <p className="mt-1 text-sm text-ink">{details}</p>}
+          {order.address_changed_at && <p className="mt-1 text-sm font-medium text-warning">{t("Admin.Delivery.addressChanged")}</p>}
         </div>
         <Badge variant={order.status === "shipped" ? "warning" : "neutral"} className="shrink-0">{statusLabel(order.status)}</Badge>
       </div>
       {(telHref || waHref || address) && (
         <div className="flex flex-wrap gap-2">
+          {address && (
+            <button
+              type="button"
+              onClick={fixPin}
+              disabled={busy}
+              className="d-press inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-input px-4 text-sm font-semibold text-ink hover:bg-muted sm:flex-none"
+            >
+              <Crosshair size={15} aria-hidden="true" /> {t("Admin.Delivery.pinWrong")}
+            </button>
+          )}
           {address && (
             <a
               href={directionsUrl(address, point)}

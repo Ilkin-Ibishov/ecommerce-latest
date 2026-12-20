@@ -1,6 +1,23 @@
 // S9 order desk: manual orders, calls, transfers, edits and order marks.
 export default {
   OrderDesk: {
+    // #504: address changes after ordering.
+    addressNewPlaceHint: "Yeni ünvan yazsanız, köhnə pin və detallar silinir. Lazımdırsa, onları yenidən daxil edin.",
+    addressTitle: "Çatdırılma ünvanı",
+    addressChange: "Ünvanı dəyiş",
+    addressSave: "Ünvanı saxla",
+    addressCancel: "Ləğv et",
+    addressReason: "Səbəb",
+    addressReasonHint: "Sifariş yola düşüb. Kuryer dəyişikliyi ekranında görəcək.",
+    addressHistory: "Ünvan dəyişiklikləri",
+    addressBySeller: "Satıcı dəyişib",
+    addressByOwner: "Sahib dəyişib",
+    addressByCourier: "Kuryer düzəldib",
+    addressCourierPin: "Kuryer pini olduğu yerə düzəldib.",
+    addressOwnerOnly: "Sifariş yola düşüb. Ünvanı yalnız mağaza sahibi səbəb yazaraq dəyişə bilər.",
+    addressReasonRequired: "Səbəbi yazın.",
+    addressFinished: "Sifariş bitib, ünvan dəyişmir.",
+    addressFailed: "Ünvanı saxlamaq alınmadı. Yenə yoxlayın.",
     // #505: the customer's WhatsApp location.
     locationLink: "Məkan linki (WhatsApp)",
     locationHint: "Müştərinin göndərdiyi Google Maps linki və ya koordinat (40.4093, 49.8671).",

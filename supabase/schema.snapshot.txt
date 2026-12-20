@@ -609,6 +609,15 @@ column | notifications.status | text not null default 'pending'::text
 column | notifications.store_id | uuid not null default public.default_store_id()
 column | notifications.type | text not null
 column | notifications.user_id | uuid
+column | order_address_changes.changed_at | timestamp with time zone not null default now()
+column | order_address_changes.changed_by | uuid
+column | order_address_changes.id | uuid not null default gen_random_uuid()
+column | order_address_changes.kind | text not null
+column | order_address_changes.new_value | jsonb not null
+column | order_address_changes.old_value | jsonb not null
+column | order_address_changes.order_id | uuid not null
+column | order_address_changes.reason | text
+column | order_address_changes.store_id | uuid not null default public.default_store_id()
 column | order_admin_notes.notes | text not null
 column | order_admin_notes.order_id | uuid not null
 column | order_admin_notes.store_id | uuid not null default public.default_store_id()
@@ -671,6 +680,7 @@ column | order_transfers.store_id | uuid not null default public.default_store_i
 column | order_transfers.void_reason | text
 column | order_transfers.voided_at | timestamp with time zone
 column | order_transfers.voided_by | uuid
+column | orders.address_changed_at | timestamp with time zone
 column | orders.address_source | text
 column | orders.apartment | text
 column | orders.building | text
@@ -1508,6 +1518,11 @@ constraint | notifications.notifications_pkey | PRIMARY KEY (id)
 constraint | notifications.notifications_status_check | CHECK ((status = ANY (ARRAY['pending'::text, 'sent'::text, 'retrying'::text, 'failed'::text])))
 constraint | notifications.notifications_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | notifications.notifications_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id) ON DELETE SET NULL (user_id)
+constraint | order_address_changes.chk_order_address_changes_kind | CHECK ((kind = ANY (ARRAY['staff'::text, 'owner'::text, 'courier'::text])))
+constraint | order_address_changes.chk_order_address_changes_reason_len | CHECK (((char_length(reason) >= 1) AND (char_length(reason) <= 500)))
+constraint | order_address_changes.order_address_changes_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE CASCADE
+constraint | order_address_changes.order_address_changes_pkey | PRIMARY KEY (id)
+constraint | order_address_changes.order_address_changes_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | order_admin_notes.order_admin_notes_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE CASCADE
 constraint | order_admin_notes.order_admin_notes_pkey | PRIMARY KEY (order_id)
 constraint | order_admin_notes.order_admin_notes_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
@@ -1557,7 +1572,7 @@ constraint | order_transfers.order_transfers_pkey | PRIMARY KEY (id)
 constraint | order_transfers.order_transfers_recorded_by_fkey | FOREIGN KEY (store_id, recorded_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | order_transfers.order_transfers_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | order_transfers.order_transfers_voided_by_fkey | FOREIGN KEY (store_id, voided_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
-constraint | orders.chk_orders_address_source | CHECK ((address_source = ANY (ARRAY['text'::text, 'autocomplete'::text, 'pin'::text])))
+constraint | orders.chk_orders_address_source | CHECK ((address_source = ANY (ARRAY['text'::text, 'autocomplete'::text, 'pin'::text, 'courier_fix'::text])))
 constraint | orders.chk_orders_apartment_len | CHECK (((char_length(apartment) >= 1) AND (char_length(apartment) <= 100)))
 constraint | orders.chk_orders_building_len | CHECK (((char_length(building) >= 1) AND (char_length(building) <= 100)))
 constraint | orders.chk_orders_carrier_name | CHECK (((carrier_name IS NULL) OR ((char_length(btrim(carrier_name)) >= 1) AND (char_length(btrim(carrier_name)) <= 60))))
@@ -1573,7 +1588,7 @@ constraint | orders.chk_orders_landmark_len | CHECK (((char_length(landmark) >= 
 constraint | orders.chk_orders_lat_az | CHECK (((delivery_lat >= 38.3) AND (delivery_lat <= 41.95)))
 constraint | orders.chk_orders_lng_az | CHECK (((delivery_lng >= 44.7) AND (delivery_lng <= 50.9)))
 constraint | orders.chk_orders_location_pair | CHECK (((delivery_lat IS NULL) = (delivery_lng IS NULL)))
-constraint | orders.chk_orders_location_source | CHECK (((delivery_lat IS NULL) OR (address_source = ANY (ARRAY['autocomplete'::text, 'pin'::text]))))
+constraint | orders.chk_orders_location_source | CHECK (((delivery_lat IS NULL) OR (address_source = ANY (ARRAY['autocomplete'::text, 'pin'::text, 'courier_fix'::text]))))
 constraint | orders.chk_orders_method_name | CHECK (((delivery_method_id IS NULL) OR (delivery_method_name IS NOT NULL)))
 constraint | orders.chk_orders_place_id_len | CHECK (((char_length(place_id) >= 1) AND (char_length(place_id) <= 300)))
 constraint | orders.chk_orders_source | CHECK ((source = ANY (ARRAY['online'::text, 'phone'::text, 'whatsapp'::text])))
@@ -3500,6 +3515,101 @@ AS $function$
   group by c.id
 $function$
 
+function | change_order_address(p_order uuid, p_actor uuid, p_address jsonb, p_reason text) | CREATE OR REPLACE FUNCTION public.change_order_address(p_order uuid, p_actor uuid, p_address jsonb, p_reason text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_order record;
+  v_role text;
+  v_old jsonb;
+  v_new jsonb;
+  v_reason text := NULLIF(btrim(p_reason), '');
+  v_line text;
+  v_lat numeric;
+  v_lng numeric;
+BEGIN
+  IF p_actor IS NULL OR p_address IS NULL OR jsonb_typeof(p_address) <> 'object' THEN
+    RAISE EXCEPTION 'An actor and an address object are required' USING ERRCODE = '22023';
+  END IF;
+  PERFORM public.assert_row_in_store('orders', p_order);
+  PERFORM public.assert_row_in_store('users', p_actor);
+  SELECT u.role INTO v_role FROM public.users AS u WHERE u.id = p_actor;
+  IF v_role IS DISTINCT FROM 'admin' AND v_role IS DISTINCT FROM 'staff' THEN
+    RAISE EXCEPTION 'Only staff or the owner change an address' USING ERRCODE = 'OR015';
+  END IF;
+
+  SELECT o.id, o.status, o.is_pickup, o.courier_id, o.delivery_address INTO v_order
+  FROM public.orders AS o WHERE o.id = p_order FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Order not found: %', p_order USING ERRCODE = 'OR012';
+  END IF;
+  IF v_order.status IN ('delivered'::public.order_status, 'refused_at_delivery'::public.order_status,
+                        'cancelled'::public.order_status) THEN
+    RAISE EXCEPTION 'Order % is finished', p_order USING ERRCODE = 'OR003';
+  END IF;
+  IF v_order.is_pickup THEN
+    RAISE EXCEPTION 'A pickup order has no delivery address' USING ERRCODE = '22023';
+  END IF;
+  IF v_order.status IN ('shipped'::public.order_status, 'delivery_failed'::public.order_status) THEN
+    IF v_role <> 'admin' THEN
+      RAISE EXCEPTION 'After dispatch only the owner changes the address' USING ERRCODE = 'OR015';
+    END IF;
+    IF v_reason IS NULL THEN
+      RAISE EXCEPTION 'A reason is required after dispatch' USING ERRCODE = 'OR016';
+    END IF;
+  END IF;
+
+  IF p_address ? 'lat' OR p_address ? 'lng' THEN
+    IF NOT (p_address ? 'lat' AND p_address ? 'lng') THEN
+      RAISE EXCEPTION 'lat and lng go together' USING ERRCODE = '22023';
+    END IF;
+    IF jsonb_typeof(p_address->'lat') = 'number' AND jsonb_typeof(p_address->'lng') = 'number' THEN
+      v_lat := round((p_address->>'lat')::numeric, 6);
+      v_lng := round((p_address->>'lng')::numeric, 6);
+    ELSIF NOT (jsonb_typeof(p_address->'lat') = 'null' AND jsonb_typeof(p_address->'lng') = 'null') THEN
+      RAISE EXCEPTION 'lat and lng go together' USING ERRCODE = '22023';
+    END IF;
+  END IF;
+
+  v_old := public.order_address_json(p_order);
+  IF p_address ? 'delivery_address' THEN
+    v_line := btrim(p_address->>'delivery_address');
+    IF COALESCE(v_line, '') = '' THEN
+      RAISE EXCEPTION 'delivery_address cannot be empty' USING ERRCODE = '22023';
+    END IF;
+    -- A changed text clears the old details and pin (trigger); they are set again below when the object names them.
+    UPDATE public.orders AS o SET delivery_address = v_line WHERE o.id = p_order AND o.delivery_address IS DISTINCT FROM v_line;
+  END IF;
+  IF p_address ?| ARRAY['building', 'entrance', 'floor', 'apartment', 'landmark', 'lat'] THEN
+  UPDATE public.orders AS o
+  SET building = CASE WHEN p_address ? 'building' THEN NULLIF(btrim(p_address->>'building'), '') ELSE o.building END,
+      entrance = CASE WHEN p_address ? 'entrance' THEN NULLIF(btrim(p_address->>'entrance'), '') ELSE o.entrance END,
+      floor = CASE WHEN p_address ? 'floor' THEN NULLIF(btrim(p_address->>'floor'), '') ELSE o.floor END,
+      apartment = CASE WHEN p_address ? 'apartment' THEN NULLIF(btrim(p_address->>'apartment'), '') ELSE o.apartment END,
+      landmark = CASE WHEN p_address ? 'landmark' THEN NULLIF(btrim(p_address->>'landmark'), '') ELSE o.landmark END,
+      delivery_lat = CASE WHEN p_address ? 'lat' THEN v_lat ELSE o.delivery_lat END,
+      delivery_lng = CASE WHEN p_address ? 'lat' THEN v_lng ELSE o.delivery_lng END,
+      address_source = CASE WHEN p_address ? 'lat' THEN (CASE WHEN v_lat IS NULL THEN 'text' ELSE 'pin' END)
+                            ELSE o.address_source END,
+      place_id = CASE WHEN p_address ? 'lat' THEN NULL ELSE o.place_id END
+  WHERE o.id = p_order;
+  END IF;
+  v_new := public.order_address_json(p_order);
+
+  IF v_new = v_old THEN
+    RETURN jsonb_build_object('changed', false, 'courier_id', v_order.courier_id, 'notify_courier', false);
+  END IF;
+  UPDATE public.orders AS o SET address_changed_at = now() WHERE o.id = p_order;
+  INSERT INTO public.order_address_changes (order_id, changed_by, kind, reason, old_value, new_value)
+  VALUES (p_order, p_actor, CASE WHEN v_role = 'admin' THEN 'owner' ELSE 'staff' END, left(v_reason, 500), v_old, v_new);
+  RETURN jsonb_build_object('changed', true, 'courier_id', v_order.courier_id,
+    'notify_courier', v_order.courier_id IS NOT NULL);
+END;
+$function$
+
 function | chk_counter_sale_payments_sum() | CREATE OR REPLACE FUNCTION public.chk_counter_sale_payments_sum()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -4147,6 +4257,37 @@ AS $function$
          OR (u.role = 'staff' AND EXISTS (SELECT 1 FROM public.orders AS o
                                           WHERE o.store_id = u.store_id AND o.carrier_user_id = u.id
                                             AND o.courier_id IS NULL)))
+$function$
+
+function | courier_fix_pin(p_order uuid, p_courier uuid, p_lat numeric, p_lng numeric) | CREATE OR REPLACE FUNCTION public.courier_fix_pin(p_order uuid, p_courier uuid, p_lat numeric, p_lng numeric)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_status public.order_status;
+  v_old jsonb;
+BEGIN
+  PERFORM public.assert_row_in_store('orders', p_order);
+  SELECT o.status INTO v_status FROM public.orders AS o WHERE o.id = p_order AND o.courier_id = p_courier FOR UPDATE;
+  IF NOT FOUND OR p_courier IS NULL THEN
+    RAISE EXCEPTION 'Not your delivery: %', p_order USING ERRCODE = 'DL030';
+  END IF;
+  IF v_status NOT IN ('ready_for_dispatch'::public.order_status, 'shipped'::public.order_status,
+                      'delivery_failed'::public.order_status) THEN
+    RAISE EXCEPTION 'Order % is finished', p_order USING ERRCODE = 'OR003';
+  END IF;
+  IF p_lat IS NULL OR p_lng IS NULL THEN
+    RAISE EXCEPTION 'A point is required' USING ERRCODE = '22023';
+  END IF;
+  v_old := public.order_address_json(p_order);
+  UPDATE public.orders AS o
+  SET delivery_lat = round(p_lat, 6), delivery_lng = round(p_lng, 6), address_source = 'courier_fix', place_id = NULL
+  WHERE o.id = p_order;
+  INSERT INTO public.order_address_changes (order_id, changed_by, kind, old_value, new_value)
+  VALUES (p_order, p_courier, 'courier', v_old, public.order_address_json(p_order));
+END;
 $function$
 
 function | courier_line_balance(p_item_id uuid) | CREATE OR REPLACE FUNCTION public.courier_line_balance(p_item_id uuid)
@@ -7027,6 +7168,19 @@ BEGIN
 
   RETURN v_next;
 END;
+$function$
+
+function | order_address_json(p_order uuid) | CREATE OR REPLACE FUNCTION public.order_address_json(p_order uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT jsonb_build_object(
+    'delivery_address', o.delivery_address, 'building', o.building, 'entrance', o.entrance, 'floor', o.floor,
+    'apartment', o.apartment, 'landmark', o.landmark, 'lat', o.delivery_lat, 'lng', o.delivery_lng,
+    'address_source', o.address_source)
+  FROM public.orders AS o WHERE o.id = p_order;
 $function$
 
 function | order_delivered_at(p_order_id uuid) | CREATE OR REPLACE FUNCTION public.order_delivered_at(p_order_id uuid)
@@ -12994,6 +13148,7 @@ grant function | cash_box_state(p_session_user uuid) | postgres:EXECUTE, service
 grant function | cash_box_totals(p_store_id uuid) | postgres:EXECUTE
 grant function | cash_count_amount(p_counts jsonb) | postgres:EXECUTE
 grant function | category_product_counts() | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | change_order_address(p_order uuid, p_actor uuid, p_address jsonb, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | chk_counter_sale_payments_sum() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | chk_counter_sales_has_payments() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | close_cash_box(p_period_close_id uuid, p_kept_amount numeric, p_taken_by uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -13011,6 +13166,7 @@ grant function | counter_sale_json(p_id uuid) | postgres:EXECUTE, service_role:E
 grant function | counter_settings_effective(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | counter_store_open_debt(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | courier_cash_debts(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | courier_fix_pin(p_order uuid, p_courier uuid, p_lat numeric, p_lng numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | courier_line_balance(p_item_id uuid) | postgres:EXECUTE
 grant function | courier_order_due(p_order_id uuid) | postgres:EXECUTE
 grant function | courier_orders_to_settle(p_courier_id uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -13068,6 +13224,7 @@ grant function | money_day(p_ts timestamp with time zone) | postgres:EXECUTE
 grant function | money_role(p_session_user uuid, p_roles text[]) | postgres:EXECUTE
 grant function | money_summary(p_from date, p_to date, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | next_store_counter(p_store_id uuid, p_counter_key text) | postgres:EXECUTE, service_role:EXECUTE
+grant function | order_address_json(p_order uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | order_delivered_at(p_order_id uuid) | postgres:EXECUTE
 grant function | order_delivery_mark(p_order uuid, p_agreed numeric) | postgres:EXECUTE, service_role:EXECUTE
 grant function | order_item_paid_totals(p_order uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -13278,6 +13435,7 @@ grant relation | goods_receipt_lines | anon:SELECT, authenticated:SELECT, postgr
 grant relation | goods_receipts | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | messaging_credentials | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | notifications | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | order_address_changes | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_admin_notes | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | order_aged_holds | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_calls | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
@@ -13563,6 +13721,8 @@ index | goods_receipts.idx_goods_receipts_status | CREATE INDEX idx_goods_receip
 index | messaging_credentials.messaging_credentials_pkey | CREATE UNIQUE INDEX messaging_credentials_pkey ON public.messaging_credentials USING btree (store_id, provider)
 index | notifications.notifications_pkey | CREATE UNIQUE INDEX notifications_pkey ON public.notifications USING btree (id)
 index | notifications.notifications_status_idx | CREATE INDEX notifications_status_idx ON public.notifications USING btree (status) WHERE (status = ANY (ARRAY['pending'::text, 'retrying'::text]))
+index | order_address_changes.order_address_changes_order_idx | CREATE INDEX order_address_changes_order_idx ON public.order_address_changes USING btree (store_id, order_id, changed_at)
+index | order_address_changes.order_address_changes_pkey | CREATE UNIQUE INDEX order_address_changes_pkey ON public.order_address_changes USING btree (id)
 index | order_admin_notes.order_admin_notes_pkey | CREATE UNIQUE INDEX order_admin_notes_pkey ON public.order_admin_notes USING btree (order_id)
 index | order_calls.idx_order_calls_called_by | CREATE INDEX idx_order_calls_called_by ON public.order_calls USING btree (store_id, called_by)
 index | order_calls.idx_order_calls_order | CREATE INDEX idx_order_calls_order ON public.order_calls USING btree (order_id, created_at)
@@ -13933,6 +14093,11 @@ policy | public.goods_receipts.store_isolation | RESTRICTIVE | ALL | anon,authen
 policy | public.messaging_credentials.MessagingCredentials: service_role all | PERMISSIVE | ALL | service_role | using true | check true
 policy | public.notifications.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.notifications.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.order_address_changes.OrderAddressChanges: staff and admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
+   FROM public.users u
+  WHERE ((u.id = ( SELECT auth.uid() AS uid)) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
+policy | public.order_address_changes.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.order_address_changes.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_admin_notes.OrderAdminNotes: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.order_admin_notes.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_admin_notes.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
@@ -14276,6 +14441,7 @@ table | goods_receipt_lines | rls=true forced=false replica=d
 table | goods_receipts | rls=true forced=false replica=d
 table | messaging_credentials | rls=true forced=false replica=d
 table | notifications | rls=true forced=false replica=d
+table | order_address_changes | rls=true forced=false replica=d
 table | order_admin_notes | rls=true forced=false replica=d
 table | order_calls | rls=true forced=false replica=d
 table | order_carrier_handoffs | rls=true forced=false replica=d
@@ -14470,6 +14636,8 @@ trigger | public.messaging_credentials.trg_messaging_credentials_guard_store_id 
 trigger | public.messaging_credentials.trg_messaging_credentials_store_api_guard | CREATE TRIGGER trg_messaging_credentials_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.messaging_credentials FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.notifications.trg_notifications_guard_store_id | CREATE TRIGGER trg_notifications_guard_store_id BEFORE UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.notifications.trg_notifications_store_api_guard | CREATE TRIGGER trg_notifications_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.order_address_changes.trg_order_address_changes_guard_store_id | CREATE TRIGGER trg_order_address_changes_guard_store_id BEFORE UPDATE ON public.order_address_changes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.order_address_changes.trg_order_address_changes_store_api_guard | CREATE TRIGGER trg_order_address_changes_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_address_changes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_admin_notes.trg_order_admin_notes_guard_store_id | CREATE TRIGGER trg_order_admin_notes_guard_store_id BEFORE UPDATE ON public.order_admin_notes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_admin_notes.trg_order_admin_notes_store_api_guard | CREATE TRIGGER trg_order_admin_notes_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_admin_notes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_calls.trg_order_calls_append_only | CREATE TRIGGER trg_order_calls_append_only BEFORE DELETE OR UPDATE ON public.order_calls FOR EACH ROW EXECUTE FUNCTION public.trg_order_calls_append_only() enabled=O

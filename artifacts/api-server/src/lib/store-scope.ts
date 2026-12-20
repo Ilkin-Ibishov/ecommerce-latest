@@ -6,7 +6,8 @@ import { DEFAULT_STORE_ID } from "@workspace/common";
 export const STORE_SCOPED_TABLES_AFTER_T1: readonly string[] = [
   "assembly_batches", "assembly_breaks", "assembly_confirms", "assembly_losses", "bundle_parts",
   "cash_closes", "cash_movements", "counter_customers", "counter_debt_entries", "counter_settings", "courier_handovers",
-  "customer_addresses", "customer_returns", "delivery_method_cities", "delivery_methods", "order_transfers",
+  "customer_addresses", "customer_returns", "delivery_method_cities", "delivery_methods", "order_address_changes",
+  "order_transfers",
   "sale_line_parts",
 ];
 // Tables that carry store_id (T1 migration 20261206130100_t1_add_store_id_columns.sql), plus the ones above.
