@@ -106,6 +106,7 @@ export default {
     err_carried_by_service: "Bu sifarişi xidmət və ya poçt aparır, kuryer təyin olunmur.",
     err_self_delivery_off: "Sahibin və satıcının özünün aparması ayarlarda bağlıdır.",
     err_not_self_delivery: "Bu sifariş sahib və ya satıcı ilə yolda deyil.",
+    err_service_unpaid: "Xidmət və ya poçt sifarişi yalnız köçürmə ilə tam ödənəndən sonra göndərilir.",
     err_not_a_courier: "Bu istifadəçi kuryer deyil.",
     err_courier_debt_over_limit: "Bu kuryerin nağd borcu mağazanın limitindən çoxdur. Borcu təhvillə bağlayın və ya silin, yaxud başqa kuryer seçin.",
     err_invalid_pickup_handover: "Bu sifarişi belə vermək olmur: o, mağazadan götürülən sifariş deyil və ya hələ müştəri gəlib çatmayıb.",

@@ -2,7 +2,7 @@
 -- 00000000-0000-4000-8000-000000494. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(36);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000494a01', 'sd-owner@example.invalid'),
@@ -41,6 +41,8 @@ select pg_temp.place(pg_temp.o(n), '05') from (values ('04'), ('05'), ('06')) v(
 select pg_temp.st(pg_temp.o(n), 'phone_verified') from (values ('04'), ('05'), ('06')) v(n);
 select pg_temp.place(pg_temp.o('07'), '03');
 select pg_temp.st(pg_temp.o('07'), 'phone_verified');
+select pg_temp.place(pg_temp.o('08'), '05');
+select pg_temp.st(pg_temp.o('08'), 'phone_verified');
 select public.start_cash_box('{"100":1}', pg_temp.u('01'));
 create function pg_temp.settle_ids(p_who text) returns setof uuid language sql as $$
   select (e ->> 'order_id')::uuid from jsonb_array_elements(public.courier_orders_to_settle(pg_temp.u(p_who), pg_temp.u('01'))) e $$;
@@ -91,6 +93,13 @@ select results_eq($$select amount from public.pickup_payments where order_id = p
   $$values (5.00::numeric)$$, 'the customer pays the fee only; the refused 10.00 line is not counted as cash');
 select is((select count(*)::int from public.order_courier_events where order_id = pg_temp.o('07') and kind = 'out'), 1,
   'the refused line is recorded as coming back');
+-- 5.00 paid by transfer and the 10.00 line refused: nothing is left to pay, and the owner can still hand it over.
+select null::jsonb from public.record_order_transfer(pg_temp.o('08'), pg_temp.u('01'), 5);
+select public.assign_order_carrier(pg_temp.o('08'), pg_temp.u('01'), pg_temp.u('01'));
+select pg_temp.st(pg_temp.o('08'), 'shipped');
+select lives_ok($$select * from public.set_self_delivered(pg_temp.o('08'), 'cash', pg_temp.u('01'),
+  jsonb_build_array(jsonb_build_object('item_id', (select id from public.order_items where order_id = pg_temp.o('08')),
+    'quantity', 1)))$$, 'the owner hands over an order whose refused line leaves nothing to pay');
 
 -- 3. DL023 is on the way out, not at ready: an own-courier order with nobody to carry it cannot be shipped.
 select lives_ok($$select pg_temp.st(pg_temp.o('03'), 'ready_for_dispatch')$$, 'an own-courier order may be ready with nobody to carry it yet');
@@ -122,6 +131,11 @@ update public.orders set delivery_kind = 'external' where id = pg_temp.o('04');
 set local session_replication_role = origin;
 select throws_ok($$select public.assign_order_carrier(pg_temp.o('04'), pg_temp.u('04'), pg_temp.u('01'))$$, 'DL026', null,
   'an order a service carries takes no courier');
+set local session_replication_role = replica;
+update public.orders set status = 'shipped' where id = pg_temp.o('04');
+set local session_replication_role = origin;
+select throws_ok($$select pg_temp.st(pg_temp.o('04'), 'delivered')$$, 'DL029', null,
+  'a service order with money to collect is not delivered: nobody would record the cash');
 set local session_replication_role = replica;
 update public.orders set status = 'delivered' where id = pg_temp.o('04');
 insert into public.order_status_history (order_id, old_status, new_status, changed_at)

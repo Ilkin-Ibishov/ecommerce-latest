@@ -170,6 +170,7 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   DL026: { status: 409, error: "carried_by_service" },
   DL027: { status: 409, error: "self_delivery_off" },
   DL028: { status: 409, error: "not_self_delivery" },
+  DL029: { status: 409, error: "service_unpaid" },
   DL030: { status: 403, error: "not_your_delivery" },
   DL040: { status: 400, error: "invalid_delivery_method" },
   DL041: { status: 409, error: "delivery_methods_exist" },

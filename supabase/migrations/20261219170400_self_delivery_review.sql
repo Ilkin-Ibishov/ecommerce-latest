@@ -3,7 +3,7 @@
 -- set_self_delivered: takes refused lines like a courier's delivery. The owner's money goes straight into the cash box
 --   or card money; a seller's card payment too, but a seller's cash waits for a hand-over like a courier's (Q-12).
 -- guard_pickup_payment (ST147): only an order the owner carried must record its payment when delivered; a seller's
---   unrecorded cash is settled in a hand-over.
+--   unrecorded cash is settled in a hand-over. A service or post order with money to collect is not delivered (DL029).
 -- courier_cash_debts, courier_orders_to_settle, record_courier_handover: a seller who carried orders is settled like a
 --   courier; an order already paid at hand-over (pickup_payments) and service or post orders are never settled.
 -- trg_users_courier_left: a courier or seller who leaves with an order on the way sends it back to ready_for_dispatch
@@ -67,6 +67,8 @@ BEGIN
     INSERT INTO public.pickup_payments (store_id, order_id, method, amount, actor_id)
     VALUES (v_order.store_id, p_order, p_method, v_due, p_actor);
   END IF;
+  -- Refused lines may leave nothing to pay: guard_pickup_payment then reads this hand-over as recorded.
+  PERFORM set_config('app.self_delivered_order', p_order::text, true);
   RETURN QUERY SELECT * FROM public.set_order_status(p_order, 'delivered'::public.order_status, p_actor, p_refused);
 END;
 $function$;
@@ -87,8 +89,15 @@ BEGIN
           AND EXISTS (SELECT 1 FROM public.users AS u WHERE u.id = NEW.carrier_user_id AND u.role = 'admin')))
      AND NEW.status = 'delivered'::public.order_status AND OLD.status IS DISTINCT FROM NEW.status
      AND EXISTS (SELECT 1 FROM public.order_marks m WHERE m.order_id = NEW.id AND m.to_collect > 0)
-     AND NOT EXISTS (SELECT 1 FROM public.pickup_payments p WHERE p.store_id = NEW.store_id AND p.order_id = NEW.id) THEN
+     AND NOT EXISTS (SELECT 1 FROM public.pickup_payments p WHERE p.store_id = NEW.store_id AND p.order_id = NEW.id)
+     AND current_setting('app.self_delivered_order', true) IS DISTINCT FROM NEW.id::text THEN
     RAISE EXCEPTION 'Record how the customer paid before handing the order over' USING ERRCODE = 'ST147';
+  END IF;
+  -- A service or post order takes no cash at the door (prepaid only, Q-01): nobody would record it.
+  IF NEW.delivery_kind IN ('external', 'post')
+     AND NEW.status = 'delivered'::public.order_status AND OLD.status IS DISTINCT FROM NEW.status
+     AND EXISTS (SELECT 1 FROM public.order_marks m WHERE m.order_id = NEW.id AND m.to_collect > 0) THEN
+    RAISE EXCEPTION 'A service or post order is delivered only once it is paid in full by transfer' USING ERRCODE = 'DL029';
   END IF;
   RETURN NEW;
 END;

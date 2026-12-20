@@ -6370,8 +6370,15 @@ BEGIN
           AND EXISTS (SELECT 1 FROM public.users AS u WHERE u.id = NEW.carrier_user_id AND u.role = 'admin')))
      AND NEW.status = 'delivered'::public.order_status AND OLD.status IS DISTINCT FROM NEW.status
      AND EXISTS (SELECT 1 FROM public.order_marks m WHERE m.order_id = NEW.id AND m.to_collect > 0)
-     AND NOT EXISTS (SELECT 1 FROM public.pickup_payments p WHERE p.store_id = NEW.store_id AND p.order_id = NEW.id) THEN
+     AND NOT EXISTS (SELECT 1 FROM public.pickup_payments p WHERE p.store_id = NEW.store_id AND p.order_id = NEW.id)
+     AND current_setting('app.self_delivered_order', true) IS DISTINCT FROM NEW.id::text THEN
     RAISE EXCEPTION 'Record how the customer paid before handing the order over' USING ERRCODE = 'ST147';
+  END IF;
+  -- A service or post order takes no cash at the door (prepaid only, Q-01): nobody would record it.
+  IF NEW.delivery_kind IN ('external', 'post')
+     AND NEW.status = 'delivered'::public.order_status AND OLD.status IS DISTINCT FROM NEW.status
+     AND EXISTS (SELECT 1 FROM public.order_marks m WHERE m.order_id = NEW.id AND m.to_collect > 0) THEN
+    RAISE EXCEPTION 'A service or post order is delivered only once it is paid in full by transfer' USING ERRCODE = 'DL029';
   END IF;
   RETURN NEW;
 END;
@@ -10671,6 +10678,8 @@ BEGIN
     INSERT INTO public.pickup_payments (store_id, order_id, method, amount, actor_id)
     VALUES (v_order.store_id, p_order, p_method, v_due, p_actor);
   END IF;
+  -- Refused lines may leave nothing to pay: guard_pickup_payment then reads this hand-over as recorded.
+  PERFORM set_config('app.self_delivered_order', p_order::text, true);
   RETURN QUERY SELECT * FROM public.set_order_status(p_order, 'delivered'::public.order_status, p_actor, p_refused);
 END;
 $function$

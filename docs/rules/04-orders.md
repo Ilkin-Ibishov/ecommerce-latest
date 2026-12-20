@@ -81,3 +81,4 @@ Status letters and sources: `docs/business-rules.md`.
   cash goes straight into the cash box and any card payment into card money; a seller's cash is handed over like a
   courier's and waits for the owner. A courier or seller who leaves with an order on the way sends it back to
   ready_for_dispatch with nobody carrying it; their other open orders lose their carrier.
+  A service or post order with money still to collect is not delivered (DL029): such orders are prepaid only.

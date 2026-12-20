@@ -108,6 +108,7 @@ const part = {
     err_carried_by_service: "A service or the post carries this order, so it takes no courier.",
     err_self_delivery_off: "The owner and sellers delivering is turned off in Settings.",
     err_not_self_delivery: "This order is not on its way with the owner or a seller.",
+    err_service_unpaid: "A service or post order goes out only once it is paid in full by transfer.",
     err_not_a_courier: "That user is not a courier.",
     err_courier_debt_over_limit: "This courier owes more cash than the store's limit. Settle or write off their debt, or choose another courier.",
     err_invalid_pickup_handover: "This order can't be handed over this way: it isn't a store pickup, or the customer hasn't come for it yet.",
