@@ -19,6 +19,9 @@ const ORDERS = [
     total_azn: 20, created_at: "2026-12-16T00:00:00Z", updated_at: "2026-12-16T00:00:00Z", order_items: [],
   },
 ];
+ORDERS.push({
+  ...ORDERS[0]!, id: "ord-3", status: "shipped", customer_name: "No pin", delivery_lat: null, delivery_lng: null,
+} as unknown as (typeof ORDERS)[number]);
 const TRANSFERS = [{ order_id: "ord-1", amount: 15 }];
 
 function mockSupabase() {
@@ -58,7 +61,7 @@ describe("GET /courier/orders", () => {
     const res = await fetch(`${base}/courier/orders`);
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toHaveLength(2);
+    expect(body).toHaveLength(3);
     expect(body[0].to_collect).toBe(35);
   });
 
@@ -73,5 +76,6 @@ describe("GET /courier/orders", () => {
     const body = await (await fetch(`${base}/courier/orders`)).json();
     expect(body[0].location).toEqual({ lat: 40.4093, lng: 49.8671 });
     expect(body[1].location).toBeNull();
+    expect(body.find((o: { id: string }) => o.id === "ord-3").location).toBeNull();
   });
 });

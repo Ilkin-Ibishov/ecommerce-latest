@@ -15,6 +15,10 @@ describe("map links", () => {
     expect(href("geo", targets)).toBe(`geo:40.4093,49.8671?q=40.4093,49.8671(${encodeURIComponent("Bakı, Nizami 3")})`);
   });
 
+  it("escape parentheses in the label so a geo: link keeps the whole address", () => {
+    expect(href("geo", buildMapTargets("Nizami 1 (2)", pin, "Other"))).toBe("geo:40.4093,49.8671?q=40.4093,49.8671(Nizami%201%20%282%29)");
+  });
+
   it("search the text address without a pin, as before", () => {
     const targets = buildMapTargets("Bakı, Nizami 3", null, "Other");
     const q = encodeURIComponent("Bakı, Nizami 3");

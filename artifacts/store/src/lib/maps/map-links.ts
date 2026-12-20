@@ -29,7 +29,8 @@ export function buildMapTargets(address: string, point: MapPoint | null, otherLa
   const q = encodeURIComponent(address);
   if (point) {
     const ll = pair(point);
-    const label = encodeURIComponent(address || ll);
+    // Parentheses end the label in a geo: link, so they are escaped too.
+    const label = encodeURIComponent(address || ll).replace(/\(/g, "%28").replace(/\)/g, "%29");
     return [
       { id: "google", label: "Google Maps", href: `https://www.google.com/maps/search/?api=1&query=${ll}`, external: true },
       { id: "waze", label: "Waze", href: `https://waze.com/ul?ll=${ll}&navigate=yes`, external: true },
