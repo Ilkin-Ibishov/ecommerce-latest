@@ -112,7 +112,7 @@ router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void>
   const { data: orders, error } = await fetchAllPaged<Record<string, unknown>>(async (rangeFrom, rangeTo) => {
     let query = ctx.admin
       .from("orders")
-      .select("id, status, total_azn, discount_azn, delivery_fee_azn, customer_name, customer_phone, delivery_address, notes, created_at, cancel_reason, cancelled_by_role")
+      .select("id, status, total_azn, discount_azn, delivery_fee_azn, customer_name, customer_phone, delivery_address, notes, created_at")
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .range(rangeFrom, rangeTo);
@@ -126,7 +126,24 @@ router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void>
     sendDbError(req, res, error);
     return;
   }
-  const csv = buildOrdersCsv(orders);
+  // #497: why and who for the cancelled ones, kept apart from the order so a customer never reads it.
+  const cancelledIds = orders.filter((o) => o.status === "cancelled").map((o) => String(o.id));
+  const cancels = new Map<string, { reason: string | null; cancelled_by_role: string }>();
+  for (let i = 0; i < cancelledIds.length; i += 200) {
+    const { data: rows, error: cancelErr } = await ctx.admin
+      .from("order_cancellations")
+      .select("order_id, reason, cancelled_by_role")
+      .in("order_id", cancelledIds.slice(i, i + 200));
+    if (cancelErr) {
+      sendDbError(req, res, cancelErr);
+      return;
+    }
+    for (const r of rows ?? []) cancels.set(r.order_id, { reason: r.reason, cancelled_by_role: r.cancelled_by_role });
+  }
+  const csv = buildOrdersCsv(orders.map((o) => {
+    const c = cancels.get(String(o.id));
+    return c ? { ...o, cancel_reason: c.reason, cancelled_by_role: c.cancelled_by_role } : o;
+  }));
   const filename = `orders-${new Date().toISOString().slice(0, 10)}.csv`;
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
@@ -212,6 +229,11 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
     res.status(403).json({ error: "owner_only" });
     return;
   }
+  // #497 (BR-16): a cancel from the order desk always says why.
+  if (status === "cancelled" && (cancel_reason === undefined || cancel_reason.trim() === "")) {
+    res.status(400).json({ error: "cancel_reason_required" });
+    return;
+  }
   const admin = ctx.admin;
 
   // Pre-validate status transition before committing delivery_fee_azn when both are sent.
@@ -288,7 +310,7 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
     const { data: statusRes, error: statusErr } = withFee
       ?? (pickup_payment_method !== undefined
         ? await setPickupOrderDelivered(admin, rawId, pickup_payment_method, ctx.user.id)
-        : cancel_reason !== undefined && cancel_reason.trim() !== ""
+        : status === "cancelled" && cancel_reason !== undefined
           ? await cancelOrder(admin, rawId, ctx.user.id, cancel_reason.trim())
           : await setOrderStatus(admin, rawId, status, ctx.user.id, refused_lines));
     if (withFee?.data) feeChanged = toQ(withFee.data.old_fee) !== toQ(withFee.data.new_fee);
@@ -373,7 +395,7 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
       action: "update_order_status",
       entityType: "order",
       entityId: rawId,
-      details: { old_status: oldStatus, status, ...(cancel_reason ? { cancel_reason: cancel_reason.trim() } : {}) },
+      details: { old_status: oldStatus, status, ...(cancel_reason?.trim() ? { cancel_reason: cancel_reason.trim() } : {}) },
     });
   }
 

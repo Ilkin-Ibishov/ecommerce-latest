@@ -2,7 +2,7 @@
 -- shop receives them; every cancel records its reason and who made it. Ids use the prefix 00000000-0000-4000-8000-000000497.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(21);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000497a01', 'cw-owner@example.invalid'),
@@ -35,7 +35,8 @@ create function pg_temp.st(p_id uuid, p_status text, p_who text) returns void la
 create function pg_temp.on_hand() returns numeric language sql as $$
   select on_hand from public.product_variants where id = '00000000-0000-4000-8000-000000497b01' $$;
 create function pg_temp.why(p_id uuid) returns text language sql as $$
-  select coalesce(cancel_reason, '-') || ' / ' || coalesce(cancelled_by_role, '-') from public.orders where id = p_id $$;
+  select coalesce((select coalesce(reason, '-') || ' / ' || cancelled_by_role from public.order_cancellations
+                   where order_id = p_id), 'no row') $$;
 -- Order 01 goes on its way; 02 and 03 wait for confirmation; 04 fails a delivery attempt.
 select pg_temp.place(pg_temp.o(n)) from (values ('01'), ('02'), ('03')) v(n);
 select pg_temp.st(pg_temp.o('01'), 'phone_verified', '01');
@@ -68,8 +69,9 @@ select is(pg_temp.on_hand(), (select on_hand from cw_stock) + 1, 'and then it is
 -- 3. Every cancel records who made it; the reason when one is given.
 select lives_ok($$select public.cancel_order(pg_temp.o('02'), pg_temp.u('01'), 'Duplicate order')$$, 'a cancel before confirmation');
 select is(pg_temp.why(pg_temp.o('02')), 'Duplicate order / owner', 'keeps its reason too');
+select set_config('app.cancel_order', pg_temp.o('01')::text, true), set_config('app.cancel_reason', 'stale', true);
 select pg_temp.st(pg_temp.o('03'), 'cancelled', '01');
-select is(pg_temp.why(pg_temp.o('03')), '- / owner', 'a plain cancel records who, with no reason left over from the cancel before');
+select is(pg_temp.why(pg_temp.o('03')), '- / owner', 'a plain cancel records who; a reason set for another order is not used');
 select pg_temp.place(pg_temp.o('04'));
 select pg_temp.st(pg_temp.o('04'), 'phone_verified', '01');
 select public.assign_order_courier(pg_temp.o('04'), pg_temp.u('04'), pg_temp.u('01'));
@@ -79,14 +81,26 @@ select null::jsonb from public.cancel_failed_delivery(pg_temp.o('04'), 'customer
 select is(pg_temp.why(pg_temp.o('04')), 'Failed delivery: customer / owner', 'a cancel after a failed attempt says whose fault it was');
 select throws_ok($$select public.cancel_order(pg_temp.o('04'), pg_temp.u('01'), 'again')$$, 'ST052', null,
   'a cancelled order is not cancelled twice');
-select throws_ok($$update public.orders set cancelled_by_role = 'robot' where id = pg_temp.o('04')$$, '23514', null,
-  'who cancelled is one of owner, staff, customer or system');
+select throws_ok($$update public.order_cancellations set reason = 'changed' where order_id = pg_temp.o('04')$$, 'ST154', null,
+  'a cancel record is written once and never changed');
+select pg_temp.place(pg_temp.o('05'));
+select pg_temp.st(pg_temp.o('05'), 'phone_verified', '01');
+select public.assign_order_courier(pg_temp.o('05'), pg_temp.u('04'), pg_temp.u('01'));
+select pg_temp.st(pg_temp.o('05'), 'shipped', '01');
+select null::jsonb from public.record_delivery_attempt(pg_temp.o('05'), 'no_answer', pg_temp.u('04'), null, null);
+select throws_ok($$select public.cancel_order(pg_temp.o('05'), pg_temp.u('01'), 'tired of waiting')$$, 'DL032', null,
+  'an order after a failed attempt is cancelled with who caused it, not here');
 
 -- 4. The step is for the owner and the server, not for a signed-in customer.
 select is(has_function_privilege('authenticated', 'public.cancel_order(uuid, uuid, text)', 'EXECUTE'), false,
   'a signed-in user cannot call cancel_order');
 select is(has_function_privilege('store_api', 'public.cancel_order(uuid, uuid, text)', 'EXECUTE'), true,
   'the server can');
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000497a03","role":"authenticated"}';
+select is((select count(*)::int from public.order_cancellations), 0, 'a customer does not read why their order was cancelled');
+reset role;
 
 select * from finish();
 rollback;

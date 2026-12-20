@@ -119,7 +119,7 @@ const part = {
     // #497 cancel reason.
     cancelReasonLabel: "Причина отмены",
     cancelReasonRequired: "Напишите причину отмены.",
-    cancelOnTheWayHint: "Заказ в пути: товар остаётся у курьера и вернётся на склад, когда магазин его примет.",
+    cancelOnTheWayHint: "Заказ в пути: товар остаётся у курьера или службы и вернётся на склад, когда магазин его примет.",
     cancelledWhy: "Причина отмены: {reason}. Отменил: {who}.",
     cancelNoReason: "не указана",
     cancelledBy_owner: "владелец",

@@ -117,7 +117,7 @@ export default {
     // #497 cancel reason.
     cancelReasonLabel: "Ləğv səbəbi",
     cancelReasonRequired: "Ləğv səbəbini yazın.",
-    cancelOnTheWayHint: "Sifariş yoldadır: mal kuryerdə qalır və mağaza qəbul edəndə stoka qayıdır.",
+    cancelOnTheWayHint: "Sifariş yoldadır: mal kuryerdə və ya xidmətdə qalır və mağaza qəbul edəndə stoka qayıdır.",
     cancelledWhy: "Ləğv səbəbi: {reason}. Ləğv edən: {who}.",
     cancelNoReason: "yazılmayıb",
     cancelledBy_owner: "sahib",

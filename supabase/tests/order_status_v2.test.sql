@@ -51,6 +51,7 @@ begin
       -- machine itself, so it lets them through the way those steps do.
       perform set_config('app.delivery_step_order', r.id::text, true);
       -- #497: a cancel on the way needs its reason; the matrix gives one to every move.
+      perform set_config('app.cancel_order', r.id::text, true);
       perform set_config('app.cancel_reason', 'matrix', true);
       perform public.set_order_status(r.id, v_to::public.order_status, pg_temp.u('01'));
       insert into v2_moves values (v_from, v_to, r.is_pickup, 'ok');

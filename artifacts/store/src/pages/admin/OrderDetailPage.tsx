@@ -39,7 +39,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
   const {
     apiError, order, loading, loadError, loadOrder, newStatus, setNewStatus, saving, saved, error, setError,
     deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved, adminNotes, setAdminNotes, notesSaving, notesSaved,
-    handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused, cancelReason, setCancelReason,
+    handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused, cancelReason, setCancelReason, cancellation,
   } = useOrderDetail(id);
   const getStatusLabel = getStatusLabelFactory(t, order?.is_pickup === true);
   // S9: sellers work the order desk; status, fee, notes and the message log stay the owner's.
@@ -120,11 +120,11 @@ export default function OrderDetailPage({ id }: { id: string }) {
 
       {error && <Notice tone="danger" className="no-print">{error}</Notice>}
       {/* #497: why and who for a cancelled order. */}
-      {order.status === "cancelled" && (order.cancel_reason || order.cancelled_by_role) && (
+      {order.status === "cancelled" && cancellation && (
         <Notice tone="info">
           {t("Admin.OrderDetail.cancelledWhy")
-            .replace("{reason}", order.cancel_reason ?? t("Admin.OrderDetail.cancelNoReason"))
-            .replace("{who}", t(`Admin.OrderDetail.cancelledBy_${order.cancelled_by_role ?? "system"}`))}
+            .replace("{reason}", cancellation.reason ?? t("Admin.OrderDetail.cancelNoReason"))
+            .replace("{who}", t(`Admin.OrderDetail.cancelledBy_${cancellation.cancelled_by_role}`))}
         </Notice>
       )}
 

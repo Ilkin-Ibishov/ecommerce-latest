@@ -144,12 +144,12 @@ describe("ORD-002 / ORD-003 / API-004: PATCH /admin/orders/:id/status", () => {
 
   it("returns 400 on malformed UUID (22P02) and 500 when RPC fails", async () => {
     mocks.rpcSpy.mockResolvedValueOnce({ data: null, error: { code: "22P02", message: "invalid uuid" } });
-    const badId = await invokeStatusPatch("bad-id", { status: "cancelled" });
+    const badId = await invokeStatusPatch("bad-id", { status: "cancelled", cancel_reason: "Duplicate" });
     expect(badId.status).toBe(400);
     expect(badId.json.error).toBe("invalid_order_id");
 
     mocks.rpcSpy.mockResolvedValueOnce({ data: null, error: { code: "XX000", message: "Restock failed" } });
-    const fail = await invokeStatusPatch("ord-1", { status: "cancelled" });
+    const fail = await invokeStatusPatch("ord-1", { status: "cancelled", cancel_reason: "Duplicate" });
     expect(fail.status).toBe(500);
     expect(fail.json.success).toBeUndefined();
     expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
@@ -166,18 +166,18 @@ describe("ORD-002 / ORD-003 / API-004: PATCH /admin/orders/:id/status", () => {
     expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
   });
 
-  it("passes actor id to set_order_status and logs cancel_restock + update_order_status audit on restock", async () => {
+  it("passes actor id and reason to cancel_order and logs cancel_restock + update_order_status audit on restock", async () => {
     mocks.rpcSpy.mockResolvedValueOnce({
       data: [{ old_status: "pending", new_status: "cancelled", delivery_fee_azn: 5, total_azn: 45, restocked_count: 2 }],
       error: null,
     });
-    const res = await invokeStatusPatch("ord-1", { status: "cancelled" });
+    const res = await invokeStatusPatch("ord-1", { status: "cancelled", cancel_reason: "Duplicate" });
     expect(res.status).toBe(200);
     expect(res.json).toEqual({ success: true, delivery_fee: 5, total: 45 });
-    expect(mocks.rpcSpy).toHaveBeenCalledWith("set_order_status", {
+    expect(mocks.rpcSpy).toHaveBeenCalledWith("cancel_order", {
       p_order: "ord-1",
-      p_status: "cancelled",
       p_actor: "admin-user-1",
+      p_reason: "Duplicate",
     });
     expect(mocks.writeAuditSpy).toHaveBeenCalledWith(
       expect.objectContaining({ action: "cancel_restock", actorId: "admin-user-1", entityId: "ord-1" }),
@@ -236,11 +236,20 @@ describe("#497: cancel with a reason, on the way too", () => {
     }));
   });
 
-  it("answers a cancel on the way with no reason as cancel_reason_required", async () => {
-    mocks.rpcSpy.mockResolvedValueOnce({ data: null, error: { code: "DL039", message: "A cancel needs its reason" } });
-    const res = await invokeStatusPatch("ord-1", { status: "cancelled" });
-    expect(res.status).toBe(400);
-    expect(res.json.error).toBe("cancel_reason_required");
+  it("asks for a reason with every cancel before the database", async () => {
+    const none = await invokeStatusPatch("ord-1", { status: "cancelled" });
+    expect(none.status).toBe(400);
+    expect(none.json.error).toBe("cancel_reason_required");
+    const blank = await invokeStatusPatch("ord-1", { status: "cancelled", cancel_reason: "   " });
+    expect(blank.status).toBe(400);
+    expect(mocks.rpcSpy).not.toHaveBeenCalled();
+  });
+
+  it("explains an order placed before stock steps, which is refused at the door instead", async () => {
+    mocks.rpcSpy.mockResolvedValueOnce({ data: null, error: { code: "DL045", message: "refused at the door" } });
+    const res = await invokeStatusPatch("ord-1", { status: "cancelled", cancel_reason: "On the phone" });
+    expect(res.status).toBe(409);
+    expect(res.json.error).toBe("legacy_cancel_on_the_way");
   });
 
   it("takes a reason only with a cancel, and keeps the cancel the owner's", async () => {

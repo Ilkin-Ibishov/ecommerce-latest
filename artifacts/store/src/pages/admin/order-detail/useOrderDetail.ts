@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { readErrorText } from "@/lib/supabase/read-error";
-import { selectAdminOrder } from "@/lib/queries/admin-reads";
+import { selectAdminOrder, selectOrderCancellation } from "@/lib/queries/admin-reads";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
@@ -24,6 +24,7 @@ export function useOrderDetail(id: string) {
   const [refused, setRefused] = useState<Record<string, string>>({});
   // #497 (BR-16): every cancel from the order page says why.
   const [cancelReason, setCancelReason] = useState("");
+  const [cancellation, setCancellation] = useState<{ reason: string | null; cancelled_by_role: string } | null>(null);
 
   // Delivery fee state
   const [deliveryFeeInput, setDeliveryFeeInput] = useState("");
@@ -54,6 +55,15 @@ export function useOrderDetail(id: string) {
 
       setOrder(data);
       setNewStatus(data?.status ?? "");
+      if (data?.status === "cancelled") {
+        // The owner reads why; for a seller the row is not visible and nothing shows.
+        try {
+          const { data: row } = await selectOrderCancellation(supabase, id);
+          setCancellation(row ?? null);
+        } catch {
+          setCancellation(null);
+        }
+      }
       setDeliveryFeeInput(
         data?.delivery_fee_azn !== null && data?.delivery_fee_azn !== undefined
           ? String(data.delivery_fee_azn)
@@ -109,11 +119,11 @@ export function useOrderDetail(id: string) {
         setError(statusError(data));
       } else {
         setRefused({});
+        if (newStatus === "cancelled") setCancellation({ reason: cancelReason.trim(), cancelled_by_role: "owner" });
         setCancelReason("");
         setOrder((prev: any) => ({
           ...prev,
           status: newStatus,
-          ...(newStatus === "cancelled" ? { cancel_reason: cancelReason.trim(), cancelled_by_role: "owner" } : {}),
           delivery_fee_azn: data.delivery_fee !== undefined ? data.delivery_fee : prev.delivery_fee_azn,
           total_azn: data.total !== undefined ? data.total : prev.total_azn,
         }));
@@ -180,6 +190,6 @@ export function useOrderDetail(id: string) {
   return {
     apiError, order, loading, loadError, loadOrder, newStatus, setNewStatus, saving, saved, error, setError,
     deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved, adminNotes, setAdminNotes, notesSaving, notesSaved,
-    handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused, cancelReason, setCancelReason,
+    handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused, cancelReason, setCancelReason, cancellation,
   };
 }

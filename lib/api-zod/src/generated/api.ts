@@ -3754,7 +3754,7 @@ export const UpdateOrderStatusBody = zod.object({
   "quantity": zod.number().min(1)
 })).optional().describe('S4. Only with status delivered. Units of tracked lines the customer refused; they stay with the courier until received.'),
   "pickup_payment_method": zod.enum(['cash', 'card']).optional().describe('S7 (#346). Only with status delivered on a pickup order; how the customer paid at the shop. Cash counts into the cash box.'),
-  "cancel_reason": zod.string().max(updateOrderStatusBodyCancelReasonMax).optional().describe('#497. Only with status cancelled, by the owner. Why the order is cancelled; needed when it is on its way.')
+  "cancel_reason": zod.string().max(updateOrderStatusBodyCancelReasonMax).optional().describe('#497. Only with status cancelled, by the owner. Why the order is cancelled; required with every cancel.')
 })
 
 export const UpdateOrderStatusResponse = zod.object({

@@ -119,7 +119,7 @@ const part = {
     // #497 cancel reason.
     cancelReasonLabel: "Cancel reason",
     cancelReasonRequired: "Write why the order is cancelled.",
-    cancelOnTheWayHint: "The order is on its way: the goods stay with the courier and go back to stock when the shop receives them.",
+    cancelOnTheWayHint: "The order is on its way: the goods stay with the courier or the service and go back to stock when the shop receives them.",
     cancelledWhy: "Cancel reason: {reason}. Cancelled by: {who}.",
     cancelNoReason: "not given",
     cancelledBy_owner: "owner",

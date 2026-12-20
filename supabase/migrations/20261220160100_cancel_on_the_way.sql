@@ -1,9 +1,12 @@
 -- #497 (FR-07, BR-16): starts from the latest set_order_status (20261219160100_order_status_v2_set_order_status.sql).
 -- Changes: shipped may go to cancelled, only by the owner (DL044) and with a reason (DL039); the goods are marked as out
--- and go back to stock when the shop receives them, as after a refusal. Every cancel records cancel_reason (from the
--- transaction setting app.cancel_reason, which cancel_order sets; after a failed attempt, the owner's reason or whose
--- fault it was) and cancelled_by_role (from the actor: owner, staff, customer, or system without one).
--- cancel_order(order, actor, reason) is the owner's cancel with its reason from any status a cancel is allowed from.
+-- and go back to stock when the shop receives them, as after a refusal. An order placed before S4 (stock taken at
+-- placement) is not cancelled on the way, because its restock would come before the goods (DL045): it is refused at the
+-- door instead. Every cancel writes an order_cancellations row: the reason (from the transaction settings
+-- app.cancel_order and app.cancel_reason, which cancel_order sets for that one order; after a failed attempt, the owner's
+-- reason or whose fault it was) and cancelled_by_role (from the actor: owner, staff, customer, or system without one).
+-- cancel_order(order, actor, reason) is the owner's cancel with its reason from any status a cancel is allowed from
+-- except delivery_failed, which cancel_failed_delivery handles (DL032).
 -- Same signature, SECURITY DEFINER and grants.
 CREATE OR REPLACE FUNCTION public.set_order_status(p_order uuid, p_status public.order_status, p_actor uuid, p_refused jsonb DEFAULT NULL::jsonb)
  RETURNS TABLE(old_status text, new_status text, delivery_fee_azn numeric, total_azn numeric, restocked_count integer)
@@ -24,7 +27,7 @@ DECLARE
   v_is_pickup       boolean;
   v_preparing_on    boolean;
   v_actor_role      text;
-  v_reason          text := NULLIF(btrim(current_setting('app.cancel_reason', true)), '');
+  v_reason          text;
 BEGIN
   IF p_actor IS NULL THEN
     RAISE EXCEPTION 'Actor id is required for order status change'
@@ -46,6 +49,10 @@ BEGIN
   END IF;
 
   -- #497: who cancels decides cancelled_by_role; an order on its way is cancelled only by the owner, with a reason.
+  -- The reason applies only to the order cancel_order set it for.
+  IF current_setting('app.cancel_order', true) IS NOT DISTINCT FROM p_order::text THEN
+    v_reason := NULLIF(btrim(current_setting('app.cancel_reason', true)), '');
+  END IF;
   SELECT u.role INTO v_actor_role FROM public.users AS u WHERE u.id = p_actor AND u.store_id = v_store_id;
 
   -- #493: the preparing step is the store's choice (store setting delivery_preparing_step, off by default).
@@ -86,6 +93,10 @@ BEGIN
     IF v_old_status = 'shipped'::public.order_status AND v_actor_role IS DISTINCT FROM 'admin' THEN
       RAISE EXCEPTION 'Only the owner cancels an order on its way' USING ERRCODE = 'DL044';
     END IF;
+    IF v_old_status = 'shipped'::public.order_status AND v_legacy THEN
+      RAISE EXCEPTION 'An order placed before stock steps is refused at the door, not cancelled on its way'
+        USING ERRCODE = 'DL045';
+    END IF;
     -- #496: a cancel after a failed attempt keeps the owner's reason, or says whose fault it was.
     IF v_reason IS NULL AND v_old_status = 'delivery_failed'::public.order_status THEN
       SELECT COALESCE(NULLIF(btrim(c.reason), ''), 'Failed delivery: ' || c.fault) INTO v_reason
@@ -111,12 +122,7 @@ BEGIN
   END IF;
 
   UPDATE public.orders AS o
-  SET status = p_status,
-      cancel_reason = CASE WHEN p_status = 'cancelled'::public.order_status THEN v_reason ELSE o.cancel_reason END,
-      cancelled_by_role = CASE WHEN p_status = 'cancelled'::public.order_status
-        THEN CASE WHEN v_actor_role IS NULL THEN 'system' WHEN v_actor_role = 'admin' THEN 'owner'
-                  WHEN v_actor_role = 'customer' THEN 'customer' ELSE 'staff' END
-        ELSE o.cancelled_by_role END
+  SET status = p_status
   WHERE o.id = p_order
   RETURNING o.delivery_fee_azn, o.total_azn
   INTO v_delivery_fee, v_total;
@@ -134,6 +140,14 @@ BEGIN
     p_status::text,
     p_actor
   );
+
+  IF p_status = 'cancelled'::public.order_status THEN
+    INSERT INTO public.order_cancellations (store_id, order_id, reason, cancelled_by_role, actor_id)
+    VALUES (v_store_id, p_order, v_reason,
+            CASE WHEN v_actor_role IS NULL THEN 'system' WHEN v_actor_role = 'admin' THEN 'owner'
+                 WHEN v_actor_role = 'customer' THEN 'customer' ELSE 'staff' END,
+            CASE WHEN v_actor_role IS NOT NULL THEN p_actor END);
+  END IF;
 
   -- Release coupon usage on cancellation only (idempotent via deleted row count).
   IF p_status = 'cancelled'::public.order_status AND v_coupon_id IS NOT NULL THEN
@@ -199,11 +213,16 @@ BEGIN
                  WHERE u.id = p_actor AND o.id = p_order AND u.role = 'admin') THEN
     RAISE EXCEPTION 'Only the owner cancels an order' USING ERRCODE = 'DL044';
   END IF;
+  IF EXISTS (SELECT 1 FROM public.orders AS o WHERE o.id = p_order AND o.status = 'delivery_failed'::public.order_status) THEN
+    RAISE EXCEPTION 'An order after a failed attempt is cancelled with who caused it' USING ERRCODE = 'DL032';
+  END IF;
   IF v_reason IS NULL OR char_length(v_reason) > 500 THEN
     RAISE EXCEPTION 'A cancel needs its reason, at most 500 characters' USING ERRCODE = 'DL039';
   END IF;
+  PERFORM set_config('app.cancel_order', p_order::text, true);
   PERFORM set_config('app.cancel_reason', v_reason, true);
   RETURN QUERY SELECT * FROM public.set_order_status(p_order, 'cancelled'::public.order_status, p_actor, NULL);
+  PERFORM set_config('app.cancel_order', '', true);
   PERFORM set_config('app.cancel_reason', '', true);
 END;
 $function$;

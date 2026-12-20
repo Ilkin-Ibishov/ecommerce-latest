@@ -120,7 +120,7 @@ describe("admin of A with ids of B on host A", () => {
   });
 
   it("cannot change B's order status or notes, and reads none of its notifications", async () => {
-    const st = await asAdminA("PATCH", `/admin/orders/${ids.order}/status`, { status: "cancelled" });
+    const st = await asAdminA("PATCH", `/admin/orders/${ids.order}/status`, { status: "cancelled", cancel_reason: "Isolation test" });
     expect(st.status).toBeGreaterThanOrEqual(400);
     const nt = await asAdminA("PATCH", `/admin/orders/${ids.order}/notes`, { notes: "hacked" });
     expect(nt.status).toBeGreaterThanOrEqual(400);

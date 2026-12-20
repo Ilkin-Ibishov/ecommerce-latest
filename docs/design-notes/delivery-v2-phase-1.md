@@ -164,10 +164,15 @@ None blocking. Default answer taken: a kind change is refused only while open or
 
 ## 9. #497 as built (PR for #497)
 
-- `orders.cancel_reason` (1 to 500 characters) and `cancelled_by_role` (owner, staff, customer, system). Orders cancelled
-  before get the role of whoever made the cancel in their history, or system; their reason stays empty.
-- `set_order_status` allows shipped → cancelled for the owner only (DL044) and with a reason (DL039). The reason comes
-  from the transaction setting `app.cancel_reason`, which `cancel_order(order, actor, reason)` sets and clears; after a
-  failed attempt it comes from `order_failed_cancels`. The cancel's stock step is the refusal's: `record_courier_out`.
-- `PATCH /admin/orders/:id/status` takes `cancel_reason` with a cancel and then calls `cancel_order`; a cancel without
-  one still works from the earlier statuses (the order page always sends one).
+- `order_cancellations` keeps one row per cancelled order: the reason (1 to 500 characters or none), `cancelled_by_role`
+  (owner, staff, customer, system) and who; written once (ST154), read only by the owner and the server, because a
+  customer reads every column of their own orders. Orders cancelled before get a row with the role of whoever made the
+  cancel in their history (as their role is today), or system, and the reason of a cancel after a failed attempt.
+- `set_order_status` writes that row on every cancel and allows shipped → cancelled for the owner only (DL044) and
+  with a reason (DL039); not for an order placed before S4, whose restock would come before the goods (DL045). The
+  reason comes from the transaction settings `app.cancel_order` and `app.cancel_reason`, used only for that order;
+  `cancel_order(order, actor, reason)` sets and clears them. After a failed attempt the reason comes from
+  `order_failed_cancels`, and `cancel_order` refuses such an order (DL032). The stock step is the refusal's.
+- `PATCH /admin/orders/:id/status` needs `cancel_reason` with every cancel (400 `cancel_reason_required`) and calls
+  `cancel_order`; the CSV export reads the reasons for its cancelled orders.
+- Not done: the courier's screen does not yet say that a cancelled order's goods are to be brought back.
