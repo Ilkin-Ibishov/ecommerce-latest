@@ -648,6 +648,25 @@ column | order_courier_events.note | text
 column | order_courier_events.order_id | uuid not null
 column | order_courier_events.quantity | integer
 column | order_courier_events.store_id | uuid not null default public.default_store_id()
+column | order_delivery_attempts.actor_id | uuid not null
+column | order_delivery_attempts.attempt_no | integer not null
+column | order_delivery_attempts.created_at | timestamp with time zone not null default now()
+column | order_delivery_attempts.id | uuid not null default gen_random_uuid()
+column | order_delivery_attempts.next_delivery_date | date
+column | order_delivery_attempts.note | text
+column | order_delivery_attempts.order_id | uuid not null
+column | order_delivery_attempts.reason | text not null
+column | order_delivery_attempts.store_id | uuid not null default public.default_store_id()
+column | order_failed_cancels.actor_id | uuid not null
+column | order_failed_cancels.created_at | timestamp with time zone not null default now()
+column | order_failed_cancels.fault | text not null
+column | order_failed_cancels.id | uuid not null default gen_random_uuid()
+column | order_failed_cancels.kept_fee | numeric(12,2) not null
+column | order_failed_cancels.order_id | uuid not null
+column | order_failed_cancels.paid_by_transfer | numeric(12,2) not null
+column | order_failed_cancels.reason | text
+column | order_failed_cancels.refund_due | numeric(12,2) not null
+column | order_failed_cancels.store_id | uuid not null default public.default_store_id()
 column | order_item_costs.created_at | timestamp with time zone not null default now()
 column | order_item_costs.item_id | uuid not null
 column | order_item_costs.store_id | uuid not null default public.default_store_id()
@@ -709,6 +728,7 @@ column | orders.floor | text
 column | orders.id | uuid not null default gen_random_uuid()
 column | orders.is_pickup | boolean not null default false
 column | orders.landmark | text
+column | orders.next_delivery_date | date
 column | orders.notes | text
 column | orders.place_id | text
 column | orders.source | text not null default 'online'::text
@@ -1550,6 +1570,26 @@ constraint | order_courier_events.order_courier_events_movement_id_fkey | FOREIG
 constraint | order_courier_events.order_courier_events_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE RESTRICT
 constraint | order_courier_events.order_courier_events_pkey | PRIMARY KEY (id)
 constraint | order_courier_events.order_courier_events_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | order_delivery_attempts.order_delivery_attempts_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | order_delivery_attempts.order_delivery_attempts_attempt_no_check | CHECK ((attempt_no >= 1))
+constraint | order_delivery_attempts.order_delivery_attempts_note_check | CHECK (((note IS NULL) OR ((char_length(btrim(note)) >= 1) AND (char_length(btrim(note)) <= 500))))
+constraint | order_delivery_attempts.order_delivery_attempts_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE RESTRICT
+constraint | order_delivery_attempts.order_delivery_attempts_order_no_key | UNIQUE (store_id, order_id, attempt_no)
+constraint | order_delivery_attempts.order_delivery_attempts_other_note | CHECK (((reason <> 'other'::text) OR (note IS NOT NULL)))
+constraint | order_delivery_attempts.order_delivery_attempts_pkey | PRIMARY KEY (id)
+constraint | order_delivery_attempts.order_delivery_attempts_reason_check | CHECK ((reason = ANY (ARRAY['not_home'::text, 'no_answer'::text, 'wrong_address'::text, 'customer_rescheduled'::text, 'other'::text])))
+constraint | order_delivery_attempts.order_delivery_attempts_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | order_failed_cancels.order_failed_cancels_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | order_failed_cancels.order_failed_cancels_fault_check | CHECK ((fault = ANY (ARRAY['customer'::text, 'shop'::text])))
+constraint | order_failed_cancels.order_failed_cancels_kept_fee_check | CHECK ((kept_fee >= (0)::numeric))
+constraint | order_failed_cancels.order_failed_cancels_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE RESTRICT
+constraint | order_failed_cancels.order_failed_cancels_order_id_key | UNIQUE (store_id, order_id)
+constraint | order_failed_cancels.order_failed_cancels_paid_check | CHECK ((paid_by_transfer >= (0)::numeric))
+constraint | order_failed_cancels.order_failed_cancels_pkey | PRIMARY KEY (id)
+constraint | order_failed_cancels.order_failed_cancels_reason_check | CHECK (((reason IS NULL) OR ((char_length(btrim(reason)) >= 1) AND (char_length(btrim(reason)) <= 500))))
+constraint | order_failed_cancels.order_failed_cancels_refund_due_check | CHECK ((refund_due >= (0)::numeric))
+constraint | order_failed_cancels.order_failed_cancels_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | order_failed_cancels.order_failed_cancels_sum_check | CHECK (((kept_fee + refund_due) = paid_by_transfer))
 constraint | order_item_costs.order_item_costs_pkey | PRIMARY KEY (item_id)
 constraint | order_item_costs.order_item_costs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | order_item_costs.order_item_costs_store_id_item_id_fkey | FOREIGN KEY (store_id, item_id) REFERENCES public.order_items(store_id, id) ON DELETE CASCADE
@@ -3322,6 +3362,48 @@ BEGIN
           NULLIF(trim(COALESCE(p_note, '')), ''), p_actor_id);
   RETURN jsonb_build_object('id', v_break, 'boxes', p_boxes, 'box_cost_out', v_out, 'parts_value_in', v_in,
                             'loss', v_out - v_in);
+END;
+$function$
+
+function | cancel_failed_delivery(p_order uuid, p_fault text, p_actor uuid, p_reason text) | CREATE OR REPLACE FUNCTION public.cancel_failed_delivery(p_order uuid, p_fault text, p_actor uuid, p_reason text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_order record;
+  v_paid numeric;
+  v_kept numeric;
+  v_reason text := NULLIF(btrim(p_reason), '');
+BEGIN
+  IF p_actor IS NULL THEN
+    RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST054';
+  END IF;
+  PERFORM public.assert_row_in_store('orders', p_order);
+  SELECT o.id, o.store_id, o.status, o.delivery_fee_azn INTO v_order FROM public.orders AS o WHERE o.id = p_order FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Order not found: %', p_order USING ERRCODE = 'ST050';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.users AS u WHERE u.id = p_actor AND u.store_id = v_order.store_id AND u.role = 'admin') THEN
+    RAISE EXCEPTION 'Only the owner cancels an order' USING ERRCODE = 'DL037';
+  END IF;
+  IF v_order.status <> 'delivery_failed'::public.order_status THEN
+    RAISE EXCEPTION 'Order % has no failed attempt', p_order USING ERRCODE = 'DL034';
+  END IF;
+  IF p_fault IS NULL OR p_fault NOT IN ('customer', 'shop') OR char_length(COALESCE(v_reason, '')) > 500 THEN
+    RAISE EXCEPTION 'Say who caused it, the customer or the shop; a reason is at most 500 characters' USING ERRCODE = 'DL035';
+  END IF;
+  -- Q-11: what the customer paid by transfer; the fee is kept only when they caused it and only up to what they paid.
+  SELECT m.paid_by_transfer INTO v_paid FROM public.order_marks AS m WHERE m.order_id = p_order;
+  v_paid := COALESCE(v_paid, 0);
+  v_kept := CASE WHEN p_fault = 'customer' THEN LEAST(COALESCE(v_order.delivery_fee_azn, 0), v_paid) ELSE 0 END;
+  INSERT INTO public.order_failed_cancels (store_id, order_id, fault, paid_by_transfer, kept_fee, refund_due, reason, actor_id)
+  VALUES (v_order.store_id, p_order, p_fault, v_paid, v_kept, v_paid - v_kept, v_reason, p_actor);
+  PERFORM set_config('app.delivery_step_order', p_order::text, true);
+  PERFORM public.set_order_status(p_order, 'cancelled'::public.order_status, p_actor, NULL);
+  PERFORM set_config('app.delivery_step_order', '', true);
+  RETURN jsonb_build_object('fault', p_fault, 'paid_by_transfer', v_paid, 'kept_fee', v_kept, 'refund_due', v_paid - v_kept);
 END;
 $function$
 
@@ -5254,6 +5336,16 @@ AS $function$
   SELECT CASE WHEN p_free_over IS NOT NULL AND p_goods >= p_free_over THEN 0::numeric ELSE p_price END;
 $function$
 
+function | delivery_max_attempts(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.delivery_max_attempts(p_store_id uuid)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE((SELECT CASE WHEN ss.value ~ '^[1-9][0-9]?$' THEN ss.value::integer END FROM public.store_settings AS ss
+                   WHERE ss.store_id = p_store_id AND ss.key = 'delivery_max_attempts'), 3)
+$function$
+
 function | delivery_service_cost(p_start_date timestamp with time zone, p_end_date timestamp with time zone) | CREATE OR REPLACE FUNCTION public.delivery_service_cost(p_start_date timestamp with time zone, p_end_date timestamp with time zone)
  RETURNS numeric
  LANGUAGE sql
@@ -6514,6 +6606,22 @@ BEGIN
                    AND o.delivery_method_id = OLD.id
                    AND o.status <> ALL (ARRAY['delivered', 'refused_at_delivery', 'cancelled']::public.order_status[])) THEN
     RAISE EXCEPTION 'This delivery method has open orders, so its kind cannot change' USING ERRCODE = 'DL043';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
+function | guard_delivery_steps() | CREATE OR REPLACE FUNCTION public.guard_delivery_steps()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.status IS DISTINCT FROM OLD.status
+     AND (NEW.status = 'delivery_failed'::public.order_status OR OLD.status = 'delivery_failed'::public.order_status)
+     AND current_setting('app.delivery_step_order', true) IS DISTINCT FROM NEW.id::text THEN
+    RAISE EXCEPTION 'A failed attempt, a redelivery and a cancel after a failed attempt each go through their own step'
+      USING ERRCODE = 'DL032';
   END IF;
   RETURN NEW;
 END;
@@ -9406,6 +9514,57 @@ BEGIN
 END;
 $function$
 
+function | record_delivery_attempt(p_order uuid, p_reason text, p_actor uuid, p_note text, p_next_date date) | CREATE OR REPLACE FUNCTION public.record_delivery_attempt(p_order uuid, p_reason text, p_actor uuid, p_note text DEFAULT NULL::text, p_next_date date DEFAULT NULL::date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_order record;
+  v_role text;
+  v_no integer;
+  v_note text := NULLIF(btrim(p_note), '');
+  v_today date := (now() AT TIME ZONE 'Asia/Baku')::date;
+BEGIN
+  IF p_actor IS NULL THEN
+    RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST054';
+  END IF;
+  PERFORM public.assert_row_in_store('orders', p_order);
+  SELECT o.id, o.store_id, o.status, o.courier_id INTO v_order FROM public.orders AS o WHERE o.id = p_order FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Order not found: %', p_order USING ERRCODE = 'ST050';
+  END IF;
+  SELECT u.role INTO v_role FROM public.users AS u WHERE u.id = p_actor AND u.store_id = v_order.store_id;
+  -- The courier carrying the order, a seller or the owner. Another courier is told it is not their delivery.
+  IF v_role = 'courier' THEN
+    IF v_order.courier_id IS DISTINCT FROM p_actor THEN
+      RAISE EXCEPTION 'Not your delivery: %', p_order USING ERRCODE = 'DL030';
+    END IF;
+  ELSIF v_role IS NULL OR v_role NOT IN ('admin', 'staff') THEN
+    RAISE EXCEPTION 'Only the courier, a seller or the owner records a delivery attempt' USING ERRCODE = 'DL037';
+  END IF;
+  IF v_order.status <> 'shipped'::public.order_status THEN
+    RAISE EXCEPTION 'Order % is not on its way', p_order USING ERRCODE = 'DL034';
+  END IF;
+  IF p_reason IS NULL OR p_reason NOT IN ('not_home', 'no_answer', 'wrong_address', 'customer_rescheduled', 'other')
+     OR (p_reason = 'other' AND v_note IS NULL) OR char_length(COALESCE(v_note, '')) > 500 THEN
+    RAISE EXCEPTION 'Choose a reason; "other" needs a note of at most 500 characters' USING ERRCODE = 'DL035';
+  END IF;
+  IF p_next_date IS NOT NULL AND (p_next_date < v_today OR p_next_date > v_today + 30) THEN
+    RAISE EXCEPTION 'The next day is today or up to 30 days ahead' USING ERRCODE = 'DL036';
+  END IF;
+  SELECT COALESCE(max(a.attempt_no), 0) + 1 INTO v_no FROM public.order_delivery_attempts AS a WHERE a.order_id = p_order;
+  INSERT INTO public.order_delivery_attempts (store_id, order_id, attempt_no, reason, note, next_delivery_date, actor_id)
+  VALUES (v_order.store_id, p_order, v_no, p_reason, v_note, p_next_date, p_actor);
+  UPDATE public.orders AS o SET next_delivery_date = p_next_date WHERE o.id = p_order;
+  PERFORM set_config('app.delivery_step_order', p_order::text, true);
+  PERFORM public.set_order_status(p_order, 'delivery_failed'::public.order_status, p_actor, NULL);
+  PERFORM set_config('app.delivery_step_order', '', true);
+  RETURN jsonb_build_object('attempt_no', v_no, 'max_attempts', public.delivery_max_attempts(v_order.store_id));
+END;
+$function$
+
 function | record_expense(p_category text, p_amount numeric, p_paid_from text, p_spent_on date, p_note text, p_person_id uuid, p_client_key uuid, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.record_expense(p_category text, p_amount numeric, p_paid_from text, p_spent_on date, p_note text, p_person_id uuid, p_client_key uuid, p_session_user uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -9582,6 +9741,52 @@ BEGIN
   VALUES (v_res.store_id, v_res.id, p_amount, p_payment_method, p_actor_id);
 
   RETURN to_jsonb(v_res);
+END;
+$function$
+
+function | redeliver_order(p_order uuid, p_actor uuid, p_next_date date) | CREATE OR REPLACE FUNCTION public.redeliver_order(p_order uuid, p_actor uuid, p_next_date date DEFAULT NULL::date)
+ RETURNS TABLE(old_status text, new_status text, delivery_fee_azn numeric, total_azn numeric, restocked_count integer)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_order record;
+  v_role text;
+  v_tries integer;
+  v_today date := (now() AT TIME ZONE 'Asia/Baku')::date;
+BEGIN
+  IF p_actor IS NULL THEN
+    RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST054';
+  END IF;
+  PERFORM public.assert_row_in_store('orders', p_order);
+  SELECT o.id, o.store_id, o.status, o.delivery_kind INTO v_order FROM public.orders AS o WHERE o.id = p_order FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Order not found: %', p_order USING ERRCODE = 'ST050';
+  END IF;
+  SELECT u.role INTO v_role FROM public.users AS u WHERE u.id = p_actor AND u.store_id = v_order.store_id;
+  IF v_role IS NULL OR v_role NOT IN ('admin', 'staff') THEN
+    RAISE EXCEPTION 'Only a seller or the owner sends a failed order again' USING ERRCODE = 'DL037';
+  END IF;
+  IF v_order.status <> 'delivery_failed'::public.order_status THEN
+    RAISE EXCEPTION 'Order % has no failed attempt to retry', p_order USING ERRCODE = 'DL034';
+  END IF;
+  -- BR-15: after the store's limit of attempts only the owner sends it again. Nothing cancels by itself.
+  SELECT count(*) INTO v_tries FROM public.order_delivery_attempts AS a WHERE a.order_id = p_order;
+  IF v_tries >= public.delivery_max_attempts(v_order.store_id) AND v_role <> 'admin' THEN
+    RAISE EXCEPTION 'After % attempts only the owner sends the order again', v_tries USING ERRCODE = 'DL033';
+  END IF;
+  IF p_next_date IS NOT NULL AND (p_next_date < v_today OR p_next_date > v_today + 30) THEN
+    RAISE EXCEPTION 'The next day is today or up to 30 days ahead' USING ERRCODE = 'DL036';
+  END IF;
+  UPDATE public.orders AS o
+  SET next_delivery_date = COALESCE(p_next_date, o.next_delivery_date),
+      carrier_name = CASE WHEN v_order.delivery_kind IN ('external', 'post') THEN NULL ELSE o.carrier_name END,
+      tracking_ref = CASE WHEN v_order.delivery_kind IN ('external', 'post') THEN NULL ELSE o.tracking_ref END
+  WHERE o.id = p_order;
+  PERFORM set_config('app.delivery_step_order', p_order::text, true);
+  RETURN QUERY SELECT * FROM public.set_order_status(p_order, 'ready_for_dispatch'::public.order_status, p_actor, NULL);
+  PERFORM set_config('app.delivery_step_order', '', true);
 END;
 $function$
 
@@ -12330,6 +12535,26 @@ BEGIN
 END;
 $function$
 
+function | trg_order_delivery_attempts_append_only() | CREATE OR REPLACE FUNCTION public.trg_order_delivery_attempts_append_only()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'order_delivery_attempts rows are written once and never changed' USING ERRCODE = 'ST149';
+END;
+$function$
+
+function | trg_order_failed_cancels_append_only() | CREATE OR REPLACE FUNCTION public.trg_order_failed_cancels_append_only()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'order_failed_cancels rows are written once and never changed' USING ERRCODE = 'ST153';
+END;
+$function$
+
 function | trg_order_item_parts() | CREATE OR REPLACE FUNCTION public.trg_order_item_parts()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -13141,6 +13366,7 @@ grant function | bank_payout_days(p_store_id uuid) | postgres:EXECUTE
 grant function | bank_state(p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | bank_totals(p_store_id uuid) | postgres:EXECUTE
 grant function | break_gift_boxes(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | cancel_failed_delivery(p_order uuid, p_fault text, p_actor uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | cash_box_expected(p_store_id uuid) | postgres:EXECUTE
 grant function | cash_box_lock(p_store_id uuid) | postgres:EXECUTE
 grant function | cash_box_role(p_session_user uuid, p_roles text[]) | postgres:EXECUTE
@@ -13185,6 +13411,7 @@ grant function | default_store_id() | anon:EXECUTE, authenticated:EXECUTE, postg
 grant function | delete_customer_address(p_user uuid, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delivery_cities() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delivery_fee_for(p_price numeric, p_free_over numeric, p_goods numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | delivery_max_attempts(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delivery_service_cost(p_start_date timestamp with time zone, p_end_date timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | edit_order(p_order uuid, p_actor uuid, p_contact jsonb, p_items jsonb, p_subtotal numeric, p_discount numeric, p_set_fee boolean, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | edit_order_with_delivery(p_order uuid, p_actor uuid, p_contact jsonb, p_items jsonb, p_subtotal numeric, p_discount numeric, p_city text, p_method uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -13205,6 +13432,7 @@ grant function | get_reorder_suggestions(p_window_days integer, p_target_days in
 grant function | get_store_metrics_orders(p_from timestamp with time zone, p_to timestamp with time zone) | service_role:EXECUTE, store_api:EXECUTE
 grant function | gift_box_max_boxes(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_delivery_method_kind() | postgres:EXECUTE, service_role:EXECUTE
+grant function | guard_delivery_steps() | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_order_courier() | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_order_reconfirm() | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_pickup_payment() | postgres:EXECUTE, service_role:EXECUTE
@@ -13263,9 +13491,11 @@ grant function | record_cash_movement(p_kind text, p_amount numeric, p_reason te
 grant function | record_counter_debt_entry(p_customer_id uuid, p_kind text, p_amount numeric, p_method text, p_reason text, p_session_user uuid, p_client_key uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | record_courier_handover(p_courier_id uuid, p_orders jsonb, p_cash_amount numeric, p_note text, p_client_key uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | record_courier_out(p_order_id uuid, p_store_id uuid, p_actor_id uuid, p_refused jsonb) | postgres:EXECUTE
+grant function | record_delivery_attempt(p_order uuid, p_reason text, p_actor uuid, p_note text, p_next_date date) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | record_expense(p_category text, p_amount numeric, p_paid_from text, p_spent_on date, p_note text, p_person_id uuid, p_client_key uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | record_order_transfer(p_order uuid, p_actor uuid, p_amount numeric, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | record_reservation_payment(p_reservation_id uuid, p_amount numeric, p_actor_id uuid, p_payment_method text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | redeliver_order(p_order uuid, p_actor uuid, p_next_date date) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | refuse_users_truncate() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | reject_customer_return(p_id uuid, p_reason text, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | release_order_holds(p_order_id uuid, p_actor_id uuid) | postgres:EXECUTE
@@ -13344,6 +13574,8 @@ grant function | trg_lock_bundle_parts() | postgres:EXECUTE, service_role:EXECUT
 grant function | trg_order_calls_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_carrier_handoffs_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_courier_events_append_only() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_order_delivery_attempts_append_only() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_order_failed_cancels_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_item_parts() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_transfers_guard() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_orders_carrier_sync() | postgres:EXECUTE, service_role:EXECUTE
@@ -13442,6 +13674,8 @@ grant relation | order_calls | authenticated:SELECT, postgres:DELETE, postgres:I
 grant relation | order_carrier_handoffs | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_courier_balances | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_courier_events | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | order_delivery_attempts | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | order_failed_cancels | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_item_costs | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_items | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | order_marks | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
@@ -13736,6 +13970,11 @@ index | order_courier_events.idx_order_courier_events_movement | CREATE INDEX id
 index | order_courier_events.idx_order_courier_events_order | CREATE INDEX idx_order_courier_events_order ON public.order_courier_events USING btree (order_id)
 index | order_courier_events.idx_order_courier_events_store_created | CREATE INDEX idx_order_courier_events_store_created ON public.order_courier_events USING btree (store_id, created_at)
 index | order_courier_events.order_courier_events_pkey | CREATE UNIQUE INDEX order_courier_events_pkey ON public.order_courier_events USING btree (id)
+index | order_delivery_attempts.idx_order_delivery_attempts_created | CREATE INDEX idx_order_delivery_attempts_created ON public.order_delivery_attempts USING btree (store_id, created_at)
+index | order_delivery_attempts.order_delivery_attempts_order_no_key | CREATE UNIQUE INDEX order_delivery_attempts_order_no_key ON public.order_delivery_attempts USING btree (store_id, order_id, attempt_no)
+index | order_delivery_attempts.order_delivery_attempts_pkey | CREATE UNIQUE INDEX order_delivery_attempts_pkey ON public.order_delivery_attempts USING btree (id)
+index | order_failed_cancels.order_failed_cancels_order_id_key | CREATE UNIQUE INDEX order_failed_cancels_order_id_key ON public.order_failed_cancels USING btree (store_id, order_id)
+index | order_failed_cancels.order_failed_cancels_pkey | CREATE UNIQUE INDEX order_failed_cancels_pkey ON public.order_failed_cancels USING btree (id)
 index | order_item_costs.idx_order_item_costs_store | CREATE INDEX idx_order_item_costs_store ON public.order_item_costs USING btree (store_id)
 index | order_item_costs.order_item_costs_pkey | CREATE UNIQUE INDEX order_item_costs_pkey ON public.order_item_costs USING btree (item_id)
 index | order_items.idx_order_items_order_id | CREATE INDEX idx_order_items_order_id ON public.order_items USING btree (order_id)
@@ -14112,6 +14351,12 @@ policy | public.order_carrier_handoffs.store_isolation | RESTRICTIVE | ALL | ano
 policy | public.order_courier_events.OrderCourierEvents: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.order_courier_events.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_courier_events.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.order_delivery_attempts.OrderDeliveryAttempts: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.order_delivery_attempts.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.order_delivery_attempts.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.order_failed_cancels.OrderFailedCancels: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.order_failed_cancels.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.order_failed_cancels.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_item_costs.SaleLineCosts: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.order_item_costs.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_item_costs.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
@@ -14446,6 +14691,8 @@ table | order_admin_notes | rls=true forced=false replica=d
 table | order_calls | rls=true forced=false replica=d
 table | order_carrier_handoffs | rls=true forced=false replica=d
 table | order_courier_events | rls=true forced=false replica=d
+table | order_delivery_attempts | rls=true forced=false replica=d
+table | order_failed_cancels | rls=true forced=false replica=d
 table | order_item_costs | rls=true forced=false replica=d
 table | order_items | rls=true forced=false replica=d
 table | order_status_history | rls=true forced=false replica=d
@@ -14649,6 +14896,12 @@ trigger | public.order_carrier_handoffs.trg_order_carrier_handoffs_store_api_gua
 trigger | public.order_courier_events.trg_order_courier_events_append_only | CREATE TRIGGER trg_order_courier_events_append_only BEFORE DELETE OR UPDATE ON public.order_courier_events FOR EACH ROW EXECUTE FUNCTION public.trg_order_courier_events_append_only() enabled=O
 trigger | public.order_courier_events.trg_order_courier_events_guard_store_id | CREATE TRIGGER trg_order_courier_events_guard_store_id BEFORE UPDATE ON public.order_courier_events FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_courier_events.trg_order_courier_events_store_api_guard | CREATE TRIGGER trg_order_courier_events_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_courier_events FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.order_delivery_attempts.trg_order_delivery_attempts_append_only | CREATE TRIGGER trg_order_delivery_attempts_append_only BEFORE DELETE OR UPDATE ON public.order_delivery_attempts FOR EACH ROW EXECUTE FUNCTION public.trg_order_delivery_attempts_append_only() enabled=O
+trigger | public.order_delivery_attempts.trg_order_delivery_attempts_guard_store_id | CREATE TRIGGER trg_order_delivery_attempts_guard_store_id BEFORE UPDATE ON public.order_delivery_attempts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.order_delivery_attempts.trg_order_delivery_attempts_store_api_guard | CREATE TRIGGER trg_order_delivery_attempts_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_delivery_attempts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.order_failed_cancels.trg_order_failed_cancels_append_only | CREATE TRIGGER trg_order_failed_cancels_append_only BEFORE DELETE OR UPDATE ON public.order_failed_cancels FOR EACH ROW EXECUTE FUNCTION public.trg_order_failed_cancels_append_only() enabled=O
+trigger | public.order_failed_cancels.trg_order_failed_cancels_guard_store_id | CREATE TRIGGER trg_order_failed_cancels_guard_store_id BEFORE UPDATE ON public.order_failed_cancels FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.order_failed_cancels.trg_order_failed_cancels_store_api_guard | CREATE TRIGGER trg_order_failed_cancels_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_failed_cancels FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_item_costs.trg_order_item_costs_append_only | CREATE TRIGGER trg_order_item_costs_append_only BEFORE UPDATE ON public.order_item_costs FOR EACH ROW EXECUTE FUNCTION public.trg_sale_line_cost_immutable() enabled=O
 trigger | public.order_item_costs.trg_order_item_costs_guard_store_id | CREATE TRIGGER trg_order_item_costs_guard_store_id BEFORE UPDATE ON public.order_item_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_item_costs.trg_order_item_costs_parts | CREATE TRIGGER trg_order_item_costs_parts AFTER INSERT OR UPDATE OF unit_cost ON public.order_item_costs FOR EACH ROW EXECUTE FUNCTION public.trg_order_item_parts() enabled=O
@@ -14665,6 +14918,7 @@ trigger | public.orders.trg_orders_carrier_sync | CREATE TRIGGER trg_orders_carr
 trigger | public.orders.trg_orders_clear_stale_details | CREATE TRIGGER trg_orders_clear_stale_details BEFORE UPDATE OF delivery_address, is_pickup ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_clear_stale_details() enabled=O
 trigger | public.orders.trg_orders_compute_total | CREATE TRIGGER trg_orders_compute_total BEFORE INSERT OR UPDATE OF subtotal_azn, discount_azn, delivery_fee_azn, total_azn ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_compute_total() enabled=O
 trigger | public.orders.trg_orders_courier_guard | CREATE TRIGGER trg_orders_courier_guard BEFORE UPDATE OF status, courier_id, carrier_user_id ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_order_courier() enabled=O
+trigger | public.orders.trg_orders_delivery_steps_guard | CREATE TRIGGER trg_orders_delivery_steps_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_delivery_steps() enabled=O
 trigger | public.orders.trg_orders_guard_store_id | CREATE TRIGGER trg_orders_guard_store_id BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.orders.trg_orders_pickup_payment_guard | CREATE TRIGGER trg_orders_pickup_payment_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_pickup_payment() enabled=O
 trigger | public.orders.trg_orders_reconfirm_guard | CREATE TRIGGER trg_orders_reconfirm_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_order_reconfirm() enabled=O

@@ -47,6 +47,9 @@ begin
     v_from := split_part(r.customer_name, ' ', 2);
     v_to := split_part(r.customer_name, ' ', 3);
     begin
+      -- #496: moves into and out of delivery_failed go through their own steps (DL032); the matrix checks the state
+      -- machine itself, so it lets them through the way those steps do.
+      perform set_config('app.delivery_step_order', r.id::text, true);
       perform public.set_order_status(r.id, v_to::public.order_status, pg_temp.u('01'));
       insert into v2_moves values (v_from, v_to, r.is_pickup, 'ok');
     exception when others then
@@ -139,10 +142,10 @@ select is((select status::text from public.orders where id = '00000000-0000-4000
 create temp table v2_stock as select pg_temp.on_hand() as after_ready,
   (select count(*) from public.stock_movements where reference_id = '00000000-0000-4000-8000-000000493c10') as moves;
 select public.set_order_status('00000000-0000-4000-8000-000000493c10', 'shipped', pg_temp.u('01'));
-select public.set_order_status('00000000-0000-4000-8000-000000493c10', 'delivery_failed', pg_temp.u('01'));
+select public.record_delivery_attempt('00000000-0000-4000-8000-000000493c10', 'not_home', pg_temp.u('01'), null, null);
 select lives_ok($$select public.assign_order_courier('00000000-0000-4000-8000-000000493c10', '00000000-0000-4000-8000-000000493a03', '00000000-0000-4000-8000-000000493a01')$$,
   'the courier can be set again before a redelivery');
-select public.set_order_status('00000000-0000-4000-8000-000000493c10', 'ready_for_dispatch', pg_temp.u('01'));
+select public.redeliver_order('00000000-0000-4000-8000-000000493c10', pg_temp.u('01'));
 select is(row(pg_temp.on_hand(), (select count(*) from public.stock_movements where reference_id = '00000000-0000-4000-8000-000000493c10'))::text,
   (select row(after_ready, moves)::text from v2_stock),
   'going back to ready_for_dispatch after a failed attempt takes no stock again');
@@ -166,10 +169,10 @@ select pg_temp.place('00000000-0000-4000-8000-000000493c12');
 select public.set_order_status('00000000-0000-4000-8000-000000493c12', 'phone_verified', pg_temp.u('01'));
 select public.assign_order_courier('00000000-0000-4000-8000-000000493c12', pg_temp.u('03'), pg_temp.u('01'));
 select public.set_order_status('00000000-0000-4000-8000-000000493c12', 'shipped', pg_temp.u('01'));
-select public.set_order_status('00000000-0000-4000-8000-000000493c12', 'delivery_failed', pg_temp.u('01'));
+select public.record_delivery_attempt('00000000-0000-4000-8000-000000493c12', 'no_answer', pg_temp.u('01'), null, null);
 create temp table v2_failed as
   select count(*) as events from public.order_courier_events where order_id = '00000000-0000-4000-8000-000000493c12';
-select public.set_order_status('00000000-0000-4000-8000-000000493c12', 'cancelled', pg_temp.u('01'));
+select public.cancel_failed_delivery('00000000-0000-4000-8000-000000493c12', 'customer', pg_temp.u('01'), null);
 select ok((select count(*) from public.order_courier_events where order_id = '00000000-0000-4000-8000-000000493c12')
           > (select events from v2_failed),
   'cancelling after a failed attempt records the goods the courier holds');
