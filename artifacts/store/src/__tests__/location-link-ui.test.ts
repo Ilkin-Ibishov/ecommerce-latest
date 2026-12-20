@@ -45,4 +45,14 @@ describe("LocationLinkField", () => {
     fireEvent.click(screen.getByText("Admin.OrderDesk.locationClear"));
     expect(onChange).toHaveBeenCalledWith(null);
   });
+
+  it("drops an earlier pin when the link is edited or the check fails", async () => {
+    const onChange = vi.fn();
+    render(h(LocationLinkField, { value: { lat: 40.4, lng: 49.8 }, onChange, address: "" }));
+    fireEvent.change(screen.getByPlaceholderText("https://maps.app.goo.gl/…"), { target: { value: "Nizami küçəsi" } });
+    expect(onChange).toHaveBeenCalledWith(null);
+    fetchMock.mockResolvedValue({ ok: false, json: async () => ({ code: "unknown_format" }) });
+    fireEvent.click(screen.getByText("Admin.OrderDesk.locationCheck"));
+    expect(await screen.findByText("Admin.OrderDesk.locationUnknown")).toBeTruthy();
+  });
 });

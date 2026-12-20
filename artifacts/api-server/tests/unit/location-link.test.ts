@@ -50,6 +50,34 @@ describe("resolveLocationLink", () => {
   });
 });
 
+describe("resolveLocationLink edge cases", () => {
+  it("refuses a link that only pretends to be Google with user info", async () => {
+    const fetchFn = vi.fn();
+    expect(await resolveLocationLink("https://google.com@evil.example/maps/@40.4,49.8,17z", fetchFn)).toEqual({ ok: false, error: "not_google" });
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+  it("opens an http short link over https", async () => {
+    const fetchFn = vi.fn().mockResolvedValueOnce(redirect("https://www.google.com/maps/@40.4093,49.8671,17z"));
+    await resolveLocationLink("http://maps.app.goo.gl/AbC", fetchFn);
+    expect(fetchFn.mock.calls[0]![0]).toBe("https://maps.app.goo.gl/AbC");
+  });
+  it("stops after five redirects", async () => {
+    const fetchFn = vi.fn().mockResolvedValue(redirect("https://maps.app.goo.gl/again"));
+    expect(await resolveLocationLink("https://maps.app.goo.gl/loop", fetchFn)).toEqual({ ok: false, error: "unknown_format" });
+    expect(fetchFn).toHaveBeenCalledTimes(5);
+  });
+  it("calls a Google page without a point unreadable, not unreachable", async () => {
+    const fetchFn = vi.fn().mockResolvedValueOnce({ status: 200, headers: { get: () => null } });
+    expect(await resolveLocationLink("https://maps.app.goo.gl/name", fetchFn)).toEqual({ ok: false, error: "unknown_format" });
+  });
+  it("reads the address behind Google's consent page without opening it", async () => {
+    const target = encodeURIComponent("https://www.google.com/maps/@40.4093,49.8671,17z");
+    const fetchFn = vi.fn().mockResolvedValueOnce(redirect(`https://consent.google.com/ml?continue=${target}`));
+    expect(await resolveLocationLink("https://maps.app.goo.gl/eu", fetchFn)).toEqual({ ok: true, point: { lat: 40.4093, lng: 49.8671 } });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("helpers", () => {
   it("know Google's hosts", () => {
     expect(isGoogleHost("www.google.com")).toBe(true);

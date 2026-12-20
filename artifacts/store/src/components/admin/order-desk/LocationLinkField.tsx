@@ -48,6 +48,7 @@ export function LocationLinkField({ value, onChange, address, disabled }: {
         setError(body.code && body.code in ERROR_KEYS ? (body.code as ErrorCode) : "failed");
       }
     } catch {
+      onChange(null);
       setError("failed");
     } finally {
       setBusy(false);
@@ -59,7 +60,7 @@ export function LocationLinkField({ value, onChange, address, disabled }: {
       <div className="space-y-2">
         <div className="flex gap-2">
           <Input value={text} maxLength={2000} disabled={disabled} placeholder="https://maps.app.goo.gl/…"
-            onChange={(e) => { setText(e.target.value); setError(null); }}
+            onChange={(e) => { setText(e.target.value); setError(null); if (value) onChange(null); }}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void check(); } }} />
           <Button type="button" variant="outline" onClick={() => void check()} disabled={disabled || busy || !text.trim()}>
             {t("Admin.OrderDesk.locationCheck")}

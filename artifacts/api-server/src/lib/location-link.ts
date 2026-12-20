@@ -81,6 +81,7 @@ function firstUrl(text: string): URL | null {
 type FetchLike = (url: string, init: { method: string; redirect: "manual"; signal: AbortSignal }) => Promise<{
   status: number;
   headers: { get(name: string): string | null };
+  body?: { cancel(): Promise<void> } | null;
 }>;
 
 /** Follows a short link's redirects while they stay on Google, until a URL with a point appears. */
@@ -93,13 +94,26 @@ async function expand(start: URL, fetchFn: FetchLike): Promise<LocationLinkResul
     } catch {
       return { ok: false, error: "unreachable" };
     }
+    // Only the redirect matters; let the socket go.
+    void res.body?.cancel().catch(() => {});
+    if (res.status >= 500) return { ok: false, error: "unreachable" };
     const location = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
-    if (!location) return { ok: false, error: "unreachable" };
+    // A Google page with no further redirect and no point (a place found by name) cannot be read.
+    if (!location) return { ok: false, error: "unknown_format" };
     let next: URL;
     try {
       next = new URL(location, url);
     } catch {
       return { ok: false, error: "unknown_format" };
+    }
+    if (next.hostname === "consent.google.com") {
+      // The cookie consent page carries the real address in "continue"; read it without opening the page.
+      const cont = next.searchParams.get("continue");
+      try {
+        if (cont) next = new URL(cont);
+      } catch {
+        return { ok: false, error: "unknown_format" };
+      }
     }
     if (next.protocol !== "https:" || !isGoogleHost(next.hostname)) return { ok: false, error: "not_google" };
     const p = pointInGoogleUrl(next);
