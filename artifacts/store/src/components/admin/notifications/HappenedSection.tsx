@@ -68,6 +68,9 @@ function renderEventText(event: InboxEvent, t: (key: MessageKey) => string): str
         .replace("{sku}", event.sku || "-")
         .replace("{units}", `${units > 0 ? "+" : ""}${units}`);
     }
+    case "self_delivery_on":
+      // #494 (E-09): the last courier left with orders waiting; self-delivery turned on by itself.
+      return t("Notifications.eventSelfDeliveryOn").replace("{count}", String(event.units ?? 0));
     default:
       return "";
   }

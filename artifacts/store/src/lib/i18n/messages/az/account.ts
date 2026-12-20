@@ -178,6 +178,7 @@ Notifications: {
   eventMismatch: "{name} tərəfindən #{number} nömrəli satış fərqlə qeydə alındı ({flags})",
   eventStocktake: "{name} tərəfindən #{number} nömrəli sayım təsdiqləndi: {title}",
   eventTillCorrection: "{name} kassada stoku düzəltdi: {sku} {units}",
+  eventSelfDeliveryOn: "Son kuryer getdi və {count} sifariş aparan gözləyir: “Özüm aparıram” öz-özünə açıldı.",
   flagTotalMismatch: "məbləğ uyğunsuzluğu",
   flagPriceMismatch: "qiymət uyğunsuzluğu",
   flagReservationOverride: "rezervasiya dəyişikliyi",
