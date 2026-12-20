@@ -7,7 +7,8 @@
 --
 -- Nothing in the browser writes or reads these tables (artifacts/store/src has no reference to them). The API
 -- writes them with req.admin (service_role); the database writes them only in SECURITY DEFINER functions
--- (place_order, set_order_status, trg_capture_stocktake_line_snapshot, trg_resnapshot_stocktake_line).
+-- (place_order, set_order_status, trg_capture_stocktake_line_snapshot, trg_resnapshot_stocktake_line,
+-- purge_store_data).
 -- Reads stay as #521 kept them: each admin FOR ALL policy becomes "admin read" FOR SELECT with the same USING
 -- expression and roles. "CouponUsages: own" (SELECT), store_api_scope and store_isolation are unchanged.
 --

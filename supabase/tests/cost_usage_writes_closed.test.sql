@@ -3,7 +3,7 @@
 -- Admins keep direct reads. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 create temp table closed_tables (t text primary key) on commit drop;
 insert into closed_tables values
@@ -31,7 +31,7 @@ select is(
    where not has_table_privilege(r.role, 'public.' || c.t, p.priv)),
   '{}'::text[], 'store_api and service_role keep INSERT, UPDATE and DELETE on the 6 tables');
 
--- 4-6. No admin write policy is left; each table has an "admin read" policy for SELECT that keeps the admin check.
+-- 4-7. No admin write policy is left; each table has an "admin read" policy for SELECT that keeps the admin check.
 select is(
   (select coalesce(array_agg(p.tablename || '.' || p.policyname order by p.tablename), '{}')
    from pg_policies p join closed_tables c on c.t = p.tablename
@@ -51,6 +51,14 @@ select is(
    where p.schemaname = 'public' and p.policyname like '%: admin read'
      and p.qual !~ '(is_admin\(\)|u\.role = ''admin''::text)'),
   '{}'::text[], 'each "admin read" policy keeps the admin condition');
+select is(
+  (select coalesce(array_agg(p.tablename || ':' || array_to_string(p.roles, ',') order by p.tablename), '{}')
+   from pg_policies p join closed_tables c on c.t = p.tablename
+   where p.schemaname = 'public' and p.policyname like '%: admin read'),
+  array['coupon_usages:public', 'goods_receipt_costs:authenticated', 'goods_receipt_line_costs:authenticated',
+        'stocktake_line_snapshots:authenticated', 'stocktake_opening_costs:authenticated',
+        'stocktake_resolutions:authenticated'],
+  'each "admin read" policy keeps the roles it had');
 
 -- Fixture: an admin user, written as the table owner.
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000015a1', 'fr24-admin@example.invalid');
@@ -58,7 +66,7 @@ set local session_replication_role = replica;
 update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000015a1';
 set local session_replication_role = origin;
 
--- 7-13. An admin session still reads, but cannot write. The privilege check fails before any row is looked at.
+-- 8-14. An admin session still reads, but cannot write. The privilege check fails before any row is looked at.
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000015a1","role":"authenticated"}';
 
