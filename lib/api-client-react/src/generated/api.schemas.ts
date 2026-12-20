@@ -121,6 +121,14 @@ export interface CourierOrderLine {
   quantity: number;
 }
 
+/**
+ * #503. A point on the map.
+ */
+export interface MapPoint {
+  lat: number;
+  lng: number;
+}
+
 export interface CourierOrder {
   id: string;
   status: string;
@@ -130,6 +138,8 @@ export interface CourierOrder {
   delivery_address: string;
   /** #500. Null once the delivery has finished, like the phone. */
   address_details?: AddressDetails | null;
+  /** #503. The customer's map pin; null once the delivery has finished, or without a pin. */
+  location?: MapPoint | null;
   city: string | null;
   delivery_method_name: string | null;
   notes: string | null;

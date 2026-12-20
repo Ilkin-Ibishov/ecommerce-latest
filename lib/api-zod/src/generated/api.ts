@@ -5184,6 +5184,10 @@ export const ListCourierOrdersResponseItem = zod.object({
   "apartment": zod.string().max(listCourierOrdersResponseAddressDetailsApartmentMax).nullish(),
   "landmark": zod.string().max(listCourierOrdersResponseAddressDetailsLandmarkMax).nullish()
 }).nullish().describe('#500. Null once the delivery has finished, like the phone.'),
+  "location": zod.object({
+  "lat": zod.number(),
+  "lng": zod.number()
+}).describe('#503. A point on the map.').nullish().describe('#503. The customer\'s map pin; null once the delivery has finished, or without a pin.'),
   "city": zod.string().nullable(),
   "delivery_method_name": zod.string().nullable(),
   "notes": zod.string().nullable(),

@@ -34,6 +34,7 @@ const part = {
     openInMaps: "Open in maps",
     chooseMapApp: "Choose a map app to open the address",
     otherMapApp: "Other map app",
+    directions: "Directions",
     customerNote: "Customer's note:",
     toCollect: "To collect: {amount} AZN",
     startDelivery: "On my way",

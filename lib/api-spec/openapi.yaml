@@ -7795,6 +7795,11 @@ components:
             - $ref: "#/components/schemas/AddressDetails"
           nullable: true
           description: "#500. Null once the delivery has finished, like the phone."
+        location:
+          allOf:
+            - $ref: "#/components/schemas/MapPoint"
+          nullable: true
+          description: "#503. The customer's map pin; null once the delivery has finished, or without a pin."
         city:
           type: string
           nullable: true
@@ -10385,6 +10390,17 @@ components:
           type: string
           maxLength: 100
           nullable: true
+    MapPoint:
+      type: object
+      description: "#503. A point on the map."
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+      required:
+        - lat
+        - lng
     DeliveryLocation:
       type: object
       description: "#502. The delivery pin the customer confirmed on the map. Inside Azerbaijan only; without it the order goes by the text address."

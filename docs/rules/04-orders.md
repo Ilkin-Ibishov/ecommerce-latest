@@ -38,6 +38,10 @@ Status letters and sources: `docs/business-rules.md`.
   saved address keep it with its source (suggestion or pin); an address change or a move to pickup clears it. The map
   loads only when the customer opens it, and without a key the shop works by text alone [owner 2026-12-19, delivery
   technical document FR-17, 9.3; issue #502]. Built in #502.
+- D With a pin, every map link opens the exact point (Google Maps, Waze, Yandex Maps, Apple Maps and the phone's own
+  app); without one they search the text address. The courier's card has Directions (Google Maps, driving) and gets
+  the pin only while the order is open, like the details and the phone. The admin order page links to Google Maps
+  [owner 2026-12-19, delivery technical document 9.2, FR-19, BR-19; issue #503]. Built in #503.
 - D The free-delivery threshold is set per delivery method, not per store [owner 2026-12-10]. The courier fee is
   never a fixed amount: the owner sets each method's fee in settings [Ilkin 2026-12-13].
 - D Payment is on delivery (cash or card to the courier), or paid in advance by card-to-card transfer ("kartdan

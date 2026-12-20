@@ -73,6 +73,8 @@ const part = {
     fieldName: "Имя:",
     fieldPhone: "Телефон:",
     fieldAddress: "Адрес:",
+    openInGoogleMaps: "Открыть в Google Maps",
+    pinnedOnMap: "Отмечено на карте",
     fieldNotes: "Заметки:",
     fieldPlaced: "Оформлен:",
     fieldSubtotal: "Подытог:",

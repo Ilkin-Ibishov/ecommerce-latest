@@ -32,6 +32,7 @@ export default {
     openInMaps: "Xəritədə aç",
     chooseMapApp: "Ünvanı açmaq üçün xəritə tətbiqini seçin",
     otherMapApp: "Digər xəritə tətbiqi",
+    directions: "Yol göstər",
     customerNote: "Müştərinin qeydi:",
     toCollect: "Alınacaq: {amount} AZN",
     startDelivery: "Yola çıxdım",

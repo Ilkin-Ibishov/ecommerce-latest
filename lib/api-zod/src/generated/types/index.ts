@@ -308,6 +308,7 @@ export * from './manualOrderItem';
 export * from './manualOrderRequest';
 export * from './manualOrderRequestSource';
 export * from './manualOrderResult';
+export * from './mapPoint';
 export * from './marginReportCategoryRow';
 export * from './marginReportResponse';
 export * from './marginReportVariantRow';
