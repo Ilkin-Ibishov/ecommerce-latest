@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/admin-fetch", () => ({ adminJson: mocks.adminJson }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/lib/i18n/context");
-vi.mock("@/lib/hooks/useAdminRole", () => ({ useAdminRole: () => ({ isAdmin: mocks.isAdmin, loading: false }) }));
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor(mocks.isAdmin ? "admin" : "staff") }; });
 vi.mock("@/lib/barcode-scan", () => ({ scanBarcode: mocks.scanBarcode }));
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
@@ -120,7 +120,7 @@ describe("STK-013 & STK-014: Stocktake counting locks, recount safety, and blind
 
   it("hides Fix/Recount on foreign lines for staff", () => {
     render(h(StocktakeRecentLines, {
-      currentUserId: "u-1", isAdmin: false,
+      currentUserId: "u-1", editsAll: false,
       lines: [{ id: "l1", counter_id: "u-1", sku: "S1", product_title: "Mine", counted_quantity: 3 }, { id: "l2", counter_id: "u-2", sku: "S2", product_title: "Theirs", counted_quantity: 9 }],
       onFixTypo: vi.fn(), onRecount: vi.fn(),
     }));
@@ -136,7 +136,7 @@ describe("STK-016: ReceiptScannerBar resets cost & quantity and guards picker do
     mocks.scanBarcode
       .mockResolvedValueOnce([{ variant: { id: "v-1", sku: "S1", pack_quantity: 1, price: 10, on_hand: 5 }, product: { title: "Item 1" } }])
       .mockResolvedValueOnce([{ variant: { id: "v-2", sku: "S2", pack_quantity: 1, price: 15, on_hand: 4 }, product: { title: "Item 2A" } }, { variant: { id: "v-3", sku: "S3", pack_quantity: 1, price: 20, on_hand: 2 }, product: { title: "Item 2B" } }]);
-    render(h(ReceiptScannerBar, { isAdmin: true, onAddLine }));
+    render(h(ReceiptScannerBar, { seesCost: true, onAddLine }));
     const barcodeInput = screen.getByPlaceholderText("Admin.Receipts.scanBarcode") as HTMLInputElement;
     const qtyInput = screen.getByTitle("Admin.Receipts.quantity") as HTMLInputElement;
     const costInput = screen.getByPlaceholderText("Admin.Receipts.unitCost") as HTMLInputElement;

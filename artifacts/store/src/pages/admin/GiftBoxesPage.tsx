@@ -19,7 +19,7 @@ const PAGE_SIZE = 25;
 // cost and makes new boxes. A box opens on its own page for parts, batches and breaking.
 export default function GiftBoxesPage() {
   const { t } = useI18n();
-  const { isAdmin: isOwner } = useAdminRole();
+  const { can } = useAdminRole();
   const rawSearch = useSearch();
   const [, setLocation] = useLocation();
   const [draft, setDraft] = useState<GiftBoxDraft | null>(null);
@@ -60,7 +60,7 @@ export default function GiftBoxesPage() {
         actions={
           <>
             <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
-            {isOwner && !draft && (
+            {can("products.manage") && !draft && (
               <button type="button" onClick={() => { setError(null); setDraft({ ...emptyDraft, parts: [] }); }}
                 className={dButtonVariants()}>{t("Admin.GiftBoxes.new")}</button>
             )}
@@ -98,7 +98,7 @@ export default function GiftBoxesPage() {
               {b.open_batches > 0 && (
                 <span className="text-sm">{t("Admin.GiftBoxes.openBatches").replace("{n}", String(b.open_batches))}</span>
               )}
-              {isOwner && b.avg_cost != null && (
+              {can("money.view") && b.avg_cost != null && (
                 <span className="text-sm text-muted-foreground">{t("Admin.GiftBoxes.avgCost").replace("{n}", money(b.avg_cost))}</span>
               )}
             </li>

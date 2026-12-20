@@ -30,14 +30,17 @@ type Order = Record<string, unknown> & { id: string; status: string; is_pickup?:
  * order is shipped; after that the owner only, with a reason. The history lists every change, the courier's pin fixes
  * included. The customer's saved addresses are not changed.
  */
-export function OrderAddressPanel({ order, isOwner, onSaved }: { order: Order; isOwner: boolean; onSaved: () => void }) {
+// #541 (§4.3): PATCH /admin/orders/:id/address needs orders.manage; after dispatch also orders.cancel.
+export function OrderAddressPanel({ order, canChangeAddress, changesAfterDispatch, onSaved }: {
+  order: Order; canChangeAddress: boolean; changesAfterDispatch: boolean; onSaved: () => void;
+}) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const form = useOrderAddressChange(order, onSaved);
   if (order.is_pickup) return null;
   const finished = FINISHED.has(order.status);
   const afterDispatch = AFTER_DISPATCH.has(order.status);
-  const canChange = !finished && (!afterDispatch || isOwner);
+  const canChange = canChangeAddress && !finished && (!afterDispatch || changesAfterDispatch);
 
   return (
     <section aria-labelledby="order-address" className="space-y-4 rounded-2xl border border-border bg-card p-4 md:p-6 no-print">
@@ -47,7 +50,7 @@ export function OrderAddressPanel({ order, isOwner, onSaved }: { order: Order; i
           <Button type="button" variant="outline" onClick={() => { form.reset(); setOpen(true); }}>{t("Admin.OrderDesk.addressChange")}</Button>
         )}
       </div>
-      {!finished && afterDispatch && !isOwner && <p className="text-sm text-muted-foreground">{t("Admin.OrderDesk.addressOwnerOnly")}</p>}
+      {canChangeAddress && !finished && afterDispatch && !changesAfterDispatch && <p className="text-sm text-muted-foreground">{t("Admin.OrderDesk.addressOwnerOnly")}</p>}
       {open && (
         <form
           noValidate

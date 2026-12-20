@@ -52,8 +52,8 @@ import { EMPTY_KPIS } from "@/components/admin/dashboard/dashboard-summary";
 import { jsonResponse as jsonRes } from "@/__tests__/helpers/http";
 
 function RoleConsumerProbe() {
-  const { isAdmin, userId, loading } = useAdminRole();
-  return React.createElement("div", { "data-testid": "role-probe" }, `${loading}:${isAdmin}:${userId}`);
+  const { isOwner, userId, loading } = useAdminRole();
+  return React.createElement("div", { "data-testid": "role-probe" }, `${loading}:${isOwner}:${userId}`);
 }
 
 beforeEach(() => {

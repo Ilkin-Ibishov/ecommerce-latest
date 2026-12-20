@@ -1,7 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { foldText, fuzzyScore } from "@/pages/admin/admin-layout/fuzzy";
-import { isStaffAllowedAdminPath } from "@/pages/admin/admin-layout/nav";
-import { canSee, visibleModules } from "@/pages/admin/admin-layout/modules";
+import { canOpen, canSee, visibleModules } from "@/pages/admin/admin-layout/modules";
+import { legacyAccess, type AdminAccess } from "@/lib/admin-access";
+
+// #541: the owner, and a seller against an API without /admin/me (today's view).
+const OWNER = legacyAccess("admin");
+const SELLER = legacyAccess("staff");
 import { mobileTabKeys, mobileTabs, visibleQuickActions } from "@/pages/admin/admin-layout/nav-actions";
 import { paletteEntries } from "@/pages/admin/admin-layout/palette-entries";
 
@@ -23,21 +27,21 @@ describe("admin shell: quick jump matching", () => {
   });
 });
 
-const tabs = (role: string | null) => visibleModules(role).flatMap((m) => m.tabs);
+const tabs = (access: AdminAccess) => visibleModules(access).flatMap((m) => m.tabs);
 
 describe("admin shell: quick actions and phone bar", () => {
   it("quick actions and bar tabs for staff only lead to pages staff may open", () => {
-    for (const a of visibleQuickActions("staff")) {
-      expect(a.adminOnly).toBeUndefined();
-      expect(isStaffAllowedAdminPath(a.href)).toBe(true);
+    for (const a of visibleQuickActions(SELLER)) {
+      expect(a.owner).toBeUndefined();
+      expect(canOpen(SELLER, a.href)).toBe(true);
     }
-    for (const { href } of mobileTabs("staff")) expect(isStaffAllowedAdminPath(href)).toBe(true);
+    for (const { href } of mobileTabs(SELLER)) expect(canOpen(SELLER, href)).toBe(true);
   });
 
   it("the phone bar is derived from the map: owner Today, Orders, Money; seller Till, Orders, Cash", () => {
-    expect(mobileTabKeys("admin")).toEqual(["today", "orders", "money"]);
-    expect(mobileTabs("admin").map((x) => x.href)).toEqual(["/admin", "/admin/orders", "/admin/money"]);
-    expect(mobileTabs("staff").map((x) => [x.href, x.labelKey])).toEqual([
+    expect(mobileTabKeys(OWNER)).toEqual(["today", "orders", "money"]);
+    expect(mobileTabs(OWNER).map((x) => x.href)).toEqual(["/admin", "/admin/orders", "/admin/money"]);
+    expect(mobileTabs(SELLER).map((x) => [x.href, x.labelKey])).toEqual([
       ["/admin/counter", "Admin.Nav.counter"],
       ["/admin/orders", "Admin.Nav.orders"],
       ["/admin/cash", "Admin.Shell.tabCash"],
@@ -45,15 +49,15 @@ describe("admin shell: quick actions and phone bar", () => {
   });
 
   it("staff may open every page their menu links to under gift boxes", () => {
-    expect(isStaffAllowedAdminPath("/admin/gift-boxes")).toBe(true);
-    expect(isStaffAllowedAdminPath("/admin/gift-boxes/abc")).toBe(true);
+    expect(canOpen(SELLER, "/admin/gift-boxes")).toBe(true);
+    expect(canOpen(SELLER, "/admin/gift-boxes/abc")).toBe(true);
   });
 });
 
 describe("admin shell: quick jump entries", () => {
   const t = (key: string) => key;
   it("lists every visible tab of every visible module, and Notifications", () => {
-    for (const role of ["admin", "staff"]) {
+    for (const role of [OWNER, SELLER]) {
       const hrefs = paletteEntries(role, t).filter((e) => e.kind === "page").map((e) => e.href);
       for (const tab of tabs(role)) expect(hrefs).toContain(tab.href);
       expect(hrefs).toContain("/admin/notifications");
@@ -62,10 +66,10 @@ describe("admin shell: quick jump entries", () => {
   });
 
   it("keeps owner-only extras away from staff", () => {
-    const staff = paletteEntries("staff", t).map((e) => e.href);
+    const staff = paletteEntries(SELLER, t).map((e) => e.href);
     expect(staff).not.toContain("/admin/cash/history");
     expect(staff).not.toContain("/admin/margins");
-    expect(paletteEntries("admin", t).map((e) => e.href)).toContain("/admin/cash/history");
-    expect(canSee("staff", { href: "/admin/notifications" })).toBe(true);
+    expect(paletteEntries(OWNER, t).map((e) => e.href)).toContain("/admin/cash/history");
+    expect(canSee(SELLER, { href: "/admin/notifications" })).toBe(true);
   });
 });

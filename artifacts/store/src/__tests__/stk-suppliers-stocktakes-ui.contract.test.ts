@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/admin-fetch", () => ({ adminJson: mocks.adminJson }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => (k === "Admin.Stocktakes.postConfirmUnvalued" ? "{count} counted item(s) have no opening cost" : k), locale: "en" }) }));
-vi.mock("@/lib/hooks/useAdminRole", () => ({ useAdminRole: () => ({ isAdmin: mocks.isAdmin }) }));
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor(mocks.isAdmin ? "admin" : "staff") }; });
 vi.mock("wouter", () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: string }) =>
     React.createElement("a", { href }, children),

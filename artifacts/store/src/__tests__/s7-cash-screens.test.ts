@@ -7,6 +7,8 @@ import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/re
 
 const mocks = vi.hoisted(() => ({ adminJson: vi.fn() }));
 
+// #541: these screens follow permissions; the tests render them as the owner.
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor("admin") }; });
 vi.mock("@/lib/admin-fetch", async () => {
   const actual = await vi.importActual<typeof import("@/lib/admin-fetch")>("@/lib/admin-fetch");
   return { ...actual, adminJson: mocks.adminJson };

@@ -1,24 +1,20 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { NO_ACCESS, legacyAccess, type AdminAccess } from "@/lib/admin-access";
+import { roleState, type AdminRoleState, type AdminUserRole } from "@/lib/admin-role-state";
 
-export type AdminUserRole = "admin" | "staff" | "courier" | "customer" | null;
-
-export interface AdminRoleState {
-  role: AdminUserRole;
-  userId: string | null;
-  isAdmin: boolean;
-  isStaff: boolean;
-  loading: boolean;
-}
+export { roleState };
+export type { AdminRoleState, AdminUserRole };
 
 export interface AdminRoleContextValue {
-  role: AdminUserRole;
+  access: AdminAccess;
   userId: string | null;
   loading: boolean;
 }
 
 export const AdminRoleContext = createContext<AdminRoleContextValue | null>(null);
 
+/** Outside the admin layout (no context) the role is read from users.role, as before, and gated the legacy way. */
 export function useAdminRole(): AdminRoleState {
   const ctx = useContext(AdminRoleContext);
   const [role, setRole] = useState<AdminUserRole>(null);
@@ -78,15 +74,9 @@ export function useAdminRole(): AdminRoleState {
     };
   }, [ctx]);
 
-  const effectiveRole = ctx !== null ? ctx.role : role;
-  const effectiveUserId = ctx !== null ? ctx.userId : userId;
-  const effectiveLoading = ctx !== null ? ctx.loading : loading;
-
-  return {
-    role: effectiveRole,
-    userId: effectiveUserId,
-    isAdmin: effectiveRole === "admin",
-    isStaff: effectiveRole === "staff",
-    loading: effectiveLoading,
-  };
+  return useMemo(() => {
+    if (ctx !== null) return roleState(ctx.access, ctx.userId, ctx.loading);
+    const access = role === "admin" || role === "staff" ? legacyAccess(role) : NO_ACCESS;
+    return { ...roleState(access, userId, loading), role };
+  }, [ctx, role, userId, loading]);
 }

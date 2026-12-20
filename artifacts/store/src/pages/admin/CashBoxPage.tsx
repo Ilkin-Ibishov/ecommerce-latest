@@ -20,7 +20,9 @@ import { dButtonVariants } from "@/components/ui/button";
 // cash put in or taken out. The owner also sees where expected cash comes from and what waits for them.
 export default function CashBoxPage() {
   const { t } = useI18n();
-  const { isAdmin: isOwner } = useAdminRole();
+  const { can, allows } = useAdminRole();
+  // #541: same keys as the cash routes (history money.view, start money.manage, counts and moves counter.manage).
+  const works = can("counter.manage");
   const [state, setState] = useState<CashBoxState | null>(null);
   const [people, setPeople] = useState<CashPerson[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -45,14 +47,14 @@ export default function CashBoxPage() {
         actions={
           <>
             <Link href="/admin/cash/courier" className={dButtonVariants({ variant: "outline" })}>{t("Admin.Cash.courierLink")}</Link>
-            {isOwner && <Link href="/admin/cash/history" className={dButtonVariants({ variant: "outline" })}>{t("Admin.Cash.historyLink")}</Link>}
+            {can("money.view") && <Link href="/admin/cash/history" className={dButtonVariants({ variant: "outline" })}>{t("Admin.Cash.historyLink")}</Link>}
           </>
         }
       />
       {error && <Notice tone="danger">{error}</Notice>}
       {closed && <Notice tone={closed.tone}>{closed.text}</Notice>}
       {!state && !error && <Spinner />}
-      {state && !state.started && <CashStart isOwner={isOwner} onStarted={load} />}
+      {state && !state.started && <CashStart canStart={can("money.manage")} onStarted={load} />}
       {state?.started && state.period_close_id && (
         <>
           {state.since && <p className="inline-flex items-center gap-2 text-sm text-text-2"><span aria-hidden="true" className="size-2 rounded-full bg-success" />{t("Admin.Cash.since").replace("{date}", formatDateTime(state.since))}</p>}
@@ -64,16 +66,16 @@ export default function CashBoxPage() {
           )}
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:items-start">
             <div className="min-w-0 space-y-5">
-              <CashCountSection counts={counts} onCounted={load} />
-              {last && (
+              {works && <CashCountSection counts={counts} onCounted={load} />}
+              {works && last && (
                 <CashCloseSection key={last.id} periodId={state.period_close_id} last={last}
                   countsInPeriod={counts.length} people={people} onClosed={(m) => { setClosed(m); load(); }} />
               )}
             </div>
             <div className="min-w-0 space-y-5 lg:sticky lg:top-4">
               <CashPeriodSummary state={state} />
-              <CashMovementForm people={people} onSaved={load} />
-              <ExpenseForm people={people} owner={false} onSaved={load} />
+              {works && <CashMovementForm people={people} onSaved={load} />}
+              {allows("counter.manage|money.out") && <ExpenseForm people={people} owner={false} onSaved={load} />}
             </div>
           </div>
         </>

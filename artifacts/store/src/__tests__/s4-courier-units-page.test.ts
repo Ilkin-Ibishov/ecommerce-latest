@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), isAdmin: true }));
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/lib/i18n/context");
-vi.mock("@/lib/hooks/useAdminRole", () => ({ useAdminRole: () => ({ isAdmin: mocks.isAdmin }) }));
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor(mocks.isAdmin ? "admin" : "staff") }; });
 vi.mock("wouter");
 
 const ROW = { order_id: "order-0001", item_id: "item-1", product_title_snapshot: "Shirt", outstanding_quantity: 2,

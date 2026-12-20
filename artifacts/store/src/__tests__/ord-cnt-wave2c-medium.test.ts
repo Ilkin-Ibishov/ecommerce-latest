@@ -21,9 +21,7 @@ vi.mock("wouter", () => ({ Link: ({ children, href }: { children: React.ReactNod
 vi.mock("@tiptap/react", () => ({ useEditor: () => mocks.fakeEditor, EditorContent: () => React.createElement("div") }));
 vi.mock("@/components/admin/page-editor/EditorToolbar", () => ({ EditorToolbar: () => React.createElement("div") }));
 // S9: the order page shows the owner's panels to the owner, and reads calls, transfers and marks.
-vi.mock("@/lib/hooks/useAdminRole", () => ({
-  useAdminRole: () => ({ role: "admin", userId: "u-owner", isAdmin: true, isStaff: false, loading: false }),
-}));
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor("admin", { userId: "u-owner" }) }; });
 vi.mock("@/lib/queries/order-desk", () => ({
   getOrderCalls: async () => [],
   getOrderTransfers: async () => [],

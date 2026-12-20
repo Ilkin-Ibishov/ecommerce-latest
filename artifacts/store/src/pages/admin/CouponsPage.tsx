@@ -1,3 +1,4 @@
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useCallback, useState } from "react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
@@ -72,6 +73,8 @@ const PAGE_SIZE = 25;
 
 export default function AdminCouponsPage() {
   const { t } = useI18n();
+  // #541: the list needs coupons.view; create, edit, toggle and delete coupons.manage.
+  const canManage = useAdminRole().can("coupons.manage");
   const rawSearch = useSearch();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Coupon | null>(null);
@@ -250,6 +253,7 @@ export default function AdminCouponsPage() {
             type="button"
             aria-pressed={c.is_active}
             onClick={() => toggleActive(c)}
+            disabled={!canManage}
             className={`px-2 py-0.5 rounded-full text-xs font-medium transition ${c.is_active && !expired ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}
           >
             {expired ? t("Admin.Coupons.statusExpired") : c.is_active ? t("Admin.Coupons.statusActive") : t("Admin.Coupons.statusInactive")}
@@ -261,7 +265,7 @@ export default function AdminCouponsPage() {
       key: "actions",
       header: t("Admin.Coupons.columnActions"),
       align: "right",
-      cell: (c) => (
+      cell: (c) => !canManage ? null : (
         <div className="flex items-center justify-end gap-1">
           <button type="button" aria-label={t("Admin.Common.edit")} onClick={() => openEdit(c)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition md:min-h-8 md:min-w-8"><Pencil size={13} /></button>
           <button type="button" aria-label={t("Admin.Common.delete")} disabled={deletingId === c.id} onClick={() => handleDelete(c)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition disabled:opacity-50 md:min-h-8 md:min-w-8"><Trash2 size={13} /></button>
@@ -281,9 +285,9 @@ export default function AdminCouponsPage() {
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onClick={openNew} className={dButtonVariants()}>
+        {canManage && <button type="button" onClick={openNew} className={dButtonVariants()}>
           <Plus size={16} /> {t("Admin.Coupons.newCoupon")}
-        </button>
+        </button>}
         <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
       </div>
 

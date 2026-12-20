@@ -1,3 +1,4 @@
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useEffect, useState, useCallback } from "react";
 import { Link, useSearch, useLocation } from "wouter";
 import { FileSpreadsheet } from "lucide-react";
@@ -31,6 +32,9 @@ type FlagFilter = "" | "featured" | "sale" | "deal" | "low_stock" | "out_of_stoc
 // ── Main page ──────────────────────────────────────────────────────────────
 export default function AdminProductsPage() {
   const { t, locale } = useI18n();
+  // #541: the list needs products.view; every change products.manage; the inline stock stock.adjust.
+  const { can } = useAdminRole();
+  const canManage = can("products.manage");
   const search = useSearch();
   const [, navigate] = useLocation();
   const params = new URLSearchParams(search);
@@ -294,13 +298,13 @@ export default function AdminProductsPage() {
             {searchQuery && ` ${t("Admin.Products.matchingSearch").replace("{query}", searchQuery)}`}
           </>
         }
-        actions={
+        actions={canManage && (
           <>
             <Link href="/admin/products/import" className={dButtonVariants({ variant: "outline" })}>
               <FileSpreadsheet aria-hidden="true" /> {t("Admin.ProductImport.importButton")}
             </Link>
           </>
-        }
+        )}
       />
 
       <div className="space-y-3">
@@ -323,7 +327,7 @@ export default function AdminProductsPage() {
         </div>
       </div>
 
-      <BulkBar
+      {canManage && <BulkBar
         count={selected.size}
         onFlag={handleBulkFlag}
         onDelete={handleBulkDelete}
@@ -336,7 +340,7 @@ export default function AdminProductsPage() {
           }
         }}
         onClear={() => setSelected(new Set())}
-      />
+      />}
 
       {loadError && (
         <Notice tone="danger" action={<button type="button" onClick={load} className={dButtonVariants({ variant: "outline" })}>{t("Admin.Common.retry")}</button>}>
@@ -380,7 +384,7 @@ export default function AdminProductsPage() {
                 message={
                   searchQuery || flagFilter || categoryFilter
                     ? t("Admin.Products.emptyFiltered")
-                    : <span>{t("Admin.Products.emptyState")} <Link href="/admin/products/new" className="text-foreground underline-offset-2 hover:underline">{t("Admin.Products.emptyAction")}</Link></span>
+                    : <span>{t("Admin.Products.emptyState")} {canManage && <Link href="/admin/products/new" className="text-foreground underline-offset-2 hover:underline">{t("Admin.Products.emptyAction")}</Link>}</span>
                 }
               />
             ) : products.map((p: ProductListItem, i: number) => (
@@ -390,6 +394,8 @@ export default function AdminProductsPage() {
                 index={i}
                 selected={selected.has(p.id)}
                 editHref={editHref(p.id, p.kind)}
+                canManage={canManage}
+                canSetStock={can("stock.adjust")}
                 onToggle={() => toggleSelect(p.id)}
                 onDuplicate={() => handleDuplicate(p.id, p.kind)}
                 onDelete={() => handleDelete(p.id)}

@@ -20,7 +20,7 @@ const PAGE_SIZE = 25;
 
 export default function SuppliersPage() {
   const { t } = useI18n();
-  const { isAdmin } = useAdminRole();
+  const { can } = useAdminRole();
   const rawSearch = useSearch();
   const { confirm, dialogProps } = useConfirm();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -91,7 +91,7 @@ export default function SuppliersPage() {
       <AdminPageHeader
         title={t("Admin.Suppliers.title")}
         subtitle={t("Admin.Suppliers.subtitle")}
-        actions={
+        actions={can("stock.manage") && (
           <button
             type="button"
             onClick={() => {
@@ -103,7 +103,7 @@ export default function SuppliersPage() {
             <Plus size={16} />
             {t("Admin.Suppliers.addSupplier")}
           </button>
-        }
+        )}
       />
 
       {actionError && (
@@ -192,7 +192,7 @@ export default function SuppliersPage() {
                     </td>
                     <td data-label="" className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <button
+                        {can("stock.manage") && <button
                           type="button"
                           onClick={() => {
                             setEditingSupplier(s);
@@ -203,8 +203,8 @@ export default function SuppliersPage() {
                           aria-label={t("Admin.Common.edit")}
                         >
                           <Edit2 size={14} />
-                        </button>
-                        {isAdmin && (
+                        </button>}
+                        {can("stock.adjust") && (
                           <button
                             type="button"
                             onClick={() => handleDelete(s)}

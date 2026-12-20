@@ -28,7 +28,7 @@ const TAB_LABEL: Record<CommentTab, string> = {
 
 export default function AdminCommentsPage() {
   const { t } = useI18n();
-  const { isAdmin } = useAdminRole();
+  const { allows } = useAdminRole();
   const rawSearch = useSearch();
   const [tab, setTab] = useState<CommentTab>("pending");
   // The tab whose rows are on screen; until the new tab's first answer comes, the old rows are not shown under it.
@@ -144,7 +144,7 @@ export default function AdminCommentsPage() {
           ) : (
             <div className="space-y-3">
               {comments.map((c) => (
-                <CommentRow key={c.id} comment={c} tab={tab} canDelete={isAdmin}
+                <CommentRow key={c.id} comment={c} tab={tab} canDelete={allows("reviews.moderate+storefront.manage")}
                   selected={selected.has(c.id)} onToggleSelect={tab === "pending" ? toggle : undefined}
                   onModerate={moderate} onDelete={setDeleteTarget} />
               ))}

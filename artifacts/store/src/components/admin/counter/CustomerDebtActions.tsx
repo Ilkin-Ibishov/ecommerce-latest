@@ -15,11 +15,14 @@ const DEBT_ERRORS: Record<string, string> = {
   ST090: "Admin.Counter.writeOffReasonRequired",
 };
 
-// What can be done on a customer's debt (S6 AC 15-18): anyone at the till takes a repayment; the owner
-// writes debt off with a reason and sets the customer's own limit (empty = the store default).
-export function CustomerDebtActions({ customer, isOwner, onDone }: {
+// What can be done on a customer's debt (S6 AC 15-18), by the keys of the routes (#541): counter.manage takes a
+// repayment, money.out writes debt off with a reason, the owner sets the customer's own limit (empty = the store
+// default; PATCH …/limit is owner-only, BA-4).
+export function CustomerDebtActions({ customer, canRepay, canWriteOff, canSetLimit, onDone }: {
   customer: TillCustomer;
-  isOwner: boolean;
+  canRepay: boolean;
+  canWriteOff: boolean;
+  canSetLimit: boolean;
   onDone: () => void;
 }) {
   const { t } = useI18n();
@@ -55,7 +58,7 @@ export function CustomerDebtActions({ customer, isOwner, onDone }: {
   const cents = (v: string) => toCents(v) ?? 0;
   return (
     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-      <fieldset className="min-w-0 space-y-3 rounded-2xl bg-muted p-4 disabled:opacity-60 md:p-5" disabled={busy || customer.balance <= 0}>
+      {canRepay && <fieldset className="min-w-0 space-y-3 rounded-2xl bg-muted p-4 disabled:opacity-60 md:p-5" disabled={busy || customer.balance <= 0}>
         <legend className="float-left mb-1 w-full text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Counter.repaymentTitle")}</legend>
         <Field label={t("Admin.Counter.amountAzn")}>
           <Input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
@@ -69,8 +72,8 @@ export function CustomerDebtActions({ customer, isOwner, onDone }: {
           onClick={() => void send("repayments", "POST", { amount: cents(amount) / 100, method, client_key: repayKey }, () => setAmount(""))}>
           {t("Admin.Counter.repaymentSave")}
         </Button>
-      </fieldset>
-      {isOwner && (
+      </fieldset>}
+      {canWriteOff && (
         <fieldset className="min-w-0 space-y-3 rounded-2xl border border-border bg-card p-4 disabled:opacity-60 md:p-5" disabled={busy || customer.balance <= 0}>
           <legend className="float-left mb-1 w-full text-base font-semibold tracking-[-0.01em] text-destructive">{t("Admin.Counter.writeOffTitle")}</legend>
           <Field label={t("Admin.Counter.amountAzn")}>
@@ -88,7 +91,7 @@ export function CustomerDebtActions({ customer, isOwner, onDone }: {
           </Button>
         </fieldset>
       )}
-      {isOwner && (
+      {canSetLimit && (
         <fieldset className="min-w-0 space-y-3 rounded-2xl border border-border bg-card p-4 md:p-5" disabled={busy}>
           <legend className="float-left mb-1 w-full text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Counter.limitTitle")}</legend>
           <Field label={t("Admin.Counter.amountAzn")} hint={t("Admin.Counter.limitHint")}

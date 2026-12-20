@@ -21,7 +21,7 @@ export default {
     receiptTitle: "Çek",
     cashHistorySubtitle: "Təsdiq gözləyən bağlanışlar, qutu hərəkətləri və kuryerlərin pulu.",
     tileRevenue: "Satış",
-    returnsSubtitle: "Kassa çeki və ya sifarişdən qaytarılan mallar. Gözləyənləri sahibkar təsdiqləyir.",
+    returnsSubtitle: "Kassa çeki və ya sifarişdən qaytarılan mallar. Təsdiq gözləyənlər burada təsdiqlənir.",
     notificationsSubtitle: "Sizi gözləyən işlər və mağazada son baş verənlər.",
     reviewsSubtitle: "Alıcıların rəyləri. Vitrinə çıxarın və ya gizlədin.",
     auditSubtitle: "Kim, nə vaxt, nəyi dəyişdi.",

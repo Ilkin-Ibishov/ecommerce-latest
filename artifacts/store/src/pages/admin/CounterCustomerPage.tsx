@@ -28,7 +28,9 @@ const legLabel = (m: string) => LEG_LABEL_KEYS[m as LegMethod] ?? m;
 // One till customer's debt (S6 AC 15-18): what they owe, the sales on debt and every repayment or write-off.
 export default function CounterCustomerPage({ id }: { id: string }) {
   const { t } = useI18n();
-  const { isAdmin: isOwner } = useAdminRole();
+  const { can, isOwner } = useAdminRole();
+  // #541: receipts of other cashiers need money.view (GET /admin/counter/sales/:id strips them otherwise).
+  const seesReceipts = can("money.view");
   const [card, setCard] = useState<CustomerCard | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,7 +65,7 @@ export default function CounterCustomerPage({ id }: { id: string }) {
       </dl>
       {card.overdue && <Notice tone="warning" role={undefined} className="font-semibold">{t("Admin.Counter.debtOverdue")}</Notice>}
 
-      <CustomerDebtActions customer={card} isOwner={isOwner} onDone={load} />
+      <CustomerDebtActions customer={card} canRepay={can("counter.manage")} canWriteOff={can("money.out")} canSetLimit={isOwner} onDone={load} />
 
       <Panel title={t("Admin.Counter.customerSales")}>
         <ul className="divide-y divide-border text-sm">
@@ -71,7 +73,7 @@ export default function CounterCustomerPage({ id }: { id: string }) {
           {card.sales.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
               {/* S6 audit m2: a seller sees the card's debt sales (AC 15) to collect them; receipts stay the owner's. */}
-              {isOwner ? <Link href={`/admin/counter/receipt/${s.id}`} className="d-link tabular font-semibold text-ink">#{s.sale_number}</Link> : <span className="tabular font-semibold text-ink">#{s.sale_number}</span>}
+              {seesReceipts ? <Link href={`/admin/counter/receipt/${s.id}`} className="d-link tabular font-semibold text-ink">#{s.sale_number}</Link> : <span className="tabular font-semibold text-ink">#{s.sale_number}</span>}
               <span className="text-text-2">{formatDateTime(s.posting_date)}</span>
               <span className="tabular ml-auto text-ink">{s.counter_sale_payments.map((p) => `${t(legLabel(p.method))} ${Number(p.amount).toFixed(2)}`).join(" + ")}</span>
               {s.status === "voided" && <Badge variant="neutral">{t("Admin.Counter.statusVoided")}</Badge>}
@@ -82,7 +84,7 @@ export default function CounterCustomerPage({ id }: { id: string }) {
       </Panel>
       <section className="space-y-3">
         <h2 className={D_PANEL_TITLE}>{t("Admin.Counter.customerEntries")}</h2>
-        <DebtEntryList entries={card.entries} isOwner={isOwner} onDone={load} />
+        <DebtEntryList entries={card.entries} canReverse={can("money.out")} onDone={load} />
       </section>
     </div>
   );

@@ -13,7 +13,9 @@ import { useCourierReassign, type MovableOrder } from "./useCourierReassign";
  */
 export function CourierReassignPanel() {
   const { t } = useI18n();
-  const { isAdmin, userId } = useAdminRole();
+  const { can, userId } = useAdminRole();
+  // #541 (§4.3): orders already on their way move only with orders.cancel.
+  const movesOnTheWay = can("orders.cancel");
   const { couriers, selfEnabled, orders, busy, error, loadOrders, move } = useCourierReassign();
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -63,7 +65,7 @@ export function CourierReassignPanel() {
       {from && orders && orders.length > 0 && (
         <ul className="divide-y divide-border rounded-[10px] border border-border text-sm">
           {orders.map((o) => {
-            const locked = o.status === "shipped" && !isAdmin;
+            const locked = o.status === "shipped" && !movesOnTheWay;
             const checked = picked.has(o.id);
             return (
               <li key={o.id} className="flex items-start gap-3 px-3 py-2">
@@ -73,7 +75,7 @@ export function CourierReassignPanel() {
                   <span className="font-medium text-ink">#{o.id.slice(0, 8).toUpperCase()} · {o.customer_name}</span>
                   <span className="block text-muted-foreground">{[o.city, o.delivery_address].filter(Boolean).join(", ")}</span>
                   {o.status === "shipped" && (
-                    <span className="block text-xs text-warning">{t(isAdmin ? "Admin.Delivery.reassignOnTheWay" : "Admin.Delivery.reassignOnTheWayOwner")}</span>
+                    <span className="block text-xs text-warning">{t(movesOnTheWay ? "Admin.Delivery.reassignOnTheWay" : "Admin.Delivery.reassignOnTheWayOwner")}</span>
                   )}
                 </span>
                 <span className="tabular text-ink">{o.total_azn.toFixed(2)}</span>

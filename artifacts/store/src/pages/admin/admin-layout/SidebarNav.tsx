@@ -1,3 +1,4 @@
+import type { AdminAccess } from "@/lib/admin-access";
 import { Link } from "wouter";
 import { ChevronRight } from "lucide-react";
 import { motion } from "framer-motion";
@@ -13,12 +14,12 @@ import { useNeedsYouCounts } from "./useNeedsYouCounts";
  * the new item) with Settings pinned below a gap. Phone, inside the "More" sheet: white-card rows of 48 px or
  * more, one per module that is not on the bottom bar, each with its tabs as a subtitle; Settings last.
  */
-export function SidebarNav({ userRole, location }: { userRole: string | null; location: string }) {
+export function SidebarNav({ access, location }: { access: AdminAccess; location: string }) {
   const { t } = useI18n();
   const counts = useNeedsYouCounts();
-  const modules = visibleModules(userRole);
-  const active = activeRouteFor(location, userRole)?.module.key;
-  const onBar = mobileTabKeys(userRole);
+  const modules = visibleModules(access);
+  const active = activeRouteFor(location, access)?.module.key;
+  const onBar = mobileTabKeys(access);
 
   const row = (module: NavModule) => {
     const isActive = module.key === active;

@@ -5,6 +5,7 @@ import { Notice } from "@/components/ui/notice";
 import { dButtonVariants } from "@/components/ui/button";
 import { getDateRange } from "@/lib/dashboard-date-range";
 import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useDashboardData } from "./dashboard/useDashboardData";
 import { buildQueue, lowStockCount } from "./dashboard/queue-items";
 import { TodayHeader } from "./dashboard/TodayHeader";
@@ -17,6 +18,8 @@ import { useTodaySales } from "./dashboard/useTodaySales";
 // and lists live on /admin/reports (Pul › Hesabatlar). The queue uses this month's data, as before.
 export default function DashboardPage() {
   const { t } = useI18n();
+  // #541: Today needs money.view; the onboarding checklist is the owner's (GET /admin/onboarding: OWNER).
+  const { isOwner } = useAdminRole();
   const [reloadNonce, setReloadNonce] = useState(0);
   const dateRange = useMemo(() => getDateRange("thisMonth"), []);
   const {
@@ -32,7 +35,7 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-8 md:gap-10">
-      <OnboardingChecklist />
+      {isOwner && <OnboardingChecklist />}
       <TodayHeader waiting={queue.length} loading={loading || signalsLoading} />
 
       {loadError && (

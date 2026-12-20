@@ -27,19 +27,17 @@ interface VariantItem {
 
 export function ProductVariantManager({
   productId,
-  userRole,
   onDefaultVariantBarcodeChange,
 }: {
   productId: string;
-  userRole?: string;
   onDefaultVariantBarcodeChange?: (barcode: string) => void;
 }) {
   const { t } = useI18n();
-  const { role: sessionRole, loading: roleLoading } = useAdminRole();
-  // Fail closed when userRole prop is omitted until the session role confirms "admin"
-  const effectiveRole = userRole ?? sessionRole ?? "staff";
-  const isAdmin = effectiveRole === "admin";
-  const showStaffNotice = effectiveRole === "staff" && (userRole !== undefined || !roleLoading);
+  const { allows, loading: roleLoading } = useAdminRole();
+  // #541: the add and edit forms send the list price and the cost, so they need products.manage + money.view (the
+  // POST and PATCH variant routes refuse or strip them otherwise). Fail closed while the session loads.
+  const editsVariants = !roleLoading && allows("products.manage+money.view");
+  const showStaffNotice = !roleLoading && !editsVariants;
 
   const [variants, setVariants] = useState<VariantItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -86,7 +84,7 @@ export function ProductVariantManager({
 
   useEffect(() => {
     fetchVariants();
-  }, [productId, effectiveRole]);
+  }, [productId, editsVariants]);
 
   const startEdit = (v: VariantItem) => {
     setEditingId(v.id);
@@ -102,7 +100,7 @@ export function ProductVariantManager({
 
   const handleSaveEdit = async (e: React.FormEvent, variant: VariantItem) => {
     e.preventDefault();
-    if (!isAdmin) return;
+    if (!editsVariants) return;
     setEditSaving(true);
     setEditError(null);
     try {
@@ -145,7 +143,7 @@ export function ProductVariantManager({
 
   const handleCreateVariant = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isAdmin) return;
+    if (!editsVariants) return;
     setSaving(true);
     setError(null);
     try {
@@ -192,7 +190,7 @@ export function ProductVariantManager({
             <p className="text-xs text-muted-foreground">{t("Admin.Variants.subtitle")}</p>
           </div>
         </div>
-        {isAdmin && (
+        {editsVariants && (
           <div className="flex items-center gap-2">
             {variants.length > 0 && (
               <button
@@ -217,7 +215,7 @@ export function ProductVariantManager({
         )}
       </div>
 
-      {isAdmin && showAddForm && (
+      {editsVariants && showAddForm && (
         <form onSubmit={handleCreateVariant} className="p-4 rounded-lg border border-border bg-muted/20 space-y-3">
           <h3 className="text-sm font-semibold">{t("Admin.Variants.newDetails")}</h3>
           {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
@@ -298,7 +296,7 @@ export function ProductVariantManager({
                       {t("Admin.Variants.onHand").replace("{count}", String(v.on_hand))}
                     </span>
                   </div>
-                  {isAdmin && (
+                  {editsVariants && (
                     <button
                       type="button"
                       onClick={() => editingId === v.id ? setEditingId(null) : startEdit(v)}
@@ -318,7 +316,7 @@ export function ProductVariantManager({
                 </div>
               </div>
 
-              {isAdmin && editingId === v.id && (
+              {editsVariants && editingId === v.id && (
                 <form onSubmit={(e) => handleSaveEdit(e, v)} className="pt-3 border-t border-border/60 space-y-3">
                   {editError && <p role="alert" className="text-xs text-destructive">{editError}</p>}
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">

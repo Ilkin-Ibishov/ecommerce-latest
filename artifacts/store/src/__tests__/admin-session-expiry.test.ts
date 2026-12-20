@@ -71,6 +71,10 @@ beforeEach(() => {
     if (url.includes("/admin/inbox/count")) {
       return new Response(JSON.stringify({ count: 0 }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
+    if (url.includes("/admin/me")) {
+      // #541: the owner's session (rbac-v1.md §13.1).
+      return new Response(JSON.stringify({ role: "admin", user_id: "admin-1", store_role: null, permissions: [], features: { role_editor: false } }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json" } });
   });
   vi.stubGlobal("fetch", mocks.fetchMock);

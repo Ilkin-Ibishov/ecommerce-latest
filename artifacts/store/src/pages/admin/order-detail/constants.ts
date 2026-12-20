@@ -63,3 +63,11 @@ export function deskErrorText(t: (key: string) => string, body: unknown): string
   );
   return `${base} ${lines.join("; ")}.`;
 }
+
+/**
+ * #541 (rbac-v1.md §4.3): the statuses orders.manage may set; any other (pending, cancelled) needs orders.cancel.
+ * Same set as SELLER_STATUSES in artifacts/api-server/src/routes/admin/orders.ts (a store test keeps them equal).
+ */
+export const MANAGE_ORDER_STATUSES: readonly string[] = [
+  "phone_verified", "preparing", "ready_for_dispatch", "shipped", "delivered", "refused_at_delivery",
+];

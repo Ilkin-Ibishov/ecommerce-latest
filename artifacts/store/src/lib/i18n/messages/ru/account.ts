@@ -165,7 +165,7 @@ Notifications: {
   unreadBadge: "{count} непрочитанных",
   needsYouTitle: "Требуют внимания",
   needsYouEmpty: "Сейчас ничего не требует вашего внимания",
-  counter_needs_owner: "Продажи на кассе, ожидающие владельца",
+  counter_needs_owner: "Продажи на кассе, ожидающие подтверждения",
   orders_pending: "Новые онлайн-заказы в обработке",
   low_stock: "Заканчивающиеся варианты",
   holds_overdue: "Просроченные брони",

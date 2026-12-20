@@ -12,12 +12,15 @@ interface Props {
   receipt: ReceiptDetailResponse;
   isDraft: boolean;
   isPosted: boolean;
-  isAdmin: boolean;
+  /** #541: editing a draft header needs stock.manage. */
+  canEdit: boolean;
+  /** #541: additional costs need money.view. */
+  seesCost: boolean;
   actionLoading: boolean;
   edit: ReceiptHeaderEdit;
 }
 
-export function ReceiptHeaderCard({ receipt, isDraft, isPosted, isAdmin, actionLoading, edit }: Props) {
+export function ReceiptHeaderCard({ receipt, isDraft, isPosted, canEdit, seesCost, actionLoading, edit }: Props) {
   const { t } = useI18n();
   const supplierFieldId = useId();
   const dateFieldId = useId();
@@ -41,7 +44,7 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, isAdmin, actionL
           <h1 className="text-xl font-bold text-foreground font-mono">{receipt.receipt_number}</h1>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          {isDraft && !editingHeader && (
+          {isDraft && canEdit && !editingHeader && (
             <button
               type="button"
               onClick={() => void openHeaderEditor()}
@@ -116,7 +119,7 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, isAdmin, actionL
                 className={cn(controlVariantsD(), "w-full font-mono")}
               />
             </div>
-            {isAdmin && (
+            {seesCost && (
               <div>
                 <label htmlFor={costFieldId} className="block text-xs font-medium text-muted-foreground mb-1">
                   {t("Admin.Receipts.additionalCosts")} ({t("Admin.Receipts.currency")})

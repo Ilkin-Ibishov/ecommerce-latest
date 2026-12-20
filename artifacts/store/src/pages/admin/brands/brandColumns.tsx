@@ -3,7 +3,7 @@ import type { Column } from "@/components/admin/DataTable";
 import type { BrandEntry } from "./types";
 
 export function buildBrandColumns({
-  t, reorderIds, moveItem, toggleActive, handleEdit, handleDelete,
+  t, reorderIds, moveItem, toggleActive, handleEdit, handleDelete, canManage,
 }: {
   t: (key: string) => string;
   reorderIds: string[] | null;
@@ -11,8 +11,10 @@ export function buildBrandColumns({
   toggleActive: (brand: BrandEntry) => void;
   handleEdit: (brand: BrandEntry) => void;
   handleDelete: (brand: BrandEntry) => void;
+  /** #541: every brand change (PATCH, DELETE, reorder) needs products.manage. */
+  canManage: boolean;
 }): Column<BrandEntry>[] {
-  return [
+  const columns: Column<BrandEntry>[] = [
     {
       key: "logo",
       header: t("Admin.Brands.logo"),
@@ -45,6 +47,7 @@ export function buildBrandColumns({
       cell: (row) => (
         <button
           onClick={() => toggleActive(row)}
+          disabled={!canManage}
           className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
             row.is_active ? "bg-primary" : "bg-muted"
           }`}
@@ -106,4 +109,5 @@ export function buildBrandColumns({
       className: "w-36",
     },
   ];
+  return canManage ? columns : columns.filter((c) => c.key !== "actions");
 }
