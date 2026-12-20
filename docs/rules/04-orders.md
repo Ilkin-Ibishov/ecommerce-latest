@@ -127,3 +127,8 @@ Status letters and sources: `docs/business-rules.md`.
   always carries the owner's reason, and a cancel after a failed attempt carries the owner's reason or whose fault it
   was. Both are kept apart from the order and read only by the owner (a customer does not see the reason); the order
   page shows them and the orders export has both columns.
+- D Moving a courier's orders (#498, owner 2026-12-19, AU-04, FR-24): when a courier cannot come, the owner or a seller
+  moves that person's ready_for_dispatch orders to another courier, or to the owner or a seller while self-delivery is
+  on, in one step; the usual checks for a new carrier apply (debt limit, self-delivery), and one refused order moves
+  none. An order on its way moves only by the owner and with a reason, since the goods are with the first courier.
+  Each move is written to the order's audit log.

@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { ORDER_STATUS_KEYS } from "@/lib/order-status-keys";
 import { Link, useLocation, useSearch } from "wouter";
 import { createClient } from "@/lib/supabase/client";
@@ -16,8 +16,10 @@ import { OrderMarkBadges, useOrderMarks } from "@/components/admin/order-desk/Or
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ChipLinks } from "@/components/ui/chip-links";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { orderStatusTone } from "@/lib/design/tones";
 import { useOrdersExport } from "@/components/admin/sell-ui/useOrdersExport";
+import { CourierReassignPanel } from "@/components/admin/delivery/CourierReassignPanel";
 import { AgedOrderHoldsView } from "@/components/admin/AgedOrderHoldsView";
 import { agedOrderHoldsHref, parseAgedHoldHours } from "@/lib/queries/order-aged-holds";
 
@@ -225,6 +227,8 @@ export default function AdminOrdersPage() {
   // S9: sellers see the list and take orders; export stays the owner's.
   const { isAdmin } = useAdminRole();
   const exporter = useOrdersExport({ status, q, fromIso: toStartOfDayIso(fromDate), toIso: toEndOfDayIso(toDate) });
+  // #498: move a courier's orders to someone else in one step.
+  const [reassignOpen, setReassignOpen] = useState(false);
 
   const tabs = [
     { key: "", label: t("Admin.Orders.statusAll"), href: ordersHref(1, "", q, fromDate, toDate) },
@@ -246,8 +250,16 @@ export default function AdminOrdersPage() {
       <AdminPageHeader
         title={t("Admin.Orders.title")}
         subtitle={t("Admin.SellUi.ordersSubtitle")}
-        actions={isAdmin && !isAgedHolds && exporter.button}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" aria-expanded={reassignOpen} onClick={() => setReassignOpen((v) => !v)}>
+              {t("Admin.Delivery.reassignOpen")}
+            </Button>
+            {isAdmin && !isAgedHolds && exporter.button}
+          </div>
+        }
       />
+      {reassignOpen && <CourierReassignPanel />}
       {exporter.error}
       <ChipLinks items={tabs} active={activeTab} ariaLabel={t("Admin.Orders.columnStatus")} />
       {/* Remount on status/view change so the bound fetcher refetches. */}

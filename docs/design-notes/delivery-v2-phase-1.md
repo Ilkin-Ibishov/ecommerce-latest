@@ -176,3 +176,13 @@ None blocking. Default answer taken: a kind change is refused only while open or
 - `PATCH /admin/orders/:id/status` needs `cancel_reason` with every cancel (400 `cancel_reason_required`) and calls
   `cancel_order`; the CSV export reads the reasons for its cancelled orders.
 - Not done: the courier's screen does not yet say that a cancelled order's goods are to be brought back.
+
+## 10. #498 as built (PR for #498)
+
+- `reassign_courier_orders(from, to, actor, orders, reason)`: with no list, every ready_for_dispatch order the person
+  carries; with a list, those orders, each of which must be theirs and ready or shipped (DL046). Ready orders go
+  through `assign_order_carrier`; a shipped one needs the owner (DL044) and a reason (DL039), with the same checks for
+  the new carrier. Each move writes an `audit_log` row on the order (`reassign_order_carrier`: from, to, status, reason).
+  One transaction.
+- `GET /admin/couriers/:id/orders` lists the movable orders; `POST /admin/couriers/:id/reassign` moves them. The orders
+  page has a "Move a courier's orders" panel: ready orders ticked, orders on their way the owner's to add.

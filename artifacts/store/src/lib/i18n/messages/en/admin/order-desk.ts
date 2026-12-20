@@ -145,6 +145,7 @@ const part = {
     err_invalid_attempt: "Pick a reason; “Other” needs a note of at most 500 characters.",
     err_next_date_out_of_range: "The next day is today or within 30 days.",
     err_transfer_locked_by_cancel: "The order was cancelled after a failed delivery and its refund was worked out from these transfers, so the transfer stays.",
+    err_not_movable: "One of the listed orders is no longer with this courier or cannot be moved. Refresh the list.",
     err_not_a_courier: "That user is not a courier.",
     err_courier_debt_over_limit: "This courier owes more cash than the store's limit. Settle or write off their debt, or choose another courier.",
     err_invalid_pickup_handover: "This order can't be handed over this way: it isn't a store pickup, or the customer hasn't come for it yet.",

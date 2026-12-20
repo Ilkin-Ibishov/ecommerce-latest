@@ -6976,6 +6976,16 @@ export type Database = {
         Returns: Json;
       };
       delivery_max_attempts: { Args: { p_store_id: string }; Returns: number };
+      reassign_courier_orders: {
+        Args: {
+          p_actor: string;
+          p_from: string;
+          p_orders?: string[];
+          p_reason?: string;
+          p_to: string;
+        };
+        Returns: Json;
+      };
       record_delivery_attempt: {
         Args: {
           p_actor: string;

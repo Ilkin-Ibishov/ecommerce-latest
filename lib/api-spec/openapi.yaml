@@ -7587,6 +7587,74 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /admin/couriers/{id}/orders:
+    get:
+      operationId: listCourierMovableOrders
+      tags: [delivery]
+      summary: The orders a courier carries that can be moved
+      description: "#498. Owner and sellers. The person's ready_for_dispatch and shipped orders, oldest first."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CourierMovableOrder"
+        "403":
+          description: Forbidden
+  /admin/couriers/{id}/reassign:
+    post:
+      operationId: reassignCourierOrders
+      tags: [delivery]
+      summary: Move a courier's orders to someone else in one step
+      description: "#498. Owner and sellers. With no list, every ready_for_dispatch order the person carries; with a list, those orders. An order on its way moves only by the owner, with a reason. Each move goes to the order's audit log."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReassignCourierOrdersRequest"
+      responses:
+        "200":
+          description: Moved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReassignCourierOrdersResult"
+        "400":
+          description: invalid_input or cancel_reason_required (DL039, a reason for an order on its way)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden or owner_only (DL044)
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: not_movable (DL046), self_delivery_off (DL027), courier_not_allowed_now (DL022) or a courier over the debt limit (ST145)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /admin/self-delivery:
     get:
       operationId: getSelfDelivery
@@ -8367,6 +8435,53 @@ components:
         refund_due:
           type: number
       required: [fault, paid_by_transfer, kept_fee, refund_due]
+    CourierMovableOrder:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [ready_for_dispatch, shipped]
+        customer_name:
+          type: string
+        city:
+          type: string
+          nullable: true
+        delivery_address:
+          type: string
+        total_azn:
+          type: number
+        created_at:
+          type: string
+      required: [id, status, customer_name, city, delivery_address, total_azn, created_at]
+    ReassignCourierOrdersRequest:
+      type: object
+      properties:
+        to_user_id:
+          type: string
+          format: uuid
+        order_ids:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+            format: uuid
+        reason:
+          type: string
+          maxLength: 500
+          description: Needed when an order on its way is on the list.
+      required: [to_user_id]
+    ReassignCourierOrdersResult:
+      type: object
+      properties:
+        moved:
+          type: integer
+        order_ids:
+          type: array
+          items:
+            type: string
+      required: [moved, order_ids]
     SelfDeliveryState:
       type: object
       properties:

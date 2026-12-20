@@ -135,6 +135,9 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "POST /admin/orders/:id/attempts": "seller",
   "POST /admin/orders/:id/redeliver": "seller",
   "POST /admin/orders/:id/failed-cancel": "owner",
+  // admin/courier-reassign.ts (#498)
+  "GET /admin/couriers/:id/orders": "seller",
+  "POST /admin/couriers/:id/reassign": "seller",
   // admin/dashboard.ts
   "GET /admin/dashboard/summary": "owner",
   // admin/inbox.ts

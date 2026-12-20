@@ -190,6 +190,8 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   DL039: { status: 400, error: "cancel_reason_required" },
   DL044: { status: 403, error: "owner_only" },
   DL045: { status: 409, error: "legacy_cancel_on_the_way" },
+  // #498 moving a courier's orders.
+  DL046: { status: 409, error: "not_movable" },
   DL040: { status: 400, error: "invalid_delivery_method" },
   DL041: { status: 409, error: "delivery_methods_exist" },
   DL042: { status: 404, error: "not_found" },

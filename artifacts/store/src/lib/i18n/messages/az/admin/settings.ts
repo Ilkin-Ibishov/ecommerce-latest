@@ -190,6 +190,7 @@ export default {
       record_delivery_attempt: "Uğursuz çatdırılma cəhdi qeyd edildi",
       redeliver_order: "Çatdırılmayan sifariş yenidən göndərildi",
       cancel_failed_delivery: "Çatdırılmayan sifariş ləğv edildi",
+      reassign_order_carrier: "Kuryerin sifarişi başqasına verildi",
       assign_order_courier: "Sifariş kuryerə verildi",
       close_cash_box: "Kassa bağlandı",
       confirm_courier_handover: "Kuryerin təhvil verdiyi pul təsdiqləndi",
