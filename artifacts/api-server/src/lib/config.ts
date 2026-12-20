@@ -43,6 +43,8 @@ export const config = {
     return Number.isInteger(n) && n > 0 ? n : 300;
   },
   get trialDays() { return env().TRIAL_DAYS; },
+  /** #538 (rbac-v1.md §14.3): role editor flag, `off` | `all` | comma-separated store ids. Unset means off. */
+  get rbacRoleEditor() { return env().RBAC_ROLE_EDITOR?.trim() ?? ""; },
   get messagingCredentialsKey() { return env().MESSAGING_CREDENTIALS_KEY; },
   get ultramsgInstance() { return env().ULTRAMSG_INSTANCE ?? ""; },
   get ultramsgToken() { return env().ULTRAMSG_TOKEN ?? ""; },
