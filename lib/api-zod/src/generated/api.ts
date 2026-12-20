@@ -3255,6 +3255,110 @@ export const GetAdminSessionResponse = zod.object({
 
 
 /**
+ * #542 (rbac-v1.md §13.2, §4). Every key with its module, kind, the key it requires and its label key, in catalog order. Needs employees.view.
+ * @summary The permission catalog (24 keys) for the role editor
+ */
+export const ListPermissionCatalogResponseItem = zod.object({
+  "key": zod.string(),
+  "module": zod.string(),
+  "kind": zod.enum(['view', 'manage', 'sensitive']),
+  "requires": zod.string().nullable().describe('The key this one needs in the same role (the set must stay closed, S45)'),
+  "sort_order": zod.number(),
+  "label_key": zod.string()
+}).describe('#542 (rbac-v1.md §4, §13.2): one key of the permission catalog.')
+export const ListPermissionCatalogResponse = zod.array(ListPermissionCatalogResponseItem)
+
+
+/**
+ * #542 (rbac-v1.md §13.2, §5.1). Templates are global and read-only; a store role is a copy (S12). Needs employees.view.
+ * @summary The read-only role templates with their permission keys
+ */
+export const ListRoleTemplatesResponseItem = zod.object({
+  "key": zod.string(),
+  "label_key": zod.string(),
+  "description_key": zod.string().nullable(),
+  "permissions": zod.array(zod.string())
+}).describe('#542 (rbac-v1.md §5.1, §13.2): a read-only role template.')
+export const ListRoleTemplatesResponse = zod.array(ListRoleTemplatesResponseItem)
+
+
+/**
+ * #542 (rbac-v1.md §13.2, §14.3). Needs employees.view. The default role comes first. When the role editor is off for the store (RBAC_ROLE_EDITOR) only the default role is listed, so the role picker offers only it.
+ * @summary The store's roles with their keys and members
+ */
+export const ListStoreRolesResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "source_template_key": zod.string().nullable(),
+  "is_default": zod.boolean(),
+  "permissions": zod.array(zod.string()),
+  "member_count": zod.number(),
+  "members": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "full_name": zod.string().nullable()
+}))
+}).describe('#542 (rbac-v1.md §6.3, §13.2): a store\'s own role.')
+export const ListStoreRolesResponse = zod.array(ListStoreRolesResponseItem)
+
+
+/**
+ * #542 (rbac-v1.md §13.2, §8.1; S3, S16, S27). Owner only, and only when the role editor is on for the store. Give exactly one of template_key and source_role_id. A store has at most 20 roles. Audited in the database (create_store_role).
+ * @summary Create a store role from a template or from another role
+ */
+export const createStoreRoleBodyNameMax = 60;
+
+export const createStoreRoleBodyDescriptionMax = 300;
+
+
+
+export const CreateStoreRoleBody = zod.object({
+  "name": zod.string().min(1).max(createStoreRoleBodyNameMax),
+  "description": zod.string().max(createStoreRoleBodyDescriptionMax).nullish(),
+  "template_key": zod.string().optional(),
+  "source_role_id": zod.string().uuid().optional()
+}).describe('Exactly one of template_key and source_role_id (S16).')
+
+
+/**
+ * #542 (rbac-v1.md §13.2, §8.1; S20, S45). Owner only, role editor on. The key set must be closed: every key's required key is in the set; the server never adds one. The answer lists the keys added and removed and how many members the role has, for the confirmation of S20. Audited in the database (update_store_role).
+ * @summary Save a store role's name, description and permission keys
+ */
+export const SaveStoreRoleParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const saveStoreRoleBodyNameMax = 60;
+
+export const saveStoreRoleBodyDescriptionMax = 300;
+
+export const saveStoreRoleBodyPermissionsMax = 100;
+
+
+
+export const SaveStoreRoleBody = zod.object({
+  "name": zod.string().min(1).max(saveStoreRoleBodyNameMax),
+  "description": zod.string().max(saveStoreRoleBodyDescriptionMax).nullish(),
+  "permissions": zod.array(zod.string()).max(saveStoreRoleBodyPermissionsMax)
+})
+
+export const SaveStoreRoleResponse = zod.object({
+  "added": zod.array(zod.string()),
+  "removed": zod.array(zod.string()),
+  "member_count": zod.number()
+}).describe('The change, for the confirmation shown when the role has members (S20).')
+
+
+/**
+ * #542 (rbac-v1.md §13.2, §8.1; S15, S33). Owner only, role editor on. The default role and a role with members stay (the refusal names the members). The database keeps the deleted role's name and keys in audit_log (delete_store_role).
+ * @summary Delete a store role that has no members
+ */
+export const DeleteStoreRoleParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+
+/**
  * needs_you items depend on the caller's permissions (rbac-v1.md §10.3); the events feed is the owner's only, everyone else gets events null. Validated server-side (lib/inbox.ts).
  * @summary Inbox items for the signed-in staff member
  */
@@ -4022,7 +4126,7 @@ export const ResetStaffPasswordResponse = zod.object({
 
 
 /**
- * Owner only (#536; #542 moves it to employees.manage). At most one invite per member every 10 minutes and five a Baku business day, counting the invite sent on add. The result is kept for the team list and audited (resend_invite).
+ * Needs employees.manage (#542, rbac-v1.md §13.3, S14); a holder who is not the owner acts within the subset rule of §11.2 (checked in the database). At most one invite per member every 10 minutes and five a Baku business day, counting the invite sent on add. The result is kept for the team list and audited (resend_invite).
  * @summary Send a seller or courier the WhatsApp invite again
  */
 export const ResendStaffInviteParams = zod.object({
@@ -4051,6 +4155,46 @@ export const UpdateUserRoleResponse = zod.object({
   "success": zod.boolean(),
   "old_role": zod.enum(['customer', 'staff', 'courier', 'admin']),
   "new_role": zod.enum(['customer', 'staff', 'courier', 'admin'])
+})
+
+
+/**
+ * #542 (rbac-v1.md §13.3, §8.1, §11). Needs employees.manage; a holder who is not the owner acts within the subset rule of §11.2, checked in the database (assign_store_role). Seller to seller only. Sessions are not ended; the new keys apply on the next request (§9.6). Audited in the database (assign_store_role).
+ * @summary Give a seller another store role
+ */
+export const AssignStoreRoleParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const AssignStoreRoleBody = zod.object({
+  "store_role_id": zod.string().uuid()
+})
+
+export const AssignStoreRoleResponse = zod.object({
+  "old_store_role_id": zod.string().uuid().nullable(),
+  "store_role_id": zod.string().uuid()
+})
+
+
+/**
+ * #542 (rbac-v1.md §13.3, S24). Needs employees.manage; a holder who is not the owner acts within the subset rule of §11.2 (checked in the database). The phone is not editable. Audited (rename_team_member).
+ * @summary Rename a seller or courier
+ */
+export const RenameTeamMemberParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const renameTeamMemberBodyFullNameMax = 200;
+
+
+
+export const RenameTeamMemberBody = zod.object({
+  "full_name": zod.string().min(1).max(renameTeamMemberBodyFullNameMax)
+})
+
+export const RenameTeamMemberResponse = zod.object({
+  "id": zod.string().uuid(),
+  "full_name": zod.string()
 })
 
 
