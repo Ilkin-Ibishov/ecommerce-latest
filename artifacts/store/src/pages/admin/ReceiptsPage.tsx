@@ -36,7 +36,7 @@ export default function ReceiptsPage() {
   const { t } = useI18n();
   const [, setLocation] = useLocation();
   const rawSearch = useSearch();
-  const { isAdmin } = useAdminRole();
+  const { can } = useAdminRole();
 
   const [statusFilter, setStatusFilter] = useState<"all" | "draft" | "posted" | "reversed">("all");
   const [modalOpen, setModalOpen] = useState(false);
@@ -86,7 +86,7 @@ export default function ReceiptsPage() {
       <AdminPageHeader
         title={t("Admin.Receipts.title")}
         subtitle={t("Admin.Receipts.subtitle")}
-        actions={
+        actions={can("stock.manage") && (
           <button
             type="button"
             onClick={() => setModalOpen(true)}
@@ -95,7 +95,7 @@ export default function ReceiptsPage() {
             <Plus size={16} />
             {t("Admin.Receipts.newReceipt")}
           </button>
-        }
+        )}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -210,7 +210,7 @@ export default function ReceiptsPage() {
 
       <NewReceiptModal
         open={modalOpen}
-        isAdmin={isAdmin}
+        seesCost={can("money.view")}
         onClose={() => setModalOpen(false)}
         onCreated={(id) => setLocation(`/admin/receipts/${id}`)}
       />

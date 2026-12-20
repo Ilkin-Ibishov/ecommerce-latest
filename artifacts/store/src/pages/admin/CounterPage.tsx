@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { priceCounterSale } from "@workspace/counter-pricing";
+import { Notice } from "@/components/ui/notice";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { LookupBox } from "@/components/admin/counter/LookupBox";
 import { VariantPicker } from "@/components/admin/counter/VariantPicker";
@@ -35,7 +36,10 @@ export default function CounterPage() {
   const [discount, setDiscount] = useState("");
   const [tenderedAmount, setTenderedAmount] = useState("");
   const [zeroReason, setZeroReason] = useState("");
-  const { isAdmin: isOwner } = useAdminRole();
+  const { can, allows } = useAdminRole();
+  // #541: seller limits (0.00 line, debt over limit) lift with discounts.override; selling needs counter.manage;
+  // a new product from the till needs products.manage.
+  const overridesLimits = can("discounts.override");
   // The cart the seller confirmed taking reserved units for; any change to those units asks again.
   const [confirmedTakes, setConfirmedTakes] = useState<string | null>(null);
 
@@ -46,7 +50,7 @@ export default function CounterPage() {
   ), [lines, discount]);
   const till = useTillPayment(priced.total_amount);
   const hasZeroLine = lines.some((l) => l.unit_price <= 0);
-  const allowZeroPrice = isOwner && till.allowZeroPriceSale;
+  const allowZeroPrice = overridesLimits && till.allowZeroPriceSale;
   const requiresZeroReason = allowZeroPrice && lines.length > 0 && (hasZeroLine || priced.total_amount <= 0);
 
   const {
@@ -105,7 +109,7 @@ export default function CounterPage() {
         <LookupBox
           disabled={pending || !!picker || showConfirm || !!completedReceipt}
           resetSignal={saleId}
-          canCreateProduct={isOwner}
+          canCreateProduct={can("products.manage")}
           onBusyChange={setLookupBusy}
           onResults={(items) => {
             if (pending || showConfirm) return;
@@ -136,9 +140,10 @@ export default function CounterPage() {
       </div>
 
       <aside className="min-w-0 space-y-4 lg:sticky lg:top-6">
-        <CounterCheckoutPanel
+        {!can("counter.manage") && <Notice tone="info">{t("Admin.Counter.viewOnly")}</Notice>}
+        {can("counter.manage") && <CounterCheckoutPanel
           priced={priced}
-          isOwner={isOwner}
+          overridesLimits={overridesLimits}
           discount={discount}
           onDiscountChange={setDiscount}
           till={till}
@@ -159,8 +164,8 @@ export default function CounterPage() {
           reservedConfirmed={takes.length > 0 && confirmedTakes === takesSig}
           onReservedConfirmedChange={(ok) => setConfirmedTakes(ok ? takesSig : null)}
           hasZeroLine={hasZeroLine}
-        />
-        <PickupPanel />
+        />}
+        {allows("orders.manage|counter.manage") && <PickupPanel />}
       </aside>
 
       {picker && <VariantPicker items={picker} onPick={addItem} onClose={() => setPicker(null)} />}

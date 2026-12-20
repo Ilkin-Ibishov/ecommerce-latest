@@ -4,12 +4,15 @@ import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { giftBoxError, type GiftBoxBatch, type GiftBoxPart } from "@/lib/gift-boxes";
 
-// One open assembly batch (S13 AC 5-8). Sellers and the owner confirm boxes ready and write off a damaged part;
-// only the owner closes or cancels. ask() is the page's confirm dialog; done() reloads the box.
-export function BatchCard({ batch, parts, isOwner, ask, done }: {
+// One open assembly batch (S13 AC 5-8). stock.manage confirms boxes ready and writes off a damaged part;
+// stock.adjust closes or cancels (#541). ask() is the page's confirm dialog; done() reloads the box.
+export function BatchCard({ batch, parts, canConfirm, canClose, ask, done }: {
   batch: GiftBoxBatch;
   parts: GiftBoxPart[];
-  isOwner: boolean;
+  /** #541: confirming boxes and recording a damaged part need stock.manage. */
+  canConfirm: boolean;
+  /** Closing or cancelling a batch needs stock.adjust. */
+  canClose: boolean;
   ask: (title: string, message: string, run: () => Promise<void>) => void;
   done: () => Promise<void>;
 }) {
@@ -59,16 +62,16 @@ export function BatchCard({ batch, parts, isOwner, ask, done }: {
         {batch.note && <p className="text-sm">{batch.note}</p>}
       </div>
 
-      <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (!busy) void confirmReady(); }}>
+      {canConfirm && <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (!busy) void confirmReady(); }}>
         <label htmlFor={`${id}-boxes`} className="text-sm">{t("Admin.GiftBoxes.confirmCount")}
           <input id={`${id}-boxes`} required type="number" inputMode="numeric" min="1" max={Math.max(1, batch.possible)} step="1"
             value={boxes} onChange={(e) => setBoxes(e.target.value)} className={`mt-1 block ${field}`} />
         </label>
         <button type="submit" disabled={busy || batch.possible < 1 || !(Number(boxes) >= 1)}
           className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50">{t("Admin.GiftBoxes.confirm")}</button>
-      </form>
+      </form>}
 
-      {stocked.length > 0 && (
+      {canConfirm && stocked.length > 0 && (
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); if (!busy) void damage(); }}>
           <label htmlFor={`${id}-part`} className="text-sm">{t("Admin.GiftBoxes.damagePart")}
             <select id={`${id}-part`} value={part} onChange={(e) => setPart(e.target.value)}
@@ -85,7 +88,7 @@ export function BatchCard({ batch, parts, isOwner, ask, done }: {
         </form>
       )}
 
-      {isOwner && (
+      {canClose && (
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy} className="rounded-lg bg-muted px-3 py-2 text-sm disabled:opacity-50"
             onClick={() => ask(t("Admin.GiftBoxes.closeBatch"), t("Admin.GiftBoxes.closeConfirm"), () => run("close"))}>

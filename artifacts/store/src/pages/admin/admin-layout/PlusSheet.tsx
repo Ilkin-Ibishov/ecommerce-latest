@@ -1,3 +1,4 @@
+import type { AdminAccess } from "@/lib/admin-access";
 import { Link } from "wouter";
 import { SheetClose } from "@/components/ui/sheet";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -11,9 +12,9 @@ import { visibleQuickActions } from "./nav-actions";
  * rows. Each one only opens an existing screen. The first tile is ink, the second the shop's
  * accent, the others grey, as on the board.
  */
-export function PlusSheet({ open, onOpenChange, userRole }: { open: boolean; onOpenChange: (open: boolean) => void; userRole: string | null }) {
+export function PlusSheet({ open, onOpenChange, access }: { open: boolean; onOpenChange: (open: boolean) => void; access: AdminAccess }) {
   const { t } = useI18n();
-  const actions = visibleQuickActions(userRole);
+  const actions = visibleQuickActions(access);
   const big = actions.filter((a) => a.big);
   const rows = actions.filter((a) => !a.big);
   const tileTone = (i: number) =>

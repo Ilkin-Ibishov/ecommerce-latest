@@ -1,3 +1,4 @@
+import type { AdminAccess } from "@/lib/admin-access";
 import { Link } from "wouter";
 import { Menu, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -12,14 +13,14 @@ const TAB = "relative flex h-14 min-w-0 flex-col items-center justify-center gap
  * full menu sheet (it owns the sheet's focus return), "+" opens the quick-action sheet.
  */
 export function AdminBottomNav({
-  userRole,
+  access,
   location,
   menuButtonRef,
   menuOpen,
   onOpenMenu,
   onOpenPlus,
 }: {
-  userRole: string | null;
+  access: AdminAccess;
   location: string;
   menuButtonRef: React.RefObject<HTMLButtonElement | null>;
   menuOpen: boolean;
@@ -27,8 +28,8 @@ export function AdminBottomNav({
   onOpenPlus: () => void;
 }) {
   const { t } = useI18n();
-  const [left, middle, right] = mobileTabs(userRole);
-  const active = activeRouteFor(location, userRole)?.module.key;
+  const [left, middle, right] = mobileTabs(access);
+  const active = activeRouteFor(location, access)?.module.key;
 
   const tab = (item: MobileTab | undefined) => {
     if (!item) return <span aria-hidden="true" />;

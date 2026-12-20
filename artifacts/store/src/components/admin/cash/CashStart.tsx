@@ -6,12 +6,12 @@ import { DenominationCount } from "./DenominationCount";
 import { cashPost, countIsValid, countsOf, type CountDraft } from "./cash-api";
 import { useCashAction } from "./use-cash-action";
 
-// The first count of the box (S7 AC 1): only the owner starts it, once; until then nothing is expected.
-export function CashStart({ isOwner, onStarted }: { isOwner: boolean; onStarted: () => void }) {
+// The first count of the box (S7 AC 1): a holder of money.manage starts it, once (#541); until then nothing is expected.
+export function CashStart({ canStart, onStarted }: { canStart: boolean; onStarted: () => void }) {
   const { t } = useI18n();
   const [draft, setDraft] = useState<CountDraft>({});
   const { busy, message, run } = useCashAction();
-  if (!isOwner) return <Notice tone="warning">{t("Admin.Cash.notStartedStaff")}</Notice>;
+  if (!canStart) return <Notice tone="warning">{t("Admin.Cash.notStartedStaff")}</Notice>;
   const start = () => run(() => cashPost("/admin/cash/start", { counts: countsOf(draft) }), () => {
     onStarted();
     return { tone: "success", text: t("Admin.Cash.started") };

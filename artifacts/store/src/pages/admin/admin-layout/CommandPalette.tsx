@@ -1,3 +1,4 @@
+import type { AdminAccess } from "@/lib/admin-access";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
@@ -13,7 +14,7 @@ import { PaletteRow, type PaletteEntry } from "./PaletteRow";
  * move with ↑/↓, open with Enter. It only navigates, it never acts. Radix Dialog gives the focus
  * trap, Escape and the scroll lock; the list follows the ARIA combobox + listbox pattern.
  */
-export function CommandPalette({ open, onOpenChange, userRole }: { open: boolean; onOpenChange: (open: boolean) => void; userRole: string | null }) {
+export function CommandPalette({ open, onOpenChange, access }: { open: boolean; onOpenChange: (open: boolean) => void; access: AdminAccess }) {
   const { t } = useI18n();
   const [, setLocation] = useLocation();
   const [query, setQuery] = useState("");
@@ -21,7 +22,7 @@ export function CommandPalette({ open, onOpenChange, userRole }: { open: boolean
   const listRef = useRef<HTMLUListElement>(null);
   const baseId = useId();
 
-  const all = useMemo(() => paletteEntries(userRole, t), [t, userRole]);
+  const all = useMemo(() => paletteEntries(access, t), [t, access]);
 
   const results = useMemo(() => {
     if (!query.trim()) return all;

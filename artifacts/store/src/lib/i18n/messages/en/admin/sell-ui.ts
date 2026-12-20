@@ -21,7 +21,7 @@ export default {
     receiptTitle: "Receipt",
     cashHistorySubtitle: "Closes to approve, box movements and couriers' cash.",
     tileRevenue: "Sales",
-    returnsSubtitle: "Goods brought back from a till receipt or an order. The owner approves the waiting ones.",
+    returnsSubtitle: "Goods brought back from a till receipt or an order. Returns awaiting approval are approved here.",
     notificationsSubtitle: "What waits for you and what happened in the shop lately.",
     reviewsSubtitle: "What buyers wrote. Show it on the shop or hide it.",
     auditSubtitle: "Who changed what, and when.",

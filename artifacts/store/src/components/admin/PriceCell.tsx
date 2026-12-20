@@ -7,9 +7,11 @@ interface PriceCellProps {
   productId: string;
   initialPrice: number;
   onSaved: (id: string, price: number) => void;
+  /** #541: PATCH /admin/products/:id/price needs products.manage; without it the price only shows. */
+  readOnly?: boolean;
 }
 
-export function PriceCell({ productId, initialPrice, onSaved }: PriceCellProps) {
+export function PriceCell({ productId, initialPrice, onSaved, readOnly = false }: PriceCellProps) {
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(String(initialPrice));
@@ -85,6 +87,8 @@ export function PriceCell({ productId, initialPrice, onSaved }: PriceCellProps) 
       </div>
     );
   }
+
+  if (readOnly) return <span className="font-medium">{initialPrice.toFixed(2)}</span>;
 
   return (
     <div className="flex flex-col items-end">

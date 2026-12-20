@@ -9,11 +9,11 @@ import {
 
 // Who the debt is on (S6 AC 4-6): find a till customer by name or phone, or add one. The box only warns;
 // the server decides whether a seller's debt sale is held for the owner.
-export function DebtCustomerBox({ customer, onCustomerChange, debtAmount, isOwner, disabled }: {
+export function DebtCustomerBox({ customer, onCustomerChange, debtAmount, overridesLimits, disabled }: {
   customer: TillCustomer | null;
   onCustomerChange: (c: TillCustomer | null) => void;
   debtAmount: number;
-  isOwner: boolean;
+  overridesLimits: boolean;
   disabled?: boolean;
 }) {
   const { t } = useI18n();
@@ -64,7 +64,7 @@ export function DebtCustomerBox({ customer, onCustomerChange, debtAmount, isOwne
   };
 
   if (customer) {
-    const warn = !isOwner && (overLimit(customer, debtAmount) || customer.overdue);
+    const warn = !overridesLimits && (overLimit(customer, debtAmount) || customer.overdue);
     const capWarn = customer.effective_limit > 0 && overCap(cap, debtAmount);
     return (
       <div className="d-fade space-y-1 rounded-[12px] bg-background p-3 text-sm">
@@ -79,7 +79,7 @@ export function DebtCustomerBox({ customer, onCustomerChange, debtAmount, isOwne
         </p>
         {customer.effective_limit === 0 && <p className="text-destructive">{t("Admin.Counter.debtTurnedOff")}</p>}
         {warn && customer.effective_limit > 0 && <p className="text-warning">{t(customer.overdue ? "Admin.Counter.debtOverdueWarn" : "Admin.Counter.debtLimitWarn")}</p>}
-        {capWarn && <p className="text-warning">{t(isOwner ? "Admin.Counter.debtCapOwnerWarn" : "Admin.Counter.debtCapWarn")}</p>}
+        {capWarn && <p className="text-warning">{t(overridesLimits ? "Admin.Counter.debtCapOwnerWarn" : "Admin.Counter.debtCapWarn")}</p>}
       </div>
     );
   }
