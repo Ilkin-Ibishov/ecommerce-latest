@@ -30,6 +30,7 @@ export const TEAM_AND_OWNER_ROUTES: Record<string, string> = {
   "GET /admin/users": "employees.view|customers.view", // role=customer needs customers.view, team roles employees.view, no role both (§13.3)
   "POST /admin/users": "employees.manage",
   "PATCH /admin/users/:id/role": "employees.manage",
+  "POST /admin/users/:id/resend-invite": "employees.manage", // #536 invite, rbac-v1 §13.3
   // admin/whatsapp-settings.ts
   "GET /admin/settings/whatsapp": "OWNER",
   "PUT /admin/settings/whatsapp": "OWNER",

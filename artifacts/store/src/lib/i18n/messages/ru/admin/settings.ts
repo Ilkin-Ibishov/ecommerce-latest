@@ -152,6 +152,7 @@ const part = {
       record_reservation_payment: "Внесена оплата резерва",
       release_reservation: "Освобождён резерв",
       reorder_brands: "Изменён порядок брендов",
+      resend_invite: "Приглашение отправлено снова",
       resolve_stocktake_conflict: "Устранён конфликт инвентаризации",
       reverse_goods_receipt: "Сторнирована накладная",
       send_notification: "Отправлено уведомление",

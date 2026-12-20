@@ -187,6 +187,7 @@ import type {
   IdResponse,
   InboxResponse,
   InventorySignalsSummary,
+  InviteRateLimited,
   ListAdminAgedOrderHoldsParams,
   ListAdminCommentsParams,
   ListAdminProductsParams,
@@ -308,6 +309,7 @@ import type {
   SetCounterCustomerLimit200,
   SetOpeningCostsRequest,
   SignupOtpRequest,
+  StaffInviteResult,
   StartBank200,
   StartCashBox200,
   StockItemsError,
@@ -13471,6 +13473,77 @@ export const useResetStaffPassword = <TError = ErrorType<ErrorResponse | void>,
         TContext
       > => {
       return useMutation(getResetStaffPasswordMutationOptions(options));
+    }
+
+export const getResendStaffInviteUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/users/${id}/resend-invite`
+}
+
+/**
+ * Owner only (#536; #542 moves it to employees.manage). At most one invite per member every 10 minutes and five a Baku business day, counting the invite sent on add. The result is kept for the team list and audited (resend_invite).
+ * @summary Send a seller or courier the WhatsApp invite again
+ */
+export const resendStaffInvite = async (id: string, options?: RequestInit): Promise<StaffInviteResult> => {
+
+  return customFetch<StaffInviteResult>(getResendStaffInviteUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getResendStaffInviteMutationOptions = <TError = ErrorType<void | ErrorResponse | InviteRateLimited>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendStaffInvite>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resendStaffInvite>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['resendStaffInvite'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resendStaffInvite>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  resendStaffInvite(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResendStaffInviteMutationResult = NonNullable<Awaited<ReturnType<typeof resendStaffInvite>>>
+
+    export type ResendStaffInviteMutationError = ErrorType<void | ErrorResponse | InviteRateLimited>
+
+    /**
+ * @summary Send a seller or courier the WhatsApp invite again
+ */
+export const useResendStaffInvite = <TError = ErrorType<void | ErrorResponse | InviteRateLimited>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendStaffInvite>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof resendStaffInvite>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getResendStaffInviteMutationOptions(options));
     }
 
 export const getUpdateUserRoleUrl = (id: string,) => {

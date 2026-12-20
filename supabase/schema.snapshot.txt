@@ -940,6 +940,13 @@ column | size_guides.measurement_unit | text not null default 'cm'::text
 column | size_guides.rows | jsonb not null default '[]'::jsonb
 column | size_guides.store_id | uuid not null default public.default_store_id()
 column | size_guides.updated_at | timestamp with time zone not null default now()
+column | staff_invites.last_error | text
+column | staff_invites.last_sent_at | timestamp with time zone
+column | staff_invites.last_status | text not null
+column | staff_invites.sent_count | integer not null default 0
+column | staff_invites.sent_on | date not null
+column | staff_invites.store_id | uuid not null default public.default_store_id()
+column | staff_invites.user_id | uuid not null
 column | stock_movement_costs.computed_at | timestamp with time zone not null default now()
 column | stock_movement_costs.created_at | timestamp with time zone not null
 column | stock_movement_costs.has_unknown_cost_basis | boolean not null default false
@@ -1811,6 +1818,12 @@ constraint | site_settings.site_settings_store_id_key | UNIQUE (store_id)
 constraint | size_guides.size_guides_category_id_fkey | FOREIGN KEY (store_id, category_id) REFERENCES public.categories(store_id, id) ON DELETE CASCADE
 constraint | size_guides.size_guides_pkey | PRIMARY KEY (id)
 constraint | size_guides.size_guides_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | staff_invites.chk_staff_invites_error_len | CHECK (((last_error IS NULL) OR (char_length(last_error) <= 200)))
+constraint | staff_invites.chk_staff_invites_sent_count | CHECK ((sent_count >= 0))
+constraint | staff_invites.chk_staff_invites_status | CHECK ((last_status = ANY (ARRAY['sent'::text, 'failed'::text])))
+constraint | staff_invites.staff_invites_pkey | PRIMARY KEY (store_id, user_id)
+constraint | staff_invites.staff_invites_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | staff_invites.staff_invites_user_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id) ON DELETE CASCADE
 constraint | stock_movement_costs.stock_movement_costs_movement_id_fkey | FOREIGN KEY (store_id, movement_id) REFERENCES public.stock_movements(store_id, id) ON DELETE CASCADE
 constraint | stock_movement_costs.stock_movement_costs_pkey | PRIMARY KEY (movement_id)
 constraint | stock_movement_costs.stock_movement_costs_running_avg_cost_check | CHECK ((running_avg_cost >= (0)::numeric))
@@ -14408,6 +14421,7 @@ grant relation | role_templates | authenticated:SELECT, postgres:DELETE, postgre
 grant relation | sale_line_parts | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | site_settings | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | size_guides | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | staff_invites | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | stock_movement_costs | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | stock_movements | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | stocktake_line_snapshots | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
@@ -14470,6 +14484,7 @@ index | audit_log.audit_log_pkey | CREATE UNIQUE INDEX audit_log_pkey ON public.
 index | auth_events.auth_events_pkey | CREATE UNIQUE INDEX auth_events_pkey ON public.auth_events USING btree (id)
 index | auth_events.auth_events_store_created_idx | CREATE INDEX auth_events_store_created_idx ON public.auth_events USING btree (store_id, created_at DESC)
 index | auth_events.auth_events_user_idx | CREATE INDEX auth_events_user_idx ON public.auth_events USING btree (user_id) WHERE (user_id IS NOT NULL)
+index | auth_events.auth_events_user_recent_idx | CREATE INDEX auth_events_user_recent_idx ON public.auth_events USING btree (store_id, user_id, created_at DESC)
 index | auth_ip_blocks.auth_ip_blocks_active_ip_idx | CREATE UNIQUE INDEX auth_ip_blocks_active_ip_idx ON public.auth_ip_blocks USING btree (ip) WHERE (unblocked_at IS NULL)
 index | auth_ip_blocks.auth_ip_blocks_pkey | CREATE UNIQUE INDEX auth_ip_blocks_pkey ON public.auth_ip_blocks USING btree (id)
 index | auth_ip_blocks.auth_ip_blocks_store_idx | CREATE INDEX auth_ip_blocks_store_idx ON public.auth_ip_blocks USING btree (store_id, blocked_at DESC)
@@ -14781,6 +14796,7 @@ index | site_settings.site_settings_store_id_key | CREATE UNIQUE INDEX site_sett
 index | size_guides.idx_size_guides_category_id | CREATE INDEX idx_size_guides_category_id ON public.size_guides USING btree (category_id)
 index | size_guides.idx_size_guides_category_unique | CREATE UNIQUE INDEX idx_size_guides_category_unique ON public.size_guides USING btree (category_id)
 index | size_guides.size_guides_pkey | CREATE UNIQUE INDEX size_guides_pkey ON public.size_guides USING btree (id)
+index | staff_invites.staff_invites_pkey | CREATE UNIQUE INDEX staff_invites_pkey ON public.staff_invites USING btree (store_id, user_id)
 index | stock_movement_costs.idx_smc_replay_order | CREATE INDEX idx_smc_replay_order ON public.stock_movement_costs USING btree (variant_id, posting_date, created_at, movement_id)
 index | stock_movement_costs.idx_stock_movement_costs_variant_seq | CREATE INDEX idx_stock_movement_costs_variant_seq ON public.stock_movement_costs USING btree (variant_id, seq)
 index | stock_movement_costs.stock_movement_costs_pkey | CREATE UNIQUE INDEX stock_movement_costs_pkey ON public.stock_movement_costs USING btree (movement_id)
@@ -15207,6 +15223,8 @@ policy | public.site_settings.store_isolation | RESTRICTIVE | ALL | anon,authent
 policy | public.size_guides.size_guides_read | PERMISSIVE | SELECT | public | using true
 policy | public.size_guides.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.size_guides.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.staff_invites.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.staff_invites.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.stock_movement_costs.MovementCosts: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.stock_movement_costs.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.stock_movement_costs.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
@@ -15456,6 +15474,7 @@ table | role_templates | rls=true forced=false replica=d
 table | sale_line_parts | rls=true forced=false replica=d
 table | site_settings | rls=true forced=false replica=d
 table | size_guides | rls=true forced=false replica=d
+table | staff_invites | rls=true forced=false replica=d
 table | stock_movement_costs | rls=true forced=false replica=d
 table | stock_movements | rls=true forced=false replica=d
 table | stocktake_line_snapshots | rls=true forced=false replica=d
@@ -15729,6 +15748,8 @@ trigger | public.site_settings.trg_site_settings_store_api_guard | CREATE TRIGGE
 trigger | public.site_settings.trg_site_settings_updated_at | CREATE TRIGGER trg_site_settings_updated_at BEFORE UPDATE ON public.site_settings FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.size_guides.trg_size_guides_guard_store_id | CREATE TRIGGER trg_size_guides_guard_store_id BEFORE UPDATE ON public.size_guides FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.size_guides.trg_size_guides_store_api_guard | CREATE TRIGGER trg_size_guides_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.size_guides FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.staff_invites.trg_staff_invites_guard_store_id | CREATE TRIGGER trg_staff_invites_guard_store_id BEFORE UPDATE ON public.staff_invites FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.staff_invites.trg_staff_invites_store_api_guard | CREATE TRIGGER trg_staff_invites_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.staff_invites FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.stock_movement_costs.trg_stock_movement_costs_append_only | CREATE TRIGGER trg_stock_movement_costs_append_only BEFORE DELETE OR UPDATE ON public.stock_movement_costs FOR EACH ROW EXECUTE FUNCTION public.trg_stock_movement_costs_append_only() enabled=O
 trigger | public.stock_movement_costs.trg_stock_movement_costs_guard_store_id | CREATE TRIGGER trg_stock_movement_costs_guard_store_id BEFORE UPDATE ON public.stock_movement_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.stock_movement_costs.trg_stock_movement_costs_store_api_guard | CREATE TRIGGER trg_stock_movement_costs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.stock_movement_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O

@@ -90,6 +90,7 @@ export const EXPORT_TABLES: ReadonlyArray<readonly [string, readonly string[]]> 
   ["sale_line_parts", ["id"]],
   ["site_settings", ["id"]],
   ["size_guides", ["id"]],
+  ["staff_invites", ["store_id", "user_id"]],
   ["stock_movement_costs", ["movement_id"]],
   ["stock_movements", ["id"]],
   ["stocktake_line_snapshots", ["line_id"]],

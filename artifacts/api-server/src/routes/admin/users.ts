@@ -12,6 +12,9 @@ import { checkQuota } from "../../middlewares/enforceQuota";
 import { revokeSessions } from "../../lib/auth-security";
 import { reportRequestError } from "../../lib/observability";
 import { changeTeamMember, memberStoreRole, storeRolesById, userListPermissions } from "../../lib/team-members";
+import { sendStaffInvite, type InviteOutcome } from "../../lib/staff-invite";
+import { loadTeamActivation } from "../../lib/team-activation";
+import { writeAudit } from "../../lib/audit";
 
 const router = Router();
 
@@ -38,6 +41,21 @@ async function staffSeatFree(req: Request, res: Response): Promise<boolean> {
   const { error, reason, resource, limit, usage, plan } = seat;
   res.status(seat.httpStatus).json({ error, reason, resource, limit, usage, plan });
   return false;
+}
+
+/**
+ * #536 (rbac-v1 §12.2 A2, U6): the first invite of a member just added. The add has already succeeded, so a failed
+ * send or a failed record only shows as the invite status; it never turns the add into an error.
+ */
+async function inviteNewMember(req: Request, member: { id: string; phone: string }): Promise<"sent" | "failed"> {
+  try {
+    const outcome = await sendStaffInvite(req, req.admin!, member, { enforceLimits: false });
+    return outcome.status === "sent" ? "sent" : "failed";
+  } catch (err) {
+    req.log.error({ err, user_id: member.id }, "staff invite could not be recorded");
+    reportRequestError(req, err, "staff invite could not be recorded");
+    return "failed";
+  }
 }
 
 router.get("/admin/users", requireTeam, guard("GET /admin/users"), async (req: Request, res: Response): Promise<void> => {
@@ -114,11 +132,20 @@ router.get("/admin/users", requireTeam, guard("GET /admin/users"), async (req: R
     return;
   }
 
+  // #536 (rbac-v1 §13.3, S37): team rows say whether the member has signed in and what became of the invite.
+  const teamIds = userList.filter((u) => STAFF_ROLES.has(u.role)).map((u) => u.id);
+  const activation = await loadTeamActivation(ctx.admin, teamIds);
+  if (activation.error) {
+    sendDbError(req, res, activation.error, { logMessage: "Failed to read team activation" });
+    return;
+  }
+
   res.status(200).json({
     users: userList.map(({ store_role_id, ...u }) => ({
       ...u,
       order_count: orderCounts[u.id] ?? 0,
       store_role: (store_role_id && roles.get(store_role_id)) || null,
+      ...(activation.byUser.get(u.id) ?? {}),
     })),
     total: count ?? 0,
     page,
@@ -216,6 +243,7 @@ router.post("/admin/users", requireTeam, guard("POST /admin/users"), async (req:
     }
 
     const finalName = trimmedName || existingUser.full_name;
+    const invite = await inviteNewMember(req, { id: existingUser.id, phone: canonicalPhone });
     res.status(200).json({
       success: true,
       user: {
@@ -226,6 +254,7 @@ router.post("/admin/users", requireTeam, guard("POST /admin/users"), async (req:
         store_role: promotedRole.storeRole,
       },
       promoted: true,
+      invite_status: invite,
     });
     return;
   }
@@ -298,6 +327,7 @@ router.post("/admin/users", requireTeam, guard("POST /admin/users"), async (req:
     return;
   }
 
+  const invite = await inviteNewMember(req, { id: userId, phone: canonicalPhone });
   res.status(201).json({
     success: true,
     user: {
@@ -307,6 +337,7 @@ router.post("/admin/users", requireTeam, guard("POST /admin/users"), async (req:
       role: targetRole,
       store_role: createdRole.storeRole,
     },
+    invite_status: invite,
   });
   return;
 });
@@ -406,6 +437,51 @@ router.patch("/admin/users/:id/role", requireTeam, guard("PATCH /admin/users/:id
     old_role: previousRole,
     new_role: newRole,
   });
+  return;
+});
+
+// #536 (rbac-v1 §13.3, S14): send the invite again. Owner only until #542 moves it to employees.manage.
+router.post("/admin/users/:id/resend-invite", requireTeam, guard("POST /admin/users/:id/resend-invite"), async (req: Request, res: Response): Promise<void> => {
+  const rawId = param(req, "id");
+  if (!rawId || !UUID_REGEX.test(rawId)) {
+    res.status(404).json({ error: "not_found" });
+    return;
+  }
+  const ctx = { admin: req.admin!, user: req.user! };
+  const { data: target, error: targetErr } = await ctx.admin
+    .from("users")
+    .select("id, phone, role")
+    .eq("id", rawId)
+    .maybeSingle();
+  if (targetErr) {
+    sendDbError(req, res, targetErr, { logMessage: "Failed to find invite target" });
+    return;
+  }
+  if (!target || (target.role !== "staff" && target.role !== "courier") || !target.phone) {
+    res.status(404).json({ error: "not_found" });
+    return;
+  }
+
+  let outcome: InviteOutcome;
+  try {
+    outcome = await sendStaffInvite(req, ctx.admin, { id: target.id, phone: target.phone }, { enforceLimits: true });
+  } catch (err) {
+    sendDbError(req, res, err, { logMessage: "Failed to record staff invite" });
+    return;
+  }
+  if (outcome.status === "rate_limited") {
+    res.status(429).json({ error: "invite_rate_limited", retry_after_s: outcome.retryAfterS });
+    return;
+  }
+  writeAudit({
+    admin: ctx.admin, req, actorId: ctx.user.id, action: "resend_invite", entityType: "user", entityId: target.id,
+    details: { invite_status: outcome.status },
+  });
+  if (outcome.status === "failed") {
+    res.status(503).json({ error: "messaging_unavailable" });
+    return;
+  }
+  res.status(200).json({ invite_status: "sent" });
   return;
 });
 

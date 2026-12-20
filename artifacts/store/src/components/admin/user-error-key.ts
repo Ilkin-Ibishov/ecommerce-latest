@@ -14,6 +14,8 @@ const KEYS: Record<string, MessageKey> = {
   not_found: "Admin.Users.error.not_found",
   last_admin: "Admin.Users.error.last_admin",
   store_has_owner: "Admin.Users.error.store_has_owner",
+  invite_rate_limited: "Admin.Users.error.invite_rate_limited",
+  messaging_unavailable: "Admin.Users.error.messaging_unavailable",
 };
 
 export function userErrorKey(code: unknown): MessageKey {

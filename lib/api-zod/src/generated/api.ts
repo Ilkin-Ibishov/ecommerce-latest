@@ -3965,7 +3965,11 @@ export const ListUsersResponse = zod.object({
   "store_role": zod.object({
   "id": zod.string().uuid(),
   "name": zod.string()
-}).nullish().describe('The seller\'s store role (rbac-v1.md §6.3); null for the owner, a courier or a customer.')
+}).nullish().describe('The seller\'s store role (rbac-v1.md §6.3); null for the owner, a courier or a customer.'),
+  "has_password": zod.boolean().optional().describe('Team rows only (#536). The member has set a password.'),
+  "last_sign_in_at": zod.coerce.date().nullish().describe('Team rows only (#536). The member\'s last code or password sign-in, or null.'),
+  "invite_status": zod.enum(['sent', 'failed']).nullish().describe('Team rows only (#536). Result of the last WhatsApp invite, or null when none was sent.'),
+  "invite_error": zod.string().nullish().describe('Team rows only (#536). Short reason of a failed invite, for example messaging_unavailable.')
 })),
   "total": zod.number(),
   "page": zod.number(),
@@ -3999,7 +4003,8 @@ export const CreateStaffUserResponse = zod.object({
   "name": zod.string()
 }).nullish().describe('The seller\'s store role (rbac-v1.md §6.3); null for the owner, a courier or a customer.')
 }),
-  "promoted": zod.boolean().optional().describe('Present (true) only when an existing customer was promoted')
+  "promoted": zod.boolean().optional().describe('Present (true) only when an existing customer was promoted'),
+  "invite_status": zod.enum(['sent', 'failed']).optional().describe('#536. Result of the WhatsApp invite sent on add. A failed invite never fails the add; the team list shows the reason and the owner can resend it.')
 })
 
 
@@ -4013,6 +4018,19 @@ export const ResetStaffPasswordParams = zod.object({
 
 export const ResetStaffPasswordResponse = zod.object({
   "success": zod.boolean()
+})
+
+
+/**
+ * Owner only (#536; #542 moves it to employees.manage). At most one invite per member every 10 minutes and five a Baku business day, counting the invite sent on add. The result is kept for the team list and audited (resend_invite).
+ * @summary Send a seller or courier the WhatsApp invite again
+ */
+export const ResendStaffInviteParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const ResendStaffInviteResponse = zod.object({
+  "invite_status": zod.enum(['sent'])
 })
 
 

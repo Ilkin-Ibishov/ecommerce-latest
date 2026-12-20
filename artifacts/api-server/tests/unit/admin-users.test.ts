@@ -66,6 +66,10 @@ vi.mock("../../src/lib/auth-security", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/lib/auth-security")>()),
   revokeSessions: h.revoke,
 }));
+// #536: team rows carry sign-in and invite state; none here.
+vi.mock("../../src/lib/team-activation", () => ({
+  loadTeamActivation: async () => ({ byUser: new Map(), error: null }),
+}));
 vi.mock("../../src/middlewares/requireAdmin", () => ({
   requireAdmin: (req: Request, res: Response, next: NextFunction): void => {
     // #538: through requireTeam a seller now signs in too; guard() and the handler decide by permission.

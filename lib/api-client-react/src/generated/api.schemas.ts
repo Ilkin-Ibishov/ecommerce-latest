@@ -710,12 +710,31 @@ export type UserListUsersItemStoreRole = {
   name: string;
 } | null;
 
+/**
+ * Team rows only (#536). Result of the last WhatsApp invite, or null when none was sent.
+ */
+export type UserListUsersItemInviteStatus = typeof UserListUsersItemInviteStatus[keyof typeof UserListUsersItemInviteStatus] | null;
+
+
+export const UserListUsersItemInviteStatus = {
+  sent: 'sent',
+  failed: 'failed',
+} as const;
+
 export type UserListUsersItem = {
   id: string;
   role?: UserRole;
   order_count: number;
   /** The seller's store role (rbac-v1.md §6.3); null for the owner, a courier or a customer. */
   store_role?: UserListUsersItemStoreRole;
+  /** Team rows only (#536). The member has set a password. */
+  has_password?: boolean;
+  /** Team rows only (#536). The member's last code or password sign-in, or null. */
+  last_sign_in_at?: string | null;
+  /** Team rows only (#536). Result of the last WhatsApp invite, or null when none was sent. */
+  invite_status?: UserListUsersItemInviteStatus;
+  /** Team rows only (#536). Short reason of a failed invite, for example messaging_unavailable. */
+  invite_error?: string | null;
   [key: string]: unknown;
  };
 
@@ -767,11 +786,48 @@ export type UserCreateResultUser = {
   store_role?: UserCreateResultUserStoreRole;
 };
 
+/**
+ * #536. Result of the WhatsApp invite sent on add. A failed invite never fails the add; the team list shows the reason and the owner can resend it.
+ */
+export type UserCreateResultInviteStatus = typeof UserCreateResultInviteStatus[keyof typeof UserCreateResultInviteStatus];
+
+
+export const UserCreateResultInviteStatus = {
+  sent: 'sent',
+  failed: 'failed',
+} as const;
+
 export interface UserCreateResult {
   success: boolean;
   user: UserCreateResultUser;
   /** Present (true) only when an existing customer was promoted */
   promoted?: boolean;
+  /** #536. Result of the WhatsApp invite sent on add. A failed invite never fails the add; the team list shows the reason and the owner can resend it. */
+  invite_status?: UserCreateResultInviteStatus;
+}
+
+export type StaffInviteResultInviteStatus = typeof StaffInviteResultInviteStatus[keyof typeof StaffInviteResultInviteStatus];
+
+
+export const StaffInviteResultInviteStatus = {
+  sent: 'sent',
+} as const;
+
+export interface StaffInviteResult {
+  invite_status: StaffInviteResultInviteStatus;
+}
+
+export type InviteRateLimitedError = typeof InviteRateLimitedError[keyof typeof InviteRateLimitedError];
+
+
+export const InviteRateLimitedError = {
+  invite_rate_limited: 'invite_rate_limited',
+} as const;
+
+export interface InviteRateLimited {
+  error: InviteRateLimitedError;
+  /** @minimum 1 */
+  retry_after_s: number;
 }
 
 export type UpdateUserRoleRequestRole = typeof UpdateUserRoleRequestRole[keyof typeof UpdateUserRoleRequestRole];

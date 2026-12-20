@@ -4742,6 +4742,52 @@ export type Database = {
           },
         ];
       };
+      staff_invites: {
+        Row: {
+          last_error: string | null;
+          last_sent_at: string | null;
+          last_status: string;
+          sent_count: number;
+          sent_on: string;
+          store_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          last_error?: string | null;
+          last_sent_at?: string | null;
+          last_status: string;
+          sent_count?: number;
+          sent_on: string;
+          store_id?: string;
+          user_id: string;
+        };
+        Update: {
+          last_error?: string | null;
+          last_sent_at?: string | null;
+          last_status?: string;
+          sent_count?: number;
+          sent_on?: string;
+          store_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "staff_invites_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "staff_invites_user_fkey";
+            columns: ["store_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+        ];
+      };
       stock_movement_costs: {
         Row: {
           computed_at: string;

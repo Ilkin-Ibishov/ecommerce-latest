@@ -3,6 +3,7 @@ import { ShieldCheck, UserCheck, User, Truck } from "lucide-react";
 import type { Column } from "@/components/admin/DataTable";
 import { useI18n } from "@/lib/i18n/context";
 import { formatDate } from "@/lib/format-date";
+import { TeamActivationCell } from "@/components/admin/TeamActivationCell";
 
 // "admin" is the store owner (one per store, never given here), "staff" a seller.
 export type StoreRole = "admin" | "staff" | "courier" | "customer";
@@ -16,6 +17,11 @@ export interface AdminUser {
   role: StoreRole;
   created_at: string;
   order_count: number;
+  // Team rows only (#536).
+  has_password?: boolean;
+  last_sign_in_at?: string | null;
+  invite_status?: "sent" | "failed" | null;
+  invite_error?: string | null;
 }
 
 export interface UserRoleControlProps {
@@ -144,8 +150,10 @@ export function createUsersColumns(opts: {
   roleOverrides: Record<string, StoreRole>;
   roleSaving: string | null;
   onRoleChange: (u: AdminUser, r: AssignableRole) => void;
+  inviteSending: string | null;
+  onResendInvite: (u: AdminUser) => void;
 }): Column<AdminUser>[] {
-  const { t, callerId, roleOverrides, roleSaving, onRoleChange } = opts;
+  const { t, callerId, roleOverrides, roleSaving, onRoleChange, inviteSending, onResendInvite } = opts;
   return [
     {
       key: "customer",
@@ -177,6 +185,13 @@ export function createUsersColumns(opts: {
       key: "role",
       header: t("Admin.Users.columnRole"),
       cell: (u) => <UserRoleBadge role={roleOverrides[u.id] ?? u.role} />,
+    },
+    {
+      key: "signin",
+      header: t("Admin.Users.columnSignIn"),
+      cell: (u) => (
+        <TeamActivationCell user={u} t={t} sending={inviteSending === u.id} onResend={onResendInvite} />
+      ),
     },
     {
       key: "actions",

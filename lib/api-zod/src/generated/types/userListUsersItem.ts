@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { UserListUsersItemInviteStatus } from './userListUsersItemInviteStatus';
 import type { UserListUsersItemStoreRole } from './userListUsersItemStoreRole';
 import type { UserRole } from './userRole';
 
@@ -14,5 +15,13 @@ export type UserListUsersItem = {
   order_count: number;
   /** The seller's store role (rbac-v1.md §6.3); null for the owner, a courier or a customer. */
   store_role?: UserListUsersItemStoreRole;
+  /** Team rows only (#536). The member has set a password. */
+  has_password?: boolean;
+  /** Team rows only (#536). The member's last code or password sign-in, or null. */
+  last_sign_in_at?: Date | null;
+  /** Team rows only (#536). Result of the last WhatsApp invite, or null when none was sent. */
+  invite_status?: UserListUsersItemInviteStatus;
+  /** Team rows only (#536). Short reason of a failed invite, for example messaging_unavailable. */
+  invite_error?: string | null;
   [key: string]: unknown;
  };
