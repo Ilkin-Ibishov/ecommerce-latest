@@ -14829,9 +14829,8 @@ policy | public.cash_counts.store_isolation | RESTRICTIVE | ALL | anon,authentic
 policy | public.cash_movements.CashMovements: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.cash_movements.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.cash_movements.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.categories.Categories: public read | PERMISSIVE | SELECT | public | using (private.category_is_visible(id) OR (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = auth.uid()) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text]))))))
+policy | public.categories.Categories: public read | PERMISSIVE | SELECT | public | using private.category_is_visible(id)
+policy | public.categories.Categories: team read | PERMISSIVE | SELECT | authenticated | using (( SELECT public.has_my_permission('products.view'::text) AS has_my_permission) OR ( SELECT public.has_my_permission('stock.view'::text) AS has_my_permission))
 policy | public.categories.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.categories.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.category_translations.CatTrans: public read | PERMISSIVE | SELECT | public | using true
@@ -14899,19 +14898,13 @@ policy | public.customer_return_refunds.CustomerReturnRefunds: read with the ret
   WHERE (r.id = customer_return_refunds.return_id)))
 policy | public.customer_return_refunds.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.customer_return_refunds.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.customer_returns.CustomerReturns: admin and own staff read | PERMISSIVE | SELECT | authenticated | using (public.is_admin() OR ((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = ( SELECT auth.uid() AS uid)) AND (u.role = 'staff'::text))))))
+policy | public.customer_returns.CustomerReturns: team read | PERMISSIVE | SELECT | authenticated | using (( SELECT public.has_my_permission('refunds.approve'::text) AS has_my_permission) OR ((created_by = ( SELECT auth.uid() AS uid)) AND (( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission) OR ( SELECT public.has_my_permission('counter.view'::text) AS has_my_permission))))
 policy | public.customer_returns.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.customer_returns.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.delivery_method_cities.DeliveryMethodCities: staff and admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = ( SELECT auth.uid() AS uid)) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
+policy | public.delivery_method_cities.DeliveryMethodCities: team read | PERMISSIVE | SELECT | authenticated | using (( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission) OR ( SELECT public.has_my_permission('counter.view'::text) AS has_my_permission))
 policy | public.delivery_method_cities.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.delivery_method_cities.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.delivery_methods.DeliveryMethods: staff and admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = ( SELECT auth.uid() AS uid)) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
+policy | public.delivery_methods.DeliveryMethods: team read | PERMISSIVE | SELECT | authenticated | using (( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission) OR ( SELECT public.has_my_permission('counter.view'::text) AS has_my_permission))
 policy | public.delivery_methods.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.delivery_methods.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.expenses.Expenses: owner read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
@@ -14924,31 +14917,23 @@ policy | public.goods_receipt_line_costs.ReceiptLineCosts: admin read | PERMISSI
 policy | public.goods_receipt_line_costs.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.goods_receipt_line_costs.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.goods_receipt_lines.ReceiptLines: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
-policy | public.goods_receipt_lines.ReceiptLines: staff/admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = auth.uid()) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
+policy | public.goods_receipt_lines.ReceiptLines: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('stock.view'::text) AS has_my_permission)
 policy | public.goods_receipt_lines.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.goods_receipt_lines.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.goods_receipts.GoodsReceipts: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
-policy | public.goods_receipts.GoodsReceipts: staff/admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = auth.uid()) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
+policy | public.goods_receipts.GoodsReceipts: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('stock.view'::text) AS has_my_permission)
 policy | public.goods_receipts.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.goods_receipts.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.messaging_credentials.MessagingCredentials: service_role all | PERMISSIVE | ALL | service_role | using true | check true
 policy | public.notifications.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.notifications.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.order_address_changes.OrderAddressChanges: staff and admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = ( SELECT auth.uid() AS uid)) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
+policy | public.order_address_changes.OrderAddressChanges: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission)
 policy | public.order_address_changes.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_address_changes.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_admin_notes.OrderAdminNotes: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.order_admin_notes.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_admin_notes.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.order_calls.OrderCalls: staff and admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = ( SELECT auth.uid() AS uid)) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
+policy | public.order_calls.OrderCalls: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission)
 policy | public.order_calls.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_calls.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_cancellations.OrderCancellations: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
@@ -14975,31 +14960,23 @@ policy | public.order_items.OrderItems: admin read | PERMISSIVE | SELECT | publi
 policy | public.order_items.OrderItems: own via order | PERMISSIVE | SELECT | public | using (EXISTS ( SELECT 1
    FROM public.orders o
   WHERE ((o.id = order_items.order_id) AND (o.user_id = auth.uid()))))
-policy | public.order_items.OrderItems: staff read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = ( SELECT auth.uid() AS uid)) AND (u.role = 'staff'::text))))
+policy | public.order_items.OrderItems: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission)
 policy | public.order_items.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_items.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.order_status_history.OrderStatusHistory: staff and admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = ( SELECT auth.uid() AS uid)) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
+policy | public.order_status_history.OrderStatusHistory: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission)
 policy | public.order_status_history.Users can read history for their own orders | PERMISSIVE | SELECT | public | using (order_id IN ( SELECT orders.id
    FROM public.orders
   WHERE (orders.user_id = auth.uid())))
 policy | public.order_status_history.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_status_history.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.order_transfers.OrderTransfers: staff and admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = ( SELECT auth.uid() AS uid)) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
+policy | public.order_transfers.OrderTransfers: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission)
 policy | public.order_transfers.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_transfers.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.orders.Orders: admin read | PERMISSIVE | SELECT | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
 policy | public.orders.Orders: own | PERMISSIVE | SELECT | public | using (auth.uid() = user_id)
-policy | public.orders.Orders: staff read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = ( SELECT auth.uid() AS uid)) AND (u.role = 'staff'::text))))
+policy | public.orders.Orders: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission)
 policy | public.orders.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.orders.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.otp_requests.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
@@ -15055,9 +15032,7 @@ policy | public.reservation_payments.store_isolation | RESTRICTIVE | ALL | anon,
 policy | public.reservations.Reservations: admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
-policy | public.reservations.Reservations: staff/admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = auth.uid()) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
+policy | public.reservations.Reservations: team read | PERMISSIVE | SELECT | authenticated | using (( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission) OR ( SELECT public.has_my_permission('counter.view'::text) AS has_my_permission))
 policy | public.reservations.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.reservations.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.role_template_permissions.RoleTemplatePermissions: read | PERMISSIVE | SELECT | authenticated,store_api | using true
@@ -15074,18 +15049,14 @@ policy | public.size_guides.store_isolation | RESTRICTIVE | ALL | anon,authentic
 policy | public.stock_movement_costs.MovementCosts: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.stock_movement_costs.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.stock_movement_costs.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.stock_movements.Movements: staff/admin read | PERMISSIVE | SELECT | public | using (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = auth.uid()) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
+policy | public.stock_movements.Movements: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('stock.view'::text) AS has_my_permission)
 policy | public.stock_movements.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.stock_movements.store_isolation | RESTRICTIVE | SELECT | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.stocktake_line_snapshots.LineSnapshots: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.stocktake_line_snapshots.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.stocktake_line_snapshots.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.stocktake_lines.StocktakeLines: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
-policy | public.stocktake_lines.StocktakeLines: staff/admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = auth.uid()) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
+policy | public.stocktake_lines.StocktakeLines: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('stock.view'::text) AS has_my_permission)
 policy | public.stocktake_lines.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.stocktake_lines.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.stocktake_opening_costs.StocktakeOpeningCosts: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
@@ -15095,9 +15066,7 @@ policy | public.stocktake_resolutions.StocktakeResolutions: admin read | PERMISS
 policy | public.stocktake_resolutions.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.stocktake_resolutions.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.stocktakes.Stocktakes: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
-policy | public.stocktakes.Stocktakes: staff/admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = auth.uid()) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
+policy | public.stocktakes.Stocktakes: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('stock.view'::text) AS has_my_permission)
 policy | public.stocktakes.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.stocktakes.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.store_counters.StoreCounters: service_role all | PERMISSIVE | ALL | service_role | using true | check true
@@ -15122,9 +15091,7 @@ policy | public.store_settings.store_api_scope | PERMISSIVE | ALL | store_api | 
 policy | public.store_settings.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.store_signups.StoreSignups: service_role all | PERMISSIVE | ALL | service_role | using true | check true
 policy | public.stores.Stores: service_role all | PERMISSIVE | ALL | service_role | using true | check true
-policy | public.suppliers.Suppliers: staff/admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = auth.uid()) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
+policy | public.suppliers.Suppliers: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('stock.view'::text) AS has_my_permission)
 policy | public.suppliers.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.suppliers.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.users.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
@@ -15132,9 +15099,7 @@ policy | public.users.store_isolation | RESTRICTIVE | ALL | anon,authenticated,s
 policy | public.users.users_own_read | PERMISSIVE | SELECT | public | using (auth.uid() = id)
 policy | public.variant_barcodes.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.variant_barcodes.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.variant_barcodes.variant_barcodes: staff/admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = auth.uid()) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
+policy | public.variant_barcodes.variant_barcodes: team read | PERMISSIVE | SELECT | authenticated | using (( SELECT public.has_my_permission('stock.view'::text) AS has_my_permission) OR ( SELECT public.has_my_permission('products.view'::text) AS has_my_permission))
 policy | public.variant_cost_corrections.VariantCostCorrections: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.variant_cost_corrections.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.variant_cost_corrections.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
