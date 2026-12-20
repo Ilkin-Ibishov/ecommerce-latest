@@ -28,6 +28,20 @@ const part = {
     detailApartment: "Квартира",
     detailLandmark: "Ориентир",
     landmarkPlaceholder: "Напр. рядом с аптекой",
+    // #502: the map pin.
+    mapOpen: "Отметить на карте",
+    mapChange: "Изменить точку на карте",
+    mapPinSet: "Место отмечено на карте",
+    mapTitle: "Место доставки на карте",
+    mapSearchPlaceholder: "Найдите адрес",
+    mapHint: "Перетащите метку на дом, чтобы курьер нашёл его точно.",
+    mapLoading: "Карта открывается…",
+    mapFailed: "Карта не открылась. Достаточно написать адрес.",
+    mapOutside: "Это место за пределами Азербайджана. Выберите другое.",
+    mapLocationDenied: "Не удалось определить ваше местоположение. Поставьте метку на карте сами.",
+    mapMyLocation: "Моё местоположение",
+    mapClear: "Убрать метку",
+    mapDone: "Готово",
   },
   // #501: the customer's address book.
   AddressBook: {

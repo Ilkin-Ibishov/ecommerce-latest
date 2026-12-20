@@ -2025,6 +2025,8 @@ export type Database = {
           label: string | null;
           landmark: string | null;
           last_used_at: string;
+          lat: number | null;
+          lng: number | null;
           store_id: string;
           updated_at: string;
           user_id: string;
@@ -2044,6 +2046,8 @@ export type Database = {
           label?: string | null;
           landmark?: string | null;
           last_used_at?: string;
+          lat?: number | null;
+          lng?: number | null;
           store_id?: string;
           updated_at?: string;
           user_id: string;
@@ -2062,6 +2066,8 @@ export type Database = {
           label?: string | null;
           landmark?: string | null;
           last_used_at?: string;
+          lat?: number | null;
+          lng?: number | null;
           store_id?: string;
           updated_at?: string;
           user_id?: string;
@@ -3179,6 +3185,7 @@ export type Database = {
       };
       orders: {
         Row: {
+          address_source: string | null;
           apartment: string | null;
           building: string | null;
           city: string | null;
@@ -3192,6 +3199,8 @@ export type Database = {
           customer_phone: string;
           delivery_address: string;
           delivery_fee_azn: number | null;
+          delivery_lat: number | null;
+          delivery_lng: number | null;
           delivery_method_id: string | null;
           delivery_method_name: string | null;
           discount_azn: number;
@@ -3202,6 +3211,7 @@ export type Database = {
           is_pickup: boolean;
           landmark: string | null;
           notes: string | null;
+          place_id: string | null;
           source: string;
           status: Database["public"]["Enums"]["order_status"];
           stock_taken_at_placement: boolean;
@@ -3213,6 +3223,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          address_source?: string | null;
           apartment?: string | null;
           building?: string | null;
           city?: string | null;
@@ -3226,6 +3237,8 @@ export type Database = {
           customer_phone: string;
           delivery_address: string;
           delivery_fee_azn?: number | null;
+          delivery_lat?: number | null;
+          delivery_lng?: number | null;
           delivery_method_id?: string | null;
           delivery_method_name?: string | null;
           discount_azn?: number;
@@ -3236,6 +3249,7 @@ export type Database = {
           is_pickup?: boolean;
           landmark?: string | null;
           notes?: string | null;
+          place_id?: string | null;
           source?: string;
           status?: Database["public"]["Enums"]["order_status"];
           stock_taken_at_placement?: boolean;
@@ -3246,6 +3260,7 @@ export type Database = {
           user_id?: string | null;
         };
         Update: {
+          address_source?: string | null;
           apartment?: string | null;
           building?: string | null;
           city?: string | null;
@@ -3259,6 +3274,8 @@ export type Database = {
           customer_phone?: string;
           delivery_address?: string;
           delivery_fee_azn?: number | null;
+          delivery_lat?: number | null;
+          delivery_lng?: number | null;
           delivery_method_id?: string | null;
           delivery_method_name?: string | null;
           discount_azn?: number;
@@ -3269,6 +3286,7 @@ export type Database = {
           is_pickup?: boolean;
           landmark?: string | null;
           notes?: string | null;
+          place_id?: string | null;
           source?: string;
           status?: Database["public"]["Enums"]["order_status"];
           stock_taken_at_placement?: boolean;

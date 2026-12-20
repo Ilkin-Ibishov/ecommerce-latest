@@ -27,11 +27,17 @@ Status letters and sources: `docs/business-rules.md`.
   BR-19; issues #500, #503]. Changing the text address or moving the order to pickup clears the details. Built in #500.
 - D Customers keep an address book (up to 10 per account, one default, per store and visible only to them). The
   first online order saves its address as the default unless the customer unticks "Save this address"; the same
-  text in the same city is not saved twice, it only refreshes the saved details (the 50 m pin rule comes with #502).
+  text in the same city is not saved twice, it only refreshes the saved details, unless both have map pins more than
+  50 m apart.
   A gift address is saved but never as the default. The order keeps its own copy, so editing or deleting a saved
   address never changes an order; deleting the default makes the most recently used non-gift address the default.
   Phone orders do not write to the book. The old single profile address moved into the book [owner 2026-12-19,
   delivery technical document FR-20, BR-17, BR-18, BR-21; issue #501]. Built in #501.
+- D At checkout the customer may pin the delivery point on a Google map (search, click or drag, or their own
+  location). The pin is optional and never replaces the text address; it must be inside Azerbaijan. The order and a
+  saved address keep it with its source (suggestion or pin); an address change or a move to pickup clears it. The map
+  loads only when the customer opens it, and without a key the shop works by text alone [owner 2026-12-19, delivery
+  technical document FR-17, 9.3; issue #502]. Built in #502.
 - D The free-delivery threshold is set per delivery method, not per store [owner 2026-12-10]. The courier fee is
   never a fixed amount: the owner sets each method's fee in settings [Ilkin 2026-12-13].
 - D Payment is on delivery (cash or card to the courier), or paid in advance by card-to-card transfer ("kartdan

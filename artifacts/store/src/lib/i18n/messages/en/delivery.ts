@@ -28,6 +28,20 @@ const part = {
     detailApartment: "Apartment",
     detailLandmark: "Landmark",
     landmarkPlaceholder: "E.g. next to the pharmacy",
+    // #502: the map pin.
+    mapOpen: "Mark on the map",
+    mapChange: "Change the map pin",
+    mapPinSet: "Location marked on the map",
+    mapTitle: "Delivery location on the map",
+    mapSearchPlaceholder: "Search for the address",
+    mapHint: "Drag the pin onto the building so the courier finds it exactly.",
+    mapLoading: "Opening the map…",
+    mapFailed: "The map did not open. Typing the address is enough.",
+    mapOutside: "This place is outside Azerbaijan. Choose another one.",
+    mapLocationDenied: "Your location could not be read. Place the pin on the map yourself.",
+    mapMyLocation: "My location",
+    mapClear: "Remove the pin",
+    mapDone: "Done",
   },
   // #501: the customer's address book.
   AddressBook: {

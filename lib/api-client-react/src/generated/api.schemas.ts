@@ -2148,6 +2148,40 @@ export type CreateOrderRequestItemsItem = {
   quantity: number;
 };
 
+/**
+ * autocomplete: a picked Google suggestion; pin: placed or moved on the map, or the customer's own location.
+ */
+export type DeliveryLocationSource = typeof DeliveryLocationSource[keyof typeof DeliveryLocationSource];
+
+
+export const DeliveryLocationSource = {
+  autocomplete: 'autocomplete',
+  pin: 'pin',
+} as const;
+
+/**
+ * #502. The delivery pin the customer confirmed on the map. Inside Azerbaijan only; without it the order goes by the text address.
+ */
+export interface DeliveryLocation {
+  /**
+   * @minimum 38.3
+   * @maximum 41.95
+   */
+  lat: number;
+  /**
+   * @minimum 44.7
+   * @maximum 50.9
+   */
+  lng: number;
+  /** autocomplete: a picked Google suggestion; pin: placed or moved on the map, or the customer's own location. */
+  source: DeliveryLocationSource;
+  /**
+   * The Google place id of the picked suggestion.
+   * @maxLength 300
+   */
+  place_id?: string;
+}
+
 export interface CreateOrderRequest {
   /**
      * S10. A name from GET /delivery-cities. Required when the store has delivery methods.
@@ -2186,6 +2220,7 @@ export interface CreateOrderRequest {
      * @maxLength 40
      */
   address_label?: string;
+  delivery_location?: DeliveryLocation | null;
   /** @maxLength 1000 */
   notes?: string | null;
   /** @maxLength 50 */

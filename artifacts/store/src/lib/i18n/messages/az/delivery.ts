@@ -26,6 +26,20 @@ export default {
     detailApartment: "Mənzil",
     detailLandmark: "Orientir",
     landmarkPlaceholder: "Məs. aptekin yanı",
+    // #502: the map pin.
+    mapOpen: "Xəritədə qeyd et",
+    mapChange: "Xəritədəki yeri dəyiş",
+    mapPinSet: "Yer xəritədə qeyd olunub",
+    mapTitle: "Çatdırılma yeri xəritədə",
+    mapSearchPlaceholder: "Ünvanı axtarın",
+    mapHint: "Kuryerin dəqiq tapması üçün pini evin üstünə çəkin.",
+    mapLoading: "Xəritə açılır…",
+    mapFailed: "Xəritə açılmadı. Ünvanı mətnlə yazmağınız kifayətdir.",
+    mapOutside: "Bu yer Azərbaycandan kənardadır. Başqa yer seçin.",
+    mapLocationDenied: "Yerinizi almaq alınmadı. Pini xəritədə özünüz qoyun.",
+    mapMyLocation: "Mənim yerim",
+    mapClear: "Pini sil",
+    mapDone: "Hazır",
   },
   // #501: the customer's address book.
   AddressBook: {

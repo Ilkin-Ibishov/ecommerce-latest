@@ -24,3 +24,5 @@ dated entry — this is a reference, not a log.
 - [agy-builder.md](agy-builder.md): how to launch the AGY builder, its quirks, the model quota and the open security
   items.
 - [db-backup.md](db-backup.md): the daily backup, restoring it by hand, and restoring one store.
+- [google-maps.md](google-maps.md): the Google Maps key, its restrictions, budget alerts and daily quotas for the
+  checkout map pin (#502).

@@ -29,6 +29,12 @@ describe("placeOrder address details", () => {
     expect(calls[0]!.args.p_address).toEqual({ floor: "5" });
   });
 
+  it("sends the map pin with the address (#502)", async () => {
+    const { db, calls } = fakeDb();
+    await placeOrder(db, { ...input, location: { lat: 40.4093, lng: 49.8671, source: "pin" } });
+    expect(calls[0]!.args.p_address).toEqual({ lat: 40.4093, lng: 49.8671, address_source: "pin" });
+  });
+
   it("leaves p_address out when no detail is given", async () => {
     const { db, calls } = fakeDb();
     await placeOrder(db, input);
