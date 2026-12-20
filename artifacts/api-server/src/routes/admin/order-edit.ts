@@ -38,7 +38,7 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
   const db = req.admin!;
   const { data: order, error: orderErr } = await db
     .from("orders")
-    .select("id, status, customer_phone, total_azn, confirmed_total, discount_azn, delivery_fee_azn, coupon_id, city, delivery_method_id, delivery_method_name")
+    .select("id, status, customer_phone, delivery_address, total_azn, confirmed_total, discount_azn, delivery_fee_azn, coupon_id, city, delivery_method_id, delivery_method_name")
     .eq("id", orderId)
     .maybeSingle();
   if (orderErr) {
@@ -159,10 +159,31 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
     return;
   }
 
+  // #504: a new delivery address goes through change_order_address, so the change is kept in the order's address
+  // history like any other; edit_order then saves the rest of the contact.
+  let contact = body.contact ?? null;
+  const newAddress = contact?.delivery_address?.trim();
+  if (contact && newAddress !== undefined) {
+    const { delivery_address: _moved, ...rest } = contact;
+    if (newAddress && newAddress !== (order.delivery_address ?? "").trim()) {
+      const { error: addrErr } = await db.rpc("change_order_address", {
+        p_order: orderId,
+        p_actor: req.user!.id,
+        p_address: { delivery_address: newAddress } as unknown as Json,
+      });
+      if (addrErr) {
+        sendDbError(req, res, addrErr, { logMessage: "Failed to change the order address" });
+        return;
+      }
+      contact = Object.keys(rest).length > 0 ? rest : null;
+    } else if (newAddress) {
+      contact = Object.keys(rest).length > 0 ? rest : null;
+    }
+  }
   const common = {
     p_order: orderId,
     p_actor: req.user!.id,
-    p_contact: (body.contact ?? null) as unknown as Json,
+    p_contact: contact as unknown as Json,
     p_items: (items ?? null) as unknown as Json,
     p_subtotal: subtotal,
     p_discount: discount,

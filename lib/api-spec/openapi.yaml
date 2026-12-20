@@ -7491,6 +7491,41 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: Not a courier, or not their delivery (DL030)
+  /courier/orders/{id}/pin:
+    post:
+      operationId: fixCourierOrderPin
+      tags: [delivery]
+      summary: The courier marks the pin wrong and saves where they stand
+      description: "#504. Couriers only, on open orders assigned to them. The pin's source becomes courier_fix and the old pin stays in the order's address history."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourierPinRequest"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: invalid_input, or a point outside Azerbaijan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Not a courier, or not their delivery (DL030)
+        "409":
+          description: The order is no longer open (OR003)
   /admin/returns:
     get:
       operationId: listCustomerReturns
@@ -8073,6 +8108,19 @@ components:
           maxLength: 500
           nullable: true
       required: [note]
+    CourierPinRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        lat:
+          type: number
+          minimum: 38.3
+          maximum: 41.95
+        lng:
+          type: number
+          minimum: 44.7
+          maximum: 50.9
+      required: [lat, lng]
     AdminProductList:
       type: object
       properties:

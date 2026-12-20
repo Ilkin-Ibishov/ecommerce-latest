@@ -2,6 +2,7 @@
 export default {
   OrderDesk: {
     // #504: address changes after ordering.
+    addressNewPlaceHint: "Yeni ünvan yazsanız, köhnə pin və detallar silinir. Lazımdırsa, onları yenidən daxil edin.",
     addressTitle: "Çatdırılma ünvanı",
     addressChange: "Ünvanı dəyiş",
     addressSave: "Ünvanı saxla",

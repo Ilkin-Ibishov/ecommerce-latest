@@ -37,9 +37,8 @@ describe("OrderAddressPanel", () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     const [url, init] = m.fetch.mock.calls[0]!;
     expect(url).toBe("/api/admin/orders/o1/address");
-    expect(JSON.parse(String((init as RequestInit).body))).toEqual({ address: {
-      delivery_address: "Xətai 10", building: null, entrance: null, floor: "2", apartment: null, landmark: null, lat: null, lng: null,
-    } });
+    // A new text is a new place: the old floor is not sent with it.
+    expect(JSON.parse(String((init as RequestInit).body))).toEqual({ address: { delivery_address: "Xətai 10" } });
   });
 
   it("tells a seller that a shipped order is the owner's to change, and asks the owner for a reason", () => {
@@ -81,5 +80,18 @@ describe("Courier card pin fix", () => {
     expect(screen.getByText("Admin.Delivery.addressChanged")).toBeTruthy();
     fireEvent.click(screen.getByText("Admin.Delivery.pinWrong"));
     await waitFor(() => expect(act).toHaveBeenCalledWith(courierOrder.id, "pin", { method: "POST", body: JSON.stringify({ lat: 40.41, lng: 49.86 }) }));
+  });
+});
+
+describe("OrderAddressPanel changes", () => {
+  it("sends only a changed detail, and nothing when nothing changed", async () => {
+    m.fetch.mockResolvedValue({ ok: true, json: async () => ({ changed: true, notify_courier: false }) });
+    render(h(OrderAddressPanel, { order, isOwner: false, onSaved: () => {} }));
+    fireEvent.click(screen.getByText("Admin.OrderDesk.addressChange"));
+    expect((screen.getByText("Admin.OrderDesk.addressSave").closest("button") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Delivery.detailFloor"), { target: { value: "5" } });
+    fireEvent.click(screen.getByText("Admin.OrderDesk.addressSave"));
+    await waitFor(() => expect(m.fetch).toHaveBeenCalled());
+    expect(JSON.parse(String((m.fetch.mock.calls[0]![1] as RequestInit).body))).toEqual({ address: { floor: "5" } });
   });
 });

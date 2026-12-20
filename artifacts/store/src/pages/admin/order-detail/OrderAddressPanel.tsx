@@ -57,6 +57,7 @@ export function OrderAddressPanel({ order, isOwner, onSaved }: { order: Order; i
           <Field label={t("Admin.OrderDesk.address")} required>
             <Textarea rows={2} value={form.address} maxLength={500} onChange={(e) => form.setAddress(e.target.value)} />
           </Field>
+          <p className="-mt-2 text-xs text-muted-foreground">{t("Admin.OrderDesk.addressNewPlaceHint")}</p>
           <AddressDetailsFields idPrefix="order-address" value={form.details} onChange={form.setDetails} />
           <LocationLinkField value={form.pin} onChange={form.setPin} address={form.address} disabled={form.saving} />
           {afterDispatch && (
@@ -66,7 +67,7 @@ export function OrderAddressPanel({ order, isOwner, onSaved }: { order: Order; i
           )}
           {form.error && <Notice tone="danger">{t(ERROR_KEYS[form.error])}</Notice>}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={form.saving || !form.address.trim() || (afterDispatch && !form.reason.trim())}>
+            <Button type="submit" disabled={form.saving || !form.dirty || !form.address.trim() || (afterDispatch && !form.reason.trim())}>
               {t("Admin.OrderDesk.addressSave")}
             </Button>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t("Admin.OrderDesk.addressCancel")}</Button>

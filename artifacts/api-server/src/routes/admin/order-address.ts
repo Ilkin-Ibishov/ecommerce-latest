@@ -26,7 +26,8 @@ router.patch("/admin/orders/:id/address", requireStaffOrAdmin, async (req: Reque
     p_reason: body.reason?.trim() || undefined,
   });
   if (error) {
-    if (error.code === "22P02") {
+    // A malformed id, or an order of another store, reads as not found.
+    if (error.code === "22P02" || error.code === "42501") {
       res.status(404).json({ error: "not_found" });
       return;
     }

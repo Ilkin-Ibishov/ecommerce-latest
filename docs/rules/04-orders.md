@@ -52,7 +52,8 @@ Status letters and sources: `docs/business-rules.md`.
   can mark the pin wrong and save where they stand (source courier_fix). Every change, the courier's included, is kept
   with the old and new values; the customer's saved addresses are not changed. A city change stays in the order edit
   (with its fee and reconfirm rules) [owner 2026-12-19, delivery technical document 12.2, FR-21, FR-22; issue #504].
-  Built in #504.
+  Built in #504; the courier sees the change when their list reloads, and offering the courier's pin to the customer
+  at their next checkout is left for later.
 - D The free-delivery threshold is set per delivery method, not per store [owner 2026-12-10]. The courier fee is
   never a fixed amount: the owner sets each method's fee in settings [Ilkin 2026-12-13].
 - D Payment is on delivery (cash or card to the courier), or paid in advance by card-to-card transfer ("kartdan

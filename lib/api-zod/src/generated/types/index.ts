@@ -126,6 +126,7 @@ export * from './courierHandoverRequestOrdersItem';
 export * from './courierHandoverRequestOrdersItemMethod';
 export * from './courierList';
 export * from './courierNoteRequest';
+export * from './courierPinRequest';
 export * from './courierOrder';
 export * from './courierOrderLine';
 export * from './courierOrderList';

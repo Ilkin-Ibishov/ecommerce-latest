@@ -4,6 +4,7 @@ import type { MessageSchema } from "../../schema";
 const part = {
   OrderDesk: {
     // #504: address changes after ordering.
+    addressNewPlaceHint: "A new address drops the old pin and details. Enter them again if needed.",
     addressTitle: "Delivery address",
     addressChange: "Change address",
     addressSave: "Save address",

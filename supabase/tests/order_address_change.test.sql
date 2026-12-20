@@ -3,7 +3,7 @@
 -- Statuses are set directly (with triggers off) to reach each stage. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(27);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000005040a01', 'k504-owner@example.invalid'),
@@ -30,7 +30,7 @@ create function pg_temp.place(p text) returns uuid language sql as $$
     jsonb_build_array(jsonb_build_object('product_id', '00000000-0000-4000-8000-000005040b00',
       'variant_id', '00000000-0000-4000-8000-000005040b01', 'quantity', 1, 'product_price_snapshot', 10,
       'product_title_snapshot', 'K', 'variant_title_snapshot', null, 'sku_snapshot', null, 'line_total', 10)),
-    null, null, null, '{"floor":"2","lat":40.4093,"lng":49.8671,"address_source":"pin"}') $$;
+    null, 0, null, '{"floor":"2","lat":40.4093,"lng":49.8671,"address_source":"pin"}') $$;
 create function pg_temp.stage(p text, p_status text) returns void language plpgsql as $$
 begin
   set local session_replication_role = replica;
@@ -43,6 +43,8 @@ create function pg_temp.addr(p text) returns text language sql as $$
 create function pg_temp.changes(p text) returns int language sql as $$
   select count(*)::int from public.order_address_changes where order_id = pg_temp.o(p) $$;
 
+-- The customer's saved address, which no change may touch.
+select public.save_customer_address(pg_temp.u('05'), '{"address_line":"Nizami 3","floor":"2","lat":40.4093,"lng":49.8671}');
 select pg_temp.place('01');
 select pg_temp.place('02');
 select pg_temp.place('03');
@@ -63,6 +65,10 @@ select is((public.change_order_address(pg_temp.o('01'), pg_temp.u('02'), '{"deli
 select is(pg_temp.changes('01'), 2, 'and adds no history row');
 select throws_ok($$select public.change_order_address(pg_temp.o('01'), pg_temp.u('02'), '{"lat":40.41}')$$, '22023', null,
   'half a pin is refused');
+select throws_ok($$select public.change_order_address(pg_temp.o('01'), pg_temp.u('02'), '{"lat":null}')$$, '22023', null,
+  'and so is half a clear');
+select throws_ok($$select public.change_order_address('00000000-0000-4000-8000-000005040cff', pg_temp.u('02'), '{"delivery_address":"X"}')$$,
+  'OR012', null, 'an unknown order is not found');
 select throws_ok($$select public.change_order_address(pg_temp.o('01'), pg_temp.u('02'), '{"lat":48.85,"lng":2.35}')$$, '23514', null,
   'a pin abroad is refused');
 select throws_ok($$select public.change_order_address(pg_temp.o('01'), pg_temp.u('05'), '{"delivery_address":"X"}')$$, 'OR015', null,
@@ -99,6 +105,9 @@ update public.orders set is_pickup = true where id = pg_temp.o('01');
 set local session_replication_role = origin;
 select throws_ok($$select public.change_order_address(pg_temp.o('01'), pg_temp.u('02'), '{"delivery_address":"Z"}')$$, '22023', null,
   'a pickup order has no address to change');
+
+select is((select row(address_line, floor, lat, lng)::text from public.customer_addresses where user_id = pg_temp.u('05')),
+  '("Nizami 3",2,40.409300,49.867100)', 'the customer''s saved address is not changed');
 
 -- Staff read the history; nobody writes it directly.
 set local role authenticated;

@@ -2,7 +2,7 @@
 -- a row to order_address_changes with the address, details and pin before and after.
 --   change_order_address(order, actor, address, reason): staff or owner until the order is shipped; once shipped (or
 --     after a failed delivery) the owner only, with a reason (OR015 owner only, OR016 reason required). Finished
---     orders are refused (OR003) and so are pickup orders (22023). The address object may name delivery_address, the
+--     orders are refused (OR003) and so are pickup orders (22023); an unknown order is OR012. The address object may name delivery_address, the
 --     five details and lat/lng (numbers to set a pin, null to clear it); a key it leaves out keeps its value. A new
 --     text address without a pin clears the old pin and details (orders_clear_stale_details) unless the object sets
 --     them again. Answers {changed, courier_id, notify_courier}; notify_courier is true when a courier already has
@@ -54,6 +54,9 @@ BEGIN
 
   SELECT o.id, o.status, o.is_pickup, o.courier_id, o.delivery_address INTO v_order
   FROM public.orders AS o WHERE o.id = p_order FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Order not found: %', p_order USING ERRCODE = 'OR012';
+  END IF;
   IF v_order.status IN ('delivered'::public.order_status, 'refused_at_delivery'::public.order_status,
                         'cancelled'::public.order_status) THEN
     RAISE EXCEPTION 'Order % is finished', p_order USING ERRCODE = 'OR003';
@@ -71,6 +74,9 @@ BEGIN
   END IF;
 
   IF p_address ? 'lat' OR p_address ? 'lng' THEN
+    IF NOT (p_address ? 'lat' AND p_address ? 'lng') THEN
+      RAISE EXCEPTION 'lat and lng go together' USING ERRCODE = '22023';
+    END IF;
     IF jsonb_typeof(p_address->'lat') = 'number' AND jsonb_typeof(p_address->'lng') = 'number' THEN
       v_lat := round((p_address->>'lat')::numeric, 6);
       v_lng := round((p_address->>'lng')::numeric, 6);
@@ -88,6 +94,7 @@ BEGIN
     -- A changed text clears the old details and pin (trigger); they are set again below when the object names them.
     UPDATE public.orders AS o SET delivery_address = v_line WHERE o.id = p_order AND o.delivery_address IS DISTINCT FROM v_line;
   END IF;
+  IF p_address ?| ARRAY['building', 'entrance', 'floor', 'apartment', 'landmark', 'lat'] THEN
   UPDATE public.orders AS o
   SET building = CASE WHEN p_address ? 'building' THEN NULLIF(btrim(p_address->>'building'), '') ELSE o.building END,
       entrance = CASE WHEN p_address ? 'entrance' THEN NULLIF(btrim(p_address->>'entrance'), '') ELSE o.entrance END,
@@ -100,6 +107,7 @@ BEGIN
                             ELSE o.address_source END,
       place_id = CASE WHEN p_address ? 'lat' THEN NULL ELSE o.place_id END
   WHERE o.id = p_order;
+  END IF;
   v_new := public.order_address_json(p_order);
 
   IF v_new = v_old THEN

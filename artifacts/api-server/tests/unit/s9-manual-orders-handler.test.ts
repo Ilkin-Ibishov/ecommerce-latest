@@ -259,7 +259,9 @@ describe("PATCH /admin/orders/:id", () => {
     h.state.rpcData = { new_total: 23, reconfirm: false };
     const res = await send("PATCH", "/admin/orders/o1", { contact: { delivery_address: "Sumqayit" } });
     expect(res.status).toBe(200);
-    expect(h.state.rpcCalls[0]!.params).toMatchObject({ p_items: null, p_subtotal: 16, p_set_fee: false });
+    // #504: the new address goes through change_order_address, so it lands in the order's address history.
+    expect(h.state.rpcCalls[0]).toMatchObject({ fn: "change_order_address", params: { p_order: "o1", p_address: { delivery_address: "Sumqayit" } } });
+    expect(h.state.rpcCalls[1]!.params).toMatchObject({ p_items: null, p_subtotal: 16, p_set_fee: false, p_contact: null });
   });
 
   it("checks a changed phone, and lets an unchanged bad one save", async () => {
