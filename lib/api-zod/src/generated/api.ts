@@ -577,7 +577,7 @@ export const GetMarginReportAliasResponse = zod.object({
   "total_units_sold": zod.number(),
   "total_unpriced_units": zod.number().optional(),
   "unpriced_units_out": zod.number().optional(),
-  "total_delivery_service_cost": zod.number().optional().describe('#495. What the shop paid delivery services (Bolt, Wolt, post) for orders handed to them in the period; the shop\'s cost, apart from the delivery fee.'),
+  "total_delivery_service_cost": zod.number().nullish().describe('#495. What the shop paid delivery services (Bolt, Wolt, post) for hand-overs in the period; the shop\'s cost, apart from the delivery fee. Left out when the report is narrowed to a category; null when it could not be read.'),
   "variants": zod.array(zod.object({
   "variant_id": zod.string(),
   "sku": zod.string().nullish(),
@@ -652,7 +652,7 @@ export const GetMarginReportResponse = zod.object({
   "total_units_sold": zod.number(),
   "total_unpriced_units": zod.number().optional(),
   "unpriced_units_out": zod.number().optional(),
-  "total_delivery_service_cost": zod.number().optional().describe('#495. What the shop paid delivery services (Bolt, Wolt, post) for orders handed to them in the period; the shop\'s cost, apart from the delivery fee.'),
+  "total_delivery_service_cost": zod.number().nullish().describe('#495. What the shop paid delivery services (Bolt, Wolt, post) for hand-overs in the period; the shop\'s cost, apart from the delivery fee. Left out when the report is narrowed to a category; null when it could not be read.'),
   "variants": zod.array(zod.object({
   "variant_id": zod.string(),
   "sku": zod.string().nullish(),

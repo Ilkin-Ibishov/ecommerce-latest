@@ -4,7 +4,7 @@
 --   20261219170200_self_delivery_functions.sql.
 -- hand_order_to_carrier: records the service (the method's default when none is named), tracking and cost and moves
 --   the order to shipped in one transaction; only for service and post orders (DL031).
--- delivery_service_cost: what the shop paid services in a period, for the margin report.
+-- delivery_service_cost: what the shop paid services in a period (order_carrier_handoffs), for the margin report.
 CREATE OR REPLACE FUNCTION public.guard_order_courier()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -84,9 +84,12 @@ BEGIN
   v_name := COALESCE(NULLIF(btrim(p_carrier_name), ''),
     (SELECT dm.default_carrier_name FROM public.delivery_methods AS dm WHERE dm.id = v_order.delivery_method_id));
   UPDATE public.orders AS o
-  SET carrier_name = v_name, tracking_ref = NULLIF(btrim(p_tracking_ref), ''), carrier_cost_azn = p_cost
+  SET carrier_name = v_name, tracking_ref = NULLIF(btrim(p_tracking_ref), '')
   WHERE o.id = p_order;
   RETURN QUERY SELECT * FROM public.set_order_status(p_order, 'shipped'::public.order_status, p_actor, NULL);
+  -- Each hand-over is its own row: a redelivery after a failed attempt keeps the earlier trip and its cost.
+  INSERT INTO public.order_carrier_handoffs (store_id, order_id, carrier_name, tracking_ref, cost_azn, actor_id)
+  SELECT o.store_id, o.id, o.carrier_name, o.tracking_ref, p_cost, p_actor FROM public.orders AS o WHERE o.id = p_order;
 END;
 $function$;
 
@@ -100,14 +103,13 @@ STABLE
 SECURITY DEFINER
 SET search_path TO ''
 AS $function$
-  -- #495 (BR-14): what the shop paid services for orders it handed to them in the period (the shipped step), kept apart
-  -- from the delivery fee the customer pays. Always the shop's cost, whatever happened to the order (Q-11).
-  SELECT COALESCE(sum(o.carrier_cost_azn), 0)::numeric(12,2)
-  FROM public.orders AS o
-  WHERE o.store_id = public.default_store_id() AND o.carrier_cost_azn IS NOT NULL
-    AND EXISTS (SELECT 1 FROM public.order_status_history AS h
-                WHERE h.order_id = o.id AND h.new_status = 'shipped'
-                  AND h.changed_at >= p_start_date AND h.changed_at < p_end_date)
+  -- #495 (BR-14): what the shop paid services for hand-overs in the period, each trip counted once in the period it
+  -- happened, kept apart from the delivery fee the customer pays. Always the shop's cost, whatever happened to the
+  -- order (Q-11).
+  SELECT COALESCE(sum(h.cost_azn), 0)::numeric(12,2)
+  FROM public.order_carrier_handoffs AS h
+  WHERE h.store_id = public.default_store_id() AND h.cost_azn IS NOT NULL
+    AND h.created_at >= p_start_date AND h.created_at < p_end_date
 $function$;
 
 REVOKE ALL ON FUNCTION public.delivery_service_cost(timestamp with time zone, timestamp with time zone) FROM PUBLIC, anon, authenticated;

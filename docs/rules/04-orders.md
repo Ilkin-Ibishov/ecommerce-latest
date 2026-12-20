@@ -96,4 +96,5 @@ Status letters and sources: `docs/business-rules.md`.
   or a seller hands the order to the service from ready_for_dispatch; that moves it to shipped. The service's name is
   needed (the method's default service when left empty, DL024), a post order also needs its tracking number (DL025),
   and the order goes only once it is paid in full by transfer (prepaid only at first, DL029). What the shop paid the
-  service is kept on the order and shown on the margin report as delivery services, apart from the delivery fee.
+  service is kept per trip (a redelivery adds a trip), seen only by the owner, and shown on the margin report as
+  delivery services, apart from the delivery fee; a report narrowed to one category leaves it out.

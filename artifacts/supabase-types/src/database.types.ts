@@ -2852,6 +2852,40 @@ export type Database = {
           },
         ];
       };
+      order_carrier_handoffs: {
+        Row: {
+          actor_id: string;
+          carrier_name: string;
+          cost_azn: number | null;
+          created_at: string;
+          id: string;
+          order_id: string;
+          store_id: string;
+          tracking_ref: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id: string;
+          carrier_name: string;
+          cost_azn?: number | null;
+          created_at?: string;
+          id?: string;
+          order_id: string;
+          store_id?: string;
+          tracking_ref?: string | null;
+        };
+        Update: {
+          actor_id?: string;
+          carrier_name?: string;
+          cost_azn?: number | null;
+          created_at?: string;
+          id?: string;
+          order_id?: string;
+          store_id?: string;
+          tracking_ref?: string | null;
+        };
+        Relationships: [];
+      };
       order_courier_events: {
         Row: {
           actor_id: string;
@@ -3192,7 +3226,6 @@ export type Database = {
           confirmed_total: number | null;
           coupon_id: string | null;
           carrier_user_id: string | null;
-          carrier_cost_azn: number | null;
           carrier_name: string | null;
           tracking_ref: string | null;
           courier_id: string | null;
@@ -3234,7 +3267,6 @@ export type Database = {
           confirmed_total?: number | null;
           coupon_id?: string | null;
           carrier_user_id?: string | null;
-          carrier_cost_azn?: number | null;
           carrier_name?: string | null;
           tracking_ref?: string | null;
           courier_id?: string | null;
@@ -3275,7 +3307,6 @@ export type Database = {
           confirmed_total?: number | null;
           coupon_id?: string | null;
           carrier_user_id?: string | null;
-          carrier_cost_azn?: number | null;
           carrier_name?: string | null;
           tracking_ref?: string | null;
           courier_id?: string | null;

@@ -216,6 +216,7 @@ const part = {
     costMissing: "Себестоимость не указана",
     deliveryServices: "Службы доставки",
     deliveryServicesHint: "Оплачено Bolt, Wolt и почте",
+    deliveryServicesUnknown: "Не удалось прочитать, обновите страницу",
     unitsSold: "Продано ед.",
     topContributors: "Топ товаров по прибыли",
     bottomContributors: "Товары с наименьшей прибылью / убытком",

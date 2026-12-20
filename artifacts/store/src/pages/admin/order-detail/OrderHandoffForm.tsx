@@ -10,13 +10,12 @@ interface HandoffOrder {
   delivery_kind?: string | null;
   carrier_name?: string | null;
   tracking_ref?: string | null;
-  carrier_cost_azn?: number | string | null;
 }
 
 /**
  * #495 (spec FR-03): a Bolt, Wolt or post order goes on the way when the seller hands it to the service. The service
- * name may stay empty (the method's default is used); post needs a tracking number. Once on the way it shows who
- * took it and the tracking number.
+ * name may stay empty (the method's default is used); post needs a tracking number. What the shop paid is kept per
+ * trip for the margin report and is not shown on the order. Once on the way it shows who took it and the tracking number.
  */
 export function OrderHandoffForm({ order, busy, onSubmit }: {
   order: HandoffOrder;
@@ -38,9 +37,6 @@ export function OrderHandoffForm({ order, busy, onSubmit }: {
         <div><dt className="text-muted-foreground">{t("Admin.Delivery.handoffCarrier")}</dt><dd>{order.carrier_name}</dd></div>
         {order.tracking_ref && (
           <div><dt className="text-muted-foreground">{t("Admin.Delivery.handoffTracking")}</dt><dd className="font-mono">{order.tracking_ref}</dd></div>
-        )}
-        {order.carrier_cost_azn != null && (
-          <div><dt className="text-muted-foreground">{t("Admin.Delivery.handoffCost")}</dt><dd>{Number(order.carrier_cost_azn).toFixed(2)} ₼</dd></div>
         )}
       </dl>
     );

@@ -214,6 +214,7 @@ export default {
     costMissing: "Maya dəyəri qeyd olunmayıb",
     deliveryServices: "Çatdırılma xidmətləri",
     deliveryServicesHint: "Bolt, Wolt və poçta ödənən",
+    deliveryServicesUnknown: "Oxunmadı, səhifəni yeniləyin",
     unitsSold: "Satılmış vahidlər",
     topContributors: "Ən çox marja gətirən məhsullar",
     bottomContributors: "Ən az / mənfi marja gətirən məhsullar",

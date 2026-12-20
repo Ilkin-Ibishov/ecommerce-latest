@@ -3,7 +3,7 @@
 -- 00000000-0000-4000-8000-000000495. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000495a01', 'ex-owner@example.invalid'),
@@ -35,9 +35,12 @@ create function pg_temp.st(p_id uuid, p_status text) returns void language sql a
 select pg_temp.place(pg_temp.o(n)) from (values ('01'), ('02'), ('03')) v(n);
 select pg_temp.st(pg_temp.o(n), 'phone_verified') from (values ('01'), ('02'), ('03')) v(n);
 select pg_temp.st(pg_temp.o(n), 'ready_for_dispatch') from (values ('01'), ('02'), ('03')) v(n);
+select pg_temp.place(pg_temp.o('04'));
+select pg_temp.st(pg_temp.o('04'), 'phone_verified');
+select pg_temp.st(pg_temp.o('04'), 'ready_for_dispatch');
 -- Order 02 goes by post; order 03 is an own-courier order.
 set local session_replication_role = replica;
-update public.orders set delivery_kind = 'post' where id = pg_temp.o('02');
+update public.orders set delivery_kind = 'post' where id in (pg_temp.o('02'), pg_temp.o('04'));
 update public.orders set delivery_kind = 'own_courier' where id = pg_temp.o('03');
 set local session_replication_role = origin;
 
@@ -54,27 +57,46 @@ select throws_ok($$select * from public.hand_order_to_carrier(pg_temp.o('01'), p
 select null::jsonb from public.record_order_transfer(pg_temp.o('01'), pg_temp.u('01'), 15);
 select results_eq($$select old_status, new_status from public.hand_order_to_carrier(pg_temp.o('01'), pg_temp.u('01'), '  ', null, 4.50)$$,
   $$values ('ready_for_dispatch'::text, 'shipped'::text)$$, 'a paid service order is handed over');
-select is((select row(carrier_name, tracking_ref, carrier_cost_azn)::text from public.orders where id = pg_temp.o('01')),
-  row('Wolt', null::text, 4.50::numeric(10,2))::text, 'with the method''s default service when none is named, and the cost');
+select is((select row(carrier_name, tracking_ref)::text from public.orders where id = pg_temp.o('01')),
+  row('Wolt', null::text)::text, 'with the method''s default service when none is named');
+select results_eq($$select carrier_name, cost_azn from public.order_carrier_handoffs where order_id = pg_temp.o('01')$$,
+  $$values ('Wolt'::text, 4.50::numeric)$$, 'the hand-over and what the shop paid are kept apart from the order');
 select lives_ok($$select pg_temp.st(pg_temp.o('01'), 'delivered')$$, 'staff record that the service delivered it');
 
--- Post: the tracking number is required.
+-- Post: the tracking number is required, and an unpaid post order does not go either.
+select throws_ok($$select * from public.hand_order_to_carrier(pg_temp.o('04'), pg_temp.u('01'), 'Azərpoçt', 'RR999AZ', 2)$$,
+  'DL029', null, 'an unpaid post order is not handed over (prepaid by transfer only)');
 select null::jsonb from public.record_order_transfer(pg_temp.o('02'), pg_temp.u('01'), 15);
 select throws_ok($$select * from public.hand_order_to_carrier(pg_temp.o('02'), pg_temp.u('01'), 'Azərpoçt', '', 3)$$,
   'DL025', null, 'a post order needs its tracking number');
 select lives_ok($$select * from public.hand_order_to_carrier(pg_temp.o('02'), pg_temp.u('01'), 'Azərpoçt', 'RR123456789AZ', 3)$$,
   'a post order goes with its tracking number');
 select is((select tracking_ref from public.orders where id = pg_temp.o('02')), 'RR123456789AZ', 'the tracking number is kept');
+-- A failed attempt and a second trip: both trips and both costs stay.
+select pg_temp.st(pg_temp.o('02'), 'delivery_failed');
+select pg_temp.st(pg_temp.o('02'), 'ready_for_dispatch');
+select lives_ok($$select * from public.hand_order_to_carrier(pg_temp.o('02'), pg_temp.u('01'), 'Azərpoçt', 'RR22AZ', 2)$$,
+  'the post order goes again after a failed attempt');
+select is((select count(*)::int from public.order_carrier_handoffs where order_id = pg_temp.o('02')), 2,
+  'each trip is its own hand-over; the first one is not overwritten');
+select throws_ok($$update public.order_carrier_handoffs set cost_azn = 0 where order_id = pg_temp.o('02')$$, 'ST148', null,
+  'a hand-over is written once and never changed');
 
 -- Only service and post orders are handed over this way.
 select throws_ok($$select * from public.hand_order_to_carrier(pg_temp.o('03'), pg_temp.u('01'), 'Bolt', null, 1)$$,
   'DL031', null, 'an own-courier order is not handed to a service');
 
 -- BR-14: the margin report's service cost.
-select is(public.delivery_service_cost(now() - interval '1 day', now() + interval '1 day'), 7.50::numeric,
+select is(public.delivery_service_cost(now() - interval '1 day', now() + interval '1 day'), 9.50::numeric,
   'what the shop paid services in the period, apart from the delivery fee');
 select is(public.delivery_service_cost(now() + interval '1 day', now() + interval '2 days'), 0::numeric,
   'nothing outside the period');
+
+-- The cost is the shop's: a customer reading their own orders does not see it.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000495a02","role":"authenticated"}';
+select is((select count(*)::int from public.order_carrier_handoffs), 0, 'a customer cannot read what the shop paid the service');
+reset role;
 
 select * from finish();
 rollback;

@@ -105,11 +105,21 @@ describe("#495 margin report", () => {
     expect(r.json.total_delivery_service_cost).toBe(7.5);
   });
 
-  it("still answers when the service cost cannot be read", async () => {
+  it("still answers when the service cost cannot be read, and says so with null", async () => {
     mocks.rpcSpy.mockImplementation(async (name: string) =>
       name === "delivery_service_cost" ? { data: null, error: { code: "XX000", message: "down" } } : { data: [], error: null });
     const r = await call(marginsRouter, "get", "/admin/margins", {}, undefined, { startDate: "2026-12-01", endDate: "2026-12-19" });
     expect(r.status).toBe(200);
-    expect(r.json.total_delivery_service_cost).toBe(0);
+    expect(r.json.total_delivery_service_cost).toBeNull();
+  });
+
+  it("leaves the store-wide service cost out of a report narrowed to one category", async () => {
+    mocks.rpcSpy.mockImplementation(async (name: string) =>
+      name === "delivery_service_cost" ? { data: 7.5, error: null } : { data: [], error: null });
+    const r = await call(marginsRouter, "get", "/admin/margins", {}, undefined,
+      { startDate: "2026-12-01", endDate: "2026-12-19", categoryId: "cat-1" });
+    expect(r.status).toBe(200);
+    expect("total_delivery_service_cost" in r.json).toBe(false);
+    expect(mocks.rpcSpy).not.toHaveBeenCalledWith("delivery_service_cost", expect.anything());
   });
 });

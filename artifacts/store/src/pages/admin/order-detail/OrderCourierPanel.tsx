@@ -30,7 +30,6 @@ interface CourierOrder {
   courier_note?: string | null;
   carrier_name?: string | null;
   tracking_ref?: string | null;
-  carrier_cost_azn?: number | string | null;
   order_items?: { id: string; quantity: number; product_title_snapshot?: string | null; sku_snapshot?: string | null }[];
 }
 

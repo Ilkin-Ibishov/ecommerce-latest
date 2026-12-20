@@ -11172,7 +11172,8 @@ components:
           type: number
         total_delivery_service_cost:
           type: number
-          description: "#495. What the shop paid delivery services (Bolt, Wolt, post) for orders handed to them in the period; the shop's cost, apart from the delivery fee."
+          nullable: true
+          description: "#495. What the shop paid delivery services (Bolt, Wolt, post) for hand-overs in the period; the shop's cost, apart from the delivery fee. Left out when the report is narrowed to a category; null when it could not be read."
         variants:
           type: array
           items:
