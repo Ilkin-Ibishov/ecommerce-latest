@@ -99,11 +99,12 @@ select ok(not exists (select 1 from pg_proc p, aclexplode(coalesce(p.proacl, acl
 select ok(has_function_privilege('service_role', 'public.pgtap_s16_new_fn()', 'EXECUTE'), 'service_role keeps EXECUTE on new functions');
 
 -- Criterion 4: SECURITY DEFINER functions the browser roles may call are exactly the reviewed ones.
+-- #537: has_my_permission backs the RBAC read policies and answers only for auth.uid() (rbac-v1.md §7).
 select set_eq(
   $$select n.nspname || '.' || p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where p.prosecdef and n.nspname in ('public', 'private')
       and (has_function_privilege('anon', p.oid, 'EXECUTE') or has_function_privilege('authenticated', p.oid, 'EXECUTE'))$$,
-  $$values ('public.current_store_id'), ('public.is_admin'), ('public.is_store_admin'),
+  $$values ('public.current_store_id'), ('public.is_admin'), ('public.is_store_admin'), ('public.has_my_permission'),
            ('private.category_is_visible'), ('private.public_variant_availability')$$,
   'only the reviewed SECURITY DEFINER functions are callable by anon or authenticated');
 
