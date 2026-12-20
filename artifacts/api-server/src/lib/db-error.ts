@@ -201,6 +201,25 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   CA001: { status: 409, error: "address_limit" },
   CA002: { status: 404, error: "not_found" },
   CA003: { status: 409, error: "gift_address_not_default" },
+  // #537 roles and permissions (docs/design-notes/rbac-v1.md §13.4).
+  RB001: { status: 403, error: "missing_permission" },
+  RB002: { status: 403, error: "owner_only" },
+  RB010: { status: 409, error: "role_limit_reached" },
+  RB011: { status: 409, error: "role_name_taken" },
+  RB012: { status: 422, error: "unknown_permission" },
+  RB013: { status: 422, error: "invalid_permission_set" },
+  RB014: { status: 409, error: "role_is_default" },
+  RB015: { status: 409, error: "role_in_use" },
+  RB016: { status: 400, error: "invalid_source" },
+  RB017: { status: 404, error: "not_found" },
+  RB020: { status: 409, error: "target_not_staff" },
+  RB021: { status: 422, error: "invalid_role" },
+  RB022: { status: 403, error: "cannot_change_own_role" },
+  RB023: { status: 403, error: "target_stronger_than_actor" },
+  RB024: { status: 403, error: "cannot_assign_stronger_role" },
+  RB025: { status: 403, error: "target_manages_employees" },
+  RB030: { status: 409, error: "courier_has_open_work" },
+  RB031: { status: 409, error: "till_open" },
 };
 
 function extractCode(err: unknown): { code?: string; message?: string } {
@@ -232,7 +251,7 @@ export function mapDbError(err: unknown, opts?: DbErrorOptions): MappedDbError {
     code && ST_ERROR_MAP[code]
       ? code
       : message
-        ? /\b((?:ST|OR|DL|CA)0\d{2})\b/.exec(message)?.[1]
+        ? /\b((?:ST|OR|DL|CA|RB)0\d{2})\b/.exec(message)?.[1]
         : undefined;
 
   if (stCode && ST_ERROR_MAP[stCode]) {
@@ -265,7 +284,7 @@ export function sendInternalError(
 export function extractDbErrorCode(err: unknown): string | undefined {
   const { code, message } = extractCode(err);
   if (code) return code;
-  if (message) return /\b((?:ST|OR|DL|CA)0\d{2})\b/.exec(message)?.[1];
+  if (message) return /\b((?:ST|OR|DL|CA|RB)0\d{2})\b/.exec(message)?.[1];
   return undefined;
 }
 

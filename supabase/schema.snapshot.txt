@@ -791,6 +791,12 @@ column | payment_methods.active | boolean not null default true
 column | payment_methods.code | text not null
 column | payment_methods.label | text not null
 column | payment_methods.store_id | uuid not null default public.default_store_id()
+column | permissions.key | text not null
+column | permissions.kind | text not null
+column | permissions.label_key | text not null
+column | permissions.module | text not null
+column | permissions.requires | text
+column | permissions.sort_order | integer not null
 column | pickup_payments.actor_id | uuid not null
 column | pickup_payments.amount | numeric(12,2) not null
 column | pickup_payments.created_at | timestamp with time zone not null default now()
@@ -892,6 +898,12 @@ column | reservations.status | text not null default 'active'::text
 column | reservations.store_id | uuid not null default public.default_store_id()
 column | reservations.updated_at | timestamp with time zone not null default now()
 column | reservations.variant_id | uuid not null
+column | role_template_permissions.permission_key | text not null
+column | role_template_permissions.template_key | text not null
+column | role_templates.description_key | text
+column | role_templates.key | text not null
+column | role_templates.label_key | text not null
+column | role_templates.sort_order | integer not null
 column | sale_line_parts.cost_weight | numeric(12,4) not null
 column | sale_line_parts.created_at | timestamp with time zone not null default now()
 column | sale_line_parts.id | uuid not null default gen_random_uuid()
@@ -1029,6 +1041,18 @@ column | store_plan_limits.products | integer
 column | store_plan_limits.staff | integer
 column | store_plan_limits.store_id | uuid not null
 column | store_plan_limits.updated_at | timestamp with time zone not null default now()
+column | store_role_permissions.permission_key | text not null
+column | store_role_permissions.role_id | uuid not null
+column | store_role_permissions.store_id | uuid not null default public.default_store_id()
+column | store_roles.created_at | timestamp with time zone not null default now()
+column | store_roles.created_by | uuid
+column | store_roles.description | text
+column | store_roles.id | uuid not null default gen_random_uuid()
+column | store_roles.is_default | boolean not null default false
+column | store_roles.name | text not null
+column | store_roles.source_template_key | text
+column | store_roles.store_id | uuid not null default public.default_store_id()
+column | store_roles.updated_at | timestamp with time zone not null default now()
 column | store_settings.description | text
 column | store_settings.key | text not null
 column | store_settings.store_id | uuid not null default public.default_store_id()
@@ -1069,6 +1093,7 @@ column | users.id | uuid not null
 column | users.phone | text
 column | users.role | text not null default 'customer'::text
 column | users.store_id | uuid not null default public.default_store_id()
+column | users.store_role_id | uuid
 column | users.updated_at | timestamp with time zone not null default now()
 column | variant_barcodes.barcode | text not null
 column | variant_barcodes.created_at | timestamp with time zone not null default now()
@@ -1681,6 +1706,10 @@ constraint | password_login_throttle.password_login_throttle_pkey | PRIMARY KEY 
 constraint | password_login_throttle.password_login_throttle_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE
 constraint | payment_methods.payment_methods_pkey | PRIMARY KEY (store_id, code)
 constraint | payment_methods.payment_methods_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | permissions.chk_permissions_key | CHECK ((key ~ '^[a-z_]+\.[a-z_]+$'::text))
+constraint | permissions.chk_permissions_kind | CHECK ((kind = ANY (ARRAY['view'::text, 'manage'::text, 'sensitive'::text])))
+constraint | permissions.permissions_pkey | PRIMARY KEY (key)
+constraint | permissions.permissions_requires_fkey | FOREIGN KEY (requires) REFERENCES public.permissions(key)
 constraint | pickup_payments.pickup_payments_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | pickup_payments.pickup_payments_amount_check | CHECK ((amount > (0)::numeric))
 constraint | pickup_payments.pickup_payments_method_check | CHECK ((method = ANY (ARRAY['cash'::text, 'card'::text])))
@@ -1759,6 +1788,11 @@ constraint | reservations.reservations_store_id_fkey | FOREIGN KEY (store_id) RE
 constraint | reservations.reservations_store_id_id_key | UNIQUE (store_id, id)
 constraint | reservations.reservations_store_reservation_number_key | UNIQUE (store_id, reservation_number)
 constraint | reservations.reservations_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE RESTRICT
+constraint | role_template_permissions.role_template_permissions_permission_key_fkey | FOREIGN KEY (permission_key) REFERENCES public.permissions(key) ON DELETE RESTRICT
+constraint | role_template_permissions.role_template_permissions_pkey | PRIMARY KEY (template_key, permission_key)
+constraint | role_template_permissions.role_template_permissions_template_key_fkey | FOREIGN KEY (template_key) REFERENCES public.role_templates(key) ON DELETE CASCADE
+constraint | role_templates.chk_role_templates_key | CHECK ((key ~ '^[a-z_]+$'::text))
+constraint | role_templates.role_templates_pkey | PRIMARY KEY (key)
 constraint | sale_line_parts.chk_sale_line_parts_amounts | CHECK (((list_price >= (0)::numeric) AND (price_share >= (0)::numeric) AND (cost_weight >= (0)::numeric)))
 constraint | sale_line_parts.chk_sale_line_parts_quantity | CHECK (((quantity >= 1) AND (quantity <= 99)))
 constraint | sale_line_parts.chk_sale_line_parts_source | CHECK ((((sale_id IS NOT NULL) AND (line_no IS NOT NULL) AND (order_item_id IS NULL)) OR ((sale_id IS NULL) AND (line_no IS NULL) AND (order_item_id IS NOT NULL))))
@@ -1839,6 +1873,16 @@ constraint | store_plan_limits.store_plan_limits_pkey | PRIMARY KEY (store_id)
 constraint | store_plan_limits.store_plan_limits_products_check | CHECK (((products IS NULL) OR (products >= 0)))
 constraint | store_plan_limits.store_plan_limits_staff_check | CHECK (((staff IS NULL) OR (staff >= 0)))
 constraint | store_plan_limits.store_plan_limits_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE
+constraint | store_role_permissions.store_role_permissions_permission_key_fkey | FOREIGN KEY (permission_key) REFERENCES public.permissions(key) ON DELETE RESTRICT
+constraint | store_role_permissions.store_role_permissions_pkey | PRIMARY KEY (role_id, permission_key)
+constraint | store_role_permissions.store_role_permissions_role_fkey | FOREIGN KEY (store_id, role_id) REFERENCES public.store_roles(store_id, id) ON DELETE CASCADE
+constraint | store_role_permissions.store_role_permissions_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | store_roles.chk_store_roles_description_len | CHECK (((description IS NULL) OR (char_length(description) <= 300)))
+constraint | store_roles.chk_store_roles_name_len | CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 60)))
+constraint | store_roles.store_roles_pkey | PRIMARY KEY (id)
+constraint | store_roles.store_roles_source_template_key_fkey | FOREIGN KEY (source_template_key) REFERENCES public.role_templates(key) ON DELETE SET NULL
+constraint | store_roles.store_roles_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | store_roles.store_roles_store_id_id_key | UNIQUE (store_id, id)
 constraint | store_settings.store_settings_pkey | PRIMARY KEY (store_id, key)
 constraint | store_settings.store_settings_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | store_signups.store_signups_pkey | PRIMARY KEY (id)
@@ -1859,6 +1903,8 @@ constraint | users.users_role_check | CHECK ((role = ANY (ARRAY['customer'::text
 constraint | users.users_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | users.users_store_id_id_key | UNIQUE (store_id, id)
 constraint | users.users_store_phone_key | UNIQUE (store_id, phone)
+constraint | users.users_store_role_fkey | FOREIGN KEY (store_id, store_role_id) REFERENCES public.store_roles(store_id, id) ON DELETE RESTRICT
+constraint | users.users_store_role_matches_role | CHECK (((role = 'staff'::text) = (store_role_id IS NOT NULL)))
 constraint | variant_barcodes.uq_variant_barcodes_variant_barcode | UNIQUE (variant_id, barcode)
 constraint | variant_barcodes.variant_barcodes_pack_quantity_check | CHECK ((pack_quantity > (0)::numeric))
 constraint | variant_barcodes.variant_barcodes_pkey | PRIMARY KEY (id)
@@ -3122,6 +3168,37 @@ BEGIN
 END;
 $function$
 
+function | assign_store_role(p_actor uuid, p_user uuid, p_role_id uuid) | CREATE OR REPLACE FUNCTION public.assign_store_role(p_actor uuid, p_user uuid, p_role_id uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_target record;
+  v_old_name text;
+  v_new_name text;
+BEGIN
+  PERFORM public.assert_row_in_store('users', p_user);
+  SELECT u.id, u.role, u.store_role_id INTO v_target FROM public.users u
+  WHERE u.id = p_user AND u.store_id = v_store FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'User not found' USING ERRCODE = 'ST041'; END IF;
+  IF v_target.role <> 'staff' THEN RAISE EXCEPTION 'Only a seller has a store role' USING ERRCODE = 'RB020'; END IF;
+  SELECT r.name INTO v_new_name FROM public.store_roles r WHERE r.id = p_role_id AND r.store_id = v_store FOR SHARE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Invalid store role' USING ERRCODE = 'RB021'; END IF;
+  SELECT r.name INTO v_old_name FROM public.store_roles r WHERE r.id = v_target.store_role_id FOR SHARE;
+  PERFORM public.rbac_assert_team_change(p_actor, p_user, 'staff', v_target.store_role_id, 'staff', p_role_id);
+  IF p_role_id = v_target.store_role_id THEN RETURN v_target.store_role_id; END IF;
+  UPDATE public.users SET store_role_id = p_role_id WHERE id = p_user;
+  INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
+  VALUES (v_store, p_actor, 'assign_store_role', 'user', p_user,
+          jsonb_build_object('old_role_id', v_target.store_role_id, 'old_role_name', v_old_name,
+                             'new_role_id', p_role_id, 'new_role_name', v_new_name));
+  RETURN v_target.store_role_id;
+END;
+$function$
+
 function | auth_ip_blocked(p_ip text) | CREATE OR REPLACE FUNCTION public.auth_ip_blocked(p_ip text)
  RETURNS boolean
  LANGUAGE sql
@@ -3734,6 +3811,34 @@ BEGIN
   VALUES (p_order, p_actor, CASE WHEN v_role = 'admin' THEN 'owner' ELSE 'staff' END, left(v_reason, 500), v_old, v_new);
   RETURN jsonb_build_object('changed', true, 'courier_id', v_order.courier_id,
     'notify_courier', v_order.courier_id IS NOT NULL);
+END;
+$function$
+
+function | change_team_member(p_actor uuid, p_user uuid, p_role text, p_store_role_id uuid) | CREATE OR REPLACE FUNCTION public.change_team_member(p_actor uuid, p_user uuid, p_role text, p_store_role_id uuid)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_target record;
+  v_new_store_role uuid := p_store_role_id;
+BEGIN
+  PERFORM public.assert_row_in_store('users', p_user);
+  SELECT u.id, u.role, u.store_role_id INTO v_target FROM public.users u
+  WHERE u.id = p_user AND u.store_id = v_store FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'User not found' USING ERRCODE = 'ST041'; END IF;
+  IF p_role = 'staff' AND v_new_store_role IS NULL THEN
+    v_new_store_role := COALESCE(
+      CASE WHEN v_target.role = 'staff' THEN v_target.store_role_id END,
+      (SELECT r.id FROM public.store_roles r WHERE r.store_id = v_store AND r.is_default),
+      public.ensure_default_store_role(v_store));
+  END IF;
+  PERFORM 1 FROM public.store_roles r WHERE r.id IN (v_target.store_role_id, v_new_store_role) FOR SHARE;
+  PERFORM public.rbac_assert_team_change(p_actor, p_user, v_target.role, v_target.store_role_id,
+                                         p_role, CASE WHEN p_role = 'staff' THEN v_new_store_role END);
+  RETURN public.set_user_role(p_actor, p_user, p_role, CASE WHEN p_role = 'staff' THEN v_new_store_role END);
 END;
 $function$
 
@@ -4660,6 +4765,56 @@ BEGIN
 END;
 $function$
 
+function | create_store_role(p_actor uuid, p_name text, p_description text, p_template_key text, p_source_role_id uuid) | CREATE OR REPLACE FUNCTION public.create_store_role(p_actor uuid, p_name text, p_description text, p_template_key text, p_source_role_id uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.rbac_require_owner(p_actor);
+  v_label text;
+  v_keys text[];
+  v_id uuid;
+BEGIN
+  IF (p_template_key IS NULL) = (p_source_role_id IS NULL) THEN
+    RAISE EXCEPTION 'Give a template or a source role' USING ERRCODE = 'RB016';
+  END IF;
+  IF p_template_key IS NOT NULL THEN
+    SELECT t.key INTO v_label FROM public.role_templates t WHERE t.key = p_template_key;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Unknown template' USING ERRCODE = 'RB016'; END IF;
+    SELECT array_agg(tp.permission_key ORDER BY tp.permission_key) INTO v_keys
+    FROM public.role_template_permissions tp WHERE tp.template_key = p_template_key;
+  ELSE
+    SELECT r.source_template_key INTO v_label FROM public.store_roles r
+    WHERE r.id = p_source_role_id AND r.store_id = v_store FOR SHARE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Unknown source role' USING ERRCODE = 'RB016'; END IF;
+    SELECT array_agg(rp.permission_key ORDER BY rp.permission_key) INTO v_keys
+    FROM public.store_role_permissions rp WHERE rp.store_id = v_store AND rp.role_id = p_source_role_id;
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('store_roles.count:' || v_store::text));
+  IF (SELECT count(*) FROM public.store_roles r WHERE r.store_id = v_store) >= 20 THEN
+    RAISE EXCEPTION 'A store has at most 20 roles' USING ERRCODE = 'RB010';
+  END IF;
+  BEGIN
+    INSERT INTO public.store_roles (store_id, name, description, source_template_key, created_by)
+    VALUES (v_store, btrim(p_name), NULLIF(btrim(p_description), ''), v_label, p_actor) RETURNING id INTO v_id;
+  EXCEPTION WHEN unique_violation THEN
+    RAISE EXCEPTION 'Role name taken' USING ERRCODE = 'RB011';
+  END;
+  INSERT INTO public.store_role_permissions (store_id, role_id, permission_key)
+  SELECT v_store, v_id, k FROM unnest(COALESCE(v_keys, '{}'::text[])) AS k;
+  INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
+  VALUES (v_store, p_actor, 'create_store_role', 'store_role', v_id,
+          jsonb_build_object('name', btrim(p_name), 'source',
+            CASE WHEN p_template_key IS NOT NULL THEN jsonb_build_object('template', p_template_key)
+                 ELSE jsonb_build_object('role', p_source_role_id) END,
+            'permissions', to_jsonb(COALESCE(v_keys, '{}'::text[]))));
+  RETURN v_id;
+END;
+$function$
+
 function | current_store_id() | CREATE OR REPLACE FUNCTION public.current_store_id()
  RETURNS uuid
  LANGUAGE sql
@@ -5288,6 +5443,35 @@ BEGIN
 END;
 $function$
 
+function | delete_store_role(p_actor uuid, p_role_id uuid) | CREATE OR REPLACE FUNCTION public.delete_store_role(p_actor uuid, p_role_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.rbac_require_owner(p_actor);
+  v_role record;
+  v_members jsonb;
+BEGIN
+  SELECT r.id, r.name, r.is_default INTO v_role FROM public.store_roles r
+  WHERE r.id = p_role_id AND r.store_id = v_store FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Role not found' USING ERRCODE = 'RB017'; END IF;
+  IF v_role.is_default THEN RAISE EXCEPTION 'The default role cannot be deleted' USING ERRCODE = 'RB014'; END IF;
+  SELECT jsonb_agg(jsonb_build_object('id', u.id, 'full_name', u.full_name) ORDER BY u.full_name, u.id) INTO v_members
+  FROM public.users u WHERE u.store_id = v_store AND u.store_role_id = p_role_id;
+  IF v_members IS NOT NULL THEN
+    RAISE EXCEPTION 'The role has members' USING ERRCODE = 'RB015', DETAIL = v_members::text;
+  END IF;
+  INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
+  VALUES (v_store, p_actor, 'delete_store_role', 'store_role', p_role_id,
+          jsonb_build_object('name', v_role.name, 'permissions', to_jsonb(ARRAY(
+            SELECT rp.permission_key FROM public.store_role_permissions rp
+            WHERE rp.store_id = v_store AND rp.role_id = p_role_id ORDER BY rp.permission_key))));
+  DELETE FROM public.store_roles WHERE id = p_role_id AND store_id = v_store;
+END;
+$function$
+
 function | delivery_cities() | CREATE OR REPLACE FUNCTION public.delivery_cities()
  RETURNS TABLE(name text, region text, sort_order integer)
  LANGUAGE sql
@@ -5683,6 +5867,38 @@ BEGIN
     RAISE EXCEPTION 'At least one admin must remain in the store' USING ERRCODE = 'ST040';
   END IF;
   RETURN NULL;
+END;
+$function$
+
+function | ensure_default_store_role(p_store uuid) | CREATE OR REPLACE FUNCTION public.ensure_default_store_role(p_store uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_id uuid;
+  v_name text := 'Satıcı';
+  v_n int := 1;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('store_roles.default:' || p_store::text));
+  SELECT r.id INTO v_id FROM public.store_roles r WHERE r.store_id = p_store AND r.is_default;
+  IF FOUND THEN
+    RETURN v_id;
+  END IF;
+  WHILE EXISTS (SELECT 1 FROM public.store_roles r
+                WHERE r.store_id = p_store AND lower(btrim(r.name)) = lower(v_name)) LOOP
+    v_n := v_n + 1;
+    v_name := 'Satıcı (' || v_n || ')';
+  END LOOP;
+  INSERT INTO public.store_roles (store_id, name, source_template_key, is_default)
+  VALUES (p_store, v_name, 'seller', true) RETURNING id INTO v_id;
+  INSERT INTO public.store_role_permissions (store_id, role_id, permission_key)
+  SELECT p_store, v_id, t.permission_key FROM public.role_template_permissions t WHERE t.template_key = 'seller';
+  INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
+  VALUES (p_store, NULL, 'create_store_role', 'store_role', v_id,
+          jsonb_build_object('name', v_name, 'source', 'default', 'template', 'seller'));
+  RETURN v_id;
 END;
 $function$
 
@@ -6625,6 +6841,24 @@ AS $function$
     AND o.created_at <= p_to;
 $function$
 
+function | get_team_access(p_user uuid) | CREATE OR REPLACE FUNCTION public.get_team_access(p_user uuid)
+ RETURNS TABLE(role text, store_role_id uuid, store_role_name text, permissions text[])
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT u.role, u.store_role_id, r.name,
+         CASE WHEN u.role = 'admin' THEN (SELECT array_agg(p.key ORDER BY p.sort_order) FROM public.permissions p)
+              WHEN u.role = 'staff' THEN COALESCE((SELECT array_agg(rp.permission_key ORDER BY rp.permission_key)
+                                                   FROM public.store_role_permissions rp
+                                                   WHERE rp.store_id = u.store_id AND rp.role_id = u.store_role_id),
+                                                  '{}'::text[])
+              ELSE '{}'::text[] END
+  FROM public.users u
+  LEFT JOIN public.store_roles r ON r.store_id = u.store_id AND r.id = u.store_role_id
+  WHERE u.id = p_user AND u.store_id = public.default_store_id()
+$function$
+
 function | gift_box_max_boxes(p_product_id uuid) | CREATE OR REPLACE FUNCTION public.gift_box_max_boxes(p_product_id uuid)
  RETURNS integer
  LANGUAGE sql
@@ -6882,6 +7116,33 @@ begin
   end if;
   return new;
 end;
+$function$
+
+function | has_my_permission(p_permission text) | CREATE OR REPLACE FUNCTION public.has_my_permission(p_permission text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT public.has_permission((SELECT auth.uid()), p_permission)
+$function$
+
+function | has_permission(p_user uuid, p_permission text) | CREATE OR REPLACE FUNCTION public.has_permission(p_user uuid, p_permission text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1 FROM public.users u
+    WHERE u.id = p_user
+      AND u.store_id = public.default_store_id()
+      AND (u.role = 'admin'
+           OR (u.role = 'staff' AND EXISTS (
+                 SELECT 1 FROM public.store_role_permissions rp
+                 WHERE rp.store_id = u.store_id
+                   AND rp.role_id = u.store_role_id
+                   AND rp.permission_key = p_permission))))
 $function$
 
 function | header_store_id() | CREATE OR REPLACE FUNCTION public.header_store_id()
@@ -8680,6 +8941,89 @@ BEGIN
 END;
 $function$
 
+function | rbac_assert_team_change(p_actor uuid, p_user uuid, p_old_role text, p_old_store_role uuid, p_new_role text, p_new_store_role uuid) | CREATE OR REPLACE FUNCTION public.rbac_assert_team_change(p_actor uuid, p_user uuid, p_old_role text, p_old_store_role uuid, p_new_role text, p_new_store_role uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_actor_role text := public.require_permission(p_actor, ARRAY['employees.manage']);
+  v_mine text[];
+BEGIN
+  IF p_old_role = 'admin' THEN
+    RAISE EXCEPTION 'The owner role cannot be changed here' USING ERRCODE = 'ST043';
+  END IF;
+  IF v_actor_role <> 'admin' THEN
+    IF p_user = p_actor THEN
+      RAISE EXCEPTION 'Nobody changes their own role' USING ERRCODE = 'RB022';
+    END IF;
+    v_mine := public.rbac_member_permissions(v_actor_role, (SELECT u.store_role_id FROM public.users u
+                                                            WHERE u.id = p_actor AND u.store_id = v_store));
+    IF NOT public.rbac_member_permissions(p_old_role, p_old_store_role) <@ v_mine THEN
+      RAISE EXCEPTION 'The employee has permissions you do not' USING ERRCODE = 'RB023';
+    END IF;
+    IF NOT public.rbac_member_permissions(p_new_role, p_new_store_role) <@ v_mine THEN
+      RAISE EXCEPTION 'The new role has permissions you do not' USING ERRCODE = 'RB024';
+    END IF;
+    IF 'employees.manage' = ANY (public.rbac_member_permissions(p_old_role, p_old_store_role)) THEN
+      RAISE EXCEPTION 'The employee also manages employees' USING ERRCODE = 'RB025';
+    END IF;
+  END IF;
+  -- S18 / S19 apply to every actor, only when the person's role actually changes.
+  IF p_new_role IS DISTINCT FROM p_old_role THEN
+    IF EXISTS (SELECT 1 FROM public.orders o
+               WHERE o.store_id = v_store AND (o.courier_id = p_user OR o.carrier_user_id = p_user)
+                 AND o.status IN ('ready_for_dispatch'::public.order_status, 'shipped'::public.order_status,
+                                  'delivery_failed'::public.order_status))
+       OR EXISTS (SELECT 1 FROM public.courier_cash_debts(v_store) d
+                  WHERE d.courier_id = p_user AND (d.balance > 0 OR d.handovers_waiting > 0)) THEN
+      RAISE EXCEPTION 'The employee has open deliveries or courier cash' USING ERRCODE = 'RB030';
+    END IF;
+    IF p_old_role = 'staff' AND EXISTS (
+         SELECT 1 FROM public.counter_sales s
+         WHERE s.store_id = v_store AND s.cashier_id = p_user AND s.status = 'posted'
+           AND (public.cash_box_expected(v_store) ->> 'started')::boolean
+           AND (public.cash_box_expected(v_store) ->> 'since' IS NULL
+                OR s.sold_at > (public.cash_box_expected(v_store) ->> 'since')::timestamptz)) THEN
+      RAISE EXCEPTION 'The employee has sales in the open till' USING ERRCODE = 'RB031';
+    END IF;
+  END IF;
+END;
+$function$
+
+function | rbac_member_permissions(p_role text, p_store_role_id uuid) | CREATE OR REPLACE FUNCTION public.rbac_member_permissions(p_role text, p_store_role_id uuid)
+ RETURNS text[]
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT CASE
+    WHEN p_role = 'admin' THEN ARRAY(SELECT p.key FROM public.permissions p ORDER BY p.key)
+    WHEN p_role = 'courier' THEN ARRAY['money.manage', 'orders.manage']
+    WHEN p_role = 'staff' THEN ARRAY(SELECT rp.permission_key FROM public.store_role_permissions rp
+                                     WHERE rp.store_id = public.default_store_id() AND rp.role_id = p_store_role_id
+                                     ORDER BY rp.permission_key)
+    ELSE '{}'::text[] END
+$function$
+
+function | rbac_require_owner(p_actor uuid) | CREATE OR REPLACE FUNCTION public.rbac_require_owner(p_actor uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p_actor AND u.store_id = v_store AND u.role = 'admin') THEN
+    RAISE EXCEPTION 'Only the store owner manages roles' USING ERRCODE = 'RB002';
+  END IF;
+  RETURN v_store;
+END;
+$function$
+
 function | reassign_courier_orders(p_from uuid, p_to uuid, p_actor uuid, p_orders uuid[], p_reason text) | CREATE OR REPLACE FUNCTION public.reassign_courier_orders(p_from uuid, p_to uuid, p_actor uuid, p_orders uuid[] DEFAULT NULL::uuid[], p_reason text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -10133,6 +10477,25 @@ BEGIN
 END;
 $function$
 
+function | require_permission(p_actor uuid, p_permissions text[]) | CREATE OR REPLACE FUNCTION public.require_permission(p_actor uuid, p_permissions text[])
+ RETURNS text
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_role text;
+BEGIN
+  SELECT u.role INTO v_role FROM public.users u
+  WHERE u.id = p_actor AND u.store_id = public.default_store_id();
+  IF v_role IS NULL OR NOT EXISTS (
+       SELECT 1 FROM unnest(p_permissions) AS k(key) WHERE public.has_permission(p_actor, k.key)) THEN
+    RAISE EXCEPTION 'Missing permission: %', array_to_string(p_permissions, ' | ') USING ERRCODE = 'RB001';
+  END IF;
+  RETURN v_role;
+END;
+$function$
+
 function | reserve_order_stock(p_order_id uuid, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.reserve_order_stock(p_order_id uuid, p_actor_id uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -10853,6 +11216,60 @@ BEGIN
 END;
 $function$
 
+function | save_store_role(p_actor uuid, p_role_id uuid, p_name text, p_description text, p_permissions text[]) | CREATE OR REPLACE FUNCTION public.save_store_role(p_actor uuid, p_role_id uuid, p_name text, p_description text, p_permissions text[])
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.rbac_require_owner(p_actor);
+  v_role record;
+  v_new text[] := ARRAY(SELECT DISTINCT k FROM unnest(COALESCE(p_permissions, '{}'::text[])) AS k ORDER BY k);
+  v_old text[];
+  v_unknown text[];
+  v_missing jsonb;
+  v_added text[];
+  v_removed text[];
+  v_members int;
+BEGIN
+  SELECT r.id, r.name INTO v_role FROM public.store_roles r WHERE r.id = p_role_id AND r.store_id = v_store FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Role not found' USING ERRCODE = 'RB017'; END IF;
+
+  v_unknown := ARRAY(SELECT k FROM unnest(v_new) AS k WHERE NOT EXISTS (SELECT 1 FROM public.permissions p WHERE p.key = k));
+  IF cardinality(v_unknown) > 0 THEN
+    RAISE EXCEPTION 'Unknown permission: %', array_to_string(v_unknown, ', ') USING ERRCODE = 'RB012';
+  END IF;
+  SELECT jsonb_agg(jsonb_build_object('key', p.key, 'requires', p.requires) ORDER BY p.sort_order) INTO v_missing
+  FROM public.permissions p WHERE p.key = ANY (v_new) AND p.requires IS NOT NULL AND NOT (p.requires = ANY (v_new));
+  IF v_missing IS NOT NULL THEN
+    RAISE EXCEPTION 'Permission set is not closed' USING ERRCODE = 'RB013', DETAIL = v_missing::text;
+  END IF;
+
+  v_old := ARRAY(SELECT rp.permission_key FROM public.store_role_permissions rp
+                 WHERE rp.store_id = v_store AND rp.role_id = p_role_id ORDER BY rp.permission_key);
+  v_added := ARRAY(SELECT k FROM unnest(v_new) AS k EXCEPT SELECT k FROM unnest(v_old) AS k ORDER BY 1);
+  v_removed := ARRAY(SELECT k FROM unnest(v_old) AS k EXCEPT SELECT k FROM unnest(v_new) AS k ORDER BY 1);
+  BEGIN
+    UPDATE public.store_roles SET name = btrim(p_name), description = NULLIF(btrim(p_description), '')
+    WHERE id = p_role_id AND store_id = v_store;
+  EXCEPTION WHEN unique_violation THEN
+    RAISE EXCEPTION 'Role name taken' USING ERRCODE = 'RB011';
+  END;
+  DELETE FROM public.store_role_permissions rp
+  WHERE rp.store_id = v_store AND rp.role_id = p_role_id AND rp.permission_key = ANY (v_removed);
+  INSERT INTO public.store_role_permissions (store_id, role_id, permission_key)
+  SELECT v_store, p_role_id, k FROM unnest(v_added) AS k;
+
+  SELECT count(*) INTO v_members FROM public.users u WHERE u.store_id = v_store AND u.store_role_id = p_role_id;
+  INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
+  VALUES (v_store, p_actor, 'update_store_role', 'store_role', p_role_id,
+          jsonb_build_object('old_name', v_role.name, 'new_name', btrim(p_name), 'added', to_jsonb(v_added),
+                             'removed', to_jsonb(v_removed), 'member_count', v_members));
+  RETURN jsonb_build_object('added', to_jsonb(v_added), 'removed', to_jsonb(v_removed), 'member_count', v_members);
+END;
+$function$
+
 function | search_products(query_text text, lang_code text) | CREATE OR REPLACE FUNCTION public.search_products(query_text text, lang_code text DEFAULT 'az'::text)
  RETURNS TABLE(id uuid, slug text, price numeric, title text, description text, rank real)
  LANGUAGE sql
@@ -11408,13 +11825,15 @@ begin
 end;
 $function$
 
-function | set_user_role(p_actor uuid, p_user uuid, p_role text) | CREATE OR REPLACE FUNCTION public.set_user_role(p_actor uuid, p_user uuid, p_role text)
+function | set_user_role(p_actor uuid, p_user uuid, p_role text, p_store_role_id uuid) | CREATE OR REPLACE FUNCTION public.set_user_role(p_actor uuid, p_user uuid, p_role text, p_store_role_id uuid DEFAULT NULL::uuid)
  RETURNS text
  LANGUAGE plpgsql
  SET search_path TO ''
 AS $function$
 DECLARE
   v_old_role text;
+  v_old_store_role uuid;
+  v_new_store_role uuid;
   v_store uuid;
 BEGIN
   PERFORM public.assert_row_in_store('users', p_user);
@@ -11423,7 +11842,7 @@ BEGIN
     RAISE EXCEPTION 'Unknown role' USING ERRCODE = 'ST045';
   END IF;
 
-  SELECT role, store_id INTO v_old_role, v_store
+  SELECT role, store_id, store_role_id INTO v_old_role, v_store, v_old_store_role
   FROM public.users
   WHERE id = p_user
   FOR UPDATE;
@@ -11432,7 +11851,12 @@ BEGIN
     RAISE EXCEPTION 'User not found' USING ERRCODE = 'ST041';
   END IF;
 
-  IF v_old_role = p_role THEN
+  IF p_store_role_id IS NOT NULL AND (p_role <> 'staff' OR NOT EXISTS (
+       SELECT 1 FROM public.store_roles r WHERE r.id = p_store_role_id AND r.store_id = v_store)) THEN
+    RAISE EXCEPTION 'Invalid store role' USING ERRCODE = 'RB021';
+  END IF;
+
+  IF v_old_role = p_role AND (p_store_role_id IS NULL OR p_store_role_id IS NOT DISTINCT FROM v_old_store_role) THEN
     RETURN v_old_role;
   END IF;
 
@@ -11451,8 +11875,10 @@ BEGIN
   END IF;
 
   UPDATE public.users
-  SET role = p_role
-  WHERE id = p_user;
+  SET role = p_role,
+      store_role_id = CASE WHEN p_role = 'staff' THEN p_store_role_id END
+  WHERE id = p_user
+  RETURNING store_role_id INTO v_new_store_role;
 
   INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
   VALUES (
@@ -11461,7 +11887,8 @@ BEGIN
     'change_user_role',
     'user',
     p_user,
-    jsonb_build_object('old_role', v_old_role, 'new_role', p_role)
+    jsonb_build_object('old_role', v_old_role, 'new_role', p_role,
+                       'old_store_role_id', v_old_store_role, 'new_store_role_id', v_new_store_role)
   );
 
   RETURN v_old_role;
@@ -13089,6 +13516,24 @@ BEGIN
 END;
 $function$
 
+function | trg_users_store_role_sync() | CREATE OR REPLACE FUNCTION public.trg_users_store_role_sync()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.role = 'staff' THEN
+    IF NEW.store_role_id IS NULL THEN
+      NEW.store_role_id := public.ensure_default_store_role(NEW.store_id);
+    END IF;
+  ELSE
+    NEW.store_role_id := NULL;
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | trg_variant_costs_fill() | CREATE OR REPLACE FUNCTION public.trg_variant_costs_fill()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -13592,6 +14037,7 @@ grant function | assert_rows_in_store(p_table text, p_ids uuid[]) | postgres:EXE
 grant function | assign_order_carrier(p_order uuid, p_carrier uuid, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | assign_order_courier(p_order uuid, p_courier uuid, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | assign_order_stock(p_order_id uuid, p_store_id uuid, p_actor_id uuid) | postgres:EXECUTE
+grant function | assign_store_role(p_actor uuid, p_user uuid, p_role_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | auth_ip_blocked(p_ip text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | bank_expected(p_store_id uuid) | postgres:EXECUTE
 grant function | bank_lock(p_store_id uuid) | postgres:EXECUTE
@@ -13610,6 +14056,7 @@ grant function | cash_box_totals(p_store_id uuid) | postgres:EXECUTE
 grant function | cash_count_amount(p_counts jsonb) | postgres:EXECUTE
 grant function | category_product_counts() | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | change_order_address(p_order uuid, p_actor uuid, p_address jsonb, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | change_team_member(p_actor uuid, p_user uuid, p_role text, p_store_role_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | chk_counter_sale_payments_sum() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | chk_counter_sales_has_payments() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | close_cash_box(p_period_close_id uuid, p_kept_amount numeric, p_taken_by uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -13634,6 +14081,7 @@ grant function | courier_orders_to_settle(p_courier_id uuid, p_session_user uuid
 grant function | courier_set_order_status(p_order uuid, p_courier uuid, p_status public.order_status, p_refused jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | create_customer_return(p_payload jsonb, p_request_key text, p_payload_hash text, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric, p_hold_type text, p_notes text, p_expires_at timestamp with time zone, p_actor_id uuid, p_reservation_number text, p_payment_method text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | create_store_role(p_actor uuid, p_name text, p_description text, p_template_key text, p_source_role_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | current_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | customer_can_review(p_user_id uuid, p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | customer_return_json(p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -13644,6 +14092,7 @@ grant function | damage_assembly_part(p_batch_id uuid, p_variant_id uuid, p_quan
 grant function | decrement_stock_safe(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | default_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delete_customer_address(p_user uuid, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | delete_store_role(p_actor uuid, p_role_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delivery_cities() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delivery_fee_for(p_price numeric, p_free_over numeric, p_goods numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delivery_max_attempts(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -13653,6 +14102,7 @@ grant function | edit_order_with_delivery(p_order uuid, p_actor uuid, p_contact 
 grant function | end_assembly_batch(p_batch_id uuid, p_cancel boolean, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | enforce_role_immutability() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | ensure_an_admin_remains() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | ensure_default_store_role(p_store uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | exchange_needs(p_return uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | find_auth_user_id_by_email(p_email text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | find_auth_user_id_by_phone(p_phone text) | postgres:EXECUTE, service_role:EXECUTE
@@ -13665,6 +14115,7 @@ grant function | get_low_stock_signals(p_search text, p_status text) | service_r
 grant function | get_margin_report(p_start_date timestamp with time zone, p_end_date timestamp with time zone, p_category_id uuid) | service_role:EXECUTE, store_api:EXECUTE
 grant function | get_reorder_suggestions(p_window_days integer, p_target_days integer, p_min_sales integer) | service_role:EXECUTE, store_api:EXECUTE
 grant function | get_store_metrics_orders(p_from timestamp with time zone, p_to timestamp with time zone) | service_role:EXECUTE, store_api:EXECUTE
+grant function | get_team_access(p_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | gift_box_max_boxes(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_delivery_method_kind() | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_delivery_steps() | postgres:EXECUTE, service_role:EXECUTE
@@ -13675,6 +14126,8 @@ grant function | guard_order_reconfirm() | postgres:EXECUTE, service_role:EXECUT
 grant function | guard_pickup_payment() | postgres:EXECUTE, service_role:EXECUTE
 grant function | hand_order_to_carrier(p_order uuid, p_actor uuid, p_carrier_name text, p_tracking_ref text, p_cost numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | handle_new_user() | postgres:EXECUTE, service_role:EXECUTE
+grant function | has_my_permission(p_permission text) | authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | has_permission(p_user uuid, p_permission text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | header_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | increment_stock(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | is_admin() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE
@@ -13714,6 +14167,9 @@ grant function | preview_customer_return(p_payload jsonb, p_actor uuid) | postgr
 grant function | private.category_is_visible(p_category_id uuid) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | private.public_variant_availability() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | purge_store_data(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | rbac_assert_team_change(p_actor uuid, p_user uuid, p_old_role text, p_old_store_role uuid, p_new_role text, p_new_store_role uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | rbac_member_permissions(p_role text, p_store_role_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | rbac_require_owner(p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | reassign_courier_orders(p_from uuid, p_to uuid, p_actor uuid, p_orders uuid[], p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | rebuild_on_hand(p_variant_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | receipt_cancel_average(p_variant_id uuid, p_receipt_tx uuid, OUT avg_cost numeric, OUT basis_qty numeric) | postgres:EXECUTE, service_role:EXECUTE
@@ -13739,6 +14195,7 @@ grant function | reject_customer_return(p_id uuid, p_reason text, p_actor uuid) 
 grant function | release_order_holds(p_order_id uuid, p_actor_id uuid) | postgres:EXECUTE
 grant function | reopen_courier_handover(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | request_otp_code(p_store_id uuid, p_phone text, p_code_hash text, p_ttl_minutes integer, p_cooldown_seconds integer, p_max_per_hour integer, p_max_per_day integer, p_store_max_per_day integer) | postgres:EXECUTE, service_role:EXECUTE
+grant function | require_permission(p_actor uuid, p_permissions text[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | reserve_order_stock(p_order_id uuid, p_actor_id uuid) | postgres:EXECUTE
 grant function | restock_legacy_order(p_order_id uuid, p_store_id uuid, p_actor_id uuid, p_note text) | postgres:EXECUTE
 grant function | reverse_bank_movement(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -13751,6 +14208,7 @@ grant function | revoke_user_sessions(p_user_id uuid) | postgres:EXECUTE, servic
 grant function | save_customer_address(p_user uuid, p_data jsonb, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | save_delivery_method(p_data jsonb, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | save_gift_box(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE
+grant function | save_store_role(p_actor uuid, p_role_id uuid, p_name text, p_description text, p_permissions text[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | search_products(query_text text, lang_code text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | self_delivery_enabled(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | set_bank_commission(p_pct numeric, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -13764,7 +14222,7 @@ grant function | set_pickup_order_delivered(p_order uuid, p_method text, p_actor
 grant function | set_product_stock_safe(p_product_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_self_delivered(p_order uuid, p_method text, p_actor uuid, p_refused jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_updated_at() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
-grant function | set_user_role(p_actor uuid, p_user uuid, p_role text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | set_user_role(p_actor uuid, p_user uuid, p_role text, p_store_role_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_variant_stock_safe(p_variant_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | split_box_price(p_price numeric, p_list numeric[], p_qty integer[]) | postgres:EXECUTE, service_role:EXECUTE
 grant function | start_bank(p_balance numeric, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -13830,6 +14288,7 @@ grant function | trg_stock_movement_costs_append_only() | anon:EXECUTE, authenti
 grant function | trg_stock_movements_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_stocktakes_no_typed_posting_date() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_users_courier_left() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_users_store_role_sync() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_variant_costs_fill() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_variant_costs_guard_cost() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | update_product_search_vector() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -13929,6 +14388,7 @@ grant relation | page_translations | anon:SELECT, authenticated:SELECT, postgres
 grant relation | pages | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | password_login_throttle | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | payment_methods | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | permissions | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:SELECT, store_api:SELECT
 grant relation | pickup_payments | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | product_categories | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | product_images | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
@@ -13943,6 +14403,8 @@ grant relation | products | anon:DELETE, anon:SELECT, anon:UPDATE, authenticated
 grant relation | reservation_payments | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | reservations | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | reservations_view | authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | role_template_permissions | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:SELECT, store_api:SELECT
+grant relation | role_templates | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:SELECT, store_api:SELECT
 grant relation | sale_line_parts | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | site_settings | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | size_guides | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
@@ -13957,6 +14419,8 @@ grant relation | store_counters | postgres:DELETE, postgres:INSERT, postgres:MAI
 grant relation | store_domains | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | store_plan_invoices | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | store_plan_limits | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
+grant relation | store_role_permissions | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | store_roles | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | store_settings | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | store_signups | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | stores | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
@@ -14258,6 +14722,7 @@ index | pages.pages_store_id_id_key | CREATE UNIQUE INDEX pages_store_id_id_key 
 index | pages.pages_store_slug_key | CREATE UNIQUE INDEX pages_store_slug_key ON public.pages USING btree (store_id, slug)
 index | password_login_throttle.password_login_throttle_pkey | CREATE UNIQUE INDEX password_login_throttle_pkey ON public.password_login_throttle USING btree (store_id, phone)
 index | payment_methods.payment_methods_pkey | CREATE UNIQUE INDEX payment_methods_pkey ON public.payment_methods USING btree (store_id, code)
+index | permissions.permissions_pkey | CREATE UNIQUE INDEX permissions_pkey ON public.permissions USING btree (key)
 index | pickup_payments.idx_pickup_payments_actor | CREATE INDEX idx_pickup_payments_actor ON public.pickup_payments USING btree (store_id, actor_id)
 index | pickup_payments.pickup_payments_order_id_key | CREATE UNIQUE INDEX pickup_payments_order_id_key ON public.pickup_payments USING btree (store_id, order_id)
 index | pickup_payments.pickup_payments_pkey | CREATE UNIQUE INDEX pickup_payments_pkey ON public.pickup_payments USING btree (id)
@@ -14305,6 +14770,8 @@ index | reservations.reservations_pkey | CREATE UNIQUE INDEX reservations_pkey O
 index | reservations.reservations_store_id_id_key | CREATE UNIQUE INDEX reservations_store_id_id_key ON public.reservations USING btree (store_id, id)
 index | reservations.reservations_store_reservation_number_key | CREATE UNIQUE INDEX reservations_store_reservation_number_key ON public.reservations USING btree (store_id, reservation_number)
 index | reservations.uq_reservations_active_order_item | CREATE UNIQUE INDEX uq_reservations_active_order_item ON public.reservations USING btree (order_item_id) WHERE (status = 'active'::text)
+index | role_template_permissions.role_template_permissions_pkey | CREATE UNIQUE INDEX role_template_permissions_pkey ON public.role_template_permissions USING btree (template_key, permission_key)
+index | role_templates.role_templates_pkey | CREATE UNIQUE INDEX role_templates_pkey ON public.role_templates USING btree (key)
 index | sale_line_parts.idx_sale_line_parts_variant | CREATE INDEX idx_sale_line_parts_variant ON public.sale_line_parts USING btree (store_id, variant_id)
 index | sale_line_parts.sale_line_parts_item_part_key | CREATE UNIQUE INDEX sale_line_parts_item_part_key ON public.sale_line_parts USING btree (order_item_id, part_no)
 index | sale_line_parts.sale_line_parts_line_part_key | CREATE UNIQUE INDEX sale_line_parts_line_part_key ON public.sale_line_parts USING btree (sale_id, line_no, part_no)
@@ -14349,6 +14816,12 @@ index | store_plan_invoices.idx_store_plan_invoices_one_pending | CREATE UNIQUE 
 index | store_plan_invoices.idx_store_plan_invoices_store | CREATE INDEX idx_store_plan_invoices_store ON public.store_plan_invoices USING btree (store_id, created_at)
 index | store_plan_invoices.store_plan_invoices_pkey | CREATE UNIQUE INDEX store_plan_invoices_pkey ON public.store_plan_invoices USING btree (id)
 index | store_plan_limits.store_plan_limits_pkey | CREATE UNIQUE INDEX store_plan_limits_pkey ON public.store_plan_limits USING btree (store_id)
+index | store_role_permissions.store_role_permissions_pkey | CREATE UNIQUE INDEX store_role_permissions_pkey ON public.store_role_permissions USING btree (role_id, permission_key)
+index | store_role_permissions.store_role_permissions_store_role_idx | CREATE INDEX store_role_permissions_store_role_idx ON public.store_role_permissions USING btree (store_id, role_id)
+index | store_roles.store_roles_name_key | CREATE UNIQUE INDEX store_roles_name_key ON public.store_roles USING btree (store_id, lower(btrim(name)))
+index | store_roles.store_roles_one_default | CREATE UNIQUE INDEX store_roles_one_default ON public.store_roles USING btree (store_id) WHERE is_default
+index | store_roles.store_roles_pkey | CREATE UNIQUE INDEX store_roles_pkey ON public.store_roles USING btree (id)
+index | store_roles.store_roles_store_id_id_key | CREATE UNIQUE INDEX store_roles_store_id_id_key ON public.store_roles USING btree (store_id, id)
 index | store_settings.store_settings_pkey | CREATE UNIQUE INDEX store_settings_pkey ON public.store_settings USING btree (store_id, key)
 index | store_signups.idx_store_signups_phone | CREATE UNIQUE INDEX idx_store_signups_phone ON public.store_signups USING btree (phone)
 index | store_signups.idx_store_signups_store_id | CREATE INDEX idx_store_signups_store_id ON public.store_signups USING btree (store_id)
@@ -14361,6 +14834,8 @@ index | user_passwords.user_passwords_pkey | CREATE UNIQUE INDEX user_passwords_
 index | users.users_pkey | CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)
 index | users.users_store_id_id_key | CREATE UNIQUE INDEX users_store_id_id_key ON public.users USING btree (store_id, id)
 index | users.users_store_phone_key | CREATE UNIQUE INDEX users_store_phone_key ON public.users USING btree (store_id, phone)
+index | users.users_store_role_idx | CREATE INDEX users_store_role_idx ON public.users USING btree (store_id, store_role_id) WHERE (store_role_id IS NOT NULL)
+index | users.users_team_idx | CREATE INDEX users_team_idx ON public.users USING btree (store_id, role) WHERE (role = ANY (ARRAY['admin'::text, 'staff'::text, 'courier'::text]))
 index | variant_barcodes.idx_variant_barcodes_barcode | CREATE INDEX idx_variant_barcodes_barcode ON public.variant_barcodes USING btree (barcode)
 index | variant_barcodes.idx_variant_barcodes_single_primary | CREATE UNIQUE INDEX idx_variant_barcodes_single_primary ON public.variant_barcodes USING btree (variant_id) WHERE (is_primary = true)
 index | variant_barcodes.uq_variant_barcodes_store_barcode | CREATE UNIQUE INDEX uq_variant_barcodes_store_barcode ON public.variant_barcodes USING btree (store_id, barcode)
@@ -14657,6 +15132,7 @@ policy | public.pages.store_isolation | RESTRICTIVE | ALL | anon,authenticated,s
 policy | public.payment_methods.PaymentMethods: authenticated read | PERMISSIVE | SELECT | authenticated | using true
 policy | public.payment_methods.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.payment_methods.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.permissions.Permissions: read | PERMISSIVE | SELECT | authenticated,store_api | using true
 policy | public.pickup_payments.PickupPayments: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.pickup_payments.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.pickup_payments.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
@@ -14720,6 +15196,8 @@ policy | public.reservations.Reservations: staff/admin read | PERMISSIVE | SELEC
   WHERE ((u.id = auth.uid()) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
 policy | public.reservations.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.reservations.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.role_template_permissions.RoleTemplatePermissions: read | PERMISSIVE | SELECT | authenticated,store_api | using true
+policy | public.role_templates.RoleTemplates: read | PERMISSIVE | SELECT | authenticated,store_api | using true
 policy | public.sale_line_parts.sale_line_parts: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.sale_line_parts.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.sale_line_parts.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
@@ -14787,6 +15265,16 @@ policy | public.store_counters.StoreCounters: service_role all | PERMISSIVE | AL
 policy | public.store_domains.StoreDomains: service_role all | PERMISSIVE | ALL | service_role | using true | check true
 policy | public.store_plan_invoices.StorePlanInvoices: service_role all | PERMISSIVE | ALL | service_role | using true | check true
 policy | public.store_plan_limits.StorePlanLimits: service_role all | PERMISSIVE | ALL | service_role | using true | check true
+policy | public.store_role_permissions.StoreRolePermissions: team read | PERMISSIVE | SELECT | authenticated | using (( SELECT public.has_my_permission('employees.view'::text) AS has_my_permission) OR (role_id = ( SELECT u.store_role_id
+   FROM public.users u
+  WHERE (u.id = ( SELECT auth.uid() AS uid)))))
+policy | public.store_role_permissions.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.store_role_permissions.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.store_roles.StoreRoles: team read | PERMISSIVE | SELECT | authenticated | using (( SELECT public.has_my_permission('employees.view'::text) AS has_my_permission) OR (id = ( SELECT u.store_role_id
+   FROM public.users u
+  WHERE (u.id = ( SELECT auth.uid() AS uid)))))
+policy | public.store_roles.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.store_roles.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.store_settings.Admin write store_settings | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
    FROM public.users
   WHERE ((users.id = auth.uid()) AND (users.role = 'admin'::text))))
@@ -14951,6 +15439,7 @@ table | page_translations | rls=true forced=false replica=d
 table | pages | rls=true forced=false replica=d
 table | password_login_throttle | rls=true forced=false replica=d
 table | payment_methods | rls=true forced=false replica=d
+table | permissions | rls=true forced=false replica=d
 table | pickup_payments | rls=true forced=false replica=d
 table | product_categories | rls=true forced=false replica=d
 table | product_images | rls=true forced=false replica=d
@@ -14962,6 +15451,8 @@ table | product_variants | rls=true forced=false replica=d
 table | products | rls=true forced=false replica=d
 table | reservation_payments | rls=true forced=false replica=d
 table | reservations | rls=true forced=false replica=d
+table | role_template_permissions | rls=true forced=false replica=d
+table | role_templates | rls=true forced=false replica=d
 table | sale_line_parts | rls=true forced=false replica=d
 table | site_settings | rls=true forced=false replica=d
 table | size_guides | rls=true forced=false replica=d
@@ -14976,6 +15467,8 @@ table | store_counters | rls=true forced=false replica=d
 table | store_domains | rls=true forced=false replica=d
 table | store_plan_invoices | rls=true forced=false replica=d
 table | store_plan_limits | rls=true forced=false replica=d
+table | store_role_permissions | rls=true forced=false replica=d
+table | store_roles | rls=true forced=false replica=d
 table | store_settings | rls=true forced=false replica=d
 table | store_signups | rls=true forced=false replica=d
 table | stores | rls=true forced=false replica=d
@@ -15268,6 +15761,11 @@ trigger | public.store_plan_invoices.trg_store_plan_invoices_store_api_guard | C
 trigger | public.store_plan_invoices.trg_store_plan_invoices_updated_at | CREATE TRIGGER trg_store_plan_invoices_updated_at BEFORE UPDATE ON public.store_plan_invoices FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.store_plan_limits.trg_store_plan_limits_guard_store_id | CREATE TRIGGER trg_store_plan_limits_guard_store_id BEFORE UPDATE ON public.store_plan_limits FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.store_plan_limits.trg_store_plan_limits_store_api_guard | CREATE TRIGGER trg_store_plan_limits_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.store_plan_limits FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.store_role_permissions.trg_store_role_permissions_guard_store_id | CREATE TRIGGER trg_store_role_permissions_guard_store_id BEFORE UPDATE ON public.store_role_permissions FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.store_role_permissions.trg_store_role_permissions_store_api_guard | CREATE TRIGGER trg_store_role_permissions_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.store_role_permissions FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.store_roles.trg_store_roles_guard_store_id | CREATE TRIGGER trg_store_roles_guard_store_id BEFORE UPDATE ON public.store_roles FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.store_roles.trg_store_roles_store_api_guard | CREATE TRIGGER trg_store_roles_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.store_roles FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.store_roles.trg_store_roles_updated_at | CREATE TRIGGER trg_store_roles_updated_at BEFORE UPDATE ON public.store_roles FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.store_settings.trg_store_settings_guard_store_id | CREATE TRIGGER trg_store_settings_guard_store_id BEFORE UPDATE ON public.store_settings FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.store_settings.trg_store_settings_store_api_guard | CREATE TRIGGER trg_store_settings_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.store_settings FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.store_signups.trg_store_signups_guard_store_id | CREATE TRIGGER trg_store_signups_guard_store_id BEFORE UPDATE ON public.store_signups FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
@@ -15281,6 +15779,7 @@ trigger | public.users.trg_users_keep_one_admin | CREATE TRIGGER trg_users_keep_
 trigger | public.users.trg_users_refuse_truncate | CREATE TRIGGER trg_users_refuse_truncate BEFORE TRUNCATE ON public.users FOR EACH STATEMENT EXECUTE FUNCTION public.refuse_users_truncate() enabled=O
 trigger | public.users.trg_users_role_immutable | CREATE TRIGGER trg_users_role_immutable BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.enforce_role_immutability() enabled=O
 trigger | public.users.trg_users_store_api_guard | CREATE TRIGGER trg_users_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.users.trg_users_store_role_sync | CREATE TRIGGER trg_users_store_role_sync BEFORE INSERT OR UPDATE OF role, store_role_id ON public.users FOR EACH ROW EXECUTE FUNCTION public.trg_users_store_role_sync() enabled=O
 trigger | public.users.trg_users_updated_at | CREATE TRIGGER trg_users_updated_at BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.users.trg_users_zz_staff_plan_limit | CREATE TRIGGER trg_users_zz_staff_plan_limit BEFORE INSERT OR UPDATE OF role ON public.users FOR EACH ROW EXECUTE FUNCTION public.trg_enforce_staff_plan_limit() enabled=O
 trigger | public.variant_barcodes.trg_variant_barcodes_guard_store_id | CREATE TRIGGER trg_variant_barcodes_guard_store_id BEFORE UPDATE ON public.variant_barcodes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
