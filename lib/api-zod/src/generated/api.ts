@@ -3231,7 +3231,7 @@ export const ListInboxResponse = zod.object({
 })),
   "events": zod.array(zod.object({
   "id": zod.string(),
-  "kind": zod.enum(['order_created', 'counter_sale_voided', 'counter_sale_mismatch', 'stocktake_posted', 'till_correction']),
+  "kind": zod.enum(['order_created', 'counter_sale_voided', 'counter_sale_mismatch', 'stocktake_posted', 'till_correction', 'self_delivery_on']),
   "time": zod.string(),
   "actor_id": zod.string().nullable(),
   "actor_name": zod.string().nullable(),
@@ -5171,7 +5171,11 @@ export const SetOrderSelfDeliveredParams = zod.object({
 })
 
 export const SetOrderSelfDeliveredBody = zod.object({
-  "method": zod.enum(['cash', 'card'])
+  "method": zod.enum(['cash', 'card']),
+  "refused_lines": zod.array(zod.object({
+  "item_id": zod.string().uuid(),
+  "quantity": zod.number().min(1)
+})).optional().describe('#494. Units the customer refused, as on a courier\'s delivery; they lower what is paid and come back.')
 })
 
 

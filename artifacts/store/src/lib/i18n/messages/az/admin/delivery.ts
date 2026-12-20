@@ -105,7 +105,7 @@ export default {
     selfOnTheWay: "Yola çıxdım",
     selfPaidCash: "Çatdırıldı, nağd ödədi",
     selfPaidCard: "Çatdırıldı, kartla ödədi",
-    selfPaidHint: "Nağd ödəniş birbaşa kassaya düşür, kuryer borcu yaranmır.",
+    selfPaidHint: "Sahibin nağd pulu birbaşa kassaya düşür. Satıcının nağd pulu kuryer kimi kassa səhifəsində təhvil verilir və sahibin təsdiqini gözləyir. Kartla ödəniş birbaşa kart pullarına yazılır.",
     selfDeliveryStep: "Sahib və satıcı sifarişi özü apara bilsin",
     selfDeliveryStepHint: "Açıq olanda kuryer siyahısında “Özüm aparıram” seçimi görünür. Kuryeri olmayan mağaza üçün açıq saxlayın.",
   },

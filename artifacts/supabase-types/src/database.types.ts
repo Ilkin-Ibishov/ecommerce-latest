@@ -6698,8 +6698,14 @@ export type Database = {
           total_azn: number;
         }[];
       };
+      self_delivery_enabled: { Args: { p_store_id: string }; Returns: boolean };
       set_self_delivered: {
-        Args: { p_actor: string; p_method: string; p_order: string };
+        Args: {
+          p_actor: string;
+          p_method: string;
+          p_order: string;
+          p_refused?: Json;
+        };
         Returns: {
           delivery_fee_azn: number;
           new_status: string;

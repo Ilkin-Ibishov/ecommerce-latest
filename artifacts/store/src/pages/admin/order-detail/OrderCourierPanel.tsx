@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { deskErrorText } from "./constants";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { RefusedLinesInput } from "./RefusedLinesInput";
 
 interface Courier {
   id: string;
@@ -26,6 +27,7 @@ interface CourierOrder {
   courier_id?: string | null;
   carrier_user_id?: string | null;
   courier_note?: string | null;
+  order_items?: { id: string; quantity: number; product_title_snapshot?: string | null; sku_snapshot?: string | null }[];
 }
 
 // A pickup order moves by the seller's hand: ready, then handed over (#493: no "being collected" step any more). At the
@@ -57,6 +59,8 @@ export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; o
   const [error, setError] = useState<string | null>(null);
   const { userId } = useAdminRole();
   const [selfEnabled, setSelfEnabled] = useState(false);
+  // #494 review: lines the customer refused when the owner or a seller hands the order over.
+  const [refused, setRefused] = useState<Record<string, string>>({});
   const canAssign = !order.is_pickup && !SERVICE_KINDS.has(order.delivery_kind ?? "") && ASSIGNABLE.has(order.status);
   const pickupSteps = order.is_pickup ? PICKUP_NEXT[order.status] : undefined;
   // #494: an order the owner or a seller carries (a carrier, no courier) goes out and is handed over from here.
@@ -170,10 +174,19 @@ export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; o
         </div>
       )}
       {selfCarried && order.status === "shipped" && (<>
+        <RefusedLinesInput items={order.order_items ?? []} refused={refused} setRefused={setRefused} disabled={busy} />
         <div className="flex flex-wrap gap-2 no-print">
           {(["cash", "card"] as const).map((method) => (
             <Button key={method} type="button" variant="secondary" disabled={busy}
-              onClick={() => void send(`/admin/orders/${order.id}/self-delivered`, { method: "POST", body: JSON.stringify({ method }) })}>
+              onClick={() => {
+                const refused_lines = Object.entries(refused)
+                  .map(([item_id, q]) => ({ item_id, quantity: Number(q) }))
+                  .filter((l) => Number.isInteger(l.quantity) && l.quantity > 0);
+                void send(`/admin/orders/${order.id}/self-delivered`, {
+                  method: "POST",
+                  body: JSON.stringify(refused_lines.length > 0 ? { method, refused_lines } : { method }),
+                });
+              }}>
               {t(method === "cash" ? "Admin.Delivery.selfPaidCash" : "Admin.Delivery.selfPaidCard")}
             </Button>
           ))}

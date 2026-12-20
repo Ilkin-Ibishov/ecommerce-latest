@@ -10,7 +10,8 @@ type DeliverySettingKey = "delivery_preparing_step" | "delivery_self_delivery";
 
 /**
  * An on/off delivery setting in store_settings, read and saved through /admin/settings.
- * #493 (FR-10) delivery_preparing_step: off when unset. #494 (BR-11) delivery_self_delivery: on when unset.
+ * #493 (FR-10) delivery_preparing_step: off when unset. #494 (BR-11, Q-10) delivery_self_delivery: unset, on only in a
+ * store with no courier (the caller passes what the server says).
  */
 export function DeliverySettingSwitch({ settingKey, labelKey, hintKey, defaultOn }: {
   settingKey: DeliverySettingKey;

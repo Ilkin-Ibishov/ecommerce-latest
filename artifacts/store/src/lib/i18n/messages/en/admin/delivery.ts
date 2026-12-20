@@ -107,7 +107,7 @@ const part = {
     selfOnTheWay: "I am on my way",
     selfPaidCash: "Delivered, paid cash",
     selfPaidCard: "Delivered, paid by card",
-    selfPaidHint: "Cash goes straight into the cash box; no courier debt is created.",
+    selfPaidHint: "The owner's cash goes straight into the cash box. A seller's cash is handed over on the cash page, like a courier's, and waits for the owner. A card payment counts as card money at once.",
     selfDeliveryStep: "The owner and sellers can deliver orders themselves",
     selfDeliveryStepHint: "When on, the courier list offers “I will deliver it myself”. Keep it on for a shop without couriers.",
   },

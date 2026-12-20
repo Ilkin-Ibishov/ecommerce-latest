@@ -186,6 +186,7 @@ export default {
       add_delivery_preset: "Çatdırılma üsulu əlavə edildi",
       approve_cash_close: "Kassanın bağlanması təsdiqləndi",
       assign_order_carrier: "Sifarişi aparan təyin edildi",
+      self_delivery_auto_on: "“Özüm aparıram” öz-özünə açıldı",
       assign_order_courier: "Sifariş kuryerə verildi",
       close_cash_box: "Kassa bağlandı",
       confirm_courier_handover: "Kuryerin təhvil verdiyi pul təsdiqləndi",

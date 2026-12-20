@@ -1676,6 +1676,7 @@ export const InboxEventKind = {
   counter_sale_mismatch: 'counter_sale_mismatch',
   stocktake_posted: 'stocktake_posted',
   till_correction: 'till_correction',
+  self_delivery_on: 'self_delivery_on',
 } as const;
 
 export interface InboxEvent {

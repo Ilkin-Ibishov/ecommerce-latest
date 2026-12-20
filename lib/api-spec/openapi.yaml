@@ -7895,6 +7895,11 @@ components:
         method:
           type: string
           enum: [cash, card]
+        refused_lines:
+          type: array
+          description: "#494. Units the customer refused, as on a courier's delivery; they lower what is paid and come back."
+          items:
+            $ref: "#/components/schemas/RefusedLine"
       required: [method]
     SelfDeliveryState:
       type: object
@@ -9939,7 +9944,7 @@ components:
           type: string
         kind:
           type: string
-          enum: [order_created, counter_sale_voided, counter_sale_mismatch, stocktake_posted, till_correction]
+          enum: [order_created, counter_sale_voided, counter_sale_mismatch, stocktake_posted, till_correction, self_delivery_on]
         time:
           type: string
         actor_id:
