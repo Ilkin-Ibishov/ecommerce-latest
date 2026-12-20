@@ -186,6 +186,10 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   DL036: { status: 400, error: "next_date_out_of_range" },
   DL037: { status: 403, error: "forbidden" },
   DL038: { status: 409, error: "transfer_locked_by_cancel" },
+  // #497 cancel on the way.
+  DL039: { status: 400, error: "cancel_reason_required" },
+  DL044: { status: 403, error: "owner_only" },
+  DL045: { status: 409, error: "legacy_cancel_on_the_way" },
   DL040: { status: 400, error: "invalid_delivery_method" },
   DL041: { status: 409, error: "delivery_methods_exist" },
   DL042: { status: 404, error: "not_found" },

@@ -249,7 +249,7 @@ describe("Delivery cost at confirmation serial integration suite", () => {
   it("cancelled and refused_at_delivery are reachable along the valid status transition path", async () => {
     const cust = await createCustomer();
     const order1 = await insertOrder(cust.id, cust.phone, null);
-    const res1 = await adminPatch(`/admin/orders/${order1.id}/status`, { status: "cancelled" });
+    const res1 = await adminPatch(`/admin/orders/${order1.id}/status`, { status: "cancelled", cancel_reason: "Fee test" });
     expect(res1.status).toBe(200);
 
     const order2 = await insertOrder(cust.id, cust.phone, null);

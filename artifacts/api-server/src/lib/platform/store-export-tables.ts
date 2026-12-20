@@ -60,6 +60,7 @@ export const EXPORT_TABLES: ReadonlyArray<readonly [string, readonly string[]]> 
   ["order_address_changes", ["id"]],
   ["order_admin_notes", ["order_id"]],
   ["order_calls", ["id"]],
+  ["order_cancellations", ["id"]],
   ["order_carrier_handoffs", ["id"]],
   ["order_courier_events", ["id"]],
   ["order_delivery_attempts", ["id"]],

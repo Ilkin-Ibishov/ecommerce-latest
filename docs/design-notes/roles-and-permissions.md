@@ -48,7 +48,7 @@ A person has one role per store. The owner adds and removes staff and picks thei
 | Orders | Send a failed order out again (#496) | ✓ | ✓ until the store's limit of attempts | — |
 | Orders | Cancel a failed order and say who caused it (#496) | ✓ | — | — |
 | Orders | Mark delivered, refused or partly refused | ✓ | ✓ | own assigned only |
-| Orders | Cancel | ✓ | — | — |
+| Orders | Cancel, with a reason; also on its way (#497) | ✓ | — | — |
 | Reservations | Create, take a deposit, fulfil | ✓ | ✓ | — |
 | Reservations | Release after the hold date (refund or keep the deposit) | ✓ | — | — |
 | Stock | Goods receipt: enter and confirm | ✓ | ✓ | — |

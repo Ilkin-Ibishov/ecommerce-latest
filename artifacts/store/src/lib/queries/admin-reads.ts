@@ -60,6 +60,11 @@ export function selectAdminOrder(supabase: Client, id: string) {
     .single();
 }
 
+/** #497: why and by whom an order was cancelled; only the owner reads it (RLS). */
+export function selectOrderCancellation(supabase: Client, orderId: string) {
+  return supabase.from("order_cancellations").select("reason, cancelled_by_role").eq("order_id", orderId).maybeSingle();
+}
+
 export function selectProductForEdit(supabase: Client, id: string) {
   return (supabase as any).from("products")
     .select("*, product_translations(*), product_images(*), product_categories(category_id), product_variants(id, on_hand, is_default, variant_barcodes(barcode, source, is_primary))")

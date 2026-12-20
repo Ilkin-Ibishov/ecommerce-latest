@@ -50,6 +50,9 @@ begin
       -- #496: moves into and out of delivery_failed go through their own steps (DL032); the matrix checks the state
       -- machine itself, so it lets them through the way those steps do.
       perform set_config('app.delivery_step_order', r.id::text, true);
+      -- #497: a cancel on the way needs its reason; the matrix gives one to every move.
+      perform set_config('app.cancel_order', r.id::text, true);
+      perform set_config('app.cancel_reason', 'matrix', true);
       perform public.set_order_status(r.id, v_to::public.order_status, pg_temp.u('01'));
       insert into v2_moves values (v_from, v_to, r.is_pickup, 'ok');
     exception when others then
@@ -67,6 +70,7 @@ select set_eq(
            ('preparing', 'ready_for_dispatch'), ('preparing', 'cancelled'),
            ('ready_for_dispatch', 'shipped'), ('ready_for_dispatch', 'cancelled'),
            ('shipped', 'delivered'), ('shipped', 'refused_at_delivery'), ('shipped', 'delivery_failed'),
+           ('shipped', 'cancelled'),
            ('delivery_failed', 'ready_for_dispatch'), ('delivery_failed', 'cancelled')$$,
   'a delivery order makes exactly the moves of spec §4.2 (preparing step off)');
 select set_eq(
@@ -75,7 +79,7 @@ select set_eq(
            ('phone_verified', 'ready_for_dispatch'), ('phone_verified', 'cancelled'),
            ('preparing', 'ready_for_dispatch'), ('preparing', 'cancelled'),
            ('ready_for_dispatch', 'delivered'), ('ready_for_dispatch', 'cancelled'),
-           ('shipped', 'delivered'), ('shipped', 'refused_at_delivery'),
+           ('shipped', 'delivered'), ('shipped', 'refused_at_delivery'), ('shipped', 'cancelled'),
            ('delivery_failed', 'ready_for_dispatch'), ('delivery_failed', 'cancelled')$$,
   'a pickup order goes from ready_for_dispatch straight to delivered, is never shipped, and one shipped before #493 still finishes');
 select is((select count(*)::int from v2_moves where outcome not in ('ok', 'ST052')), 0,

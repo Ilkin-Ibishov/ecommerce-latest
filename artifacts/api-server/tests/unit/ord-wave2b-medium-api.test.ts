@@ -106,6 +106,19 @@ describe("Wave 2B Medium ORD API fixes", () => {
     expect(lines).toHaveLength(2);
     expect(lines[1]).toContain('"\'=HYPERLINK(""http://x"")"');
     expect(lines[1]).toContain('"\'+99450,1234567"');
-    expect(lines[1].split('","')).toHaveLength(10);
+    expect(lines[1].split('","')).toHaveLength(12);
+  });
+});
+
+describe("#497: cancel reason in the orders export", () => {
+  it("adds why and who for a cancelled order", () => {
+    const csv = buildOrdersCsv([{
+      id: "abcdef12-0000-0000-0000-000000000000", status: "cancelled", customer_name: "A", customer_phone: "1",
+      delivery_address: "B", notes: null, total_azn: 15, discount_azn: 0, delivery_fee_azn: 5, created_at: "2026-12-20T10:00:00Z",
+      cancel_reason: "Customer refused on the phone", cancelled_by_role: "owner",
+    }]);
+    const [head, row] = csv.split("\n");
+    expect(head).toContain('"Cancel reason","Cancelled by"');
+    expect(row.endsWith('"Customer refused on the phone","owner"')).toBe(true);
   });
 });

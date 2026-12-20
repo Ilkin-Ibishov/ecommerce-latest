@@ -629,6 +629,13 @@ column | order_calls.note | text
 column | order_calls.order_id | uuid not null
 column | order_calls.outcome | text not null
 column | order_calls.store_id | uuid not null default public.default_store_id()
+column | order_cancellations.actor_id | uuid
+column | order_cancellations.cancelled_by_role | text not null
+column | order_cancellations.created_at | timestamp with time zone not null default now()
+column | order_cancellations.id | uuid not null default gen_random_uuid()
+column | order_cancellations.order_id | uuid not null
+column | order_cancellations.reason | text
+column | order_cancellations.store_id | uuid not null default public.default_store_id()
 column | order_carrier_handoffs.actor_id | uuid not null
 column | order_carrier_handoffs.carrier_name | text not null
 column | order_carrier_handoffs.cost_azn | numeric(12,2)
@@ -1552,6 +1559,13 @@ constraint | order_calls.order_calls_order_id_fkey | FOREIGN KEY (store_id, orde
 constraint | order_calls.order_calls_outcome_check | CHECK ((outcome = ANY (ARRAY['answered'::text, 'no_answer'::text])))
 constraint | order_calls.order_calls_pkey | PRIMARY KEY (id)
 constraint | order_calls.order_calls_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | order_cancellations.order_cancellations_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | order_cancellations.order_cancellations_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE RESTRICT
+constraint | order_cancellations.order_cancellations_order_id_key | UNIQUE (store_id, order_id)
+constraint | order_cancellations.order_cancellations_pkey | PRIMARY KEY (id)
+constraint | order_cancellations.order_cancellations_reason_check | CHECK (((reason IS NULL) OR ((char_length(btrim(reason)) >= 1) AND (char_length(btrim(reason)) <= 500))))
+constraint | order_cancellations.order_cancellations_role_check | CHECK ((cancelled_by_role = ANY (ARRAY['owner'::text, 'staff'::text, 'customer'::text, 'system'::text])))
+constraint | order_cancellations.order_cancellations_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | order_carrier_handoffs.order_carrier_handoffs_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | order_carrier_handoffs.order_carrier_handoffs_carrier_name_check | CHECK (((char_length(btrim(carrier_name)) >= 1) AND (char_length(btrim(carrier_name)) <= 60)))
 constraint | order_carrier_handoffs.order_carrier_handoffs_cost_azn_check | CHECK (((cost_azn IS NULL) OR (cost_azn >= (0)::numeric)))
@@ -3404,6 +3418,37 @@ BEGIN
   PERFORM public.set_order_status(p_order, 'cancelled'::public.order_status, p_actor, NULL);
   PERFORM set_config('app.delivery_step_order', '', true);
   RETURN jsonb_build_object('fault', p_fault, 'paid_by_transfer', v_paid, 'kept_fee', v_kept, 'refund_due', v_paid - v_kept);
+END;
+$function$
+
+function | cancel_order(p_order uuid, p_actor uuid, p_reason text) | CREATE OR REPLACE FUNCTION public.cancel_order(p_order uuid, p_actor uuid, p_reason text)
+ RETURNS TABLE(old_status text, new_status text, delivery_fee_azn numeric, total_azn numeric, restocked_count integer)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_reason text := NULLIF(btrim(p_reason), '');
+BEGIN
+  IF p_actor IS NULL THEN
+    RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST054';
+  END IF;
+  PERFORM public.assert_row_in_store('orders', p_order);
+  IF NOT EXISTS (SELECT 1 FROM public.users AS u JOIN public.orders AS o ON o.store_id = u.store_id
+                 WHERE u.id = p_actor AND o.id = p_order AND u.role = 'admin') THEN
+    RAISE EXCEPTION 'Only the owner cancels an order' USING ERRCODE = 'DL044';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.orders AS o WHERE o.id = p_order AND o.status = 'delivery_failed'::public.order_status) THEN
+    RAISE EXCEPTION 'An order after a failed attempt is cancelled with who caused it' USING ERRCODE = 'DL032';
+  END IF;
+  IF v_reason IS NULL OR char_length(v_reason) > 500 THEN
+    RAISE EXCEPTION 'A cancel needs its reason, at most 500 characters' USING ERRCODE = 'DL039';
+  END IF;
+  PERFORM set_config('app.cancel_order', p_order::text, true);
+  PERFORM set_config('app.cancel_reason', v_reason, true);
+  RETURN QUERY SELECT * FROM public.set_order_status(p_order, 'cancelled'::public.order_status, p_actor, NULL);
+  PERFORM set_config('app.cancel_order', '', true);
+  PERFORM set_config('app.cancel_reason', '', true);
 END;
 $function$
 
@@ -10952,6 +10997,8 @@ DECLARE
   v_restocked_count integer := 0;
   v_is_pickup       boolean;
   v_preparing_on    boolean;
+  v_actor_role      text;
+  v_reason          text;
 BEGIN
   IF p_actor IS NULL THEN
     RAISE EXCEPTION 'Actor id is required for order status change'
@@ -10971,6 +11018,13 @@ BEGIN
     RAISE EXCEPTION 'Order not found: %', p_order
       USING ERRCODE = 'ST050';
   END IF;
+
+  -- #497: who cancels decides cancelled_by_role; an order on its way is cancelled only by the owner, with a reason.
+  -- The reason applies only to the order cancel_order set it for.
+  IF current_setting('app.cancel_order', true) IS NOT DISTINCT FROM p_order::text THEN
+    v_reason := NULLIF(btrim(current_setting('app.cancel_reason', true)), '');
+  END IF;
+  SELECT u.role INTO v_actor_role FROM public.users AS u WHERE u.id = p_actor AND u.store_id = v_store_id;
 
   -- #493: the preparing step is the store's choice (store setting delivery_preparing_step, off by default).
   SELECT COALESCE(bool_or(ss.value = 'true'), false) INTO v_preparing_on
@@ -10993,7 +11047,8 @@ BEGIN
       OR (p_status = 'shipped'::public.order_status AND NOT v_is_pickup)
       OR (p_status = 'delivered'::public.order_status AND v_is_pickup)
     WHEN 'shipped'::public.order_status THEN
-      p_status IN ('delivered'::public.order_status, 'refused_at_delivery'::public.order_status)
+      p_status IN ('delivered'::public.order_status, 'refused_at_delivery'::public.order_status,
+                   'cancelled'::public.order_status)
       OR (p_status = 'delivery_failed'::public.order_status AND NOT v_is_pickup)
     WHEN 'delivery_failed'::public.order_status THEN
       p_status IN ('ready_for_dispatch'::public.order_status, 'cancelled'::public.order_status)
@@ -11003,6 +11058,24 @@ BEGIN
   IF NOT v_allowed THEN
     RAISE EXCEPTION 'Invalid order status transition from % to %', v_old_status, p_status
       USING ERRCODE = 'ST052';
+  END IF;
+
+  IF p_status = 'cancelled'::public.order_status THEN
+    IF v_old_status = 'shipped'::public.order_status AND v_actor_role IS DISTINCT FROM 'admin' THEN
+      RAISE EXCEPTION 'Only the owner cancels an order on its way' USING ERRCODE = 'DL044';
+    END IF;
+    IF v_old_status = 'shipped'::public.order_status AND v_legacy THEN
+      RAISE EXCEPTION 'An order placed before stock steps is refused at the door, not cancelled on its way'
+        USING ERRCODE = 'DL045';
+    END IF;
+    -- #496: a cancel after a failed attempt keeps the owner's reason, or says whose fault it was.
+    IF v_reason IS NULL AND v_old_status = 'delivery_failed'::public.order_status THEN
+      SELECT COALESCE(NULLIF(btrim(c.reason), ''), 'Failed delivery: ' || c.fault) INTO v_reason
+      FROM public.order_failed_cancels AS c WHERE c.order_id = p_order;
+    END IF;
+    IF (v_reason IS NULL AND v_old_status = 'shipped'::public.order_status) OR char_length(COALESCE(v_reason, '')) > 500 THEN
+      RAISE EXCEPTION 'A cancel needs its reason, at most 500 characters' USING ERRCODE = 'DL039';
+    END IF;
   END IF;
 
   IF p_status IN (
@@ -11039,6 +11112,14 @@ BEGIN
     p_actor
   );
 
+  IF p_status = 'cancelled'::public.order_status THEN
+    INSERT INTO public.order_cancellations (store_id, order_id, reason, cancelled_by_role, actor_id)
+    VALUES (v_store_id, p_order, v_reason,
+            CASE WHEN v_actor_role IS NULL THEN 'system' WHEN v_actor_role = 'admin' THEN 'owner'
+                 WHEN v_actor_role = 'customer' THEN 'customer' ELSE 'staff' END,
+            CASE WHEN v_actor_role IS NOT NULL THEN p_actor END);
+  END IF;
+
   -- Release coupon usage on cancellation only (idempotent via deleted row count).
   IF p_status = 'cancelled'::public.order_status AND v_coupon_id IS NOT NULL THEN
     DELETE FROM public.coupon_usages AS cu
@@ -11070,6 +11151,7 @@ BEGIN
                              'preparing'::public.order_status) THEN
     PERFORM public.release_order_holds(p_order, p_actor);
   ELSIF p_status IN ('cancelled'::public.order_status, 'refused_at_delivery'::public.order_status) THEN
+    -- #497: a cancel on the way is like a refusal: the goods are out and come back to stock when the shop receives them.
     PERFORM public.record_courier_out(p_order, v_store_id, p_actor, NULL);
   END IF;
   IF p_status = 'delivered'::public.order_status AND p_refused IS NOT NULL THEN
@@ -12556,6 +12638,16 @@ BEGIN
 END;
 $function$
 
+function | trg_order_cancellations_append_only() | CREATE OR REPLACE FUNCTION public.trg_order_cancellations_append_only()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'order_cancellations rows are written once and never changed' USING ERRCODE = 'ST154';
+END;
+$function$
+
 function | trg_order_carrier_handoffs_append_only() | CREATE OR REPLACE FUNCTION public.trg_order_carrier_handoffs_append_only()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -13408,6 +13500,7 @@ grant function | bank_state(p_session_user uuid) | postgres:EXECUTE, service_rol
 grant function | bank_totals(p_store_id uuid) | postgres:EXECUTE
 grant function | break_gift_boxes(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | cancel_failed_delivery(p_order uuid, p_fault text, p_actor uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | cancel_order(p_order uuid, p_actor uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | cash_box_expected(p_store_id uuid) | postgres:EXECUTE
 grant function | cash_box_lock(p_store_id uuid) | postgres:EXECUTE
 grant function | cash_box_role(p_session_user uuid, p_roles text[]) | postgres:EXECUTE
@@ -13615,6 +13708,7 @@ grant function | trg_guard_variant_on_hand_update() | anon:EXECUTE, authenticate
 grant function | trg_guard_variant_uom_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_lock_bundle_parts() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_calls_append_only() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_order_cancellations_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_carrier_handoffs_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_courier_events_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_delivery_attempts_append_only() | postgres:EXECUTE, service_role:EXECUTE
@@ -13714,6 +13808,7 @@ grant relation | order_address_changes | authenticated:SELECT, postgres:DELETE, 
 grant relation | order_admin_notes | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | order_aged_holds | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_calls | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | order_cancellations | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_carrier_handoffs | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_courier_balances | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_courier_events | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
@@ -14004,6 +14099,8 @@ index | order_admin_notes.order_admin_notes_pkey | CREATE UNIQUE INDEX order_adm
 index | order_calls.idx_order_calls_called_by | CREATE INDEX idx_order_calls_called_by ON public.order_calls USING btree (store_id, called_by)
 index | order_calls.idx_order_calls_order | CREATE INDEX idx_order_calls_order ON public.order_calls USING btree (order_id, created_at)
 index | order_calls.order_calls_pkey | CREATE UNIQUE INDEX order_calls_pkey ON public.order_calls USING btree (id)
+index | order_cancellations.order_cancellations_order_id_key | CREATE UNIQUE INDEX order_cancellations_order_id_key ON public.order_cancellations USING btree (store_id, order_id)
+index | order_cancellations.order_cancellations_pkey | CREATE UNIQUE INDEX order_cancellations_pkey ON public.order_cancellations USING btree (id)
 index | order_carrier_handoffs.idx_order_carrier_handoffs_created | CREATE INDEX idx_order_carrier_handoffs_created ON public.order_carrier_handoffs USING btree (store_id, created_at)
 index | order_carrier_handoffs.idx_order_carrier_handoffs_order | CREATE INDEX idx_order_carrier_handoffs_order ON public.order_carrier_handoffs USING btree (store_id, order_id)
 index | order_carrier_handoffs.order_carrier_handoffs_pkey | CREATE UNIQUE INDEX order_carrier_handoffs_pkey ON public.order_carrier_handoffs USING btree (id)
@@ -14388,6 +14485,9 @@ policy | public.order_calls.OrderCalls: staff and admin read | PERMISSIVE | SELE
   WHERE ((u.id = ( SELECT auth.uid() AS uid)) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
 policy | public.order_calls.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_calls.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.order_cancellations.OrderCancellations: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.order_cancellations.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.order_cancellations.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_carrier_handoffs.OrderCarrierHandoffs: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.order_carrier_handoffs.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_carrier_handoffs.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
@@ -14732,6 +14832,7 @@ table | notifications | rls=true forced=false replica=d
 table | order_address_changes | rls=true forced=false replica=d
 table | order_admin_notes | rls=true forced=false replica=d
 table | order_calls | rls=true forced=false replica=d
+table | order_cancellations | rls=true forced=false replica=d
 table | order_carrier_handoffs | rls=true forced=false replica=d
 table | order_courier_events | rls=true forced=false replica=d
 table | order_delivery_attempts | rls=true forced=false replica=d
@@ -14934,6 +15035,9 @@ trigger | public.order_admin_notes.trg_order_admin_notes_store_api_guard | CREAT
 trigger | public.order_calls.trg_order_calls_append_only | CREATE TRIGGER trg_order_calls_append_only BEFORE DELETE OR UPDATE ON public.order_calls FOR EACH ROW EXECUTE FUNCTION public.trg_order_calls_append_only() enabled=O
 trigger | public.order_calls.trg_order_calls_guard_store_id | CREATE TRIGGER trg_order_calls_guard_store_id BEFORE UPDATE ON public.order_calls FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_calls.trg_order_calls_store_api_guard | CREATE TRIGGER trg_order_calls_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_calls FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.order_cancellations.trg_order_cancellations_append_only | CREATE TRIGGER trg_order_cancellations_append_only BEFORE DELETE OR UPDATE ON public.order_cancellations FOR EACH ROW EXECUTE FUNCTION public.trg_order_cancellations_append_only() enabled=O
+trigger | public.order_cancellations.trg_order_cancellations_guard_store_id | CREATE TRIGGER trg_order_cancellations_guard_store_id BEFORE UPDATE ON public.order_cancellations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.order_cancellations.trg_order_cancellations_store_api_guard | CREATE TRIGGER trg_order_cancellations_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_cancellations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_carrier_handoffs.trg_order_carrier_handoffs_append_only | CREATE TRIGGER trg_order_carrier_handoffs_append_only BEFORE DELETE OR UPDATE ON public.order_carrier_handoffs FOR EACH ROW EXECUTE FUNCTION public.trg_order_carrier_handoffs_append_only() enabled=O
 trigger | public.order_carrier_handoffs.trg_order_carrier_handoffs_guard_store_id | CREATE TRIGGER trg_order_carrier_handoffs_guard_store_id BEFORE UPDATE ON public.order_carrier_handoffs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_carrier_handoffs.trg_order_carrier_handoffs_store_api_guard | CREATE TRIGGER trg_order_carrier_handoffs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_carrier_handoffs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O

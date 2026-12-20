@@ -188,6 +188,27 @@ export async function setOrderStatus(
 }
 
 /**
+ * #497 (FR-07, BR-16): the owner's cancel with its reason, from any status a cancel is allowed from (an order on its
+ * way included); the database records the reason and who cancelled, then runs set_order_status's cancel steps.
+ */
+export async function cancelOrder(
+  c: DbHandle,
+  orderId: string,
+  actorId: string,
+  reason: string,
+): Promise<{ data: SetOrderStatusResult | null; error: RpcErrorLike | null }> {
+  const { data, error } = await callRpc(c, "cancel_order", { p_order: orderId, p_actor: actorId, p_reason: reason });
+  if (error) {
+    return { data: null, error };
+  }
+  const row = firstRow(data);
+  if (!row) {
+    return { data: null, error: { message: "Empty response from cancel_order" } };
+  }
+  return { data: statusResult(row), error: null };
+}
+
+/**
  * S7 (#346): hands a pickup order over at the shop with how the customer paid (cash counts into the cash box), then
  * moves it to delivered with set_order_status's stock steps, in one transaction (set_pickup_order_delivered).
  */

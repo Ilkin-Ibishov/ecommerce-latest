@@ -2904,6 +2904,37 @@ export type Database = {
           },
         ];
       };
+      order_cancellations: {
+        Row: {
+          actor_id: string | null;
+          cancelled_by_role: string;
+          created_at: string;
+          id: string;
+          order_id: string;
+          reason: string | null;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id?: string | null;
+          cancelled_by_role: string;
+          created_at?: string;
+          id?: string;
+          order_id: string;
+          reason?: string | null;
+          store_id?: string;
+        };
+        Update: {
+          actor_id?: string | null;
+          cancelled_by_role?: string;
+          created_at?: string;
+          id?: string;
+          order_id?: string;
+          reason?: string | null;
+          store_id?: string;
+        };
+        Relationships: [];
+      };
       order_carrier_handoffs: {
         Row: {
           actor_id: string;
@@ -6922,6 +6953,16 @@ export type Database = {
           p_order: string;
           p_tracking_ref?: string;
         };
+        Returns: {
+          delivery_fee_azn: number;
+          new_status: string;
+          old_status: string;
+          restocked_count: number;
+          total_azn: number;
+        }[];
+      };
+      cancel_order: {
+        Args: { p_actor: string; p_order: string; p_reason: string };
         Returns: {
           delivery_fee_azn: number;
           new_status: string;
