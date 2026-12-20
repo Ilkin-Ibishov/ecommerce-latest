@@ -1,5 +1,5 @@
 import { AddProductImageBody } from "@workspace/api-zod";
-import { requireAdmin } from "../middlewares/requireAdmin";
+import { requireTeam, guard } from "../middlewares/requireTeam";
 import { reportRequestError } from "../lib/observability";
 import { router, MAX_IMAGES_PER_PRODUCT, paramStr, productExists, getImageCount, getNextSortOrder } from "./product-images-shared";
 import { zodErrorText } from "../lib/zod-error";
@@ -12,7 +12,7 @@ import { zodErrorText } from "../lib/zod-error";
  * GET /api/admin/products/:id/images
  * List all images for a product, sorted by sort_order ascending.
  */
-router.get("/admin/products/:id/images", requireAdmin, async (req, res): Promise<void> => {
+router.get("/admin/products/:id/images", requireTeam, guard("GET /admin/products/:id/images"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
   const productId = paramStr(req.params.id);
@@ -44,7 +44,7 @@ router.get("/admin/products/:id/images", requireAdmin, async (req, res): Promise
  * Add an image from a URL (paste, search selection, or barcode selection).
  * Body: { url: string, alt_text?: string, source: string }
  */
-router.post("/admin/products/:id/images", requireAdmin, async (req, res): Promise<void> => {
+router.post("/admin/products/:id/images", requireTeam, guard("POST /admin/products/:id/images"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
   const productId = paramStr(req.params.id);

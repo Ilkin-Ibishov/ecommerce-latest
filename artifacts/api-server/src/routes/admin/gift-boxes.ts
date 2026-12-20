@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { CreateGiftBoxBody, UpdateGiftBoxBody } from "@workspace/api-zod";
-import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { enforceQuota } from "../../middlewares/enforceQuota";
 import { writeAudit } from "../../lib/audit";
 import { callAdminRpc, isStErrorCode, sendDbError } from "../../lib/db-error";
@@ -15,7 +15,7 @@ const router = Router();
 
 type Translations = { lang_code: string; title: string }[] | null;
 
-router.get("/admin/gift-boxes", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/gift-boxes", requireTeam, guard("GET /admin/gift-boxes"), async (req: Request, res: Response): Promise<void> => {
   const parsed = parsePaginationQuery(req.query);
   if (!parsed.ok) {
     res.status(400).json({ error: parsed.error });
@@ -44,7 +44,7 @@ router.get("/admin/gift-boxes", requireStaffOrAdmin, async (req: Request, res: R
   const rows = data ?? [];
   const variantIds = rows.flatMap((p) => p.product_variants.map((v) => v.id));
   const productIds = rows.map((p) => p.id);
-  const owner = req.userRole === "admin";
+  const owner = can(req, "money.view"); // #538 §9.2: cost needs money.view
   const [costs, batches] = await Promise.all([
     owner && variantIds.length
       ? db.from("variant_costs").select("variant_id, avg_cost").in("variant_id", variantIds)
@@ -74,7 +74,7 @@ router.get("/admin/gift-boxes", requireStaffOrAdmin, async (req: Request, res: R
   res.json({ items, total: count ?? 0 });
 });
 
-router.post("/admin/gift-boxes", requireStaffOrAdmin, ownerOnly, enforceQuota("products"), async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/gift-boxes", requireTeam, guard("POST /admin/gift-boxes"), enforceQuota("products"), async (req: Request, res: Response): Promise<void> => {
   const parsed = CreateGiftBoxBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_input" });
@@ -92,9 +92,9 @@ router.post("/admin/gift-boxes", requireStaffOrAdmin, ownerOnly, enforceQuota("p
   res.status(201).json({ id });
 });
 
-router.get("/admin/gift-boxes/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/gift-boxes/:id", requireTeam, guard("GET /admin/gift-boxes/:id"), async (req: Request, res: Response): Promise<void> => {
   try {
-    const box = await readGiftBox(req.admin!, param(req, "id"), req.userRole === "admin");
+    const box = await readGiftBox(req.admin!, param(req, "id"), can(req, "money.view"));
     if (!box) {
       res.status(404).json({ error: "not_found" });
       return;
@@ -105,7 +105,7 @@ router.get("/admin/gift-boxes/:id", requireStaffOrAdmin, async (req: Request, re
   }
 });
 
-router.put("/admin/gift-boxes/:id", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.put("/admin/gift-boxes/:id", requireTeam, guard("PUT /admin/gift-boxes/:id"), async (req: Request, res: Response): Promise<void> => {
   const parsed = UpdateGiftBoxBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_input" });

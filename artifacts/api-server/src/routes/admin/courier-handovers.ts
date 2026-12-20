@@ -1,8 +1,8 @@
 import { Router, type Request, type Response } from "express";
 import { RecordCourierHandoverBody, ReopenCourierHandoverBody, WriteOffCourierDebtBody } from "@workspace/api-zod";
-import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
-import { hideFromSeller, idParam, limitOf, runCashRpc } from "./cash-shared";
+import { hideWithout, idParam, limitOf, runCashRpc } from "./cash-shared";
 
 // S7 courier hand-over (design note §3, rules §6 courier settlement, issue #280): the owner or a seller takes a
 // courier's cash for delivered orders; a seller's hand-over waits for the owner. Courier debt is never customer debt.
@@ -10,18 +10,18 @@ const router = Router();
 
 const HANDOVER_STATUSES = new Set(["waiting_owner", "confirmed", "reopened"]);
 
-router.get("/admin/couriers/cash", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/couriers/cash", requireTeam, guard("GET /admin/couriers/cash"), async (req: Request, res: Response): Promise<void> => {
   const { data, error } = await req.admin!.rpc("courier_cash_debts", { p_store_id: req.admin!.storeId });
   if (error) {
     sendDbError(req, res, error);
     return;
   }
   const items = [...(data ?? [])].sort((a, b) => a.full_name.localeCompare(b.full_name));
-  // Rules §6 (PR #307): only the owner sees money. A seller gets the couriers to pick from, without their debt.
-  res.json({ items: req.userRole === "admin" ? items : items.map(({ courier_id, full_name, phone }) => ({ courier_id, full_name, phone })) });
+  // Rules §6 (PR #307): money.view sees the debts (#538 §9.2); anyone else gets the couriers to pick from.
+  res.json({ items: can(req, "money.view") ? items : items.map(({ courier_id, full_name, phone }) => ({ courier_id, full_name, phone })) });
 });
 
-router.get("/admin/couriers/:id/orders-to-settle", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/couriers/:id/orders-to-settle", requireTeam, guard("GET /admin/couriers/:id/orders-to-settle"), async (req: Request, res: Response): Promise<void> => {
   const id = idParam(req, res);
   if (!id) return;
   const { data, error } = await req.admin!.rpc("courier_orders_to_settle", { p_courier_id: id, p_session_user: req.user!.id });
@@ -32,7 +32,7 @@ router.get("/admin/couriers/:id/orders-to-settle", requireStaffOrAdmin, async (r
   res.json({ items: data ?? [] });
 });
 
-router.post("/admin/couriers/:id/debt-write-offs", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/couriers/:id/debt-write-offs", requireTeam, guard("POST /admin/couriers/:id/debt-write-offs"), async (req: Request, res: Response): Promise<void> => {
   const id = idParam(req, res);
   if (!id) return;
   const parsed = WriteOffCourierDebtBody.safeParse(req.body);
@@ -46,7 +46,7 @@ router.post("/admin/couriers/:id/debt-write-offs", requireStaffOrAdmin, ownerOnl
     { action: "write_off_courier_debt", entityType: "user", entityId: id, details: { amount, reason } }, 201);
 });
 
-router.get("/admin/courier-handovers", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/courier-handovers", requireTeam, guard("GET /admin/courier-handovers"), async (req: Request, res: Response): Promise<void> => {
   const status = typeof req.query.status === "string" ? req.query.status : "";
   if (status && !HANDOVER_STATUSES.has(status)) {
     res.status(400).json({ error: "invalid_status" });
@@ -64,7 +64,7 @@ router.get("/admin/courier-handovers", requireStaffOrAdmin, ownerOnly, async (re
   res.json({ items: data ?? [] });
 });
 
-router.post("/admin/courier-handovers", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/courier-handovers", requireTeam, guard("POST /admin/courier-handovers"), async (req: Request, res: Response): Promise<void> => {
   const parsed = RecordCourierHandoverBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_courier_handover" });
@@ -75,18 +75,18 @@ router.post("/admin/courier-handovers", requireStaffOrAdmin, async (req: Request
     p_courier_id: courier_id, p_orders: orders, p_cash_amount: cash_amount,
     p_note: note?.trim() ? note.trim() : null, p_client_key: client_key ?? null,
   }, { action: "record_courier_handover", entityType: "courier_handover", details: { courier_id, orders: orders.length, cash_amount } }, 201,
-  // Rules §6: only the owner sees a courier's debt. A seller knows the cash they took and what was short.
-  hideFromSeller(req.userRole, ["courier_balance", "debt_paid", "extra_amount"]));
+  // Rules §6: a courier's debt needs money.view. Without it the caller knows the cash they took and what was short.
+  hideWithout(req, "money.view", ["courier_balance", "debt_paid", "extra_amount"]));
 });
 
-router.post("/admin/courier-handovers/:id/confirm", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/courier-handovers/:id/confirm", requireTeam, guard("POST /admin/courier-handovers/:id/confirm"), async (req: Request, res: Response): Promise<void> => {
   const id = idParam(req, res);
   if (!id) return;
   await runCashRpc(req, res, "confirm_courier_handover", { p_id: id },
     { action: "confirm_courier_handover", entityType: "courier_handover", entityId: id });
 });
 
-router.post("/admin/courier-handovers/:id/reopen", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/courier-handovers/:id/reopen", requireTeam, guard("POST /admin/courier-handovers/:id/reopen"), async (req: Request, res: Response): Promise<void> => {
   const id = idParam(req, res);
   if (!id) return;
   const parsed = ReopenCourierHandoverBody.safeParse(req.body);

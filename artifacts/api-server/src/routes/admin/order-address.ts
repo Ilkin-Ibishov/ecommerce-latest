@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { ChangeOrderAddressBody } from "@workspace/api-zod";
 import type { Json } from "@workspace/supabase-types";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
 import { param } from "../../lib/param";
 
@@ -10,7 +10,7 @@ import { param } from "../../lib/param";
 // the customer's address book as it is.
 const router = Router();
 
-router.patch("/admin/orders/:id/address", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.patch("/admin/orders/:id/address", requireTeam, guard("PATCH /admin/orders/:id/address"), async (req: Request, res: Response): Promise<void> => {
   const parsed = ChangeOrderAddressBody.safeParse(req.body);
   const body = parsed.success ? parsed.data : null;
   const pinHalf = body ? ("lat" in body.address) !== ("lng" in body.address)

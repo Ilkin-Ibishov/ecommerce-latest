@@ -1,12 +1,14 @@
 import { z } from "zod";
 
+import type { Permission } from "@workspace/common";
+
 /**
- * Inbox pure logic: role-based needs_you items and event unread calculation.
+ * Inbox pure logic: needs_you items by permission and event unread calculation.
  *
- * Implements M4b spec §4, §6 and design note §3–§5.
+ * Implements M4b spec §4, §6 and design note §3–§5; #538 (rbac-v1.md §10.3) shows each item by permission.
  */
 
-export const ADMIN_NEEDS_YOU_KEYS = [
+export const NEEDS_YOU_KEYS = [
   "counter_needs_owner",
   "orders_pending",
   "low_stock",
@@ -14,14 +16,16 @@ export const ADMIN_NEEDS_YOU_KEYS = [
   "reviews_pending",
 ] as const;
 
-export const STAFF_NEEDS_YOU_KEYS = [
-  "low_stock",
-  "holds_overdue",
-] as const;
+export type NeedsYouKey = (typeof NEEDS_YOU_KEYS)[number];
 
-export type NeedsYouKey =
-  | (typeof ADMIN_NEEDS_YOU_KEYS)[number]
-  | (typeof STAFF_NEEDS_YOU_KEYS)[number];
+/** §10.3: an item shows when the caller holds any of its keys (the owner holds every key). */
+export const NEEDS_YOU_PERMISSIONS: Readonly<Record<NeedsYouKey, readonly Permission[]>> = {
+  counter_needs_owner: ["discounts.override"],
+  orders_pending: ["orders.manage"],
+  low_stock: ["stock.view"],
+  holds_overdue: ["orders.view", "counter.view"],
+  reviews_pending: ["reviews.moderate"],
+};
 
 export const countResponseSchema = z.object({
   count: z.number().int().nonnegative(),
@@ -73,14 +77,9 @@ export const inboxResponseSchema = z.object({
 
 export type RawInboxEvent = z.infer<typeof inboxEventSchema>;
 
-export function itemsForRole(role: string | null | undefined): NeedsYouKey[] {
-  if (role === "admin") {
-    return [...ADMIN_NEEDS_YOU_KEYS];
-  }
-  if (role === "staff") {
-    return [...STAFF_NEEDS_YOU_KEYS];
-  }
-  return [];
+/** The needs_you items the caller sees, in display order; `has` answers whether the caller holds a key. */
+export function itemsFor(has: (permission: Permission) => boolean): NeedsYouKey[] {
+  return NEEDS_YOU_KEYS.filter((key) => NEEDS_YOU_PERMISSIONS[key].some(has));
 }
 
 export interface BaseInboxEvent {

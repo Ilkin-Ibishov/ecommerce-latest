@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { CreateDeliveryMethodBody, UpdateDeliveryMethodBody } from "@workspace/api-zod";
 import type { Json } from "@workspace/supabase-types";
-import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { param } from "../../lib/param";
@@ -12,7 +12,7 @@ import { loadDeliveryMethod, loadDeliveryMethods } from "../../services/delivery
 // method (name, price, days, cities) in the database; orders keep their own copy, so a change never alters them.
 const router = Router();
 
-router.get("/admin/delivery-methods", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/delivery-methods", requireTeam, guard("GET /admin/delivery-methods"), async (req: Request, res: Response): Promise<void> => {
   res.json(await loadDeliveryMethods(req.admin!));
 });
 
@@ -44,9 +44,9 @@ async function save(req: Request, res: Response, id: string | null): Promise<voi
   res.status(id ? 200 : 201).json(await loadDeliveryMethod(db, savedId));
 }
 
-router.post("/admin/delivery-methods", requireStaffOrAdmin, ownerOnly, (req, res) => save(req, res, null));
+router.post("/admin/delivery-methods", requireTeam, guard("POST /admin/delivery-methods"), (req, res) => save(req, res, null));
 
-router.post("/admin/delivery-methods/preset", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/delivery-methods/preset", requireTeam, guard("POST /admin/delivery-methods/preset"), async (req: Request, res: Response): Promise<void> => {
   const db = req.admin!;
   const { error } = await db.rpc("add_delivery_preset");
   if (error) {
@@ -57,9 +57,9 @@ router.post("/admin/delivery-methods/preset", requireStaffOrAdmin, ownerOnly, as
   res.status(201).json(await loadDeliveryMethods(db));
 });
 
-router.patch("/admin/delivery-methods/:id", requireStaffOrAdmin, ownerOnly, (req, res) => save(req, res, param(req, "id")));
+router.patch("/admin/delivery-methods/:id", requireTeam, guard("PATCH /admin/delivery-methods/:id"), (req, res) => save(req, res, param(req, "id")));
 
-router.delete("/admin/delivery-methods/:id", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.delete("/admin/delivery-methods/:id", requireTeam, guard("DELETE /admin/delivery-methods/:id"), async (req: Request, res: Response): Promise<void> => {
   const db = req.admin!;
   const id = param(req, "id");
   const { data, error } = await db.from("delivery_methods").delete().eq("id", id).select("id, name");

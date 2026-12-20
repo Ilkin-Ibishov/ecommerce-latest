@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { UpdateCounterSettingsBody } from "@workspace/api-zod";
-import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 
@@ -18,7 +18,7 @@ async function current(req: Request) {
   return req.admin!.rpc("counter_settings_effective", { p_store_id: req.admin!.storeId });
 }
 
-router.get("/admin/counter/settings", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/counter/settings", requireTeam, guard("GET /admin/counter/settings"), async (req: Request, res: Response): Promise<void> => {
   const { data, error } = await current(req);
   if (error) {
     sendDbError(req, res, error);
@@ -27,7 +27,7 @@ router.get("/admin/counter/settings", requireStaffOrAdmin, async (req: Request, 
   res.json(data);
 });
 
-router.put("/admin/counter/settings", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.put("/admin/counter/settings", requireTeam, guard("PUT /admin/counter/settings"), async (req: Request, res: Response): Promise<void> => {
   const parsed = UpdateCounterSettingsBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_settings", details: parsed.error.issues });

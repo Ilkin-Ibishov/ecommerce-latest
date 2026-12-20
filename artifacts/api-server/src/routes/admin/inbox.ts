@@ -1,10 +1,10 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { MarkInboxSeenBody } from "@workspace/api-zod";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { logger } from "../../lib/logger";
 import {
-  itemsForRole,
+  itemsFor,
   countResponseSchema,
   inboxResponseSchema,
 } from "../../lib/inbox";
@@ -32,15 +32,16 @@ function loadFailed(req: Request, res: Response, err: unknown): void {
   res.status(500).json({ error: "Failed to load inbox" });
 }
 
-router.get("/admin/inbox/count", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/inbox/count", requireTeam, guard("GET /admin/inbox/count"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
-  const role = req.userRole;
+  // #538 §10.3: needs_you items by permission; the events feed is the owner's only (v1).
+  const owner = req.userRole === "admin";
   try {
-    const counts = await fetchNeedsYouCounts(admin, role);
-    const keys = itemsForRole(role);
+    const keys = itemsFor((p) => can(req, p));
+    const counts = await fetchNeedsYouCounts(admin, keys);
     let total = keys.reduce((sum, key) => sum + counts[key], 0);
 
-    if (role === "admin") {
+    if (owner) {
       const { events } = await fetchAdminEvents(admin, req.user!.id);
       total += events.filter((e) => e.unread).length;
     }
@@ -53,20 +54,20 @@ router.get("/admin/inbox/count", requireStaffOrAdmin, async (req: Request, res: 
   }
 });
 
-router.get("/admin/inbox", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/inbox", requireTeam, guard("GET /admin/inbox"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
-  const role = req.userRole;
+  const owner = req.userRole === "admin";
   const rawPage = Number(req.query.page);
   const rawLimit = Number(req.query.limit);
   const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;
   const limit = Number.isFinite(rawLimit) && rawLimit >= 1 ? Math.min(100, Math.floor(rawLimit)) : 20;
 
   try {
-    const counts = await fetchNeedsYouCounts(admin, role);
-    const keys = itemsForRole(role);
+    const keys = itemsFor((p) => can(req, p));
+    const counts = await fetchNeedsYouCounts(admin, keys);
     const needs_you = keys.map((key) => ({ key, count: counts[key] }));
 
-    if (role === "admin") {
+    if (owner) {
       const { events: allEvents, seenAt } = await fetchAdminEvents(admin, req.user!.id);
       const events_total = allEvents.length;
       const offset = (page - 1) * limit;
@@ -116,7 +117,7 @@ router.get("/admin/inbox", requireStaffOrAdmin, async (req: Request, res: Respon
   }
 });
 
-router.post("/admin/inbox/seen", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/inbox/seen", requireTeam, guard("POST /admin/inbox/seen"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const body = seenBody.safeParse(req.body ?? {});
   if (!body.success) {

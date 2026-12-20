@@ -1,7 +1,7 @@
 import sanitizeHtml from "sanitize-html";
 import { UpsertPageTranslationBody } from "@workspace/api-zod";
 import type { Database } from "@workspace/supabase-types";
-import { requireAdmin } from "../middlewares/requireAdmin";
+import { requireTeam, guard } from "../middlewares/requireTeam";
 import { writeAudit } from "../lib/audit";
 import { router, SUPPORTED_LOCALES, SANITIZE_CONFIG, type Locale } from "./pages-shared";
 import { param } from "../lib/param";
@@ -13,7 +13,7 @@ import { zodErrorText } from "../lib/zod-error";
  * Admin-only — upsert a page translation for the given locale.
  * Validates title, content size, meta_title, meta_description.
  */
-router.put("/admin/pages/:id/translations/:locale", requireAdmin, async (req, res): Promise<void> => {
+router.put("/admin/pages/:id/translations/:locale", requireTeam, guard("PUT /admin/pages/:id/translations/:locale"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
   const rawId = param(req, "id");

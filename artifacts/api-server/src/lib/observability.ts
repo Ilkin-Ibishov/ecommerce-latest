@@ -7,6 +7,7 @@ export interface ErrorContext {
   storeSlug?: string;
   userId?: string;
   userRole?: string;
+  storeRoleId?: string; // #538 (rbac-v1.md §9.1): the seller's store role, next to user_role
   route?: string;
   statusCode?: number;
   mechanism?: string;
@@ -73,6 +74,7 @@ export function reportError(err: unknown, ctx: ErrorContext = {}): void {
     if (ctx.storeSlug) scope.setTag("store_slug", ctx.storeSlug);
     if (ctx.route) scope.setTag("route", ctx.route);
     if (ctx.userRole) scope.setTag("user_role", ctx.userRole);
+    if (ctx.storeRoleId) scope.setTag("store_role_id", ctx.storeRoleId);
     if (ctx.mechanism) scope.setTag("mechanism", ctx.mechanism);
     const code = ctx.errorDetails?.code;
     if (typeof code === "string" || typeof code === "number") scope.setTag("error_code", String(code));
@@ -112,6 +114,7 @@ export function reportRequestError(req: Request, err: unknown, fallbackMessage =
     storeSlug: req.store?.slug || undefined,
     userId: req.authUser?.id ?? req.user?.id,
     userRole: req.userRole,
+    storeRoleId: req.storeRole?.id,
     route: resolveRequestRoute(req),
     errorDetails,
   });

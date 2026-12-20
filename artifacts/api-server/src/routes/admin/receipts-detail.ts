@@ -1,12 +1,12 @@
 import type { Request, Response } from "express";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
 import { router, RawReceiptDetailRow, paramId, pickProductTitle } from "./receipts-shared";
 
 // ─── 3. Get Receipt Detail with Lines ─────────────────────────────────────────
-router.get("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/receipts/:id", requireTeam, guard("GET /admin/receipts/:id"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
-  const userRole = req.userRole!;
+  const seesCost = can(req, "money.view"); // #538 §9.2: costs need money.view
   const id = paramId(req.params.id);
 
   const { data: rawReceipt, error } = await admin
@@ -38,7 +38,7 @@ router.get("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, res:
   let addlCosts = 0;
   const lineCostsMap = new Map<string, number>();
 
-  if (userRole === "admin") {
+  if (seesCost) {
     const { data: ac, error: acErr } = await admin
       .from("goods_receipt_costs")
       .select("additional_costs")
@@ -77,7 +77,7 @@ router.get("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, res:
       const qty = Number(l.quantity);
       totalQty += qty;
 
-      const unitCost = userRole === "admin" ? (lineCostsMap.get(l.id) ?? null) : null;
+      const unitCost = seesCost ? (lineCostsMap.get(l.id) ?? null) : null;
       const lineTotalCost = unitCost != null ? Number((qty * unitCost).toFixed(2)) : null;
       if (lineTotalCost != null) totalCostSum += lineTotalCost;
 
@@ -90,7 +90,7 @@ router.get("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, res:
         product_title: title,
         quantity: qty,
         sort_order: l.sort_order,
-        ...(userRole === "admin" ? { unit_cost: unitCost, total_cost: lineTotalCost } : {}),
+        ...(seesCost ? { unit_cost: unitCost, total_cost: lineTotalCost } : {}),
         created_at: l.created_at,
       };
     });
@@ -106,7 +106,7 @@ router.get("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, res:
     status: receipt.status,
     transaction_id: receipt.transaction_id,
     total_quantity: totalQty,
-    ...(userRole === "admin"
+    ...(seesCost
       ? { total_cost: Number((totalCostSum + addlCosts).toFixed(2)), additional_costs: addlCosts }
       : {}),
     lines,

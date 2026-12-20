@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { validate } from "../../middlewares/validate";
 import { CreateBrandSchema, UpdateBrandSchema, ReorderBrandsSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
@@ -15,7 +15,7 @@ function escapeLikeExact(value: string): string {
 }
 
 // GET /admin/brands — paginated list ordered by sort_order asc
-router.get("/admin/brands", requireAdmin, async (req, res): Promise<void> => {
+router.get("/admin/brands", requireTeam, guard("GET /admin/brands"), async (req, res): Promise<void> => {
   const parsed = parsePaginationQuery(req.query);
   if (!parsed.ok) {
     res.status(400).json({ error: parsed.error });
@@ -43,7 +43,7 @@ router.get("/admin/brands", requireAdmin, async (req, res): Promise<void> => {
 });
 
 // POST /admin/brands — create with auto sort_order, 409 on duplicate name
-router.post("/admin/brands", requireAdmin, validate(CreateBrandSchema), async (req, res): Promise<void> => {
+router.post("/admin/brands", requireTeam, guard("POST /admin/brands"), validate(CreateBrandSchema), async (req, res): Promise<void> => {
   const admin = req.admin!;
   const body = req.validatedBody as {
     name: string;
@@ -108,7 +108,7 @@ router.post("/admin/brands", requireAdmin, validate(CreateBrandSchema), async (r
 });
 
 // PATCH /admin/brands/reorder — bulk reorder (registered BEFORE /:id)
-router.patch("/admin/brands/reorder", requireAdmin, validate(ReorderBrandsSchema), async (req, res): Promise<void> => {
+router.patch("/admin/brands/reorder", requireTeam, guard("PATCH /admin/brands/reorder"), validate(ReorderBrandsSchema), async (req, res): Promise<void> => {
   const admin = req.admin!;
   const body = req.validatedBody as { ids: string[] };
 
@@ -165,7 +165,7 @@ router.patch("/admin/brands/reorder", requireAdmin, validate(ReorderBrandsSchema
 });
 
 // PATCH /admin/brands/:id — partial update, 409 on name conflict, 404 if missing
-router.patch("/admin/brands/:id", requireAdmin, validate(UpdateBrandSchema), async (req, res): Promise<void> => {
+router.patch("/admin/brands/:id", requireTeam, guard("PATCH /admin/brands/:id"), validate(UpdateBrandSchema), async (req, res): Promise<void> => {
   const admin = req.admin!;
   const raw = param(req, "id");
   const body = req.validatedBody as {
@@ -237,7 +237,7 @@ router.patch("/admin/brands/:id", requireAdmin, validate(UpdateBrandSchema), asy
 });
 
 // DELETE /admin/brands/:id — remove, 404 if missing
-router.delete("/admin/brands/:id", requireAdmin, async (req, res): Promise<void> => {
+router.delete("/admin/brands/:id", requireTeam, guard("DELETE /admin/brands/:id"), async (req, res): Promise<void> => {
   const admin = req.admin!;
   const raw = param(req, "id");
 

@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { requireStaffOrAdmin } from "../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../middlewares/requireTeam";
 
 export const router = Router();
 
-// One shared implementation: the inventory routes use the same auth as every other staff route.
-export { requireStaffOrAdmin };
+// One shared implementation: the inventory routes use the same team guard as every other admin route (#538).
+export { requireTeam, guard };
