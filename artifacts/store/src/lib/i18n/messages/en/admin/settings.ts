@@ -187,6 +187,8 @@ const part = {
       counter_debt_reversal: "Debt entry reversed",
       add_delivery_preset: "Delivery method added",
       approve_cash_close: "Till close approved",
+      assign_order_carrier: "Order carrier chosen",
+      self_delivery_auto_on: "Self-delivery turned on by itself",
       assign_order_courier: "Courier assigned to order",
       close_cash_box: "Till closed",
       confirm_courier_handover: "Courier hand-over confirmed",

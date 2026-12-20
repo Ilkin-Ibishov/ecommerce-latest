@@ -6,17 +6,25 @@ import { useStoreSetting } from "@/lib/hooks/useStoreSetting";
 import { Switch } from "@/components/ui/switch";
 import { Notice } from "@/components/ui/notice";
 
+type DeliverySettingKey = "delivery_preparing_step" | "delivery_self_delivery";
+
 /**
- * #493 (FR-10): the owner turns on a "preparing" step between the phone check and "ready to dispatch". Off by default;
- * the setting is the store_settings key delivery_preparing_step, which set_order_status reads.
+ * An on/off delivery setting in store_settings, read and saved through /admin/settings.
+ * #493 (FR-10) delivery_preparing_step: off when unset. #494 (BR-11, Q-10) delivery_self_delivery: unset, on only in a
+ * store with no courier (the caller passes what the server says).
  */
-export function PreparingStepToggle() {
+export function DeliverySettingSwitch({ settingKey, labelKey, hintKey, defaultOn }: {
+  settingKey: DeliverySettingKey;
+  labelKey: string;
+  hintKey: string;
+  defaultOn: boolean;
+}) {
   const { t } = useI18n();
-  const stored = useStoreSetting("delivery_preparing_step");
+  const stored = useStoreSetting(settingKey);
   const [override, setOverride] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const checked = override ?? stored === "true";
+  const checked = override ?? (stored === null ? defaultOn : stored === "true");
 
   const save = async (next: boolean) => {
     setSaving(true);
@@ -24,7 +32,7 @@ export function PreparingStepToggle() {
     try {
       await adminJson<{ success: boolean }>(apiUrl("/admin/settings"), {
         method: "PATCH",
-        body: JSON.stringify({ delivery_preparing_step: next ? "true" : "false" }),
+        body: JSON.stringify({ [settingKey]: next ? "true" : "false" }),
       });
       setOverride(next);
     } catch {
@@ -36,8 +44,8 @@ export function PreparingStepToggle() {
 
   return (
     <div className="space-y-2 border-t border-border pt-4">
-      <Switch checked={checked} onCheckedChange={(next) => void save(next)} disabled={saving} label={t("Admin.Delivery.preparingStep")} />
-      <p className="text-xs text-muted-foreground">{t("Admin.Delivery.preparingStepHint")}</p>
+      <Switch checked={checked} onCheckedChange={(next) => void save(next)} disabled={saving} label={t(labelKey)} />
+      <p className="text-xs text-muted-foreground">{t(hintKey)}</p>
       {error && <Notice tone="danger">{error}</Notice>}
     </div>
   );

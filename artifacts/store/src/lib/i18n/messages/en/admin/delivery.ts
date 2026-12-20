@@ -102,6 +102,15 @@ const part = {
     err_not_found: "The method was not found. Refresh the page.",
     preparingStep: "Orders go through a “Preparing” step",
     preparingStepHint: "When on, a confirmed order is first marked “Preparing”, then “Ready to dispatch” once packed. When off, it goes straight to “Ready to dispatch”.",
+    selfDeliver: "I will deliver it myself",
+    carrierYou: "You are delivering it",
+    carrierStaff: "The shop delivers it",
+    selfOnTheWay: "I am on my way",
+    selfPaidCash: "Delivered, paid cash",
+    selfPaidCard: "Delivered, paid by card",
+    selfPaidHint: "The owner's cash goes straight into the cash box. A seller's cash is handed over on the cash page, like a courier's, and waits for the owner. A card payment counts as card money at once.",
+    selfDeliveryStep: "The owner and sellers can deliver orders themselves",
+    selfDeliveryStepHint: "When on, the courier list offers “I will deliver it myself”. Keep it on for a shop without couriers.",
   },
 } satisfies Partial<MessageSchema["Admin"]>;
 

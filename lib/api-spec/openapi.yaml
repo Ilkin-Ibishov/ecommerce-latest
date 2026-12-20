@@ -7223,6 +7223,111 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OrderStatusConflict"
+  /admin/orders/{id}/carrier:
+    post:
+      operationId: assignOrderCarrier
+      tags: [delivery]
+      summary: Choose who carries an own-courier order
+      description: "#494. Owner and sellers. A courier, or the owner or a seller while self-delivery is on. A phone_verified or preparing order moves to ready_for_dispatch with its stock steps; a ready_for_dispatch or delivery_failed order changes carrier."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignCarrierRequest"
+      responses:
+        "200":
+          description: Assigned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignCarrierResult"
+        "400":
+          description: invalid_input or not_a_carrier (DL020)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: pickup_no_courier (DL021), courier_not_allowed_now (DL022), carried_by_service (DL026), self_delivery_off (DL027), reconfirm_required (OR008), delivery_fee_required or short_on_hand (with the short items)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderStatusConflict"
+  /admin/orders/{id}/self-delivered:
+    post:
+      operationId: setOrderSelfDelivered
+      tags: [delivery]
+      summary: Hand over an order the owner or a seller carried
+      description: "#494. Owner and sellers. A shipped own-courier order carried by the owner or a seller becomes delivered; what the customer still owed goes into the cash box (cash) or card money."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SelfDeliveredRequest"
+      responses:
+        "200":
+          description: Delivered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: invalid_input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: not_self_delivery (DL028) or invalid_pickup_handover (ST146)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/self-delivery:
+    get:
+      operationId: getSelfDelivery
+      tags: [delivery]
+      summary: Whether the owner and sellers may carry orders
+      description: "#494. Owner and sellers. On unless the owner turned the store setting delivery_self_delivery off."
+      responses:
+        "200":
+          description: The switch
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SelfDeliveryState"
+        "403":
+          description: Forbidden
   /courier/orders:
     get:
       operationId: listCourierOrders
@@ -7763,6 +7868,45 @@ components:
           type: string
           format: uuid
       required: [old_status, new_status, courier_id]
+    AssignCarrierRequest:
+      type: object
+      properties:
+        carrier_id:
+          type: string
+          format: uuid
+      required: [carrier_id]
+    AssignCarrierResult:
+      type: object
+      properties:
+        old_status:
+          type: string
+        new_status:
+          type: string
+        carrier_id:
+          type: string
+          format: uuid
+        carrier_role:
+          type: string
+          enum: [courier, staff, admin]
+      required: [old_status, new_status, carrier_id, carrier_role]
+    SelfDeliveredRequest:
+      type: object
+      properties:
+        method:
+          type: string
+          enum: [cash, card]
+        refused_lines:
+          type: array
+          description: "#494. Units the customer refused, as on a courier's delivery; they lower what is paid and come back."
+          items:
+            $ref: "#/components/schemas/RefusedLine"
+      required: [method]
+    SelfDeliveryState:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+      required: [enabled]
     CourierOrderLine:
       type: object
       properties:
@@ -8881,6 +9025,10 @@ components:
         reorder_min_sales:
           type: string
           pattern: "^[1-9][0-9]*$"
+        delivery_self_delivery:
+          type: string
+          enum: ["true", "false"]
+          description: "#494. The owner and sellers may carry own-courier orders. On when unset."
         delivery_preparing_step:
           type: string
           enum: ["true", "false"]
@@ -9801,7 +9949,7 @@ components:
           type: string
         kind:
           type: string
-          enum: [order_created, counter_sale_voided, counter_sale_mismatch, stocktake_posted, till_correction]
+          enum: [order_created, counter_sale_voided, counter_sale_mismatch, stocktake_posted, till_correction, self_delivery_on]
         time:
           type: string
         actor_id:

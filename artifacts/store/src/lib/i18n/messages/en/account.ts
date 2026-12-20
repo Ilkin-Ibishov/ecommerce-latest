@@ -180,6 +180,7 @@ Notifications: {
   eventMismatch: "Sale #{number} posted with flag ({flags}) by {name}",
   eventStocktake: "Stocktake #{number} posted: {title} by {name}",
   eventTillCorrection: "Stock corrected at the till: {sku} {units} by {name}",
+  eventSelfDeliveryOn: "The last courier left with {count} order(s) waiting: \"I'll deliver it myself\" turned on by itself.",
   flagTotalMismatch: "total mismatch",
   flagPriceMismatch: "price mismatch",
   flagReservationOverride: "reservation override",

@@ -490,6 +490,7 @@ export * from './updateStocktakeRequest';
 export * from './updateStoreSettingsRequest';
 export * from './updateStoreSettingsRequestBrandBannerEnabled';
 export * from './updateStoreSettingsRequestDeliveryPreparingStep';
+export * from './updateStoreSettingsRequestDeliverySelfDelivery';
 export * from './updateUserRoleRequest';
 export * from './updateUserRoleRequestRole';
 export * from './updateVariantRequest';
