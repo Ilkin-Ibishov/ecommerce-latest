@@ -5403,6 +5403,52 @@ export const CancelFailedDeliveryResponse = zod.object({
 
 
 /**
+ * #498. Owner and sellers. The person's ready_for_dispatch and shipped orders, oldest first.
+ * @summary The orders a courier carries that can be moved
+ */
+export const ListCourierMovableOrdersParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ListCourierMovableOrdersResponseItem = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['ready_for_dispatch', 'shipped']),
+  "customer_name": zod.string(),
+  "city": zod.string().nullable(),
+  "delivery_address": zod.string(),
+  "total_azn": zod.number(),
+  "created_at": zod.string()
+})
+export const ListCourierMovableOrdersResponse = zod.array(ListCourierMovableOrdersResponseItem)
+
+
+/**
+ * #498. Owner and sellers. With no list, every ready_for_dispatch order the person carries; with a list, those orders. An order on its way moves only by the owner, with a reason. Each move goes to the order's audit log.
+ * @summary Move a courier's orders to someone else in one step
+ */
+export const ReassignCourierOrdersParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const reassignCourierOrdersBodyOrderIdsMin = 1;
+
+export const reassignCourierOrdersBodyOrderIdsMax = 200;
+
+export const reassignCourierOrdersBodyReasonMax = 500;
+
+export const ReassignCourierOrdersBody = zod.object({
+  "to_user_id": zod.string().uuid(),
+  "order_ids": zod.array(zod.string().uuid()).min(reassignCourierOrdersBodyOrderIdsMin).max(reassignCourierOrdersBodyOrderIdsMax).optional(),
+  "reason": zod.string().max(reassignCourierOrdersBodyReasonMax).optional().describe('Needed when an order on its way is on the list.')
+})
+
+export const ReassignCourierOrdersResponse = zod.object({
+  "moved": zod.number(),
+  "order_ids": zod.array(zod.string())
+})
+
+
+/**
  * #494. Owner and sellers. On unless the owner turned the store setting delivery_self_delivery off.
  * @summary Whether the owner and sellers may carry orders
  */

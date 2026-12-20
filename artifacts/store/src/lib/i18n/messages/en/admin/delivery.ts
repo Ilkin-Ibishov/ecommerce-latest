@@ -165,6 +165,20 @@ const part = {
     maxAttemptsInvalid: "Enter a number from 1 to 99.",
     ownerWhatsappFailed: "Send the owner a WhatsApp message when a delivery fails",
     ownerWhatsappFailedHint: "On each failed attempt the owner gets the reason and the attempt count.",
+    // #498 moving a courier's orders.
+    reassignOpen: "Move a courier's orders",
+    reassignTitle: "Give a courier's orders to someone else",
+    reassignHint: "When a courier cannot come, give their ready orders to another courier or to yourself in one step.",
+    reassignFrom: "From",
+    reassignTo: "To",
+    reassignNone: "This courier has no orders to move.",
+    reassignOnTheWay: "On its way: the goods are with the courier, so write a reason to move it.",
+    reassignOnTheWayOwner: "On its way: only the owner can move it.",
+    reassignReason: "Reason: also say the goods reached the new courier",
+    reassignSubmit: "Move {count} orders",
+    reassignDone: "{count} orders moved to {name}.",
+    err_not_movable: "One of the listed orders is no longer with this courier or cannot be moved. Refresh the list.",
+    err_reassign_reason_required: "Write a reason of at most 500 characters to move an order on its way.",
   },
 } satisfies Partial<MessageSchema["Admin"]>;
 

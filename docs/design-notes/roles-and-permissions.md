@@ -47,6 +47,8 @@ A person has one role per store. The owner adds and removes staff and picks thei
 | Orders | Record a failed delivery attempt (#496) | ✓ | ✓ | ✓ their own order |
 | Orders | Send a failed order out again (#496) | ✓ | ✓ until the store's limit of attempts | — |
 | Orders | Cancel a failed order and say who caused it (#496) | ✓ | — | — |
+| Orders | Move a courier's ready orders to someone else in one step (#498) | ✓ | ✓ | — |
+| Orders | Move a courier's orders on their way, with a reason (#498) | ✓ | — | — |
 | Orders | Mark delivered, refused or partly refused | ✓ | ✓ | own assigned only |
 | Orders | Cancel, with a reason; also on its way (#497) | ✓ | — | — |
 | Reservations | Create, take a deposit, fulfil | ✓ | ✓ | — |

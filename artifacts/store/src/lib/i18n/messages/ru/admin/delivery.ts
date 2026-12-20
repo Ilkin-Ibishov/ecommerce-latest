@@ -165,6 +165,20 @@ const part = {
     maxAttemptsInvalid: "Введите число от 1 до 99.",
     ownerWhatsappFailed: "Сообщать владельцу в WhatsApp о неудачной доставке",
     ownerWhatsappFailedHint: "При каждой неудачной попытке владелец получает причину и номер попытки.",
+    // #498 moving a courier's orders.
+    reassignOpen: "Передать заказы курьера",
+    reassignTitle: "Передать заказы курьера другому",
+    reassignHint: "Если курьер не может выйти, передайте его готовые к отправке заказы другому курьеру или себе за один шаг.",
+    reassignFrom: "От кого",
+    reassignTo: "Кому",
+    reassignNone: "У этого курьера нет заказов для передачи.",
+    reassignOnTheWay: "В пути: товар у курьера, для передачи укажите причину.",
+    reassignOnTheWayOwner: "В пути: передать может только владелец.",
+    reassignReason: "Причина: укажите и то, что товар передан новому курьеру",
+    reassignSubmit: "Передать заказов: {count}",
+    reassignDone: "Передано заказов: {count}, теперь у: {name}.",
+    err_not_movable: "Один из заказов в списке уже не у этого курьера или не может быть передан. Обновите список.",
+    err_reassign_reason_required: "Чтобы передать заказ в пути, укажите причину до 500 символов.",
   },
 } satisfies Partial<MessageSchema["Admin"]>;
 

@@ -79,6 +79,8 @@ const STORE_AWARE: Record<string, boolean> = {
   cancel_failed_delivery: true,
   // #497: asserts the order's store first, then set_order_status.
   cancel_order: true,
+  // #498: asserts the three users' store, then works only on that store's orders.
+  reassign_courier_orders: true,
   delivery_max_attempts: true,
   self_delivery_enabled: true,
   courier_set_order_status: true,

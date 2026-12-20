@@ -192,6 +192,7 @@ const part = {
       record_delivery_attempt: "Записана неудачная попытка доставки",
       redeliver_order: "Неудачный заказ отправлен снова",
       cancel_failed_delivery: "Неудачный заказ отменён",
+      reassign_order_carrier: "Заказ курьера передан другому",
       assign_order_courier: "Заказ передан курьеру",
       close_cash_box: "Касса закрыта",
       confirm_courier_handover: "Сдача денег курьером подтверждена",

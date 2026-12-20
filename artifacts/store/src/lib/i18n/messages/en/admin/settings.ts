@@ -192,6 +192,7 @@ const part = {
       record_delivery_attempt: "Failed delivery attempt recorded",
       redeliver_order: "Failed order sent out again",
       cancel_failed_delivery: "Failed order cancelled",
+      reassign_order_carrier: "Courier's order moved to someone else",
       assign_order_courier: "Courier assigned to order",
       close_cash_box: "Till closed",
       confirm_courier_handover: "Courier hand-over confirmed",
