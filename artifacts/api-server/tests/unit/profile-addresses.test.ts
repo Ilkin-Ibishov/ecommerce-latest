@@ -75,6 +75,15 @@ describe("/profile/addresses", () => {
     expect(h.rpcCalls).toHaveLength(0);
   });
 
+  it("keeps a map pin inside Azerbaijan and refuses half a pin or one abroad (#502)", async () => {
+    expect((await send("POST", "/profile/addresses", { address_line: "X", lat: 40.5, lng: 49.9 })).status).toBe(201);
+    expect(h.rpcCalls[0]!.params.p_data).toMatchObject({ lat: 40.5, lng: 49.9 });
+    expect((await send("POST", "/profile/addresses", { address_line: "X", lat: 40.5 })).status).toBe(400);
+    expect((await send("PATCH", "/profile/addresses/a1", { lng: 49.9 })).status).toBe(400);
+    expect((await send("POST", "/profile/addresses", { address_line: "X", lat: 48.85, lng: 2.35 })).status).toBe(400);
+    expect(h.rpcCalls).toHaveLength(1);
+  });
+
   it("refuses an empty edit", async () => {
     expect((await send("PATCH", "/profile/addresses/a1", {})).status).toBe(400);
     expect(h.rpcCalls).toHaveLength(0);

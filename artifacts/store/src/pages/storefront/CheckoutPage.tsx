@@ -33,6 +33,8 @@ import { addressDetailsBody, EMPTY_ADDRESS_DETAILS, ADDRESS_DETAIL_KEYS, type Ad
 import { SavedAddressPicker } from "@/components/delivery/SavedAddressPicker";
 import { useCheckoutAddressBook } from "@/components/storefront/checkout/useCheckoutAddressBook";
 import { Checkbox } from "@/components/ui/checkbox";
+import { MapPinPicker } from "@/components/delivery/MapPinPicker";
+import { deliveryLocationBody, type DeliveryPin } from "@/lib/maps/location";
 
 import { dButtonVariants } from "@/components/ui/button";
 const PROMO_STORAGE_KEY = "ilk_promo";
@@ -85,6 +87,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const [form, setForm] = useState(loadCheckoutDraft);
   // #500: building, entrance, floor, apartment and landmark, sent only for delivery.
   const [details, setDetails] = useState<AddressDetails>(EMPTY_ADDRESS_DETAILS);
+  const [pin, setPin] = useState<DeliveryPin | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   // S10: the city and delivery method, once the store has set up methods (otherwise its old fee rule applies).
   const [city, setCity] = useState("");
@@ -154,6 +157,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     if (a.city) { setCity(a.city); setMethodId(""); }
     setForm((f) => ({ ...f, delivery_address: a.address_line }));
     setDetails(Object.fromEntries(ADDRESS_DETAIL_KEYS.map((k) => [k, a[k] ?? ""])) as AddressDetails);
+    setPin(a.lat != null && a.lng != null ? { lat: a.lat, lng: a.lng, source: "pin" } : null);
   }, () => !form.delivery_address.trim());
 
   const verifiedPhone = (profile?.phone ?? "").trim();
@@ -269,6 +273,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           ...(phoneLocked ? {} : { customer_phone: effectivePhone }),
           delivery_address: orderAddress,
           address_details: isPickup ? undefined : addressDetailsBody(details),
+          delivery_location: isPickup ? undefined : deliveryLocationBody(pin),
           ...(isPickup ? {} : addressBook.bodyFields()),
           coupon_code: coupon ? couponCode : undefined,
           displayed_total: goodsAmt,
@@ -422,7 +427,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                 city={city}
                 methodId={methodId}
                 goods={goodsAmt}
-                onCityChange={(c) => { setCity(c); setMethodId(""); addressBook.detach(); setFieldErrors((e) => ({ ...e, city: "", delivery_method: "" })); }}
+                onCityChange={(c) => { setCity(c); setMethodId(""); addressBook.detach(); setPin(null); setFieldErrors((e) => ({ ...e, city: "", delivery_method: "" })); }}
                 onMethodChange={(m) => { setMethodId(m); setFieldErrors((e) => ({ ...e, delivery_method: "", delivery_address: "" })); }}
                 cityError={fieldErrors.city}
                 methodError={fieldErrors.delivery_method}
@@ -438,9 +443,13 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                 <Field id="checkout-address" label={t("Checkout.addressLabel")} required error={fieldErrors.delivery_address}>
                   <Input size="touch" className="rounded-[10px]" autoComplete="street-address" value={form.delivery_address} maxLength={250}
                     placeholder={t("Checkout.addressPlaceholder")}
-                    onChange={(e) => { setForm((f) => ({ ...f, delivery_address: e.target.value })); addressBook.detach(); clearError("delivery_address"); }} />
+                    onChange={(e) => { setForm((f) => ({ ...f, delivery_address: e.target.value })); addressBook.detach(); setPin(null); clearError("delivery_address"); }} />
                 </Field>
                 </>
+              )}
+              {!isPickup && (
+                <MapPinPicker idPrefix="checkout" value={pin} onChange={(p) => { setPin(p); addressBook.detach(); }}
+                  onAddressSuggested={(text) => setForm((f) => (f.delivery_address.trim() ? f : { ...f, delivery_address: text.slice(0, 250) }))} />
               )}
               {!isPickup && <AddressDetailsFields idPrefix="checkout" size="touch" value={details} onChange={(d) => { setDetails(d); addressBook.detach(); }} />}
               {!isPickup && user && !addressBook.savedId && (

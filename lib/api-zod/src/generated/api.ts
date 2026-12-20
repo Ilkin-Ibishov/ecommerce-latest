@@ -83,6 +83,16 @@ export const createOrderBodyAddressDetailsLandmarkMax = 100;
 
 export const createOrderBodyAddressLabelMax = 40;
 
+export const createOrderBodyDeliveryLocationLatMin = 38.3;
+
+export const createOrderBodyDeliveryLocationLatMax = 41.95;
+
+export const createOrderBodyDeliveryLocationLngMin = 44.7;
+
+export const createOrderBodyDeliveryLocationLngMax = 50.9;
+
+export const createOrderBodyDeliveryLocationPlaceIdMax = 300;
+
 export const createOrderBodyNotesMax = 1000;
 
 export const createOrderBodyCouponCodeMax = 50;
@@ -114,6 +124,12 @@ export const CreateOrderBody = zod.object({
   "customer_address_id": zod.string().uuid().optional().describe('#501. The saved address the customer picked; the order still carries its own address text and details.'),
   "save_address": zod.boolean().optional().describe('#501. Save this newly typed address to the customer\'s address book (the first one becomes the default).'),
   "address_label": zod.string().max(createOrderBodyAddressLabelMax).optional().describe('#501. Label for the saved address, such as Home or Work.'),
+  "delivery_location": zod.object({
+  "lat": zod.number().min(createOrderBodyDeliveryLocationLatMin).max(createOrderBodyDeliveryLocationLatMax),
+  "lng": zod.number().min(createOrderBodyDeliveryLocationLngMin).max(createOrderBodyDeliveryLocationLngMax),
+  "source": zod.enum(['autocomplete', 'pin']).describe('autocomplete: a picked Google suggestion; pin: placed or moved on the map, or the customer\'s own location.'),
+  "place_id": zod.string().max(createOrderBodyDeliveryLocationPlaceIdMax).optional().describe('The Google place id of the picked suggestion.')
+}).describe('#502. The delivery pin the customer confirmed on the map. Inside Azerbaijan only; without it the order goes by the text address.').nullish(),
   "notes": zod.string().max(createOrderBodyNotesMax).nullish(),
   "coupon_code": zod.string().max(createOrderBodyCouponCodeMax).optional(),
   "displayed_total": zod.number().min(createOrderBodyDisplayedTotalMin),

@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { InfoLayout } from "@/components/storefront/info/InfoLayout";
 import { cmsContentClass } from "@/components/storefront/info/cmsContentClass";
 import { getCanonicalOrigin } from "@/lib/store-context";
+import { sanitizeCmsHtml } from "@/lib/sanitize-cms-html";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -145,10 +146,10 @@ export default function CmsPage({ locale, slug }: { locale: string; slug: string
     );
   }
 
-  // Success state — render HTML content (sanitized server-side with sanitize-html on save)
+  // Success state: HTML cleaned by the API on save (sanitize-html) and again here (DOMPurify, TR-1).
   return (
     <InfoLayout locale={locale} title={page!.translation.title}>
-      <div className={cmsContentClass} dangerouslySetInnerHTML={{ __html: page!.translation.content }} />
+      <div className={cmsContentClass} dangerouslySetInnerHTML={{ __html: sanitizeCmsHtml(page!.translation.content) }} />
     </InfoLayout>
   );
 }

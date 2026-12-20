@@ -178,6 +178,8 @@ export * from './deleteBundle200';
 export * from './deliveryCity';
 export * from './deliveryCityList';
 export * from './deliveryKind';
+export * from './deliveryLocation';
+export * from './deliveryLocationSource';
 export * from './deliveryMethod';
 export * from './deliveryMethodInput';
 export * from './deliveryMethodList';

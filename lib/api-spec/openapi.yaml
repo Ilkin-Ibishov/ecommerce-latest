@@ -10533,6 +10533,30 @@ components:
           type: string
           maxLength: 100
           nullable: true
+    DeliveryLocation:
+      type: object
+      description: "#502. The delivery pin the customer confirmed on the map. Inside Azerbaijan only; without it the order goes by the text address."
+      properties:
+        lat:
+          type: number
+          minimum: 38.3
+          maximum: 41.95
+        lng:
+          type: number
+          minimum: 44.7
+          maximum: 50.9
+        source:
+          type: string
+          enum: [autocomplete, pin]
+          description: "autocomplete: a picked Google suggestion; pin: placed or moved on the map, or the customer's own location."
+        place_id:
+          type: string
+          maxLength: 300
+          description: The Google place id of the picked suggestion.
+      required:
+        - lat
+        - lng
+        - source
     CreateOrderRequest:
       type: object
       properties:
@@ -10591,6 +10615,10 @@ components:
           type: string
           maxLength: 40
           description: "#501. Label for the saved address, such as Home or Work."
+        delivery_location:
+          allOf:
+            - $ref: "#/components/schemas/DeliveryLocation"
+          nullable: true
         notes:
           type: string
           maxLength: 1000

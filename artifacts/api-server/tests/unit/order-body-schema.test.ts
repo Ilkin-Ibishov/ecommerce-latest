@@ -32,3 +32,12 @@ it("takes optional address details of at most 100 characters each (#500)", () =>
   expect(OrderBodySchema.safeParse({ ...base, address_details: null }).success).toBe(true);
   expect(OrderBodySchema.safeParse({ ...base, address_details: { landmark: "a".repeat(101) } }).success).toBe(false);
 });
+
+it("takes an optional map pin inside Azerbaijan (#502)", () => {
+  const pin = { lat: 40.4093, lng: 49.8671, source: "autocomplete", place_id: "ChIJ" };
+  expect(OrderBodySchema.safeParse({ ...base, delivery_location: pin }).success).toBe(true);
+  expect(OrderBodySchema.safeParse({ ...base, delivery_location: null }).success).toBe(true);
+  expect(OrderBodySchema.safeParse({ ...base, delivery_location: { ...pin, lat: 48.8566, lng: 2.3522 } }).success).toBe(false);
+  expect(OrderBodySchema.safeParse({ ...base, delivery_location: { lat: 40.4, lng: 49.8 } }).success).toBe(false);
+  expect(OrderBodySchema.safeParse({ ...base, delivery_location: { ...pin, source: "gps" } }).success).toBe(false);
+});

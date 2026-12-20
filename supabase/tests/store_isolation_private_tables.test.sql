@@ -34,8 +34,11 @@ set local request.jwt.claims = '{"role":"authenticated","sub":"00000000-0000-400
 set local request.headers = '{"x-store-id":"00000000-0000-4000-8000-0000000000b4"}';
 select is((select string_agg(code, ',') from public.coupons where code like 'ISOPRIV-%'), 'ISOPRIV-A', 'admin of A sees only A coupons even with header B');
 select is((select count(*) from public.notifications where recipient like 'iso-priv-%' and store_id <> '00000000-0000-4000-8000-000000000001'), 0::bigint, 'admin of A sees no B notifications');
-select lives_ok($$update public.coupons set is_active = false where id = '00000000-0000-4000-8000-0000000000e3'$$, 'admin of A updating B coupon is a silent no-op');
-select lives_ok($$delete from public.banners where id = '00000000-0000-4000-8000-0000000000e6'$$, 'admin of A deleting B banner is a silent no-op');
+-- Since TR-2 no browser role writes coupons or banners at all, so these are refused outright.
+select throws_ok($$update public.coupons set is_active = false where id = '00000000-0000-4000-8000-0000000000e3'$$,
+  '42501', null, 'admin of A cannot update a B coupon');
+select throws_ok($$delete from public.banners where id = '00000000-0000-4000-8000-0000000000e6'$$,
+  '42501', null, 'admin of A cannot delete a B banner');
 select throws_ok(
   $$insert into public.coupons (code, discount_type, discount_value, store_id) values ('ISOPRIV-X', 'percentage', 5, '00000000-0000-4000-8000-0000000000b4')$$,
   '42501', null, 'admin of A cannot insert a coupon into B');
