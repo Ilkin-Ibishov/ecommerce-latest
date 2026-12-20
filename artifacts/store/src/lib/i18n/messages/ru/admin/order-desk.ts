@@ -3,6 +3,16 @@ import type { MessageSchema } from "../../schema";
 // S9 order desk: manual orders, calls, transfers, edits and order marks.
 const part = {
   OrderDesk: {
+    // #505: the customer's WhatsApp location.
+    locationLink: "Ссылка на место (WhatsApp)",
+    locationHint: "Ссылка Google Maps или координаты, которые прислал клиент (40.4093, 49.8671).",
+    locationCheck: "Проверить",
+    locationFound: "Место найдено.",
+    locationClear: "Убрать",
+    locationUnknown: "Не удалось прочитать этот формат. Заказ продолжится с текстовым адресом.",
+    locationNotGoogle: "Принимаются только ссылки Google Maps.",
+    locationOutside: "Эта точка за пределами Азербайджана.",
+    locationUnreachable: "Сейчас не удалось открыть ссылку. Попробуйте чуть позже.",
     newOrder: "Новый заказ",
     newOrderTitle: "Заказ по телефону или WhatsApp",
     backToOrders: "Заказы",

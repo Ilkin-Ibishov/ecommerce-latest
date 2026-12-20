@@ -1,6 +1,16 @@
 // S9 order desk: manual orders, calls, transfers, edits and order marks.
 export default {
   OrderDesk: {
+    // #505: the customer's WhatsApp location.
+    locationLink: "Məkan linki (WhatsApp)",
+    locationHint: "Müştərinin göndərdiyi Google Maps linki və ya koordinat (40.4093, 49.8671).",
+    locationCheck: "Yoxla",
+    locationFound: "Məkan tapıldı.",
+    locationClear: "Sil",
+    locationUnknown: "Bu formatı oxumaq olmadı. Sifariş mətn ünvanla davam edir.",
+    locationNotGoogle: "Yalnız Google Maps linkləri qəbul olunur.",
+    locationOutside: "Bu nöqtə Azərbaycandan kənardadır.",
+    locationUnreachable: "Linki indi açmaq olmadı. Bir az sonra yenə yoxlayın.",
     newOrder: "Yeni sifariş",
     newOrderTitle: "Telefon və ya WhatsApp sifarişi",
     backToOrders: "Sifarişlər",

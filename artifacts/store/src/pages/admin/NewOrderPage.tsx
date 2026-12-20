@@ -9,6 +9,7 @@ import { VariantSearch } from "@/components/admin/order-desk/VariantSearch";
 import { OrderLinesEditor, addVariantLine, lineFromLookup } from "@/components/admin/order-desk/OrderLinesEditor";
 import { useNewOrder, type ManualSource } from "./new-order/useNewOrder";
 import { DeliveryPicker } from "@/components/delivery/DeliveryPicker";
+import { LocationLinkField } from "@/components/admin/order-desk/LocationLinkField";
 import { AddressDetailsFields } from "@/components/delivery/AddressDetailsFields";
 import { feeOf } from "@/lib/delivery";
 import { cn } from "@/lib/utils";
@@ -81,6 +82,7 @@ export default function NewOrderPage() {
             <Textarea rows={2} value={form.address} onChange={(e) => form.setAddress(e.target.value)} maxLength={500} />
           </Field>
           <AddressDetailsFields idPrefix="new-order" value={form.details} onChange={form.setDetails} />
+          <LocationLinkField value={form.pin} onChange={form.setPin} address={form.address} disabled={form.saving} />
           <DeliveryPicker
             options={form.delivery}
             city={form.city}

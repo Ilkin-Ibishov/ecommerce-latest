@@ -42,6 +42,11 @@ Status letters and sources: `docs/business-rules.md`.
   app); without one they search the text address. The courier's card has Directions (Google Maps, driving) and gets
   the pin only while the order is open, like the details and the phone. The admin order page links to Google Maps
   [owner 2026-12-19, delivery technical document 9.2, FR-19, BR-19; issue #503]. Built in #503.
+- D On a phone or WhatsApp order, staff may paste the location the customer sent (a Google Maps link, a
+  maps.app.goo.gl short link or "lat, lng"); the server reads the pin, follows a short link only while it stays on a
+  Google domain, and refuses other sites. An unreadable link shows a message and the order goes on with the text
+  address [owner 2026-12-19, delivery technical document 12.2, FR-23, E-20; issue #505]. Built in #505; the date and
+  slot on phone orders come with scheduled delivery (#508).
 - D The free-delivery threshold is set per delivery method, not per store [owner 2026-12-10]. The courier fee is
   never a fixed amount: the owner sets each method's fee in settings [Ilkin 2026-12-13].
 - D Payment is on delivery (cash or card to the courier), or paid in advance by card-to-card transfer ("kartdan

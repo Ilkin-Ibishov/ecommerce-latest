@@ -557,6 +557,31 @@ export const ManualOrderRequestSource = {
   whatsapp: 'whatsapp',
 } as const;
 
+/**
+ * #505. The pin read from the customer's location link (POST /admin/location-link), inside Azerbaijan.
+ */
+export type ManualOrderRequestDeliveryLocation = {
+  /**
+   * @minimum 38.3
+   * @maximum 41.95
+   */
+  lat: number;
+  /**
+   * @minimum 44.7
+   * @maximum 50.9
+   */
+  lng: number;
+} | null;
+
+export interface LocationLinkRequest {
+  /**
+   * What the customer sent, such as a Google Maps link or "40.4093, 49.8671".
+   * @minLength 1
+   * @maxLength 2000
+   */
+  text: string;
+}
+
 export interface ManualOrderRequest {
   /**
      * S10. A name from GET /delivery-cities. Required when the store has delivery methods.
@@ -582,6 +607,8 @@ export interface ManualOrderRequest {
      */
   delivery_address: string;
   address_details?: AddressDetails | null;
+  /** #505. The pin read from the customer's location link (POST /admin/location-link), inside Azerbaijan. */
+  delivery_location?: ManualOrderRequestDeliveryLocation;
   /** @maxLength 1000 */
   notes?: string | null;
   /**

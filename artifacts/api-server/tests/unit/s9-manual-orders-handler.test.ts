@@ -122,6 +122,16 @@ describe("POST /admin/orders/manual", () => {
     expect(h.state.rpcCalls[0]!.params.p_address).toBeUndefined();
   });
 
+  it("passes a pin read from the customer's location link, and refuses one abroad (#505)", async () => {
+    const res = await send("POST", "/admin/orders/manual", { ...manual, delivery_location: { lat: 40.4093, lng: 49.8671 } });
+    expect(res.status).toBe(201);
+    expect(h.state.rpcCalls[0]!.params.p_address).toEqual({ lat: 40.4093, lng: 49.8671, address_source: "pin" });
+    h.reset();
+    const abroad = await send("POST", "/admin/orders/manual", { ...manual, delivery_location: { lat: 48.85, lng: 2.35 } });
+    expect(abroad.status).toBe(400);
+    expect(h.state.rpcCalls).toHaveLength(0);
+  });
+
   it("refuses a detail over 100 characters before pricing or saving (#500)", async () => {
     const res = await send("POST", "/admin/orders/manual", { ...manual, address_details: { landmark: "a".repeat(101) } });
     expect(res.status).toBe(400);

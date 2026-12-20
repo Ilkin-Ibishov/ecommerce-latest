@@ -220,11 +220,13 @@ import type {
   ListSuppliersParams,
   ListUsersParams,
   ListVariantAvailability200,
+  LocationLinkRequest,
   LookupAdminBarcodeParams,
   LookupProductImagesByBarcode200,
   LossReportResponse,
   ManualOrderRequest,
   ManualOrderResult,
+  MapPoint,
   MarginReportResponse,
   MarkInboxSeenRequest,
   MarkStorePlanInvoicePaid200,
@@ -343,7 +345,7 @@ import type {
   WhatsappStatus,
   WhatsappTestRequest,
   WithdrawCounterSale200,
-  WriteOffCourierDebt200
+  WriteOffCourierDebt200,
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -12107,6 +12109,78 @@ export const useCreateManualOrder = <TError = ErrorType<ErrorResponse | void | O
         TContext
       > => {
       return useMutation(getCreateManualOrderMutationOptions(options));
+    }
+
+export const getResolveLocationLinkUrl = () => {
+
+
+
+
+  return `/api/admin/location-link`
+}
+
+/**
+ * #505. Staff and owner. Takes a Google Maps link (a maps.app.goo.gl short link is followed on Google domains only) or "lat, lng" and answers the point inside Azerbaijan.
+ * @summary Read a map pin from a pasted location link
+ */
+export const resolveLocationLink = async (locationLinkRequest: LocationLinkRequest, options?: RequestInit): Promise<MapPoint> => {
+
+  return customFetch<MapPoint>(getResolveLocationLinkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      locationLinkRequest,)
+  }
+);}
+
+
+
+
+export const getResolveLocationLinkMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveLocationLink>>, TError,{data: BodyType<LocationLinkRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resolveLocationLink>>, TError,{data: BodyType<LocationLinkRequest>}, TContext> => {
+
+const mutationKey = ['resolveLocationLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolveLocationLink>>, {data: BodyType<LocationLinkRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  resolveLocationLink(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResolveLocationLinkMutationResult = NonNullable<Awaited<ReturnType<typeof resolveLocationLink>>>
+    export type ResolveLocationLinkMutationBody = BodyType<LocationLinkRequest>
+    export type ResolveLocationLinkMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Read a map pin from a pasted location link
+ */
+export const useResolveLocationLink = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveLocationLink>>, TError,{data: BodyType<LocationLinkRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof resolveLocationLink>>,
+        TError,
+        {data: BodyType<LocationLinkRequest>},
+        TContext
+      > => {
+      return useMutation(getResolveLocationLinkMutationOptions(options));
     }
 
 export const getEditOrderUrl = (id: string,) => {

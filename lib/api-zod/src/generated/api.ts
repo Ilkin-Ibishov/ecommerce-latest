@@ -3487,6 +3487,14 @@ export const createManualOrderBodyAddressDetailsApartmentMax = 100;
 
 export const createManualOrderBodyAddressDetailsLandmarkMax = 100;
 
+export const createManualOrderBodyDeliveryLocationLatMin = 38.3;
+
+export const createManualOrderBodyDeliveryLocationLatMax = 41.95;
+
+export const createManualOrderBodyDeliveryLocationLngMin = 44.7;
+
+export const createManualOrderBodyDeliveryLocationLngMax = 50.9;
+
 export const createManualOrderBodyNotesMax = 1000;
 
 export const createManualOrderBodyItemsItemQuantityMax = 99;
@@ -3509,6 +3517,10 @@ export const CreateManualOrderBody = zod.object({
   "apartment": zod.string().max(createManualOrderBodyAddressDetailsApartmentMax).nullish(),
   "landmark": zod.string().max(createManualOrderBodyAddressDetailsLandmarkMax).nullish()
 }).nullish(),
+  "delivery_location": zod.object({
+  "lat": zod.number().min(createManualOrderBodyDeliveryLocationLatMin).max(createManualOrderBodyDeliveryLocationLatMax),
+  "lng": zod.number().min(createManualOrderBodyDeliveryLocationLngMin).max(createManualOrderBodyDeliveryLocationLngMax)
+}).nullish().describe('#505. The pin read from the customer\'s location link (POST \/admin\/location-link), inside Azerbaijan.'),
   "notes": zod.string().max(createManualOrderBodyNotesMax).nullish(),
   "items": zod.array(zod.object({
   "product_id": zod.string().uuid(),
@@ -3518,6 +3530,24 @@ export const CreateManualOrderBody = zod.object({
   "displayed_total": zod.number().describe('The goods total staff saw (subtotal); a different server price answers 409 total_changed.'),
   "displayed_delivery_fee": zod.number().nullish().describe('The fee staff saw; null or missing when the store has no fee rule.')
 })
+
+
+/**
+ * #505. Staff and owner. Takes a Google Maps link (a maps.app.goo.gl short link is followed on Google domains only) or "lat, lng" and answers the point inside Azerbaijan.
+ * @summary Read a map pin from a pasted location link
+ */
+export const resolveLocationLinkBodyTextMax = 2000;
+
+
+
+export const ResolveLocationLinkBody = zod.object({
+  "text": zod.string().min(1).max(resolveLocationLinkBodyTextMax).describe('What the customer sent, such as a Google Maps link or \"40.4093, 49.8671\".')
+})
+
+export const ResolveLocationLinkResponse = zod.object({
+  "lat": zod.number(),
+  "lng": zod.number()
+}).describe('#503. A point on the map.')
 
 
 /**

@@ -136,7 +136,8 @@ router.post("/admin/orders/manual", requireStaffOrAdmin, async (req: Request, re
     p_subtotal: subtotal,
     p_delivery_fee: deliveryFee ?? undefined,
     p_items: items as unknown as Json,
-    p_address: addressArg(body.address_details),
+    // #505: a pin read from the customer's WhatsApp location, when staff pasted one.
+    p_address: addressArg(body.address_details, null, body.delivery_location ? { ...body.delivery_location, source: "pin" } : null),
   };
   // S10: on a store with delivery methods the order also takes its city and method (the database prices the fee again).
   const { error } = delivery

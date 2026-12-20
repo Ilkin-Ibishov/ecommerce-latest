@@ -8,6 +8,7 @@ import { linesSubtotal, type DeskLine } from "@/components/admin/order-desk/Orde
 import { useDeliveryOptions } from "@/lib/delivery";
 import { isOrderPhoneOk } from "@/lib/order-phone";
 import { addressDetailsBody, EMPTY_ADDRESS_DETAILS, type AddressDetails } from "@/lib/address-details";
+import type { MapPoint } from "@/lib/maps/map-links";
 
 export type ManualSource = "phone" | "whatsapp";
 
@@ -35,6 +36,8 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
   const [address, setAddress] = useState("");
   // #500: building, entrance, floor, apartment and landmark (optional).
   const [details, setDetails] = useState<AddressDetails>(EMPTY_ADDRESS_DETAILS);
+  // #505: the pin read from the customer's WhatsApp location link.
+  const [pin, setPin] = useState<MapPoint | null>(null);
   const [notes, setNotes] = useState("");
   // S10: city and delivery method, once the store has methods; the fee then comes from the method.
   const [city, setCityState] = useState("");
@@ -87,6 +90,7 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
           customer_phone: phone.trim(),
           delivery_address: address.trim(),
           address_details: addressDetailsBody(details),
+          ...(pin ? { delivery_location: pin } : {}),
           notes: notes.trim() || null,
           items: lines.map((l) => ({ product_id: l.product_id, variant_id: l.variant_id, quantity: l.quantity })),
           displayed_total: serverTotals?.subtotal ?? subtotal,
@@ -120,7 +124,7 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
   };
 
   return {
-    source, setSource, name, setName, phone, setPhone, phoneError, address, setAddress, details, setDetails, notes, setNotes,
+    source, setSource, name, setName, phone, setPhone, phoneError, address, setAddress, details, setDetails, pin, setPin, notes, setNotes,
     city, setCity, methodId, setMethodId, delivery, method,
     lines, setLines, subtotal, serverTotals, saving, error, submit,
   };
