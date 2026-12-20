@@ -143,10 +143,10 @@ select throws_ok(
   'ST052', null, 'delivered -> cancelled raises ST052'
 );
 
--- 7. Order 3: shipped -> cancelled is disallowed; shipped -> refused_at_delivery restocks once
+-- 7. Order 3: shipped -> cancelled needs the owner's reason (#497, cancel_order); shipped -> refused_at_delivery restocks once
 select throws_ok(
   $$select * from public.set_order_status('00000000-0000-4000-8000-0000000002c3'::uuid, 'cancelled'::public.order_status, '00000000-0000-4000-8000-0000000002a1'::uuid)$$,
-  'ST052', null, 'shipped -> cancelled raises ST052'
+  'DL039', null, 'shipped -> cancelled without a reason raises DL039'
 );
 
 select results_eq(
