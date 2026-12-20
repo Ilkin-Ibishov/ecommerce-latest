@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+/**
+ * #493. Orders pass through preparing between phone_verified and ready_for_dispatch. Off when unset.
+ */
 export type UpdateStoreSettingsRequestDeliveryPreparingStep = typeof UpdateStoreSettingsRequestDeliveryPreparingStep[keyof typeof UpdateStoreSettingsRequestDeliveryPreparingStep];
 
 

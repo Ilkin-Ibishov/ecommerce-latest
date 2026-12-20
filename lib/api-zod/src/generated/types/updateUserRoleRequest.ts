@@ -9,4 +9,6 @@ import type { UpdateUserRoleRequestRole } from './updateUserRoleRequestRole';
 
 export interface UpdateUserRoleRequest {
   role: UpdateUserRoleRequestRole;
+  /** The seller's store role (role staff). Absent keeps the current one, or the default role. */
+  store_role_id?: string;
 }

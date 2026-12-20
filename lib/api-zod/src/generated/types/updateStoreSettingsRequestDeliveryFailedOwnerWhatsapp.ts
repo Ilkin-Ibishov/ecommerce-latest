@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+/**
+ * #496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset.
+ */
 export type UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp = typeof UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp[keyof typeof UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp];
 
 
