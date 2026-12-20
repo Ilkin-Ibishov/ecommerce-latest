@@ -6298,10 +6298,6 @@ export type Database = {
       };
       cash_box_expected: { Args: { p_store_id: string }; Returns: Json };
       cash_box_lock: { Args: { p_store_id: string }; Returns: undefined };
-      cash_box_role: {
-        Args: { p_roles: string[]; p_session_user: string };
-        Returns: string;
-      };
       cash_box_state: { Args: { p_session_user: string }; Returns: Json };
       cash_box_totals: { Args: { p_store_id: string }; Returns: Json };
       cash_count_amount: { Args: { p_counts: Json }; Returns: number };
@@ -6767,7 +6763,7 @@ export type Database = {
       is_store_admin: { Args: { p_store_id: string }; Returns: boolean };
       jwt_store_id: { Args: Record<PropertyKey, never>; Returns: string };
       lock_courier_line: {
-        Args: { p_actor_id: string; p_item_id: string; p_owner_only: boolean };
+        Args: { p_actor_id: string; p_item_id: string; p_permission: string };
         Returns: Record<string, unknown>;
       };
       log_order_call: {

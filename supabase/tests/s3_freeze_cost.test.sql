@@ -122,7 +122,7 @@ select throws_ok(
 
 -- AC7: the owner corrects the cost forward only; a seller cannot.
 select throws_ok($$select public.correct_variant_cost('00000000-0000-4000-8000-000000003b01', 9, 'invoice fix',
-    '00000000-0000-4000-8000-000000003a02')$$, '42501', null, 'a seller cannot correct a cost');
+    '00000000-0000-4000-8000-000000003a02')$$, 'RB001', null, 'a seller cannot correct a cost');
 select lives_ok($$select public.correct_variant_cost('00000000-0000-4000-8000-000000003b01', 9, 'invoice fix',
     '00000000-0000-4000-8000-000000003a01')$$, 'the owner corrects the cost to 9');
 select is(pg_temp.avg_of('00000000-0000-4000-8000-000000003b01'), 9.0000, 'the average is now 9');
