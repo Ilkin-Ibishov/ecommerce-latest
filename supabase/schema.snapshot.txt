@@ -2808,11 +2808,7 @@ DECLARE
   v_row public.cash_closes%ROWTYPE;
 BEGIN
   PERFORM public.assert_row_in_store('cash_closes', p_close_id);
-  SELECT u.role INTO v_role FROM public.users u
-  WHERE u.id = p_session_user AND u.store_id = public.default_store_id();
-  IF v_role IS DISTINCT FROM 'admin' THEN
-    RAISE EXCEPTION 'Only the owner approves a close' USING ERRCODE = 'ST127';
-  END IF;
+  v_role := public.require_permission(p_session_user, ARRAY['money.manage']);
   SELECT c.* INTO v_row FROM public.cash_closes c
   WHERE c.id = p_close_id AND c.store_id = public.default_store_id() FOR UPDATE;
   IF NOT FOUND OR NOT v_row.needs_owner OR v_row.approved_at IS NOT NULL THEN
@@ -2841,9 +2837,7 @@ DECLARE
   v_left numeric(12,2);
 BEGIN
   PERFORM public.assert_row_in_store('customer_returns', p_id);
-  IF NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p_actor AND u.store_id = v_store AND u.role = 'admin') THEN
-    RAISE EXCEPTION 'Only the owner approves a return' USING ERRCODE = 'ST162';
-  END IF;
+  PERFORM public.require_permission(p_actor, ARRAY['refunds.approve']);
   SELECT r.* INTO v_r FROM public.customer_returns r WHERE r.id = p_id;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Return not found' USING ERRCODE = 'ST016';
@@ -3356,7 +3350,7 @@ function | bank_state(p_session_user uuid) | CREATE OR REPLACE FUNCTION public.b
  SET search_path TO ''
 AS $function$
 BEGIN
-  PERFORM public.money_role(p_session_user, ARRAY['admin']);
+  PERFORM public.require_permission(p_session_user, ARRAY['money.view']);
   RETURN public.bank_expected(public.default_store_id());
 END;
 $function$
@@ -3405,9 +3399,7 @@ DECLARE
   v_part record;
 BEGIN
   PERFORM public.assert_row_in_store('products', p_box_product_id);
-  IF NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p_actor_id AND u.store_id = v_store AND u.role = 'admin') THEN
-    RAISE EXCEPTION 'Only the owner breaks boxes' USING ERRCODE = 'ST139';
-  END IF;
+  PERFORM public.require_permission(p_actor_id, ARRAY['stock.adjust']);
   SELECT pv.id INTO v_box_variant
   FROM public.products p JOIN public.product_variants pv ON pv.product_id = p.id
   WHERE p.id = p_box_product_id AND p.kind = 'bundle';
@@ -3476,9 +3468,7 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Order not found: %', p_order USING ERRCODE = 'ST050';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.users AS u WHERE u.id = p_actor AND u.store_id = v_order.store_id AND u.role = 'admin') THEN
-    RAISE EXCEPTION 'Only the owner cancels an order' USING ERRCODE = 'DL037';
-  END IF;
+  PERFORM public.require_permission(p_actor, ARRAY['orders.cancel']);
   IF v_order.status <> 'delivery_failed'::public.order_status THEN
     RAISE EXCEPTION 'Order % has no failed attempt', p_order USING ERRCODE = 'DL034';
   END IF;
@@ -3511,10 +3501,7 @@ BEGIN
     RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST054';
   END IF;
   PERFORM public.assert_row_in_store('orders', p_order);
-  IF NOT EXISTS (SELECT 1 FROM public.users AS u JOIN public.orders AS o ON o.store_id = u.store_id
-                 WHERE u.id = p_actor AND o.id = p_order AND u.role = 'admin') THEN
-    RAISE EXCEPTION 'Only the owner cancels an order' USING ERRCODE = 'DL044';
-  END IF;
+  PERFORM public.require_permission(p_actor, ARRAY['orders.cancel']);
   IF EXISTS (SELECT 1 FROM public.orders AS o WHERE o.id = p_order AND o.status = 'delivery_failed'::public.order_status) THEN
     RAISE EXCEPTION 'An order after a failed attempt is cancelled with who caused it' USING ERRCODE = 'DL032';
   END IF;
@@ -3577,24 +3564,6 @@ AS $function$
   SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('cash_box:' || p_store_id::text, 0));
 $function$
 
-function | cash_box_role(p_session_user uuid, p_roles text[]) | CREATE OR REPLACE FUNCTION public.cash_box_role(p_session_user uuid, p_roles text[])
- RETURNS text
- LANGUAGE plpgsql
- STABLE
- SET search_path TO ''
-AS $function$
-DECLARE
-  v_role text;
-BEGIN
-  SELECT u.role INTO v_role FROM public.users u
-  WHERE u.id = p_session_user AND u.store_id = public.default_store_id();
-  IF v_role IS NULL OR NOT (v_role = ANY (p_roles)) THEN
-    RAISE EXCEPTION 'This role cannot do this with the cash box' USING ERRCODE = 'ST120';
-  END IF;
-  RETURN v_role;
-END;
-$function$
-
 function | cash_box_state(p_session_user uuid) | CREATE OR REPLACE FUNCTION public.cash_box_state(p_session_user uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3603,7 +3572,7 @@ function | cash_box_state(p_session_user uuid) | CREATE OR REPLACE FUNCTION publ
 AS $function$
 DECLARE
   v_store uuid := public.default_store_id();
-  v_role text := public.cash_box_role(p_session_user, ARRAY['admin', 'staff']);
+  v_role text := public.require_permission(p_session_user, ARRAY['counter.view']);
   v_state jsonb := public.cash_box_expected(v_store);
   v_counts jsonb;
 BEGIN
@@ -3616,7 +3585,7 @@ BEGIN
     INTO v_counts
   FROM public.cash_counts c
   WHERE c.period_close_id = (v_state ->> 'period_close_id')::uuid AND c.counted_by = p_session_user;
-  IF v_role = 'staff' THEN
+  IF NOT public.has_permission(p_session_user, 'money.view') THEN
     -- A blind count: the seller learns expected cash only from their own count.
     RETURN jsonb_build_object('started', true, 'role', v_role, 'period_close_id', v_state -> 'period_close_id',
       'since', v_state -> 'since', 'my_counts', v_counts);
@@ -3741,9 +3710,7 @@ BEGIN
   PERFORM public.assert_row_in_store('orders', p_order);
   PERFORM public.assert_row_in_store('users', p_actor);
   SELECT u.role INTO v_role FROM public.users AS u WHERE u.id = p_actor;
-  IF v_role IS DISTINCT FROM 'admin' AND v_role IS DISTINCT FROM 'staff' THEN
-    RAISE EXCEPTION 'Only staff or the owner change an address' USING ERRCODE = 'OR015';
-  END IF;
+  PERFORM public.require_permission(p_actor, ARRAY['orders.manage']);
 
   SELECT o.id, o.status, o.is_pickup, o.courier_id, o.delivery_address INTO v_order
   FROM public.orders AS o WHERE o.id = p_order FOR UPDATE;
@@ -3758,7 +3725,7 @@ BEGIN
     RAISE EXCEPTION 'A pickup order has no delivery address' USING ERRCODE = '22023';
   END IF;
   IF v_order.status IN ('shipped'::public.order_status, 'delivery_failed'::public.order_status) THEN
-    IF v_role <> 'admin' THEN
+    IF NOT public.has_permission(p_actor, 'orders.cancel') THEN
       RAISE EXCEPTION 'After dispatch only the owner changes the address' USING ERRCODE = 'OR015';
     END IF;
     IF v_reason IS NULL THEN
@@ -3917,7 +3884,7 @@ DECLARE
   v_taken numeric;
   v_row public.cash_closes%ROWTYPE;
 BEGIN
-  v_role := public.cash_box_role(p_session_user, ARRAY['admin', 'staff']);
+  v_role := public.require_permission(p_session_user, ARRAY['counter.manage']);
   PERFORM public.cash_box_lock(v_store);
   v_state := public.cash_box_expected(v_store);
   IF NOT (v_state ->> 'started')::boolean THEN
@@ -3962,7 +3929,7 @@ BEGIN
   VALUES (v_store, 'close', p_period_close_id, v_count.id, (v_state ->> 'opening')::numeric, v_expected,
     v_count.counted_amount, v_diff, v_first.counted_amount - v_first.expected_amount, p_kept_amount, v_taken,
     CASE WHEN v_taken > 0 THEN p_taken_by END, NULLIF(trim(p_reason), ''), v_state -> 'totals', p_session_user,
-    v_role = 'staff' AND (abs(v_diff) > 5 OR abs(v_first.counted_amount - v_first.expected_amount) > 5))
+    NOT public.has_permission(p_session_user, 'money.manage') AND (abs(v_diff) > 5 OR abs(v_first.counted_amount - v_first.expected_amount) > 5))
   RETURNING * INTO v_row;
   RETURN to_jsonb(v_row) || jsonb_build_object('period', v_state -> 'period');
 EXCEPTION WHEN unique_violation THEN
@@ -3985,10 +3952,7 @@ DECLARE
   v_done integer;
 BEGIN
   PERFORM public.assert_row_in_store('assembly_batches', p_batch_id);
-  IF NOT EXISTS (SELECT 1 FROM public.users u
-                 WHERE u.id = p_actor_id AND u.store_id = v_store AND u.role IN ('admin', 'staff')) THEN
-    RAISE EXCEPTION 'Only the owner or a seller confirms boxes' USING ERRCODE = 'ST139';
-  END IF;
+  PERFORM public.require_permission(p_actor_id, ARRAY['stock.manage']);
   IF COALESCE(char_length(p_idempotency_key), 0) NOT BETWEEN 1 AND 100 THEN
     RAISE EXCEPTION 'A confirm needs an idempotency key' USING ERRCODE = 'ST130';
   END IF;
@@ -4070,7 +4034,7 @@ AS $function$
 DECLARE
   v_row public.courier_handovers%ROWTYPE;
 BEGIN
-  PERFORM public.cash_box_role(p_session_user, ARRAY['admin']);
+  PERFORM public.require_permission(p_session_user, ARRAY['money.manage']);
   PERFORM public.assert_row_in_store('courier_handovers', p_id);
   SELECT h.* INTO v_row FROM public.courier_handovers h
   WHERE h.id = p_id AND h.store_id = public.default_store_id() FOR UPDATE;
@@ -4253,11 +4217,8 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Variant not found' USING ERRCODE = 'ST002';
   END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM public.users u WHERE u.id = p_actor_id AND u.role = 'admin' AND u.store_id IS NOT DISTINCT FROM v_store
-  ) THEN
-    RAISE EXCEPTION 'Only the store owner can correct a cost' USING ERRCODE = '42501';
-  END IF;
+  PERFORM public.require_permission(p_actor_id, ARRAY['products.manage']);
+  PERFORM public.require_permission(p_actor_id, ARRAY['money.view']);
   IF p_new_cost IS NULL THEN
     RAISE EXCEPTION 'A cost is required' USING ERRCODE = 'ST060';
   END IF;
@@ -4558,7 +4519,7 @@ DECLARE
   v_start timestamptz;
   v_role_of text;
 BEGIN
-  PERFORM public.cash_box_role(p_session_user, ARRAY['admin', 'staff']);
+  PERFORM public.require_permission(p_session_user, ARRAY['counter.view']);
   -- #494 (Q-12): a seller who carried orders hands over like a courier.
   SELECT u.role INTO v_role_of FROM public.users u WHERE u.id = p_courier_id AND u.store_id = v_store;
   IF v_role_of IS NULL OR v_role_of NOT IN ('courier', 'staff') THEN
@@ -4616,17 +4577,15 @@ function | create_customer_return(p_payload jsonb, p_request_key text, p_payload
 AS $function$
 DECLARE
   v_store uuid := public.default_store_id();
-  v_role text;
+  v_direct boolean;
   v_existing public.customer_returns%ROWTYPE;
   v_plan jsonb;
   v_id uuid := pg_catalog.gen_random_uuid();
   v_number bigint;
   v_note text := NULLIF(btrim(COALESCE(p_payload->>'note', '')), '');
 BEGIN
-  SELECT u.role INTO v_role FROM public.users u WHERE u.id = p_actor AND u.store_id = v_store;
-  IF v_role IS NULL OR v_role NOT IN ('admin', 'staff') THEN
-    RAISE EXCEPTION 'Only the owner or a seller records a return' USING ERRCODE = 'ST162';
-  END IF;
+  PERFORM public.require_permission(p_actor, ARRAY['orders.manage', 'counter.manage']);
+  v_direct := public.has_permission(p_actor, 'refunds.approve');
   IF COALESCE(char_length(p_request_key), 0) NOT BETWEEN 1 AND 200
      OR COALESCE(char_length(p_payload_hash), 0) = 0 THEN
     RAISE EXCEPTION 'A return needs an Idempotency-Key' USING ERRCODE = 'ST160';
@@ -4648,9 +4607,9 @@ BEGIN
       request_key, payload_hash, created_by, posted_at)
     VALUES (
       v_id, v_store, v_number, v_plan->>'source', (v_plan->>'sale_id')::uuid, (v_plan->>'order_id')::uuid,
-      CASE WHEN v_role = 'admin' THEN 'posted' ELSE 'needs_owner' END,
+      CASE WHEN v_direct THEN 'posted' ELSE 'needs_owner' END,
       (v_plan->>'refund_total')::numeric, (v_plan->>'fee_refund')::numeric, v_plan->>'order_method', v_note,
-      p_request_key, p_payload_hash, p_actor, CASE WHEN v_role = 'admin' THEN now() END);
+      p_request_key, p_payload_hash, p_actor, CASE WHEN v_direct THEN now() END);
   EXCEPTION WHEN unique_violation THEN
     -- Two requests with one key at once: the second answers as the first did (or ST020 for another body).
     SELECT r.* INTO v_existing FROM public.customer_returns r
@@ -4668,7 +4627,7 @@ BEGIN
   SELECT v_store, v_id, (e->>'line_no')::integer, (e->>'order_item_id')::uuid, (e->>'variant_id')::uuid,
     (e->>'quantity')::integer, e->>'reason', (e->>'refund_amount')::numeric
   FROM jsonb_array_elements(v_plan->'lines') e;
-  IF v_role = 'admin' THEN
+  IF v_direct THEN
     PERFORM public.customer_return_post(v_id, p_actor);
   END IF;
   RETURN public.customer_return_json(v_id) || jsonb_build_object('replayed', false);
@@ -5328,10 +5287,7 @@ DECLARE
   v_part record;
 BEGIN
   PERFORM public.assert_row_in_store('assembly_batches', p_batch_id);
-  IF NOT EXISTS (SELECT 1 FROM public.users u
-                 WHERE u.id = p_actor_id AND u.store_id = v_store AND u.role IN ('admin', 'staff')) THEN
-    RAISE EXCEPTION 'Only the owner or a seller writes off a part' USING ERRCODE = 'ST139';
-  END IF;
+  PERFORM public.require_permission(p_actor_id, ARRAY['stock.manage']);
   SELECT * INTO v_batch FROM public.assembly_batches WHERE id = p_batch_id FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Batch not found' USING ERRCODE = 'ST016';
@@ -5807,9 +5763,7 @@ DECLARE
   v_batch public.assembly_batches%ROWTYPE;
 BEGIN
   PERFORM public.assert_row_in_store('assembly_batches', p_batch_id);
-  IF NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p_actor_id AND u.store_id = v_store AND u.role = 'admin') THEN
-    RAISE EXCEPTION 'Only the owner closes or cancels a batch' USING ERRCODE = 'ST139';
-  END IF;
+  PERFORM public.require_permission(p_actor_id, ARRAY['stock.adjust']);
   SELECT * INTO v_batch FROM public.assembly_batches WHERE id = p_batch_id FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Batch not found' USING ERRCODE = 'ST016';
@@ -7233,7 +7187,7 @@ AS $function$
   ) c
 $function$
 
-function | lock_courier_line(p_item_id uuid, p_actor_id uuid, p_owner_only boolean, OUT order_id uuid, OUT store_id uuid, OUT variant_id uuid, OUT line_quantity integer, OUT line_total numeric, OUT outstanding integer, OUT owed numeric) | CREATE OR REPLACE FUNCTION public.lock_courier_line(p_item_id uuid, p_actor_id uuid, p_owner_only boolean, OUT order_id uuid, OUT store_id uuid, OUT variant_id uuid, OUT line_quantity integer, OUT line_total numeric, OUT outstanding integer, OUT owed numeric)
+function | lock_courier_line(p_item_id uuid, p_actor_id uuid, p_permission text, OUT order_id uuid, OUT store_id uuid, OUT variant_id uuid, OUT line_quantity integer, OUT line_total numeric, OUT outstanding integer, OUT owed numeric) | CREATE OR REPLACE FUNCTION public.lock_courier_line(p_item_id uuid, p_actor_id uuid, p_permission text, OUT order_id uuid, OUT store_id uuid, OUT variant_id uuid, OUT line_quantity integer, OUT line_total numeric, OUT outstanding integer, OUT owed numeric)
  RETURNS record
  LANGUAGE plpgsql
  SET search_path TO ''
@@ -7244,10 +7198,8 @@ BEGIN
     RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST054';
   END IF;
   PERFORM public.assert_row_in_store('order_items', p_item_id);
-  IF p_owner_only AND NOT EXISTS (
-    SELECT 1 FROM public.users AS u WHERE u.id = p_actor_id AND u.role = 'admin'
-  ) THEN
-    RAISE EXCEPTION 'Only the owner can do this' USING ERRCODE = 'ST076';
+  IF p_permission IS NOT NULL THEN
+    PERFORM public.require_permission(p_actor_id, ARRAY[p_permission]);
   END IF;
 
   SELECT oi.order_id INTO order_id FROM public.order_items AS oi WHERE oi.id = p_item_id;
@@ -7333,7 +7285,7 @@ BEGIN
   IF p_quantity IS NULL OR p_quantity < 1 THEN
     RAISE EXCEPTION 'Quantity must be a whole number of at least 1' USING ERRCODE = 'ST018';
   END IF;
-  SELECT * INTO v_line FROM public.lock_courier_line(p_item_id, p_actor_id, true);
+  SELECT * INTO v_line FROM public.lock_courier_line(p_item_id, p_actor_id, 'money.manage');
   IF p_quantity > v_line.outstanding THEN
     RAISE EXCEPTION 'Only % unit(s) of this line are with the courier', v_line.outstanding USING ERRCODE = 'ST072';
   END IF;
@@ -7360,7 +7312,7 @@ AS $function$
 DECLARE
   v_store uuid := public.default_store_id();
 BEGIN
-  PERFORM public.money_role(p_session_user, ARRAY['admin']);
+  PERFORM public.require_permission(p_session_user, ARRAY['money.view']);
   IF p_from IS NULL OR p_to IS NULL OR p_from > p_to OR p_to - p_from > 365 THEN
     RAISE EXCEPTION 'Pick a period of 1 to 366 days, from before to' USING ERRCODE = 'ST178';
   END IF;
@@ -7405,24 +7357,6 @@ AS $function$
   SELECT (p_ts AT TIME ZONE 'Asia/Baku')::date
 $function$
 
-function | money_role(p_session_user uuid, p_roles text[]) | CREATE OR REPLACE FUNCTION public.money_role(p_session_user uuid, p_roles text[])
- RETURNS text
- LANGUAGE plpgsql
- STABLE
- SET search_path TO ''
-AS $function$
-DECLARE
-  v_role text;
-BEGIN
-  SELECT u.role INTO v_role FROM public.users u
-  WHERE u.id = p_session_user AND u.store_id = public.default_store_id();
-  IF v_role IS NULL OR NOT (v_role = ANY (p_roles)) THEN
-    RAISE EXCEPTION 'This role cannot do this with the money page' USING ERRCODE = 'ST170';
-  END IF;
-  RETURN v_role;
-END;
-$function$
-
 function | money_summary(p_from date, p_to date, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.money_summary(p_from date, p_to date, p_session_user uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -7446,7 +7380,7 @@ DECLARE
   v_cogs numeric;
   v_gross numeric;
 BEGIN
-  PERFORM public.money_role(p_session_user, ARRAY['admin']);
+  PERFORM public.require_permission(p_session_user, ARRAY['money.view']);
   IF p_from IS NULL OR p_to IS NULL OR p_from > p_to OR p_to - p_from > 365 THEN
     RAISE EXCEPTION 'Pick a period of 1 to 366 days, from before to' USING ERRCODE = 'ST178';
   END IF;
@@ -8101,9 +8035,7 @@ DECLARE
   v_id uuid;
 BEGIN
   PERFORM public.assert_row_in_store('products', p_box_product_id);
-  IF NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p_actor_id AND u.store_id = v_store AND u.role = 'admin') THEN
-    RAISE EXCEPTION 'Only the owner plans a batch' USING ERRCODE = 'ST139';
-  END IF;
+  PERFORM public.require_permission(p_actor_id, ARRAY['stock.adjust']);
   IF p_planned IS NULL OR p_planned < 1 OR p_planned > 10000 THEN
     RAISE EXCEPTION 'Plan 1 to 10000 boxes' USING ERRCODE = 'ST130';
   END IF;
@@ -8180,7 +8112,7 @@ DECLARE
   v_locked integer;
   v_corrections jsonb;
   v_store uuid := public.default_store_id();
-  v_role text;
+  v_override boolean;
   v_payments jsonb;
   v_header_method text;
   v_debt numeric(12,2) := 0;
@@ -8198,6 +8130,7 @@ BEGIN
   -- Stock audit AR-18: the sale id and every line's variant must belong to the caller's store before any read.
   PERFORM public.assert_row_in_store('counter_sales', v_id);
   PERFORM public.assert_rows_in_store('product_variants', ARRAY(SELECT (e->>'variant_id')::uuid FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p_sale->'lines') = 'array' THEN p_sale->'lines' ELSE '[]'::jsonb END) e WHERE (e->>'variant_id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'));
+  PERFORM public.require_permission(p_session_user, ARRAY['counter.manage']);
   SELECT payload_hash INTO v_existing_hash FROM public.counter_sales WHERE id = v_id;
   IF FOUND THEN
     IF v_existing_hash <> p_payload_hash THEN
@@ -8295,14 +8228,14 @@ BEGIN
   IF v_debt > 0 AND v_customer IS NULL THEN
     RAISE EXCEPTION 'A debt sale needs the customer''s name and phone' USING ERRCODE = 'ST085';
   END IF;
-  SELECT u.role INTO v_role FROM public.users u WHERE u.id = p_session_user AND u.store_id = v_store;
+  v_override := public.has_permission(p_session_user, 'discounts.override');
   v_settings := public.counter_settings_effective(v_store);
   v_has_zero := v_total <= 0 OR EXISTS (
     SELECT 1 FROM jsonb_to_recordset(p_sale->'lines') AS l(charged_unit_price numeric)
     WHERE l.charged_unit_price <= 0
   );
   IF v_has_zero THEN
-    IF v_role IS DISTINCT FROM 'admin' THEN
+    IF NOT v_override THEN
       RAISE EXCEPTION 'A seller cannot ring up a 0.00 AZN sale or line' USING ERRCODE = 'ST093';
     END IF;
     IF NOT v_settings.allow_zero_price_sale THEN
@@ -8313,7 +8246,7 @@ BEGIN
     END IF;
   END IF;
   -- S6: a seller's limits (rules §2, §5). The owner has none outside the zero-price guard above.
-  IF v_role IS DISTINCT FROM 'admin' THEN
+  IF NOT v_override THEN
     IF EXISTS (
       SELECT 1 FROM jsonb_to_recordset(p_sale->'lines') AS l(variant_id uuid, charged_unit_price numeric)
       JOIN public.product_variants pv ON pv.id = l.variant_id
@@ -8348,7 +8281,7 @@ BEGIN
     IF v_debt_row.effective_limit = 0 THEN
       RAISE EXCEPTION 'Debt is turned off for this customer (limit 0)' USING ERRCODE = 'ST091';
     END IF;
-    IF v_role IS DISTINCT FROM 'admin' THEN
+    IF NOT v_override THEN
       IF v_debt_row.balance + v_debt > v_debt_row.effective_limit THEN
         v_reasons := array_append(v_reasons, 'debt_limit');
       END IF;
@@ -8547,6 +8480,7 @@ DECLARE
 BEGIN
   -- Stock audit AR-18: the sale must belong to the caller's store.
   PERFORM public.assert_row_in_store('counter_sales', p_id);
+  PERFORM public.require_permission(p_session_user, ARRAY['discounts.override']);
   SELECT status, posting_date, needs_owner_reason INTO v_status, v_posting, v_reason
   FROM public.counter_sales WHERE id = p_id FOR UPDATE;
   IF NOT FOUND THEN
@@ -8615,7 +8549,7 @@ function | post_return_by_exchange(p_return uuid, p_sale_number bigint, p_actor 
 AS $function$
 DECLARE
   v_store uuid := public.default_store_id();
-  v_role text;
+  v_all boolean;
   v_r public.customer_returns%ROWTYPE;
   v_old public.counter_sales%ROWTYPE;
   v_new public.counter_sales%ROWTYPE;
@@ -8623,12 +8557,10 @@ DECLARE
   v_paid numeric(12,2);
 BEGIN
   PERFORM public.assert_row_in_store('customer_returns', p_return);
-  SELECT u.role INTO v_role FROM public.users u WHERE u.id = p_actor AND u.store_id = v_store;
-  IF v_role IS NULL OR v_role NOT IN ('admin', 'staff') THEN
-    RAISE EXCEPTION 'Only the owner or a seller records an exchange' USING ERRCODE = 'ST162';
-  END IF;
+  PERFORM public.require_permission(p_actor, ARRAY['orders.manage', 'counter.manage']);
+  v_all := public.has_permission(p_actor, 'refunds.approve');
   SELECT r.* INTO v_r FROM public.customer_returns r WHERE r.id = p_return;
-  IF NOT FOUND OR (v_role <> 'admin' AND v_r.created_by <> p_actor) THEN
+  IF NOT FOUND OR (NOT v_all AND v_r.created_by <> p_actor) THEN
     RAISE EXCEPTION 'Return not found' USING ERRCODE = 'ST016';
   END IF;
   IF v_r.source <> 'counter_sale' THEN
@@ -8653,9 +8585,9 @@ BEGIN
     RAISE EXCEPTION 'The returned sale is %; this return can only be rejected', v_old.status USING ERRCODE = 'ST164';
   END IF;
   IF v_new.id = v_old.id OR v_new.status <> 'posted' OR v_new.created_at < v_r.created_at
-     OR (v_role <> 'admin' AND v_new.cashier_id <> p_actor) THEN
+     OR (NOT v_all AND v_new.cashier_id <> p_actor) THEN
     RAISE EXCEPTION 'The exchange needs a posted sale rung up after the return%',
-      CASE WHEN v_role <> 'admin' THEN ' by the same seller' ELSE '' END USING ERRCODE = 'ST181';
+      CASE WHEN NOT v_all THEN ' by the same seller' ELSE '' END USING ERRCODE = 'ST181';
   END IF;
   IF EXISTS (SELECT 1 FROM public.customer_returns r WHERE r.exchange_sale_id = v_new.id)
      OR EXISTS (SELECT 1 FROM public.customer_returns r WHERE r.sale_id = v_new.id AND r.status <> 'rejected') THEN
@@ -8827,14 +8759,12 @@ function | preview_customer_return(p_payload jsonb, p_actor uuid) | CREATE OR RE
  SET search_path TO ''
 AS $function$
 DECLARE
-  v_role text;
+  v_direct boolean;
 BEGIN
-  SELECT u.role INTO v_role FROM public.users u WHERE u.id = p_actor AND u.store_id = public.default_store_id();
-  IF v_role IS NULL OR v_role NOT IN ('admin', 'staff') THEN
-    RAISE EXCEPTION 'Only the owner or a seller records a return' USING ERRCODE = 'ST162';
-  END IF;
+  PERFORM public.require_permission(p_actor, ARRAY['orders.manage', 'counter.manage']);
+  v_direct := public.has_permission(p_actor, 'refunds.approve');
   RETURN public.customer_return_plan(p_payload, p_actor, false)
-    || jsonb_build_object('waits_for_owner', v_role <> 'admin');
+    || jsonb_build_object('waits_for_owner', NOT v_direct);
 END;
 $function$
 
@@ -9047,9 +8977,7 @@ BEGIN
   PERFORM public.assert_row_in_store('users', p_to);
   PERFORM public.assert_row_in_store('users', p_actor);
   SELECT u.store_id, u.role INTO v_store, v_actor_role FROM public.users AS u WHERE u.id = p_actor;
-  IF v_actor_role IS NULL OR v_actor_role NOT IN ('admin', 'staff') THEN
-    RAISE EXCEPTION 'Only a seller or the owner moves orders between couriers' USING ERRCODE = 'DL037';
-  END IF;
+  PERFORM public.require_permission(p_actor, ARRAY['orders.manage']);
   IF p_from = p_to THEN
     RAISE EXCEPTION 'Choose someone else to take the orders' USING ERRCODE = 'DL046';
   END IF;
@@ -9085,7 +9013,7 @@ BEGIN
       RAISE EXCEPTION 'Order % is neither ready nor on its way', v_order.id USING ERRCODE = 'DL046';
     ELSE
       -- On its way: the owner, with a reason, and the checks assign_order_carrier makes for a new carrier.
-      IF v_actor_role <> 'admin' THEN
+      IF NOT public.has_permission(p_actor, 'orders.cancel') THEN
         RAISE EXCEPTION 'Only the owner moves an order on its way' USING ERRCODE = 'DL044';
       END IF;
       IF v_reason IS NULL THEN
@@ -9318,7 +9246,7 @@ BEGIN
   IF p_quantity IS NULL OR p_quantity < 1 THEN
     RAISE EXCEPTION 'Quantity must be a whole number of at least 1' USING ERRCODE = 'ST018';
   END IF;
-  SELECT * INTO v_line FROM public.lock_courier_line(p_item_id, p_actor_id, false);
+  SELECT * INTO v_line FROM public.lock_courier_line(p_item_id, p_actor_id, NULL);
   IF p_quantity > v_line.outstanding THEN
     RAISE EXCEPTION 'Only % unit(s) of this line are with the courier', v_line.outstanding USING ERRCODE = 'ST072';
   END IF;
@@ -9580,7 +9508,7 @@ DECLARE
   v_reason text := NULLIF(trim(COALESCE(p_reason, '')), '');
   v_row public.bank_checks%ROWTYPE;
 BEGIN
-  PERFORM public.money_role(p_session_user, ARRAY['admin']);
+  PERFORM public.require_permission(p_session_user, ARRAY['money.manage']);
   IF p_actual IS NULL OR p_actual <> round(p_actual, 2) OR abs(p_actual) > 999999999999 THEN
     RAISE EXCEPTION 'The balance must be an amount with at most two decimals' USING ERRCODE = 'ST176';
   END IF;
@@ -9621,7 +9549,7 @@ DECLARE
   v_prev public.bank_movements%ROWTYPE;
   v_row public.bank_movements%ROWTYPE;
 BEGIN
-  PERFORM public.money_role(p_session_user, ARRAY['admin']);
+  PERFORM public.require_permission(p_session_user, ARRAY['money.manage']);
   IF p_kind IS NULL OR p_kind NOT IN ('transfer_in', 'transfer_out') THEN
     RAISE EXCEPTION 'Unknown bank movement %', p_kind USING ERRCODE = 'ST174';
   END IF;
@@ -9667,7 +9595,7 @@ DECLARE
   v_day_amounts jsonb;
   v_n integer;
 BEGIN
-  PERFORM public.money_role(p_session_user, ARRAY['admin']);
+  PERFORM public.require_permission(p_session_user, ARRAY['money.manage']);
   SELECT array_agg(DISTINCT d ORDER BY d) INTO v_days FROM unnest(p_days) AS t(d) WHERE d IS NOT NULL;
   IF v_days IS NULL OR cardinality(v_days) > 62 THEN
     RAISE EXCEPTION 'Pick from 1 to 62 days the payout covers' USING ERRCODE = 'ST175';
@@ -9724,7 +9652,7 @@ DECLARE
   v_row public.cash_counts%ROWTYPE;
   v_normal jsonb;
 BEGIN
-  PERFORM public.cash_box_role(p_session_user, ARRAY['admin', 'staff']);
+  PERFORM public.require_permission(p_session_user, ARRAY['counter.manage']);
   v_amount := public.cash_count_amount(p_counts);
   -- Keep only the denominations counted, as whole numbers.
   SELECT COALESCE(jsonb_object_agg(t.key, (t.value #>> '{}')::numeric::integer), '{}'::jsonb) INTO v_normal
@@ -9761,7 +9689,7 @@ DECLARE
   v_res public.reservations%ROWTYPE;
   v_room numeric;
 BEGIN
-  PERFORM public.cash_box_role(p_session_user, ARRAY['admin', 'staff']);
+  PERFORM public.require_permission(p_session_user, ARRAY['counter.manage']);
   IF p_kind IS NULL OR p_kind NOT IN ('top_up', 'owner_take_out', 'deposit_refund') THEN
     RAISE EXCEPTION 'Unknown cash movement %', p_kind USING ERRCODE = 'ST129';
   END IF;
@@ -9835,13 +9763,9 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Till customer not found: %', p_customer_id USING ERRCODE = 'ST085';
   END IF;
-  SELECT u.role INTO v_role FROM public.users u WHERE u.id = p_session_user AND u.store_id = v_store;
-  IF v_role IS NULL OR v_role NOT IN ('admin', 'staff') THEN
-    RAISE EXCEPTION 'Only the owner or a seller records debt payments' USING ERRCODE = 'ST089';
-  END IF;
-  IF p_kind = 'write_off' AND v_role <> 'admin' THEN
-    RAISE EXCEPTION 'Only the owner writes debt off' USING ERRCODE = 'ST089';
-  END IF;
+  -- #539: a repayment needs counter.manage, a write-off money.out (§4.2).
+  v_role := public.require_permission(p_session_user,
+    CASE WHEN p_kind = 'write_off' THEN ARRAY['money.out'] ELSE ARRAY['counter.manage'] END);
   IF p_kind = 'write_off' AND COALESCE(trim(p_reason), '') = '' THEN
     RAISE EXCEPTION 'A write-off needs a reason' USING ERRCODE = 'ST090';
   END IF;
@@ -9885,6 +9809,7 @@ AS $function$
 DECLARE
   v_store uuid := public.default_store_id();
   v_role text;
+  v_confirm boolean;
   v_prev public.courier_handovers%ROWTYPE;
   v_row public.courier_handovers%ROWTYPE;
   v_start timestamptz;
@@ -9901,7 +9826,8 @@ DECLARE
   v_extra numeric := 0;
   v_role_of text;
 BEGIN
-  v_role := public.cash_box_role(p_session_user, ARRAY['admin', 'staff']);
+  v_role := public.require_permission(p_session_user, ARRAY['counter.manage']);
+  v_confirm := public.has_permission(p_session_user, 'money.manage');
   -- #494 (Q-12): a seller who carried orders hands over like a courier.
   SELECT u.role INTO v_role_of FROM public.users u WHERE u.id = p_courier_id AND u.store_id = v_store;
   IF v_role_of IS NULL OR v_role_of NOT IN ('courier', 'staff') THEN
@@ -9989,8 +9915,8 @@ BEGIN
   INSERT INTO public.courier_handovers (store_id, courier_id, cash_amount, expected_cash, card_amount, shortfall,
     debt_paid, extra_amount, status, note, accepted_by, confirmed_by, confirmed_at, client_key)
   VALUES (v_store, p_courier_id, p_cash_amount, v_expected, v_card, v_shortfall, v_paid, v_extra,
-    CASE WHEN v_role = 'admin' THEN 'confirmed' ELSE 'waiting_owner' END, NULLIF(trim(p_note), ''), p_session_user,
-    CASE WHEN v_role = 'admin' THEN p_session_user END, CASE WHEN v_role = 'admin' THEN now() END, p_client_key)
+    CASE WHEN v_confirm THEN 'confirmed' ELSE 'waiting_owner' END, NULLIF(trim(p_note), ''), p_session_user,
+    CASE WHEN v_confirm THEN p_session_user END, CASE WHEN v_confirm THEN now() END, p_client_key)
   RETURNING * INTO v_row;
   INSERT INTO public.courier_handover_orders (handover_id, store_id, order_id, method, cash_expected, card_amount)
   SELECT v_row.id, v_store, (e ->> 'order_id')::uuid, e ->> 'method',
@@ -10072,8 +9998,8 @@ BEGIN
     IF v_order.courier_id IS DISTINCT FROM p_actor THEN
       RAISE EXCEPTION 'Not your delivery: %', p_order USING ERRCODE = 'DL030';
     END IF;
-  ELSIF v_role IS NULL OR v_role NOT IN ('admin', 'staff') THEN
-    RAISE EXCEPTION 'Only the courier, a seller or the owner records a delivery attempt' USING ERRCODE = 'DL037';
+  ELSE
+    PERFORM public.require_permission(p_actor, ARRAY['orders.manage']);
   END IF;
   IF v_order.status <> 'shipped'::public.order_status THEN
     RAISE EXCEPTION 'Order % is not on its way', p_order USING ERRCODE = 'DL034';
@@ -10109,7 +10035,7 @@ DECLARE
   v_prev public.expenses%ROWTYPE;
   v_row public.expenses%ROWTYPE;
 BEGIN
-  v_role := public.money_role(p_session_user, ARRAY['admin', 'staff']);
+  v_role := public.require_permission(p_session_user, ARRAY['counter.manage', 'money.out']);
   -- A resend of a recorded expense returns it before the day checks, so a seller's retry after midnight still gets
   -- the first answer. The same check runs again under the lock below for two sends at once.
   IF p_client_key IS NOT NULL THEN
@@ -10136,7 +10062,7 @@ BEGIN
   IF COALESCE(trim(p_note), '') = '' OR char_length(p_note) > 500 THEN
     RAISE EXCEPTION 'An expense needs a note of at most 500 characters' USING ERRCODE = 'ST171';
   END IF;
-  IF v_role = 'staff' AND (p_paid_from <> 'cash' OR p_spent_on <> v_today) THEN
+  IF NOT public.has_permission(p_session_user, 'money.out') AND (p_paid_from <> 'cash' OR p_spent_on <> v_today) THEN
     RAISE EXCEPTION 'A seller records only a cash expense paid today' USING ERRCODE = 'ST170';
   END IF;
   IF p_paid_from = 'cash' THEN
@@ -10295,16 +10221,13 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Order not found: %', p_order USING ERRCODE = 'ST050';
   END IF;
-  SELECT u.role INTO v_role FROM public.users AS u WHERE u.id = p_actor AND u.store_id = v_order.store_id;
-  IF v_role IS NULL OR v_role NOT IN ('admin', 'staff') THEN
-    RAISE EXCEPTION 'Only a seller or the owner sends a failed order again' USING ERRCODE = 'DL037';
-  END IF;
+  v_role := public.require_permission(p_actor, ARRAY['orders.manage']);
   IF v_order.status <> 'delivery_failed'::public.order_status THEN
     RAISE EXCEPTION 'Order % has no failed attempt to retry', p_order USING ERRCODE = 'DL034';
   END IF;
   -- BR-15: after the store's limit of attempts only the owner sends it again. Nothing cancels by itself.
   SELECT count(*) INTO v_tries FROM public.order_delivery_attempts AS a WHERE a.order_id = p_order;
-  IF v_tries >= public.delivery_max_attempts(v_order.store_id) AND v_role <> 'admin' THEN
+  IF v_tries >= public.delivery_max_attempts(v_order.store_id) AND NOT public.has_permission(p_actor, 'orders.cancel') THEN
     RAISE EXCEPTION 'After % attempts only the owner sends the order again', v_tries USING ERRCODE = 'DL033';
   END IF;
   IF p_next_date IS NOT NULL AND (p_next_date < v_today OR p_next_date > v_today + 30) THEN
@@ -10342,9 +10265,7 @@ DECLARE
   v_status text;
 BEGIN
   PERFORM public.assert_row_in_store('customer_returns', p_id);
-  IF NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p_actor AND u.store_id = v_store AND u.role = 'admin') THEN
-    RAISE EXCEPTION 'Only the owner rejects a return' USING ERRCODE = 'ST162';
-  END IF;
+  PERFORM public.require_permission(p_actor, ARRAY['refunds.approve']);
   IF COALESCE(char_length(btrim(p_reason)), 0) = 0 OR char_length(p_reason) > 500 THEN
     RAISE EXCEPTION 'A rejection needs a reason of at most 500 characters' USING ERRCODE = 'ST160';
   END IF;
@@ -10391,7 +10312,7 @@ DECLARE
   v_row public.courier_handovers%ROWTYPE;
   v_after numeric;
 BEGIN
-  PERFORM public.cash_box_role(p_session_user, ARRAY['admin']);
+  PERFORM public.require_permission(p_session_user, ARRAY['money.manage']);
   PERFORM public.assert_row_in_store('courier_handovers', p_id);
   IF COALESCE(trim(p_reason), '') = '' OR char_length(p_reason) > 500 THEN
     RAISE EXCEPTION 'A reopen needs a reason of at most 500 characters' USING ERRCODE = 'ST142';
@@ -10609,7 +10530,7 @@ DECLARE
   v_orig public.bank_movements%ROWTYPE;
   v_row public.bank_movements%ROWTYPE;
 BEGIN
-  PERFORM public.money_role(p_session_user, ARRAY['admin']);
+  PERFORM public.require_permission(p_session_user, ARRAY['money.out']);
   PERFORM public.assert_row_in_store('bank_movements', p_id);
   IF COALESCE(trim(p_reason), '') = '' OR char_length(p_reason) > 500 THEN
     RAISE EXCEPTION 'A reversal needs a reason of at most 500 characters' USING ERRCODE = 'ST172';
@@ -10638,7 +10559,7 @@ DECLARE
   v_orig public.bank_payouts%ROWTYPE;
   v_row public.bank_payouts%ROWTYPE;
 BEGIN
-  PERFORM public.money_role(p_session_user, ARRAY['admin']);
+  PERFORM public.require_permission(p_session_user, ARRAY['money.out']);
   PERFORM public.assert_row_in_store('bank_payouts', p_id);
   IF COALESCE(trim(p_reason), '') = '' OR char_length(p_reason) > 500 THEN
     RAISE EXCEPTION 'Undoing a payout needs a reason of at most 500 characters' USING ERRCODE = 'ST172';
@@ -10667,7 +10588,7 @@ DECLARE
   v_orig public.cash_movements%ROWTYPE;
   v_row public.cash_movements%ROWTYPE;
 BEGIN
-  PERFORM public.cash_box_role(p_session_user, ARRAY['admin']);
+  PERFORM public.require_permission(p_session_user, ARRAY['money.out']);
   PERFORM public.assert_row_in_store('cash_movements', p_id);
   IF COALESCE(trim(p_reason), '') = '' OR char_length(p_reason) > 500 THEN
     RAISE EXCEPTION 'A reversal needs a reason of at most 500 characters' USING ERRCODE = 'ST140';
@@ -10699,10 +10620,7 @@ DECLARE
 BEGIN
   PERFORM public.assert_row_in_store('counter_debt_entries', p_entry_id);
   v_store := public.default_store_id();
-  SELECT u.role INTO v_role FROM public.users u WHERE u.id = p_session_user AND u.store_id = v_store;
-  IF v_role IS DISTINCT FROM 'admin' THEN
-    RAISE EXCEPTION 'Only the owner reverses a debt entry' USING ERRCODE = 'ST089';
-  END IF;
+  v_role := public.require_permission(p_session_user, ARRAY['money.out']);
   IF COALESCE(trim(p_reason), '') = '' THEN
     RAISE EXCEPTION 'A reversal needs a reason' USING ERRCODE = 'ST090';
   END IF;
@@ -10731,7 +10649,7 @@ DECLARE
   v_orig public.expenses%ROWTYPE;
   v_row public.expenses%ROWTYPE;
 BEGIN
-  PERFORM public.money_role(p_session_user, ARRAY['admin']);
+  PERFORM public.require_permission(p_session_user, ARRAY['money.out']);
   PERFORM public.assert_row_in_store('expenses', p_id);
   IF COALESCE(trim(p_reason), '') = '' OR char_length(p_reason) > 500 THEN
     RAISE EXCEPTION 'A reversal needs a reason of at most 500 characters' USING ERRCODE = 'ST172';
@@ -10782,13 +10700,8 @@ BEGIN
     RAISE EXCEPTION 'Receipt not found: %', p_receipt_id USING ERRCODE = 'P0002';
   END IF;
 
-  -- S3 open item 15: cancelling a confirmed receipt is owner only (rules §3); the API route checks it too.
-  IF NOT EXISTS (
-    SELECT 1 FROM public.users AS u
-    WHERE u.id = p_actor_id AND u.role = 'admin' AND u.store_id IS NOT DISTINCT FROM v_receipt.store_id
-  ) THEN
-    RAISE EXCEPTION 'Only the owner can cancel a confirmed receipt' USING ERRCODE = 'ST076';
-  END IF;
+  -- S3 open item 15, #539: cancelling a confirmed receipt needs stock.adjust (rules §3); the API route checks it too.
+  PERFORM public.require_permission(p_actor_id, ARRAY['stock.adjust']);
 
   IF v_receipt.status <> 'posted' THEN
     RAISE EXCEPTION 'Only posted receipts can be reversed; receipt is %', v_receipt.status
@@ -11107,9 +11020,7 @@ DECLARE
   v_same boolean;
 BEGIN
   PERFORM public.assert_row_in_store('products', p_product_id);
-  IF NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p_actor_id AND u.store_id = v_store AND u.role = 'admin') THEN
-    RAISE EXCEPTION 'Only the owner changes gift boxes' USING ERRCODE = 'ST139';
-  END IF;
+  PERFORM public.require_permission(p_actor_id, ARRAY['products.manage']);
   IF v_name IS NULL OR char_length(v_name) > 200 THEN
     RAISE EXCEPTION 'A gift box needs a name' USING ERRCODE = 'ST130';
   END IF;
@@ -11313,7 +11224,10 @@ DECLARE
   v_store uuid := public.default_store_id();
   v_row public.bank_settings%ROWTYPE;
 BEGIN
-  PERFORM public.money_role(p_session_user, ARRAY['admin']);
+  IF NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p_session_user
+                 AND u.store_id = public.default_store_id() AND u.role = 'admin') THEN
+    RAISE EXCEPTION 'Only the store owner sets the bank commission' USING ERRCODE = 'RB002';
+  END IF;
   IF p_pct IS NULL OR p_pct < 0 OR p_pct > 10 OR p_pct <> round(p_pct, 2) THEN
     RAISE EXCEPTION 'The commission rate must be from 0 to 10 with at most two decimals' USING ERRCODE = 'ST177';
   END IF;
@@ -11431,6 +11345,7 @@ DECLARE
   v_agreed numeric;
 BEGIN
   PERFORM public.assert_row_in_store('orders', p_order);
+  PERFORM public.require_permission(p_actor, ARRAY['orders.delivery_fee']);
   SELECT o.delivery_fee_azn, o.total_azn, o.status, o.store_id, o.delivery_method_id,
          COALESCE(o.confirmed_total, o.total_azn)
   INTO v_old_fee, v_old_total, v_status, v_store, v_method, v_agreed
@@ -11579,7 +11494,7 @@ BEGIN
   END IF;
 
   IF p_status = 'cancelled'::public.order_status THEN
-    IF v_old_status = 'shipped'::public.order_status AND v_actor_role IS DISTINCT FROM 'admin' THEN
+    IF v_old_status = 'shipped'::public.order_status AND NOT public.has_permission(p_actor, 'orders.cancel') THEN
       RAISE EXCEPTION 'Only the owner cancels an order on its way' USING ERRCODE = 'DL044';
     END IF;
     IF v_old_status = 'shipped'::public.order_status AND v_legacy THEN
@@ -11699,6 +11614,7 @@ BEGIN
     RAISE EXCEPTION 'Actor id is required for order status change' USING ERRCODE = 'ST054';
   END IF;
   PERFORM public.assert_row_in_store('orders', p_order);
+  PERFORM public.require_permission(p_actor, ARRAY['orders.delivery_fee']);
 
   SELECT f.old_fee, f.new_fee INTO v_fee
   FROM public.set_order_delivery_fee(p_actor, p_order, p_fee) AS f;
@@ -11730,7 +11646,7 @@ BEGIN
     RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST054';
   END IF;
   PERFORM public.assert_row_in_store('orders', p_order);
-  PERFORM public.cash_box_role(p_actor, ARRAY['admin', 'staff']);
+  PERFORM public.require_permission(p_actor, ARRAY['orders.manage']);
   IF p_method IS NULL OR p_method NOT IN ('cash', 'card') THEN
     RAISE EXCEPTION 'The customer pays cash or card' USING ERRCODE = 'ST146';
   END IF;
@@ -11778,7 +11694,7 @@ BEGIN
     RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST054';
   END IF;
   PERFORM public.assert_row_in_store('orders', p_order);
-  PERFORM public.cash_box_role(p_actor, ARRAY['admin', 'staff']);
+  PERFORM public.require_permission(p_actor, ARRAY['orders.manage']);
   IF p_method IS NULL OR p_method NOT IN ('cash', 'card') THEN
     RAISE EXCEPTION 'The customer pays cash or card' USING ERRCODE = 'ST146';
   END IF;
@@ -12011,7 +11927,7 @@ DECLARE
   v_store uuid := public.default_store_id();
   v_row public.bank_checks%ROWTYPE;
 BEGIN
-  PERFORM public.money_role(p_session_user, ARRAY['admin']);
+  PERFORM public.require_permission(p_session_user, ARRAY['money.manage']);
   IF p_balance IS NULL OR p_balance < 0 OR p_balance <> round(p_balance, 2) OR p_balance > 999999999999 THEN
     RAISE EXCEPTION 'The starting balance must be 0 or more with at most two decimals' USING ERRCODE = 'ST173';
   END IF;
@@ -12037,7 +11953,7 @@ DECLARE
   v_amount numeric;
   v_row public.cash_closes%ROWTYPE;
 BEGIN
-  PERFORM public.cash_box_role(p_session_user, ARRAY['admin']);
+  PERFORM public.require_permission(p_session_user, ARRAY['money.manage']);
   v_amount := public.cash_count_amount(p_counts);
   PERFORM public.cash_box_lock(v_store);
   IF EXISTS (SELECT 1 FROM public.cash_closes c WHERE c.store_id = v_store) THEN
@@ -12553,7 +12469,7 @@ AS $function$
 DECLARE
   v_on_hand numeric;
   v_sold numeric;
-  v_role text;
+  v_poster uuid;
   v_hash text;
 BEGIN
   SELECT pv.on_hand INTO v_on_hand
@@ -12567,10 +12483,10 @@ BEGIN
   IF v_sold > v_on_hand THEN
     RAISE EXCEPTION 'Only % prepared boxes in stock', GREATEST(v_on_hand, 0) USING ERRCODE = 'ST136';
   END IF;
-  SELECT u.role, cs.payload_hash INTO v_role, v_hash
+  SELECT u.id, cs.payload_hash INTO v_poster, v_hash
   FROM public.counter_sales cs JOIN public.users u ON u.id = cs.posted_by
   WHERE cs.id = NEW.sale_id;
-  IF v_role IS DISTINCT FROM 'admin' AND v_hash NOT LIKE 'reservation:%'
+  IF NOT public.has_permission(v_poster, 'discounts.override') AND v_hash NOT LIKE 'reservation:%'
      AND (NEW.charged_unit_price < NEW.list_unit_price OR NEW.net_line_total < NEW.list_unit_price * NEW.quantity) THEN
     RAISE EXCEPTION 'A seller cannot sell a gift box below its price' USING ERRCODE = 'ST137';
   END IF;
@@ -13309,7 +13225,6 @@ function | trg_reservation_box_price_check() | CREATE OR REPLACE FUNCTION public
 AS $function$
 DECLARE
   v_price numeric;
-  v_role text;
 BEGIN
   IF NEW.hold_type IN ('assembly', 'order_hold') THEN
     RETURN NEW;
@@ -13320,8 +13235,7 @@ BEGIN
   IF NOT FOUND THEN
     RETURN NEW;
   END IF;
-  SELECT u.role INTO v_role FROM public.users u WHERE u.id = NEW.created_by;
-  IF v_role IS DISTINCT FROM 'admin' AND NEW.agreed_price < v_price * NEW.quantity THEN
+  IF NOT public.has_permission(NEW.created_by, 'discounts.override') AND NEW.agreed_price < v_price * NEW.quantity THEN
     RAISE EXCEPTION 'A seller cannot hold a gift box below its price' USING ERRCODE = 'ST137';
   END IF;
   RETURN NEW;
@@ -13793,6 +13707,14 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Counter sale not found: %', p_id USING ERRCODE = 'ST016';
   END IF;
+  -- #539 (§10.2): a void needs refunds.approve; the seller's own sale waiting for approval is withdrawn through
+  -- withdraw_counter_sale, which calls this function as that seller.
+  IF NOT public.has_permission(p_session_user, 'refunds.approve') AND NOT EXISTS (
+       SELECT 1 FROM public.counter_sales cs
+       WHERE cs.id = p_id AND cs.cashier_id = p_session_user AND cs.status = 'needs_owner'
+         AND cs.needs_owner_reason = 'approval') THEN
+    PERFORM public.require_permission(p_session_user, ARRAY['refunds.approve']);
+  END IF;
   IF v_status = 'voided' THEN
     RAISE EXCEPTION 'Counter sale % is already voided', p_id USING ERRCODE = 'ST022';
   END IF;
@@ -13896,7 +13818,7 @@ AS $function$
 DECLARE
   v_line record;
 BEGIN
-  SELECT * INTO v_line FROM public.lock_courier_line(p_item_id, p_actor_id, true);
+  SELECT * INTO v_line FROM public.lock_courier_line(p_item_id, p_actor_id, 'money.out');
   IF p_note IS NULL OR btrim(p_note) = '' THEN
     RAISE EXCEPTION 'A note is required to waive what the courier owes' USING ERRCODE = 'ST073';
   END IF;
@@ -13923,6 +13845,7 @@ DECLARE
   v_cashier uuid;
 BEGIN
   PERFORM public.assert_row_in_store('counter_sales', p_id);
+  PERFORM public.require_permission(p_session_user, ARRAY['counter.manage']);
   SELECT status, needs_owner_reason, cashier_id INTO v_status, v_reason, v_cashier
   FROM public.counter_sales WHERE id = p_id FOR UPDATE;
   IF NOT FOUND OR v_cashier IS DISTINCT FROM p_session_user THEN
@@ -13946,7 +13869,7 @@ DECLARE
   v_balance numeric;
   v_id uuid;
 BEGIN
-  PERFORM public.cash_box_role(p_session_user, ARRAY['admin']);
+  PERFORM public.require_permission(p_session_user, ARRAY['money.out']);
   IF COALESCE(trim(p_reason), '') = '' OR char_length(p_reason) > 500 THEN
     RAISE EXCEPTION 'A write-off needs a reason of at most 500 characters' USING ERRCODE = 'ST143';
   END IF;
@@ -14050,7 +13973,6 @@ grant function | cancel_failed_delivery(p_order uuid, p_fault text, p_actor uuid
 grant function | cancel_order(p_order uuid, p_actor uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | cash_box_expected(p_store_id uuid) | postgres:EXECUTE
 grant function | cash_box_lock(p_store_id uuid) | postgres:EXECUTE
-grant function | cash_box_role(p_session_user uuid, p_roles text[]) | postgres:EXECUTE
 grant function | cash_box_state(p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | cash_box_totals(p_store_id uuid) | postgres:EXECUTE
 grant function | cash_count_amount(p_counts jsonb) | postgres:EXECUTE
@@ -14134,12 +14056,11 @@ grant function | is_admin() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXEC
 grant function | is_delivery_city(p_name text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | is_store_admin(p_store_id uuid) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | jwt_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | lock_courier_line(p_item_id uuid, p_actor_id uuid, p_owner_only boolean, OUT order_id uuid, OUT store_id uuid, OUT variant_id uuid, OUT line_quantity integer, OUT line_total numeric, OUT outstanding integer, OUT owed numeric) | postgres:EXECUTE
+grant function | lock_courier_line(p_item_id uuid, p_actor_id uuid, p_permission text, OUT order_id uuid, OUT store_id uuid, OUT variant_id uuid, OUT line_quantity integer, OUT line_total numeric, OUT outstanding integer, OUT owed numeric) | postgres:EXECUTE
 grant function | log_order_call(p_order uuid, p_actor uuid, p_outcome text, p_confirm boolean, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | mark_courier_units_not_returned(p_item_id uuid, p_quantity integer, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | money_activity(p_from date, p_to date, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | money_day(p_ts timestamp with time zone) | postgres:EXECUTE
-grant function | money_role(p_session_user uuid, p_roles text[]) | postgres:EXECUTE
 grant function | money_summary(p_from date, p_to date, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | next_store_counter(p_store_id uuid, p_counter_key text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | order_address_json(p_order uuid) | postgres:EXECUTE, service_role:EXECUTE
