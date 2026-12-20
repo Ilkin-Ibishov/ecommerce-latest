@@ -73,4 +73,21 @@ describe("CNT-007 & CNT-013 API: write error status and banner cta_url guards", 
     expect(res.status).toBe(200);
     expect((res.body as unknown as Array<{ cta_url: string }>)[0].cta_url).toBe("products");
   });
+
+  it("drops an unsafe stored image_url on the public banner list (TR-2 AC-2.4)", async () => {
+    const rows = [
+      { id: "1", title: "A", image_url: "javascript:alert(1)", cta_url: null, sort_order: 1 },
+      { id: "2", title: "B", image_url: "//evil.example/x.png", cta_url: null, sort_order: 2 },
+      { id: "3", title: "C", image_url: "https://cdn.example/x.png", cta_url: null, sort_order: 3 },
+      { id: "4", title: "D", image_url: "/banners/x.png", cta_url: null, sort_order: 4 },
+    ];
+    mocks.mockAdmin = {
+      from: () => ({ select: () => ({ eq: () => withStoreEq({ order: async () => ({ data: rows, error: null }) }) }) }),
+    };
+    const res = await invoke(publicBannersRouter, "get", "/banners");
+    expect(res.status).toBe(200);
+    expect((res.body as unknown as Array<{ image_url: string | null }>).map((b) => b.image_url)).toEqual([
+      null, null, "https://cdn.example/x.png", "/banners/x.png",
+    ]);
+  });
 });

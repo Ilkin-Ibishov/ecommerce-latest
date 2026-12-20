@@ -1,16 +1,18 @@
 import { Router, type IRouter } from "express";
 import sanitizeHtml from "sanitize-html";
+import { CMS_ALLOWED_ATTRIBUTES, CMS_ALLOWED_SCHEMES, CMS_ALLOWED_TAGS } from "@workspace/common";
 
 /**
- * sanitize-html configuration for sanitizing page content HTML.
- * Only allows safe elements and attributes as per Requirements 7.3.
+ * sanitize-html configuration for sanitizing page content HTML (Requirements 7.3). The allowed list lives in
+ * @workspace/common, which the storefront's DOMPurify pass uses too (TR-1 FR-1.4).
  */
 export const SANITIZE_CONFIG: sanitizeHtml.IOptions = {
-  allowedTags: ["p", "h2", "h3", "h4", "strong", "em", "ul", "ol", "li", "a", "img", "br", "blockquote"],
+  allowedTags: [...CMS_ALLOWED_TAGS],
   allowedAttributes: {
-    a: ["href"],
-    img: ["src", "alt"],
+    a: [...CMS_ALLOWED_ATTRIBUTES.a],
+    img: [...CMS_ALLOWED_ATTRIBUTES.img],
   },
+  allowedSchemes: [...CMS_ALLOWED_SCHEMES],
   disallowedTagsMode: "discard",
 };
 
