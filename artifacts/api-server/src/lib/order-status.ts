@@ -28,7 +28,7 @@ export const ORDER_STATUS_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[
   phone_verified: ["preparing", "ready_for_dispatch", "cancelled"],
   preparing: ["ready_for_dispatch", "cancelled"],
   ready_for_dispatch: ["shipped", "delivered", "cancelled"],
-  shipped: ["delivered", "refused_at_delivery", "delivery_failed"],
+  shipped: ["delivered", "refused_at_delivery", "delivery_failed", "cancelled"],
   delivery_failed: ["ready_for_dispatch", "cancelled"],
   delivered: [],
   refused_at_delivery: [],

@@ -9196,6 +9196,10 @@ components:
           type: string
           enum: [cash, card]
           description: S7 (#346). Only with status delivered on a pickup order; how the customer paid at the shop. Cash counts into the cash box.
+        cancel_reason:
+          type: string
+          maxLength: 500
+          description: "#497. Only with status cancelled, by the owner. Why the order is cancelled; needed when it is on its way."
       minProperties: 1
     RefusedLine:
       type: object

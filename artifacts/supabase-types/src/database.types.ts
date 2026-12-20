@@ -3352,6 +3352,8 @@ export type Database = {
           address_source: string | null;
           apartment: string | null;
           building: string | null;
+          cancel_reason: string | null;
+          cancelled_by_role: string | null;
           city: string | null;
           confirmed_total: number | null;
           coupon_id: string | null;
@@ -3395,6 +3397,8 @@ export type Database = {
           address_source?: string | null;
           apartment?: string | null;
           building?: string | null;
+          cancel_reason?: string | null;
+          cancelled_by_role?: string | null;
           city?: string | null;
           confirmed_total?: number | null;
           coupon_id?: string | null;
@@ -3437,6 +3441,8 @@ export type Database = {
           address_source?: string | null;
           apartment?: string | null;
           building?: string | null;
+          cancel_reason?: string | null;
+          cancelled_by_role?: string | null;
           city?: string | null;
           confirmed_total?: number | null;
           coupon_id?: string | null;
@@ -6922,6 +6928,16 @@ export type Database = {
           p_order: string;
           p_tracking_ref?: string;
         };
+        Returns: {
+          delivery_fee_azn: number;
+          new_status: string;
+          old_status: string;
+          restocked_count: number;
+          total_azn: number;
+        }[];
+      };
+      cancel_order: {
+        Args: { p_actor: string; p_order: string; p_reason: string };
         Returns: {
           delivery_fee_azn: number;
           new_status: string;

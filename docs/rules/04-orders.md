@@ -120,3 +120,8 @@ Status letters and sources: `docs/business-rules.md`.
   it. The money goes back as a transfer back with no goods, at most what is due; the transfers it was worked out from
   are not voided afterwards. These three moves happen only through their own steps (DL032), never through the plain
   status change.
+- D Cancel on the way and cancel reasons (#497, owner 2026-12-19, FR-07, BR-16, G-05): the owner may cancel a shipped
+  order, with a reason (DL039), and no one else may (DL044); the goods stay with the courier and go back to stock only
+  when the shop receives them, as after a refusal. Every cancel records `cancel_reason` (the owner's reason; after a
+  failed attempt, the owner's reason or whose fault it was) and `cancelled_by_role` (owner, staff, customer or
+  system); the order page asks for the reason and shows both, and the orders export has both columns.

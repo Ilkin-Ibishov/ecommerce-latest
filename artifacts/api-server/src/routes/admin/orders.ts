@@ -5,7 +5,7 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
-import { setOrderStatus, setOrderStatusWithFee, setPickupOrderDelivered } from "../../lib/rpc";
+import { cancelOrder, setOrderStatus, setOrderStatusWithFee, setPickupOrderDelivered } from "../../lib/rpc";
 import { isOrderStatusTransitionAllowed, ORDER_STATUSES } from "../../lib/order-status";
 import { sendDbError, sendInternalError } from "../../lib/db-error";
 import { shortOnHandItems } from "../../lib/order-stock-errors";
@@ -25,7 +25,8 @@ export function csvCell(value: unknown): string {
 }
 
 export function buildOrdersCsv(orders: Array<Record<string, unknown>>): string {
-  const headers = ["Order ID", "Status", "Customer Name", "Phone", "Address", "Notes", "Total (AZN)", "Discount (AZN)", "Delivery (AZN)", "Date"];
+  const headers = ["Order ID", "Status", "Customer Name", "Phone", "Address", "Notes", "Total (AZN)", "Discount (AZN)", "Delivery (AZN)", "Date",
+    "Cancel reason", "Cancelled by"];
   const rows = orders.map((o) => [
     String(o.id ?? "").slice(0, 8).toUpperCase(),
     o.status ?? "",
@@ -37,6 +38,9 @@ export function buildOrdersCsv(orders: Array<Record<string, unknown>>): string {
     Number(o.discount_azn ?? 0).toFixed(2),
     o.delivery_fee_azn == null ? "" : Number(o.delivery_fee_azn).toFixed(2),
     new Date(String(o.created_at)).toLocaleString("az-AZ"),
+    // #497: why and who for a cancelled order.
+    o.cancel_reason ?? "",
+    o.cancelled_by_role ?? "",
   ]);
   return [headers.map(csvCell).join(","), ...rows.map((r) => r.map(csvCell).join(","))].join("\n");
 }
@@ -108,7 +112,7 @@ router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void>
   const { data: orders, error } = await fetchAllPaged<Record<string, unknown>>(async (rangeFrom, rangeTo) => {
     let query = ctx.admin
       .from("orders")
-      .select("id, status, total_azn, discount_azn, delivery_fee_azn, customer_name, customer_phone, delivery_address, notes, created_at")
+      .select("id, status, total_azn, discount_azn, delivery_fee_azn, customer_name, customer_phone, delivery_address, notes, created_at, cancel_reason, cancelled_by_role")
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .range(rangeFrom, rangeTo);
@@ -181,6 +185,10 @@ const UpdateOrderStatusBody = GeneratedUpdateOrderStatusBody.refine((data) => da
   .refine((data) => data.pickup_payment_method === undefined
     || (data.status === "delivered" && data.refused_lines === undefined && data.delivery_fee_azn === undefined), {
     message: "pickup_payment_method is only accepted with status delivered, without refused lines or a fee",
+  })
+  // #497: a cancel's reason goes only with status cancelled, without a fee.
+  .refine((data) => data.cancel_reason === undefined || (data.status === "cancelled" && data.delivery_fee_azn === undefined), {
+    message: "cancel_reason is only accepted with status cancelled, without a fee",
   });
 
 // S10 (rules §1): sellers move an order along its delivery; a cancel and a typed fee stay with the owner.
@@ -194,7 +202,7 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
     res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
-  const { status, delivery_fee_azn, refused_lines, pickup_payment_method } = parsed.data;
+  const { status, delivery_fee_azn, refused_lines, pickup_payment_method, cancel_reason } = parsed.data;
   // #493: a failed delivery attempt needs its reason, which the attempt endpoint records (#496), not a bare status.
   if (status === "delivery_failed") {
     res.status(409).json({ error: "invalid_status_transition" });
@@ -280,7 +288,9 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
     const { data: statusRes, error: statusErr } = withFee
       ?? (pickup_payment_method !== undefined
         ? await setPickupOrderDelivered(admin, rawId, pickup_payment_method, ctx.user.id)
-        : await setOrderStatus(admin, rawId, status, ctx.user.id, refused_lines));
+        : cancel_reason !== undefined && cancel_reason.trim() !== ""
+          ? await cancelOrder(admin, rawId, ctx.user.id, cancel_reason.trim())
+          : await setOrderStatus(admin, rawId, status, ctx.user.id, refused_lines));
     if (withFee?.data) feeChanged = toQ(withFee.data.old_fee) !== toQ(withFee.data.new_fee);
 
     if (statusErr) {
@@ -313,6 +323,15 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
         msg.includes("chk_orders_fee_before_dispatch")
       ) {
         res.status(409).json({ error: "delivery_fee_required" });
+        return;
+      }
+      // #497: an order on its way is cancelled by the owner with a reason.
+      if (code === "DL039") {
+        res.status(400).json({ error: "cancel_reason_required", code: "DL039" });
+        return;
+      }
+      if (code === "DL044") {
+        res.status(403).json({ error: "owner_only", code: "DL044" });
         return;
       }
       if (code === "ST054" || msg.includes("ST054")) {
@@ -354,7 +373,7 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
       action: "update_order_status",
       entityType: "order",
       entityId: rawId,
-      details: { old_status: oldStatus, status },
+      details: { old_status: oldStatus, status, ...(cancel_reason ? { cancel_reason: cancel_reason.trim() } : {}) },
     });
   }
 

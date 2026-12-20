@@ -161,3 +161,13 @@ None blocking. Default answer taken: a kind change is refused only while open or
 - An order sent out again after a failed attempt and then cancelled from ready_for_dispatch is a plain owner cancel:
   no fault is recorded, as for any cancel before it leaves.
 - Both tables are in the store-scoped list (`store-scope.ts`), as every new store table read through `storeDb()`.
+
+## 9. #497 as built (PR for #497)
+
+- `orders.cancel_reason` (1 to 500 characters) and `cancelled_by_role` (owner, staff, customer, system). Orders cancelled
+  before get the role of whoever made the cancel in their history, or system; their reason stays empty.
+- `set_order_status` allows shipped → cancelled for the owner only (DL044) and with a reason (DL039). The reason comes
+  from the transaction setting `app.cancel_reason`, which `cancel_order(order, actor, reason)` sets and clears; after a
+  failed attempt it comes from `order_failed_cancels`. The cancel's stock step is the refusal's: `record_courier_out`.
+- `PATCH /admin/orders/:id/status` takes `cancel_reason` with a cancel and then calls `cancel_order`; a cancel without
+  one still works from the earlier statuses (the order page always sends one).

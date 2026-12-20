@@ -39,7 +39,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
   const {
     apiError, order, loading, loadError, loadOrder, newStatus, setNewStatus, saving, saved, error, setError,
     deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved, adminNotes, setAdminNotes, notesSaving, notesSaved,
-    handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused,
+    handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused, cancelReason, setCancelReason,
   } = useOrderDetail(id);
   const getStatusLabel = getStatusLabelFactory(t, order?.is_pickup === true);
   // S9: sellers work the order desk; status, fee, notes and the message log stay the owner's.
@@ -119,6 +119,14 @@ export default function OrderDetailPage({ id }: { id: string }) {
       </section>
 
       {error && <Notice tone="danger" className="no-print">{error}</Notice>}
+      {/* #497: why and who for a cancelled order. */}
+      {order.status === "cancelled" && (order.cancel_reason || order.cancelled_by_role) && (
+        <Notice tone="info">
+          {t("Admin.OrderDetail.cancelledWhy")
+            .replace("{reason}", order.cancel_reason ?? t("Admin.OrderDetail.cancelNoReason"))
+            .replace("{who}", t(`Admin.OrderDetail.cancelledBy_${order.cancelled_by_role ?? "system"}`))}
+        </Notice>
+      )}
 
       {linked && <Notice tone="info" className="no-print">{t("Admin.OrderDesk.customerLinked")}</Notice>}
       <OrderMarkNotices mark={desk.mark} total={Number(order.total_azn)} />
@@ -160,6 +168,8 @@ export default function OrderDetailPage({ id }: { id: string }) {
             stockNoticeKey={stockNoticeKey}
             refused={refused}
             setRefused={setRefused}
+            cancelReason={cancelReason}
+            setCancelReason={setCancelReason}
             handleSaveFee={handleSaveFee}
             handleSaveStatus={handleSaveStatus}
           />

@@ -3744,6 +3744,8 @@ export const updateOrderStatusBodyDeliveryFeeAznRegExp = new RegExp('^\\d{1,8}(\
 
 
 
+export const updateOrderStatusBodyCancelReasonMax = 500;
+
 export const UpdateOrderStatusBody = zod.object({
   "status": zod.enum(['pending', 'phone_verified', 'preparing', 'ready_for_dispatch', 'shipped', 'delivery_failed', 'delivered', 'refused_at_delivery', 'cancelled']).optional(),
   "delivery_fee_azn": zod.string().regex(updateOrderStatusBodyDeliveryFeeAznRegExp).optional().describe('Decimal string with at most two places'),
@@ -3751,7 +3753,8 @@ export const UpdateOrderStatusBody = zod.object({
   "item_id": zod.string().uuid(),
   "quantity": zod.number().min(1)
 })).optional().describe('S4. Only with status delivered. Units of tracked lines the customer refused; they stay with the courier until received.'),
-  "pickup_payment_method": zod.enum(['cash', 'card']).optional().describe('S7 (#346). Only with status delivered on a pickup order; how the customer paid at the shop. Cash counts into the cash box.')
+  "pickup_payment_method": zod.enum(['cash', 'card']).optional().describe('S7 (#346). Only with status delivered on a pickup order; how the customer paid at the shop. Cash counts into the cash box.'),
+  "cancel_reason": zod.string().max(updateOrderStatusBodyCancelReasonMax).optional().describe('#497. Only with status cancelled, by the owner. Why the order is cancelled; needed when it is on its way.')
 })
 
 export const UpdateOrderStatusResponse = zod.object({

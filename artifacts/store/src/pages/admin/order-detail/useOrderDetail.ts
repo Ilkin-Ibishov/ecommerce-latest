@@ -22,6 +22,8 @@ export function useOrderDetail(id: string) {
   const [error, setError] = useState("");
   // S4: units refused at the door, per order line, sent with the delivered status.
   const [refused, setRefused] = useState<Record<string, string>>({});
+  // #497 (BR-16): every cancel from the order page says why.
+  const [cancelReason, setCancelReason] = useState("");
 
   // Delivery fee state
   const [deliveryFeeInput, setDeliveryFeeInput] = useState("");
@@ -90,21 +92,28 @@ export function useOrderDetail(id: string) {
 
   const handleSaveStatus = async () => {
     if (saving || newStatus === order.status) return;
+    if (newStatus === "cancelled" && cancelReason.trim() === "") {
+      setError(t("Admin.OrderDetail.cancelReasonRequired"));
+      return;
+    }
     setSaving(true); setError("");
     try {
       const refusedLines = newStatus === "delivered" ? refusedLinesPayload(refused) : [];
       const res = await adminFetch(apiUrl(`/admin/orders/${id}/status`), {
         method: "PATCH",
-        body: JSON.stringify(refusedLines.length ? { status: newStatus, refused_lines: refusedLines } : { status: newStatus }),
+        body: JSON.stringify(refusedLines.length ? { status: newStatus, refused_lines: refusedLines }
+          : newStatus === "cancelled" ? { status: newStatus, cancel_reason: cancelReason.trim() } : { status: newStatus }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(statusError(data));
       } else {
         setRefused({});
+        setCancelReason("");
         setOrder((prev: any) => ({
           ...prev,
           status: newStatus,
+          ...(newStatus === "cancelled" ? { cancel_reason: cancelReason.trim(), cancelled_by_role: "owner" } : {}),
           delivery_fee_azn: data.delivery_fee !== undefined ? data.delivery_fee : prev.delivery_fee_azn,
           total_azn: data.total !== undefined ? data.total : prev.total_azn,
         }));
@@ -171,6 +180,6 @@ export function useOrderDetail(id: string) {
   return {
     apiError, order, loading, loadError, loadOrder, newStatus, setNewStatus, saving, saved, error, setError,
     deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved, adminNotes, setAdminNotes, notesSaving, notesSaved,
-    handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused,
+    handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused, cancelReason, setCancelReason,
   };
 }
