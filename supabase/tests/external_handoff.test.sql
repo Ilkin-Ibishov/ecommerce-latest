@@ -73,8 +73,8 @@ select lives_ok($$select * from public.hand_order_to_carrier(pg_temp.o('02'), pg
   'a post order goes with its tracking number');
 select is((select tracking_ref from public.orders where id = pg_temp.o('02')), 'RR123456789AZ', 'the tracking number is kept');
 -- A failed attempt and a second trip: both trips and both costs stay.
-select pg_temp.st(pg_temp.o('02'), 'delivery_failed');
-select pg_temp.st(pg_temp.o('02'), 'ready_for_dispatch');
+select public.record_delivery_attempt(pg_temp.o('02'), 'not_home', pg_temp.u('01'), null, null);
+select public.redeliver_order(pg_temp.o('02'), pg_temp.u('01'));
 select lives_ok($$select * from public.hand_order_to_carrier(pg_temp.o('02'), pg_temp.u('01'), 'Azərpoçt', 'RR22AZ', 2)$$,
   'the post order goes again after a failed attempt');
 select is((select count(*)::int from public.order_carrier_handoffs where order_id = pg_temp.o('02')), 2,

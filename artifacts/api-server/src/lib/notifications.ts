@@ -4,13 +4,15 @@ import { DEFAULT_STORE_ID } from "./request-store";
 import {
   sendWhatsAppDeliveryFeeSet,
   sendWhatsAppOrderConfirmed,
+  sendWhatsAppOwnerDeliveryFailed,
   sendWhatsAppStatusUpdate,
 } from "./whatsapp";
 
 type NotifType =
   | "order_confirmed"
   | "status_changed"
-  | "delivery_fee_set";
+  | "delivery_fee_set"
+  | "owner_delivery_failed";
 
 type NotifChannel = "whatsapp";
 
@@ -49,6 +51,9 @@ async function sendNotificationByType(
       Number(payload.delivery_fee ?? 0),
       Number(payload.total ?? 0),
     );
+  }
+  if (type === "owner_delivery_failed") {
+    return sendWhatsAppOwnerDeliveryFailed(storeId, recipient, payload.order_id, Number(payload.attempt_no ?? 1), String(payload.reason ?? ""));
   }
   return { ok: false, error: "unhandled type" };
 }
@@ -148,6 +153,8 @@ export async function queueNotification(params: {
       result = await sendNotificationByType(storeId, "status_changed", recipient, payload);
     } else if (type === "delivery_fee_set") {
       result = await sendNotificationByType(storeId, "delivery_fee_set", recipient, payload);
+    } else if (type === "owner_delivery_failed") {
+      result = await sendNotificationByType(storeId, "owner_delivery_failed", recipient, payload);
     }
 
     if (notifId) {

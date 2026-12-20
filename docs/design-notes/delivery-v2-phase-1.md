@@ -142,3 +142,22 @@ None blocking. Default answer taken: a kind change is refused only while open or
   (the per-product rows can't carry a per-order cost), leaves it out for a category, and shows "—" if it can't be read.
 - The service's result (delivered or refused) is recorded with the usual status buttons. A failed attempt is #496.
   A cost typed wrong is not corrected yet (rows are written once); a correction row is a follow-up if needed.
+
+## 8. #496 as built (PR for #496)
+
+- `order_delivery_attempts` keeps one row per failed attempt (number, reason, note, next day, who), written once
+  (ST149). `orders.next_delivery_date` holds the latest next day. `order_failed_cancels` keeps the owner's cancel of
+  a failed order: who caused it, what was paid by transfer, the fee kept and what is due back (ST153), read only by
+  the owner and the server.
+- `guard_delivery_steps` (DL032) refuses any move into or out of `delivery_failed` unless one of the three functions
+  set the transaction flag `app.delivery_step_order` to that order. The functions:
+  `record_delivery_attempt(order, reason, actor, note, next_date)` (the order's courier, a seller or the owner; only
+  from `shipped`, DL034; reason and note DL035; next day DL036), `redeliver_order(order, actor, next_date)` (sellers
+  until `delivery_max_attempts(store)`, then the owner, DL033; clears a service's name and tracking so it is handed
+  over again), `cancel_failed_delivery(order, fault, actor, reason)` (owner only, DL037).
+- Q-11: the cancel records what is due back and the owner sees it on the order; the money goes back through the S11
+  transfer back with no goods, which `guard_failed_cancel_refund` (ST168) caps at `refund_due`. A transfer the refund
+  was worked out from is not voided afterwards (`guard_failed_cancel_transfer_void`, DL038).
+- An order sent out again after a failed attempt and then cancelled from ready_for_dispatch is a plain owner cancel:
+  no fault is recorded, as for any cancel before it leaves.
+- Both tables are in the store-scoped list (`store-scope.ts`), as every new store table read through `storeDb()`.

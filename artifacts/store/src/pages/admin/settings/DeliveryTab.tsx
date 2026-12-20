@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { DeliveryMethodsSection } from "./DeliveryMethodsSection";
+import { DeliveryMaxAttemptsInput } from "./DeliveryMaxAttemptsInput";
 import { DeliverySettingSwitch } from "./DeliverySettingSwitch";
 import { useSelfDeliveryOn } from "@/lib/hooks/useSelfDeliveryOn";
 import type { SiteSettings } from "@/lib/settings/context";
@@ -69,6 +70,9 @@ export default function DeliveryTab({ settings, onChange, errors = {} }: Deliver
         hintKey="Admin.Delivery.selfDeliveryStepHint" defaultOn={selfDeliveryOn} />
       <DeliverySettingSwitch settingKey="delivery_preparing_step" labelKey="Admin.Delivery.preparingStep"
         hintKey="Admin.Delivery.preparingStepHint" defaultOn={false} />
+      <DeliveryMaxAttemptsInput />
+      <DeliverySettingSwitch settingKey="delivery_failed_owner_whatsapp" labelKey="Admin.Delivery.ownerWhatsappFailed"
+        hintKey="Admin.Delivery.ownerWhatsappFailedHint" defaultOn={true} />
 
       {methodCount === 0 && (<>
       <h3 className="font-semibold text-sm border-t border-border pt-4">{t("Admin.Delivery.legacyTitle")}</h3>

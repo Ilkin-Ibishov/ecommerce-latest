@@ -3024,6 +3024,83 @@ export type Database = {
           },
         ];
       };
+      order_delivery_attempts: {
+        Row: {
+          actor_id: string;
+          attempt_no: number;
+          created_at: string;
+          id: string;
+          next_delivery_date: string | null;
+          note: string | null;
+          order_id: string;
+          reason: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id: string;
+          attempt_no: number;
+          created_at?: string;
+          id?: string;
+          next_delivery_date?: string | null;
+          note?: string | null;
+          order_id: string;
+          reason: string;
+          store_id?: string;
+        };
+        Update: {
+          actor_id?: string;
+          attempt_no?: number;
+          created_at?: string;
+          id?: string;
+          next_delivery_date?: string | null;
+          note?: string | null;
+          order_id?: string;
+          reason?: string;
+          store_id?: string;
+        };
+        Relationships: [];
+      };
+      order_failed_cancels: {
+        Row: {
+          actor_id: string;
+          created_at: string;
+          fault: string;
+          id: string;
+          kept_fee: number;
+          order_id: string;
+          paid_by_transfer: number;
+          reason: string | null;
+          refund_due: number;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id: string;
+          created_at?: string;
+          fault: string;
+          id?: string;
+          kept_fee: number;
+          order_id: string;
+          paid_by_transfer: number;
+          reason?: string | null;
+          refund_due: number;
+          store_id?: string;
+        };
+        Update: {
+          actor_id?: string;
+          created_at?: string;
+          fault?: string;
+          id?: string;
+          kept_fee?: number;
+          order_id?: string;
+          paid_by_transfer?: number;
+          reason?: string | null;
+          refund_due?: number;
+          store_id?: string;
+        };
+        Relationships: [];
+      };
       order_item_costs: {
         Row: {
           created_at: string;
@@ -3280,6 +3357,7 @@ export type Database = {
           coupon_id: string | null;
           carrier_user_id: string | null;
           carrier_name: string | null;
+          next_delivery_date: string | null;
           tracking_ref: string | null;
           courier_id: string | null;
           courier_note: string | null;
@@ -3322,6 +3400,7 @@ export type Database = {
           coupon_id?: string | null;
           carrier_user_id?: string | null;
           carrier_name?: string | null;
+          next_delivery_date?: string | null;
           tracking_ref?: string | null;
           courier_id?: string | null;
           courier_note?: string | null;
@@ -3363,6 +3442,7 @@ export type Database = {
           coupon_id?: string | null;
           carrier_user_id?: string | null;
           carrier_name?: string | null;
+          next_delivery_date?: string | null;
           tracking_ref?: string | null;
           courier_id?: string | null;
           courier_note?: string | null;
@@ -6842,6 +6922,31 @@ export type Database = {
           p_order: string;
           p_tracking_ref?: string;
         };
+        Returns: {
+          delivery_fee_azn: number;
+          new_status: string;
+          old_status: string;
+          restocked_count: number;
+          total_azn: number;
+        }[];
+      };
+      cancel_failed_delivery: {
+        Args: { p_actor: string; p_fault: string; p_order: string; p_reason?: string };
+        Returns: Json;
+      };
+      delivery_max_attempts: { Args: { p_store_id: string }; Returns: number };
+      record_delivery_attempt: {
+        Args: {
+          p_actor: string;
+          p_next_date?: string;
+          p_note?: string;
+          p_order: string;
+          p_reason: string;
+        };
+        Returns: Json;
+      };
+      redeliver_order: {
+        Args: { p_actor: string; p_next_date?: string; p_order: string };
         Returns: {
           delivery_fee_azn: number;
           new_status: string;

@@ -130,6 +130,11 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "POST /admin/orders/:id/self-delivered": "seller",
   // admin/order-handoff.ts (#495)
   "POST /admin/orders/:id/handoff": "seller",
+  // admin/order-attempts.ts (#496)
+  "GET /admin/orders/:id/attempts": "seller",
+  "POST /admin/orders/:id/attempts": "seller",
+  "POST /admin/orders/:id/redeliver": "seller",
+  "POST /admin/orders/:id/failed-cancel": "owner",
   // admin/dashboard.ts
   "GET /admin/dashboard/summary": "owner",
   // admin/inbox.ts

@@ -116,6 +116,7 @@ const part = {
     deliveryReceipt: "Delivery Receipt",
     notifTypeOrderConfirmed: "Order confirmation",
     notifTypeStatusChanged: "Status change",
+    notifTypeOwnerDeliveryFailed: "Owner: delivery failed",
     notifTypeDeliveryFeeSet: "Delivery fee",
     notifNotSent: "The message was not sent",
     itemDelivered: "Delivered: {count}",

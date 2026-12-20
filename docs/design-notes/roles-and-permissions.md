@@ -44,6 +44,9 @@ A person has one role per store. The owner adds and removes staff and picks thei
 | Orders | Assign a courier | ✓ | ✓ | — |
 | Orders | Deliver an order themselves and hand it over (#494) | ✓ | ✓ while self-delivery is on | — |
 | Orders | Hand a Bolt, Wolt or post order to the service (#495) | ✓ | ✓ | — |
+| Orders | Record a failed delivery attempt (#496) | ✓ | ✓ | ✓ their own order |
+| Orders | Send a failed order out again (#496) | ✓ | ✓ until the store's limit of attempts | — |
+| Orders | Cancel a failed order and say who caused it (#496) | ✓ | — | — |
 | Orders | Mark delivered, refused or partly refused | ✓ | ✓ | own assigned only |
 | Orders | Cancel | ✓ | — | — |
 | Reservations | Create, take a deposit, fulfil | ✓ | ✓ | — |
