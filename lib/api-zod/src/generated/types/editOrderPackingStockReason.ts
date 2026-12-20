@@ -7,7 +7,7 @@
  */
 
 /**
- * missing or damaged writes off the units that left the order; customer_change puts them back on the shelf.
+ * Why the units that left the order are gone; they are written off as lost or damaged.
  */
 export type EditOrderPackingStockReason = typeof EditOrderPackingStockReason[keyof typeof EditOrderPackingStockReason];
 
@@ -15,5 +15,4 @@ export type EditOrderPackingStockReason = typeof EditOrderPackingStockReason[key
 export const EditOrderPackingStockReason = {
   missing: 'missing',
   damaged: 'damaged',
-  customer_change: 'customer_change',
 } as const;

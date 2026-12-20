@@ -749,7 +749,7 @@ export interface EditOrderRequest {
 }
 
 /**
- * missing or damaged writes off the units that left the order; customer_change puts them back on the shelf.
+ * Why the units that left the order are gone; they are written off as lost or damaged.
  */
 export type EditOrderPackingStockReason = typeof EditOrderPackingStockReason[keyof typeof EditOrderPackingStockReason];
 
@@ -757,11 +757,10 @@ export type EditOrderPackingStockReason = typeof EditOrderPackingStockReason[key
 export const EditOrderPackingStockReason = {
   missing: 'missing',
   damaged: 'damaged',
-  customer_change: 'customer_change',
 } as const;
 
 /**
- * #499. Required to save a change of lines while the order is preparing or ready_for_dispatch (an item missing or damaged at packing). Lines only: contact and delivery stay as they are.
+ * #499. Owner only. Required to save a change of lines while the order is preparing or ready_for_dispatch (an item missing or damaged at packing). Lines only: contact and delivery stay as they are.
  */
 export interface EditOrderPacking {
   /**
@@ -769,7 +768,7 @@ export interface EditOrderPacking {
      * @maxLength 500
      */
   reason: string;
-  /** missing or damaged writes off the units that left the order; customer_change puts them back on the shelf. */
+  /** Why the units that left the order are gone; they are written off as lost or damaged. */
   stock_reason: EditOrderPackingStockReason;
   /** The customer said yes to the change; must be true. */
   customer_agreed: boolean;

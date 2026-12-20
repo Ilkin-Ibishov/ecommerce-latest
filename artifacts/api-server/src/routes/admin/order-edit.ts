@@ -57,7 +57,7 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
     res.status(409).json({ error: "order_not_editable", code: "OR001" });
     return;
   }
-  const packingRefusal = packing ? checkPackingEdit(body, changesDelivery) : null;
+  const packingRefusal = packing ? checkPackingEdit(body, changesDelivery, req.userRole) : null;
   if (packingRefusal) {
     res.status(packingRefusal.status).json(packingRefusal.body);
     return;
@@ -135,7 +135,8 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
   if (packing && order.delivery_method_id) {
     ruleFee = await packingMethodFee(db, order.delivery_method_id, Math.max(0, subtotal - discount));
   } else if (packing) {
-    ruleFee = await storeFee(db, subtotal);
+    // A method deleted since keeps the order's fee; only an order that never had a method takes the store's rule.
+    ruleFee = order.delivery_method_name ? null : await storeFee(db, subtotal);
   } else if (methodMode && moneyChanges) {
     const city = body.city ?? order.city;
     const methodId = body.delivery_method_id ?? order.delivery_method_id;
@@ -211,6 +212,11 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
       ? await db.rpc("edit_order_with_delivery", { ...common, p_city: delivery.city, p_method: delivery.methodId })
       : await db.rpc("edit_order", { ...common, p_set_fee: ruleFee !== null, p_fee: ruleFee ?? 0 });
   if (error) {
+    if (packing && isStErrorCode(error, "ST014")) {
+      // A ready order needs only the extra units: the database names the first short variant.
+      res.status(409).json({ error: "insufficient_available_stock", code: "ST014" });
+      return;
+    }
     if (items && isStErrorCode(error, "ST014")) {
       // Name every short line; the order's own holds count as free, since the edit releases them first.
       const byId = new Map(current.map((l) => [l.id, l]));

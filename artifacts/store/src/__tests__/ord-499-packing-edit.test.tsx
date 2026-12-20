@@ -5,7 +5,7 @@ import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/re
 import { OrderEditPanel } from "@/pages/admin/order-detail/OrderEditPanel";
 import { jsonResponse } from "@/__tests__/helpers/http";
 
-// #499 (BR-20): while an order is packed only its items change, with a reason, what happened to the item and the
+// #499 (BR-20): while an order is packed the owner changes only its items, with a reason, what happened to the item and the
 // customer's yes; the save sends them as packing.
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn() }));
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
@@ -35,19 +35,24 @@ afterEach(() => cleanup());
 
 describe("#499 change at packing", () => {
   it("shows only the items and the packing fields on a ready order", () => {
-    render(<OrderEditPanel order={order("ready_for_dispatch")} onSaved={() => {}} />);
+    render(<OrderEditPanel order={order("ready_for_dispatch")} isOwner onSaved={() => {}} />);
     expect(screen.getByText("Admin.OrderDesk.packingTitle")).toBeTruthy();
     expect(screen.queryByText("Admin.OrderDesk.customerName")).toBeNull();
     expect(screen.queryByText("delivery-picker")).toBeNull();
     expect(screen.getByText("Admin.OrderDesk.packingAgreed")).toBeTruthy();
   });
 
+  it("shows a seller no change at packing: it writes stock off, so it is the owner's", () => {
+    const { container } = render(<OrderEditPanel order={order("preparing")} isOwner={false} onSaved={() => {}} />);
+    expect(container.innerHTML).toBe("");
+  });
+
   it("keeps the plain edit before packing and shows nothing once the order left", () => {
-    render(<OrderEditPanel order={order("phone_verified")} onSaved={() => {}} />);
+    render(<OrderEditPanel order={order("phone_verified")} isOwner={false} onSaved={() => {}} />);
     expect(screen.getByText("Admin.OrderDesk.customerName")).toBeTruthy();
     expect(screen.queryByText("Admin.OrderDesk.packingAgreed")).toBeNull();
     cleanup();
-    const { container } = render(<OrderEditPanel order={order("shipped")} onSaved={() => {}} />);
+    const { container } = render(<OrderEditPanel order={order("shipped")} isOwner onSaved={() => {}} />);
     expect(container.innerHTML).toBe("");
   });
 
@@ -56,15 +61,16 @@ describe("#499 change at packing", () => {
       .mockResolvedValueOnce(jsonResponse({ old_total: 21, new_total: 13, subtotal: 8, discount: 0, delivery_fee: 5, reconfirm: false, preview: true }))
       .mockResolvedValueOnce(jsonResponse({ old_total: 21, new_total: 13, subtotal: 8, discount: 0, delivery_fee: 5, reconfirm: false, preview: false }));
     const onSaved = vi.fn();
-    render(<OrderEditPanel order={order("preparing")} onSaved={onSaved} />);
+    render(<OrderEditPanel order={order("preparing")} isOwner onSaved={onSaved} />);
     fireEvent.click(screen.getByText("one less"));
     fireEvent.click(screen.getByText("Admin.OrderDesk.checkTotal"));
     await waitFor(() => expect(screen.getByText("Admin.OrderDesk.newTotal")).toBeTruthy());
     const save = screen.getByText("Admin.OrderDesk.saveChanges").closest("button")!;
     expect(save.disabled).toBe(true);
     fireEvent.change(screen.getByRole("textbox"), { target: { value: " Cup broken " } });
-    fireEvent.click(screen.getByLabelText("Admin.OrderDesk.stockDamaged"));
     fireEvent.click(screen.getByLabelText("Admin.OrderDesk.packingAgreed"));
+    expect(save.disabled).toBe(true);
+    fireEvent.click(screen.getByLabelText("Admin.OrderDesk.stockDamaged"));
     expect(save.disabled).toBe(false);
     fireEvent.click(save);
     await waitFor(() => expect(onSaved).toHaveBeenCalled());

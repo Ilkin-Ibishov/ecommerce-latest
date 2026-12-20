@@ -7,6 +7,7 @@ import type { Server } from "node:http";
 const ITEM = "00000000-0000-4000-8000-0000000000b1";
 const h = vi.hoisted(() => {
   const init = () => ({
+    role: "admin" as "admin" | "staff",
     order: { id: "o1", status: "preparing", total_azn: 19, discount_azn: 0, delivery_fee_azn: 3, coupon_id: null,
       customer_phone: "+994501112233", delivery_method_id: null, delivery_method_name: null } as Record<string, unknown>,
     lines: [{ id: "00000000-0000-4000-8000-0000000000b1", variant_id: "v1", product_price_snapshot: 8, line_total: 16 }],
@@ -31,7 +32,7 @@ function chain(result: () => { data: unknown; error: unknown }) {
 vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({
   requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void): void => {
     req.user = { id: "actor-1" };
-    req.userRole = "staff";
+    req.userRole = h.state.role;
     req.admin = {
       from(table: string) {
         if (table === "orders") return chain(() => ({ data: h.state.order, error: null }));
@@ -79,6 +80,12 @@ const one = { items: [{ item_id: ITEM, quantity: 1 }] };
 const packing = { reason: " One cup broken ", stock_reason: "damaged", customer_agreed: true };
 
 describe("PATCH /admin/orders/:id at packing", () => {
+  it("is the owner's: a seller does not write stock off", async () => {
+    h.state.role = "staff";
+    const res = await patch({ ...one, preview: true });
+    expect([res.status, await res.json()]).toEqual([403, { error: "packing_edit_owner_only", code: "OR019" }]);
+  });
+
   it("previews a change of lines with no packing fields", async () => {
     const res = await patch({ ...one, preview: true });
     expect(res.status).toBe(200);
@@ -93,7 +100,7 @@ describe("PATCH /admin/orders/:id at packing", () => {
     expect(r2.status).toBe(400);
     const r3 = await patch({ ...one, displayed_total: 11, packing: { ...packing, customer_agreed: false } });
     expect(await r3.json()).toEqual({ error: "customer_agreed_required" });
-    expect((await patch({ ...one, displayed_total: 11, packing: { ...packing, stock_reason: "lost" } })).status).toBe(400);
+    expect((await patch({ ...one, displayed_total: 11, packing: { ...packing, stock_reason: "customer_change" } })).status).toBe(400);
     expect(h.state.rpcCalls).toEqual([]);
   });
 
@@ -123,9 +130,17 @@ describe("PATCH /admin/orders/:id at packing", () => {
     h.state.method = null;
     const kept = await patch({ ...one, preview: true });
     expect(await kept.json()).toMatchObject({ delivery_fee: 5, new_total: 13 });
+    // A method deleted since (name kept, id gone) keeps the order's fee, not the store's old rule.
+    h.state.order = { ...h.state.order, delivery_method_id: null };
+    const deleted = await patch({ ...one, displayed_total: 13, packing });
+    expect(deleted.status).toBe(200);
+    expect(h.state.rpcCalls.at(-1)!.params).toMatchObject({ p_set_fee: false });
   });
 
   it("answers the database's refusals", async () => {
+    h.state.rpcError = { code: "ST014", message: "Insufficient available stock" };
+    const short = await patch({ ...one, displayed_total: 11, packing });
+    expect([short.status, await short.json()]).toEqual([409, { error: "insufficient_available_stock", code: "ST014" }]);
     h.state.rpcError = { code: "OR018", message: "went out with a courier" };
     const res = await patch({ ...one, displayed_total: 11, packing });
     expect([res.status, await res.json()]).toMatchObject([409, { error: "packing_edit_after_trip" }]);

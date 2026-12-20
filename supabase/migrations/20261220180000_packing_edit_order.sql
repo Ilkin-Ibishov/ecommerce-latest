@@ -1,9 +1,8 @@
--- #499 (BR-20, AU-07): an item missing or damaged at packing. With the customer's yes, the lines of a preparing or
--- ready_for_dispatch order may change through edit_packed_order (next migration); this is the only change of lines
--- after a courier is assigned. edit_order lets those two statuses through only while edit_packed_order runs for that
--- order (transaction-local app.packing_edit), so the plain edit stays limited to pending and phone_verified.
--- A raised total is confirmed by phone again before the order leaves: the reconfirm guard now covers the move to
--- shipped as well as the move to ready_for_dispatch.
+-- #499 (BR-20, AU-07): an item missing or damaged at packing. edit_order lets preparing and ready_for_dispatch through
+-- only while edit_packed_order runs for that order (transaction-local app.packing_edit), and takes no holds for a ready
+-- order, whose units are already out (edit_packed_order moves only the difference). The plain edit stays limited to
+-- pending and phone_verified. A raised total waits for the customer's yes: the reconfirm guard now also covers the move
+-- to shipped and a pickup order's hand-over from ready_for_dispatch (a typed fee on a ready order: 20261220180200).
 
 CREATE OR REPLACE FUNCTION public.edit_order(p_order uuid, p_actor uuid, p_contact jsonb, p_items jsonb, p_subtotal numeric, p_discount numeric, p_set_fee boolean, p_fee numeric)
  RETURNS jsonb
@@ -35,7 +34,7 @@ BEGIN
   -- #499 (BR-20): preparing and ready_for_dispatch only through edit_packed_order, which sets app.packing_edit.
   IF v_order.status NOT IN ('pending'::public.order_status, 'phone_verified'::public.order_status)
      AND NOT (v_order.status IN ('preparing'::public.order_status, 'ready_for_dispatch'::public.order_status)
-              AND current_setting('app.packing_edit', true) = p_order::text) THEN
+              AND COALESCE(current_setting('app.packing_edit', true), '') = p_order::text) THEN
     RAISE EXCEPTION 'Order % is % and cannot be edited', p_order, v_order.status USING ERRCODE = 'OR001';
   END IF;
   IF p_items IS NOT NULL AND v_order.stock_taken_at_placement THEN
@@ -137,7 +136,11 @@ BEGIN
       product_title_snapshot text, variant_title_snapshot text, sku_snapshot text, line_total numeric
     );
 
-    PERFORM public.reserve_order_stock(p_order, p_actor);
+    -- #499: a ready order's units are already out; edit_packed_order moves only the difference.
+    IF NOT (v_order.status = 'ready_for_dispatch'::public.order_status
+            AND COALESCE(current_setting('app.packing_edit', true), '') = p_order::text) THEN
+      PERFORM public.reserve_order_stock(p_order, p_actor);
+    END IF;
   END IF;
 
   SELECT COALESCE(sum(oi.line_total), 0) INTO v_sum FROM public.order_items AS oi WHERE oi.order_id = p_order;
@@ -182,8 +185,10 @@ CREATE OR REPLACE FUNCTION public.guard_order_reconfirm()
  SET search_path TO ''
 AS $function$
 BEGIN
-  -- #499: a total raised at packing (ready_for_dispatch) holds the order back from shipped until the customer agrees.
-  IF NEW.status IN ('ready_for_dispatch'::public.order_status, 'shipped'::public.order_status)
+  -- #499: a total raised at packing (ready_for_dispatch) holds the order back from shipped, and a pickup order from
+  -- its hand-over, until the customer agrees (an answered call).
+  IF (NEW.status IN ('ready_for_dispatch'::public.order_status, 'shipped'::public.order_status)
+      OR (NEW.status = 'delivered'::public.order_status AND OLD.status = 'ready_for_dispatch'::public.order_status))
      AND OLD.status IS DISTINCT FROM NEW.status
      AND NEW.confirmed_total IS NOT NULL THEN
     RAISE EXCEPTION 'The customer has not confirmed the new total % yet', NEW.total_azn USING ERRCODE = 'OR008';

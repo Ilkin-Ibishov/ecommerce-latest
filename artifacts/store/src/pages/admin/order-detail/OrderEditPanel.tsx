@@ -16,15 +16,16 @@ const PACKING = ["preparing", "ready_for_dispatch"];
 
 /**
  * S9: change the customer's details, items and quantities until a courier is assigned (rules §4). #499: while the
- * order is packed (preparing, ready_for_dispatch) only the items change, with a reason and the customer's yes.
+ * order is packed (preparing, ready_for_dispatch) the owner changes only the items, with a reason and the customer's yes.
  */
-export function OrderEditPanel({ order, onSaved }: { order: EditableOrder & { status: string }; onSaved: () => void }) {
+export function OrderEditPanel({ order, isOwner, onSaved }: { order: EditableOrder & { status: string }; isOwner: boolean; onSaved: () => void }) {
   const { t } = useI18n();
   const edit = useOrderEdit(order, onSaved);
   const packing = usePackingEdit();
   const atPacking = PACKING.includes(order.status);
   const legacy = Boolean(order.stock_taken_at_placement);
-  if (!EDITABLE.includes(order.status) && !(atPacking && !legacy)) return null;
+  // A change at packing writes stock off, so it is the owner's (roles table).
+  if (!EDITABLE.includes(order.status) && !(atPacking && !legacy && isOwner)) return null;
   const canSave = atPacking
     ? edit.linesDirty && edit.preview !== null && edit.lines.length > 0 && packing.ready
     : edit.moneyDirty ? edit.preview !== null && edit.lines.length > 0 : edit.contactChanged;

@@ -11,10 +11,12 @@ export interface Refusal {
 }
 
 /**
- * #499 (BR-20, rules §4): while an order is preparing or ready_for_dispatch only its lines change, and a save needs a
- * reason, a stock reason and the customer's yes. A preview needs only the lines.
+ * #499 (BR-20, rules §4): while an order is preparing or ready_for_dispatch only the owner changes it (the change
+ * writes stock off), only its lines change, and a save needs a reason, a stock reason and the customer's yes. A preview
+ * needs only the lines.
  */
-export function checkPackingEdit(body: Body, changesDelivery: boolean): Refusal | null {
+export function checkPackingEdit(body: Body, changesDelivery: boolean, role: string | undefined): Refusal | null {
+  if (role !== "admin") return { status: 403, body: { error: "packing_edit_owner_only", code: "OR019" } };
   if (!body.items || body.contact || changesDelivery) return { status: 409, body: { error: "packing_edit_lines_only" } };
   if (body.preview) return null;
   if (!body.packing?.reason.trim()) return { status: 400, body: { error: "packing_reason_required", code: "OR017" } };

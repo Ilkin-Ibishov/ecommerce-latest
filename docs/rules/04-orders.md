@@ -134,10 +134,11 @@ Status letters and sources: `docs/business-rules.md`.
   none. An order on its way moves only by the owner and with a reason, since the goods are with the first courier;
   from then on the new carrier collects its cash and answers for its goods. Each move is written to the audit log
   on the order (owner's Audit page); a history list on the order page is a later step.
-- D Missing or damaged at packing (#499, owner 2026-12-19, BR-20, AU-07): while an order is preparing or
-  ready_for_dispatch, the owner or a seller may swap or remove its lines with the customer's yes, a reason, and what
-  happened to the item: not found or damaged (those units are written off and show on the loss report) or the customer
-  changed their mind (back on the shelf). Name, address and delivery do not change here. The server prices the fee
-  and total again; if the total goes up, the order does not leave (shipped) until the customer confirms by phone. Once
-  the goods have been out with a courier (an attempt), the lines no longer change. This is the only change of lines
-  after a courier is assigned; each one goes to the audit log with its reason.
+- D Missing or damaged at packing (#499, BR-20, AU-07): while an order is preparing or ready_for_dispatch, the owner
+  may swap or remove its lines with the customer's yes, a reason, and whether the item was not found or damaged; the
+  units that leave the order are written off and show on the loss report. Only the owner, since it writes stock off
+  (roles table; Claude, as the safer reading of BR-20). Name, address and delivery do not change here. On a ready order
+  only the difference moves in stock. The server prices the fee and total again; if the total goes up, the order does
+  not leave (shipped, or handed over at the counter) until the customer confirms by phone. If the customer says no, the
+  order is cancelled as usual. Once the goods have been out with a courier (an attempt), the lines no longer change.
+  This is the only change of lines after a courier is assigned; each one goes to the audit log with its reason.
