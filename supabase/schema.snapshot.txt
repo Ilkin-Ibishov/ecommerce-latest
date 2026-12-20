@@ -4086,7 +4086,12 @@ AS $function$
     WHERE d.store_id = p_store_id AND d.courier_id = u.id
   ) w ON true
   -- Only the caller's own store (the request's store): another store's id reads nothing.
-  WHERE u.store_id = p_store_id AND p_store_id = public.default_store_id() AND u.role = 'courier'
+  WHERE u.store_id = p_store_id AND p_store_id = public.default_store_id()
+    -- #494 (Q-12): a seller who carried orders themselves is settled like a courier.
+    AND (u.role = 'courier'
+         OR (u.role = 'staff' AND EXISTS (SELECT 1 FROM public.orders AS o
+                                          WHERE o.store_id = u.store_id AND o.carrier_user_id = u.id
+                                            AND o.courier_id IS NULL)))
 $function$
 
 function | courier_line_balance(p_item_id uuid) | CREATE OR REPLACE FUNCTION public.courier_line_balance(p_item_id uuid)
@@ -4123,10 +4128,13 @@ AS $function$
 DECLARE
   v_store uuid := public.default_store_id();
   v_start timestamptz;
+  v_role_of text;
 BEGIN
   PERFORM public.cash_box_role(p_session_user, ARRAY['admin', 'staff']);
-  IF NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p_courier_id AND u.store_id = v_store AND u.role = 'courier') THEN
-    RAISE EXCEPTION 'Not a courier of this store' USING ERRCODE = 'ST141';
+  -- #494 (Q-12): a seller who carried orders hands over like a courier.
+  SELECT u.role INTO v_role_of FROM public.users u WHERE u.id = p_courier_id AND u.store_id = v_store;
+  IF v_role_of IS NULL OR v_role_of NOT IN ('courier', 'staff') THEN
+    RAISE EXCEPTION 'Not a courier or seller of this store' USING ERRCODE = 'ST141';
   END IF;
   SELECT c.closed_at INTO v_start FROM public.cash_closes c WHERE c.store_id = v_store AND c.kind = 'start';
   IF v_start IS NULL THEN
@@ -4140,7 +4148,11 @@ BEGIN
       FROM public.orders o
       JOIN public.order_marks m ON m.order_id = o.id
       WHERE o.store_id = v_store AND o.status = 'delivered'::public.order_status
-        AND (o.courier_id = p_courier_id OR (o.courier_id IS NULL AND o.carrier_user_id IS NULL AND NOT o.is_pickup))
+        AND (o.courier_id = p_courier_id OR o.carrier_user_id = p_courier_id
+             OR (v_role_of = 'courier' AND o.courier_id IS NULL AND o.carrier_user_id IS NULL AND NOT o.is_pickup))
+        -- A service or post order has no courier's cash; one paid at hand-over (pickup_payments) is already counted.
+        AND COALESCE(o.delivery_kind, 'own_courier') = 'own_courier'
+        AND NOT EXISTS (SELECT 1 FROM public.pickup_payments pp WHERE pp.store_id = o.store_id AND pp.order_id = o.id)
         AND NOT EXISTS (SELECT 1 FROM public.courier_handover_orders ho WHERE ho.order_id = o.id AND ho.active)
     ) x
     WHERE x.delivered_at >= v_start AND x.due > 0), '[]'::jsonb);
@@ -6351,8 +6363,11 @@ function | guard_pickup_payment() | CREATE OR REPLACE FUNCTION public.guard_pick
  SET search_path TO ''
 AS $function$
 BEGIN
-  -- #494: an order the owner or a seller carried (carrier set, no courier) records its payment like a pickup order.
-  IF (NEW.is_pickup OR (NEW.carrier_user_id IS NOT NULL AND NEW.courier_id IS NULL))
+  -- A pickup order, or an order the owner carried (#494), records how the customer paid when it is handed over. A
+  -- seller's cash is settled later in a hand-over, like a courier's.
+  IF (NEW.is_pickup
+      OR (NEW.carrier_user_id IS NOT NULL AND NEW.courier_id IS NULL
+          AND EXISTS (SELECT 1 FROM public.users AS u WHERE u.id = NEW.carrier_user_id AND u.role = 'admin')))
      AND NEW.status = 'delivered'::public.order_status AND OLD.status IS DISTINCT FROM NEW.status
      AND EXISTS (SELECT 1 FROM public.order_marks m WHERE m.order_id = NEW.id AND m.to_collect > 0)
      AND NOT EXISTS (SELECT 1 FROM public.pickup_payments p WHERE p.store_id = NEW.store_id AND p.order_id = NEW.id) THEN
@@ -8957,10 +8972,13 @@ DECLARE
   v_shortfall numeric := 0;
   v_paid numeric := 0;
   v_extra numeric := 0;
+  v_role_of text;
 BEGIN
   v_role := public.cash_box_role(p_session_user, ARRAY['admin', 'staff']);
-  IF NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p_courier_id AND u.store_id = v_store AND u.role = 'courier') THEN
-    RAISE EXCEPTION 'Not a courier of this store' USING ERRCODE = 'ST141';
+  -- #494 (Q-12): a seller who carried orders hands over like a courier.
+  SELECT u.role INTO v_role_of FROM public.users u WHERE u.id = p_courier_id AND u.store_id = v_store;
+  IF v_role_of IS NULL OR v_role_of NOT IN ('courier', 'staff') THEN
+    RAISE EXCEPTION 'Not a courier or seller of this store' USING ERRCODE = 'ST141';
   END IF;
   IF p_cash_amount IS NULL OR p_cash_amount < 0 OR p_cash_amount <> round(p_cash_amount, 2) OR p_cash_amount > 9999999999 THEN
     RAISE EXCEPTION 'The cash handed over must be 0 or more with at most two decimals' USING ERRCODE = 'ST141';
@@ -9013,8 +9031,11 @@ BEGIN
       RAISE EXCEPTION 'Order % is not delivered since the cash box start', v_line.order_id USING ERRCODE = 'ST141';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM public.orders o WHERE o.id = v_line.order_id
-                   AND (o.courier_id = p_courier_id
-                        OR (o.courier_id IS NULL AND o.carrier_user_id IS NULL AND NOT o.is_pickup))) THEN
+                   AND (o.courier_id = p_courier_id OR o.carrier_user_id = p_courier_id
+                        OR (v_role_of = 'courier' AND o.courier_id IS NULL AND o.carrier_user_id IS NULL AND NOT o.is_pickup))
+                   AND COALESCE(o.delivery_kind, 'own_courier') = 'own_courier'
+                   AND NOT EXISTS (SELECT 1 FROM public.pickup_payments pp
+                                   WHERE pp.store_id = o.store_id AND pp.order_id = o.id)) THEN
       RAISE EXCEPTION 'Order % was not carried by this courier', v_line.order_id USING ERRCODE = 'ST141';
     END IF;
     IF EXISTS (SELECT 1 FROM public.courier_handover_orders ho WHERE ho.order_id = v_line.order_id AND ho.active) THEN
@@ -10176,9 +10197,10 @@ function | self_delivery_enabled(p_store_id uuid) | CREATE OR REPLACE FUNCTION p
  STABLE
  SET search_path TO ''
 AS $function$
-  -- #494 (BR-11): the owner and sellers may carry own-courier orders unless the owner turned it off.
-  SELECT COALESCE((SELECT ss.value <> 'false' FROM public.store_settings AS ss
-                   WHERE ss.store_id = p_store_id AND ss.key = 'delivery_self_delivery'), true)
+  -- #494 (BR-11, Q-10): the owner's setting when set; unset, on only while the store has no courier.
+  SELECT COALESCE((SELECT ss.value = 'true' FROM public.store_settings AS ss
+                   WHERE ss.store_id = p_store_id AND ss.key = 'delivery_self_delivery'),
+                  NOT EXISTS (SELECT 1 FROM public.users AS u WHERE u.store_id = p_store_id AND u.role = 'courier'))
 $function$
 
 function | set_bank_commission(p_pct numeric, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.set_bank_commission(p_pct numeric, p_session_user uuid)
@@ -10603,7 +10625,7 @@ BEGIN
 END;
 $function$
 
-function | set_self_delivered(p_order uuid, p_method text, p_actor uuid) | CREATE OR REPLACE FUNCTION public.set_self_delivered(p_order uuid, p_method text, p_actor uuid)
+function | set_self_delivered(p_order uuid, p_method text, p_actor uuid, p_refused jsonb) | CREATE OR REPLACE FUNCTION public.set_self_delivered(p_order uuid, p_method text, p_actor uuid, p_refused jsonb DEFAULT NULL::jsonb)
  RETURNS TABLE(old_status text, new_status text, delivery_fee_azn numeric, total_azn numeric, restocked_count integer)
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -10611,6 +10633,8 @@ function | set_self_delivered(p_order uuid, p_method text, p_actor uuid) | CREAT
 AS $function$
 DECLARE
   v_order record;
+  v_carrier_role text;
+  v_refused_value numeric := 0;
   v_due numeric;
 BEGIN
   IF p_actor IS NULL THEN
@@ -10630,14 +10654,24 @@ BEGIN
      OR v_order.status <> 'shipped'::public.order_status THEN
     RAISE EXCEPTION 'Order % is not on its way with the owner or a seller', p_order USING ERRCODE = 'DL028';
   END IF;
-  -- BR-12, Q-12: what the customer still owed goes into the cash box (cash) or card money at once. The cash box always
-  -- counts since its last close, so money recorded after a close counts in the next one and is never left out.
-  SELECT m.to_collect INTO v_due FROM public.order_marks AS m WHERE m.order_id = p_order;
-  IF COALESCE(v_due, 0) > 0 THEN
+  SELECT u.role INTO v_carrier_role FROM public.users AS u WHERE u.id = v_order.carrier_user_id;
+  -- Refused lines lower what the customer pays, as on a courier's delivery (courier_order_due); set_order_status
+  -- checks the lines and records them as coming back.
+  IF p_refused IS NOT NULL AND jsonb_typeof(p_refused) = 'array' THEN
+    SELECT COALESCE(sum(round(i.line_total * (e ->> 'quantity')::numeric / NULLIF(i.quantity, 0), 2)), 0)
+    INTO v_refused_value
+    FROM jsonb_array_elements(p_refused) AS e
+    JOIN public.order_items AS i ON i.order_id = p_order AND i.id::text = e ->> 'item_id'
+    WHERE jsonb_typeof(e -> 'quantity') = 'number';
+  END IF;
+  SELECT GREATEST(m.to_collect - v_refused_value, 0) INTO v_due FROM public.order_marks AS m WHERE m.order_id = p_order;
+  -- BR-12, Q-12: the owner's money and a card payment go into the cash box or card money at once. A seller's cash is
+  -- recorded nowhere yet: the seller hands it over like a courier, and a seller's hand-over waits for the owner.
+  IF COALESCE(v_due, 0) > 0 AND (v_carrier_role = 'admin' OR p_method = 'card') THEN
     INSERT INTO public.pickup_payments (store_id, order_id, method, amount, actor_id)
     VALUES (v_order.store_id, p_order, p_method, v_due, p_actor);
   END IF;
-  RETURN QUERY SELECT * FROM public.set_order_status(p_order, 'delivered'::public.order_status, p_actor, NULL);
+  RETURN QUERY SELECT * FROM public.set_order_status(p_order, 'delivered'::public.order_status, p_actor, p_refused);
 END;
 $function$
 
@@ -12243,6 +12277,19 @@ function | trg_users_courier_left() | CREATE OR REPLACE FUNCTION public.trg_user
  SET search_path TO ''
 AS $function$
 BEGIN
+  -- #494 (E-08): an order on the way with someone who leaves (a courier or a seller) goes back to ready_for_dispatch,
+  -- with no one carrying it, for the owner to give to someone else. The goods already left the shelf.
+  IF (OLD.role = 'courier' AND NEW.role IS DISTINCT FROM 'courier') OR (OLD.role = 'staff' AND NEW.role IS DISTINCT FROM 'staff') THEN
+    INSERT INTO public.order_status_history (store_id, order_id, old_status, new_status, changed_by)
+    SELECT o.store_id, o.id, 'shipped', 'ready_for_dispatch', NULL
+    FROM public.orders AS o
+    WHERE o.store_id = NEW.store_id AND o.status = 'shipped'::public.order_status
+      AND (o.courier_id = NEW.id OR o.carrier_user_id = NEW.id);
+    UPDATE public.orders AS o
+    SET status = 'ready_for_dispatch'::public.order_status, courier_id = NULL, carrier_user_id = NULL
+    WHERE o.store_id = NEW.store_id AND o.status = 'shipped'::public.order_status
+      AND (o.courier_id = NEW.id OR o.carrier_user_id = NEW.id);
+  END IF;
   IF OLD.role = 'courier' AND NEW.role IS DISTINCT FROM 'courier' THEN
     -- trg_orders_carrier_sync takes the courier off as the carrier too.
     UPDATE public.orders AS o SET courier_id = NULL
@@ -12259,9 +12306,17 @@ BEGIN
                                           'cancelled'::public.order_status)) THEN
       UPDATE public.store_settings AS ss SET value = 'true', updated_at = now()
       WHERE ss.store_id = NEW.store_id AND ss.key = 'delivery_self_delivery' AND ss.value <> 'true';
+      -- The owner hears of it in the inbox (E-09): the switch was off and turned on, or it was unset (on now that the
+      -- store has no courier).
+      INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
+      VALUES (NEW.store_id, NULL, 'self_delivery_auto_on', 'user', NEW.id,
+              jsonb_build_object('waiting_orders', (SELECT count(*) FROM public.orders AS o
+                WHERE o.store_id = NEW.store_id AND o.delivery_kind = 'own_courier' AND o.carrier_user_id IS NULL
+                  AND o.status NOT IN ('delivered'::public.order_status, 'refused_at_delivery'::public.order_status,
+                                       'cancelled'::public.order_status))));
     END IF;
   END IF;
-  -- #494: a seller who leaves the team leaves the open orders they carry, for the owner to give to someone else.
+  -- #494: a seller who leaves the team leaves the open orders they carry (not yet on the way), for the owner.
   IF OLD.role = 'staff' AND NEW.role IS DISTINCT FROM 'staff' THEN
     UPDATE public.orders AS o SET carrier_user_id = NULL
     WHERE o.store_id = NEW.store_id AND o.carrier_user_id = NEW.id
@@ -12931,7 +12986,7 @@ grant function | set_order_status(p_order uuid, p_status public.order_status, p_
 grant function | set_order_status_with_fee(p_order uuid, p_status public.order_status, p_actor uuid, p_fee numeric, p_refused jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_pickup_order_delivered(p_order uuid, p_method text, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_product_stock_safe(p_product_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | set_self_delivered(p_order uuid, p_method text, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | set_self_delivered(p_order uuid, p_method text, p_actor uuid, p_refused jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_updated_at() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | set_user_role(p_actor uuid, p_user uuid, p_role text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_variant_stock_safe(p_variant_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
