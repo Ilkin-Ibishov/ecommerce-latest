@@ -37,7 +37,12 @@ export function useDeliveryAttempts(orderId: string, status: string, enabled: bo
   const load = useCallback(async () => {
     if (!enabled) return;
     try {
-      setData(await adminJson<AttemptsState>(apiUrl(`/admin/orders/${orderId}/attempts`)));
+      const r = await adminJson<Partial<AttemptsState> | null>(apiUrl(`/admin/orders/${orderId}/attempts`));
+      setData({
+        max_attempts: typeof r?.max_attempts === "number" ? r.max_attempts : 3,
+        attempts: Array.isArray(r?.attempts) ? r.attempts : [],
+        failed_cancel: r?.failed_cancel ?? null,
+      });
       setLoadFailed(false);
     } catch {
       setLoadFailed(true);
