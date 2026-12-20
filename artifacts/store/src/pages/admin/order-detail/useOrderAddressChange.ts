@@ -58,9 +58,14 @@ export function useOrderAddressChange(order: OrderRow, onSaved: () => void) {
   const changedDetails = ADDRESS_DETAIL_KEYS.filter((k) => (textChanged ? details[k].trim() !== "" : details[k].trim() !== original.details[k].trim()));
   const dirty = textChanged || pinChanged || changedDetails.length > 0;
 
+  // The history is extra: if it can't load, the panel still works without it.
   const loadHistory = useCallback(async () => {
-    const { data } = await selectOrderAddressChanges(createClient(), order.id);
-    setHistory((data ?? []) as unknown as AddressChangeRow[]);
+    try {
+      const { data } = await selectOrderAddressChanges(createClient(), order.id);
+      setHistory((data ?? []) as unknown as AddressChangeRow[]);
+    } catch {
+      setHistory([]);
+    }
   }, [order.id]);
 
   useEffect(() => { reset(); void loadHistory(); }, [reset, loadHistory]);
