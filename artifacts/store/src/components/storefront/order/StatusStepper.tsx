@@ -3,8 +3,8 @@ import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import {
   deriveStepStates,
-  HAPPY_PATH_STEPS,
-  STEP_INDEX,
+  stepIndexFor,
+  stepsFor,
   type StatusHistoryEntry,
   type StepState,
 } from "@/lib/order-tracking/deriveStepStates";
@@ -13,6 +13,8 @@ export interface StatusStepperProps {
   status: string;
   history: StatusHistoryEntry[];
   locale: string;
+  /** #493: a pickup order shows no shipped step. */
+  isPickup?: boolean;
 }
 
 const LOCALE_MAP: Record<string, string> = {
@@ -59,7 +61,7 @@ function StepDot({ state }: { state: StepState }) {
  * ink ring with a bold label, and the line between reached steps fills with the shop's accent, one
  * segment after another (off under reduced motion). A cancelled or refused order shows its reason below.
  */
-export function StatusStepper({ status, history, locale }: StatusStepperProps) {
+export function StatusStepper({ status, history, locale, isPickup = false }: StatusStepperProps) {
   const { t } = useI18n();
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -67,10 +69,11 @@ export function StatusStepper({ status, history, locale }: StatusStepperProps) {
     return () => window.cancelAnimationFrame(id);
   }, []);
 
-  const stepStates = deriveStepStates(status, history);
+  const steps = stepsFor(isPickup);
+  const stepStates = deriveStepStates(status, history, isPickup);
   const currentStepIdx = stepStates.findIndex((s) => s === "active");
-  const activeIdx = currentStepIdx >= 0 ? currentStepIdx : STEP_INDEX[status] ?? 0;
-  const currentStepLabel = t(HAPPY_PATH_STEPS[activeIdx].labelKey);
+  const activeIdx = currentStepIdx >= 0 ? currentStepIdx : stepIndexFor(status, isPickup);
+  const currentStepLabel = t(steps[activeIdx].labelKey);
   const isTerminalFailure = status === "cancelled" || status === "refused_at_delivery";
   const reached = (s: StepState | undefined) => s === "completed" || s === "success" || s === "active";
 
@@ -79,12 +82,12 @@ export function StatusStepper({ status, history, locale }: StatusStepperProps) {
       <ol
         aria-label={t("StoreBuy.track.progressLabel")
           .replace("{step}", String(activeIdx + 1))
-          .replace("{total}", String(HAPPY_PATH_STEPS.length))
+          .replace("{total}", String(steps.length))
           .replace("{label}", currentStepLabel)}
       >
-        {HAPPY_PATH_STEPS.map((step, i) => {
+        {steps.map((step, i) => {
           const state = stepStates[i];
-          const isLast = i === HAPPY_PATH_STEPS.length - 1;
+          const isLast = i === steps.length - 1;
           const done = state === "completed" || state === "success";
           const historyEntry = done ? history.find((h) => h.new_status === step.key) : undefined;
           const lineFilled = shown && done && reached(stepStates[i + 1]);

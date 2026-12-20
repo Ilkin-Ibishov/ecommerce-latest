@@ -33,12 +33,15 @@ interface OrderData {
   customer_name: string;
   customer_phone: string;
   delivery_address: string;
+  /** #500: null for an order placed without details. */
+  address_details?: Partial<Record<"building" | "entrance" | "floor" | "apartment" | "landmark", string | null>> | null;
   total_azn: number;
   discount_azn: number;
   delivery_fee_azn?: number | null;
   created_at: string;
   order_items: OrderItem[];
   status_history: StatusHistoryEntry[];
+  is_pickup?: boolean;
 }
 
 const LOCALE_MAP: Record<string, string> = {
@@ -218,7 +221,7 @@ export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPage
 
         <section aria-labelledby="track-progress" className="d-rise rounded-2xl bg-background px-6 pb-3 pt-6 sm:px-8 sm:pt-7" style={{ "--i": 1 } as React.CSSProperties}>
           <h2 id="track-progress" className="mb-4 text-lg font-bold text-ink">{t("StoreBuy.track.progressTitle")}</h2>
-          <StatusStepper status={order.status} history={order.status_history} locale={locale} />
+          <StatusStepper status={order.status} history={order.status_history} locale={locale} isPickup={order.is_pickup === true} />
         </section>
 
         <OrderDetailsCard order={order} feeKnown={feeKnown} />

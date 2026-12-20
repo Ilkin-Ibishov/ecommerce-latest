@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({
   requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
     req.user = { id: "seller-1" };
-    req.admin = { rpc: mocks.rpcSpy, from: mocks.fromSpy };
+    req.admin = { rpc: mocks.rpcSpy, from: mocks.fromSpy, storeId: "store-1" };
     req.userRole = "staff";
     next();
   },
@@ -66,9 +66,11 @@ beforeEach(() => {
 });
 
 describe("#494 self-delivery routes", () => {
-  it("reads the self-delivery switch, on unless the owner turned it off", async () => {
+  it("asks the database whether self-delivery is on (unset: on only with no courier)", async () => {
+    mocks.rpcSpy.mockResolvedValueOnce({ data: true, error: null });
     expect((await call("get", "/admin/self-delivery", {}, undefined)).json).toEqual({ enabled: true });
-    mocks.setting = { value: "false" };
+    expect(mocks.rpcSpy).toHaveBeenCalledWith("self_delivery_enabled", { p_store_id: "store-1" });
+    mocks.rpcSpy.mockResolvedValueOnce({ data: false, error: null });
     expect((await call("get", "/admin/self-delivery", {}, undefined)).json).toEqual({ enabled: false });
   });
 
@@ -102,5 +104,18 @@ describe("#494 self-delivery routes", () => {
     expect(mocks.rpcSpy).toHaveBeenCalledWith("set_self_delivered", { p_order: "o1", p_method: "cash", p_actor: "seller-1" });
     expect(mocks.writeAuditSpy).toHaveBeenCalledWith(expect.objectContaining({ action: "update_order_status" }));
     expect((await call("post", "/admin/orders/:id/self-delivered", { id: "o1" }, { method: "cheque" })).status).toBe(400);
+  });
+
+  it("passes refused lines through, as on a courier's delivery", async () => {
+    const item = "33333333-3333-4333-8333-333333333333";
+    mocks.rpcSpy.mockResolvedValueOnce({ data: [{ old_status: "shipped", new_status: "delivered" }], error: null });
+    await call("post", "/admin/orders/:id/self-delivered", { id: "o1" }, { method: "cash", refused_lines: [{ item_id: item, quantity: 1 }] });
+    expect(mocks.rpcSpy).toHaveBeenCalledWith("set_self_delivered", {
+      p_order: "o1", p_method: "cash", p_actor: "seller-1", p_refused: [{ item_id: item, quantity: 1 }],
+    });
+    mocks.rpcSpy.mockResolvedValueOnce({ data: null, error: { code: "ST071", message: "bad lines" } });
+    const bad = await call("post", "/admin/orders/:id/self-delivered", { id: "o1" }, { method: "cash", refused_lines: [{ item_id: item, quantity: 9 }] });
+    expect(bad.status).toBe(400);
+    expect(bad.json.error).toBe("invalid_refused_lines");
   });
 });

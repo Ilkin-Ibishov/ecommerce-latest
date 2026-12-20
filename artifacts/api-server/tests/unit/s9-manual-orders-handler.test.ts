@@ -110,6 +110,24 @@ describe("POST /admin/orders/manual", () => {
     expect(h.queueNotification).toHaveBeenCalledWith(expect.objectContaining({ type: "order_confirmed" }));
   });
 
+  it("passes the address details to the database as one trimmed object (#500)", async () => {
+    const res = await send("POST", "/admin/orders/manual",
+      { ...manual, address_details: { building: " 12A ", entrance: "", floor: "5/9", apartment: null } });
+    expect(res.status).toBe(201);
+    expect(h.state.rpcCalls[0]!.params.p_address).toEqual({ building: "12A", floor: "5/9" });
+  });
+
+  it("sends no address object when no detail is given (#500)", async () => {
+    await send("POST", "/admin/orders/manual", manual);
+    expect(h.state.rpcCalls[0]!.params.p_address).toBeUndefined();
+  });
+
+  it("refuses a detail over 100 characters before pricing or saving (#500)", async () => {
+    const res = await send("POST", "/admin/orders/manual", { ...manual, address_details: { landmark: "a".repeat(101) } });
+    expect(res.status).toBe(400);
+    expect(h.state.rpcCalls).toHaveLength(0);
+  });
+
   it("refuses a phone that is not a whole number before pricing or saving", async () => {
     for (const customer_phone of ["12", "+99450123", "abc", "+9053"]) {
       const res = await send("POST", "/admin/orders/manual", { ...manual, customer_phone });

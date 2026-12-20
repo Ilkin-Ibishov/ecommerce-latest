@@ -1,0 +1,83 @@
+// @vitest-environment jsdom
+// #501 (docs/design-notes/delivery-v2-phase-2.md §2, spec FR-20): saved addresses at checkout.
+import { describe, it, expect, vi, afterEach } from "vitest";
+import React from "react";
+import { render, fireEvent, screen, cleanup, waitFor, act } from "@testing-library/react";
+import { SavedAddressPicker } from "@/components/delivery/SavedAddressPicker";
+import type { SavedAddress } from "@/lib/hooks/useAddressBook";
+
+const h = React.createElement;
+const fetchMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@/lib/i18n/context");
+vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
+vi.mock("@/lib/user-fetch", () => ({ userFetch: (url: string, init?: RequestInit) => fetchMock(url, init) }));
+
+import { useCheckoutAddressBook } from "@/components/storefront/checkout/useCheckoutAddressBook";
+
+afterEach(() => { cleanup(); fetchMock.mockReset(); });
+
+const addr = (over: Partial<SavedAddress>): SavedAddress => ({
+  id: "a1", label: null, city: "Bakı", address_line: "Nizami 3", is_default: false, last_used_at: "2026-12-19T10:00:00Z",
+  building: null, entrance: null, floor: null, apartment: null, landmark: null, ...over,
+});
+
+describe("SavedAddressPicker", () => {
+  it("shows nothing when the customer has no saved address", () => {
+    const { container } = render(h(SavedAddressPicker, { addresses: [], value: "", onChange: () => {} }));
+    expect(container.innerHTML).toBe("");
+  });
+  it("lists the addresses with their details and a new-address choice", () => {
+    const onChange = vi.fn();
+    render(h(SavedAddressPicker, {
+      addresses: [addr({ id: "a1", label: "Ev", is_default: true, floor: "5" }), addr({ id: "a2", address_line: "Füzuli 10" })],
+      value: "a1", onChange,
+    }));
+    expect(screen.getByText("Ev")).toBeTruthy();
+    expect(screen.getByText("AddressBook.defaultBadge")).toBeTruthy();
+    expect(screen.getByText("Delivery.detailFloor 5")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(/Füzuli 10/));
+    expect(onChange).toHaveBeenCalledWith("a2");
+    fireEvent.click(screen.getByLabelText("AddressBook.newAddress"));
+    expect(onChange).toHaveBeenCalledWith("");
+  });
+});
+
+describe("useCheckoutAddressBook", () => {
+  const list = [addr({ id: "a1", address_line: "Füzuli 10" }), addr({ id: "a2", address_line: "Nizami 3", is_default: true })];
+  let api: ReturnType<typeof useCheckoutAddressBook> | null = null;
+  const Probe = ({ apply, canPrefill }: { apply: (a: SavedAddress) => void; canPrefill?: () => boolean }) => {
+    api = useCheckoutAddressBook(true, apply, canPrefill);
+    return null;
+  };
+
+  it("picks the default address once the list loads and sends its id with the order", async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => list });
+    const apply = vi.fn();
+    render(h(Probe, { apply }));
+    await waitFor(() => expect(apply).toHaveBeenCalledWith(list[1]));
+    expect(api!.bodyFields()).toEqual({ customer_address_id: "a2" });
+  });
+
+  it("asks to save a typed address with its label once the customer types over the pick", async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => list });
+    render(h(Probe, { apply: () => {} }));
+    await waitFor(() => expect(api!.savedId).toBe("a2"));
+    act(() => { api!.detach(); api!.setLabel(" İş "); });
+    expect(api!.bodyFields()).toEqual({ save_address: true, address_label: "İş" });
+    act(() => api!.setSaveNew(false));
+    expect(api!.bodyFields()).toEqual({});
+  });
+
+  it("leaves an address the customer already typed alone when the list arrives late", async () => {
+    let resolve: (v: unknown) => void = () => {};
+    fetchMock.mockReturnValue(new Promise((r) => { resolve = r; }));
+    const apply = vi.fn();
+    render(h(Probe, { apply, canPrefill: () => false }));
+    await act(async () => { resolve({ ok: true, json: async () => list }); });
+    await waitFor(() => expect(api!.addresses).toHaveLength(2));
+    expect(apply).not.toHaveBeenCalled();
+    expect(api!.savedId).toBe("");
+    expect(api!.bodyFields()).toEqual({ save_address: true });
+  });
+});

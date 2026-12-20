@@ -12,14 +12,17 @@ import { param } from "../../lib/param";
 // or a seller carried and records how the customer paid, straight into the cash box or card money.
 const router = Router();
 
-/** The store setting delivery_self_delivery: on unless the owner turned it off. Sellers read it too. */
+/**
+ * Whether the owner and sellers may carry orders: the owner's setting delivery_self_delivery when set; unset, on only
+ * in a store with no courier (Q-10). The database decides (self_delivery_enabled). Sellers read it too.
+ */
 router.get("/admin/self-delivery", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
-  const { data, error } = await req.admin!.from("store_settings").select("value").eq("key", "delivery_self_delivery").maybeSingle();
+  const { data, error } = await req.admin!.rpc("self_delivery_enabled", { p_store_id: req.admin!.storeId });
   if (error) {
     sendDbError(req, res, error, { logMessage: "Failed to read the self-delivery setting" });
     return;
   }
-  res.json({ enabled: data?.value !== "false" });
+  res.json({ enabled: data === true });
 });
 
 async function tellCustomer(req: Request, orderId: string, status: string, oldStatus: string): Promise<void> {
@@ -85,14 +88,20 @@ router.post("/admin/orders/:id/self-delivered", requireStaffOrAdmin, async (req:
     return;
   }
   const orderId = param(req, "id");
+  const refused = parsed.data.refused_lines?.filter((l) => l.quantity > 0);
   const { error } = await req.admin!.rpc("set_self_delivered", {
     p_order: orderId,
     p_method: parsed.data.method,
     p_actor: req.user!.id,
+    ...(refused && refused.length > 0 ? { p_refused: refused } : {}),
   });
   if (error) {
     if (error.code === "ST050" || error.code === "42501" || error.code === "22P02") {
       res.status(404).json({ error: "not_found" });
+      return;
+    }
+    if (error.code === "ST071") {
+      res.status(400).json({ error: "invalid_refused_lines" });
       return;
     }
     sendDbError(req, res, error, { logMessage: "Failed to hand over a self-delivered order" });
@@ -105,7 +114,7 @@ router.post("/admin/orders/:id/self-delivered", requireStaffOrAdmin, async (req:
     action: "update_order_status",
     entityType: "order",
     entityId: orderId,
-    details: { old_status: "shipped", status: "delivered", by: "self_delivery", method: parsed.data.method },
+    details: { old_status: "shipped", status: "delivered", by: "self_delivery", method: parsed.data.method, refused_lines: refused ?? [] },
   });
   await tellCustomer(req, orderId, "delivered", "shipped");
   res.json({ success: true });

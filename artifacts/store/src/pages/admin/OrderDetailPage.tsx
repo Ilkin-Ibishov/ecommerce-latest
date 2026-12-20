@@ -11,7 +11,7 @@ import { OrderStatusPanel } from "./order-detail/OrderStatusPanel";
 import { OrderNotesPanel } from "./order-detail/OrderNotesPanel";
 import { OrderNotificationsPanel } from "./order-detail/OrderNotificationsPanel";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
-import { useStoreSetting } from "@/lib/hooks/useStoreSetting";
+import { usePreparingStep } from "@/lib/hooks/usePreparingStep";
 import { Notice } from "@/components/ui/notice";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/format-date";
@@ -34,19 +34,20 @@ const RETURN_STATUSES = new Set(["delivered", "cancelled", "refused_at_delivery"
 
 export default function OrderDetailPage({ id }: { id: string }) {
   const { t, locale } = useI18n();
-  const getStatusLabel = getStatusLabelFactory(t);
   const {
     apiError, order, loading, loadError, loadOrder, newStatus, setNewStatus, saving, saved, error, setError,
     deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved, adminNotes, setAdminNotes, notesSaving, notesSaved,
     handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused,
   } = useOrderDetail(id);
+  const getStatusLabel = getStatusLabelFactory(t, order?.is_pickup === true);
   // S9: sellers work the order desk; status, fee, notes and the message log stay the owner's.
   const { isAdmin, loading: roleLoading } = useAdminRole();
   const notif = useOrderNotifications({ id, saved, feeSaved, setError, apiError, enabled: isAdmin && !roleLoading });
   const desk = useOrderDesk(id, () => void loadOrder(true));
   const delivered = useDeliveredByItem(id, order?.status);
   const linked = new URLSearchParams(window.location.search).get("linked") === "1";
-  const preparingEnabled = useStoreSetting("delivery_preparing_step", isAdmin && !roleLoading) === "true";
+  // Sellers move orders into preparing too, so they read the step from a route open to them.
+  const preparingEnabled = usePreparingStep(!roleLoading);
 
   if (loading) return <OrderDetailSkeleton label={t("Admin.Common.loading")} />;
   if (loadError) return (
@@ -110,7 +111,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       </div>
 
       <section aria-label={t("Admin.SellUi.orderRoad")} className={cn(D_PANEL_MUTED, "no-print")}>
-        <OrderTimeline status={order.status} label={getStatusLabel} ariaLabel={t("Admin.SellUi.orderRoad")} />
+        <OrderTimeline status={order.status} label={getStatusLabel} ariaLabel={t("Admin.SellUi.orderRoad")} isPickup={order.is_pickup === true} />
       </section>
 
       {error && <Notice tone="danger" className="no-print">{error}</Notice>}

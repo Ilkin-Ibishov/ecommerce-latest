@@ -4294,6 +4294,21 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/preparing-step:
+    get:
+      operationId: getPreparingStep
+      tags: [delivery]
+      summary: Whether the store uses the preparing step
+      description: "#493. Owner and sellers. On when the store setting delivery_preparing_step is true."
+      responses:
+        "200":
+          description: The step's state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreparingStepState"
+        "403":
+          description: Forbidden
   /admin/settings:
     get:
       operationId: getStoreSettings
@@ -7925,6 +7940,11 @@ components:
         method:
           type: string
           enum: [cash, card]
+        refused_lines:
+          type: array
+          description: "#494. Units the customer refused, as on a courier's delivery; they lower what is paid and come back."
+          items:
+            $ref: "#/components/schemas/RefusedLine"
       required: [method]
     HandoffRequest:
       type: object
@@ -7971,6 +7991,16 @@ components:
           description: Null once the delivery has finished.
         delivery_address:
           type: string
+        address_details:
+          allOf:
+            - $ref: "#/components/schemas/AddressDetails"
+          nullable: true
+          description: "#500. Null once the delivery has finished, like the phone."
+        location:
+          allOf:
+            - $ref: "#/components/schemas/MapPoint"
+          nullable: true
+          description: "#503. The customer's map pin; null once the delivery has finished, or without a pin."
         city:
           type: string
           nullable: true
@@ -8497,6 +8527,10 @@ components:
           type: string
           minLength: 1
           maxLength: 500
+        address_details:
+          allOf:
+            - $ref: "#/components/schemas/AddressDetails"
+          nullable: true
         notes:
           type: string
           maxLength: 1000
@@ -9972,7 +10006,7 @@ components:
           type: string
         kind:
           type: string
-          enum: [order_created, counter_sale_voided, counter_sale_mismatch, stocktake_posted, till_correction]
+          enum: [order_created, counter_sale_voided, counter_sale_mismatch, stocktake_posted, till_correction, self_delivery_on]
         time:
           type: string
         actor_id:
@@ -10537,6 +10571,65 @@ components:
         - phone
         - password
 
+    AddressDetails:
+      type: object
+      description: "#500. Optional parts of the delivery address; each is trimmed and an empty one is stored as null."
+      properties:
+        building:
+          type: string
+          maxLength: 100
+          nullable: true
+        entrance:
+          type: string
+          maxLength: 100
+          nullable: true
+        floor:
+          type: string
+          maxLength: 100
+          nullable: true
+        apartment:
+          type: string
+          maxLength: 100
+          nullable: true
+        landmark:
+          type: string
+          maxLength: 100
+          nullable: true
+    MapPoint:
+      type: object
+      description: "#503. A point on the map."
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+      required:
+        - lat
+        - lng
+    DeliveryLocation:
+      type: object
+      description: "#502. The delivery pin the customer confirmed on the map. Inside Azerbaijan only; without it the order goes by the text address."
+      properties:
+        lat:
+          type: number
+          minimum: 38.3
+          maximum: 41.95
+        lng:
+          type: number
+          minimum: 44.7
+          maximum: 50.9
+        source:
+          type: string
+          enum: [autocomplete, pin]
+          description: "autocomplete: a picked Google suggestion; pin: placed or moved on the map, or the customer's own location."
+        place_id:
+          type: string
+          maxLength: 300
+          description: The Google place id of the picked suggestion.
+      required:
+        - lat
+        - lng
+        - source
     CreateOrderRequest:
       type: object
       properties:
@@ -10580,6 +10673,25 @@ components:
           type: string
           minLength: 1
           maxLength: 500
+        address_details:
+          allOf:
+            - $ref: "#/components/schemas/AddressDetails"
+          nullable: true
+        customer_address_id:
+          type: string
+          format: uuid
+          description: "#501. The saved address the customer picked; the order still carries its own address text and details."
+        save_address:
+          type: boolean
+          description: "#501. Save this newly typed address to the customer's address book (the first one becomes the default)."
+        address_label:
+          type: string
+          maxLength: 40
+          description: "#501. Label for the saved address, such as Home or Work."
+        delivery_location:
+          allOf:
+            - $ref: "#/components/schemas/DeliveryLocation"
+          nullable: true
         notes:
           type: string
           maxLength: 1000
@@ -10600,6 +10712,12 @@ components:
         - delivery_address
         - displayed_total
 
+    PreparingStepState:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
     SuccessResponse:
       type: object
       properties:

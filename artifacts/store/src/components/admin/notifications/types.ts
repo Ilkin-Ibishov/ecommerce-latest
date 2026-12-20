@@ -5,7 +5,7 @@ export interface NeedsYouItem {
 
 export interface InboxEvent {
   id: string;
-  kind: "order_created" | "counter_sale_voided" | "counter_sale_mismatch" | "stocktake_posted" | "till_correction";
+  kind: "order_created" | "counter_sale_voided" | "counter_sale_mismatch" | "stocktake_posted" | "till_correction" | "self_delivery_on";
   time: string;
   actor_id: string | null;
   actor_name: string | null;

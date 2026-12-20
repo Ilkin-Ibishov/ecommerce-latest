@@ -179,6 +179,10 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   DL041: { status: 409, error: "delivery_methods_exist" },
   DL042: { status: 404, error: "not_found" },
   DL043: { status: 409, error: "delivery_method_kind_locked" },
+  // #501 the customer's address book.
+  CA001: { status: 409, error: "address_limit" },
+  CA002: { status: 404, error: "not_found" },
+  CA003: { status: 409, error: "gift_address_not_default" },
 };
 
 function extractCode(err: unknown): { code?: string; message?: string } {
@@ -210,7 +214,7 @@ export function mapDbError(err: unknown, opts?: DbErrorOptions): MappedDbError {
     code && ST_ERROR_MAP[code]
       ? code
       : message
-        ? /\b((?:ST|OR|DL)0\d{2})\b/.exec(message)?.[1]
+        ? /\b((?:ST|OR|DL|CA)0\d{2})\b/.exec(message)?.[1]
         : undefined;
 
   if (stCode && ST_ERROR_MAP[stCode]) {
@@ -243,7 +247,7 @@ export function sendInternalError(
 export function extractDbErrorCode(err: unknown): string | undefined {
   const { code, message } = extractCode(err);
   if (code) return code;
-  if (message) return /\b((?:ST|OR|DL)0\d{2})\b/.exec(message)?.[1];
+  if (message) return /\b((?:ST|OR|DL|CA)0\d{2})\b/.exec(message)?.[1];
   return undefined;
 }
 

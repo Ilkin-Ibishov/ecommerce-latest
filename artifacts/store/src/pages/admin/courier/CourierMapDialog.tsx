@@ -2,24 +2,7 @@ import { useId, useRef, type PointerEvent, type RefObject } from "react";
 import { ExternalLink, MapPin, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { dButtonVariants } from "@/components/ui/button";
-
-interface MapTarget {
-  id: string;
-  label: string;
-  href: string;
-  external: boolean;
-}
-
-export function buildMapTargets(address: string, otherLabel: string): MapTarget[] {
-  const q = encodeURIComponent(address);
-  return [
-    { id: "google", label: "Google Maps", href: `https://www.google.com/maps/search/?api=1&query=${q}`, external: true },
-    { id: "waze", label: "Waze", href: `https://waze.com/ul?q=${q}&navigate=yes`, external: true },
-    { id: "yandex", label: "Yandex Maps", href: `https://yandex.com/maps/?text=${q}`, external: true },
-    { id: "apple", label: "Apple Maps", href: `https://maps.apple.com/?q=${q}`, external: true },
-    { id: "geo", label: otherLabel, href: `geo:0,0?q=${q}`, external: false },
-  ];
-}
+import { buildMapTargets, type MapPoint } from "@/lib/maps/map-links";
 
 export function openMapDialog(dialog: HTMLDialogElement | null): void {
   if (!dialog) return;
@@ -44,13 +27,20 @@ function isOutsideDialog(e: PointerEvent<HTMLDialogElement>, dialog: HTMLDialogE
   return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
 }
 
-/** Native modal `<dialog>` letting the courier open the customer's address in any installed map app. */
-export function CourierMapDialog({ address, dialogRef }: { address: string; dialogRef: RefObject<HTMLDialogElement | null> }) {
+/**
+ * Native modal `<dialog>` letting the courier open the customer's address in any installed map app; with the
+ * customer's pin (#503) every app opens the exact point.
+ */
+export function CourierMapDialog({ address, point = null, dialogRef }: {
+  address: string;
+  point?: MapPoint | null;
+  dialogRef: RefObject<HTMLDialogElement | null>;
+}) {
   const { t } = useI18n();
   const titleId = useId();
   const descId = useId();
   const pressedOutsideRef = useRef(false);
-  const targets = buildMapTargets(address, t("Admin.Delivery.otherMapApp"));
+  const targets = buildMapTargets(address, point, t("Admin.Delivery.otherMapApp"));
 
   return (
     <dialog

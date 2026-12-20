@@ -469,6 +469,24 @@ column | courier_handovers.reopened_by | uuid
 column | courier_handovers.shortfall | numeric(12,2) not null
 column | courier_handovers.status | text not null
 column | courier_handovers.store_id | uuid not null default public.default_store_id()
+column | customer_addresses.address_line | text not null
+column | customer_addresses.apartment | text
+column | customer_addresses.building | text
+column | customer_addresses.city | text
+column | customer_addresses.created_at | timestamp with time zone not null default now()
+column | customer_addresses.entrance | text
+column | customer_addresses.floor | text
+column | customer_addresses.id | uuid not null default gen_random_uuid()
+column | customer_addresses.is_default | boolean not null default false
+column | customer_addresses.is_gift | boolean not null default false
+column | customer_addresses.label | text
+column | customer_addresses.landmark | text
+column | customer_addresses.last_used_at | timestamp with time zone not null default now()
+column | customer_addresses.lat | numeric(9,6)
+column | customer_addresses.lng | numeric(9,6)
+column | customer_addresses.store_id | uuid not null default public.default_store_id()
+column | customer_addresses.updated_at | timestamp with time zone not null default now()
+column | customer_addresses.user_id | uuid not null
 column | customer_return_lines.created_at | timestamp with time zone not null default now()
 column | customer_return_lines.id | uuid not null default gen_random_uuid()
 column | customer_return_lines.line_no | integer
@@ -645,6 +663,9 @@ column | order_transfers.store_id | uuid not null default public.default_store_i
 column | order_transfers.void_reason | text
 column | order_transfers.voided_at | timestamp with time zone
 column | order_transfers.voided_by | uuid
+column | orders.address_source | text
+column | orders.apartment | text
+column | orders.building | text
 column | orders.carrier_cost_azn | numeric(10,2)
 column | orders.carrier_name | text
 column | orders.carrier_user_id | uuid
@@ -654,18 +675,25 @@ column | orders.coupon_id | uuid
 column | orders.courier_id | uuid
 column | orders.courier_note | text
 column | orders.created_at | timestamp with time zone not null default now()
+column | orders.customer_address_id | uuid
 column | orders.customer_name | text not null
 column | orders.customer_phone | text not null
 column | orders.delivery_address | text not null
 column | orders.delivery_fee_azn | numeric(10,2)
 column | orders.delivery_kind | text
+column | orders.delivery_lat | numeric(9,6)
+column | orders.delivery_lng | numeric(9,6)
 column | orders.delivery_method_id | uuid
 column | orders.delivery_method_name | text
 column | orders.discount_azn | numeric(10,2) not null default 0
 column | orders.entered_by | uuid
+column | orders.entrance | text
+column | orders.floor | text
 column | orders.id | uuid not null default gen_random_uuid()
 column | orders.is_pickup | boolean not null default false
+column | orders.landmark | text
 column | orders.notes | text
+column | orders.place_id | text
 column | orders.source | text not null default 'online'::text
 column | orders.status | public.order_status not null default 'pending'::public.order_status
 column | orders.stock_taken_at_placement | boolean not null default false
@@ -1362,6 +1390,21 @@ constraint | courier_handovers.courier_handovers_shortfall_check | CHECK ((short
 constraint | courier_handovers.courier_handovers_status_check | CHECK ((status = ANY (ARRAY['waiting_owner'::text, 'confirmed'::text, 'reopened'::text])))
 constraint | courier_handovers.courier_handovers_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | courier_handovers.courier_handovers_store_id_id_key | UNIQUE (store_id, id)
+constraint | customer_addresses.chk_customer_addresses_apartment_len | CHECK (((char_length(apartment) >= 1) AND (char_length(apartment) <= 100)))
+constraint | customer_addresses.chk_customer_addresses_building_len | CHECK (((char_length(building) >= 1) AND (char_length(building) <= 100)))
+constraint | customer_addresses.chk_customer_addresses_city | CHECK (((city IS NULL) OR public.is_delivery_city(city)))
+constraint | customer_addresses.chk_customer_addresses_entrance_len | CHECK (((char_length(entrance) >= 1) AND (char_length(entrance) <= 100)))
+constraint | customer_addresses.chk_customer_addresses_floor_len | CHECK (((char_length(floor) >= 1) AND (char_length(floor) <= 100)))
+constraint | customer_addresses.chk_customer_addresses_gift_not_default | CHECK ((NOT (is_gift AND is_default)))
+constraint | customer_addresses.chk_customer_addresses_label_len | CHECK (((char_length(label) >= 1) AND (char_length(label) <= 40)))
+constraint | customer_addresses.chk_customer_addresses_landmark_len | CHECK (((char_length(landmark) >= 1) AND (char_length(landmark) <= 100)))
+constraint | customer_addresses.chk_customer_addresses_lat_az | CHECK (((lat >= 38.3) AND (lat <= 41.95)))
+constraint | customer_addresses.chk_customer_addresses_line_len | CHECK (((char_length(address_line) >= 1) AND (char_length(address_line) <= 500)))
+constraint | customer_addresses.chk_customer_addresses_lng_az | CHECK (((lng >= 44.7) AND (lng <= 50.9)))
+constraint | customer_addresses.chk_customer_addresses_location_pair | CHECK (((lat IS NULL) = (lng IS NULL)))
+constraint | customer_addresses.customer_addresses_pkey | PRIMARY KEY (id)
+constraint | customer_addresses.customer_addresses_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | customer_addresses.customer_addresses_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id) ON DELETE CASCADE
 constraint | customer_return_lines.chk_customer_return_lines_ref | CHECK (((line_no IS NULL) <> (order_item_id IS NULL)))
 constraint | customer_return_lines.customer_return_lines_order_item_id_fkey | FOREIGN KEY (store_id, order_item_id) REFERENCES public.order_items(store_id, id) ON DELETE RESTRICT
 constraint | customer_return_lines.customer_return_lines_pkey | PRIMARY KEY (id)
@@ -1500,6 +1543,9 @@ constraint | order_transfers.order_transfers_pkey | PRIMARY KEY (id)
 constraint | order_transfers.order_transfers_recorded_by_fkey | FOREIGN KEY (store_id, recorded_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | order_transfers.order_transfers_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | order_transfers.order_transfers_voided_by_fkey | FOREIGN KEY (store_id, voided_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | orders.chk_orders_address_source | CHECK ((address_source = ANY (ARRAY['text'::text, 'autocomplete'::text, 'pin'::text])))
+constraint | orders.chk_orders_apartment_len | CHECK (((char_length(apartment) >= 1) AND (char_length(apartment) <= 100)))
+constraint | orders.chk_orders_building_len | CHECK (((char_length(building) >= 1) AND (char_length(building) <= 100)))
 constraint | orders.chk_orders_carrier_cost | CHECK (((carrier_cost_azn IS NULL) OR (carrier_cost_azn >= (0)::numeric)))
 constraint | orders.chk_orders_carrier_name | CHECK (((carrier_name IS NULL) OR ((char_length(btrim(carrier_name)) >= 1) AND (char_length(btrim(carrier_name)) <= 60))))
 constraint | orders.chk_orders_city | CHECK (((city IS NULL) OR public.is_delivery_city(city)))
@@ -1507,8 +1553,16 @@ constraint | orders.chk_orders_confirmed_total | CHECK (((confirmed_total IS NUL
 constraint | orders.chk_orders_delivery_kind | CHECK (((delivery_kind IS NULL) OR (delivery_kind = ANY (ARRAY['own_courier'::text, 'external'::text, 'post'::text, 'pickup'::text]))))
 constraint | orders.chk_orders_delivery_kind_pickup | CHECK (((delivery_kind IS NULL) OR (is_pickup = (delivery_kind = 'pickup'::text))))
 constraint | orders.chk_orders_entered_by_manual | CHECK (((source = 'online'::text) = (entered_by IS NULL)))
+constraint | orders.chk_orders_entrance_len | CHECK (((char_length(entrance) >= 1) AND (char_length(entrance) <= 100)))
 constraint | orders.chk_orders_fee_before_dispatch | CHECK (((status <> ALL (ARRAY['ready_for_dispatch'::public.order_status, 'shipped'::public.order_status, 'delivered'::public.order_status])) OR (delivery_fee_azn IS NOT NULL))) NOT VALID
+constraint | orders.chk_orders_floor_len | CHECK (((char_length(floor) >= 1) AND (char_length(floor) <= 100)))
+constraint | orders.chk_orders_landmark_len | CHECK (((char_length(landmark) >= 1) AND (char_length(landmark) <= 100)))
+constraint | orders.chk_orders_lat_az | CHECK (((delivery_lat >= 38.3) AND (delivery_lat <= 41.95)))
+constraint | orders.chk_orders_lng_az | CHECK (((delivery_lng >= 44.7) AND (delivery_lng <= 50.9)))
+constraint | orders.chk_orders_location_pair | CHECK (((delivery_lat IS NULL) = (delivery_lng IS NULL)))
+constraint | orders.chk_orders_location_source | CHECK (((delivery_lat IS NULL) OR (address_source = ANY (ARRAY['autocomplete'::text, 'pin'::text]))))
 constraint | orders.chk_orders_method_name | CHECK (((delivery_method_id IS NULL) OR (delivery_method_name IS NOT NULL)))
+constraint | orders.chk_orders_place_id_len | CHECK (((char_length(place_id) >= 1) AND (char_length(place_id) <= 300)))
 constraint | orders.chk_orders_source | CHECK ((source = ANY (ARRAY['online'::text, 'phone'::text, 'whatsapp'::text])))
 constraint | orders.chk_orders_tracking_ref | CHECK (((tracking_ref IS NULL) OR ((char_length(btrim(tracking_ref)) >= 1) AND (char_length(btrim(tracking_ref)) <= 100))))
 constraint | orders.chk_orders_user_or_manual | CHECK (((user_id IS NOT NULL) OR (source <> 'online'::text)))
@@ -2467,6 +2521,103 @@ BEGIN
   END IF;
 
   RETURN v_id;
+END;
+$function$
+
+function | apply_order_address(p_order uuid, p_address jsonb) | CREATE OR REPLACE FUNCTION public.apply_order_address(p_order uuid, p_address jsonb)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_order record;
+  v_book uuid;
+  v_city text;
+  v_count integer;
+  v_lat numeric;
+  v_lng numeric;
+BEGIN
+  IF p_address IS NULL OR jsonb_typeof(p_address) <> 'object' THEN
+    RETURN;
+  END IF;
+  -- #502: the confirmed pin, both coordinates or neither; the table CHECKs keep it inside Azerbaijan.
+  IF jsonb_typeof(p_address->'lat') = 'number' AND jsonb_typeof(p_address->'lng') = 'number' THEN
+    v_lat := round((p_address->>'lat')::numeric, 6);
+    v_lng := round((p_address->>'lng')::numeric, 6);
+  END IF;
+  UPDATE public.orders AS o
+  SET building = NULLIF(btrim(p_address->>'building'), ''),
+      entrance = NULLIF(btrim(p_address->>'entrance'), ''),
+      floor = NULLIF(btrim(p_address->>'floor'), ''),
+      apartment = NULLIF(btrim(p_address->>'apartment'), ''),
+      landmark = NULLIF(btrim(p_address->>'landmark'), ''),
+      delivery_lat = v_lat,
+      delivery_lng = v_lng,
+      address_source = CASE WHEN v_lat IS NULL THEN 'text'
+                            WHEN p_address->>'address_source' = 'autocomplete' THEN 'autocomplete'
+                            ELSE 'pin' END,
+      place_id = CASE WHEN v_lat IS NOT NULL AND p_address->>'address_source' = 'autocomplete'
+                      THEN NULLIF(btrim(left(p_address->>'place_id', 300)), '') END
+  WHERE o.id = p_order
+  RETURNING o.store_id, o.user_id, o.source, o.delivery_address, o.building, o.entrance, o.floor, o.apartment, o.landmark,
+    o.delivery_lat, o.delivery_lng
+  INTO v_order;
+
+  -- #501: the address book, for an online order of a signed-in customer only.
+  IF v_order.user_id IS NULL OR v_order.source <> 'online' THEN
+    RETURN;
+  END IF;
+
+  IF p_address->>'customer_address_id' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
+    UPDATE public.customer_addresses AS a SET last_used_at = now()
+    WHERE a.id = (p_address->>'customer_address_id')::uuid
+      AND a.store_id = v_order.store_id AND a.user_id = v_order.user_id
+    RETURNING a.id INTO v_book;
+  ELSIF COALESCE((p_address->>'save')::boolean, false) AND btrim(v_order.delivery_address) <> '' THEN
+    PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('customer_addresses:' || v_order.user_id::text, 0));
+    v_city := NULLIF(btrim(p_address->>'city'), '');
+    IF v_city IS NOT NULL AND NOT public.is_delivery_city(v_city) THEN
+      v_city := NULL;
+    END IF;
+    UPDATE public.customer_addresses AS a
+    SET last_used_at = now(), updated_at = now(), city = COALESCE(a.city, v_city),
+        building = v_order.building, entrance = v_order.entrance, floor = v_order.floor,
+        apartment = v_order.apartment, landmark = v_order.landmark,
+        lat = COALESCE(v_order.delivery_lat, a.lat), lng = COALESCE(v_order.delivery_lng, a.lng)
+    WHERE a.id = (SELECT b.id FROM public.customer_addresses AS b
+                  WHERE b.store_id = v_order.store_id AND b.user_id = v_order.user_id
+                    AND lower(regexp_replace(btrim(b.address_line), '\s+', ' ', 'g'))
+                        = lower(regexp_replace(btrim(v_order.delivery_address), '\s+', ' ', 'g'))
+                    AND (b.city IS NULL OR b.city IS NOT DISTINCT FROM v_city)
+                    -- #502: two pins more than 50 m apart are two places, even with the same text.
+                    AND (b.lat IS NULL OR v_order.delivery_lat IS NULL
+                         OR 111320 * sqrt(power(b.lat - v_order.delivery_lat, 2)
+                              + power((b.lng - v_order.delivery_lng) * cos(radians(b.lat)), 2)) <= 50)
+                  ORDER BY b.last_used_at DESC, b.id LIMIT 1)
+    RETURNING a.id INTO v_book;
+    IF v_book IS NULL THEN
+      SELECT count(*) INTO v_count FROM public.customer_addresses AS a
+      WHERE a.store_id = v_order.store_id AND a.user_id = v_order.user_id;
+      IF v_count < 10 THEN
+        INSERT INTO public.customer_addresses (
+          store_id, user_id, label, city, address_line, building, entrance, floor, apartment, landmark, lat, lng, is_gift,
+          is_default
+        ) VALUES (
+          v_order.store_id, v_order.user_id, NULLIF(btrim(left(p_address->>'label', 40)), ''), v_city,
+          left(btrim(v_order.delivery_address), 500), v_order.building, v_order.entrance, v_order.floor,
+          v_order.apartment, v_order.landmark, v_order.delivery_lat, v_order.delivery_lng, COALESCE((p_address->>'gift')::boolean, false),
+          NOT COALESCE((p_address->>'gift')::boolean, false)
+            AND NOT EXISTS (SELECT 1 FROM public.customer_addresses AS d
+                            WHERE d.store_id = v_order.store_id AND d.user_id = v_order.user_id AND d.is_default)
+        ) RETURNING id INTO v_book;
+      END IF;
+    END IF;
+  END IF;
+
+  IF v_book IS NOT NULL THEN
+    UPDATE public.orders AS o SET customer_address_id = v_book WHERE o.id = p_order;
+  END IF;
 END;
 $function$
 
@@ -3977,7 +4128,12 @@ AS $function$
     WHERE d.store_id = p_store_id AND d.courier_id = u.id
   ) w ON true
   -- Only the caller's own store (the request's store): another store's id reads nothing.
-  WHERE u.store_id = p_store_id AND p_store_id = public.default_store_id() AND u.role = 'courier'
+  WHERE u.store_id = p_store_id AND p_store_id = public.default_store_id()
+    -- #494 (Q-12): a seller who carried orders themselves is settled like a courier.
+    AND (u.role = 'courier'
+         OR (u.role = 'staff' AND EXISTS (SELECT 1 FROM public.orders AS o
+                                          WHERE o.store_id = u.store_id AND o.carrier_user_id = u.id
+                                            AND o.courier_id IS NULL)))
 $function$
 
 function | courier_line_balance(p_item_id uuid) | CREATE OR REPLACE FUNCTION public.courier_line_balance(p_item_id uuid)
@@ -4014,10 +4170,13 @@ AS $function$
 DECLARE
   v_store uuid := public.default_store_id();
   v_start timestamptz;
+  v_role_of text;
 BEGIN
   PERFORM public.cash_box_role(p_session_user, ARRAY['admin', 'staff']);
-  IF NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p_courier_id AND u.store_id = v_store AND u.role = 'courier') THEN
-    RAISE EXCEPTION 'Not a courier of this store' USING ERRCODE = 'ST141';
+  -- #494 (Q-12): a seller who carried orders hands over like a courier.
+  SELECT u.role INTO v_role_of FROM public.users u WHERE u.id = p_courier_id AND u.store_id = v_store;
+  IF v_role_of IS NULL OR v_role_of NOT IN ('courier', 'staff') THEN
+    RAISE EXCEPTION 'Not a courier or seller of this store' USING ERRCODE = 'ST141';
   END IF;
   SELECT c.closed_at INTO v_start FROM public.cash_closes c WHERE c.store_id = v_store AND c.kind = 'start';
   IF v_start IS NULL THEN
@@ -4031,7 +4190,11 @@ BEGIN
       FROM public.orders o
       JOIN public.order_marks m ON m.order_id = o.id
       WHERE o.store_id = v_store AND o.status = 'delivered'::public.order_status
-        AND (o.courier_id = p_courier_id OR (o.courier_id IS NULL AND o.carrier_user_id IS NULL AND NOT o.is_pickup))
+        AND (o.courier_id = p_courier_id OR o.carrier_user_id = p_courier_id
+             OR (v_role_of = 'courier' AND o.courier_id IS NULL AND o.carrier_user_id IS NULL AND NOT o.is_pickup))
+        -- A service or post order has no courier's cash; one paid at hand-over (pickup_payments) is already counted.
+        AND COALESCE(o.delivery_kind, 'own_courier') = 'own_courier'
+        AND NOT EXISTS (SELECT 1 FROM public.pickup_payments pp WHERE pp.store_id = o.store_id AND pp.order_id = o.id)
         AND NOT EXISTS (SELECT 1 FROM public.courier_handover_orders ho WHERE ho.order_id = o.id AND ho.active)
     ) x
     WHERE x.delivered_at >= v_start AND x.due > 0), '[]'::jsonb);
@@ -4814,6 +4977,34 @@ AS $function$
     case when nullif(current_setting('request.jwt.claims', true), '') is null
       then '00000000-0000-4000-8000-000000000001'::uuid end
   )
+$function$
+
+function | delete_customer_address(p_user uuid, p_id uuid) | CREATE OR REPLACE FUNCTION public.delete_customer_address(p_user uuid, p_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+  v_was_default boolean;
+BEGIN
+  PERFORM public.assert_row_in_store('users', p_user);
+  SELECT u.store_id INTO v_store FROM public.users AS u WHERE u.id = p_user;
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('customer_addresses:' || p_user::text, 0));
+  DELETE FROM public.customer_addresses AS a
+  WHERE a.id = p_id AND a.store_id = v_store AND a.user_id = p_user
+  RETURNING a.is_default INTO v_was_default;
+  IF v_was_default IS NULL THEN
+    RAISE EXCEPTION 'Address not found' USING ERRCODE = 'CA002';
+  END IF;
+  IF v_was_default THEN
+    UPDATE public.customer_addresses AS a SET is_default = true, updated_at = now()
+    WHERE a.id = (SELECT b.id FROM public.customer_addresses AS b
+                  WHERE b.store_id = v_store AND b.user_id = p_user AND NOT b.is_gift
+                  ORDER BY b.last_used_at DESC, b.created_at DESC, b.id LIMIT 1);
+  END IF;
+END;
 $function$
 
 function | delivery_cities() | CREATE OR REPLACE FUNCTION public.delivery_cities()
@@ -6245,12 +6436,22 @@ function | guard_pickup_payment() | CREATE OR REPLACE FUNCTION public.guard_pick
  SET search_path TO ''
 AS $function$
 BEGIN
-  -- #494: an order the owner or a seller carried (carrier set, no courier) records its payment like a pickup order.
-  IF (NEW.is_pickup OR (NEW.carrier_user_id IS NOT NULL AND NEW.courier_id IS NULL))
+  -- A pickup order, or an order the owner carried (#494), records how the customer paid when it is handed over. A
+  -- seller's cash is settled later in a hand-over, like a courier's.
+  IF (NEW.is_pickup
+      OR (NEW.carrier_user_id IS NOT NULL AND NEW.courier_id IS NULL
+          AND EXISTS (SELECT 1 FROM public.users AS u WHERE u.id = NEW.carrier_user_id AND u.role = 'admin')))
      AND NEW.status = 'delivered'::public.order_status AND OLD.status IS DISTINCT FROM NEW.status
      AND EXISTS (SELECT 1 FROM public.order_marks m WHERE m.order_id = NEW.id AND m.to_collect > 0)
-     AND NOT EXISTS (SELECT 1 FROM public.pickup_payments p WHERE p.store_id = NEW.store_id AND p.order_id = NEW.id) THEN
+     AND NOT EXISTS (SELECT 1 FROM public.pickup_payments p WHERE p.store_id = NEW.store_id AND p.order_id = NEW.id)
+     AND current_setting('app.self_delivered_order', true) IS DISTINCT FROM NEW.id::text THEN
     RAISE EXCEPTION 'Record how the customer paid before handing the order over' USING ERRCODE = 'ST147';
+  END IF;
+  -- A service or post order takes no cash at the door (prepaid only, Q-01): nobody would record it.
+  IF NEW.delivery_kind IN ('external', 'post')
+     AND NEW.status = 'delivered'::public.order_status AND OLD.status IS DISTINCT FROM NEW.status
+     AND EXISTS (SELECT 1 FROM public.order_marks m WHERE m.order_id = NEW.id AND m.to_collect > 0) THEN
+    RAISE EXCEPTION 'A service or post order is delivered only once it is paid in full by transfer' USING ERRCODE = 'DL029';
   END IF;
   RETURN NEW;
 END;
@@ -6835,7 +7036,7 @@ DECLARE
   v_total numeric;
 BEGIN
   SELECT o.status, o.total_azn INTO v_status, v_total FROM public.orders AS o WHERE o.id = p_order;
-  IF v_status = 'phone_verified'::public.order_status AND v_total > p_agreed THEN
+  IF v_status IN ('phone_verified'::public.order_status, 'preparing'::public.order_status) AND v_total > p_agreed THEN
     UPDATE public.orders AS o SET confirmed_total = p_agreed WHERE o.id = p_order;
     RETURN true;
   END IF;
@@ -6912,6 +7113,27 @@ AS $function$
     SELECT 1 FROM public.stock_movements AS sm
     WHERE sm.reference_type = 'order' AND sm.reference_id = p_order_id::text
       AND sm.reason = 'online_sale'::public.stock_movement_reason AND sm.variant_id = l.variant_id)
+$function$
+
+function | orders_clear_stale_details() | CREATE OR REPLACE FUNCTION public.orders_clear_stale_details()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.delivery_address IS DISTINCT FROM OLD.delivery_address OR (NEW.is_pickup AND NOT OLD.is_pickup) THEN
+    NEW.building := NULL;
+    NEW.entrance := NULL;
+    NEW.floor := NULL;
+    NEW.apartment := NULL;
+    NEW.landmark := NULL;
+    NEW.delivery_lat := NULL;
+    NEW.delivery_lng := NULL;
+    NEW.address_source := CASE WHEN NEW.is_pickup THEN NULL ELSE 'text' END;
+    NEW.place_id := NULL;
+  END IF;
+  RETURN NEW;
+END;
 $function$
 
 function | orders_compute_total() | CREATE OR REPLACE FUNCTION public.orders_compute_total()
@@ -7006,7 +7228,7 @@ BEGIN
 END;
 $function$
 
-function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric) | CREATE OR REPLACE FUNCTION public.place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid DEFAULT NULL::uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric)
+function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb) | CREATE OR REPLACE FUNCTION public.place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid DEFAULT NULL::uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_address jsonb DEFAULT NULL::jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -7065,6 +7287,9 @@ BEGIN
     p_delivery_address, p_notes, p_subtotal, 0, p_delivery_fee, p_subtotal + COALESCE(p_delivery_fee, 0), NULL, false
   );
 
+  -- #500: entrance, floor and the other address details, in the same transaction.
+  PERFORM public.apply_order_address(p_order_id, p_address);
+
   INSERT INTO public.order_items (
     order_id, product_id, variant_id, quantity, product_price_snapshot,
     product_title_snapshot, variant_title_snapshot, sku_snapshot, line_total
@@ -7085,7 +7310,7 @@ BEGIN
 END;
 $function$
 
-function | place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid, p_notes text, p_delivery_fee numeric) | CREATE OR REPLACE FUNCTION public.place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid DEFAULT NULL::uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric)
+function | place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb) | CREATE OR REPLACE FUNCTION public.place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid DEFAULT NULL::uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_address jsonb DEFAULT NULL::jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -7095,7 +7320,7 @@ DECLARE
   v_fee numeric;
 BEGIN
   PERFORM public.place_manual_order(p_order_id, p_actor, p_source, p_customer_name, p_customer_phone,
-    p_delivery_address, p_subtotal, p_items, p_user_id, p_notes, p_delivery_fee);
+    p_delivery_address, p_subtotal, p_items, p_user_id, p_notes, p_delivery_fee, p_address);
   v_fee := public.apply_order_delivery(p_order_id, p_city, p_method);
   IF v_fee IS DISTINCT FROM p_delivery_fee THEN
     RAISE EXCEPTION 'The delivery fee is now %', v_fee USING ERRCODE = 'DL004';
@@ -7104,7 +7329,7 @@ BEGIN
 END;
 $function$
 
-function | place_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_notes text, p_delivery_fee numeric, p_coupon_id uuid) | CREATE OR REPLACE FUNCTION public.place_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_coupon_id uuid DEFAULT NULL::uuid)
+function | place_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb) | CREATE OR REPLACE FUNCTION public.place_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_coupon_id uuid DEFAULT NULL::uuid, p_address jsonb DEFAULT NULL::jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -7186,6 +7411,9 @@ BEGIN
     p_subtotal, p_discount, p_delivery_fee, p_total, p_coupon_id, false
   );
 
+  -- #500: entrance, floor and the other address details, in the same transaction.
+  PERFORM public.apply_order_address(p_order_id, p_address);
+
   INSERT INTO public.order_items (
     order_id, product_id, variant_id, quantity, product_price_snapshot,
     product_title_snapshot, variant_title_snapshot, sku_snapshot, line_total
@@ -7213,7 +7441,7 @@ BEGIN
 END;
 $function$
 
-function | place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text, p_delivery_fee numeric, p_coupon_id uuid) | CREATE OR REPLACE FUNCTION public.place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_coupon_id uuid DEFAULT NULL::uuid)
+function | place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb) | CREATE OR REPLACE FUNCTION public.place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_coupon_id uuid DEFAULT NULL::uuid, p_address jsonb DEFAULT NULL::jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -7223,7 +7451,7 @@ DECLARE
   v_fee numeric;
 BEGIN
   PERFORM public.place_order(p_order_id, p_user_id, p_customer_name, p_customer_phone, p_delivery_address,
-    p_subtotal, p_discount, p_total, p_items, p_notes, p_delivery_fee, p_coupon_id);
+    p_subtotal, p_discount, p_total, p_items, p_notes, p_delivery_fee, p_coupon_id, p_address);
   v_fee := public.apply_order_delivery(p_order_id, p_city, p_method);
   IF v_fee IS DISTINCT FROM p_delivery_fee THEN
     RAISE EXCEPTION 'The delivery fee is now %', v_fee USING ERRCODE = 'DL004';
@@ -8863,10 +9091,13 @@ DECLARE
   v_shortfall numeric := 0;
   v_paid numeric := 0;
   v_extra numeric := 0;
+  v_role_of text;
 BEGIN
   v_role := public.cash_box_role(p_session_user, ARRAY['admin', 'staff']);
-  IF NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p_courier_id AND u.store_id = v_store AND u.role = 'courier') THEN
-    RAISE EXCEPTION 'Not a courier of this store' USING ERRCODE = 'ST141';
+  -- #494 (Q-12): a seller who carried orders hands over like a courier.
+  SELECT u.role INTO v_role_of FROM public.users u WHERE u.id = p_courier_id AND u.store_id = v_store;
+  IF v_role_of IS NULL OR v_role_of NOT IN ('courier', 'staff') THEN
+    RAISE EXCEPTION 'Not a courier or seller of this store' USING ERRCODE = 'ST141';
   END IF;
   IF p_cash_amount IS NULL OR p_cash_amount < 0 OR p_cash_amount <> round(p_cash_amount, 2) OR p_cash_amount > 9999999999 THEN
     RAISE EXCEPTION 'The cash handed over must be 0 or more with at most two decimals' USING ERRCODE = 'ST141';
@@ -8919,8 +9150,11 @@ BEGIN
       RAISE EXCEPTION 'Order % is not delivered since the cash box start', v_line.order_id USING ERRCODE = 'ST141';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM public.orders o WHERE o.id = v_line.order_id
-                   AND (o.courier_id = p_courier_id
-                        OR (o.courier_id IS NULL AND o.carrier_user_id IS NULL AND NOT o.is_pickup))) THEN
+                   AND (o.courier_id = p_courier_id OR o.carrier_user_id = p_courier_id
+                        OR (v_role_of = 'courier' AND o.courier_id IS NULL AND o.carrier_user_id IS NULL AND NOT o.is_pickup))
+                   AND COALESCE(o.delivery_kind, 'own_courier') = 'own_courier'
+                   AND NOT EXISTS (SELECT 1 FROM public.pickup_payments pp
+                                   WHERE pp.store_id = o.store_id AND pp.order_id = o.id)) THEN
       RAISE EXCEPTION 'Order % was not carried by this courier', v_line.order_id USING ERRCODE = 'ST141';
     END IF;
     IF EXISTS (SELECT 1 FROM public.courier_handover_orders ho WHERE ho.order_id = v_line.order_id AND ho.active) THEN
@@ -9753,6 +9987,66 @@ BEGIN
 END;
 $function$
 
+function | save_customer_address(p_user uuid, p_data jsonb, p_id uuid) | CREATE OR REPLACE FUNCTION public.save_customer_address(p_user uuid, p_data jsonb, p_id uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+  v_id uuid;
+  v_count integer;
+BEGIN
+  IF p_user IS NULL OR p_data IS NULL OR jsonb_typeof(p_data) <> 'object' THEN
+    RAISE EXCEPTION 'A user and an address object are required' USING ERRCODE = '22023';
+  END IF;
+  PERFORM public.assert_row_in_store('users', p_user);
+  SELECT u.store_id INTO v_store FROM public.users AS u WHERE u.id = p_user;
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('customer_addresses:' || p_user::text, 0));
+
+  IF p_id IS NULL THEN
+    SELECT count(*) INTO v_count FROM public.customer_addresses AS a WHERE a.store_id = v_store AND a.user_id = p_user;
+    IF v_count >= 10 THEN
+      RAISE EXCEPTION 'An account keeps at most 10 addresses' USING ERRCODE = 'CA001';
+    END IF;
+    INSERT INTO public.customer_addresses (
+      store_id, user_id, label, city, address_line, building, entrance, floor, apartment, landmark, lat, lng, is_default
+    ) VALUES (
+      v_store, p_user, NULLIF(btrim(p_data->>'label'), ''), NULLIF(btrim(p_data->>'city'), ''),
+      btrim(p_data->>'address_line'), NULLIF(btrim(p_data->>'building'), ''), NULLIF(btrim(p_data->>'entrance'), ''),
+      NULLIF(btrim(p_data->>'floor'), ''), NULLIF(btrim(p_data->>'apartment'), ''), NULLIF(btrim(p_data->>'landmark'), ''),
+      round((p_data->>'lat')::numeric, 6), round((p_data->>'lng')::numeric, 6),
+      NOT EXISTS (SELECT 1 FROM public.customer_addresses AS d
+                  WHERE d.store_id = v_store AND d.user_id = p_user AND d.is_default)
+    ) RETURNING id INTO v_id;
+  ELSE
+    UPDATE public.customer_addresses AS a
+    SET label = CASE WHEN p_data ? 'label' THEN NULLIF(btrim(p_data->>'label'), '') ELSE a.label END,
+        city = CASE WHEN p_data ? 'city' THEN NULLIF(btrim(p_data->>'city'), '') ELSE a.city END,
+        address_line = CASE WHEN p_data ? 'address_line' THEN btrim(p_data->>'address_line') ELSE a.address_line END,
+        building = CASE WHEN p_data ? 'building' THEN NULLIF(btrim(p_data->>'building'), '') ELSE a.building END,
+        entrance = CASE WHEN p_data ? 'entrance' THEN NULLIF(btrim(p_data->>'entrance'), '') ELSE a.entrance END,
+        floor = CASE WHEN p_data ? 'floor' THEN NULLIF(btrim(p_data->>'floor'), '') ELSE a.floor END,
+        apartment = CASE WHEN p_data ? 'apartment' THEN NULLIF(btrim(p_data->>'apartment'), '') ELSE a.apartment END,
+        landmark = CASE WHEN p_data ? 'landmark' THEN NULLIF(btrim(p_data->>'landmark'), '') ELSE a.landmark END,
+        lat = CASE WHEN p_data ? 'lat' THEN round((p_data->>'lat')::numeric, 6) ELSE a.lat END,
+        lng = CASE WHEN p_data ? 'lng' THEN round((p_data->>'lng')::numeric, 6) ELSE a.lng END,
+        updated_at = now()
+    WHERE a.id = p_id AND a.store_id = v_store AND a.user_id = p_user
+    RETURNING a.id INTO v_id;
+    IF v_id IS NULL THEN
+      RAISE EXCEPTION 'Address not found' USING ERRCODE = 'CA002';
+    END IF;
+  END IF;
+
+  IF COALESCE((p_data->>'is_default')::boolean, false) THEN
+    PERFORM public.set_default_customer_address(p_user, v_id);
+  END IF;
+  RETURN v_id;
+END;
+$function$
+
 function | save_delivery_method(p_data jsonb, p_id uuid) | CREATE OR REPLACE FUNCTION public.save_delivery_method(p_data jsonb, p_id uuid DEFAULT NULL::uuid)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -10025,9 +10319,10 @@ function | self_delivery_enabled(p_store_id uuid) | CREATE OR REPLACE FUNCTION p
  STABLE
  SET search_path TO ''
 AS $function$
-  -- #494 (BR-11): the owner and sellers may carry own-courier orders unless the owner turned it off.
-  SELECT COALESCE((SELECT ss.value <> 'false' FROM public.store_settings AS ss
-                   WHERE ss.store_id = p_store_id AND ss.key = 'delivery_self_delivery'), true)
+  -- #494 (BR-11, Q-10): the owner's setting when set; unset, on only while the store has no courier.
+  SELECT COALESCE((SELECT ss.value = 'true' FROM public.store_settings AS ss
+                   WHERE ss.store_id = p_store_id AND ss.key = 'delivery_self_delivery'),
+                  NOT EXISTS (SELECT 1 FROM public.users AS u WHERE u.store_id = p_store_id AND u.role = 'courier'))
 $function$
 
 function | set_bank_commission(p_pct numeric, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.set_bank_commission(p_pct numeric, p_session_user uuid)
@@ -10050,6 +10345,32 @@ BEGIN
     SET commission_pct = EXCLUDED.commission_pct, updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at
   RETURNING * INTO v_row;
   RETURN to_jsonb(v_row);
+END;
+$function$
+
+function | set_default_customer_address(p_user uuid, p_id uuid) | CREATE OR REPLACE FUNCTION public.set_default_customer_address(p_user uuid, p_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+BEGIN
+  PERFORM public.assert_row_in_store('users', p_user);
+  SELECT u.store_id INTO v_store FROM public.users AS u WHERE u.id = p_user;
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('customer_addresses:' || p_user::text, 0));
+  IF NOT EXISTS (SELECT 1 FROM public.customer_addresses AS a
+                 WHERE a.id = p_id AND a.store_id = v_store AND a.user_id = p_user) THEN
+    RAISE EXCEPTION 'Address not found' USING ERRCODE = 'CA002';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.customer_addresses AS a WHERE a.id = p_id AND a.is_gift) THEN
+    RAISE EXCEPTION 'A gift address is never the default' USING ERRCODE = 'CA003';
+  END IF;
+  UPDATE public.customer_addresses AS a SET is_default = false, updated_at = now()
+  WHERE a.store_id = v_store AND a.user_id = p_user AND a.is_default AND a.id <> p_id;
+  UPDATE public.customer_addresses AS a SET is_default = true, updated_at = now()
+  WHERE a.id = p_id AND NOT a.is_default;
 END;
 $function$
 
@@ -10167,7 +10488,7 @@ BEGIN
 
   -- A first fee (none before) is the usual step on the way to a courier: it asks nothing. A changed fee does.
   IF v_old_fee IS NOT NULL THEN
-    IF v_status = 'phone_verified'::public.order_status AND v_new_total > v_agreed THEN
+    IF v_status IN ('phone_verified'::public.order_status, 'preparing'::public.order_status) AND v_new_total > v_agreed THEN
       UPDATE public.orders AS o SET confirmed_total = v_agreed WHERE o.id = p_order;
     ELSE
       UPDATE public.orders AS o SET confirmed_total = NULL WHERE o.id = p_order AND o.confirmed_total IS NOT NULL;
@@ -10426,7 +10747,7 @@ BEGIN
 END;
 $function$
 
-function | set_self_delivered(p_order uuid, p_method text, p_actor uuid) | CREATE OR REPLACE FUNCTION public.set_self_delivered(p_order uuid, p_method text, p_actor uuid)
+function | set_self_delivered(p_order uuid, p_method text, p_actor uuid, p_refused jsonb) | CREATE OR REPLACE FUNCTION public.set_self_delivered(p_order uuid, p_method text, p_actor uuid, p_refused jsonb DEFAULT NULL::jsonb)
  RETURNS TABLE(old_status text, new_status text, delivery_fee_azn numeric, total_azn numeric, restocked_count integer)
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -10434,6 +10755,8 @@ function | set_self_delivered(p_order uuid, p_method text, p_actor uuid) | CREAT
 AS $function$
 DECLARE
   v_order record;
+  v_carrier_role text;
+  v_refused_value numeric := 0;
   v_due numeric;
 BEGIN
   IF p_actor IS NULL THEN
@@ -10453,14 +10776,26 @@ BEGIN
      OR v_order.status <> 'shipped'::public.order_status THEN
     RAISE EXCEPTION 'Order % is not on its way with the owner or a seller', p_order USING ERRCODE = 'DL028';
   END IF;
-  -- BR-12, Q-12: what the customer still owed goes into the cash box (cash) or card money at once. The cash box always
-  -- counts since its last close, so money recorded after a close counts in the next one and is never left out.
-  SELECT m.to_collect INTO v_due FROM public.order_marks AS m WHERE m.order_id = p_order;
-  IF COALESCE(v_due, 0) > 0 THEN
+  SELECT u.role INTO v_carrier_role FROM public.users AS u WHERE u.id = v_order.carrier_user_id;
+  -- Refused lines lower what the customer pays, as on a courier's delivery (courier_order_due); set_order_status
+  -- checks the lines and records them as coming back.
+  IF p_refused IS NOT NULL AND jsonb_typeof(p_refused) = 'array' THEN
+    SELECT COALESCE(sum(round(i.line_total * (e ->> 'quantity')::numeric / NULLIF(i.quantity, 0), 2)), 0)
+    INTO v_refused_value
+    FROM jsonb_array_elements(p_refused) AS e
+    JOIN public.order_items AS i ON i.order_id = p_order AND i.id::text = e ->> 'item_id'
+    WHERE jsonb_typeof(e -> 'quantity') = 'number';
+  END IF;
+  SELECT GREATEST(m.to_collect - v_refused_value, 0) INTO v_due FROM public.order_marks AS m WHERE m.order_id = p_order;
+  -- BR-12, Q-12: the owner's money and a card payment go into the cash box or card money at once. A seller's cash is
+  -- recorded nowhere yet: the seller hands it over like a courier, and a seller's hand-over waits for the owner.
+  IF COALESCE(v_due, 0) > 0 AND (v_carrier_role = 'admin' OR p_method = 'card') THEN
     INSERT INTO public.pickup_payments (store_id, order_id, method, amount, actor_id)
     VALUES (v_order.store_id, p_order, p_method, v_due, p_actor);
   END IF;
-  RETURN QUERY SELECT * FROM public.set_order_status(p_order, 'delivered'::public.order_status, p_actor, NULL);
+  -- Refused lines may leave nothing to pay: guard_pickup_payment then reads this hand-over as recorded.
+  PERFORM set_config('app.self_delivered_order', p_order::text, true);
+  RETURN QUERY SELECT * FROM public.set_order_status(p_order, 'delivered'::public.order_status, p_actor, p_refused);
 END;
 $function$
 
@@ -12066,6 +12401,19 @@ function | trg_users_courier_left() | CREATE OR REPLACE FUNCTION public.trg_user
  SET search_path TO ''
 AS $function$
 BEGIN
+  -- #494 (E-08): an order on the way with someone who leaves (a courier or a seller) goes back to ready_for_dispatch,
+  -- with no one carrying it, for the owner to give to someone else. The goods already left the shelf.
+  IF (OLD.role = 'courier' AND NEW.role IS DISTINCT FROM 'courier') OR (OLD.role = 'staff' AND NEW.role IS DISTINCT FROM 'staff') THEN
+    INSERT INTO public.order_status_history (store_id, order_id, old_status, new_status, changed_by)
+    SELECT o.store_id, o.id, 'shipped', 'ready_for_dispatch', NULL
+    FROM public.orders AS o
+    WHERE o.store_id = NEW.store_id AND o.status = 'shipped'::public.order_status
+      AND (o.courier_id = NEW.id OR o.carrier_user_id = NEW.id);
+    UPDATE public.orders AS o
+    SET status = 'ready_for_dispatch'::public.order_status, courier_id = NULL, carrier_user_id = NULL
+    WHERE o.store_id = NEW.store_id AND o.status = 'shipped'::public.order_status
+      AND (o.courier_id = NEW.id OR o.carrier_user_id = NEW.id);
+  END IF;
   IF OLD.role = 'courier' AND NEW.role IS DISTINCT FROM 'courier' THEN
     -- trg_orders_carrier_sync takes the courier off as the carrier too.
     UPDATE public.orders AS o SET courier_id = NULL
@@ -12082,9 +12430,17 @@ BEGIN
                                           'cancelled'::public.order_status)) THEN
       UPDATE public.store_settings AS ss SET value = 'true', updated_at = now()
       WHERE ss.store_id = NEW.store_id AND ss.key = 'delivery_self_delivery' AND ss.value <> 'true';
+      -- The owner hears of it in the inbox (E-09): the switch was off and turned on, or it was unset (on now that the
+      -- store has no courier).
+      INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
+      VALUES (NEW.store_id, NULL, 'self_delivery_auto_on', 'user', NEW.id,
+              jsonb_build_object('waiting_orders', (SELECT count(*) FROM public.orders AS o
+                WHERE o.store_id = NEW.store_id AND o.delivery_kind = 'own_courier' AND o.carrier_user_id IS NULL
+                  AND o.status NOT IN ('delivered'::public.order_status, 'refused_at_delivery'::public.order_status,
+                                       'cancelled'::public.order_status))));
     END IF;
   END IF;
-  -- #494: a seller who leaves the team leaves the open orders they carry, for the owner to give to someone else.
+  -- #494: a seller who leaves the team leaves the open orders they carry (not yet on the way), for the owner.
   IF OLD.role = 'staff' AND NEW.role IS DISTINCT FROM 'staff' THEN
     UPDATE public.orders AS o SET carrier_user_id = NULL
     WHERE o.store_id = NEW.store_id AND o.carrier_user_id = NEW.id
@@ -12585,6 +12941,7 @@ grant function | admin_reorder_categories(p_parent_id uuid, p_ids uuid[]) | post
 grant function | admin_save_bundle(p_bundle_id uuid, p_name text, p_bundle_price numeric, p_is_active boolean, p_actor_id uuid, p_lines jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb, p_is_active boolean, p_position integer) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_save_product(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | apply_order_address(p_order uuid, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE
 grant function | apply_order_delivery(p_order uuid, p_city text, p_method uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | approve_cash_close(p_close_id uuid, p_note text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | approve_customer_return(p_id uuid, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -12644,6 +13001,7 @@ grant function | customer_return_source(p_source text, p_sale_number bigint, p_o
 grant function | damage_assembly_part(p_batch_id uuid, p_variant_id uuid, p_quantity integer, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | decrement_stock_safe(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | default_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | delete_customer_address(p_user uuid, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delivery_cities() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delivery_fee_for(p_price numeric, p_free_over numeric, p_goods numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delivery_service_cost(p_start_date timestamp with time zone, p_end_date timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -12690,14 +13048,15 @@ grant function | order_delivery_mark(p_order uuid, p_agreed numeric) | postgres:
 grant function | order_item_paid_totals(p_order uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | order_item_variants(p_order_id uuid) | postgres:EXECUTE
 grant function | order_items_taken_out(p_order_id uuid) | postgres:EXECUTE
+grant function | orders_clear_stale_details() | postgres:EXECUTE, service_role:EXECUTE
 grant function | orders_compute_total() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | otp_ip_gate(p_store_id uuid, p_ip text, p_max integer) | postgres:EXECUTE, service_role:EXECUTE
 grant function | password_login_blocked_until(p_store_id uuid, p_phone text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | password_login_record(p_store_id uuid, p_phone text, p_ok boolean) | postgres:EXECUTE, service_role:EXECUTE
-grant function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid, p_notes text, p_delivery_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | place_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_notes text, p_delivery_fee numeric, p_coupon_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text, p_delivery_fee numeric, p_coupon_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | place_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | plan_assembly_batch(p_box_product_id uuid, p_planned integer, p_ready_by date, p_assignee_id uuid, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | post_counter_sale(p_sale jsonb, p_payload_hash text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | post_goods_receipt(p_receipt_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -12739,11 +13098,13 @@ grant function | reverse_counter_debt_entry(p_entry_id uuid, p_reason text, p_se
 grant function | reverse_expense(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | reverse_goods_receipt(p_receipt_id uuid, p_actor_id uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | revoke_user_sessions(p_user_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | save_customer_address(p_user uuid, p_data jsonb, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | save_delivery_method(p_data jsonb, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | save_gift_box(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE
 grant function | search_products(query_text text, lang_code text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | self_delivery_enabled(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | set_bank_commission(p_pct numeric, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | set_default_customer_address(p_user uuid, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_opening_cost(p_variant_id uuid, p_cost numeric, p_is_free boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_courier_note(p_order uuid, p_courier uuid, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_delivery_fee(p_actor uuid, p_order uuid, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -12751,7 +13112,7 @@ grant function | set_order_status(p_order uuid, p_status public.order_status, p_
 grant function | set_order_status_with_fee(p_order uuid, p_status public.order_status, p_actor uuid, p_fee numeric, p_refused jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_pickup_order_delivered(p_order uuid, p_method text, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_product_stock_safe(p_product_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | set_self_delivered(p_order uuid, p_method text, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | set_self_delivered(p_order uuid, p_method text, p_actor uuid, p_refused jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_updated_at() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | set_user_role(p_actor uuid, p_user uuid, p_role text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_variant_stock_safe(p_variant_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -12838,7 +13199,7 @@ grant relation | bank_checks | authenticated:SELECT, postgres:DELETE, postgres:I
 grant relation | bank_movements | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | bank_payouts | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | bank_settings | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
-grant relation | banners | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | banners | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | brand_entries | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | bundle_lines | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | bundle_parts | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
@@ -12849,7 +13210,7 @@ grant relation | cash_counts | authenticated:SELECT, postgres:DELETE, postgres:I
 grant relation | cash_movements | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | categories | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | category_translations | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
-grant relation | comments | anon:DELETE, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | comments | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | control_plane.audit_log | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
 grant relation | control_plane.billing_config | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
 grant relation | control_plane.control_plane_sessions | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
@@ -12874,10 +13235,11 @@ grant relation | counter_sale_payments | authenticated:SELECT, postgres:DELETE, 
 grant relation | counter_sales | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | counter_settings | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | coupon_usages | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
-grant relation | coupons | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | coupons | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | courier_debt_writeoffs | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | courier_handover_orders | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | courier_handovers | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | customer_addresses | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | customer_return_lines | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | customer_return_refunds | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | customer_returns | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
@@ -12886,26 +13248,26 @@ grant relation | delivery_methods | authenticated:SELECT, postgres:DELETE, postg
 grant relation | expenses | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | goods_receipt_costs | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | goods_receipt_line_costs | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
-grant relation | goods_receipt_lines | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
-grant relation | goods_receipts | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | goods_receipt_lines | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | goods_receipts | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | messaging_credentials | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | notifications | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
-grant relation | order_admin_notes | authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | order_admin_notes | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | order_aged_holds | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_calls | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_courier_balances | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_courier_events | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_item_costs | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
-grant relation | order_items | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | order_items | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | order_marks | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_status_history | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | order_transfers | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
-grant relation | orders | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | orders | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | otp_ip_log | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | otp_requests | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | otp_send_log | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
-grant relation | page_translations | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
-grant relation | pages | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | page_translations | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | pages | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | password_login_throttle | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | payment_methods | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | pickup_payments | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
@@ -12920,7 +13282,7 @@ grant relation | product_variant_public_availability | anon:SELECT, authenticate
 grant relation | product_variants | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | products | anon:DELETE, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | reservation_payments | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
-grant relation | reservations | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | reservations | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | reservations_view | authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | sale_line_parts | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | site_settings | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
@@ -12928,10 +13290,10 @@ grant relation | size_guides | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDAT
 grant relation | stock_movement_costs | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | stock_movements | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | stocktake_line_snapshots | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
-grant relation | stocktake_lines | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | stocktake_lines | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | stocktake_opening_costs | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | stocktake_resolutions | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
-grant relation | stocktakes | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | stocktakes | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | store_counters | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | store_domains | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | store_plan_invoices | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
@@ -13124,6 +13486,9 @@ index | courier_handovers.idx_courier_handovers_reopened_by | CREATE INDEX idx_c
 index | courier_handovers.idx_courier_handovers_store_accepted | CREATE INDEX idx_courier_handovers_store_accepted ON public.courier_handovers USING btree (store_id, accepted_at)
 index | courier_handovers.idx_courier_handovers_waiting | CREATE INDEX idx_courier_handovers_waiting ON public.courier_handovers USING btree (store_id) WHERE (status = 'waiting_owner'::text)
 index | courier_handovers.uq_courier_handovers_client_key | CREATE UNIQUE INDEX uq_courier_handovers_client_key ON public.courier_handovers USING btree (store_id, client_key)
+index | customer_addresses.customer_addresses_one_default | CREATE UNIQUE INDEX customer_addresses_one_default ON public.customer_addresses USING btree (store_id, user_id) WHERE is_default
+index | customer_addresses.customer_addresses_pkey | CREATE UNIQUE INDEX customer_addresses_pkey ON public.customer_addresses USING btree (id)
+index | customer_addresses.customer_addresses_user_idx | CREATE INDEX customer_addresses_user_idx ON public.customer_addresses USING btree (store_id, user_id)
 index | customer_return_lines.customer_return_lines_pkey | CREATE UNIQUE INDEX customer_return_lines_pkey ON public.customer_return_lines USING btree (id)
 index | customer_return_lines.idx_customer_return_lines_order_item | CREATE INDEX idx_customer_return_lines_order_item ON public.customer_return_lines USING btree (store_id, order_item_id) WHERE (order_item_id IS NOT NULL)
 index | customer_return_lines.idx_customer_return_lines_return | CREATE INDEX idx_customer_return_lines_return ON public.customer_return_lines USING btree (return_id)
@@ -13367,7 +13732,7 @@ policy | public.bank_payouts.store_isolation | RESTRICTIVE | ALL | anon,authenti
 policy | public.bank_settings.bank_settings: owner read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.bank_settings.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.bank_settings.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.banners.Banners: admin all | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
+policy | public.banners.Banners: admin read | PERMISSIVE | SELECT | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
 policy | public.banners.Banners: public read active | PERMISSIVE | SELECT | public | using (active = true)
@@ -13411,7 +13776,7 @@ policy | public.category_translations.CatTrans: admin write | PERMISSIVE | ALL |
 policy | public.category_translations.CatTrans: public read | PERMISSIVE | SELECT | public | using true
 policy | public.category_translations.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.category_translations.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.comments.Comments: admin all | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
+policy | public.comments.Comments: admin read | PERMISSIVE | SELECT | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
 policy | public.comments.comments_public_read | PERMISSIVE | SELECT | public | using ((approved = true) OR (user_id = auth.uid()) OR (EXISTS ( SELECT 1
@@ -13446,7 +13811,7 @@ policy | public.coupon_usages.CouponUsages: admin | PERMISSIVE | ALL | public | 
 policy | public.coupon_usages.CouponUsages: own | PERMISSIVE | SELECT | public | using (auth.uid() = user_id)
 policy | public.coupon_usages.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.coupon_usages.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.coupons.Coupons: admin all | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
+policy | public.coupons.Coupons: admin read | PERMISSIVE | SELECT | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
 policy | public.coupons.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
@@ -13460,6 +13825,9 @@ policy | public.courier_handover_orders.store_isolation | RESTRICTIVE | ALL | an
 policy | public.courier_handovers.CourierHandovers: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.courier_handovers.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.courier_handovers.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.customer_addresses.CustomerAddresses: own read | PERMISSIVE | SELECT | authenticated | using (user_id = auth.uid())
+policy | public.customer_addresses.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.customer_addresses.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.customer_return_lines.CustomerReturnLines: read with the return | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
    FROM public.customer_returns r
   WHERE (r.id = customer_return_lines.return_id)))
@@ -13494,7 +13862,7 @@ policy | public.goods_receipt_costs.store_isolation | RESTRICTIVE | ALL | anon,a
 policy | public.goods_receipt_line_costs.ReceiptLineCosts: admin only | PERMISSIVE | ALL | authenticated | using public.is_admin() | check public.is_admin()
 policy | public.goods_receipt_line_costs.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.goods_receipt_line_costs.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.goods_receipt_lines.ReceiptLines: admin all | PERMISSIVE | ALL | authenticated | using public.is_admin() | check public.is_admin()
+policy | public.goods_receipt_lines.ReceiptLines: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.goods_receipt_lines.ReceiptLines: staff draft delete | PERMISSIVE | DELETE | authenticated | using ((EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'staff'::text)))) AND (EXISTS ( SELECT 1
@@ -13517,7 +13885,7 @@ policy | public.goods_receipt_lines.ReceiptLines: staff/admin read | PERMISSIVE 
   WHERE ((u.id = auth.uid()) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
 policy | public.goods_receipt_lines.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.goods_receipt_lines.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.goods_receipts.GoodsReceipts: admin all | PERMISSIVE | ALL | authenticated | using public.is_admin() | check public.is_admin()
+policy | public.goods_receipts.GoodsReceipts: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.goods_receipts.GoodsReceipts: staff draft delete | PERMISSIVE | DELETE | authenticated | using ((EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'staff'::text)))) AND (status = 'draft'::text))
@@ -13535,7 +13903,7 @@ policy | public.goods_receipts.store_isolation | RESTRICTIVE | ALL | anon,authen
 policy | public.messaging_credentials.MessagingCredentials: service_role all | PERMISSIVE | ALL | service_role | using true | check true
 policy | public.notifications.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.notifications.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.order_admin_notes.OrderAdminNotes: admin all | PERMISSIVE | ALL | authenticated | using public.is_admin() | check public.is_admin()
+policy | public.order_admin_notes.OrderAdminNotes: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.order_admin_notes.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_admin_notes.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_calls.OrderCalls: staff and admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
@@ -13549,7 +13917,7 @@ policy | public.order_courier_events.store_isolation | RESTRICTIVE | ALL | anon,
 policy | public.order_item_costs.SaleLineCosts: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.order_item_costs.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_item_costs.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.order_items.OrderItems: admin all | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
+policy | public.order_items.OrderItems: admin read | PERMISSIVE | SELECT | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
 policy | public.order_items.OrderItems: own via order | PERMISSIVE | SELECT | public | using (EXISTS ( SELECT 1
@@ -13573,7 +13941,7 @@ policy | public.order_transfers.OrderTransfers: staff and admin read | PERMISSIV
   WHERE ((u.id = ( SELECT auth.uid() AS uid)) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
 policy | public.order_transfers.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_transfers.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.orders.Orders: admin all | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
+policy | public.orders.Orders: admin read | PERMISSIVE | SELECT | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
 policy | public.orders.Orders: own | PERMISSIVE | SELECT | public | using (auth.uid() = user_id)
@@ -13584,7 +13952,7 @@ policy | public.orders.store_api_scope | PERMISSIVE | ALL | store_api | using (s
 policy | public.orders.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.otp_requests.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.otp_requests.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.page_translations.PageTranslations: admin all | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
+policy | public.page_translations.PageTranslations: admin read | PERMISSIVE | SELECT | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
 policy | public.page_translations.PageTranslations: public read published | PERMISSIVE | SELECT | public | using (EXISTS ( SELECT 1
@@ -13592,7 +13960,7 @@ policy | public.page_translations.PageTranslations: public read published | PERM
   WHERE ((p.id = page_translations.page_id) AND (p.store_id = page_translations.store_id) AND (p.published = true))))
 policy | public.page_translations.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.page_translations.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.pages.Pages: admin all | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
+policy | public.pages.Pages: admin read | PERMISSIVE | SELECT | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
 policy | public.pages.Pages: public read published | PERMISSIVE | SELECT | public | using (published = true)
@@ -13653,7 +14021,7 @@ policy | public.products.store_isolation | RESTRICTIVE | ALL | anon,authenticate
 policy | public.reservation_payments.ReservationPayments: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.reservation_payments.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.reservation_payments.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.reservations.Reservations: admin all | PERMISSIVE | ALL | authenticated | using (EXISTS ( SELECT 1
+policy | public.reservations.Reservations: admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
 policy | public.reservations.Reservations: staff insert | PERMISSIVE | INSERT | authenticated | check ((EXISTS ( SELECT 1
@@ -13684,7 +14052,7 @@ policy | public.stock_movements.store_isolation | RESTRICTIVE | SELECT | anon,au
 policy | public.stocktake_line_snapshots.LineSnapshots: admin only | PERMISSIVE | ALL | authenticated | using public.is_admin() | check public.is_admin()
 policy | public.stocktake_line_snapshots.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.stocktake_line_snapshots.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.stocktake_lines.StocktakeLines: admin all | PERMISSIVE | ALL | authenticated | using public.is_admin() | check public.is_admin()
+policy | public.stocktake_lines.StocktakeLines: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.stocktake_lines.StocktakeLines: staff draft delete own | PERMISSIVE | DELETE | authenticated | using ((EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'staff'::text)))) AND (counter_id = auth.uid()) AND (EXISTS ( SELECT 1
@@ -13713,7 +14081,7 @@ policy | public.stocktake_opening_costs.store_isolation | RESTRICTIVE | ALL | an
 policy | public.stocktake_resolutions.StocktakeResolutions: admin only | PERMISSIVE | ALL | authenticated | using public.is_admin() | check public.is_admin()
 policy | public.stocktake_resolutions.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.stocktake_resolutions.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.stocktakes.Stocktakes: admin all | PERMISSIVE | ALL | authenticated | using public.is_admin() | check public.is_admin()
+policy | public.stocktakes.Stocktakes: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.stocktakes.Stocktakes: staff draft insert | PERMISSIVE | INSERT | authenticated | check ((EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'staff'::text)))) AND (status = 'draft'::text) AND (is_opening_count = false) AND (posted_by IS NULL) AND (posted_at IS NULL) AND (transaction_id IS NULL))
@@ -13862,6 +14230,7 @@ table | coupons | rls=true forced=false replica=d
 table | courier_debt_writeoffs | rls=true forced=false replica=d
 table | courier_handover_orders | rls=true forced=false replica=d
 table | courier_handovers | rls=true forced=false replica=d
+table | customer_addresses | rls=true forced=false replica=d
 table | customer_return_lines | rls=true forced=false replica=d
 table | customer_return_refunds | rls=true forced=false replica=d
 table | customer_returns | rls=true forced=false replica=d
@@ -14030,6 +14399,8 @@ trigger | public.courier_handover_orders.trg_courier_handover_orders_store_api_g
 trigger | public.courier_handovers.trg_courier_handovers_guard_store_id | CREATE TRIGGER trg_courier_handovers_guard_store_id BEFORE UPDATE ON public.courier_handovers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.courier_handovers.trg_courier_handovers_status_path | CREATE TRIGGER trg_courier_handovers_status_path BEFORE DELETE OR UPDATE ON public.courier_handovers FOR EACH ROW EXECUTE FUNCTION public.trg_courier_handovers_status_path() enabled=O
 trigger | public.courier_handovers.trg_courier_handovers_store_api_guard | CREATE TRIGGER trg_courier_handovers_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.courier_handovers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.customer_addresses.trg_customer_addresses_guard_store_id | CREATE TRIGGER trg_customer_addresses_guard_store_id BEFORE UPDATE ON public.customer_addresses FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.customer_addresses.trg_customer_addresses_store_api_guard | CREATE TRIGGER trg_customer_addresses_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.customer_addresses FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.customer_return_lines.trg_customer_return_lines_append_only | CREATE TRIGGER trg_customer_return_lines_append_only BEFORE DELETE OR UPDATE ON public.customer_return_lines FOR EACH ROW EXECUTE FUNCTION public.trg_customer_return_rows_append_only() enabled=O
 trigger | public.customer_return_lines.trg_customer_return_lines_guard_store_id | CREATE TRIGGER trg_customer_return_lines_guard_store_id BEFORE UPDATE ON public.customer_return_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.customer_return_lines.trg_customer_return_lines_store_api_guard | CREATE TRIGGER trg_customer_return_lines_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.customer_return_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
@@ -14086,6 +14457,7 @@ trigger | public.order_transfers.trg_order_transfers_guard | CREATE TRIGGER trg_
 trigger | public.order_transfers.trg_order_transfers_guard_store_id | CREATE TRIGGER trg_order_transfers_guard_store_id BEFORE UPDATE ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_transfers.trg_order_transfers_store_api_guard | CREATE TRIGGER trg_order_transfers_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.orders.trg_orders_carrier_sync | CREATE TRIGGER trg_orders_carrier_sync BEFORE INSERT OR UPDATE OF courier_id ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_orders_carrier_sync() enabled=O
+trigger | public.orders.trg_orders_clear_stale_details | CREATE TRIGGER trg_orders_clear_stale_details BEFORE UPDATE OF delivery_address, is_pickup ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_clear_stale_details() enabled=O
 trigger | public.orders.trg_orders_compute_total | CREATE TRIGGER trg_orders_compute_total BEFORE INSERT OR UPDATE OF subtotal_azn, discount_azn, delivery_fee_azn, total_azn ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_compute_total() enabled=O
 trigger | public.orders.trg_orders_courier_guard | CREATE TRIGGER trg_orders_courier_guard BEFORE UPDATE OF status, courier_id, carrier_user_id ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_order_courier() enabled=O
 trigger | public.orders.trg_orders_guard_store_id | CREATE TRIGGER trg_orders_guard_store_id BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O

@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { DeliveryMethodsSection } from "./DeliveryMethodsSection";
 import { DeliverySettingSwitch } from "./DeliverySettingSwitch";
+import { useSelfDeliveryOn } from "@/lib/hooks/useSelfDeliveryOn";
 import type { SiteSettings } from "@/lib/settings/context";
 import { useI18n } from "@/lib/i18n/context";
 import type { ValidationErrors } from "./validate-settings";
@@ -13,6 +14,7 @@ interface DeliveryTabProps {
 
 export default function DeliveryTab({ settings, onChange, errors = {} }: DeliveryTabProps) {
   const { t } = useI18n();
+  const selfDeliveryOn = useSelfDeliveryOn();
   const feeId = useId();
   // S10: once the store has delivery methods, the old flat fee below no longer applies and is hidden.
   const [methodCount, setMethodCount] = useState<number | null>(null);
@@ -62,8 +64,9 @@ export default function DeliveryTab({ settings, onChange, errors = {} }: Deliver
 
       <DeliveryMethodsSection onCountChange={setMethodCount} />
 
+      {/* Unset, self-delivery is on only in a store with no courier (Q-10): the server says which. */}
       <DeliverySettingSwitch settingKey="delivery_self_delivery" labelKey="Admin.Delivery.selfDeliveryStep"
-        hintKey="Admin.Delivery.selfDeliveryStepHint" defaultOn />
+        hintKey="Admin.Delivery.selfDeliveryStepHint" defaultOn={selfDeliveryOn} />
       <DeliverySettingSwitch settingKey="delivery_preparing_step" labelKey="Admin.Delivery.preparingStep"
         hintKey="Admin.Delivery.preparingStepHint" defaultOn={false} />
 

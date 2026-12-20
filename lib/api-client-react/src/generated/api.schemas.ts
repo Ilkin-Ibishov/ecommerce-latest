@@ -121,6 +121,14 @@ export interface CourierOrderLine {
   quantity: number;
 }
 
+/**
+ * #503. A point on the map.
+ */
+export interface MapPoint {
+  lat: number;
+  lng: number;
+}
+
 export interface CourierOrder {
   id: string;
   status: string;
@@ -128,6 +136,10 @@ export interface CourierOrder {
   /** Null once the delivery has finished. */
   customer_phone: string | null;
   delivery_address: string;
+  /** #500. Null once the delivery has finished, like the phone. */
+  address_details?: AddressDetails | null;
+  /** #503. The customer's map pin; null once the delivery has finished, or without a pin. */
+  location?: MapPoint | null;
   city: string | null;
   delivery_method_name: string | null;
   notes: string | null;
@@ -569,6 +581,7 @@ export interface ManualOrderRequest {
      * @maxLength 500
      */
   delivery_address: string;
+  address_details?: AddressDetails | null;
   /** @maxLength 1000 */
   notes?: string | null;
   /**
@@ -1673,6 +1686,7 @@ export const InboxEventKind = {
   counter_sale_mismatch: 'counter_sale_mismatch',
   stocktake_posted: 'stocktake_posted',
   till_correction: 'till_correction',
+  self_delivery_on: 'self_delivery_on',
 } as const;
 
 export interface InboxEvent {
@@ -2129,6 +2143,22 @@ export interface PasswordLoginRequest {
   password: string;
 }
 
+/**
+ * #500. Optional parts of the delivery address; each is trimmed and an empty one is stored as null.
+ */
+export interface AddressDetails {
+  /** @maxLength 100 */
+  building?: string | null;
+  /** @maxLength 100 */
+  entrance?: string | null;
+  /** @maxLength 100 */
+  floor?: string | null;
+  /** @maxLength 100 */
+  apartment?: string | null;
+  /** @maxLength 100 */
+  landmark?: string | null;
+}
+
 export type CreateOrderRequestItemsItem = {
   product_id: string;
   variant_id?: string;
@@ -2138,6 +2168,40 @@ export type CreateOrderRequestItemsItem = {
      */
   quantity: number;
 };
+
+/**
+ * autocomplete: a picked Google suggestion; pin: placed or moved on the map, or the customer's own location.
+ */
+export type DeliveryLocationSource = typeof DeliveryLocationSource[keyof typeof DeliveryLocationSource];
+
+
+export const DeliveryLocationSource = {
+  autocomplete: 'autocomplete',
+  pin: 'pin',
+} as const;
+
+/**
+ * #502. The delivery pin the customer confirmed on the map. Inside Azerbaijan only; without it the order goes by the text address.
+ */
+export interface DeliveryLocation {
+  /**
+   * @minimum 38.3
+   * @maximum 41.95
+   */
+  lat: number;
+  /**
+   * @minimum 44.7
+   * @maximum 50.9
+   */
+  lng: number;
+  /** autocomplete: a picked Google suggestion; pin: placed or moved on the map, or the customer's own location. */
+  source: DeliveryLocationSource;
+  /**
+   * The Google place id of the picked suggestion.
+   * @maxLength 300
+   */
+  place_id?: string;
+}
 
 export interface CreateOrderRequest {
   /**
@@ -2167,6 +2231,17 @@ export interface CreateOrderRequest {
      * @maxLength 500
      */
   delivery_address: string;
+  address_details?: AddressDetails | null;
+  /** #501. The saved address the customer picked; the order still carries its own address text and details. */
+  customer_address_id?: string;
+  /** #501. Save this newly typed address to the customer's address book (the first one becomes the default). */
+  save_address?: boolean;
+  /**
+     * #501. Label for the saved address, such as Home or Work.
+     * @maxLength 40
+     */
+  address_label?: string;
+  delivery_location?: DeliveryLocation | null;
   /** @maxLength 1000 */
   notes?: string | null;
   /** @maxLength 50 */
