@@ -151,6 +151,7 @@ const part = {
       post_stocktake: "Проведена инвентаризация",
       record_reservation_payment: "Внесена оплата резерва",
       release_reservation: "Освобождён резерв",
+      rename_team_member: "Сотрудник переименован",
       reorder_brands: "Изменён порядок брендов",
       resend_invite: "Приглашение отправлено снова",
       resolve_stocktake_conflict: "Устранён конфликт инвентаризации",

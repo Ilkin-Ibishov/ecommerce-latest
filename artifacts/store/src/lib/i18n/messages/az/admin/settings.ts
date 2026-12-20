@@ -149,6 +149,7 @@ export default {
       post_stocktake: "Sayım təsdiqləndi",
       record_reservation_payment: "Rezervasiya ödənişi qeyd edildi",
       release_reservation: "Rezervasiya azad edildi",
+      rename_team_member: "İşçinin adı dəyişdirildi",
       reorder_brands: "Brendlər yenidən sıralandı",
       resend_invite: "Dəvət yenidən göndərildi",
       resolve_stocktake_conflict: "Sayım ziddiyyəti həll edildi",

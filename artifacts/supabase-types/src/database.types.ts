@@ -6990,6 +6990,17 @@ export type Database = {
         Returns: Json;
       };
       purge_store_data: { Args: { p_store_id: string }; Returns: Json };
+      rbac_assert_team_change: {
+        Args: {
+          p_actor: string;
+          p_new_role: string;
+          p_new_store_role: string;
+          p_old_role: string;
+          p_old_store_role: string;
+          p_user: string;
+        };
+        Returns: undefined;
+      };
       rebuild_on_hand: {
         Args: { p_variant_id: string };
         Returns: {

@@ -32,6 +32,7 @@ export default {
       'artifacts/api-server/src/routes/public-signup.ts', // creates stores: platform route, no store context
       'artifacts/api-server/src/routes/store-metrics.ts',
       'artifacts/api-server/src/lib/store-hooks/quota-io.ts',
+      'artifacts/api-server/src/lib/rbac-catalog.ts', // #542: reads only the global read-only role catalog (permissions, role_templates, role_template_permissions); no store_id, no store data
     ];
     for (const { file, text } of files) {
       if (!isCode(file)) continue;

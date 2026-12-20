@@ -151,6 +151,7 @@ const part = {
       post_stocktake: "Post stocktake",
       record_reservation_payment: "Record reservation payment",
       release_reservation: "Release reservation",
+      rename_team_member: "Rename team member",
       reorder_brands: "Reorder brands",
       resend_invite: "Resend invite",
       resolve_stocktake_conflict: "Resolve stocktake conflict",

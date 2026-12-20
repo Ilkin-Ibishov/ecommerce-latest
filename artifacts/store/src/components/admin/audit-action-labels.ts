@@ -10,6 +10,7 @@ export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
   approve_customer_return: "Admin.Audit.actions.approve_customer_return",
   assign_order_carrier: "Admin.Audit.actions.assign_order_carrier",
   resend_invite: "Admin.Audit.actions.resend_invite",
+  rename_team_member: "Admin.Audit.actions.rename_team_member",
   self_delivery_auto_on: "Admin.Audit.actions.self_delivery_auto_on",
   record_delivery_attempt: "Admin.Audit.actions.record_delivery_attempt",
   redeliver_order: "Admin.Audit.actions.redeliver_order",

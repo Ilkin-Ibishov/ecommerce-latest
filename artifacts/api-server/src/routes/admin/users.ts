@@ -11,7 +11,7 @@ import { param } from "../../lib/param";
 import { checkQuota } from "../../middlewares/enforceQuota";
 import { revokeSessions } from "../../lib/auth-security";
 import { reportRequestError } from "../../lib/observability";
-import { changeTeamMember, memberStoreRole, storeRolesById, userListPermissions } from "../../lib/team-members";
+import { assertTeamAction, changeTeamMember, findTeamMember, memberStoreRole, storeRolesById, userListPermissions } from "../../lib/team-members";
 import { sendStaffInvite, type InviteOutcome } from "../../lib/staff-invite";
 import { loadTeamActivation } from "../../lib/team-activation";
 import { writeAudit } from "../../lib/audit";
@@ -440,7 +440,7 @@ router.patch("/admin/users/:id/role", requireTeam, guard("PATCH /admin/users/:id
   return;
 });
 
-// #536 (rbac-v1 §13.3, S14): send the invite again. Owner only until #542 moves it to employees.manage.
+// #536 (rbac-v1 §13.3, S14): send the invite again. #542: employees.manage, within the subset rule of §11.2.
 router.post("/admin/users/:id/resend-invite", requireTeam, guard("POST /admin/users/:id/resend-invite"), async (req: Request, res: Response): Promise<void> => {
   const rawId = param(req, "id");
   if (!rawId || !UUID_REGEX.test(rawId)) {
@@ -448,17 +448,20 @@ router.post("/admin/users/:id/resend-invite", requireTeam, guard("POST /admin/us
     return;
   }
   const ctx = { admin: req.admin!, user: req.user! };
-  const { data: target, error: targetErr } = await ctx.admin
-    .from("users")
-    .select("id, phone, role")
-    .eq("id", rawId)
-    .maybeSingle();
-  if (targetErr) {
-    sendDbError(req, res, targetErr, { logMessage: "Failed to find invite target" });
+  const found = await findTeamMember(ctx.admin, rawId);
+  if (found.error) {
+    sendDbError(req, res, found.error, { logMessage: "Failed to find invite target" });
     return;
   }
-  if (!target || (target.role !== "staff" && target.role !== "courier") || !target.phone) {
+  const target = found.member;
+  if (!target || !target.phone) {
     res.status(404).json({ error: "not_found" });
+    return;
+  }
+  // #542 §11.2: a holder of employees.manage who is not the owner may not invite themselves, someone stronger or a peer.
+  const check = await assertTeamAction(ctx.admin, ctx.user.id, target);
+  if (check.error) {
+    sendDbError(req, res, check.error, { logMessage: "rbac_assert_team_change failed for an invite" });
     return;
   }
 
