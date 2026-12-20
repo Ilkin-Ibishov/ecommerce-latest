@@ -6389,6 +6389,20 @@ export type Database = {
         };
         Returns: Json;
       };
+      edit_packed_order: {
+        Args: {
+          p_actor: string;
+          p_discount: number;
+          p_fee: number;
+          p_items: Json;
+          p_order: string;
+          p_reason: string;
+          p_set_fee: boolean;
+          p_stock_reason: string;
+          p_subtotal: number;
+        };
+        Returns: Json;
+      };
       end_assembly_batch: {
         Args: { p_actor_id: string; p_batch_id: string; p_cancel: boolean };
         Returns: Json;

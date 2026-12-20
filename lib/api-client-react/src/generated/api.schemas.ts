@@ -745,6 +745,33 @@ export interface EditOrderRequest {
   preview?: boolean;
   /** The new total staff saw in the preview; required when saving new lines. */
   displayed_total?: number;
+  packing?: EditOrderPacking;
+}
+
+/**
+ * Why the units that left the order are gone; they are written off as lost or damaged.
+ */
+export type EditOrderPackingStockReason = typeof EditOrderPackingStockReason[keyof typeof EditOrderPackingStockReason];
+
+
+export const EditOrderPackingStockReason = {
+  missing: 'missing',
+  damaged: 'damaged',
+} as const;
+
+/**
+ * #499. Owner only. Required to save a change of lines while the order is preparing or ready_for_dispatch (an item missing or damaged at packing). Lines only: contact and delivery stay as they are.
+ */
+export interface EditOrderPacking {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  reason: string;
+  /** Why the units that left the order are gone; they are written off as lost or damaged. */
+  stock_reason: EditOrderPackingStockReason;
+  /** The customer said yes to the change; must be true. */
+  customer_agreed: boolean;
 }
 
 export interface EditOrderResult {

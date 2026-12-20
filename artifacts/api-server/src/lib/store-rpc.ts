@@ -60,6 +60,8 @@ const STORE_AWARE: Record<string, boolean> = {
   place_order_with_delivery: true,
   place_manual_order_with_delivery: true,
   edit_order_with_delivery: true,
+  // #499: calls assert_row_in_store on the order and the acting user first.
+  edit_packed_order: true,
   save_delivery_method: true,
   // #501: each calls assert_row_in_store on the user and works only in that user's store.
   save_customer_address: true,

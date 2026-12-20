@@ -14,6 +14,7 @@ export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
   redeliver_order: "Admin.Audit.actions.redeliver_order",
   cancel_failed_delivery: "Admin.Audit.actions.cancel_failed_delivery",
   reassign_order_carrier: "Admin.Audit.actions.reassign_order_carrier",
+  packing_edit: "Admin.Audit.actions.packing_edit",
   assign_order_courier: "Admin.Audit.actions.assign_order_courier",
   auth_denied: "Admin.Audit.actions.auth_denied",
   bank_transfer_in: "Admin.Audit.actions.bank_transfer_in",

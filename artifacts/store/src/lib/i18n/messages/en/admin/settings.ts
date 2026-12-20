@@ -193,6 +193,7 @@ const part = {
       redeliver_order: "Failed order sent out again",
       cancel_failed_delivery: "Failed order cancelled",
       reassign_order_carrier: "Courier's order moved to someone else",
+      packing_edit: "Order changed at packing",
       assign_order_courier: "Courier assigned to order",
       close_cash_box: "Till closed",
       confirm_courier_handover: "Courier hand-over confirmed",

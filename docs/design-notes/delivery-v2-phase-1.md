@@ -186,3 +186,24 @@ None blocking. Default answer taken: a kind change is refused only while open or
   One transaction.
 - `GET /admin/couriers/:id/orders` lists the movable orders; `POST /admin/couriers/:id/reassign` moves them. The orders
   page has a "Move a courier's orders" panel: ready orders ticked, orders on their way the owner's to add.
+
+## 11. #499 as built (PR for #499)
+
+- `edit_packed_order(order, actor, items, subtotal, discount, set_fee, fee, reason, stock_reason)`: owner only (OR019),
+  preparing or ready_for_dispatch only (OR001), lines only, a reason of 1 to 500 characters (OR017), stock reason
+  `missing` or `damaged`; refused once the order had an attempt or courier units (OR018). `edit_order` lets those two
+  statuses through only while `app.packing_edit` names that order, and takes no holds for a ready order.
+- Ready order: only the difference per variant moves. What the order holds out is its own sales net of returns; fewer
+  units come back as `customer_return` (correlated to the sale, so at the cost it went out at), more units go out as
+  `online_sale` after a check against on hand minus other holds (ST014). Units that stay are not touched, so the
+  average cost holds. Preparing: holds only. In both, units that left the order are written off (`damage_write_off`,
+  note `lost:` or `damaged:`, loss report).
+- The fee follows the order's own method (price and "free over", even if switched off since), else the store's fee
+  rule; an order whose method was deleted keeps its fee. A total above the agreed one sets `confirmed_total`;
+  `guard_order_reconfirm` now also stops the move to shipped and a pickup hand-over from ready_for_dispatch (OR008)
+  until an answered call clears it, and a typed fee on a ready order asks again instead of clearing the wait. One
+  `audit_log` row (`packing_edit`) with reason, stock reason and totals.
+- `PATCH /admin/orders/:id` takes `packing` (reason, stock_reason, customer_agreed) for these statuses; contact or
+  delivery there is 409 `packing_edit_lines_only`. The order page shows "Change at packing" to the owner only.
+- Follow-ups: the margin report counts a removed line's units as unpriced units out; a cancel at packing does not yet
+  write off a missing unit; a prepaid order left above its new total has no refund step.

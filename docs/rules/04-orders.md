@@ -76,7 +76,8 @@ Status letters and sources: `docs/business-rules.md`.
   one sequence per store and never reused [delegated 2026-12-13].
 - D Before a courier is assigned, staff may change items, quantities, address, city and method. The server
   recomputes stock, fee and total; if the total goes up, the customer confirms by phone again. After a courier is
-  assigned the order is not edited: it is cancelled and placed again [delegated 2026-12-13]. Built in S9 and S10 (city and
+  assigned the order is not edited: it is cancelled and placed again [delegated 2026-12-13], except for an item missing
+  or damaged at packing (#499 below). Built in S9 and S10 (city and
   method; on an old order a typed fee that raises an existing fee asks again; a method order takes no typed fee).
 - D An item missing at the phone confirmation (stock was wrong): with the customer's yes the line is swapped or
   removed; the stock gets a correction with a reason; if the customer says no, the order is cancelled [delegated 2026-12-13].
@@ -133,3 +134,11 @@ Status letters and sources: `docs/business-rules.md`.
   none. An order on its way moves only by the owner and with a reason, since the goods are with the first courier;
   from then on the new carrier collects its cash and answers for its goods. Each move is written to the audit log
   on the order (owner's Audit page); a history list on the order page is a later step.
+- D Missing or damaged at packing (#499, BR-20, AU-07): while an order is preparing or ready_for_dispatch, the owner
+  may swap or remove its lines with the customer's yes, a reason, and whether the item was not found or damaged; the
+  units that leave the order are written off and show on the loss report. Only the owner, since it writes stock off
+  (roles table; Claude, as the safer reading of BR-20). Name, address and delivery do not change here. On a ready order
+  only the difference moves in stock. The server prices the fee and total again; if the total goes up, the order does
+  not leave (shipped, or handed over at the counter) until the customer confirms by phone. If the customer says no, the
+  order is cancelled as usual. Once the goods have been out with a courier (an attempt), the lines no longer change.
+  This is the only change of lines after a courier is assigned; each one goes to the audit log with its reason.

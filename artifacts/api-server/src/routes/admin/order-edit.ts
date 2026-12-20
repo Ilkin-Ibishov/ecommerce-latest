@@ -9,6 +9,7 @@ import { isStErrorCode, sendDbError } from "../../lib/db-error";
 import { shortLines } from "../../services/order-short-lines";
 import { param } from "../../lib/param";
 import { chooseDelivery, loadDeliveryMethods } from "../../services/delivery-methods";
+import { checkPackingEdit, packingMethodFee } from "../../services/packing-edit";
 import { isValidTypedPhone } from "../../lib/otp";
 
 // S9 (rules §4, design note s9-manual-orders §3): staff change an order before a courier is assigned. Kept lines keep
@@ -17,10 +18,12 @@ import { isValidTypedPhone } from "../../lib/otp";
 // with no fee rule keeps the order's fee); city and method may change too (S10); a contact-only
 // edit changes no money. preview
 // answers the totals without saving; saving new lines needs the total staff saw. edit_order does the rest in one
-// transaction (status, holds, "confirm again").
+// transaction (status, holds, "confirm again"). #499 (BR-20): while the order is preparing or ready_for_dispatch only
+// the lines change, with a reason, a stock reason and the customer's yes; edit_packed_order corrects the stock.
 const router = Router();
 
 const EDITABLE = new Set(["pending", "phone_verified"]);
+const PACKING = new Set(["preparing", "ready_for_dispatch"]);
 const cents = (n: number) => Math.round(n * 100);
 
 type Line = Record<string, unknown> & { line_total: number };
@@ -49,8 +52,14 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
     res.status(404).json({ error: "not_found" });
     return;
   }
-  if (!EDITABLE.has(order.status)) {
+  const packing = PACKING.has(order.status);
+  if (!EDITABLE.has(order.status) && !packing) {
     res.status(409).json({ error: "order_not_editable", code: "OR001" });
+    return;
+  }
+  const packingRefusal = packing ? checkPackingEdit(body, changesDelivery, req.userRole) : null;
+  if (packingRefusal) {
+    res.status(packingRefusal.status).json(packingRefusal.body);
     return;
   }
   // An unchanged phone saves as it is, so an old order with a bad phone can still be edited.
@@ -123,7 +132,12 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
   const moneyChanges = Boolean(items) || changesDelivery;
   let delivery: { city: string; methodId: string } | null = null;
   let ruleFee: number | null = null;
-  if (methodMode && moneyChanges) {
+  if (packing && order.delivery_method_id) {
+    ruleFee = await packingMethodFee(db, order.delivery_method_id, Math.max(0, subtotal - discount));
+  } else if (packing) {
+    // A method deleted since keeps the order's fee; only an order that never had a method takes the store's rule.
+    ruleFee = order.delivery_method_name ? null : await storeFee(db, subtotal);
+  } else if (methodMode && moneyChanges) {
     const city = body.city ?? order.city;
     const methodId = body.delivery_method_id ?? order.delivery_method_id;
     const choice = chooseDelivery(await loadDeliveryMethods(db), city, methodId, Math.max(0, subtotal - discount));
@@ -148,7 +162,7 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
     discount,
     delivery_fee: fee,
     // Against the total the customer agreed to: an earlier raise may still wait for their yes.
-    reconfirm: order.status === "phone_verified" && cents(newTotal) > cents(Number(order.confirmed_total ?? oldTotal)),
+    reconfirm: (order.status === "phone_verified" || packing) && cents(newTotal) > cents(Number(order.confirmed_total ?? oldTotal)),
   };
   if (body.preview) {
     res.json({ ...answer, preview: true });
@@ -188,10 +202,21 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
     p_subtotal: subtotal,
     p_discount: discount,
   };
-  const { data, error } = delivery
-    ? await db.rpc("edit_order_with_delivery", { ...common, p_city: delivery.city, p_method: delivery.methodId })
-    : await db.rpc("edit_order", { ...common, p_set_fee: ruleFee !== null, p_fee: ruleFee ?? 0 });
+  const { data, error } = packing
+    ? await db.rpc("edit_packed_order", {
+        p_order: orderId, p_actor: req.user!.id, p_items: common.p_items, p_subtotal: subtotal, p_discount: discount,
+        p_set_fee: ruleFee !== null, p_fee: ruleFee ?? 0,
+        p_reason: body.packing!.reason.trim(), p_stock_reason: body.packing!.stock_reason,
+      })
+    : delivery
+      ? await db.rpc("edit_order_with_delivery", { ...common, p_city: delivery.city, p_method: delivery.methodId })
+      : await db.rpc("edit_order", { ...common, p_set_fee: ruleFee !== null, p_fee: ruleFee ?? 0 });
   if (error) {
+    if (packing && isStErrorCode(error, "ST014")) {
+      // A ready order needs only the extra units: the database names the first short variant.
+      res.status(409).json({ error: "insufficient_available_stock", code: "ST014" });
+      return;
+    }
     if (items && isStErrorCode(error, "ST014")) {
       // Name every short line; the order's own holds count as free, since the edit releases them first.
       const byId = new Map(current.map((l) => [l.id, l]));
@@ -210,7 +235,8 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
     return;
   }
   const saved = (data ?? {}) as { new_total?: number; reconfirm?: boolean };
-  writeAudit({
+  // A packing change is written to the audit log by edit_packed_order itself, with its reason.
+  if (!packing) writeAudit({
     admin: db,
     req,
     actorId: req.user!.id,

@@ -51,6 +51,7 @@ A person has one role per store. The owner adds and removes staff and picks thei
 | Orders | Move a courier's orders on their way, with a reason (#498) | ✓ | — | — |
 | Orders | Mark delivered, refused or partly refused | ✓ | ✓ | own assigned only |
 | Orders | Cancel, with a reason; also on its way (#497) | ✓ | — | — |
+| Orders | Change the items at packing for a missing or damaged item; writes them off (#499) | ✓ | — | — |
 | Reservations | Create, take a deposit, fulfil | ✓ | ✓ | — |
 | Reservations | Release after the hold date (refund or keep the deposit) | ✓ | — | — |
 | Stock | Goods receipt: enter and confirm | ✓ | ✓ | — |

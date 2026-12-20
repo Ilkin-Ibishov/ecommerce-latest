@@ -138,7 +138,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
 
           <OrderCourierPanel order={order} onChanged={() => void loadOrder(true)} />
           <OrderAttemptsPanel order={order} onChanged={() => void loadOrder(true)} />
-          <OrderEditPanel order={order} onSaved={() => { void loadOrder(true); void desk.reload(); }} />
+          <OrderEditPanel order={order} isOwner={isAdmin} onSaved={() => { void loadOrder(true); void desk.reload(); }} />
           <OrderAddressPanel order={order} isOwner={isAdmin} onSaved={() => void loadOrder(true)} />
           <OrderCallsPanel status={order.status} calls={desk.calls} logCall={desk.logCall} />
           <OrderTransfersPanel
