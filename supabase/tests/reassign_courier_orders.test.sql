@@ -23,6 +23,8 @@ select public.set_opening_cost('00000000-0000-4000-8000-000000498b01', 1);
 insert into public.stock_movements (variant_id, quantity_delta, reason)
 values ('00000000-0000-4000-8000-000000498b01', 50, 'manual_adjustment');
 select public.add_delivery_preset();
+-- The cash box is started, so delivered cash shows in the lists to settle.
+select public.start_cash_box('{"100":1}', pg_temp.u('01'));
 create function pg_temp.o(p_id text) returns uuid language sql as $$ select ('00000000-0000-4000-8000-000000498c' || p_id)::uuid $$;
 create function pg_temp.u(p_id text) returns uuid language sql as $$ select ('00000000-0000-4000-8000-000000498a' || p_id)::uuid $$;
 create function pg_temp.place(p_id uuid, p_buyer text) returns uuid language sql as $$
