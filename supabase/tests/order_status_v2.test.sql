@@ -11,8 +11,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000493a03', 'v2-courier@example.invalid'),
   ('00000000-0000-4000-8000-000000493a04', 'v2-buyer2@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000000493a01';
-update public.users set role = 'courier' where id = '00000000-0000-4000-8000-000000493a03';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000000493a01';
+update public.users set role = 'courier', store_role_id = null where id = '00000000-0000-4000-8000-000000493a03';
 set local session_replication_role = origin;
 create function pg_temp.u(p_id text) returns uuid language sql as $$ select ('00000000-0000-4000-8000-000000493a' || p_id)::uuid $$;
 

@@ -8,9 +8,9 @@ INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-4000-8000-0000000e6f01', 's6-zero-owner@example.invalid'),
   ('00000000-0000-4000-8000-0000000e6f02', 's6-zero-seller@example.invalid');
 SET LOCAL session_replication_role = replica;
-UPDATE public.users SET role = 'admin', phone = '+994501119001', full_name = 'Owner'
+UPDATE public.users SET role = 'admin', store_role_id = null, phone = '+994501119001', full_name = 'Owner'
   WHERE id = '00000000-0000-4000-8000-0000000e6f01';
-UPDATE public.users SET role = 'staff', phone = '+994501119002', full_name = 'Seller'
+UPDATE public.users SET role = 'staff', store_role_id = public.ensure_default_store_role(store_id), phone = '+994501119002', full_name = 'Seller'
   WHERE id = '00000000-0000-4000-8000-0000000e6f02';
 SET LOCAL session_replication_role = origin;
 

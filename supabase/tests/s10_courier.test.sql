@@ -11,9 +11,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000120a04', 's10c-courier1@example.invalid'),
   ('00000000-0000-4000-8000-000000120a05', 's10c-courier2@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000000120a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000000120a02';
-update public.users set role = 'courier' where id in ('00000000-0000-4000-8000-000000120a04', '00000000-0000-4000-8000-000000120a05');
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000000120a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-000000120a02';
+update public.users set role = 'courier', store_role_id = null where id in ('00000000-0000-4000-8000-000000120a04', '00000000-0000-4000-8000-000000120a05');
 set local session_replication_role = origin;
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-000000120b00', 'pgtap-s10-courier', 10);
 insert into public.product_variants (id, product_id, sku, price, is_default, track_stock)
@@ -79,10 +79,10 @@ select public.assign_order_courier(pg_temp.o('03'), pg_temp.u('04'), pg_temp.u('
 select lives_ok($$select pg_temp.st(pg_temp.o('03'), 'shipped')$$, 'AC11 the seller can mark it on the way');
 
 -- AC15: a courier who becomes a seller leaves their open orders; finished ones keep the name.
-update public.users set role = 'staff' where id = pg_temp.u('04');
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = pg_temp.u('04');
 select is((select courier_id from public.orders where id = pg_temp.o('03')), null, 'AC15 an open order loses the old courier');
 select is((select courier_id from public.orders where id = pg_temp.o('01')), pg_temp.u('05'), 'AC15 another courier''s order is untouched');
-update public.users set role = 'staff' where id = pg_temp.u('05');
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = pg_temp.u('05');
 select is((select courier_id from public.orders where id = pg_temp.o('01')), pg_temp.u('05'), 'AC15 a delivered order keeps who carried it');
 select ok(not has_function_privilege('authenticated', 'public.courier_set_order_status(uuid, uuid, public.order_status, jsonb)', 'EXECUTE')
   and not has_function_privilege('authenticated', 'public.assign_order_courier(uuid, uuid, uuid)', 'EXECUTE'), 'only the API may call these');

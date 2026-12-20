@@ -10,7 +10,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000000b2', 'customer@example.invalid');
 
 set local session_replication_role = replica;
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000000b1';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-0000000000b1';
 set local session_replication_role = origin;
 
 insert into public.products (id, slug, price)

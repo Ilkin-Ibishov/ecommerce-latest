@@ -11,9 +11,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000e7a03', 's7-courier@example.invalid'),
   ('00000000-0000-4000-8000-0000000e7a04', 's7-courier2@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000e7a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000e7a02';
-update public.users set role = 'courier'
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-0000000e7a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-0000000e7a02';
+update public.users set role = 'courier', store_role_id = null
 where id in ('00000000-0000-4000-8000-0000000e7a03', '00000000-0000-4000-8000-0000000e7a04');
 set local session_replication_role = origin;
 

@@ -9,7 +9,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000004920a01', 'k492-owner@example.invalid'),
   ('00000000-0000-4000-8000-000004920a02', 'k492-buyer@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000004920a01';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000004920a01';
 set local session_replication_role = origin;
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-000004920b00', 'pgtap-k492', 10);
 insert into public.product_variants (id, product_id, sku, price, is_default, track_stock)
