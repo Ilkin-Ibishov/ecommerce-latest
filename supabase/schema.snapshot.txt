@@ -12895,21 +12895,6 @@ BEGIN
 END;
 $function$
 
-function | trg_guard_staff_price_update() | CREATE OR REPLACE FUNCTION public.trg_guard_staff_price_update()
- RETURNS trigger
- LANGUAGE plpgsql
- SET search_path TO 'public', 'extensions', 'pg_temp'
-AS $function$
-BEGIN
-  IF NEW.price IS DISTINCT FROM OLD.price THEN
-    IF EXISTS (SELECT 1 FROM public.users u WHERE u.id = auth.uid() AND u.role = 'staff') THEN
-      RAISE EXCEPTION 'Staff are not permitted to change product prices' USING ERRCODE = '42501';
-    END IF;
-  END IF;
-  RETURN NEW;
-END;
-$function$
-
 function | trg_guard_stocktake_lines_track_stock() | CREATE OR REPLACE FUNCTION public.trg_guard_stocktake_lines_track_stock()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -14179,7 +14164,6 @@ grant function | trg_guard_document_header_update() | postgres:EXECUTE, service_
 grant function | trg_guard_document_line_draft() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_non_draft_document_delete() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_receipt_costs_draft() | postgres:EXECUTE, service_role:EXECUTE
-grant function | trg_guard_staff_price_update() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_stocktake_lines_track_stock() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_store_api_write() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_store_id_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -15487,7 +15471,6 @@ trigger | public.product_translations.trg_product_translations_search_text | CRE
 trigger | public.product_translations.trg_product_translations_store_api_guard | CREATE TRIGGER trg_product_translations_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.product_translations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.product_variants.product_variants_guard_on_hand | CREATE TRIGGER product_variants_guard_on_hand BEFORE UPDATE OF on_hand ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_variant_on_hand_update() enabled=O
 trigger | public.product_variants.product_variants_guard_on_hand_insert | CREATE TRIGGER product_variants_guard_on_hand_insert BEFORE INSERT ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_variant_on_hand_insert() enabled=O
-trigger | public.product_variants.product_variants_guard_price | CREATE TRIGGER product_variants_guard_price BEFORE UPDATE OF price ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_staff_price_update() enabled=O
 trigger | public.product_variants.product_variants_guard_uom | CREATE TRIGGER product_variants_guard_uom BEFORE UPDATE OF unit_of_measure ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_variant_uom_immutable() enabled=O
 trigger | public.product_variants.trg_guard_variant_track_stock | CREATE TRIGGER trg_guard_variant_track_stock BEFORE UPDATE OF track_stock ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_track_stock_change() enabled=O
 trigger | public.product_variants.trg_product_variants_box_single | CREATE TRIGGER trg_product_variants_box_single BEFORE INSERT OR UPDATE OF product_id ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_box_single_variant() enabled=O
