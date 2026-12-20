@@ -115,6 +115,195 @@ export interface AssignCourierResult {
   courier_id: string;
 }
 
+export interface AssignCarrierRequest {
+  carrier_id: string;
+}
+
+export type AssignCarrierResultCarrierRole = typeof AssignCarrierResultCarrierRole[keyof typeof AssignCarrierResultCarrierRole];
+
+
+export const AssignCarrierResultCarrierRole = {
+  courier: 'courier',
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export interface AssignCarrierResult {
+  old_status: string;
+  new_status: string;
+  carrier_id: string;
+  carrier_role: AssignCarrierResultCarrierRole;
+}
+
+export type SelfDeliveredRequestMethod = typeof SelfDeliveredRequestMethod[keyof typeof SelfDeliveredRequestMethod];
+
+
+export const SelfDeliveredRequestMethod = {
+  cash: 'cash',
+  card: 'card',
+} as const;
+
+export interface RefusedLine {
+  item_id: string;
+  /** @minimum 1 */
+  quantity: number;
+}
+
+export interface SelfDeliveredRequest {
+  method: SelfDeliveredRequestMethod;
+  /** #494. Units the customer refused, as on a courier's delivery; they lower what is paid and come back. */
+  refused_lines?: RefusedLine[];
+}
+
+export interface HandoffRequest {
+  /** @maxLength 60 */
+  carrier_name?: string;
+  /** @maxLength 100 */
+  tracking_ref?: string;
+  /** @minimum 0 */
+  carrier_cost_azn?: number;
+}
+
+export type RecordDeliveryAttemptRequestReason = typeof RecordDeliveryAttemptRequestReason[keyof typeof RecordDeliveryAttemptRequestReason];
+
+
+export const RecordDeliveryAttemptRequestReason = {
+  not_home: 'not_home',
+  no_answer: 'no_answer',
+  wrong_address: 'wrong_address',
+  customer_rescheduled: 'customer_rescheduled',
+  other: 'other',
+} as const;
+
+export interface RecordDeliveryAttemptRequest {
+  reason: RecordDeliveryAttemptRequestReason;
+  /**
+     * Required with reason other.
+     * @maxLength 500
+     */
+  note?: string;
+  /**
+     * Today or up to 30 days ahead, Baku time.
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  next_delivery_date?: string;
+}
+
+export interface DeliveryAttemptResult {
+  attempt_no: number;
+  max_attempts: number;
+}
+
+export interface DeliveryAttempt {
+  attempt_no: number;
+  reason: string;
+  note: string | null;
+  next_delivery_date: string | null;
+  actor_id: string;
+  created_at: string;
+}
+
+export type DeliveryAttemptsResponseFailedCancelFault = typeof DeliveryAttemptsResponseFailedCancelFault[keyof typeof DeliveryAttemptsResponseFailedCancelFault];
+
+
+export const DeliveryAttemptsResponseFailedCancelFault = {
+  customer: 'customer',
+  shop: 'shop',
+} as const;
+
+export type DeliveryAttemptsResponseFailedCancel = {
+  fault: DeliveryAttemptsResponseFailedCancelFault;
+  paid_by_transfer?: number;
+  kept_fee?: number;
+  refund_due?: number;
+  reason?: string | null;
+  created_at: string;
+} | null;
+
+export interface DeliveryAttemptsResponse {
+  max_attempts: number;
+  attempts: DeliveryAttempt[];
+  failed_cancel: DeliveryAttemptsResponseFailedCancel;
+}
+
+export interface RedeliverRequest {
+  /**
+     * Today or up to 30 days ahead, Baku time.
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  next_delivery_date?: string;
+}
+
+export type FailedCancelRequestFault = typeof FailedCancelRequestFault[keyof typeof FailedCancelRequestFault];
+
+
+export const FailedCancelRequestFault = {
+  customer: 'customer',
+  shop: 'shop',
+} as const;
+
+export interface FailedCancelRequest {
+  fault: FailedCancelRequestFault;
+  /** @maxLength 500 */
+  reason?: string;
+}
+
+export type FailedCancelResultFault = typeof FailedCancelResultFault[keyof typeof FailedCancelResultFault];
+
+
+export const FailedCancelResultFault = {
+  customer: 'customer',
+  shop: 'shop',
+} as const;
+
+export interface FailedCancelResult {
+  fault: FailedCancelResultFault;
+  paid_by_transfer: number;
+  kept_fee: number;
+  refund_due: number;
+}
+
+export type CourierMovableOrderStatus = typeof CourierMovableOrderStatus[keyof typeof CourierMovableOrderStatus];
+
+
+export const CourierMovableOrderStatus = {
+  ready_for_dispatch: 'ready_for_dispatch',
+  shipped: 'shipped',
+} as const;
+
+export interface CourierMovableOrder {
+  id: string;
+  status: CourierMovableOrderStatus;
+  customer_name: string;
+  city: string | null;
+  delivery_address: string;
+  total_azn: number;
+  created_at: string;
+}
+
+export interface ReassignCourierOrdersRequest {
+  to_user_id: string;
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  order_ids?: string[];
+  /**
+     * Needed when an order on its way is on the list.
+     * @maxLength 500
+     */
+  reason?: string;
+}
+
+export interface ReassignCourierOrdersResult {
+  moved: number;
+  order_ids: string[];
+}
+
+export interface SelfDeliveryState {
+  enabled: boolean;
+}
+
 export interface CourierOrderLine {
   id: string;
   title: string;
@@ -122,22 +311,9 @@ export interface CourierOrderLine {
 }
 
 /**
- * #503. A point on the map.
+ * #500. Optional parts of the delivery address; each is trimmed and an empty one is stored as null.
  */
-export interface MapPoint {
-  lat: number;
-  lng: number;
-}
-
-/**
- * #504. The new address; a key left out keeps its value.
- */
-export interface OrderAddressChange {
-  /**
-   * @minLength 1
-   * @maxLength 500
-   */
-  delivery_address?: string;
+export interface AddressDetails {
   /** @maxLength 100 */
   building?: string | null;
   /** @maxLength 100 */
@@ -148,33 +324,14 @@ export interface OrderAddressChange {
   apartment?: string | null;
   /** @maxLength 100 */
   landmark?: string | null;
-  /**
-   * @minimum 38.3
-   * @maximum 41.95
-   * @nullable
-   */
-  lat?: number | null;
-  /**
-   * @minimum 44.7
-   * @maximum 50.9
-   * @nullable
-   */
-  lng?: number | null;
 }
 
-export interface ChangeOrderAddressRequest {
-  address: OrderAddressChange;
-  /**
-   * Required from the owner once the order is shipped.
-   * @maxLength 500
-   */
-  reason?: string;
-}
-
-export interface ChangeOrderAddressResult {
-  changed: boolean;
-  /** A courier already has the order and sees the change on their screen. */
-  notify_courier: boolean;
+/**
+ * #503. A point on the map.
+ */
+export interface MapPoint {
+  lat: number;
+  lng: number;
 }
 
 export interface CourierOrder {
@@ -213,12 +370,6 @@ export const CourierStatusRequestStatus = {
   refused_at_delivery: 'refused_at_delivery',
 } as const;
 
-export interface RefusedLine {
-  item_id: string;
-  /** @minimum 1 */
-  quantity: number;
-}
-
 export interface CourierStatusRequest {
   status: CourierStatusRequestStatus;
   /**
@@ -235,14 +386,14 @@ export interface CourierNoteRequest {
 
 export interface CourierPinRequest {
   /**
-   * @minimum 38.3
-   * @maximum 41.95
-   */
+     * @minimum 38.3
+     * @maximum 41.95
+     */
   lat: number;
   /**
-   * @minimum 44.7
-   * @maximum 50.9
-   */
+     * @minimum 44.7
+     * @maximum 50.9
+     */
   lng: number;
 }
 
@@ -518,10 +669,29 @@ export const UserRole = {
   admin: 'admin',
 } as const;
 
+/**
+ * Team rows only (#536). Result of the last WhatsApp invite, or null when none was sent.
+ */
+export type UserListUsersItemInviteStatus = typeof UserListUsersItemInviteStatus[keyof typeof UserListUsersItemInviteStatus] | null;
+
+
+export const UserListUsersItemInviteStatus = {
+  sent: 'sent',
+  failed: 'failed',
+} as const;
+
 export type UserListUsersItem = {
   id: string;
   role?: UserRole;
   order_count: number;
+  /** Team rows only (#536). The member has set a password. */
+  has_password?: boolean;
+  /** Team rows only (#536). The member's last code or password sign-in, or null. */
+  last_sign_in_at?: string | null;
+  /** Team rows only (#536). Result of the last WhatsApp invite, or null when none was sent. */
+  invite_status?: UserListUsersItemInviteStatus;
+  /** Team rows only (#536). Short reason of a failed invite, for example messaging_unavailable. */
+  invite_error?: string | null;
   [key: string]: unknown;
  };
 
@@ -561,11 +731,48 @@ export type UserCreateResultUser = {
   role: UserRole;
 };
 
+/**
+ * #536. Result of the WhatsApp invite sent on add. A failed invite never fails the add; the team list shows the reason and the owner can resend it.
+ */
+export type UserCreateResultInviteStatus = typeof UserCreateResultInviteStatus[keyof typeof UserCreateResultInviteStatus];
+
+
+export const UserCreateResultInviteStatus = {
+  sent: 'sent',
+  failed: 'failed',
+} as const;
+
 export interface UserCreateResult {
   success: boolean;
   user: UserCreateResultUser;
   /** Present (true) only when an existing customer was promoted */
   promoted?: boolean;
+  /** #536. Result of the WhatsApp invite sent on add. A failed invite never fails the add; the team list shows the reason and the owner can resend it. */
+  invite_status?: UserCreateResultInviteStatus;
+}
+
+export type StaffInviteResultInviteStatus = typeof StaffInviteResultInviteStatus[keyof typeof StaffInviteResultInviteStatus];
+
+
+export const StaffInviteResultInviteStatus = {
+  sent: 'sent',
+} as const;
+
+export interface StaffInviteResult {
+  invite_status: StaffInviteResultInviteStatus;
+}
+
+export type InviteRateLimitedError = typeof InviteRateLimitedError[keyof typeof InviteRateLimitedError];
+
+
+export const InviteRateLimitedError = {
+  invite_rate_limited: 'invite_rate_limited',
+} as const;
+
+export interface InviteRateLimited {
+  error: InviteRateLimitedError;
+  /** @minimum 1 */
+  retry_after_s: number;
 }
 
 export type UpdateUserRoleRequestRole = typeof UpdateUserRoleRequestRole[keyof typeof UpdateUserRoleRequestRole];
@@ -625,25 +832,16 @@ export const ManualOrderRequestSource = {
  */
 export type ManualOrderRequestDeliveryLocation = {
   /**
-   * @minimum 38.3
-   * @maximum 41.95
-   */
+     * @minimum 38.3
+     * @maximum 41.95
+     */
   lat: number;
   /**
-   * @minimum 44.7
-   * @maximum 50.9
-   */
+     * @minimum 44.7
+     * @maximum 50.9
+     */
   lng: number;
 } | null;
-
-export interface LocationLinkRequest {
-  /**
-   * What the customer sent, such as a Google Maps link or "40.4093, 49.8671".
-   * @minLength 1
-   * @maxLength 2000
-   */
-  text: string;
-}
 
 export interface ManualOrderRequest {
   /**
@@ -841,9 +1039,9 @@ export interface UpdateOrderStatusRequest {
   /** S7 (#346). Only with status delivered on a pickup order; how the customer paid at the shop. Cash counts into the cash box. */
   pickup_payment_method?: UpdateOrderStatusRequestPickupPaymentMethod;
   /**
-   * #497. Only with status cancelled, by the owner. Why the order is cancelled; required with every cancel.
-   * @maxLength 500
-   */
+     * #497. Only with status cancelled, by the owner. Why the order is cancelled; required with every cancel.
+     * @maxLength 500
+     */
   cancel_reason?: string;
 }
 
@@ -997,6 +1195,9 @@ export const UpdateStoreSettingsRequestBrandBannerEnabled = {
   false: 'false',
 } as const;
 
+/**
+ * #494. The owner and sellers may carry own-courier orders. Unset, on only in a store with no courier.
+ */
 export type UpdateStoreSettingsRequestDeliverySelfDelivery = typeof UpdateStoreSettingsRequestDeliverySelfDelivery[keyof typeof UpdateStoreSettingsRequestDeliverySelfDelivery];
 
 
@@ -1005,18 +1206,24 @@ export const UpdateStoreSettingsRequestDeliverySelfDelivery = {
   false: 'false',
 } as const;
 
-export type UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp = typeof UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp[keyof typeof UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp];
-
-
-export const UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp = {
-  true: 'true',
-  false: 'false',
-} as const;
-
+/**
+ * #493. Orders pass through preparing between phone_verified and ready_for_dispatch. Off when unset.
+ */
 export type UpdateStoreSettingsRequestDeliveryPreparingStep = typeof UpdateStoreSettingsRequestDeliveryPreparingStep[keyof typeof UpdateStoreSettingsRequestDeliveryPreparingStep];
 
 
 export const UpdateStoreSettingsRequestDeliveryPreparingStep = {
+  true: 'true',
+  false: 'false',
+} as const;
+
+/**
+ * #496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset.
+ */
+export type UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp = typeof UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp[keyof typeof UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp];
+
+
+export const UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp = {
   true: 'true',
   false: 'false',
 } as const;
@@ -1038,9 +1245,9 @@ export interface UpdateStoreSettingsRequest {
   /** #493. Orders pass through preparing between phone_verified and ready_for_dispatch. Off when unset. */
   delivery_preparing_step?: UpdateStoreSettingsRequestDeliveryPreparingStep;
   /**
-   * #496. Failed delivery attempts after which only the owner sends an order out again. 3 when unset.
-   * @pattern ^[1-9][0-9]?$
-   */
+     * #496. Failed delivery attempts after which only the owner sends an order out again. 3 when unset.
+     * @pattern ^[1-9][0-9]?$
+     */
   delivery_max_attempts?: string;
   /** #496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset. */
   delivery_failed_owner_whatsapp?: UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp;
@@ -2253,10 +2460,24 @@ export interface PasswordLoginRequest {
   password: string;
 }
 
+export interface LocationLinkRequest {
+  /**
+     * What the customer sent, such as a Google Maps link or "40.4093, 49.8671".
+     * @minLength 1
+     * @maxLength 2000
+     */
+  text: string;
+}
+
 /**
- * #500. Optional parts of the delivery address; each is trimmed and an empty one is stored as null.
+ * #504. The new address; a key left out keeps its value.
  */
-export interface AddressDetails {
+export interface OrderAddressChange {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  delivery_address?: string;
   /** @maxLength 100 */
   building?: string | null;
   /** @maxLength 100 */
@@ -2267,17 +2488,32 @@ export interface AddressDetails {
   apartment?: string | null;
   /** @maxLength 100 */
   landmark?: string | null;
+  /**
+     * @minimum 38.3
+     * @maximum 41.95
+     */
+  lat?: number | null;
+  /**
+     * @minimum 44.7
+     * @maximum 50.9
+     */
+  lng?: number | null;
 }
 
-export type CreateOrderRequestItemsItem = {
-  product_id: string;
-  variant_id?: string;
+export interface ChangeOrderAddressRequest {
+  address: OrderAddressChange;
   /**
-     * @minimum 1
-     * @maximum 99
+     * Required from the owner once the order is shipped.
+     * @maxLength 500
      */
-  quantity: number;
-};
+  reason?: string;
+}
+
+export interface ChangeOrderAddressResult {
+  changed: boolean;
+  /** A courier already has the order and sees the change on their screen. */
+  notify_courier: boolean;
+}
 
 /**
  * autocomplete: a picked Google suggestion; pin: placed or moved on the map, or the customer's own location.
@@ -2295,23 +2531,33 @@ export const DeliveryLocationSource = {
  */
 export interface DeliveryLocation {
   /**
-   * @minimum 38.3
-   * @maximum 41.95
-   */
+     * @minimum 38.3
+     * @maximum 41.95
+     */
   lat: number;
   /**
-   * @minimum 44.7
-   * @maximum 50.9
-   */
+     * @minimum 44.7
+     * @maximum 50.9
+     */
   lng: number;
   /** autocomplete: a picked Google suggestion; pin: placed or moved on the map, or the customer's own location. */
   source: DeliveryLocationSource;
   /**
-   * The Google place id of the picked suggestion.
-   * @maxLength 300
-   */
+     * The Google place id of the picked suggestion.
+     * @maxLength 300
+     */
   place_id?: string;
 }
+
+export type CreateOrderRequestItemsItem = {
+  product_id: string;
+  variant_id?: string;
+  /**
+     * @minimum 1
+     * @maximum 99
+     */
+  quantity: number;
+};
 
 export interface CreateOrderRequest {
   /**
@@ -2360,6 +2606,10 @@ export interface CreateOrderRequest {
   displayed_total: number;
   /** @minimum 0 */
   displayed_delivery_fee?: number | null;
+}
+
+export interface PreparingStepState {
+  enabled: boolean;
 }
 
 export interface SuccessResponse {
@@ -2584,7 +2834,7 @@ export interface MarginReportResponse {
   total_units_sold: number;
   total_unpriced_units?: number;
   unpriced_units_out?: number;
-  /** #495. What the shop paid delivery services for hand-overs in the period; left out for a category, null when it could not be read. */
+  /** #495. What the shop paid delivery services (Bolt, Wolt, post) for hand-overs in the period; the shop's cost, apart from the delivery fee. Left out when the report is narrowed to a category; null when it could not be read. */
   total_delivery_service_cost?: number | null;
   variants: MarginReportVariantRow[];
   categories: MarginReportCategoryRow[];

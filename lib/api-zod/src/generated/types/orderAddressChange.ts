@@ -11,9 +11,9 @@
  */
 export interface OrderAddressChange {
   /**
-   * @minLength 1
-   * @maxLength 500
-   */
+     * @minLength 1
+     * @maxLength 500
+     */
   delivery_address?: string;
   /** @maxLength 100 */
   building?: string | null;
@@ -26,15 +26,13 @@ export interface OrderAddressChange {
   /** @maxLength 100 */
   landmark?: string | null;
   /**
-   * @minimum 38.3
-   * @maximum 41.95
-   * @nullable
-   */
+     * @minimum 38.3
+     * @maximum 41.95
+     */
   lat?: number | null;
   /**
-   * @minimum 44.7
-   * @maximum 50.9
-   * @nullable
-   */
+     * @minimum 44.7
+     * @maximum 50.9
+     */
   lng?: number | null;
 }

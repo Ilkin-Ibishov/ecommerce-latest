@@ -21,8 +21,8 @@ export interface UpdateOrderStatusRequest {
   /** S7 (#346). Only with status delivered on a pickup order; how the customer paid at the shop. Cash counts into the cash box. */
   pickup_payment_method?: UpdateOrderStatusRequestPickupPaymentMethod;
   /**
-   * #497. Only with status cancelled, by the owner. Why the order is cancelled; required with every cancel.
-   * @maxLength 500
-   */
+     * #497. Only with status cancelled, by the owner. Why the order is cancelled; required with every cancel.
+     * @maxLength 500
+     */
   cancel_reason?: string;
 }

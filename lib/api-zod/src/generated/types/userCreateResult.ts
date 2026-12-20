@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { UserCreateResultInviteStatus } from './userCreateResultInviteStatus';
 import type { UserCreateResultUser } from './userCreateResultUser';
 
 export interface UserCreateResult {
@@ -12,4 +13,6 @@ export interface UserCreateResult {
   user: UserCreateResultUser;
   /** Present (true) only when an existing customer was promoted */
   promoted?: boolean;
+  /** #536. Result of the WhatsApp invite sent on add. A failed invite never fails the add; the team list shows the reason and the owner can resend it. */
+  invite_status?: UserCreateResultInviteStatus;
 }

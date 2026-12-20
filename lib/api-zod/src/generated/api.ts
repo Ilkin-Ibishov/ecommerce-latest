@@ -71,27 +71,25 @@ export const createOrderBodyCustomerPhoneMax = 30;
 
 export const createOrderBodyDeliveryAddressMax = 500;
 
-export const createOrderBodyAddressDetailsBuildingMax = 100;
+export const createOrderBodyAddressDetailsOneBuildingMax = 100;
 
-export const createOrderBodyAddressDetailsEntranceMax = 100;
+export const createOrderBodyAddressDetailsOneEntranceMax = 100;
 
-export const createOrderBodyAddressDetailsFloorMax = 100;
+export const createOrderBodyAddressDetailsOneFloorMax = 100;
 
-export const createOrderBodyAddressDetailsApartmentMax = 100;
+export const createOrderBodyAddressDetailsOneApartmentMax = 100;
 
-export const createOrderBodyAddressDetailsLandmarkMax = 100;
+export const createOrderBodyAddressDetailsOneLandmarkMax = 100;
 
 export const createOrderBodyAddressLabelMax = 40;
 
-export const createOrderBodyDeliveryLocationLatMin = 38.3;
+export const createOrderBodyDeliveryLocationOneLatMin = 38.3;
+export const createOrderBodyDeliveryLocationOneLatMax = 41.95;
 
-export const createOrderBodyDeliveryLocationLatMax = 41.95;
+export const createOrderBodyDeliveryLocationOneLngMin = 44.7;
+export const createOrderBodyDeliveryLocationOneLngMax = 50.9;
 
-export const createOrderBodyDeliveryLocationLngMin = 44.7;
-
-export const createOrderBodyDeliveryLocationLngMax = 50.9;
-
-export const createOrderBodyDeliveryLocationPlaceIdMax = 300;
+export const createOrderBodyDeliveryLocationOnePlaceIdMax = 300;
 
 export const createOrderBodyNotesMax = 1000;
 
@@ -115,20 +113,20 @@ export const CreateOrderBody = zod.object({
   "customer_phone": zod.string().max(createOrderBodyCustomerPhoneMax).optional().describe('Deprecated and ignored server-side; the server sets customer_phone from the verified user profile.'),
   "delivery_address": zod.string().min(1).max(createOrderBodyDeliveryAddressMax),
   "address_details": zod.object({
-  "building": zod.string().max(createOrderBodyAddressDetailsBuildingMax).nullish(),
-  "entrance": zod.string().max(createOrderBodyAddressDetailsEntranceMax).nullish(),
-  "floor": zod.string().max(createOrderBodyAddressDetailsFloorMax).nullish(),
-  "apartment": zod.string().max(createOrderBodyAddressDetailsApartmentMax).nullish(),
-  "landmark": zod.string().max(createOrderBodyAddressDetailsLandmarkMax).nullish()
-}).nullish(),
+  "building": zod.string().max(createOrderBodyAddressDetailsOneBuildingMax).nullish(),
+  "entrance": zod.string().max(createOrderBodyAddressDetailsOneEntranceMax).nullish(),
+  "floor": zod.string().max(createOrderBodyAddressDetailsOneFloorMax).nullish(),
+  "apartment": zod.string().max(createOrderBodyAddressDetailsOneApartmentMax).nullish(),
+  "landmark": zod.string().max(createOrderBodyAddressDetailsOneLandmarkMax).nullish()
+}).describe('#500. Optional parts of the delivery address; each is trimmed and an empty one is stored as null.').nullish(),
   "customer_address_id": zod.string().uuid().optional().describe('#501. The saved address the customer picked; the order still carries its own address text and details.'),
   "save_address": zod.boolean().optional().describe('#501. Save this newly typed address to the customer\'s address book (the first one becomes the default).'),
   "address_label": zod.string().max(createOrderBodyAddressLabelMax).optional().describe('#501. Label for the saved address, such as Home or Work.'),
   "delivery_location": zod.object({
-  "lat": zod.number().min(createOrderBodyDeliveryLocationLatMin).max(createOrderBodyDeliveryLocationLatMax),
-  "lng": zod.number().min(createOrderBodyDeliveryLocationLngMin).max(createOrderBodyDeliveryLocationLngMax),
+  "lat": zod.number().min(createOrderBodyDeliveryLocationOneLatMin).max(createOrderBodyDeliveryLocationOneLatMax),
+  "lng": zod.number().min(createOrderBodyDeliveryLocationOneLngMin).max(createOrderBodyDeliveryLocationOneLngMax),
   "source": zod.enum(['autocomplete', 'pin']).describe('autocomplete: a picked Google suggestion; pin: placed or moved on the map, or the customer\'s own location.'),
-  "place_id": zod.string().max(createOrderBodyDeliveryLocationPlaceIdMax).optional().describe('The Google place id of the picked suggestion.')
+  "place_id": zod.string().max(createOrderBodyDeliveryLocationOnePlaceIdMax).optional().describe('The Google place id of the picked suggestion.')
 }).describe('#502. The delivery pin the customer confirmed on the map. Inside Azerbaijan only; without it the order goes by the text address.').nullish(),
   "notes": zod.string().max(createOrderBodyNotesMax).nullish(),
   "coupon_code": zod.string().max(createOrderBodyCouponCodeMax).optional(),
@@ -2885,6 +2883,15 @@ export const DeleteCommentResponse = zod.object({
 
 
 /**
+ * #493. Owner and sellers. On when the store setting delivery_preparing_step is true.
+ * @summary Whether the store uses the preparing step
+ */
+export const GetPreparingStepResponse = zod.object({
+  "enabled": zod.boolean()
+})
+
+
+/**
  * Returns every store_settings key as a string map.
  * @summary Read store settings
  */
@@ -2900,7 +2907,6 @@ export const updateStoreSettingsBodyDeadStockDaysRegExp = new RegExp('^[1-9][0-9
 export const updateStoreSettingsBodyReorderTargetDaysRegExp = new RegExp('^[1-9][0-9]\*$');
 export const updateStoreSettingsBodyReorderVelocityWindowDaysRegExp = new RegExp('^[1-9][0-9]\*$');
 export const updateStoreSettingsBodyReorderMinSalesRegExp = new RegExp('^[1-9][0-9]\*$');
-
 export const updateStoreSettingsBodyDeliveryMaxAttemptsRegExp = new RegExp('^[1-9][0-9]?$');
 
 
@@ -3483,22 +3489,20 @@ export const createManualOrderBodyCustomerPhoneMax = 30;
 
 export const createManualOrderBodyDeliveryAddressMax = 500;
 
-export const createManualOrderBodyAddressDetailsBuildingMax = 100;
+export const createManualOrderBodyAddressDetailsOneBuildingMax = 100;
 
-export const createManualOrderBodyAddressDetailsEntranceMax = 100;
+export const createManualOrderBodyAddressDetailsOneEntranceMax = 100;
 
-export const createManualOrderBodyAddressDetailsFloorMax = 100;
+export const createManualOrderBodyAddressDetailsOneFloorMax = 100;
 
-export const createManualOrderBodyAddressDetailsApartmentMax = 100;
+export const createManualOrderBodyAddressDetailsOneApartmentMax = 100;
 
-export const createManualOrderBodyAddressDetailsLandmarkMax = 100;
+export const createManualOrderBodyAddressDetailsOneLandmarkMax = 100;
 
 export const createManualOrderBodyDeliveryLocationLatMin = 38.3;
-
 export const createManualOrderBodyDeliveryLocationLatMax = 41.95;
 
 export const createManualOrderBodyDeliveryLocationLngMin = 44.7;
-
 export const createManualOrderBodyDeliveryLocationLngMax = 50.9;
 
 export const createManualOrderBodyNotesMax = 1000;
@@ -3517,12 +3521,12 @@ export const CreateManualOrderBody = zod.object({
   "customer_phone": zod.string().min(1).max(createManualOrderBodyCustomerPhoneMax),
   "delivery_address": zod.string().min(1).max(createManualOrderBodyDeliveryAddressMax),
   "address_details": zod.object({
-  "building": zod.string().max(createManualOrderBodyAddressDetailsBuildingMax).nullish(),
-  "entrance": zod.string().max(createManualOrderBodyAddressDetailsEntranceMax).nullish(),
-  "floor": zod.string().max(createManualOrderBodyAddressDetailsFloorMax).nullish(),
-  "apartment": zod.string().max(createManualOrderBodyAddressDetailsApartmentMax).nullish(),
-  "landmark": zod.string().max(createManualOrderBodyAddressDetailsLandmarkMax).nullish()
-}).nullish(),
+  "building": zod.string().max(createManualOrderBodyAddressDetailsOneBuildingMax).nullish(),
+  "entrance": zod.string().max(createManualOrderBodyAddressDetailsOneEntranceMax).nullish(),
+  "floor": zod.string().max(createManualOrderBodyAddressDetailsOneFloorMax).nullish(),
+  "apartment": zod.string().max(createManualOrderBodyAddressDetailsOneApartmentMax).nullish(),
+  "landmark": zod.string().max(createManualOrderBodyAddressDetailsOneLandmarkMax).nullish()
+}).describe('#500. Optional parts of the delivery address; each is trimmed and an empty one is stored as null.').nullish(),
   "delivery_location": zod.object({
   "lat": zod.number().min(createManualOrderBodyDeliveryLocationLatMin).max(createManualOrderBodyDeliveryLocationLatMax),
   "lng": zod.number().min(createManualOrderBodyDeliveryLocationLngMin).max(createManualOrderBodyDeliveryLocationLngMax)
@@ -3612,10 +3616,6 @@ export const EditOrderResponse = zod.object({
 
 
 /**
- * S9. Staff and owner. Kept as written. An answered call clears "confirm again"; confirm also moves a pending order to phone_verified.
- * @summary Log a call to the customer
- */
-/**
  * #504. Staff and owner until the order is shipped; after that the owner only, with a reason. Keys left out keep their value; lat and lng null clear the pin. Every change is kept with its old and new values.
  * @summary Change the delivery address after ordering
  */
@@ -3636,11 +3636,9 @@ export const changeOrderAddressBodyAddressApartmentMax = 100;
 export const changeOrderAddressBodyAddressLandmarkMax = 100;
 
 export const changeOrderAddressBodyAddressLatMin = 38.3;
-
 export const changeOrderAddressBodyAddressLatMax = 41.95;
 
 export const changeOrderAddressBodyAddressLngMin = 44.7;
-
 export const changeOrderAddressBodyAddressLngMax = 50.9;
 
 export const changeOrderAddressBodyReasonMax = 500;
@@ -3667,6 +3665,10 @@ export const ChangeOrderAddressResponse = zod.object({
 })
 
 
+/**
+ * S9. Staff and owner. Kept as written. An answered call clears "confirm again"; confirm also moves a pending order to phone_verified.
+ * @summary Log a call to the customer
+ */
 export const LogOrderCallParams = zod.object({
   "id": zod.coerce.string()
 })
@@ -3742,9 +3744,9 @@ export const UpdateOrderStatusParams = zod.object({
 
 export const updateOrderStatusBodyDeliveryFeeAznRegExp = new RegExp('^\\d{1,8}(\\.\\d{1,2})?$');
 
-
-
 export const updateOrderStatusBodyCancelReasonMax = 500;
+
+
 
 export const UpdateOrderStatusBody = zod.object({
   "status": zod.enum(['pending', 'phone_verified', 'preparing', 'ready_for_dispatch', 'shipped', 'delivery_failed', 'delivered', 'refused_at_delivery', 'cancelled']).optional(),
@@ -3940,7 +3942,11 @@ export const ListUsersResponse = zod.object({
   "users": zod.array(zod.object({
   "id": zod.string(),
   "role": zod.enum(['customer', 'staff', 'courier', 'admin']).optional(),
-  "order_count": zod.number()
+  "order_count": zod.number(),
+  "has_password": zod.boolean().optional().describe('Team rows only (#536). The member has set a password.'),
+  "last_sign_in_at": zod.coerce.date().nullish().describe('Team rows only (#536). The member\'s last code or password sign-in, or null.'),
+  "invite_status": zod.enum(['sent', 'failed']).nullish().describe('Team rows only (#536). Result of the last WhatsApp invite, or null when none was sent.'),
+  "invite_error": zod.string().nullish().describe('Team rows only (#536). Short reason of a failed invite, for example messaging_unavailable.')
 })),
   "total": zod.number(),
   "page": zod.number(),
@@ -3969,7 +3975,8 @@ export const CreateStaffUserResponse = zod.object({
   "full_name": zod.string().nullish(),
   "role": zod.enum(['customer', 'staff', 'courier', 'admin'])
 }),
-  "promoted": zod.boolean().optional().describe('Present (true) only when an existing customer was promoted')
+  "promoted": zod.boolean().optional().describe('Present (true) only when an existing customer was promoted'),
+  "invite_status": zod.enum(['sent', 'failed']).optional().describe('#536. Result of the WhatsApp invite sent on add. A failed invite never fails the add; the team list shows the reason and the owner can resend it.')
 })
 
 
@@ -3983,6 +3990,19 @@ export const ResetStaffPasswordParams = zod.object({
 
 export const ResetStaffPasswordResponse = zod.object({
   "success": zod.boolean()
+})
+
+
+/**
+ * Owner only (#536; #542 moves it to employees.manage). At most one invite per member every 10 minutes and five a Baku business day, counting the invite sent on add. The result is kept for the team list and audited (resend_invite).
+ * @summary Send a seller or courier the WhatsApp invite again
+ */
+export const ResendStaffInviteParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const ResendStaffInviteResponse = zod.object({
+  "invite_status": zod.enum(['sent'])
 })
 
 
@@ -5277,12 +5297,19 @@ export const SetOrderSelfDeliveredParams = zod.object({
   "id": zod.coerce.string()
 })
 
+
+
+
 export const SetOrderSelfDeliveredBody = zod.object({
   "method": zod.enum(['cash', 'card']),
   "refused_lines": zod.array(zod.object({
   "item_id": zod.string().uuid(),
   "quantity": zod.number().min(1)
 })).optional().describe('#494. Units the customer refused, as on a courier\'s delivery; they lower what is paid and come back.')
+})
+
+export const SetOrderSelfDeliveredResponse = zod.object({
+  "success": zod.boolean()
 })
 
 
@@ -5300,10 +5327,16 @@ export const handOrderToCarrierBodyTrackingRefMax = 100;
 
 export const handOrderToCarrierBodyCarrierCostAznMin = 0;
 
+
+
 export const HandOrderToCarrierBody = zod.object({
   "carrier_name": zod.string().max(handOrderToCarrierBodyCarrierNameMax).optional(),
   "tracking_ref": zod.string().max(handOrderToCarrierBodyTrackingRefMax).optional(),
   "carrier_cost_azn": zod.number().min(handOrderToCarrierBodyCarrierCostAznMin).optional()
+})
+
+export const HandOrderToCarrierResponse = zod.object({
+  "success": zod.boolean()
 })
 
 
@@ -5330,7 +5363,7 @@ export const ListDeliveryAttemptsResponse = zod.object({
   "paid_by_transfer": zod.number().optional(),
   "kept_fee": zod.number().optional(),
   "refund_due": zod.number().optional(),
-  "reason": zod.string().nullable().optional(),
+  "reason": zod.string().nullish(),
   "created_at": zod.string()
 }).nullable()
 })
@@ -5347,6 +5380,7 @@ export const RecordDeliveryAttemptParams = zod.object({
 export const recordDeliveryAttemptBodyNoteMax = 500;
 
 export const recordDeliveryAttemptBodyNextDeliveryDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
 
 export const RecordDeliveryAttemptBody = zod.object({
   "reason": zod.enum(['not_home', 'no_answer', 'wrong_address', 'customer_rescheduled', 'other']),
@@ -5370,6 +5404,7 @@ export const RedeliverOrderParams = zod.object({
 
 export const redeliverOrderBodyNextDeliveryDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 
+
 export const RedeliverOrderBody = zod.object({
   "next_delivery_date": zod.string().regex(redeliverOrderBodyNextDeliveryDateRegExp).optional().describe('Today or up to 30 days ahead, Baku time.')
 })
@@ -5388,6 +5423,8 @@ export const CancelFailedDeliveryParams = zod.object({
 })
 
 export const cancelFailedDeliveryBodyReasonMax = 500;
+
+
 
 export const CancelFailedDeliveryBody = zod.object({
   "fault": zod.enum(['customer', 'shop']),
@@ -5430,15 +5467,15 @@ export const ReassignCourierOrdersParams = zod.object({
   "id": zod.coerce.string()
 })
 
-export const reassignCourierOrdersBodyOrderIdsMin = 1;
-
 export const reassignCourierOrdersBodyOrderIdsMax = 200;
 
 export const reassignCourierOrdersBodyReasonMax = 500;
 
+
+
 export const ReassignCourierOrdersBody = zod.object({
   "to_user_id": zod.string().uuid(),
-  "order_ids": zod.array(zod.string().uuid()).min(reassignCourierOrdersBodyOrderIdsMin).max(reassignCourierOrdersBodyOrderIdsMax).optional(),
+  "order_ids": zod.array(zod.string().uuid()).min(1).max(reassignCourierOrdersBodyOrderIdsMax).optional(),
   "reason": zod.string().max(reassignCourierOrdersBodyReasonMax).optional().describe('Needed when an order on its way is on the list.')
 })
 
@@ -5461,15 +5498,17 @@ export const GetSelfDeliveryResponse = zod.object({
  * S10. Couriers only. Open deliveries (ready_for_dispatch, shipped, delivery_failed) and those finished in the last 24 hours, with the amount to collect (total minus recorded transfers).
  * @summary The signed-in courier's deliveries
  */
-export const listCourierOrdersResponseAddressDetailsBuildingMax = 100;
+export const listCourierOrdersResponseAddressDetailsOneBuildingMax = 100;
 
-export const listCourierOrdersResponseAddressDetailsEntranceMax = 100;
+export const listCourierOrdersResponseAddressDetailsOneEntranceMax = 100;
 
-export const listCourierOrdersResponseAddressDetailsFloorMax = 100;
+export const listCourierOrdersResponseAddressDetailsOneFloorMax = 100;
 
-export const listCourierOrdersResponseAddressDetailsApartmentMax = 100;
+export const listCourierOrdersResponseAddressDetailsOneApartmentMax = 100;
 
-export const listCourierOrdersResponseAddressDetailsLandmarkMax = 100;
+export const listCourierOrdersResponseAddressDetailsOneLandmarkMax = 100;
+
+
 
 export const ListCourierOrdersResponseItem = zod.object({
   "id": zod.string().uuid(),
@@ -5478,12 +5517,12 @@ export const ListCourierOrdersResponseItem = zod.object({
   "customer_phone": zod.string().nullable().describe('Null once the delivery has finished.'),
   "delivery_address": zod.string(),
   "address_details": zod.object({
-  "building": zod.string().max(listCourierOrdersResponseAddressDetailsBuildingMax).nullish(),
-  "entrance": zod.string().max(listCourierOrdersResponseAddressDetailsEntranceMax).nullish(),
-  "floor": zod.string().max(listCourierOrdersResponseAddressDetailsFloorMax).nullish(),
-  "apartment": zod.string().max(listCourierOrdersResponseAddressDetailsApartmentMax).nullish(),
-  "landmark": zod.string().max(listCourierOrdersResponseAddressDetailsLandmarkMax).nullish()
-}).nullish().describe('#500. Null once the delivery has finished, like the phone.'),
+  "building": zod.string().max(listCourierOrdersResponseAddressDetailsOneBuildingMax).nullish(),
+  "entrance": zod.string().max(listCourierOrdersResponseAddressDetailsOneEntranceMax).nullish(),
+  "floor": zod.string().max(listCourierOrdersResponseAddressDetailsOneFloorMax).nullish(),
+  "apartment": zod.string().max(listCourierOrdersResponseAddressDetailsOneApartmentMax).nullish(),
+  "landmark": zod.string().max(listCourierOrdersResponseAddressDetailsOneLandmarkMax).nullish()
+}).describe('#500. Optional parts of the delivery address; each is trimmed and an empty one is stored as null.').nullish().describe('#500. Null once the delivery has finished, like the phone.'),
   "location": zod.object({
   "lat": zod.number(),
   "lng": zod.number()
@@ -5544,6 +5583,7 @@ export const recordCourierDeliveryAttemptBodyNoteMax = 500;
 
 export const recordCourierDeliveryAttemptBodyNextDeliveryDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 
+
 export const RecordCourierDeliveryAttemptBody = zod.object({
   "reason": zod.enum(['not_home', 'no_answer', 'wrong_address', 'customer_rescheduled', 'other']),
   "note": zod.string().max(recordCourierDeliveryAttemptBodyNoteMax).optional().describe('Required with reason other.'),
@@ -5573,6 +5613,32 @@ export const SetCourierOrderNoteBody = zod.object({
 })
 
 export const SetCourierOrderNoteResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * #504. Couriers only, on open orders assigned to them. The pin's source becomes courier_fix and the old pin stays in the order's address history.
+ * @summary The courier marks the pin wrong and saves where they stand
+ */
+export const FixCourierOrderPinParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const fixCourierOrderPinBodyLatMin = 38.3;
+export const fixCourierOrderPinBodyLatMax = 41.95;
+
+export const fixCourierOrderPinBodyLngMin = 44.7;
+export const fixCourierOrderPinBodyLngMax = 50.9;
+
+
+
+export const FixCourierOrderPinBody = zod.object({
+  "lat": zod.number().min(fixCourierOrderPinBodyLatMin).max(fixCourierOrderPinBodyLatMax),
+  "lng": zod.number().min(fixCourierOrderPinBodyLngMin).max(fixCourierOrderPinBodyLngMax)
+})
+
+export const FixCourierOrderPinResponse = zod.object({
   "success": zod.boolean()
 })
 
@@ -5928,10 +5994,3 @@ export const RejectCustomerReturnResponse = zod.object({
 })
 
 
-/**
- * #493. Owner and sellers. On when the store setting delivery_preparing_step is true.
- * @summary Whether the store uses the preparing step
- */
-export const GetPreparingStepResponse = zod.object({
-  "enabled": zod.boolean()
-})
