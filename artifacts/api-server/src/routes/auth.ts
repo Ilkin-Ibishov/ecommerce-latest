@@ -12,6 +12,7 @@ import { authRateLimit, authPhoneRateLimit } from "../middlewares/rateLimits";
 import { ipBlockGuard } from "../middlewares/ip-block";
 import { ipCodeGateApplies, passIpCodeGate } from "../lib/ip-block";
 import { reportRequestError } from "../lib/observability";
+import { getAdminSupabase } from "../lib/supabase";
 
 const router = Router();
 
@@ -111,6 +112,11 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, ipBlockGuard,
     hasPassword = true;
   } else {
     hasPassword = await readHasPassword(req.log, storeId, user.userId);
+    // #536 (rbac-v1 §12.2 A4, S46): a team member who has a password signs in with it; a code alone sets a new one.
+    if (hasPassword && (await isTeamMember(storeId, user.userId))) {
+      res.status(400).json({ error: "password_required" });
+      return;
+    }
     await recordAuthEvent(req.log, storeId, "otp_login", { userId: user.userId, ip: req.ip });
   }
 
@@ -132,6 +138,18 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, ipBlockGuard,
     ...(hasPassword === undefined ? {} : { has_password: hasPassword }),
   });
 });
+
+/** True for the owner, a seller or a courier of this store (the roles that use the admin or courier screens). */
+async function isTeamMember(storeId: string, userId: string): Promise<boolean> {
+  const { data, error } = await getAdminSupabase(storeId)
+    .from("users")
+    .select("role")
+    .eq("store_id", storeId)
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.role === "admin" || data?.role === "staff" || data?.role === "courier";
+}
 
 // ─── Sign Out ─────────────────────────────────────────────────────────────────
 router.post("/auth/signout", (_req, res): void => {

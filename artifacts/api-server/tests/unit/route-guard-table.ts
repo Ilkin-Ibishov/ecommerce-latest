@@ -261,6 +261,7 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "PATCH /admin/users/:id/role": "owner",
   // admin/user-passwords.ts
   "POST /admin/users/:id/reset-password": "owner",
+  "POST /admin/users/:id/resend-invite": "owner",
   // admin/whatsapp-settings.ts
   "DELETE /admin/settings/whatsapp": "owner",
   "GET /admin/settings/whatsapp": "owner",

@@ -52,3 +52,19 @@ export async function resolveRequestStore(
   if (!data || !data.verified_at || data.stores?.status !== "active") return null;
   return { storeId: data.store_id as string };
 }
+
+/**
+ * #536 (rbac-v1 §12.2 A2): where a team member signs in: the store's primary verified domain, else the host the
+ * owner is working on. The admin always lives at /admin on the store's own site.
+ */
+export async function storeAdminUrl(req: Pick<Request, "headers">, storeId: string): Promise<string> {
+  const { data } = await getAdminSupabase()
+    .from("store_domains")
+    .select("hostname")
+    .eq("store_id", storeId)
+    .eq("is_primary", true)
+    .not("verified_at", "is", null)
+    .maybeSingle();
+  const host = (data as { hostname?: string } | null)?.hostname?.toLowerCase() || requestHostname(req);
+  return `https://${host}/admin`;
+}

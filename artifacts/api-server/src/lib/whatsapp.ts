@@ -92,6 +92,13 @@ export async function sendWhatsAppPasswordChanged(storeId: string, phone: string
   return sendMessage(storeId, phone, message);
 }
 
+/** #536 (rbac-v1 §12.2 A2): tells a new seller or courier that the owner added them, and where to sign in. */
+export async function sendWhatsAppStaffInvite(storeId: string, phone: string, adminUrl: string): Promise<{ ok: boolean; error?: string }> {
+  const ctx = await storeContext(storeId);
+  const message = `${ctx.name} sizi komandaya əlavə etdi. Giriş: ${adminUrl}`;
+  return sendMessage(storeId, phone, message);
+}
+
 /** Delivery-fee and grand-total lines shared by every message that states a known fee. */
 function feeAndTotalLines(deliveryFee: number, totalAzn: number): { feeLine: string; totalLine: string } {
   const feeLine = Number(deliveryFee) > 0
