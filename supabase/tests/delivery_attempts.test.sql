@@ -82,7 +82,7 @@ select throws_ok($$update public.order_delivery_attempts set reason = 'other' wh
 -- 2. Redelivery, and the attempt limit (BR-15).
 select throws_ok($$select pg_temp.st(pg_temp.o('01'), 'ready_for_dispatch')$$, 'DL032', null,
   'a bare status change cannot skip the redelivery step');
-select throws_ok($$select pg_temp.redeliver(pg_temp.o('01'), '04')$$, 'DL037', null, 'a courier does not resend an order');
+select throws_ok($$select pg_temp.redeliver(pg_temp.o('01'), '04')$$, 'RB001', null, 'a courier does not resend an order');
 select lives_ok($$select pg_temp.redeliver(pg_temp.o('01'), '02')$$, 'a seller sends it again without re-creating it');
 select is(pg_temp.status(pg_temp.o('01')), 'ready_for_dispatch', 'it is ready for dispatch again');
 select pg_temp.st(pg_temp.o('01'), 'shipped');
@@ -102,7 +102,7 @@ select lives_ok($$select pg_temp.redeliver(pg_temp.o('01'), '02')$$, 'with the l
 select pg_temp.fail(pg_temp.o(n), '04') from (values ('02'), ('03'), ('04')) v(n);
 select throws_ok($$select pg_temp.st(pg_temp.o('02'), 'cancelled')$$, 'DL032', null,
   'a bare cancel cannot skip who caused it');
-select throws_ok($$select public.cancel_failed_delivery(pg_temp.o('02'), 'customer', pg_temp.u('02'), null)$$, 'DL037', null,
+select throws_ok($$select public.cancel_failed_delivery(pg_temp.o('02'), 'customer', pg_temp.u('02'), null)$$, 'RB001', null,
   'only the owner cancels');
 select is(public.cancel_failed_delivery(pg_temp.o('02'), 'customer', pg_temp.u('01'), 'not home three times'),
   jsonb_build_object('fault', 'customer', 'paid_by_transfer', 15.00, 'kept_fee', 5.00, 'refund_due', 10.00),

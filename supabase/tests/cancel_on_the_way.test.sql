@@ -45,7 +45,7 @@ select pg_temp.st(pg_temp.o('01'), 'shipped', '01');
 create temp table cw_stock as select pg_temp.on_hand() as on_hand;
 
 -- 1. Who may cancel an order on its way, and with what.
-select throws_ok($$select public.cancel_order(pg_temp.o('01'), pg_temp.u('02'), 'customer changed their mind')$$, 'DL044', null,
+select throws_ok($$select public.cancel_order(pg_temp.o('01'), pg_temp.u('02'), 'customer changed their mind')$$, 'RB001', null,
   'a seller cannot cancel');
 select throws_ok($$select set_config('app.cancel_reason', 'by hand', true), pg_temp.st(pg_temp.o('01'), 'cancelled', '02')$$,
   'DL044', null, 'not through the plain status change either');

@@ -1,5 +1,6 @@
 -- rebuild_on_hand() is the only way past the on_hand guard: it resets the cached quantity to the
--- ledger sum. A direct update stays refused. Every row is rolled back.
+-- ledger sum. A direct update stays refused: by the guard (55000) for the table owner and service_role, and since
+-- #540 F4 (rbac-v1 §9.4, S34) by the missing UPDATE grant (42501) for every browser session. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(10);
@@ -36,14 +37,12 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000b5","role":"authenticated"}';
 select throws_ok(
   $$update public.product_variants set on_hand = 9 where id = '00000000-0000-4000-8000-0000000000b2'$$,
-  '55000', null, 'direct on_hand update is refused for admin');
+  '42501', null, 'direct on_hand update is refused for admin (no browser UPDATE grant)');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000b3","role":"authenticated"}';
-with upd as (
-  update public.product_variants set on_hand = 9 where id = '00000000-0000-4000-8000-0000000000b2'
-  returning 1
-)
-select is((select count(*) from upd), 0::bigint, 'direct on_hand update by staff changes 0 rows under RLS');
+select throws_ok(
+  $$update public.product_variants set on_hand = 9 where id = '00000000-0000-4000-8000-0000000000b2'$$,
+  '42501', null, 'direct on_hand update is refused for staff (no browser UPDATE grant)');
 reset role;
 reset request.jwt.claims;
 

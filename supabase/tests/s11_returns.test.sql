@@ -202,7 +202,7 @@ select is((select count(*)::int from public.stock_movements where transaction_id
 select is(pg_temp.refunds((select id from k where name = 'w1')), null, 'AC 9: and no money');
 select throws_ok($$select pg_temp.ret(pg_temp.s('06'), 2, 'change_of_mind', pg_temp.u('02'), 's11-k12')$$, 'ST166', null,
   'AC 4: a waiting return counts against what can still come back');
-select throws_ok($$select public.approve_customer_return((select id from k where name = 'w1'), pg_temp.u('02'))$$, 'ST162', null,
+select throws_ok($$select public.approve_customer_return((select id from k where name = 'w1'), pg_temp.u('02'))$$, 'RB001', null,
   'AC 9: a seller cannot approve');
 select throws_ok($$select public.reject_customer_return((select id from k where name = 'w1'), ' ', pg_temp.u('01'))$$, 'ST160', null,
   'AC 10: a rejection needs a reason');
@@ -240,7 +240,7 @@ select throws_ok($$delete from public.customer_return_refunds where return_id = 
   'AC 11: nor its refunds');
 
 -- AC 13: who may record a return; what cannot come back.
-select throws_ok($$select pg_temp.ret(pg_temp.s('01'), 1, 'change_of_mind', pg_temp.u('04'), 's11-k14')$$, 'ST162', null,
+select throws_ok($$select pg_temp.ret(pg_temp.s('01'), 1, 'change_of_mind', pg_temp.u('04'), 's11-k14')$$, 'RB001', null,
   'AC 13: a courier records no return');
 select throws_ok($$select pg_temp.ret(pg_temp.s('01'), 1, 'lost', pg_temp.u('01'), 's11-k14')$$, 'ST160', null,
   'AC 13: an unknown reason is refused');

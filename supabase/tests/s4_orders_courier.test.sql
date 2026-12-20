@@ -127,7 +127,7 @@ select pg_temp.place('00000000-0000-4000-8000-000000042c09', '[{"v":"00000000-00
 select pg_temp.walk('00000000-0000-4000-8000-000000042c09', array['phone_verified', 'ready_for_dispatch', 'cancelled']);
 create temp table s4c_item as select pg_temp.item('00000000-0000-4000-8000-000000042c09', '00000000-0000-4000-8000-000000042b08') id;
 select throws_ok($$select public.mark_courier_units_not_returned((select id from s4c_item), 1, '00000000-0000-4000-8000-000000042a02')$$,
-  'ST076', null, 'AC9 a seller cannot mark units not returned');
+  'RB001', null, 'AC9 a seller cannot mark units not returned');
 select lives_ok($$select public.mark_courier_units_not_returned((select id from s4c_item), 1, '00000000-0000-4000-8000-000000042a01')$$,
   'AC9 the owner marks 1 unit not returned');
 select is((select amount from public.order_courier_events where item_id = (select id from s4c_item) and kind = 'not_returned'),
@@ -141,7 +141,7 @@ select throws_ok($$select public.waive_courier_owed((select id from s4c_item), n
 select throws_ok($$select public.waive_courier_owed((select id from s4c_item), '   ', '00000000-0000-4000-8000-000000042a01')$$,
   'ST073', null, 'AC9 a blank note is no note');
 select throws_ok($$select public.waive_courier_owed((select id from s4c_item), 'paid', '00000000-0000-4000-8000-000000042a02')$$,
-  'ST076', null, 'AC9 a seller cannot waive');
+  'RB001', null, 'AC9 a seller cannot waive');
 select lives_ok($$select public.waive_courier_owed((select id from s4c_item), 'Courier paid it', '00000000-0000-4000-8000-000000042a01')$$,
   'AC9 the owner waives with a note');
 select is((select row(owed_amount, waived_amount)::text from public.order_courier_balances where item_id = (select id from s4c_item)),

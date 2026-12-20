@@ -52,7 +52,7 @@ select throws_ok($$select pg_temp.st(pg_temp.o('01'), 'delivered')$$, 'ST147', n
   'the plain status step cannot hand over a pickup order with money to collect');
 select throws_ok($$select * from public.set_pickup_order_delivered(pg_temp.o('01'), 'cheque', pg_temp.u('03'))$$, 'ST146',
   null, 'the customer pays cash or card');
-select throws_ok($$select * from public.set_pickup_order_delivered(pg_temp.o('01'), 'cash', pg_temp.u('04'))$$, 'ST120',
+select throws_ok($$select * from public.set_pickup_order_delivered(pg_temp.o('01'), 'cash', pg_temp.u('04'))$$, 'RB001',
   null, 'a courier does not hand over a pickup order');
 select is((select new_status from public.set_pickup_order_delivered(pg_temp.o('01'), 'cash', pg_temp.u('03'))), 'delivered',
   'the seller hands it over paid in cash');
