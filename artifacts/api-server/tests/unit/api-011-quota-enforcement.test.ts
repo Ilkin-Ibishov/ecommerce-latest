@@ -11,6 +11,9 @@ const mocks = vi.hoisted(() => ({
   rpcMock: vi.fn(),
 }));
 
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's requireAdmin mock (helpers/team-mock).
+vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
+  .teamMock(await importOriginal(), (await import("../../src/middlewares/requireAdmin")).requireAdmin));
 vi.mock("../../src/middlewares/requireAdmin", () => ({
   requireAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
     req.admin = mocks.mockAdmin;
@@ -151,6 +154,8 @@ describe("API-011: plan quota enforcement on duplicate, admin users, and count e
                 data: [{ id: existingId, phone: "+994501234567", full_name: "Staff", role: "customer" }],
                 error: null,
               }),
+              // #538: after the change the route reads the member's store role (none here).
+              eq: () => ({ maybeSingle: async () => ({ data: { store_role_id: null }, error: null }) }),
             }),
           };
         }

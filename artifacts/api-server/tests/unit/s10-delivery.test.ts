@@ -19,6 +19,9 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's requireStaffOrAdmin mock (helpers/team-mock).
+vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
+  .teamMock(await importOriginal(), (await import("../../src/middlewares/requireStaffOrAdmin")).requireStaffOrAdmin));
 vi.mock("../../src/middlewares/requireCourier", () => ({ requireCourier: mocks.attach("courier") }));
 vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({ requireStaffOrAdmin: mocks.attach("staff") }));
 vi.mock("../../src/middlewares/platformStatus", () => ({

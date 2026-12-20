@@ -5,6 +5,14 @@ const mocks = vi.hoisted(() => ({
   insertCouponSpy: vi.fn(),
 }));
 
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's old mock for the route: the coupon
+// routes were requireAdmin, the others requireStaffOrAdmin (helpers/team-mock).
+vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => {
+  const { requireAdmin } = await import("../../src/middlewares/requireAdmin");
+  const { requireStaffOrAdmin } = await import("../../src/middlewares/requireStaffOrAdmin");
+  return (await import("./helpers/team-mock")).teamMock(await importOriginal(), (req, res, next) =>
+    (String((req as { route?: { path?: string } }).route?.path).startsWith("/admin/coupons") ? requireAdmin : requireStaffOrAdmin)(req, res, next));
+});
 vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({
   requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
     req.admin = { from: () => ({}) };
@@ -42,7 +50,7 @@ async function invoke(routerObj: unknown, method: string, path: string, body: Re
   if (!layer?.route) throw new Error(`Missing route ${method} ${path}`);
   let status = 200;
   let resBody: unknown;
-  const req = { headers: {}, query: {}, params: {}, body };
+  const req = { headers: {}, query: {}, params: {}, body, route: layer.route };
   const res = { status(c: number) { status = c; return this; }, json(b: unknown) { resBody = b; return this; } };
   for (const h of layer.route.stack) {
     let nextCalled = false;

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   rpcSpy: vi.fn(),
+  teamAccessSpy: vi.fn(),
   usersSelectSpy: vi.fn(),
   writeAuditSpy: vi.fn(),
   role: "admin" as "admin" | "staff" | "customer",
@@ -9,10 +10,16 @@ const mocks = vi.hoisted(() => ({
   releaseSelectResult: { data: null as Record<string, unknown> | null, error: null as { code?: string; message: string } | null },
 }));
 
-vi.mock("../../src/lib/supabase", () => ({
+vi.mock("../../src/lib/supabase", async () => {
+  // #538: requireTeam reads the role and keys with one get_team_access call (helpers/team-mock).
+  const { teamAccess } = await import("./helpers/team-mock");
+  return {
   getSupabase: () => ({ auth: { getUser: async () => ({ data: { user: { id: "actor-1" } } }) } }),
   getAdminSupabase: () => ({
-    rpc: mocks.rpcSpy,
+    rpc: (fn: string, ...args: unknown[]) =>
+      (fn === "get_team_access"
+        ? (mocks.teamAccessSpy(args[0]), { maybeSingle: async () => teamAccess(mocks.role) })
+        : (mocks.rpcSpy as (...a: unknown[]) => unknown)(fn, ...args)),
     from: (table: string) => {
       if (table === "users") {
         return {
@@ -54,7 +61,8 @@ vi.mock("../../src/lib/supabase", () => ({
       return {};
     },
   }),
-}));
+};
+});
 
 vi.mock("../../src/lib/audit", () => ({ writeAudit: mocks.writeAuditSpy }));
 
@@ -105,11 +113,12 @@ describe("API-002 / ORD-005 / API-005: Admin reservations router", () => {
     mocks.releaseSelectResult = { data: null, error: null };
   });
 
-  it("API-002: GET /admin/reservations uses shared requireStaffOrAdmin selecting only role (not users.name)", async () => {
+  it("API-002: GET /admin/reservations uses the shared team guard: one get_team_access call, no users read (#538)", async () => {
     mocks.role = "staff";
     const res = await callRoute("GET", "/admin/reservations");
     expect(res.status).toBe(200);
-    expect(mocks.usersSelectSpy).toHaveBeenCalledWith("role");
+    expect(mocks.teamAccessSpy).toHaveBeenCalledWith({ p_user: "actor-1" });
+    expect(mocks.usersSelectSpy).not.toHaveBeenCalled();
   });
 
   it("ORD-005 / API-005: POST /admin/reservations calls create_reservation RPC and maps ST014 to 409", async () => {

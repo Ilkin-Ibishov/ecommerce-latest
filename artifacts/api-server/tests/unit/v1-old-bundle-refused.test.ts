@@ -2,6 +2,9 @@ import { describe, it, expect, vi } from "vitest";
 
 // #335 / #341: the till refuses a line tagged with an old bundle before it reads anything.
 const mocks = vi.hoisted(() => ({ adminFromSpy: vi.fn() }));
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's requireStaffOrAdmin mock (helpers/team-mock).
+vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
+  .teamMock(await importOriginal(), (await import("../../src/middlewares/requireStaffOrAdmin")).requireStaffOrAdmin));
 vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({
   requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
     req.admin = { from: mocks.adminFromSpy, rpc: mocks.adminFromSpy };
