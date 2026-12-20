@@ -155,5 +155,9 @@ None blocking. Default answer taken: a kind change is refused only while open or
   from `shipped`, DL034; reason and note DL035; next day DL036), `redeliver_order(order, actor, next_date)` (sellers
   until `delivery_max_attempts(store)`, then the owner, DL033; clears a service's name and tracking so it is handed
   over again), `cancel_failed_delivery(order, fault, actor, reason)` (owner only, DL037).
-- Q-11 is recorded, not paid: no refund mechanism exists on orders, so the amount due back is shown to the owner and
-  the bank transfer out is entered on the money page as today.
+- Q-11: the cancel records what is due back and the owner sees it on the order; the money goes back through the S11
+  transfer back with no goods, which `guard_failed_cancel_refund` (ST168) caps at `refund_due`. A transfer the refund
+  was worked out from is not voided afterwards (`guard_failed_cancel_transfer_void`, DL038).
+- An order sent out again after a failed attempt and then cancelled from ready_for_dispatch is a plain owner cancel:
+  no fault is recorded, as for any cancel before it leaves.
+- Both tables are in the store-scoped list (`store-scope.ts`), as every new store table read through `storeDb()`.

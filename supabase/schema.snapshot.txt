@@ -6627,6 +6627,47 @@ BEGIN
 END;
 $function$
 
+function | guard_failed_cancel_refund() | CREATE OR REPLACE FUNCTION public.guard_failed_cancel_refund()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_due numeric(12,2);
+  v_done numeric(12,2);
+BEGIN
+  IF NEW.order_id IS NULL OR NEW.status NOT IN ('posted', 'needs_owner') THEN
+    RETURN NEW;
+  END IF;
+  SELECT c.refund_due INTO v_due FROM public.order_failed_cancels AS c WHERE c.order_id = NEW.order_id;
+  IF NOT FOUND THEN
+    RETURN NEW;
+  END IF;
+  SELECT COALESCE(sum(r.refund_total), 0) INTO v_done
+  FROM public.customer_returns AS r
+  WHERE r.order_id = NEW.order_id AND r.status IN ('posted', 'needs_owner') AND r.id <> NEW.id;
+  IF v_done + NEW.refund_total > v_due THEN
+    RAISE EXCEPTION 'At most % can be transferred back', GREATEST(v_due - v_done, 0) USING ERRCODE = 'ST168';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
+function | guard_failed_cancel_transfer_void() | CREATE OR REPLACE FUNCTION public.guard_failed_cancel_transfer_void()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF OLD.voided_at IS NULL AND NEW.voided_at IS NOT NULL
+     AND EXISTS (SELECT 1 FROM public.order_failed_cancels AS c WHERE c.order_id = NEW.order_id) THEN
+    RAISE EXCEPTION 'The refund of order % was worked out from its transfers, so they stay as they are', NEW.order_id
+      USING ERRCODE = 'DL038';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | guard_order_courier() | CREATE OR REPLACE FUNCTION public.guard_order_courier()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -13433,6 +13474,8 @@ grant function | get_store_metrics_orders(p_from timestamp with time zone, p_to 
 grant function | gift_box_max_boxes(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_delivery_method_kind() | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_delivery_steps() | postgres:EXECUTE, service_role:EXECUTE
+grant function | guard_failed_cancel_refund() | postgres:EXECUTE, service_role:EXECUTE
+grant function | guard_failed_cancel_transfer_void() | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_order_courier() | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_order_reconfirm() | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_pickup_payment() | postgres:EXECUTE, service_role:EXECUTE
@@ -14854,6 +14897,7 @@ trigger | public.customer_return_lines.trg_customer_return_lines_store_api_guard
 trigger | public.customer_return_refunds.trg_customer_return_refunds_append_only | CREATE TRIGGER trg_customer_return_refunds_append_only BEFORE DELETE OR UPDATE ON public.customer_return_refunds FOR EACH ROW EXECUTE FUNCTION public.trg_customer_return_rows_append_only() enabled=O
 trigger | public.customer_return_refunds.trg_customer_return_refunds_guard_store_id | CREATE TRIGGER trg_customer_return_refunds_guard_store_id BEFORE UPDATE ON public.customer_return_refunds FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.customer_return_refunds.trg_customer_return_refunds_store_api_guard | CREATE TRIGGER trg_customer_return_refunds_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.customer_return_refunds FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.customer_returns.trg_customer_returns_failed_cancel | CREATE TRIGGER trg_customer_returns_failed_cancel BEFORE INSERT OR UPDATE OF refund_total, status ON public.customer_returns FOR EACH ROW EXECUTE FUNCTION public.guard_failed_cancel_refund() enabled=O
 trigger | public.customer_returns.trg_customer_returns_guard | CREATE TRIGGER trg_customer_returns_guard BEFORE DELETE OR UPDATE ON public.customer_returns FOR EACH ROW EXECUTE FUNCTION public.trg_customer_returns_guard() enabled=O
 trigger | public.customer_returns.trg_customer_returns_guard_store_id | CREATE TRIGGER trg_customer_returns_guard_store_id BEFORE UPDATE ON public.customer_returns FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.customer_returns.trg_customer_returns_store_api_guard | CREATE TRIGGER trg_customer_returns_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.customer_returns FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
@@ -14911,6 +14955,7 @@ trigger | public.order_items.trg_order_items_guard_store_id | CREATE TRIGGER trg
 trigger | public.order_items.trg_order_items_store_api_guard | CREATE TRIGGER trg_order_items_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_status_history.trg_order_status_history_guard_store_id | CREATE TRIGGER trg_order_status_history_guard_store_id BEFORE UPDATE ON public.order_status_history FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_status_history.trg_order_status_history_store_api_guard | CREATE TRIGGER trg_order_status_history_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_status_history FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.order_transfers.trg_order_transfers_failed_cancel | CREATE TRIGGER trg_order_transfers_failed_cancel BEFORE UPDATE OF voided_at ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.guard_failed_cancel_transfer_void() enabled=O
 trigger | public.order_transfers.trg_order_transfers_guard | CREATE TRIGGER trg_order_transfers_guard BEFORE DELETE OR UPDATE ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.trg_order_transfers_guard() enabled=O
 trigger | public.order_transfers.trg_order_transfers_guard_store_id | CREATE TRIGGER trg_order_transfers_guard_store_id BEFORE UPDATE ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_transfers.trg_order_transfers_store_api_guard | CREATE TRIGGER trg_order_transfers_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O

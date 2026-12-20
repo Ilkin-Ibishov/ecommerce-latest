@@ -24,14 +24,26 @@ export function OrderAttemptsPanel({ order, onChanged }: {
   const { t } = useI18n();
   const { isAdmin } = useAdminRole();
   const enabled = !order.is_pickup && SHOWN.has(order.status);
-  const { data, busy, error, post } = useDeliveryAttempts(order.id, order.status, enabled, onChanged);
+  const { data, loadFailed, reload, busy, error, post } = useDeliveryAttempts(order.id, order.status, enabled, onChanged);
   const [recording, setRecording] = useState(false);
   const [nextDate, setNextDate] = useState("");
   const [fault, setFault] = useState<"customer" | "shop" | "">("");
   const [reason, setReason] = useState("");
   const { min, max } = nextDateBounds();
 
-  if (!enabled || !data) return null;
+  if (!enabled) return null;
+  if (!data) {
+    // The failed-order steps live only here, so a list that does not load says so instead of hiding them.
+    if (!loadFailed) return null;
+    return (
+      <section aria-labelledby="order-attempts" className="space-y-3 rounded-2xl border border-border bg-card p-4 md:p-6">
+        <h2 id="order-attempts" className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Delivery.attemptsTitle")}</h2>
+        <Notice tone="danger" action={<Button type="button" variant="outline" onClick={() => void reload()}>{t("Admin.Common.retry")}</Button>}>
+          {t("Admin.Common.error")}
+        </Notice>
+      </section>
+    );
+  }
   const attempts = data.attempts;
   if (attempts.length === 0 && order.status !== "shipped") return null;
   const limitReached = attempts.length >= data.max_attempts;

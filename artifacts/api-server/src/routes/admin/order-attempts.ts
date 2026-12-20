@@ -69,6 +69,11 @@ router.post("/admin/orders/:id/redeliver", requireStaffOrAdmin, async (req: Requ
       res.status(404).json({ error: "not_found" });
       return;
     }
+    // A date that matches the pattern but does not exist (2026-02-31) is refused by Postgres as 22008.
+    if (error.code === "22007" || error.code === "22008") {
+      res.status(400).json({ error: "next_date_out_of_range" });
+      return;
+    }
     sendDbError(req, res, error, { logMessage: "Failed to send a failed order again" });
     return;
   }

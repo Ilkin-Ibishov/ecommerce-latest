@@ -29,7 +29,7 @@ export function DeliveryAttemptForm({ idPrefix, busy, onSubmit, onClose }: {
       className="space-y-3 rounded-[10px] border border-border p-3 no-print"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!ready || reason === "") return;
+        if (!ready) return;
         onSubmit({
           reason,
           ...(note.trim() ? { note: note.trim() } : {}),

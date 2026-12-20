@@ -117,5 +117,6 @@ Status letters and sources: `docs/business-rules.md`.
   (ready_for_dispatch, keeping its courier; a service or post order is handed over again); after
   `delivery_max_attempts` attempts (3 when unset) only the owner does. Only the owner cancels a failed order and says
   who caused it: the customer's fault keeps the delivery fee out of a transfer already paid, the shop's refunds all of
-  it. The refund itself is recorded on the money page; the kept fee is not yet in the revenue reports. These three
-  moves happen only through their own steps (DL032), never through the plain status change.
+  it. The money goes back as a transfer back with no goods, at most what is due; the transfers it was worked out from
+  are not voided afterwards. These three moves happen only through their own steps (DL032), never through the plain
+  status change.

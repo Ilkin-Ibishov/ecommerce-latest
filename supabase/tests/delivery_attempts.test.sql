@@ -2,7 +2,7 @@
 -- failed attempt. Ids use the prefix 00000000-0000-4000-8000-000000496. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(36);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000496a01', 'da-owner@example.invalid'),
@@ -112,6 +112,42 @@ select is(public.cancel_failed_delivery(pg_temp.o('03'), 'customer', pg_temp.u('
 select is(public.cancel_failed_delivery(pg_temp.o('04'), 'shop', pg_temp.u('01'), null),
   jsonb_build_object('fault', 'shop', 'paid_by_transfer', 15.00, 'kept_fee', 0, 'refund_due', 15.00),
   'the shop caused it: everything paid is refunded');
+
+-- 3b. Review: the money stays in line with the cancel's record.
+select throws_ok($$insert into public.customer_returns (source, order_id, order_method, status, refund_total, created_by,
+  payload_hash, request_key, return_number) values ('order', pg_temp.o('02'), 'card_to_card', 'needs_owner', 10.01,
+  pg_temp.u('01'), 'h496', 'k496-1', 9496001)$$, 'ST168', null,
+  'a transfer back cannot refund the fee kept for the customer''s fault');
+select lives_ok($$insert into public.customer_returns (source, order_id, order_method, status, refund_total, created_by,
+  payload_hash, request_key, return_number) values ('order', pg_temp.o('02'), 'card_to_card', 'needs_owner', 10.00,
+  pg_temp.u('01'), 'h496', 'k496-2', 9496002)$$, 'the 10.00 due back can be transferred');
+select throws_ok($$insert into public.customer_returns (source, order_id, order_method, status, refund_total, created_by,
+  payload_hash, request_key, return_number) values ('order', pg_temp.o('02'), 'card_to_card', 'needs_owner', 0.01,
+  pg_temp.u('01'), 'h496', 'k496-3', 9496003)$$, 'ST168', null, 'and nothing more after it');
+select throws_ok($$select public.void_order_transfer(pg_temp.o('02'), (select id from public.order_transfers
+  where order_id = pg_temp.o('02')), pg_temp.u('01'), 'typed by mistake')$$, 'DL038', null,
+  'a transfer the refund was worked out from is not voided afterwards');
+-- A transfer voided before the cancel does not count as paid.
+select pg_temp.place(pg_temp.o('05'), '06');
+select pg_temp.st(pg_temp.o('05'), 'phone_verified');
+select null::jsonb from public.record_order_transfer(pg_temp.o('05'), pg_temp.u('01'), 15);
+select null::jsonb from public.void_order_transfer(pg_temp.o('05'), (select id from public.order_transfers
+  where order_id = pg_temp.o('05')), pg_temp.u('01'), 'typed twice');
+select null::jsonb from public.record_order_transfer(pg_temp.o('05'), pg_temp.u('01'), 10);
+select public.assign_order_courier(pg_temp.o('05'), pg_temp.u('04'), pg_temp.u('01'));
+select pg_temp.st(pg_temp.o('05'), 'shipped');
+select throws_ok($$select public.record_delivery_attempt(pg_temp.o('05'), 'not_home', pg_temp.u('04'), null,
+  (now() AT TIME ZONE 'Asia/Baku')::date + 31)$$, 'DL036', null, 'the next day is at most 30 days ahead');
+select throws_ok($$select public.redeliver_order(pg_temp.o('05'), pg_temp.u('02'))$$, 'DL034', null,
+  'an order on its way is not sent out again');
+select throws_ok($$select public.cancel_failed_delivery(pg_temp.o('05'), 'shop', pg_temp.u('01'), null)$$, 'DL034', null,
+  'an order with no failed attempt is not cancelled this way');
+select pg_temp.fail(pg_temp.o('05'), '04');
+select is(public.cancel_failed_delivery(pg_temp.o('05'), 'customer', pg_temp.u('01'), null),
+  jsonb_build_object('fault', 'customer', 'paid_by_transfer', 10.00, 'kept_fee', 5.00, 'refund_due', 5.00),
+  'only the transfer still standing counts as paid');
+select throws_ok($$select public.record_delivery_attempt(pg_temp.o('05'), 'not_home', pg_temp.u('04'), null, null)$$, 'DL034', null,
+  'a cancelled order takes no attempt');
 
 -- 4. A customer reading their orders does not read the attempts or the cancels.
 set local role authenticated;

@@ -185,6 +185,7 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   DL035: { status: 400, error: "invalid_attempt" },
   DL036: { status: 400, error: "next_date_out_of_range" },
   DL037: { status: 403, error: "forbidden" },
+  DL038: { status: 409, error: "transfer_locked_by_cancel" },
   DL040: { status: 400, error: "invalid_delivery_method" },
   DL041: { status: 409, error: "delivery_methods_exist" },
   DL042: { status: 404, error: "not_found" },

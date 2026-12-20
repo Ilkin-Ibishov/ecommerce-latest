@@ -33,6 +33,11 @@ export async function recordDeliveryAttempt(req: Request, res: Response, orderId
       res.status(403).json({ error: "not_your_delivery", code: "DL030" });
       return;
     }
+    // A date that matches the pattern but does not exist (2026-02-31) is refused by Postgres as 22008.
+    if (error.code === "22007" || error.code === "22008") {
+      res.status(400).json({ error: "next_date_out_of_range" });
+      return;
+    }
     sendDbError(req, res, error, { logMessage: "Failed to record a delivery attempt" });
     return;
   }

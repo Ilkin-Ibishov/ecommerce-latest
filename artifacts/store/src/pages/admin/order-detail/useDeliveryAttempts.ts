@@ -32,13 +32,15 @@ export function useDeliveryAttempts(orderId: string, status: string, enabled: bo
   const [data, setData] = useState<AttemptsState | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     if (!enabled) return;
     try {
       setData(await adminJson<AttemptsState>(apiUrl(`/admin/orders/${orderId}/attempts`)));
+      setLoadFailed(false);
     } catch {
-      setData(null);
+      setLoadFailed(true);
     }
   }, [orderId, enabled]);
 
@@ -67,5 +69,5 @@ export function useDeliveryAttempts(orderId: string, status: string, enabled: bo
     }
   };
 
-  return { data, busy, error, post };
+  return { data, loadFailed, reload: load, busy, error, post };
 }

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mapDbError } from "../../src/lib/db-error";
+import { STORE_SCOPED_TABLES_AFTER_T1 } from "../../src/lib/store-scope";
 
 // #496: failed delivery attempts. The database checks who records, the reason, the next day, the limit and the step;
 // these keep the routes' arguments, answers, audit and the owner's WhatsApp message in line with it.
@@ -133,6 +134,20 @@ describe("#496 record a failed attempt", () => {
     expect(mapDbError({ code: "DL033", message: "" }).status).toBe(403);
     expect(mapDbError({ code: "DL035", message: "" }).body.error).toBe("invalid_attempt");
     expect(mapDbError({ code: "DL036", message: "" }).body.error).toBe("next_date_out_of_range");
+  });
+});
+
+describe("#496 review fixes", () => {
+  it("reads the two new tables through the store-scoped handle", () => {
+    expect(STORE_SCOPED_TABLES_AFTER_T1).toEqual(expect.arrayContaining(["order_delivery_attempts", "order_failed_cancels"]));
+  });
+
+  it("answers a date that does not exist with 400, not a server error", async () => {
+    mocks.rpcSpy.mockResolvedValueOnce({ data: null, error: { code: "22008", message: "date/time field value out of range" } });
+    const r = await call(attemptsRouter, "post", "/admin/orders/:id/redeliver", { id: "o1" }, { next_delivery_date: "2026-02-31" });
+    expect(r.status).toBe(400);
+    expect(r.json.error).toBe("next_date_out_of_range");
+    expect(mapDbError({ code: "DL038", message: "" }).body.error).toBe("transfer_locked_by_cancel");
   });
 });
 
