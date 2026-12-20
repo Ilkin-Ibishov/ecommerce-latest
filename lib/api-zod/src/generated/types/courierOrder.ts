@@ -20,6 +20,8 @@ export interface CourierOrder {
   address_details?: AddressDetails | null;
   /** #503. The customer's map pin; null once the delivery has finished, or without a pin. */
   location?: MapPoint | null;
+  /** #504. When staff last changed the address; null once the delivery has finished, or never changed. */
+  address_changed_at?: string | null;
   city: string | null;
   delivery_method_name: string | null;
   notes: string | null;

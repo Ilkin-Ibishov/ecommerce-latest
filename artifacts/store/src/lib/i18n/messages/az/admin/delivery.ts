@@ -33,6 +33,11 @@ export default {
     chooseMapApp: "Ünvanı açmaq üçün xəritə tətbiqini seçin",
     otherMapApp: "Digər xəritə tətbiqi",
     directions: "Yol göstər",
+    // #504: the courier's pin fix.
+    pinWrong: "Pin səhvdir",
+    pinWrongConfirm: "Pini indi dayandığınız yerə köçürək? Müştərinin pini tarixçədə qalacaq.",
+    pinLocationDenied: "Yerinizi almaq alınmadı. Telefonda məkana icazə verin.",
+    addressChanged: "Ünvan dəyişib, yenidən yoxlayın.",
     customerNote: "Müştərinin qeydi:",
     toCollect: "Alınacaq: {amount} AZN",
     startDelivery: "Yola çıxdım",

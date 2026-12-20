@@ -71,6 +71,8 @@ import type {
   CategoryDeleteResponse,
   CategoryInput,
   CategoryReorderInput,
+  ChangeOrderAddressRequest,
+  ChangeOrderAddressResult,
   CheckOwnDomain200,
   ChooseStorePlan201,
   ChooseStorePlanRequest,
@@ -12254,6 +12256,79 @@ export const useEditOrder = <TError = ErrorType<ErrorResponse | void | OrderDesk
         TContext
       > => {
       return useMutation(getEditOrderMutationOptions(options));
+    }
+
+export const getChangeOrderAddressUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/address`
+}
+
+/**
+ * #504. Staff and owner until the order is shipped; after that the owner only, with a reason. Keys left out keep their value; lat and lng null clear the pin. Every change is kept with its old and new values.
+ * @summary Change the delivery address after ordering
+ */
+export const changeOrderAddress = async (id: string,
+    changeOrderAddressRequest: ChangeOrderAddressRequest, options?: RequestInit): Promise<ChangeOrderAddressResult> => {
+
+  return customFetch<ChangeOrderAddressResult>(getChangeOrderAddressUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      changeOrderAddressRequest,)
+  }
+);}
+
+
+
+
+export const getChangeOrderAddressMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeOrderAddress>>, TError,{id: string;data: BodyType<ChangeOrderAddressRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeOrderAddress>>, TError,{id: string;data: BodyType<ChangeOrderAddressRequest>}, TContext> => {
+
+const mutationKey = ['changeOrderAddress'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeOrderAddress>>, {id: string;data: BodyType<ChangeOrderAddressRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  changeOrderAddress(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeOrderAddressMutationResult = NonNullable<Awaited<ReturnType<typeof changeOrderAddress>>>
+    export type ChangeOrderAddressMutationBody = BodyType<ChangeOrderAddressRequest>
+    export type ChangeOrderAddressMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Change the delivery address after ordering
+ */
+export const useChangeOrderAddress = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeOrderAddress>>, TError,{id: string;data: BodyType<ChangeOrderAddressRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof changeOrderAddress>>,
+        TError,
+        {id: string;data: BodyType<ChangeOrderAddressRequest>},
+        TContext
+      > => {
+      return useMutation(getChangeOrderAddressMutationOptions(options));
     }
 
 export const getLogOrderCallUrl = (id: string,) => {

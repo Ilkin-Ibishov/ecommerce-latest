@@ -65,6 +65,9 @@ const STORE_AWARE: Record<string, boolean> = {
   save_customer_address: true,
   set_default_customer_address: true,
   delete_customer_address: true,
+  // #504: both assert the order's store first.
+  change_order_address: true,
+  courier_fix_pin: true,
   add_delivery_preset: true,
   assign_order_courier: true,
   courier_set_order_status: true,

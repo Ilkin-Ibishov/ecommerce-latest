@@ -35,6 +35,11 @@ const part = {
     chooseMapApp: "Выберите приложение карт для адреса",
     otherMapApp: "Другое приложение карт",
     directions: "Маршрут",
+    // #504: the courier's pin fix.
+    pinWrong: "Метка неверна",
+    pinWrongConfirm: "Перенести метку туда, где вы сейчас стоите? Метка клиента останется в истории.",
+    pinLocationDenied: "Не удалось определить ваше местоположение. Разрешите доступ к геолокации.",
+    addressChanged: "Адрес изменился, проверьте его снова.",
     customerNote: "Комментарий клиента:",
     toCollect: "Получить: {amount} AZN",
     startDelivery: "Выехал",

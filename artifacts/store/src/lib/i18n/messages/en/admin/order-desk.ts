@@ -3,6 +3,22 @@ import type { MessageSchema } from "../../schema";
 // S9 order desk: manual orders, calls, transfers, edits and order marks.
 const part = {
   OrderDesk: {
+    // #504: address changes after ordering.
+    addressTitle: "Delivery address",
+    addressChange: "Change address",
+    addressSave: "Save address",
+    addressCancel: "Cancel",
+    addressReason: "Reason",
+    addressReasonHint: "The order is on its way. The courier sees the change on their screen.",
+    addressHistory: "Address changes",
+    addressBySeller: "Changed by a seller",
+    addressByOwner: "Changed by the owner",
+    addressByCourier: "Fixed by the courier",
+    addressCourierPin: "The courier moved the pin to where they found the customer.",
+    addressOwnerOnly: "The order is on its way. Only the store owner can change the address, with a reason.",
+    addressReasonRequired: "Write the reason.",
+    addressFinished: "The order is finished, so the address cannot change.",
+    addressFailed: "The address could not be saved. Try again.",
     // #505: the customer's WhatsApp location.
     locationLink: "Location link (WhatsApp)",
     locationHint: "The Google Maps link or coordinates the customer sent (40.4093, 49.8671).",

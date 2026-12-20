@@ -26,6 +26,7 @@ import { OrderCallsPanel } from "./order-detail/OrderCallsPanel";
 import { OrderTransfersPanel } from "./order-detail/OrderTransfersPanel";
 import { OrderEditPanel } from "./order-detail/OrderEditPanel";
 import { OrderCourierPanel } from "./order-detail/OrderCourierPanel";
+import { OrderAddressPanel } from "./order-detail/OrderAddressPanel";
 import { useDeliveredByItem } from "./order-detail/refused-lines";
 
 import { dButtonVariants } from "@/components/ui/button";
@@ -124,6 +125,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
 
           <OrderCourierPanel order={order} onChanged={() => void loadOrder(true)} />
           <OrderEditPanel order={order} onSaved={() => { void loadOrder(true); void desk.reload(); }} />
+          <OrderAddressPanel order={order} isOwner={isAdmin} onSaved={() => void loadOrder(true)} />
           <OrderCallsPanel status={order.status} calls={desk.calls} logCall={desk.logCall} />
           <OrderTransfersPanel
             status={order.status}

@@ -144,6 +144,7 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "POST /admin/orders/manual": "seller",
   "POST /admin/location-link": "seller",
   "PATCH /admin/orders/:id": "seller",
+  "PATCH /admin/orders/:id/address": "seller",
   "POST /admin/orders/:id/calls": "seller",
   "POST /admin/orders/:id/transfers": "seller",
   "POST /admin/orders/:id/transfers/:transferId/void": "owner",

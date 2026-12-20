@@ -1,4 +1,5 @@
 import { Router, type IRouter, type Request, type Response } from "express";
+import { z } from "zod";
 import { SetCourierOrderNoteBody, SetCourierOrderStatusBody } from "@workspace/api-zod";
 import { requireCourier } from "../middlewares/requireCourier";
 import { platformStatus } from "../middlewares/platformStatus";
@@ -25,7 +26,7 @@ router.get("/courier/orders", platformStatus("admin_read"), requireCourier, asyn
   const since = new Date(Date.now() - DAY_MS).toISOString();
   const { data: orders, error } = await db
     .from("orders")
-    .select("id, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, delivery_lat, delivery_lng, city, delivery_method_name, notes, courier_note, total_azn, created_at, updated_at, order_items(id, product_title_snapshot, variant_title_snapshot, quantity)")
+    .select("id, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, delivery_lat, delivery_lng, address_changed_at, city, delivery_method_name, notes, courier_note, total_azn, created_at, updated_at, order_items(id, product_title_snapshot, variant_title_snapshot, quantity)")
     .eq("courier_id", req.user!.id)
     .or(`status.in.(${OPEN.join(",")}),and(status.in.(${DONE.join(",")}),updated_at.gte."${since}")`)
     .order("created_at", { ascending: true })
@@ -58,6 +59,8 @@ router.get("/courier/orders", platformStatus("admin_read"), requireCourier, asyn
       location: open && o.delivery_lat !== null && o.delivery_lng !== null
         ? { lat: Number(o.delivery_lat), lng: Number(o.delivery_lng) }
         : null,
+      // #504: when staff last changed the address, so the courier sees the change.
+      address_changed_at: open ? o.address_changed_at : null,
       city: o.city,
       delivery_method_name: o.delivery_method_name,
       notes: o.notes,
@@ -149,6 +152,36 @@ router.patch("/courier/orders/:id/note", platformStatus("admin_write"), requireC
       return;
     }
     sendDbError(req, res, error, { logMessage: "Courier note failed" });
+    return;
+  }
+  res.json({ success: true });
+});
+
+// #504 (spec 12.2 FR-22, audit AU-02): "Pin is wrong": the courier of an open delivery saves where the customer really
+// is. The database keeps the customer's original pin in the order's address history.
+const CourierPinBody = z.object({
+  lat: z.number().min(38.3).max(41.95),
+  lng: z.number().min(44.7).max(50.9),
+}).strict();
+
+router.post("/courier/orders/:id/pin", platformStatus("admin_write"), requireCourier, async (req: Request, res: Response): Promise<void> => {
+  const parsed = CourierPinBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "invalid_input" });
+    return;
+  }
+  const { error } = await req.admin!.rpc("courier_fix_pin", {
+    p_order: param(req, "id"),
+    p_courier: req.user!.id,
+    p_lat: parsed.data.lat,
+    p_lng: parsed.data.lng,
+  });
+  if (error) {
+    if (error.code === "42501" || error.code === "22P02") {
+      res.status(403).json({ error: "not_your_delivery", code: "DL030" });
+      return;
+    }
+    sendDbError(req, res, error, { logMessage: "Courier pin fix failed" });
     return;
   }
   res.json({ success: true });

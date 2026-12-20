@@ -35,6 +35,11 @@ const part = {
     chooseMapApp: "Choose a map app to open the address",
     otherMapApp: "Other map app",
     directions: "Directions",
+    // #504: the courier's pin fix.
+    pinWrong: "Pin is wrong",
+    pinWrongConfirm: "Move the pin to where you are standing now? The customer's pin stays in the history.",
+    pinLocationDenied: "Your location could not be read. Allow location on the phone.",
+    addressChanged: "The address changed, check it again.",
     customerNote: "Customer's note:",
     toCollect: "To collect: {amount} AZN",
     startDelivery: "On my way",

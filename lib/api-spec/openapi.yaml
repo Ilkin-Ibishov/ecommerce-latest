@@ -5240,6 +5240,47 @@ paths:
               schema:
                 $ref: "#/components/schemas/OrderDeskConflict"
 
+  /admin/orders/{id}/address:
+    patch:
+      operationId: changeOrderAddress
+      tags: [orders]
+      summary: Change the delivery address after ordering
+      description: "#504. Staff and owner until the order is shipped; after that the owner only, with a reason. Keys left out keep their value; lat and lng null clear the pin. Every change is kept with its old and new values."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeOrderAddressRequest"
+      responses:
+        "200":
+          description: Saved (changed is false when nothing differed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeOrderAddressResult"
+        "400":
+          description: Validation failed or reason_required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden, or address_change_owner_only after dispatch
+        "404":
+          description: Order not found
+        "409":
+          description: order_finished
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /admin/orders/{id}/calls:
     post:
       operationId: logOrderCall
@@ -7833,6 +7874,10 @@ components:
             - $ref: "#/components/schemas/MapPoint"
           nullable: true
           description: "#503. The customer's map pin; null once the delivery has finished, or without a pin."
+        address_changed_at:
+          type: string
+          nullable: true
+          description: "#504. When staff last changed the address; null once the delivery has finished, or never changed."
         city:
           type: string
           nullable: true
@@ -10449,6 +10494,66 @@ components:
           description: What the customer sent, such as a Google Maps link or "40.4093, 49.8671".
       required:
         - text
+    OrderAddressChange:
+      type: object
+      description: "#504. The new address; a key left out keeps its value."
+      properties:
+        delivery_address:
+          type: string
+          minLength: 1
+          maxLength: 500
+        building:
+          type: string
+          maxLength: 100
+          nullable: true
+        entrance:
+          type: string
+          maxLength: 100
+          nullable: true
+        floor:
+          type: string
+          maxLength: 100
+          nullable: true
+        apartment:
+          type: string
+          maxLength: 100
+          nullable: true
+        landmark:
+          type: string
+          maxLength: 100
+          nullable: true
+        lat:
+          type: number
+          minimum: 38.3
+          maximum: 41.95
+          nullable: true
+        lng:
+          type: number
+          minimum: 44.7
+          maximum: 50.9
+          nullable: true
+    ChangeOrderAddressRequest:
+      type: object
+      properties:
+        address:
+          $ref: "#/components/schemas/OrderAddressChange"
+        reason:
+          type: string
+          maxLength: 500
+          description: Required from the owner once the order is shipped.
+      required:
+        - address
+    ChangeOrderAddressResult:
+      type: object
+      properties:
+        changed:
+          type: boolean
+        notify_courier:
+          type: boolean
+          description: A courier already has the order and sees the change on their screen.
+      required:
+        - changed
+        - notify_courier
     MapPoint:
       type: object
       description: "#503. A point on the map."

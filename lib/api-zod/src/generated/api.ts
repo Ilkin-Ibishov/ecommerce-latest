@@ -3608,6 +3608,58 @@ export const EditOrderResponse = zod.object({
  * S9. Staff and owner. Kept as written. An answered call clears "confirm again"; confirm also moves a pending order to phone_verified.
  * @summary Log a call to the customer
  */
+/**
+ * #504. Staff and owner until the order is shipped; after that the owner only, with a reason. Keys left out keep their value; lat and lng null clear the pin. Every change is kept with its old and new values.
+ * @summary Change the delivery address after ordering
+ */
+export const ChangeOrderAddressParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const changeOrderAddressBodyAddressDeliveryAddressMax = 500;
+
+export const changeOrderAddressBodyAddressBuildingMax = 100;
+
+export const changeOrderAddressBodyAddressEntranceMax = 100;
+
+export const changeOrderAddressBodyAddressFloorMax = 100;
+
+export const changeOrderAddressBodyAddressApartmentMax = 100;
+
+export const changeOrderAddressBodyAddressLandmarkMax = 100;
+
+export const changeOrderAddressBodyAddressLatMin = 38.3;
+
+export const changeOrderAddressBodyAddressLatMax = 41.95;
+
+export const changeOrderAddressBodyAddressLngMin = 44.7;
+
+export const changeOrderAddressBodyAddressLngMax = 50.9;
+
+export const changeOrderAddressBodyReasonMax = 500;
+
+
+
+export const ChangeOrderAddressBody = zod.object({
+  "address": zod.object({
+  "delivery_address": zod.string().min(1).max(changeOrderAddressBodyAddressDeliveryAddressMax).optional(),
+  "building": zod.string().max(changeOrderAddressBodyAddressBuildingMax).nullish(),
+  "entrance": zod.string().max(changeOrderAddressBodyAddressEntranceMax).nullish(),
+  "floor": zod.string().max(changeOrderAddressBodyAddressFloorMax).nullish(),
+  "apartment": zod.string().max(changeOrderAddressBodyAddressApartmentMax).nullish(),
+  "landmark": zod.string().max(changeOrderAddressBodyAddressLandmarkMax).nullish(),
+  "lat": zod.number().min(changeOrderAddressBodyAddressLatMin).max(changeOrderAddressBodyAddressLatMax).nullish(),
+  "lng": zod.number().min(changeOrderAddressBodyAddressLngMin).max(changeOrderAddressBodyAddressLngMax).nullish()
+}).describe('#504. The new address; a key left out keeps its value.'),
+  "reason": zod.string().max(changeOrderAddressBodyReasonMax).optional().describe('Required from the owner once the order is shipped.')
+})
+
+export const ChangeOrderAddressResponse = zod.object({
+  "changed": zod.boolean(),
+  "notify_courier": zod.boolean().describe('A courier already has the order and sees the change on their screen.')
+})
+
+
 export const LogOrderCallParams = zod.object({
   "id": zod.coerce.string()
 })
@@ -5218,6 +5270,7 @@ export const ListCourierOrdersResponseItem = zod.object({
   "lat": zod.number(),
   "lng": zod.number()
 }).describe('#503. A point on the map.').nullish().describe('#503. The customer\'s map pin; null once the delivery has finished, or without a pin.'),
+  "address_changed_at": zod.string().nullish().describe('#504. When staff last changed the address; null once the delivery has finished, or never changed.'),
   "city": zod.string().nullable(),
   "delivery_method_name": zod.string().nullable(),
   "notes": zod.string().nullable(),
