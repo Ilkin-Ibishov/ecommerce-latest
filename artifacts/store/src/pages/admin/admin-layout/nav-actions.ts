@@ -44,7 +44,7 @@ export interface MobileTab {
 }
 
 /** An employee's bar, in order of preference; the first three modules they see fill it (#541). */
-const TEAM_BAR_ORDER: readonly ModuleKey[] = ["till", "orders", "money", "today", "stock", "products", "customers", "storefront"];
+const TEAM_BAR_ORDER: readonly ModuleKey[] = ["till", "orders", "money", "today", "stock", "products", "customers", "storefront", "team"];
 
 /**
  * The module keys on the phone bar either side of "+" (the last slot is "More"). The owner starts the

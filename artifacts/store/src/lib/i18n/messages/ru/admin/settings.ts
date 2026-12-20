@@ -154,6 +154,10 @@ const part = {
       rename_team_member: "Сотрудник переименован",
       reorder_brands: "Изменён порядок брендов",
       resend_invite: "Приглашение отправлено снова",
+      create_store_role: "Роль создана",
+      update_store_role: "Роль изменена",
+      delete_store_role: "Роль удалена",
+      assign_store_role: "Сотруднику дана роль",
       resolve_stocktake_conflict: "Устранён конфликт инвентаризации",
       reverse_goods_receipt: "Сторнирована накладная",
       send_notification: "Отправлено уведомление",
@@ -284,6 +288,7 @@ const part = {
       store_settings: "Настройки магазина",
       supplier: "Поставщик",
       user: "Пользователь",
+      store_role: "Роль магазина",
     },
   },
 } satisfies Partial<MessageSchema["Admin"]>;

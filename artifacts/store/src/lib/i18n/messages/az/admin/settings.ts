@@ -152,6 +152,10 @@ export default {
       rename_team_member: "İşçinin adı dəyişdirildi",
       reorder_brands: "Brendlər yenidən sıralandı",
       resend_invite: "Dəvət yenidən göndərildi",
+      create_store_role: "Rol yaradıldı",
+      update_store_role: "Rol dəyişdirildi",
+      delete_store_role: "Rol silindi",
+      assign_store_role: "İşçiyə rol verildi",
       resolve_stocktake_conflict: "Sayım ziddiyyəti həll edildi",
       reverse_goods_receipt: "Mal qəbulu geri qaytarıldı",
       send_notification: "Bildiriş göndərildi",
@@ -282,6 +286,7 @@ export default {
       store_settings: "Mağaza ayarları",
       supplier: "Təchizatçı",
       user: "İstifadəçi",
+      store_role: "Mağaza rolu",
     },
   },
 };

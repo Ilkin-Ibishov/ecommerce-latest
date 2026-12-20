@@ -9,6 +9,8 @@ import { SettingsSaveBar } from "./SettingsSaveBar";
 
 interface Props<T extends string> {
   sections: ReadonlyArray<{ value: T; label: string; hint: string }>;
+  /** Screens that belong to settings but live elsewhere (the Team module, #542), listed after the sections. */
+  links?: ReadonlyArray<{ href: string; label: string; hint?: string }>;
   active: T;
   onSelect: (value: T) => void;
   dirty: boolean;
@@ -26,7 +28,7 @@ interface Props<T extends string> {
  * Phone and tablet: the sections as a list first; picking one opens it full width with a way back to the list.
  */
 export function SettingsShell<const T extends string>({
-  sections, active, onSelect, dirty, saving, onSave, successMsg, errorMsg, children, containerRef,
+  sections, links, active, onSelect, dirty, saving, onSave, successMsg, errorMsg, children, containerRef,
 }: Props<T>) {
   const { t } = useI18n();
   // Phone only: false shows the list of sections, true shows the open section.
@@ -53,6 +55,7 @@ export function SettingsShell<const T extends string>({
         <SectionNav
           aria-label={t("Admin.StockUi.settings.navLabel")}
           items={sections}
+          links={links}
           value={active}
           onSelect={(value) => {
             onSelect(value);
