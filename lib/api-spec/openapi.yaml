@@ -4833,6 +4833,216 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/permissions:
+    get:
+      operationId: listPermissionCatalog
+      tags: [users]
+      summary: The permission catalog (24 keys) for the role editor
+      description: >-
+        #542 (rbac-v1.md §13.2, §4). Every key with its module, kind, the key it requires and its label key, in catalog
+        order. Needs employees.view.
+      responses:
+        "200":
+          description: Catalog in sort order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PermissionCatalogEntry"
+        "403":
+          description: missing_permission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/role-templates:
+    get:
+      operationId: listRoleTemplates
+      tags: [users]
+      summary: The read-only role templates with their permission keys
+      description: >-
+        #542 (rbac-v1.md §13.2, §5.1). Templates are global and read-only; a store role is a copy (S12). Needs
+        employees.view.
+      responses:
+        "200":
+          description: Templates in sort order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RoleTemplate"
+        "403":
+          description: missing_permission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/roles:
+    get:
+      operationId: listStoreRoles
+      tags: [users]
+      summary: The store's roles with their keys and members
+      description: >-
+        #542 (rbac-v1.md §13.2, §14.3). Needs employees.view. The default role comes first. When the role editor is
+        off for the store (RBAC_ROLE_EDITOR) only the default role is listed, so the role picker offers only it.
+      responses:
+        "200":
+          description: Store roles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StoreRole"
+        "403":
+          description: missing_permission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createStoreRole
+      tags: [users]
+      summary: Create a store role from a template or from another role
+      description: >-
+        #542 (rbac-v1.md §13.2, §8.1; S3, S16, S27). Owner only, and only when the role editor is on for the store.
+        Give exactly one of template_key and source_role_id. A store has at most 20 roles. Audited in the database
+        (create_store_role).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStoreRoleRequest"
+      responses:
+        "201":
+          description: Role created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreRoleCreated"
+        "400":
+          description: invalid_input, or invalid_source (not exactly one source, or an unknown template or role)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: owner_only
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: feature_off (the role editor is off for this store, §14.3)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: role_limit_reached (20 roles), or role_name_taken
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/roles/{id}:
+    put:
+      operationId: saveStoreRole
+      tags: [users]
+      summary: Save a store role's name, description and permission keys
+      description: >-
+        #542 (rbac-v1.md §13.2, §8.1; S20, S45). Owner only, role editor on. The key set must be closed: every key's
+        required key is in the set; the server never adds one. The answer lists the keys added and removed and how
+        many members the role has, for the confirmation of S20. Audited in the database (update_store_role).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveStoreRoleRequest"
+      responses:
+        "200":
+          description: Role saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreRoleSaveResult"
+        "400":
+          description: invalid_input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: owner_only
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: feature_off, or not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: role_name_taken
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: unknown_permission, or invalid_permission_set with the missing required keys
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreRoleRefusal"
+    delete:
+      operationId: deleteStoreRole
+      tags: [users]
+      summary: Delete a store role that has no members
+      description: >-
+        #542 (rbac-v1.md §13.2, §8.1; S15, S33). Owner only, role editor on. The default role and a role with members
+        stay (the refusal names the members). The database keeps the deleted role's name and keys in audit_log
+        (delete_store_role).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Role deleted
+        "403":
+          description: owner_only
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: feature_off, or not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: role_is_default, or role_in_use with the members
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreRoleRefusal"
+
   /admin/inbox:
     get:
       operationId: listInbox
@@ -5845,9 +6055,9 @@ paths:
       tags: [users]
       summary: Send a seller or courier the WhatsApp invite again
       description: >-
-        Owner only (#536; #542 moves it to employees.manage). At most one invite per member every 10 minutes and five a
-        Baku business day, counting the invite sent on add. The result is kept for the team list and audited
-        (resend_invite).
+        Needs employees.manage (#542, rbac-v1.md §13.3, S14); a holder who is not the owner acts within the subset rule
+        of §11.2 (checked in the database). At most one invite per member every 10 minutes and five a Baku business
+        day, counting the invite sent on add. The result is kept for the team list and audited (resend_invite).
       parameters:
         - name: id
           in: path
@@ -5863,7 +6073,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/StaffInviteResult"
         "403":
-          description: Owner only
+          description: >-
+            missing_permission, cannot_demote_admin, or a §11 refusal (cannot_change_own_role,
+            target_stronger_than_actor, target_manages_employees)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: not_found (no seller or courier with this id in the store)
           content:
@@ -5939,6 +6155,115 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/users/{id}/store-role:
+    put:
+      operationId: assignStoreRole
+      tags: [users]
+      summary: Give a seller another store role
+      description: >-
+        #542 (rbac-v1.md §13.3, §8.1, §11). Needs employees.manage; a holder who is not the owner acts within the subset
+        rule of §11.2, checked in the database (assign_store_role). Seller to seller only. Sessions are not ended; the
+        new keys apply on the next request (§9.6). Audited in the database (assign_store_role).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignStoreRoleRequest"
+      responses:
+        "200":
+          description: Store role changed (or already that role)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignStoreRoleResult"
+        "400":
+          description: invalid_input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: >-
+            missing_permission, or a §11 refusal (cannot_change_own_role, target_stronger_than_actor,
+            cannot_assign_stronger_role, target_manages_employees)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: target_not_staff (only a seller has a store role)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: invalid_role (the role is not one of this store's)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/users/{id}:
+    patch:
+      operationId: renameTeamMember
+      tags: [users]
+      summary: Rename a seller or courier
+      description: >-
+        #542 (rbac-v1.md §13.3, S24). Needs employees.manage; a holder who is not the owner acts within the subset rule
+        of §11.2 (checked in the database). The phone is not editable. Audited (rename_team_member).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenameTeamMemberRequest"
+      responses:
+        "200":
+          description: Name saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamMemberRenamed"
+        "400":
+          description: invalid_input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: >-
+            missing_permission, cannot_demote_admin (the owner is not changed here), or a §11 refusal
+            (cannot_change_own_role, target_stronger_than_actor, target_manages_employees)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: not_found (no seller or courier with this id in the store)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /admin/products:
     get:
       operationId: listAdminProducts
@@ -9235,6 +9560,233 @@ components:
         - success
         - old_role
         - new_role
+    PermissionCatalogEntry:
+      type: object
+      description: "#542 (rbac-v1.md §4, §13.2): one key of the permission catalog."
+      properties:
+        key:
+          type: string
+        module:
+          type: string
+        kind:
+          type: string
+          enum: [view, manage, sensitive]
+        requires:
+          type: string
+          nullable: true
+          description: The key this one needs in the same role (the set must stay closed, S45)
+        sort_order:
+          type: integer
+        label_key:
+          type: string
+      required:
+        - key
+        - module
+        - kind
+        - requires
+        - sort_order
+        - label_key
+    RoleTemplate:
+      type: object
+      description: "#542 (rbac-v1.md §5.1, §13.2): a read-only role template."
+      properties:
+        key:
+          type: string
+        label_key:
+          type: string
+        description_key:
+          type: string
+          nullable: true
+        permissions:
+          type: array
+          items:
+            type: string
+      required:
+        - key
+        - label_key
+        - description_key
+        - permissions
+    StoreRoleMember:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+          nullable: true
+      required:
+        - id
+        - full_name
+    StoreRole:
+      type: object
+      description: "#542 (rbac-v1.md §6.3, §13.2): a store's own role."
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        source_template_key:
+          type: string
+          nullable: true
+        is_default:
+          type: boolean
+        permissions:
+          type: array
+          items:
+            type: string
+        member_count:
+          type: integer
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/StoreRoleMember"
+      required:
+        - id
+        - name
+        - description
+        - source_template_key
+        - is_default
+        - permissions
+        - member_count
+        - members
+    CreateStoreRoleRequest:
+      type: object
+      description: Exactly one of template_key and source_role_id (S16).
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        description:
+          type: string
+          nullable: true
+          maxLength: 300
+        template_key:
+          type: string
+        source_role_id:
+          type: string
+          format: uuid
+      required:
+        - name
+    StoreRoleCreated:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+      required:
+        - id
+    SaveStoreRoleRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        description:
+          type: string
+          nullable: true
+          maxLength: 300
+        permissions:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+      required:
+        - name
+        - permissions
+    StoreRoleSaveResult:
+      type: object
+      description: The change, for the confirmation shown when the role has members (S20).
+      properties:
+        added:
+          type: array
+          items:
+            type: string
+        removed:
+          type: array
+          items:
+            type: string
+        member_count:
+          type: integer
+      required:
+        - added
+        - removed
+        - member_count
+    StoreRoleRefusal:
+      type: object
+      description: >-
+        A refused role write. invalid_permission_set lists the keys whose required key is missing; role_in_use names
+        the role's members (S15).
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        missing:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              requires:
+                type: string
+            required:
+              - key
+              - requires
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/StoreRoleMember"
+      required:
+        - error
+    AssignStoreRoleRequest:
+      type: object
+      properties:
+        store_role_id:
+          type: string
+          format: uuid
+      required:
+        - store_role_id
+    AssignStoreRoleResult:
+      type: object
+      properties:
+        old_store_role_id:
+          type: string
+          format: uuid
+          nullable: true
+        store_role_id:
+          type: string
+          format: uuid
+      required:
+        - old_store_role_id
+        - store_role_id
+    RenameTeamMemberRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+        - full_name
+    TeamMemberRenamed:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+      required:
+        - id
+        - full_name
     OrderStatus:
       type: string
       enum: [pending, phone_verified, preparing, ready_for_dispatch, shipped, delivery_failed, delivered, refused_at_delivery, cancelled]
