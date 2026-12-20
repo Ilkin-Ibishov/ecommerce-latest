@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
-import { serviceClient } from "./helpers/store.js";
+import { DEFAULT_STORE_ID, serviceClient } from "./helpers/store.js";
 
 /**
  * #537 F1 (docs/design-notes/rbac-v1.md §6, §8, §15.1 T4, T7, T8, §15.2) against the real database and the current
@@ -69,8 +69,12 @@ describe("T7/T4: roles stay in their store", () => {
   it("another store's role is invisible and cannot be assigned", async () => {
     const { data: roleB, error } = await dbB.from("store_roles").insert({ store_id: storeB, name: `B-${run}` }).select("id").single();
     expect(error).toBeNull();
-    const seen = await db.from("store_roles").select("id").eq("store_id", storeB);
-    expect(seen.data ?? []).toHaveLength(0);
+    // The service role sees every store; a signed-in owner of store A must not see store B's role.
+    const seen = await fetch(`${process.env.SUPABASE_URL}/rest/v1/store_roles?select=id&id=eq.${roleB!.id}`, {
+      headers: { apikey: process.env.SUPABASE_ANON_KEY!, Authorization: `Bearer ${owner.accessToken}` },
+    });
+    expect(seen.status).toBe(200);
+    expect(await seen.json()).toEqual([]);
 
     const seller = await loginTestUser(ORIGIN, generatePhone());
     made.push(seller.userId);
@@ -93,7 +97,7 @@ describe("T7/T4: roles stay in their store", () => {
 
 describe("§15.2 concurrency", () => {
   it("two parallel creates at 19 roles: one succeeds", async () => {
-    const count = (await db.from("store_roles").select("id", { count: "exact", head: true })).count ?? 0;
+    const count = (await db.from("store_roles").select("id", { count: "exact", head: true }).eq("store_id", DEFAULT_STORE_ID)).count ?? 0;
     const fill = Array.from({ length: Math.max(0, 19 - count) }, (_, i) => i);
     const ids: string[] = [];
     for (const i of fill) {
