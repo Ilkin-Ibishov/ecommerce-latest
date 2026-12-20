@@ -34,6 +34,7 @@ const part = {
     openInMaps: "Открыть на карте",
     chooseMapApp: "Выберите приложение карт для адреса",
     otherMapApp: "Другое приложение карт",
+    directions: "Маршрут",
     customerNote: "Комментарий клиента:",
     toCollect: "Получить: {amount} AZN",
     startDelivery: "Выехал",

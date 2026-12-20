@@ -9,13 +9,13 @@ const ORDERS = [
   {
     id: "ord-1", status: "ready_for_dispatch", customer_name: "Test", customer_phone: "+994501112233",
     delivery_address: "Baku", city: "Baku", delivery_method_name: "Courier", notes: null, courier_note: null,
-    building: "12A", entrance: "2", floor: null, apartment: "41", landmark: null,
+    building: "12A", entrance: "2", floor: null, apartment: "41", landmark: null, delivery_lat: 40.4093, delivery_lng: 49.8671,
     total_azn: 50, created_at: "2026-12-16T00:00:00Z", updated_at: "2026-12-16T00:00:00Z", order_items: [],
   },
   {
     id: "ord-2", status: "delivered", customer_name: "Done", customer_phone: "+994501112244",
     delivery_address: "Baku", city: "Baku", delivery_method_name: "Courier", notes: null, courier_note: null,
-    building: "7", entrance: "1", floor: "3", apartment: "9", landmark: "Metro",
+    building: "7", entrance: "1", floor: "3", apartment: "9", landmark: "Metro", delivery_lat: 40.4, delivery_lng: 49.8,
     total_azn: 20, created_at: "2026-12-16T00:00:00Z", updated_at: "2026-12-16T00:00:00Z", order_items: [],
   },
 ];
@@ -67,5 +67,11 @@ describe("GET /courier/orders", () => {
     expect(body[0].address_details).toEqual({ building: "12A", entrance: "2", floor: null, apartment: "41", landmark: null });
     expect(body[1].address_details).toBeNull();
     expect(body[1].customer_phone).toBeNull();
+  });
+
+  it("gives the map pin on an open order and hides it once it is finished (#503, BR-19)", async () => {
+    const body = await (await fetch(`${base}/courier/orders`)).json();
+    expect(body[0].location).toEqual({ lat: 40.4093, lng: 49.8671 });
+    expect(body[1].location).toBeNull();
   });
 });

@@ -71,6 +71,8 @@ export default {
     fieldName: "Ad:",
     fieldPhone: "Telefon:",
     fieldAddress: "Ünvan:",
+    openInGoogleMaps: "Google Maps-da aç",
+    pinnedOnMap: "Xəritədə yer qeyd olunub",
     fieldNotes: "Qeydlər:",
     fieldPlaced: "Verilmə tarixi:",
     fieldSubtotal: "Ara cəm:",

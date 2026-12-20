@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { ExternalLink, MapPin, MessageCircle, Phone } from "lucide-react";
+import { ExternalLink, MapPin, MessageCircle, Navigation, Phone } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { whatsappLink } from "@/components/admin/cash/cash-api";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { CourierMapDialog, openMapDialog } from "./CourierMapDialog";
 
 import { Badge } from "@/components/ui/badge";
 import { formatAddressDetails } from "@/lib/address-details";
+import { directionsUrl, type MapPoint } from "@/lib/maps/map-links";
 export interface CourierOrder {
   id: string;
   status: string;
@@ -17,6 +18,8 @@ export interface CourierOrder {
   delivery_address: string;
   /** #500: null once the delivery has finished, or when the order has no details. */
   address_details?: Partial<Record<"building" | "entrance" | "floor" | "apartment" | "landmark", string | null>> | null;
+  /** #503: the customer's map pin; null once the delivery has finished, or without a pin. */
+  location?: MapPoint | null;
   city: string | null;
   delivery_method_name: string | null;
   notes: string | null;
@@ -40,6 +43,7 @@ export function CourierDeliveryCard({ order, statusLabel, act }: { order: Courie
   const details = formatAddressDetails(order.address_details, t);
   const telHref = order.customer_phone ? `tel:${order.customer_phone.replace(/\s+/g, "")}` : null;
   const waHref = whatsappLink(order.customer_phone);
+  const point = order.location ?? null;
 
   const run = async (path: string, init: RequestInit) => {
     setBusy(true);
@@ -76,8 +80,19 @@ export function CourierDeliveryCard({ order, statusLabel, act }: { order: Courie
         </div>
         <Badge variant={order.status === "shipped" ? "warning" : "neutral"} className="shrink-0">{statusLabel(order.status)}</Badge>
       </div>
-      {(telHref || waHref) && (
+      {(telHref || waHref || address) && (
         <div className="flex flex-wrap gap-2">
+          {address && (
+            <a
+              href={directionsUrl(address, point)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${t("Admin.Delivery.directions")} — ${address}`}
+              className="d-press inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-input px-4 text-sm font-semibold text-ink hover:bg-muted sm:flex-none"
+            >
+              <Navigation size={15} aria-hidden="true" /> {t("Admin.Delivery.directions")}
+            </a>
+          )}
           {telHref && (
             <a
               href={telHref}
@@ -100,7 +115,7 @@ export function CourierDeliveryCard({ order, statusLabel, act }: { order: Courie
           )}
         </div>
       )}
-      {address && <CourierMapDialog address={address} dialogRef={mapDialogRef} />}
+      {address && <CourierMapDialog address={address} point={point} dialogRef={mapDialogRef} />}
       <ul className="divide-y divide-border rounded-[10px] bg-muted px-3 text-sm text-ink">
         {order.items.map((i) => <li key={i.id} className="py-2">{i.title} <span className="tabular text-muted-foreground">× {i.quantity}</span></li>)}
       </ul>

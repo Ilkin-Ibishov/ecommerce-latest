@@ -73,6 +73,8 @@ const part = {
     fieldName: "Name:",
     fieldPhone: "Phone:",
     fieldAddress: "Address:",
+    openInGoogleMaps: "Open in Google Maps",
+    pinnedOnMap: "Pinned on the map",
     fieldNotes: "Notes:",
     fieldPlaced: "Placed:",
     fieldSubtotal: "Subtotal:",
