@@ -9155,6 +9155,40 @@ AS $function$
   ), false)
 $function$
 
+function | private.order_hold_queue_rows() | CREATE OR REPLACE FUNCTION private.order_hold_queue_rows()
+ RETURNS TABLE(reservation_id uuid, variant_id uuid, product_id uuid, order_id uuid, hold_type text, quantity numeric, held_before numeric, on_hand numeric)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT r.id,
+         r.variant_id,
+         pv.product_id,
+         oi.order_id,
+         r.hold_type,
+         r.quantity,
+         COALESCE(sum(r.quantity) OVER (
+           PARTITION BY r.variant_id
+           ORDER BY COALESCE(o.created_at, r.created_at), r.created_at, r.id
+           ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+         ), 0),
+         pv.on_hand
+  FROM public.reservations AS r
+  JOIN public.product_variants AS pv ON pv.id = r.variant_id
+  LEFT JOIN public.order_items AS oi ON oi.id = r.order_item_id
+  LEFT JOIN public.orders AS o ON o.id = oi.order_id
+  WHERE r.status = 'active'
+    AND pv.track_stock
+    AND pv.store_id = (SELECT public.default_store_id())
+    AND r.store_id = pv.store_id
+    AND ((SELECT nullif(current_setting('request.jwt.claims', true), '') IS NULL)
+         OR (SELECT nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role')
+              IN ('store_api', 'service_role')
+         OR (SELECT public.has_my_permission('stock.view'))
+         OR (SELECT public.has_my_permission('counter.view'))
+         OR (SELECT public.has_my_permission('orders.view')))
+$function$
+
 function | private.public_variant_availability() | CREATE OR REPLACE FUNCTION private.public_variant_availability()
  RETURNS TABLE(variant_id uuid, product_id uuid, available_quantity numeric)
  LANGUAGE sql
@@ -14515,6 +14549,7 @@ grant function | post_return_by_exchange(p_return uuid, p_sale_number bigint, p_
 grant function | post_stocktake(p_stocktake_id uuid, p_actor_id uuid, p_confirmed_uncounted jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | preview_customer_return(p_payload jsonb, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | private.category_is_visible(p_category_id uuid) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | private.order_hold_queue_rows() | authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | private.public_variant_availability() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | purge_store_data(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | rbac_assert_team_change(p_actor uuid, p_user uuid, p_old_role text, p_old_store_role uuid, p_new_role text, p_new_store_role uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -16090,19 +16125,15 @@ view | order_courier_balances | security_invoker=true
      JOIN public.order_items oi ON ((oi.id = e.item_id)))
   GROUP BY e.store_id, e.order_id, e.item_id, oi.product_title_snapshot, oi.variant_title_snapshot, oi.sku_snapshot, oi.quantity, oi.line_total;
 view | order_hold_queue | security_invoker=true
- SELECT r.id AS reservation_id,
-    r.variant_id,
-    pv.product_id,
-    oi.order_id,
-    r.hold_type,
-    r.quantity,
-    (COALESCE(sum(r.quantity) OVER (PARTITION BY r.variant_id ORDER BY COALESCE(o.created_at, r.created_at), r.created_at, r.id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), (0)::numeric))::numeric(12,3) AS held_before,
-    pv.on_hand
-   FROM (((public.reservations r
-     JOIN public.product_variants pv ON ((pv.id = r.variant_id)))
-     LEFT JOIN public.order_items oi ON ((oi.id = r.order_item_id)))
-     LEFT JOIN public.orders o ON ((o.id = oi.order_id)))
-  WHERE ((r.status = 'active'::text) AND pv.track_stock AND ((pv.store_id = ( SELECT public.current_store_id() AS current_store_id)) OR (( SELECT public.current_store_id() AS current_store_id) IS NULL)));
+ SELECT reservation_id,
+    variant_id,
+    product_id,
+    order_id,
+    hold_type,
+    (quantity)::numeric(12,3) AS quantity,
+    (held_before)::numeric(12,3) AS held_before,
+    (on_hand)::numeric(12,3) AS on_hand
+   FROM private.order_hold_queue_rows() q(reservation_id, variant_id, product_id, order_id, hold_type, quantity, held_before, on_hand);
 view | order_marks | security_invoker=true
  SELECT o.store_id,
     o.id AS order_id,

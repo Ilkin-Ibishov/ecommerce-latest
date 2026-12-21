@@ -67,6 +67,11 @@ export default {
           // categories cannot read categories again (42P17), so the anon storefront needs EXECUTE. It returns
           // one boolean for one category id. Exempt that exact name and schema.
           if (/^private\.category_is_visible$/i.test(qname)) continue;
+          // #566: private.order_hold_queue_rows() backs the security_invoker view order_hold_queue, which staff screens
+          // read for the "orders left without stock" warning. It returns rows only to holders of stock.view,
+          // counter.view or orders.view (or the server roles), in the caller's store, and never a customer, price or
+          // order content. authenticated must execute it. Exempt that exact name and schema.
+          if (/^private\.order_hold_queue_rows$/i.test(qname)) continue;
           if (!/SECURITY\s+DEFINER/i.test(pre + post) || /^trigger$/i.test(returns)) continue;
           definers.set(name, r);
           if (!roles.has(name)) roles.set(name, new Set(['public', 'anon', 'authenticated']));

@@ -7,6 +7,8 @@ The Supabase free plan has no backups, so `.github/workflows/db-backup.yml` make
 - **Check:** each run restores the dump into a scratch Postgres 17 and compares per-table row counts of `public` with the live DB. A mismatch fails the run.
 - **Where:** gpg-encrypted (AES256) artifact `db-backup`, kept 30 days. The repo is public, so never upload an unencrypted dump.
 - **Secrets:** `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `BACKUP_PASSPHRASE`. The passphrase is also saved on the owner's PC; losing it makes every backup unreadable.
+- **CLI install:** `supabase/setup-cli` resolves `version: latest` through the GitHub API. Without `github-token` it calls the API unauthenticated and can hit the shared runner rate limit; that is why the Dec 20, 2026 backup failed. Keep `github-token: ${{ github.token }}` on every `setup-cli` step.
+- **Failed run:** GitHub emails the owner. Rerun it from Actions > DB Backup the same day, so no day is missing.
 
 ## Restore by hand
 1. Download the artifact from the run page and unzip it.

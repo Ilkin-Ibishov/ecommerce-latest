@@ -9,20 +9,40 @@ import { COPY } from "@/lib/landing/copy";
 const config = cfg as unknown as PlatformConfig;
 
 describe("landing render", () => {
-  it("renders every plan price from config in both locales", () => {
+  it("shows the plans without any price in both locales (owner 2026-12-21)", () => {
     for (const l of ["az", "ru"] as const) {
       const html = renderLanding(l, config);
-      for (const p of config.plans) expect(html).toContain(`${p.price} ${config.currency}`);
+      for (const p of config.plans) {
+        expect(html).toContain(`<h3>${COPY[l].planNames[p.id]}</h3>`);
+        expect(html).toContain(COPY[l].planFor[p.id]);
+        expect(html).not.toContain(`${p.price} ${config.currency}`);
+        expect(html).not.toContain(`${p.price * 10} ${config.currency}`);
+      }
+      expect(html).not.toContain(config.currency);
+      expect(html).toContain(COPY[l].priceNote);
       expect(html).toContain(`<html lang="${l}">`);
       expect(html).toContain('hreflang="x-default"');
     }
   });
-  it("shows the yearly price (2 months free), unlimited products and no commission", () => {
+  it("keeps unlimited products and no commission on the plans", () => {
     expect(config.plans.map((p) => p.price)).toEqual([19, 49, 99]);
-    const az = renderLanding("az", config);
-    for (const p of config.plans) expect(az).toContain(`${p.price * 10} ${config.currency}`);
-    expect(az).toContain("Limitsiz məhsul");
+    expect(renderLanding("az", config)).toContain("Limitsiz məhsul");
     expect(renderLanding("ru", config)).toContain("Без комиссии");
+  });
+  it("gives each plan a trial button while sign-up is open, none while closed", () => {
+    const open = renderLanding("az", { ...config, signupOpen: true, signupPath: "#start" });
+    expect(open.split(`href="#start">${COPY.az.planTry}</a>`).length - 1).toBe(config.plans.length);
+    expect(renderLanding("az", { ...config, signupOpen: false })).not.toContain(COPY.az.planTry);
+  });
+  it("shows a WhatsApp quote button per plan only when a number is set", () => {
+    expect(renderLanding("az", { ...config, contactWhatsapp: "" })).not.toContain("wa.me");
+    for (const l of ["az", "ru"] as const) {
+      const html = renderLanding(l, { ...config, contactWhatsapp: "+994 50 123 45 67" });
+      expect(html.split("https://wa.me/994501234567?text=").length - 1).toBe(config.plans.length);
+      expect(html).toContain(COPY[l].planQuote);
+      expect(html).toContain(encodeURIComponent(COPY[l].quoteMessage(config.brand, COPY[l].planNames.pro)));
+      expect(html).toContain('target="_blank" rel="noopener"');
+    }
   });
   it("escapes the brand", () => {
     const html = renderLanding("az", { ...config, brand: '<b>"x"</b>' });
