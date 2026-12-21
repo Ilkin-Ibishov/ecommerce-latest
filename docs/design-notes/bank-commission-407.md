@@ -142,7 +142,17 @@ migration gives the same estimates; RLS cross-store on both tables; a seller can
 no-rate terminal still takes a card sale. Unit: picker visibility, term options, U4 sentence, U5 amount, U7
 suggestion (exact, closest, none). E2E: till sale with installment + cash and its receipt.
 
-## 10. PR order (each mergeable alone)
+## 10. Branch and PR order
+
+**One feature branch** (Ilkin, 2026-12-21): every #407 PR, this note included, targets `feat/bank-commission-407`
+(cut from `main` 6262227). Only the finished branch merges into `main`, in one PR that closes #407. While it lives,
+`main` is merged into it after each merge to `main` (never a rebase), so the final PR has no surprise conflicts.
+CI (`test.yml`, `schema-replay.yml`) runs only on PRs into `main`, and `host-migrate.yml` only on a push to `main`:
+the PRs into the feature branch get CI only by a manual `workflow_dispatch` run on their head, and the migrations
+reach the test database only after the final merge. Database tests then run locally against a local or branch
+database.
+
+Order of the PRs into that branch, each one complete on its own:
 
 1. This note (docs). 2. Schema, backfill, RLS, `bank_money_items` and `money_summary` on stored estimates (fixes the
 rate-change bug before any screen). 3. Owner settings API and screen, Today item. 4. Till: terminal, installment,
