@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { useI18n } from "@/lib/i18n/context";
-import { reportReactError, tryHandleChunkError } from "@/lib/sentry";
+import { isReactErrorHandled, reportReactError, tryHandleChunkError } from "@/lib/sentry";
 
 interface InnerErrorBoundaryProps {
   children: ReactNode;
@@ -28,7 +28,8 @@ class ErrorBoundaryInner extends Component<InnerErrorBoundaryProps, InnerErrorBo
   }
 
   componentDidCatch(error: Error, _info: ErrorInfo): void {
-    if (tryHandleChunkError(error)) return;
+    // An error already reported (the vite:preloadError listener when the reload guard refused) is not sent twice.
+    if (isReactErrorHandled(error) || tryHandleChunkError(error)) return;
     reportReactError(error);
   }
 

@@ -1,7 +1,8 @@
 import { StoreHostGate } from "@/components/StoreHostGate";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { Switch, Route, Router as WouterRouter, Redirect, useLocation } from "wouter";
-import { useEffect, lazy, Suspense } from "react";
+import { useEffect, Suspense } from "react";
+import { lazyPage as lazy } from "@/lib/lazy-page";
 import NotFound from "@/pages/not-found";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
