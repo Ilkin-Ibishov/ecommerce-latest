@@ -11,6 +11,11 @@ const mocks = vi.hoisted(() => ({
   markStorePurgedSpy: vi.fn(),
   writePlatformAuditSpy: vi.fn(),
   getCpSpy: vi.fn(),
+  captureCheckInSpy: vi.fn(() => "checkin-1"),
+}));
+
+vi.mock("@sentry/node", () => ({
+  captureCheckIn: mocks.captureCheckInSpy,
 }));
 
 vi.mock("../../src/lib/control-plane-supabase", () => ({
@@ -129,5 +134,30 @@ describe("POST /api/platform/offboarding/purge-due", () => {
     expect(mocks.purgeSharedStoreSpy).toHaveBeenCalledWith("shared-1");
     expect(mocks.markStorePurgedSpy).toHaveBeenCalledTimes(1);
     expect(mocks.writePlatformAuditSpy).toHaveBeenCalledTimes(1);
+    expect(mocks.captureCheckInSpy).toHaveBeenNthCalledWith(
+      1,
+      { monitorSlug: "platform-purge-due", status: "in_progress" },
+      expect.objectContaining({ schedule: { type: "crontab", value: "17 3 * * *" }, timezone: "UTC" }),
+    );
+    expect(mocks.captureCheckInSpy).toHaveBeenNthCalledWith(
+      2,
+      { checkInId: "checkin-1", monitorSlug: "platform-purge-due", status: "error" },
+      expect.objectContaining({ schedule: { type: "crontab", value: "17 3 * * *" }, timezone: "UTC" }),
+    );
+  });
+
+  it("reports ok cron check-in when all due stores succeed", async () => {
+    mocks.dueRows = [{ store_id: STORE_OK }];
+    mocks.storeById.set(STORE_OK, { data: { id: STORE_OK, shared_store_id: "shared-1" }, error: null });
+
+    const res = await fetch(`${baseUrl}/api/platform/offboarding/purge-due`, {
+      method: "POST",
+      headers: { "X-Platform-Service-Token": "sched-secret-123" },
+    });
+    expect(res.status).toBe(200);
+    expect(mocks.captureCheckInSpy).toHaveBeenLastCalledWith(
+      { checkInId: "checkin-1", monitorSlug: "platform-purge-due", status: "ok" },
+      expect.objectContaining({ schedule: { type: "crontab", value: "17 3 * * *" }, timezone: "UTC" }),
+    );
   });
 });
