@@ -1,7 +1,7 @@
 import { ReorderProductImagesBody } from "@workspace/api-zod";
 import { requireTeam, guard } from "../middlewares/requireTeam";
 import { router, paramStr, productExists } from "./product-images-shared";
-import { ownedStoragePath } from "../lib/storage-path";
+import { deleteOwnedObjectByUrl } from "../lib/object-storage";
 import { storeIdOf } from "../lib/store-scope";
 import { reportRequestError } from "../lib/observability";
 import { zodErrorText } from "../lib/zod-error";
@@ -134,24 +134,9 @@ router.delete("/admin/products/:id/images/:imageId", requireTeam, guard("DELETE 
 
   // If uploaded image, delete from storage (fire-and-forget)
   if (image.source === "upload") {
-    const storagePath = ownedStoragePath(image.url, "site-assets", storeIdOf(req));
-    if (storagePath) {
-      const supabase = ctx.admin.raw;
-      supabase.storage
-        .from("site-assets")
-        .remove([storagePath])
-        .then(({ error: storageError }) => {
-          if (storageError) {
-            req.log.warn(
-              { error: storageError, storagePath, imageId },
-              "Failed to delete uploaded image from storage"
-            );
-          }
-        })
-        .catch((err: unknown) => {
-          req.log.warn({ err, storagePath, imageId }, "Unexpected error deleting storage file");
-        });
-    }
+    deleteOwnedObjectByUrl(image.url, storeIdOf(req)).catch((err: unknown) => {
+      req.log.warn({ err, imageId }, "Failed to delete uploaded image from storage");
+    });
   }
 
   // Reassign sort_order to maintain contiguity
