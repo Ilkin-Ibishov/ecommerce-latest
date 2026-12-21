@@ -3,6 +3,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // #349: POST /admin/returns/:id/exchange hands the sale number to the database, which decides; GET shows what the new
 // sale must take while the till return waits.
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), audit: vi.fn() }));
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's requireStaffOrAdmin mock (helpers/team-mock).
+vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
+  .teamMock(await importOriginal(), (await import("../../src/middlewares/requireStaffOrAdmin")).requireStaffOrAdmin));
 vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({
   requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
     req.admin = { rpc: mocks.rpc, from: vi.fn() };

@@ -6,6 +6,9 @@ const mocks = vi.hoisted(() => ({
   writeAuditSpy: vi.fn(),
 }));
 
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's requireStaffOrAdmin mock (helpers/team-mock).
+vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
+  .teamMock(await importOriginal(), (await import("../../src/middlewares/requireStaffOrAdmin")).requireStaffOrAdmin));
 vi.mock("../../src/middlewares/requireAdmin", () => ({
   requireAdmin: (req: Request, _res: Response, next: NextFunction) => {
     req.user = mocks.user;

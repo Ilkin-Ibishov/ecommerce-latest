@@ -3237,7 +3237,25 @@ export const GetOnboardingChecklistResponse = zod.object({
 
 
 /**
- * Items depend on role (owner or staff). Staff get events null. Validated server-side (lib/inbox.ts).
+ * #538 (rbac-v1.md §13.1). The owner gets every key; an employee the keys of their store role. Read on every request, so a changed role shows on the next call. features.role_editor reflects RBAC_ROLE_EDITOR (§14.3).
+ * @summary The signed-in team member's role, store role and permission keys
+ */
+export const GetAdminSessionResponse = zod.object({
+  "role": zod.enum(['admin', 'staff']),
+  "user_id": zod.string().uuid(),
+  "store_role": zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string()
+}).nullable().describe('The seller\'s store role (rbac-v1.md §6.3); null for the owner, a courier or a customer.'),
+  "permissions": zod.array(zod.string()).describe('Permission keys (lib\/common\/src\/permissions.ts); the owner gets all of them.'),
+  "features": zod.object({
+  "role_editor": zod.boolean()
+})
+}).describe('#538 (rbac-v1.md §13.1): GET \/admin\/me.')
+
+
+/**
+ * needs_you items depend on the caller's permissions (rbac-v1.md §10.3); the events feed is the owner's only, everyone else gets events null. Validated server-side (lib/inbox.ts).
  * @summary Inbox items for the signed-in staff member
  */
 export const listInboxQueryPageDefault = 1;
@@ -3933,6 +3951,7 @@ export const ListOrderNotificationsResponse = zod.array(ListOrderNotificationsRe
 
 
 /**
+ * role=customer needs customers.view; role=team, staff, courier or admin needs employees.view; no role needs both (rbac-v1.md §13.3). Each row carries the seller's store role.
  * @summary List users with order counts
  */
 export const listUsersQueryPageDefault = 1;
@@ -3953,7 +3972,11 @@ export const ListUsersResponse = zod.object({
   "has_password": zod.boolean().optional().describe('Team rows only (#536). The member has set a password.'),
   "last_sign_in_at": zod.coerce.date().nullish().describe('Team rows only (#536). The member\'s last code or password sign-in, or null.'),
   "invite_status": zod.enum(['sent', 'failed']).nullish().describe('Team rows only (#536). Result of the last WhatsApp invite, or null when none was sent.'),
-  "invite_error": zod.string().nullish().describe('Team rows only (#536). Short reason of a failed invite, for example messaging_unavailable.')
+  "invite_error": zod.string().nullish().describe('Team rows only (#536). Short reason of a failed invite, for example messaging_unavailable.'),
+  "store_role": zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string()
+}).nullish().describe('The seller\'s store role (rbac-v1.md §6.3); null for the owner, a courier or a customer.')
 })),
   "total": zod.number(),
   "page": zod.number(),
@@ -3962,7 +3985,7 @@ export const ListUsersResponse = zod.object({
 
 
 /**
- * Creates the account if the phone is new, or promotes the existing customer. Returns 201 for a new account and 200 with promoted true for an existing one. The owner role is never given here; a store has one owner.
+ * Creates the account if the phone is new, or promotes the existing customer. Returns 201 for a new account and 200 with promoted true for an existing one. The owner role is never given here; a store has one owner. Needs employees.manage; a seller gets store_role_id, or the store's default role when it is absent (rbac-v1.md §13.3, §11).
  * @summary Add a seller or courier by phone
  */
 
@@ -3971,7 +3994,8 @@ export const createStaffUserBodyRoleDefault = `staff`;
 export const CreateStaffUserBody = zod.object({
   "phone": zod.string().min(1),
   "full_name": zod.string().nullish(),
-  "role": zod.enum(['staff', 'courier']).default(createStaffUserBodyRoleDefault)
+  "role": zod.enum(['staff', 'courier']).default(createStaffUserBodyRoleDefault),
+  "store_role_id": zod.string().uuid().optional().describe('The seller\'s store role (role staff). Absent means the store\'s default role.')
 })
 
 export const CreateStaffUserResponse = zod.object({
@@ -3980,7 +4004,11 @@ export const CreateStaffUserResponse = zod.object({
   "id": zod.string(),
   "phone": zod.string(),
   "full_name": zod.string().nullish(),
-  "role": zod.enum(['customer', 'staff', 'courier', 'admin'])
+  "role": zod.enum(['customer', 'staff', 'courier', 'admin']),
+  "store_role": zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string()
+}).nullish().describe('The seller\'s store role (rbac-v1.md §6.3); null for the owner, a courier or a customer.')
 }),
   "promoted": zod.boolean().optional().describe('Present (true) only when an existing customer was promoted'),
   "invite_status": zod.enum(['sent', 'failed']).optional().describe('#536. Result of the WhatsApp invite sent on add. A failed invite never fails the add; the team list shows the reason and the owner can resend it.')
@@ -4014,6 +4042,7 @@ export const ResendStaffInviteResponse = zod.object({
 
 
 /**
+ * Needs employees.manage (rbac-v1.md §13.3, §11). A seller gets store_role_id, or keeps their store role (the default role when they had none). Removing an employee, or a change to or from courier, ends their sessions.
  * @summary Change a user's role
  */
 export const UpdateUserRoleParams = zod.object({
@@ -4021,7 +4050,8 @@ export const UpdateUserRoleParams = zod.object({
 })
 
 export const UpdateUserRoleBody = zod.object({
-  "role": zod.enum(['customer', 'staff', 'courier'])
+  "role": zod.enum(['customer', 'staff', 'courier']),
+  "store_role_id": zod.string().uuid().optional().describe('The seller\'s store role (role staff). Absent keeps the current one, or the default role.')
 })
 
 export const UpdateUserRoleResponse = zod.object({

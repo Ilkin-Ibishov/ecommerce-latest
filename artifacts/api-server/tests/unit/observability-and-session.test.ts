@@ -56,7 +56,8 @@ describe("observability & db-error Sentry reporting", () => {
       path: "/api/sentry-tunnel",
       store: { id: "store-1", slug: "demo" },
       user: { id: "user-1" },
-      userRole: "admin",
+      userRole: "staff",
+      storeRole: { id: "role-1", name: "Satıcı" },
     } as unknown as Request;
 
     const dbErr = {
@@ -77,7 +78,8 @@ describe("observability & db-error Sentry reporting", () => {
 
     expect(mocks.setTag).toHaveBeenCalledWith("route", "POST /api/sentry-tunnel");
     expect(mocks.setTag).toHaveBeenCalledWith("store_slug", "demo");
-    expect(mocks.setTag).toHaveBeenCalledWith("user_role", "admin");
+    expect(mocks.setTag).toHaveBeenCalledWith("user_role", "staff");
+    expect(mocks.setTag).toHaveBeenCalledWith("store_role_id", "role-1"); // #538 §9.1
     expect(mocks.setTag).toHaveBeenCalledWith("error_code", "23505");
     expect(mocks.setUser).toHaveBeenCalledWith({ id: "user-1" });
     expect(mocks.setContext).toHaveBeenCalledWith("error_details", {

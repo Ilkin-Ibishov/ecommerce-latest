@@ -1,7 +1,7 @@
 import { productsRouter as router } from "./products-router";
 import { z } from "zod";
 import { BulkDeleteProductsBody, BulkSetProductFlagBody } from "@workspace/api-zod";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { isProductHistoryRefusal, PRODUCT_HAS_HISTORY } from "./products-shared";
 import { validate } from "../../middlewares/validate";
 import { writeAudit } from "../../lib/audit";
@@ -15,7 +15,7 @@ const BulkFlagProductsSchema = BulkSetProductFlagBody.extend({
 });
 
 // Bulk flag update
-router.patch("/admin/products/bulk-flag", requireAdmin, validate(BulkFlagProductsSchema), async (req, res): Promise<void> => {
+router.patch("/admin/products/bulk-flag", requireTeam, guard("PATCH /admin/products/bulk-flag"), validate(BulkFlagProductsSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const { ids, field, value } = req.validatedBody as z.infer<typeof BulkFlagProductsSchema>;
   const flagPatch: { is_featured?: boolean; is_on_sale?: boolean; is_deal_of_day?: boolean } =
@@ -57,7 +57,7 @@ const BulkDeleteProductsSchema = BulkDeleteProductsBody.extend({
 });
 
 // Bulk delete (CAT-005: check errors per id, report deleted & failed, audit only deleted)
-router.delete("/admin/products/bulk", requireAdmin, validate(BulkDeleteProductsSchema), async (req, res): Promise<void> => {
+router.delete("/admin/products/bulk", requireTeam, guard("DELETE /admin/products/bulk"), validate(BulkDeleteProductsSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const { ids } = req.validatedBody as z.infer<typeof BulkDeleteProductsSchema>;
   const uniqueIds = [...new Set(ids)];

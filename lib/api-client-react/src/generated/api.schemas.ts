@@ -659,6 +659,39 @@ export interface UploadResult {
   url: string;
 }
 
+export type AdminSessionRole = typeof AdminSessionRole[keyof typeof AdminSessionRole];
+
+
+export const AdminSessionRole = {
+  admin: 'admin',
+  staff: 'staff',
+} as const;
+
+/**
+ * The seller's store role (rbac-v1.md §6.3); null for the owner, a courier or a customer.
+ */
+export type AdminSessionStoreRole = {
+  id: string;
+  name: string;
+} | null;
+
+export type AdminSessionFeatures = {
+  role_editor: boolean;
+};
+
+/**
+ * #538 (rbac-v1.md §13.1): GET /admin/me.
+ */
+export interface AdminSession {
+  role: AdminSessionRole;
+  user_id: string;
+  /** The seller's store role (rbac-v1.md §6.3); null for the owner, a courier or a customer. */
+  store_role: AdminSessionStoreRole;
+  /** Permission keys (lib/common/src/permissions.ts); the owner gets all of them. */
+  permissions: string[];
+  features: AdminSessionFeatures;
+}
+
 export type UserRole = typeof UserRole[keyof typeof UserRole];
 
 
@@ -680,6 +713,14 @@ export const UserListUsersItemInviteStatus = {
   failed: 'failed',
 } as const;
 
+/**
+ * The seller's store role (rbac-v1.md §6.3); null for the owner, a courier or a customer.
+ */
+export type UserListUsersItemStoreRole = {
+  id: string;
+  name: string;
+} | null;
+
 export type UserListUsersItem = {
   id: string;
   role?: UserRole;
@@ -692,6 +733,8 @@ export type UserListUsersItem = {
   invite_status?: UserListUsersItemInviteStatus;
   /** Team rows only (#536). Short reason of a failed invite, for example messaging_unavailable. */
   invite_error?: string | null;
+  /** The seller's store role (rbac-v1.md §6.3); null for the owner, a courier or a customer. */
+  store_role?: UserListUsersItemStoreRole;
   [key: string]: unknown;
  };
 
@@ -722,13 +765,25 @@ export interface CreateUserRequest {
   phone: string;
   full_name?: string | null;
   role?: CreateUserRequestRole;
+  /** The seller's store role (role staff). Absent means the store's default role. */
+  store_role_id?: string;
 }
+
+/**
+ * The seller's store role (rbac-v1.md §6.3); null for the owner, a courier or a customer.
+ */
+export type UserCreateResultUserStoreRole = {
+  id: string;
+  name: string;
+} | null;
 
 export type UserCreateResultUser = {
   id: string;
   phone: string;
   full_name?: string | null;
   role: UserRole;
+  /** The seller's store role (rbac-v1.md §6.3); null for the owner, a courier or a customer. */
+  store_role?: UserCreateResultUserStoreRole;
 };
 
 /**
@@ -786,6 +841,8 @@ export const UpdateUserRoleRequestRole = {
 
 export interface UpdateUserRoleRequest {
   role: UpdateUserRoleRequestRole;
+  /** The seller's store role (role staff). Absent keeps the current one, or the default role. */
+  store_role_id?: string;
 }
 
 export interface UserRoleChangeResult {
@@ -926,26 +983,6 @@ export interface EditOrderContact {
   notes?: string | null;
 }
 
-export interface EditOrderRequest {
-  /**
-     * S10. A name from GET /delivery-cities. Changes the order's delivery; the fee follows the method.
-     * @maxLength 60
-     */
-  city?: string;
-  /** S10. A delivery method that reaches the city. Changes the order's delivery; the fee follows the method. */
-  delivery_method_id?: string;
-  contact?: EditOrderContact;
-  /**
-     * @minItems 1
-     * @maxItems 50
-     */
-  items?: EditOrderLine[];
-  preview?: boolean;
-  /** The new total staff saw in the preview; required when saving new lines. */
-  displayed_total?: number;
-  packing?: EditOrderPacking;
-}
-
 /**
  * Why the units that left the order are gone; they are written off as lost or damaged.
  */
@@ -970,6 +1007,26 @@ export interface EditOrderPacking {
   stock_reason: EditOrderPackingStockReason;
   /** The customer said yes to the change; must be true. */
   customer_agreed: boolean;
+}
+
+export interface EditOrderRequest {
+  /**
+     * S10. A name from GET /delivery-cities. Changes the order's delivery; the fee follows the method.
+     * @maxLength 60
+     */
+  city?: string;
+  /** S10. A delivery method that reaches the city. Changes the order's delivery; the fee follows the method. */
+  delivery_method_id?: string;
+  contact?: EditOrderContact;
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  items?: EditOrderLine[];
+  preview?: boolean;
+  /** The new total staff saw in the preview; required when saving new lines. */
+  displayed_total?: number;
+  packing?: EditOrderPacking;
 }
 
 export interface EditOrderResult {

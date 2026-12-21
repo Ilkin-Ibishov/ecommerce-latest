@@ -9,9 +9,13 @@ const mocks = vi.hoisted(() => ({
   agedRows: [] as Array<Record<string, unknown>>,
 }));
 
-vi.mock("../../src/lib/supabase", () => ({
+vi.mock("../../src/lib/supabase", async () => {
+  // #538: requireTeam reads the role and keys with one get_team_access call (helpers/team-mock).
+  const { teamAccess } = await import("./helpers/team-mock");
+  return {
   getSupabase: () => ({ auth: { getUser: async () => ({ data: { user: { id: "actor-1" } }, error: null }) } }),
   getAdminSupabase: () => ({
+    rpc: (fn: string) => (fn === "get_team_access" ? { maybeSingle: async () => teamAccess("admin") } : undefined),
     from: (table: string) => {
       if (table === "users") {
         const q: Record<string, unknown> = { single: async () => ({ data: { role: "admin" }, error: null }), maybeSingle: async () => ({ data: { role: "admin" }, error: null }) };
@@ -39,7 +43,8 @@ vi.mock("../../src/lib/supabase", () => ({
       return { select: () => withStoreEq({ eq: () => ({}) }) };
     },
   }),
-}));
+};
+});
 vi.mock("../../src/lib/audit", () => ({ writeAudit: vi.fn() }));
 
 async function invokeRouter(routerObj: unknown, method: string, path: string, query: Record<string, string> = {}, params: Record<string, string> = {}) {

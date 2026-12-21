@@ -1,10 +1,10 @@
 import type { Request, Response } from "express";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
 import { escapeIlike, parsePaginationQuery, quotePostgrestValue } from "../../lib/pagination";
 import { router, mapReservationRow, type RawReservationRow } from "./reservations-shared";
 
-router.get("/admin/reservations", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/reservations", requireTeam, guard("GET /admin/reservations"), async (req: Request, res: Response): Promise<void> => {
   const parsed = parsePaginationQuery(req.query);
   if (!parsed.ok) {
     res.status(400).json({ error: parsed.error });

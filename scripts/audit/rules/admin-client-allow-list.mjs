@@ -13,6 +13,7 @@ export default {
       'artifacts/api-server/src/middlewares/storeContext.ts',
       'artifacts/api-server/src/middlewares/requireAdmin.ts',
       'artifacts/api-server/src/middlewares/requireStaffOrAdmin.ts',
+      'artifacts/api-server/src/middlewares/requireTeam.ts', // #538 team guard: wraps the client in createStoreDb(storeIdOf(req)) like requireAdmin
       'artifacts/api-server/src/middlewares/requireCourier.ts',
       'artifacts/api-server/src/middlewares/requireUser.ts',
       'artifacts/api-server/src/routes/store-by-host.ts',

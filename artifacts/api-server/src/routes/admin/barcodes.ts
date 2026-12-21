@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { GetAdminBarcodeLabelsBody, LookupAdminBarcodeQueryParams } from "@workspace/api-zod";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { lookupOpenDatabases } from "../../lib/barcode-lookup";
 import { checkDailyLimit, incrementDailyCount } from "../../lib/rate-limiter";
 import { BARCODE_DAILY_LIMIT, BARCODE_SERVICE_KEY } from "../product-images-shared";
@@ -16,7 +16,7 @@ import { zodErrorText } from "../../lib/zod-error";
 
 const router = Router();
 
-router.get("/admin/barcodes/lookup", requireAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/barcodes/lookup", requireTeam, guard("GET /admin/barcodes/lookup"), async (req: Request, res: Response): Promise<void> => {
   const parsed = LookupAdminBarcodeQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: "code is required" });
@@ -48,7 +48,7 @@ router.get("/admin/barcodes/lookup", requireAdmin, async (req: Request, res: Res
   res.json({ status: "not_found", code });
 });
 
-router.post("/admin/barcodes/generate", requireAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/barcodes/generate", requireTeam, guard("POST /admin/barcodes/generate"), async (req: Request, res: Response): Promise<void> => {
   try {
     const barcode = await generateUniqueStoreBarcode(req.admin!);
     if (!barcode) {
@@ -61,7 +61,7 @@ router.post("/admin/barcodes/generate", requireAdmin, async (req: Request, res: 
   }
 });
 
-router.post("/admin/variants/:id/barcode/generate", requireAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/variants/:id/barcode/generate", requireTeam, guard("POST /admin/variants/:id/barcode/generate"), async (req: Request, res: Response): Promise<void> => {
   const variantId = param(req, "id");
   try {
     const result = await assignInternalBarcodeToVariant(req.admin!, variantId);
@@ -83,7 +83,7 @@ router.post("/admin/variants/:id/barcode/generate", requireAdmin, async (req: Re
   }
 });
 
-router.post("/admin/barcodes/labels", requireAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/barcodes/labels", requireTeam, guard("POST /admin/barcodes/labels"), async (req: Request, res: Response): Promise<void> => {
   const parsed = GetAdminBarcodeLabelsBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: zodErrorText(parsed.error) });

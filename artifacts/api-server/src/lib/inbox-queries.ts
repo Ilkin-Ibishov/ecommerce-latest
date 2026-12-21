@@ -1,6 +1,6 @@
 import type { DbHandle } from "./store-db";
 import type { Database } from "@workspace/supabase-types";
-import { itemsForRole, markUnread, type NeedsYouKey, type RawInboxEvent } from "./inbox";
+import { markUnread, type NeedsYouKey, type RawInboxEvent } from "./inbox";
 import { fetchTillCorrectionEvents } from "./inbox-till-corrections";
 import { fetchSelfDeliveryEvents } from "./inbox-self-delivery";
 
@@ -24,9 +24,9 @@ function check(error: { message: string } | null): void {
 
 export async function fetchNeedsYouCounts(
   admin: DbHandle,
-  role: string | null | undefined
+  keys: readonly NeedsYouKey[]
 ): Promise<Record<NeedsYouKey, number>> {
-  const allowed = new Set(itemsForRole(role));
+  const allowed = new Set(keys);
   const result: Record<NeedsYouKey, number> = {
     counter_needs_owner: 0,
     orders_pending: 0,

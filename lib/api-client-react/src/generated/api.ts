@@ -37,6 +37,7 @@ import type {
   AdminBarcodeLookupResponse,
   AdminCommentList,
   AdminProductList,
+  AdminSession,
   AgedOrderHoldsResponse,
   ApproveCashClose200,
   AssignCarrierRequest,
@@ -11329,6 +11330,84 @@ export function useGetOnboardingChecklist<TData = Awaited<ReturnType<typeof getO
 
 
 
+export const getGetAdminSessionUrl = () => {
+
+
+
+
+  return `/api/admin/me`
+}
+
+/**
+ * #538 (rbac-v1.md §13.1). The owner gets every key; an employee the keys of their store role. Read on every request, so a changed role shows on the next call. features.role_editor reflects RBAC_ROLE_EDITOR (§14.3).
+ * @summary The signed-in team member's role, store role and permission keys
+ */
+export const getAdminSession = async ( options?: RequestInit): Promise<AdminSession> => {
+
+  return customFetch<AdminSession>(getGetAdminSessionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminSessionQueryKey = () => {
+    return [
+    `/api/admin/me`
+    ] as const;
+    }
+
+
+export const getGetAdminSessionQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSession>>, TError = ErrorType<void | ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminSessionQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminSession>>> = ({ signal }) => getAdminSession({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSession>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminSessionQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSession>>>
+export type GetAdminSessionQueryError = ErrorType<void | ErrorResponse>
+
+
+/**
+ * @summary The signed-in team member's role, store role and permission keys
+ */
+
+export function useGetAdminSession<TData = Awaited<ReturnType<typeof getAdminSession>>, TError = ErrorType<void | ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminSessionQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
 export const getListInboxUrl = (params?: ListInboxParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -11345,7 +11424,7 @@ export const getListInboxUrl = (params?: ListInboxParams,) => {
 }
 
 /**
- * Items depend on role (owner or staff). Staff get events null. Validated server-side (lib/inbox.ts).
+ * needs_you items depend on the caller's permissions (rbac-v1.md §10.3); the events feed is the owner's only, everyone else gets events null. Validated server-side (lib/inbox.ts).
  * @summary Inbox items for the signed-in staff member
  */
 export const listInbox = async (params?: ListInboxParams, options?: RequestInit): Promise<InboxResponse> => {
@@ -13184,6 +13263,7 @@ export const getListUsersUrl = (params?: ListUsersParams,) => {
 }
 
 /**
+ * role=customer needs customers.view; role=team, staff, courier or admin needs employees.view; no role needs both (rbac-v1.md §13.3). Each row carries the seller's store role.
  * @summary List users with order counts
  */
 export const listUsers = async (params?: ListUsersParams, options?: RequestInit): Promise<UserList> => {
@@ -13261,7 +13341,7 @@ export const getCreateStaffUserUrl = () => {
 }
 
 /**
- * Creates the account if the phone is new, or promotes the existing customer. Returns 201 for a new account and 200 with promoted true for an existing one. The owner role is never given here; a store has one owner.
+ * Creates the account if the phone is new, or promotes the existing customer. Returns 201 for a new account and 200 with promoted true for an existing one. The owner role is never given here; a store has one owner. Needs employees.manage; a seller gets store_role_id, or the store's default role when it is absent (rbac-v1.md §13.3, §11).
  * @summary Add a seller or courier by phone
  */
 export const createStaffUser = async (createUserRequest: CreateUserRequest, options?: RequestInit): Promise<UserCreateResult> => {
@@ -13475,6 +13555,7 @@ export const getUpdateUserRoleUrl = (id: string,) => {
 }
 
 /**
+ * Needs employees.manage (rbac-v1.md §13.3, §11). A seller gets store_role_id, or keeps their store role (the default role when they had none). Removing an employee, or a change to or from courier, ends their sessions.
  * @summary Change a user's role
  */
 export const updateUserRole = async (id: string,

@@ -3,22 +3,22 @@ import { createHash } from "node:crypto";
 import { PostCounterSaleBody, VoidCounterSaleBody } from "@workspace/api-zod";
 import { priceCounterSale, type BundleDefinition } from "@workspace/counter-pricing";
 import type { Json } from "@workspace/supabase-types";
-import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { parsePaginationQuery } from "../../lib/pagination";
 import { bakuDayEnd, bakuDayStart } from "../../lib/baku-day";
 
 // Counter sales (M3a design note Q2, §3). Express prices the sale with the shared module and
-// posts it through post_counter_sale; the database computes every flag. Staff never see the
-// owner-only flags (M3 spec §13), so they are stripped here.
+// posts it through post_counter_sale; the database computes every flag. The owner-only flags (M3 spec §13) and every
+// cashier's sales need money.view (#538 §4.3, §9.2); without it they are stripped and the list is the caller's own.
 const router = Router();
 
 type Obj = { [k: string]: Json | undefined };
 const asObj = (j: Json | null | undefined): Obj => (j && typeof j === "object" && !Array.isArray(j) ? j : {});
 const OWNER_ONLY = ["total_mismatch", "price_mismatch", "reservation_override", "posted_after_count", "list_unit_price"];
-function forRole(sale: Obj, role: string | undefined): Obj {
-  if (role === "admin") return sale;
+function forViewer(sale: Obj, req: Request): Obj {
+  if (can(req, "money.view")) return sale;
   const strip = (o: Obj) => Object.fromEntries(Object.entries(o).filter(([k]) => !OWNER_ONLY.includes(k)));
   const lines = Array.isArray(sale.lines) ? sale.lines.map((l) => strip(asObj(l))) : sale.lines;
   return { ...strip(sale), lines };
@@ -31,7 +31,7 @@ const FLAGGED_LINES =
   "counter_sale_lines ( line_no, list_unit_price, charged_unit_price, price_mismatch, reservation_override, posted_after_count, product_variants ( sku, products ( product_translations ( lang_code, title ) ) ) )";
 const ANY_FLAG = "price_mismatch.eq.true,reservation_override.eq.true,posted_after_count.eq.true";
 
-router.post("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/counter/sales", requireTeam, guard("POST /admin/counter/sales"), async (req: Request, res: Response): Promise<void> => {
   const parsed = PostCounterSaleBody.safeParse(req.body);
   const notWhole = (n: number | undefined) => n !== undefined && !Number.isInteger(n);
   if (!parsed.success || parsed.data.lines.some((l) => notWhole(l.quantity) || notWhole(l.counted_quantity))) {
@@ -105,10 +105,10 @@ router.post("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, re
     return;
   }
   const out = asObj(result.data);
-  res.status(out.replayed ? 200 : 201).json(forRole(out, req.userRole));
+  res.status(out.replayed ? 200 : 201).json(forViewer(out, req));
 });
 
-router.get("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/counter/sales", requireTeam, guard("GET /admin/counter/sales"), async (req: Request, res: Response): Promise<void> => {
   const parsed = parsePaginationQuery(req.query);
   if (!parsed.ok) {
     res.status(400).json({ error: parsed.error });
@@ -118,12 +118,12 @@ router.get("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, res
   const fromDate = typeof req.query.from === "string" ? req.query.from.trim() : "";
   const toDate = typeof req.query.to === "string" ? req.query.to.trim() : "";
 
-  const isOwner = req.userRole === "admin";
+  const seesAll = can(req, "money.view");
   let query = req.admin!.from("counter_sales")
-    .select<string, Obj>(isOwner ? `${LIST_COLUMNS}, ${FLAGGED_LINES}` : LIST_COLUMNS, { count: "exact" });
+    .select<string, Obj>(seesAll ? `${LIST_COLUMNS}, ${FLAGGED_LINES}` : LIST_COLUMNS, { count: "exact" });
   // Filters the embedded lines only: a sale without flags stays in the list with no lines.
-  if (isOwner) query = query.or(ANY_FLAG, { referencedTable: "counter_sale_lines" });
-  // §6: a seller sees only their own till sales; the owner sees every sale.
+  if (seesAll) query = query.or(ANY_FLAG, { referencedTable: "counter_sale_lines" });
+  // §6: without money.view a cashier sees only their own till sales; money.view sees every sale.
   else query = query.eq("cashier_id", req.user!.id);
   if (typeof req.query.status === "string" && req.query.status.trim() !== "") {
     query = query.eq("status", req.query.status.trim());
@@ -149,19 +149,19 @@ router.get("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, res
     return;
   }
   res.json({
-    items: (data ?? []).map((s) => forRole(s, req.userRole)),
+    items: (data ?? []).map((s) => forViewer(s, req)),
     total: count ?? 0,
   });
 });
 
-router.get("/admin/counter/sales/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/counter/sales/:id", requireTeam, guard("GET /admin/counter/sales/:id"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const id = String(req.params.id);
   let saleQuery = admin.from("counter_sales").select(
     "*, cashier:users!counter_sales_cashier_id_fkey ( full_name ), customer:counter_customers!counter_sales_customer_id_fkey ( name, phone ), counter_sale_payments ( method, amount )",
   ).eq("id", id);
-  // §6: another cashier's sale is "not found" for a seller, so its lines are never sent.
-  if (req.userRole !== "admin") saleQuery = saleQuery.eq("cashier_id", req.user!.id);
+  // §6: another cashier's sale is "not found" without money.view, so its lines are never sent.
+  if (!can(req, "money.view")) saleQuery = saleQuery.eq("cashier_id", req.user!.id);
   const [sale, lines, parts] = await Promise.all([
     saleQuery.maybeSingle(),
     admin.from("counter_sale_lines")
@@ -186,10 +186,10 @@ router.get("/admin/counter/sales/:id", requireStaffOrAdmin, async (req: Request,
     return { title: t.find((x) => x.lang_code === "az")?.title ?? t[0]?.title ?? p.product_variants?.sku ?? "", quantity: p.quantity };
   });
   const withParts = (lines.data ?? []).map((l) => ({ ...l, parts: partsOf(l.line_no) }));
-  res.json(forRole({ ...(header as Obj), lines: withParts as unknown as Json[] }, req.userRole));
+  res.json(forViewer({ ...(header as Obj), lines: withParts as unknown as Json[] }, req));
 });
 
-router.post("/admin/counter/sales/:id/void", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/counter/sales/:id/void", requireTeam, guard("POST /admin/counter/sales/:id/void"), async (req: Request, res: Response): Promise<void> => {
   const parsed = VoidCounterSaleBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "A void needs a reason" });
@@ -206,7 +206,7 @@ router.post("/admin/counter/sales/:id/void", requireStaffOrAdmin, ownerOnly, asy
 });
 
 // S6: the seller who rang a sale up withdraws it while it waits for the owner's approval.
-router.post("/admin/counter/sales/:id/withdraw", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/counter/sales/:id/withdraw", requireTeam, guard("POST /admin/counter/sales/:id/withdraw"), async (req: Request, res: Response): Promise<void> => {
   const id = String(req.params.id);
   const { data, error } = await req.admin!.rpc("withdraw_counter_sale", { p_id: id, p_session_user: req.user!.id });
   if (error) {
@@ -214,10 +214,10 @@ router.post("/admin/counter/sales/:id/withdraw", requireStaffOrAdmin, async (req
     return;
   }
   writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "withdraw_counter_sale", entityType: "counter_sale", entityId: id, details: {} });
-  res.json(forRole(asObj(data), req.userRole));
+  res.json(forViewer(asObj(data), req));
 });
 
-router.post("/admin/counter/sales/:id/post-pending", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/counter/sales/:id/post-pending", requireTeam, guard("POST /admin/counter/sales/:id/post-pending"), async (req: Request, res: Response): Promise<void> => {
   const id = String(req.params.id);
   const { data, error } = await req.admin!.rpc("post_pending_counter_sale", { p_id: id, p_session_user: req.user!.id });
   if (error) {
@@ -228,7 +228,7 @@ router.post("/admin/counter/sales/:id/post-pending", requireStaffOrAdmin, ownerO
   res.json(data);
 });
 
-router.get("/admin/counter/flagged", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/counter/flagged", requireTeam, guard("GET /admin/counter/flagged"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const [lines, sales] = await Promise.all([
     admin.from("counter_sale_lines")

@@ -1,6 +1,6 @@
 import { storeIdOf } from "../lib/store-scope";
 import { reportRequestError } from "../lib/observability";
-import { requireAdmin } from "../middlewares/requireAdmin";
+import { requireTeam, guard } from "../middlewares/requireTeam";
 import { validateAndUpload, AssetValidationError } from "../lib/asset-uploader";
 import { router, MAX_IMAGES_PER_PRODUCT, uploadProductImageMiddleware, paramStr, productExists, getImageCount, getNextSortOrder } from "./product-images-shared";
 
@@ -15,7 +15,8 @@ import { router, MAX_IMAGES_PER_PRODUCT, uploadProductImageMiddleware, paramStr,
  */
 router.post(
   "/admin/products/:id/images/upload",
-  requireAdmin,
+  requireTeam,
+  guard("POST /admin/products/:id/images/upload"),
   uploadProductImageMiddleware,
   async (req, res): Promise<void> => {
     const ctx = { admin: req.admin!, user: req.user! };

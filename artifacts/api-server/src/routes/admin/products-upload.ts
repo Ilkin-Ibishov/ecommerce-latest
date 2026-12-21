@@ -2,7 +2,7 @@ import { productsRouter as router } from "./products-router";
 import multer from "multer";
 import { storeIdOf } from "../../lib/store-scope";
 import { detectMimeType } from "../../lib/asset-uploader";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
@@ -16,7 +16,7 @@ async function ensureBucket(admin: any) {
   }
 }
 
-router.post("/admin/upload", requireAdmin, upload.single("file"), async (req: any, res) => {
+router.post("/admin/upload", requireTeam, guard("POST /admin/upload"), upload.single("file"), async (req: any, res) => {
   const ctx = { admin: req.admin!, user: req.user! };
   const file = req.file;
   if (!file) {

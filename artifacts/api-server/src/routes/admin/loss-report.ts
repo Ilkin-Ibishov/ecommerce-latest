@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { GetLossReportQueryParams } from "@workspace/api-zod";
 import { storeDb } from "../../lib/store-db";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
@@ -42,7 +42,7 @@ function isRealDay(day: string): boolean {
 }
 
 // GET /admin/reports/losses?from&to (Owner-Only, S4 §4): who lost what, per staff member and reason.
-router.get("/admin/reports/losses", requireAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/reports/losses", requireTeam, guard("GET /admin/reports/losses"), async (req: Request, res: Response): Promise<void> => {
   const parsed = GetLossReportQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: "from and to must be dates (YYYY-MM-DD)" });

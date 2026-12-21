@@ -1,6 +1,6 @@
 import { productsRouter as router } from "./products-router";
 import { z } from "zod";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { enforceQuota } from "../../middlewares/enforceQuota";
 import { validate } from "../../middlewares/validate";
 import { CreateProductSchema } from "./schemas";
@@ -8,7 +8,7 @@ import { writeAudit } from "../../lib/audit";
 import { callAdminRpc } from "../../lib/db-error";
 import { sendProductDbError, validateCategoryIds, validateDuplicateImageUrls } from "./products-shared";
 
-router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(CreateProductSchema), async (req, res): Promise<void> => {
+router.post("/admin/products", requireTeam, guard("POST /admin/products"), enforceQuota("products"), validate(CreateProductSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const body = req.validatedBody as z.infer<typeof CreateProductSchema>;
   const { sku, slug, price, stock, initial_quantity, unit_of_measure, cost_price, track_stock, low_stock_threshold, is_featured, is_on_sale, is_deal_of_day, sort_order,

@@ -4809,12 +4809,36 @@ paths:
                   data:
                     $ref: "#/components/schemas/OnboardingChecklist"
 
+  /admin/me:
+    get:
+      operationId: getAdminSession
+      tags: [users]
+      summary: The signed-in team member's role, store role and permission keys
+      description: >-
+        #538 (rbac-v1.md §13.1). The owner gets every key; an employee the keys of their store role. Read on every
+        request, so a changed role shows on the next call. features.role_editor reflects RBAC_ROLE_EDITOR (§14.3).
+      responses:
+        "200":
+          description: Session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSession"
+        "401":
+          description: Not signed in
+        "403":
+          description: forbidden (signed in but not a team member of this store)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/inbox:
     get:
       operationId: listInbox
       tags: [settings]
       summary: Inbox items for the signed-in staff member
-      description: Items depend on role (owner or staff). Staff get events null. Validated server-side (lib/inbox.ts).
+      description: needs_you items depend on the caller's permissions (rbac-v1.md §10.3); the events feed is the owner's only, everyone else gets events null. Validated server-side (lib/inbox.ts).
       parameters:
         - name: page
           in: query
@@ -5689,6 +5713,9 @@ paths:
       operationId: listUsers
       tags: [users]
       summary: List users with order counts
+      description: >-
+        role=customer needs customers.view; role=team, staff, courier or admin needs employees.view; no role needs
+        both (rbac-v1.md §13.3). Each row carries the seller's store role.
       parameters:
         - name: page
           in: query
@@ -5722,11 +5749,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: missing_permission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     post:
       operationId: createStaffUser
       tags: [users]
       summary: Add a seller or courier by phone
-      description: Creates the account if the phone is new, or promotes the existing customer. Returns 201 for a new account and 200 with promoted true for an existing one. The owner role is never given here; a store has one owner.
+      description: Creates the account if the phone is new, or promotes the existing customer. Returns 201 for a new account and 200 with promoted true for an existing one. The owner role is never given here; a store has one owner. Needs employees.manage; a seller gets store_role_id, or the store's default role when it is absent (rbac-v1.md §13.3, §11).
       requestBody:
         required: true
         content:
@@ -5748,6 +5781,12 @@ paths:
                 $ref: "#/components/schemas/UserCreateResult"
         "400":
           description: invalid_phone, or phone_reserved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: missing_permission, plan_limit_reached, or a §11 refusal (cannot_assign_stronger_role)
           content:
             application/json:
               schema:
@@ -5848,6 +5887,9 @@ paths:
       operationId: updateUserRole
       tags: [users]
       summary: Change a user's role
+      description: >-
+        Needs employees.manage (rbac-v1.md §13.3, §11). A seller gets store_role_id, or keeps their store role (the
+        default role when they had none). Removing an employee, or a change to or from courier, ends their sessions.
       parameters:
         - name: id
           in: path
@@ -5875,7 +5917,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "403":
-          description: cannot_demote_admin (the owner's role is not changed here)
+          description: >-
+            cannot_demote_admin (the owner's role is not changed here), missing_permission, or a §11 refusal
+            (cannot_change_own_role, target_stronger_than_actor, cannot_assign_stronger_role, target_manages_employees)
           content:
             application/json:
               schema:
@@ -5887,7 +5931,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: last_admin (the store must keep at least one admin), or store_has_owner
+          description: >-
+            last_admin (the store must keep at least one admin), store_has_owner, courier_has_open_work (S18), or
+            till_open (S19)
           content:
             application/json:
               schema:
@@ -8975,6 +9021,47 @@ components:
           type: string
       required:
         - url
+    AdminSession:
+      type: object
+      description: "#538 (rbac-v1.md §13.1): GET /admin/me."
+      properties:
+        role:
+          type: string
+          enum: [admin, staff]
+        user_id:
+          type: string
+          format: uuid
+        store_role:
+          type: object
+          nullable: true
+          description: The seller's store role (rbac-v1.md §6.3); null for the owner, a courier or a customer.
+          properties:
+            id:
+              type: string
+              format: uuid
+            name:
+              type: string
+          required:
+            - id
+            - name
+        permissions:
+          type: array
+          description: Permission keys (lib/common/src/permissions.ts); the owner gets all of them.
+          items:
+            type: string
+        features:
+          type: object
+          properties:
+            role_editor:
+              type: boolean
+          required:
+            - role_editor
+      required:
+        - role
+        - user_id
+        - store_role
+        - permissions
+        - features
     UserRole:
       type: string
       enum: [customer, staff, courier, admin]
@@ -9010,6 +9097,19 @@ components:
                 type: string
                 nullable: true
                 description: Team rows only (#536). Short reason of a failed invite, for example messaging_unavailable.
+              store_role:
+                type: object
+                nullable: true
+                description: The seller's store role (rbac-v1.md §6.3); null for the owner, a courier or a customer.
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  name:
+                    type: string
+                required:
+                  - id
+                  - name
             required:
               - id
               - order_count
@@ -9038,6 +9138,10 @@ components:
           type: string
           enum: [staff, courier]
           default: staff
+        store_role_id:
+          type: string
+          format: uuid
+          description: The seller's store role (role staff). Absent means the store's default role.
       required:
         - phone
     UserCreateResult:
@@ -9057,6 +9161,19 @@ components:
               nullable: true
             role:
               $ref: "#/components/schemas/UserRole"
+            store_role:
+              type: object
+              nullable: true
+              description: The seller's store role (rbac-v1.md §6.3); null for the owner, a courier or a customer.
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                name:
+                  type: string
+              required:
+                - id
+                - name
           required:
             - id
             - phone
@@ -9099,6 +9216,10 @@ components:
         role:
           type: string
           enum: [customer, staff, courier]
+        store_role_id:
+          type: string
+          format: uuid
+          description: The seller's store role (role staff). Absent keeps the current one, or the default role.
       required:
         - role
     UserRoleChangeResult:

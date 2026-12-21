@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { UpdateOrderNotesBody, UpdateOrderStatusBody as GeneratedUpdateOrderStatusBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
 import { cancelOrder, setOrderStatus, setOrderStatusWithFee, setPickupOrderDelivered } from "../../lib/rpc";
@@ -151,7 +151,7 @@ router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void>
 });
 
 // GET /admin/orders/aged-holds — read-time list of pending/phone_verified orders holding stock past N hours (#440)
-router.get("/admin/orders/aged-holds", requireStaffOrAdmin, async (req, res): Promise<void> => {
+router.get("/admin/orders/aged-holds", requireTeam, guard("GET /admin/orders/aged-holds"), async (req, res): Promise<void> => {
   const parsed = parsePaginationQuery(req.query);
   if (!parsed.ok) {
     res.status(400).json({ error: parsed.error });
@@ -208,10 +208,11 @@ const UpdateOrderStatusBody = GeneratedUpdateOrderStatusBody.refine((data) => da
     message: "cancel_reason is only accepted with status cancelled, without a fee",
   });
 
-// S10 (rules §1): sellers move an order along its delivery; a cancel and a typed fee stay with the owner.
+// S10 (rules §1): orders.manage moves an order along its delivery; any other status (a cancel, back to pending) needs
+// orders.cancel and a typed fee needs orders.delivery_fee (#538 §4.3, §9.2).
 const SELLER_STATUSES = new Set(["phone_verified", "preparing", "ready_for_dispatch", "shipped", "delivered", "refused_at_delivery"]);
 
-router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): Promise<void> => {
+router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders/:id/status"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = param(req, "id");
   const parsed = UpdateOrderStatusBody.safeParse(req.body);
@@ -225,8 +226,9 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
     res.status(409).json({ error: "invalid_status_transition" });
     return;
   }
-  if (req.userRole !== "admin" && (delivery_fee_azn !== undefined || (status !== undefined && !SELLER_STATUSES.has(status)))) {
-    res.status(403).json({ error: "owner_only" });
+  if ((delivery_fee_azn !== undefined && !can(req, "orders.delivery_fee"))
+    || (status !== undefined && !SELLER_STATUSES.has(status) && !can(req, "orders.cancel"))) {
+    res.status(403).json({ error: "missing_permission" });
     return;
   }
   // #497 (BR-16): a cancel from the order desk always says why.
