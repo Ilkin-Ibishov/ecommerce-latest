@@ -77,6 +77,21 @@ export function tryHandleChunkError(error: unknown): boolean {
   return true;
 }
 
+/**
+ * Listener for Vite's `vite:preloadError` (a chunk of an older build is gone after a deploy). Starts one guarded
+ * reload and prevents the event; Vite then resolves the import to `undefined`, which `lazyPage` waits on (#554).
+ * When the guard refuses, the error is reported and Vite rethrows it.
+ */
+export function handleVitePreloadError(event: Event): void {
+  const payload = (event as Event & { payload?: unknown }).payload ?? new Error("Vite preload error");
+  if (tryChunkReloadOnce()) {
+    markReactErrorHandled(payload);
+    event.preventDefault();
+  } else {
+    reportReactError(payload);
+  }
+}
+
 /** Handler for React 19 `createRoot` and ErrorBoundary error options. Queues errors until Sentry loads. */
 export function reportReactError(error: unknown): void {
   markReactErrorHandled(error);
