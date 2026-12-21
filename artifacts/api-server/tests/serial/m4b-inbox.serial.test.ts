@@ -10,7 +10,7 @@ import { serviceClient } from "../helpers/store.js";
  * M4b inbox integration tests:
  * - A held sale leaves the count when posted, with admin_inbox_seen unchanged
  * - A void is unread for another admin and not for voided_by
- * - A staff token gets the two counts, events: null, and no other key
+ * - A staff token (the Seller role) gets the counts its keys open (BA-9), events: null, and no other key
  * - A shopper's token gets 403 on all three routes
  *
  * Runs in CI with Supabase and API server. Server-side filters only.
@@ -181,7 +181,7 @@ describe("M4b admin inbox integration", () => {
     expect(event.unread).toBe(true);
   });
 
-  it("a staff token gets the two counts, events: null, and no other key", async () => {
+  it("a staff token gets the counts the Seller keys open, events: null, and no other key", async () => {
     await setRole(adminSessionB.userId, "staff");
     try {
       const res = await call(adminSessionB, "GET", "/admin/inbox");
@@ -202,7 +202,8 @@ describe("M4b admin inbox integration", () => {
       ]);
 
       const keys = body.needs_you.map((item: any) => item.key);
-      expect(keys.sort()).toEqual(["holds_overdue", "low_stock"]);
+      // #538 (rbac-v1 §10.3, BA-9): items follow keys; the Seller holds orders.manage and reviews.moderate too.
+      expect(keys.sort()).toEqual(["holds_overdue", "low_stock", "orders_pending", "reviews_pending"]);
     } finally {
       await setRole(adminSessionB.userId, "admin");
     }

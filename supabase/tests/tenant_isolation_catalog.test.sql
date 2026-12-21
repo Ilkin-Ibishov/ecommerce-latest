@@ -1,5 +1,6 @@
 -- T2: a new table cannot be added without store isolation (design note multi-tenancy-t2 §3, §7, §8).
--- Platform tables are service-only on purpose.
+-- Platform tables are service-only on purpose. The RBAC catalog (permissions, role_templates,
+-- role_template_permissions; #537, rbac-v1.md §6.1) is global and read-only, so it has no store_id.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(6);
@@ -11,13 +12,14 @@ where n.nspname = 'public' and c.relkind in ('r', 'p');
 
 select is_empty(
   $$select relname from t2_tables
-    where relname <> 'stores'
+    where relname not in ('stores', 'permissions', 'role_templates', 'role_template_permissions')
       and not exists (select 1 from pg_attribute a where a.attrelid = t2_tables.oid and a.attname = 'store_id' and not a.attisdropped and a.attnotnull)$$,
   'every public table except stores has store_id NOT NULL');
 
 select is_empty(
   $$select relname from t2_tables
-    where relname not in ('stores', 'store_counters', 'store_domains', 'store_signups')
+    where relname not in ('stores', 'store_counters', 'store_domains', 'store_signups',
+                          'permissions', 'role_templates', 'role_template_permissions')
       and (has_table_privilege('anon', oid, 'SELECT') or has_table_privilege('authenticated', oid, 'SELECT')
            or has_table_privilege('store_api', oid, 'SELECT'))
       and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = t2_tables.relname
@@ -26,7 +28,8 @@ select is_empty(
 
 select is_empty(
   $$select relname from t2_tables
-    where relname not in ('stores', 'store_counters', 'store_domains', 'store_signups')
+    where relname not in ('stores', 'store_counters', 'store_domains', 'store_signups',
+                          'permissions', 'role_templates', 'role_template_permissions')
       and (has_table_privilege('anon', oid, 'SELECT') or has_table_privilege('authenticated', oid, 'SELECT')
            or has_table_privilege('store_api', oid, 'SELECT'))
       and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = t2_tables.relname
@@ -35,7 +38,8 @@ select is_empty(
 
 select is_empty(
   $$select relname from t2_tables
-    where relname not in ('stores', 'store_counters', 'store_domains', 'store_signups')
+    where relname not in ('stores', 'store_counters', 'store_domains', 'store_signups',
+                          'permissions', 'role_templates', 'role_template_permissions')
       and not exists (select 1 from pg_trigger g where g.tgrelid = t2_tables.oid and g.tgname = 'trg_' || t2_tables.relname || '_store_api_guard')$$,
   'every tenant table has the store_api write guard trigger');
 

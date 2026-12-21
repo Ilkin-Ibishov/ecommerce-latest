@@ -1,12 +1,12 @@
 import type { Request, Response } from "express";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { computeStocktakeVariance } from "../../lib/stocktake-variance";
 import { sendDbError } from "../../lib/db-error";
 import { router, resolveConflictSchema, paramId } from "./stocktakes-shared";
 
 // ─── 6. Variance Review & Shrinkage Report (Owner-Only) ──────────────────────
-router.get("/admin/stocktakes/:id/variance", requireAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/stocktakes/:id/variance", requireTeam, guard("GET /admin/stocktakes/:id/variance"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const id = paramId(req.params.id);
   try {
@@ -23,7 +23,7 @@ router.get("/admin/stocktakes/:id/variance", requireAdmin, async (req: Request, 
 });
 
 // ─── 7. Resolve Multi-Counter Duplicate Scans (Owner-Only) ────────────────────
-router.post("/admin/stocktakes/:id/resolve", requireAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/stocktakes/:id/resolve", requireTeam, guard("POST /admin/stocktakes/:id/resolve"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
   const id = paramId(req.params.id);

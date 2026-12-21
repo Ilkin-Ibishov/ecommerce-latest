@@ -16,7 +16,7 @@ const part = {
     addressByOwner: "Changed by the owner",
     addressByCourier: "Fixed by the courier",
     addressCourierPin: "The courier moved the pin to where they found the customer.",
-    addressOwnerOnly: "The order is on its way. Only the store owner can change the address, with a reason.",
+    addressOwnerOnly: "The order is on its way. Only someone with the order override permission can change the address, with a reason.",
     addressReasonRequired: "Write the reason.",
     addressFinished: "The order is finished, so the address cannot change.",
     addressFailed: "The address could not be saved. Try again.",

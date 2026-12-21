@@ -98,7 +98,7 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
     expect(res.json).not.toHaveBeenCalled();
   });
 
-  it("valid customer token (non-admin role): responds 403 { error: 'Forbidden' } and does not call next()", async () => {
+  it("valid customer token (non-admin role): responds 403 { error: 'owner_only' } (#538 S38) and does not call next()", async () => {
     mockAdminAuth({ id: "customer-1" }, "customer");
 
     const req = createReq({ authorization: "Bearer customer-token" });
@@ -108,7 +108,7 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
     await requireAdmin(req, res, next);
 
     expect(res.status).toHaveBeenCalledWith(403);
-    expect(res.json).toHaveBeenCalledWith({ error: "Forbidden" });
+    expect(res.json).toHaveBeenCalledWith({ error: "owner_only" });
     expect(next).not.toHaveBeenCalled();
   });
 
@@ -190,7 +190,7 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it("missing profile row (PGRST116): responds 403 { error: 'Forbidden' } and does not call next()", async () => {
+  it("missing profile row (PGRST116): responds 403 { error: 'owner_only' } (#538 S38) and does not call next()", async () => {
     mockedGetSupabase.mockReturnValueOnce({
       auth: {
         getUser: vi.fn().mockResolvedValue({ data: { user: { id: "user-no-row" } }, error: null }),
@@ -220,7 +220,7 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
     await requireAdmin(req, res, next);
 
     expect(res.status).toHaveBeenCalledWith(403);
-    expect(res.json).toHaveBeenCalledWith({ error: "Forbidden" });
+    expect(res.json).toHaveBeenCalledWith({ error: "owner_only" });
     expect(next).not.toHaveBeenCalled();
   });
 

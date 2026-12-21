@@ -3,6 +3,16 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const adminJson = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/admin-fetch", () => ({ adminJson }));
+// #541: counts show by permission; the owner holds every key (a test below swaps in a Cashier).
+const role = vi.hoisted(() => ({ permissions: null as string[] | null }));
+vi.mock("@/lib/hooks/useAdminRole", async () => {
+  const { adminRoleFor } = await import("./helpers/admin-role");
+  return {
+    useAdminRole: () => role.permissions
+      ? adminRoleFor("staff", { permissions: role.permissions as never })
+      : adminRoleFor("admin"),
+  };
+});
 
 const inbox = (...needs: [string, number][]) => ({ needs_you: needs.map(([key, count]) => ({ key, count })), events: [], seen_at: null });
 
@@ -15,7 +25,7 @@ async function load() {
   return { ...rtl, useNeedsYouCounts };
 }
 
-beforeEach(() => adminJson.mockReset());
+beforeEach(() => { adminJson.mockReset(); role.permissions = null; });
 
 describe("useNeedsYouCounts", () => {
   it("two hooks mounted together make one request and map needs_you to counts", async () => {
@@ -59,6 +69,15 @@ describe("useNeedsYouCounts", () => {
     const { result, unmount } = renderHook(() => useNeedsYouCounts());
     await waitFor(() => expect(adminJson).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(result.current).toEqual({}));
+    unmount();
+  });
+
+  it("#541: shows only the counts the user's keys allow (§10.3)", async () => {
+    role.permissions = ["counter.view", "counter.manage", "stock.view"]; // Cashier
+    adminJson.mockResolvedValue(inbox(["orders_pending", 2], ["low_stock", 5], ["holds_overdue", 1], ["reviews_pending", 3], ["counter_needs_owner", 4]));
+    const { renderHook, waitFor, useNeedsYouCounts } = await load();
+    const { result, unmount } = renderHook(() => useNeedsYouCounts());
+    await waitFor(() => expect(result.current).toEqual({ low_stock: 5, holds_overdue: 1 }));
     unmount();
   });
 });

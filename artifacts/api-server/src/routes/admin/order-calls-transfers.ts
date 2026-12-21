@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { LogOrderCallBody, RecordOrderTransferBody, VoidOrderTransferBody } from "@workspace/api-zod";
-import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
@@ -14,7 +14,7 @@ const router = Router();
 
 const isQepik = (n: number) => Math.abs(Math.round(n * 100) - n * 100) < 1e-6;
 
-router.post("/admin/orders/:id/calls", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/orders/:id/calls", requireTeam, guard("POST /admin/orders/:id/calls"), async (req: Request, res: Response): Promise<void> => {
   const parsed = LogOrderCallBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_input" });
@@ -58,7 +58,7 @@ router.post("/admin/orders/:id/calls", requireStaffOrAdmin, async (req: Request,
   res.status(201).json(call);
 });
 
-router.post("/admin/orders/:id/transfers", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/orders/:id/transfers", requireTeam, guard("POST /admin/orders/:id/transfers"), async (req: Request, res: Response): Promise<void> => {
   const parsed = RecordOrderTransferBody.safeParse(req.body);
   if (!parsed.success || !isQepik(parsed.data.amount)) {
     res.status(400).json({ error: "invalid_input" });
@@ -90,8 +90,8 @@ router.post("/admin/orders/:id/transfers", requireStaffOrAdmin, async (req: Requ
 
 router.post(
   "/admin/orders/:id/transfers/:transferId/void",
-  requireStaffOrAdmin,
-  ownerOnly,
+  requireTeam,
+  guard("POST /admin/orders/:id/transfers/:transferId/void"),
   async (req: Request, res: Response): Promise<void> => {
     const parsed = VoidOrderTransferBody.safeParse(req.body);
     if (!parsed.success || parsed.data.reason.trim() === "") {

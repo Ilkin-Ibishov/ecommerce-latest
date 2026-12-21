@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { createReservation } from "../../lib/rpc";
 import { sendDbError } from "../../lib/db-error";
@@ -10,8 +10,8 @@ import { router, mapReservationRow, type RawReservationRow } from "./reservation
 // ─── 2. Aged Reservations List (Owner Only) ─────────────────────────────────
 router.get(
   "/admin/reservations/aged",
-  requireStaffOrAdmin,
-  ownerOnly,
+  requireTeam,
+  guard("GET /admin/reservations/aged"),
   async (req: Request, res: Response): Promise<void> => {
     const parsed = parsePaginationQuery(req.query);
     if (!parsed.ok) {
@@ -65,7 +65,7 @@ router.get(
 );
 
 // ─── 3. Create Deposit Reservation (Staff & Admin) ───────────────────────────
-router.post("/admin/reservations", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/reservations", requireTeam, guard("POST /admin/reservations"), async (req: Request, res: Response): Promise<void> => {
   const parseResult = CreateReservationBody.safeParse(req.body);
   if (!parseResult.success) {
     res.status(400).json({ error: "Validation failed", details: parseResult.error.format() });

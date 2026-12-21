@@ -1,14 +1,14 @@
 import type { Request, Response } from "express";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { router, updateReceiptSchema, paramId } from "./receipts-shared";
 
 // ─── 4. Update Draft Header ──────────────────────────────────────────────────
-router.patch("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.patch("/admin/receipts/:id", requireTeam, guard("PATCH /admin/receipts/:id"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
-  const userRole = req.userRole!;
+  const seesCost = can(req, "money.view"); // #538 §9.2: costs need money.view
   const id = paramId(req.params.id);
   const parsed = updateReceiptSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -64,7 +64,7 @@ router.patch("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, re
     return;
   }
 
-  if (userRole === "admin" && additional_costs !== undefined) {
+  if (seesCost && additional_costs !== undefined) {
     const costValue = additional_costs ?? 0;
     const { error: costErr } = await admin
       .from("goods_receipt_costs")
@@ -82,16 +82,16 @@ router.patch("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, re
     action: "update_goods_receipt",
     entityType: "goods_receipt",
     entityId: id,
-    details: { ...updates, ...(userRole === "admin" && additional_costs !== undefined ? { additional_costs } : {}) },
+    details: { ...updates, ...(seesCost && additional_costs !== undefined ? { additional_costs } : {}) },
   });
   res.json({
     ...updated,
-    ...(userRole === "admin" && additional_costs !== undefined ? { additional_costs: additional_costs ?? 0 } : {}),
+    ...(seesCost && additional_costs !== undefined ? { additional_costs: additional_costs ?? 0 } : {}),
   });
 });
 
 // ─── 5. Delete Draft Receipt ─────────────────────────────────────────────────
-router.delete("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.delete("/admin/receipts/:id", requireTeam, guard("DELETE /admin/receipts/:id"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
   const id = paramId(req.params.id);

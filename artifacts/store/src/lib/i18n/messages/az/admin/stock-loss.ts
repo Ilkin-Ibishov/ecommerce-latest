@@ -55,7 +55,7 @@ const part = {
     courierRow: "Kuryer",
     unknownStaff: "Naməlum işçi",
     valueNote: "Dəyər hər hərəkətdə saxlanan maya dəyəridir; ləğv və kuryer sətirlərində məbləğdir.",
-    voidNote: "Ləğv olunmuş satış onu satan satıcının sətrindədir; ləğvi yalnız sahibkar edir.",
+    voidNote: "Ləğv olunmuş satış onu satan satıcının sətrindədir; satışı «Qaytarmanı təsdiqləmək» icazəsi olan şəxs ləğv edir.",
     kind_till_correction: "Kassa düzəlişi",
     kind_stocktake_down: "Sayım: əskik",
     kind_stocktake_up: "Sayım: artıq",

@@ -6,7 +6,6 @@
  * OpenAPI spec version: 0.1.0
  */
 
-
 /**
  * #500. Optional parts of the delivery address; each is trimmed and an empty one is stored as null.
  */

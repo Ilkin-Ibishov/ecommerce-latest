@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({ adminJson: vi.fn(), isAdmin: false }));
 vi.mock("@/lib/admin-fetch", () => ({ adminJson: mocks.adminJson }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "az" }) }));
-vi.mock("@/lib/hooks/useAdminRole", () => ({ useAdminRole: () => ({ isAdmin: mocks.isAdmin, isStaff: !mocks.isAdmin, loading: false }) }));
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor(mocks.isAdmin ? "admin" : "staff") }; });
 
 import CommentsPage from "@/pages/admin/CommentsPage";
 import { CategoriesSection } from "@/pages/admin/product-form/FormSections";

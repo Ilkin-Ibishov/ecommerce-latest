@@ -1,5 +1,5 @@
 import { ReorderProductImagesBody } from "@workspace/api-zod";
-import { requireAdmin } from "../middlewares/requireAdmin";
+import { requireTeam, guard } from "../middlewares/requireTeam";
 import { router, paramStr, productExists } from "./product-images-shared";
 import { ownedStoragePath } from "../lib/storage-path";
 import { storeIdOf } from "../lib/store-scope";
@@ -15,7 +15,7 @@ import { zodErrorText } from "../lib/zod-error";
  * Reorder images by providing image_ids in desired order.
  * Body: { image_ids: string[] }
  */
-router.patch("/admin/products/:id/images/reorder", requireAdmin, async (req, res): Promise<void> => {
+router.patch("/admin/products/:id/images/reorder", requireTeam, guard("PATCH /admin/products/:id/images/reorder"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
   const productId = paramStr(req.params.id);
@@ -94,7 +94,7 @@ router.patch("/admin/products/:id/images/reorder", requireAdmin, async (req, res
  * Delete a single product image. Reassigns sort_order to maintain contiguity.
  * If the image was uploaded (source='upload'), also deletes from Supabase Storage.
  */
-router.delete("/admin/products/:id/images/:imageId", requireAdmin, async (req, res): Promise<void> => {
+router.delete("/admin/products/:id/images/:imageId", requireTeam, guard("DELETE /admin/products/:id/images/:imageId"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
   const productId = paramStr(req.params.id);

@@ -10,8 +10,8 @@ import type { OrderAddressChange } from './orderAddressChange';
 export interface ChangeOrderAddressRequest {
   address: OrderAddressChange;
   /**
-   * Required from the owner once the order is shipped.
-   * @maxLength 500
-   */
+     * Required from the owner once the order is shipped.
+     * @maxLength 500
+     */
   reason?: string;
 }

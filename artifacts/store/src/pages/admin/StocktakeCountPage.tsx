@@ -48,7 +48,9 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
   const { t } = useI18n();
   const tRef = useRef(t); // keeps callbacks stable across provider re-renders
   tRef.current = t;
-  const { isAdmin } = useAdminRole();
+  const { can } = useAdminRole();
+  // #541: stock.adjust sees and edits every counter's lines; stock.manage only its own (§4.3).
+  const adjusts = can("stock.adjust");
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [stocktake, setStocktake] = useState<StocktakeHeader | null>(null);
   const [lines, setLines] = useState<StocktakeCountLine[]>([]);
@@ -230,7 +232,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
   };
 
   const visibleLines =
-    !isAdmin && currentUserId ? lines.filter((l) => l.counter_id === currentUserId) : lines;
+    !adjusts && currentUserId ? lines.filter((l) => l.counter_id === currentUserId) : lines;
 
   if (loading) return <div className="p-8 text-center text-muted-foreground">{t("Admin.Stocktakes.loadingCounter")}</div>;
 
@@ -368,13 +370,13 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
         <StocktakeRecentLines
           lines={visibleLines}
           currentUserId={currentUserId}
-          isAdmin={isAdmin}
+          editsAll={adjusts}
           onFixTypo={(l) => { setEditingLine(l); setEditQty(String(l.counted_quantity)); }}
           onRecount={handleRecount}
         />
       </div>
 
-      {isAdmin && stocktake.status === "draft" && (
+      {adjusts && stocktake.status === "draft" && (
         <Link href={`/admin/stocktakes/${id}/review`} className={cn(dButtonVariants({ variant: "outline" }), "w-full")}>
           {t("Admin.Stocktakes.reviewAction")}
         </Link>

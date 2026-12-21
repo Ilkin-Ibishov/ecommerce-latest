@@ -14,9 +14,11 @@ type Outcome = "answered" | "no_answer";
 
 /** S9: the call log of an order, and the form to log one (an answered call can confirm a waiting order). */
 export function OrderCallsPanel({
-  status, calls, logCall,
+  status, calls, canLog, logCall,
 }: {
   status: string;
+  /** #541: POST /admin/orders/:id/calls needs orders.manage. */
+  canLog: boolean;
   calls: OrderCallRow[];
   logCall: (outcome: Outcome, note: string, confirm: boolean) => Promise<DeskResult>;
 }) {
@@ -62,7 +64,7 @@ export function OrderCallsPanel({
           ))}
         </ul>
       )}
-      {open && (
+      {open && canLog && (
         <form onSubmit={submit} className="space-y-3 border-t border-border pt-3">
           <div className="space-y-1">
             <p aria-hidden="true" className="text-sm font-medium">{t("Admin.OrderDesk.outcome")}</p>

@@ -184,10 +184,12 @@ describe("STK stocktake audit fixes — opening-costs, resolve, line cleanup, st
     expect(foreignLineDb._calls.some((c) => c.table === "stocktake_resolutions")).toBe(false);
   });
 
-  it("variance and POST stocktake lines return 404 for missing stocktake, and requireStaffOrAdmin returns 403 when profile is null", async () => {
+  it("variance and POST stocktake lines return 404 for missing stocktake, and the team session returns 403 when there is no team member", async () => {
     const { default: stocktakesRouter } = await import("../../src/routes/admin/stocktakes");
     const { default: stocktakeLinesRouter } = await import("../../src/routes/admin/stocktake-lines");
-    const { requireStaffOrAdmin } = await import("../../src/middlewares/requireStaffOrAdmin");
+    // #543: requireStaffOrAdmin was removed; requireTeam reads the role through get_team_access.
+    const { requireTeam } = await import("../../src/middlewares/requireTeam");
+    const { teamRpc } = await import("./helpers/team-mock");
 
     const missingDb = makeTableDb({ stocktakes: () => ({ data: null, error: null }) });
     expect((await invokeRoute(stocktakesRouter, "get", "/admin/stocktakes/:id/variance", {
@@ -201,10 +203,10 @@ describe("STK stocktake audit fixes — opening-costs, resolve, line cleanup, st
       admin: missingDb,
     })).status).toBe(404);
 
-    mockAuth.adminClient = makeTableDb({ users: () => ({ data: null, error: null }) });
+    mockAuth.adminClient = { rpc: teamRpc({ data: null, error: null }) };
     const res = { status: vi.fn().mockReturnThis(), json: vi.fn().mockReturnThis() };
     const next = vi.fn();
-    await requireStaffOrAdmin(
+    await requireTeam(
       { headers: { authorization: "Bearer tok" }, store: { id: "s1", slug: "s", status: "active" }, log: { error: vi.fn() } } as unknown as Request,
       res as unknown as Response,
       next,

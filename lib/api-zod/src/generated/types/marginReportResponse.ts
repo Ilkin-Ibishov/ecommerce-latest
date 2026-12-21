@@ -18,6 +18,8 @@ export interface MarginReportResponse {
   total_units_sold: number;
   total_unpriced_units?: number;
   unpriced_units_out?: number;
+  /** #495. What the shop paid delivery services (Bolt, Wolt, post) for hand-overs in the period; the shop's cost, apart from the delivery fee. Left out when the report is narrowed to a category; null when it could not be read. */
+  total_delivery_service_cost?: number | null;
   variants: MarginReportVariantRow[];
   categories: MarginReportCategoryRow[];
   best_contributors: MarginReportVariantRow[];

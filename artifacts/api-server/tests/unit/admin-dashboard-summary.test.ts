@@ -9,6 +9,9 @@ const h = vi.hoisted(() => ({
   lastRpcArgs: null as Record<string, unknown> | null,
 }));
 
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's requireAdmin mock (helpers/team-mock).
+vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
+  .teamMock(await importOriginal(), (await import("../../src/middlewares/requireAdmin")).requireAdmin));
 vi.mock("../../src/middlewares/requireAdmin", () => ({
   requireAdmin: (
     req: { user?: unknown; admin?: unknown },

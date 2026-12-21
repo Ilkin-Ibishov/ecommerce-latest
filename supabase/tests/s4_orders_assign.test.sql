@@ -11,8 +11,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000043a02', 's4oa-seller@example.invalid'),
   ('00000000-0000-4000-8000-000000043a03', 's4oa-buyer@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000000043a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000000043a02';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000000043a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-000000043a02';
 set local session_replication_role = origin;
 update public.site_settings set allow_negative_stock = false where store_id = '00000000-0000-4000-8000-000000000001';
 

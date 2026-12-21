@@ -1,3 +1,4 @@
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Button } from "@/components/ui/button";
 import { Money } from "@/components/ui/money";
 import { Notice } from "@/components/ui/notice";
@@ -18,6 +19,7 @@ interface DebtRow {
 // first from a courier's extra cash, and only the owner writes it off, with a reason.
 export function CourierDebtsTable({ refreshKey, onChanged }: { refreshKey: number; onChanged: () => void }) {
   const { t } = useI18n();
+  const { can } = useAdminRole(); // #541: writing off courier debt needs money.out
   const { rows, loading, error, reload } = useCashList<DebtRow>("/admin/couriers/cash", refreshKey);
   const { busy, message, run } = useCashAction();
   const { ask, dialog } = useReasonDialog();
@@ -36,7 +38,7 @@ export function CourierDebtsTable({ refreshKey, onChanged }: { refreshKey: numbe
     { key: "balance", header: t("Admin.Cash.colBalance"), align: "right", cell: (r) => <Money value={r.balance} className="font-semibold" /> },
     {
       key: "actions", header: t("Admin.Cash.colActions"),
-      cell: (r) => r.balance <= 0 ? "—" : (
+      cell: (r) => r.balance <= 0 || !can("money.out") ? "—" : (
         <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => writeOff(r)}>{t("Admin.Cash.writeOff")}</Button>
       ),
     },

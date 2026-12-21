@@ -31,7 +31,7 @@ describe("counter zero-price sale guard UI", () => {
   it("blocks Complete for sellers on 0-price lines even when setting is enabled", () => {
     render(React.createElement(CounterCheckoutPanel, {
       priced: { bundle_discount: 0, total_amount: 10 },
-      isOwner: false,
+      overridesLimits: false,
       discount: "",
       onDiscountChange: () => {},
       till: mockTill(true),
@@ -54,7 +54,7 @@ describe("counter zero-price sale guard UI", () => {
   it("blocks owner when setting is disabled and unlocks when enabled", () => {
     const props = {
       priced: { bundle_discount: 0, total_amount: 0 },
-      isOwner: true,
+      overridesLimits: true,
       discount: "",
       onDiscountChange: () => {},
       tenderedAmount: "",

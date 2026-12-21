@@ -6,8 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AddressDetails } from './addressDetails';
-import type { ManualOrderRequestDeliveryLocation } from './manualOrderRequestDeliveryLocation';
 import type { ManualOrderItem } from './manualOrderItem';
+import type { ManualOrderRequestDeliveryLocation } from './manualOrderRequestDeliveryLocation';
 import type { ManualOrderRequestSource } from './manualOrderRequestSource';
 
 export interface ManualOrderRequest {

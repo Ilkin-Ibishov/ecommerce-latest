@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { CancelFailedDeliveryBody, RedeliverOrderBody } from "@workspace/api-zod";
-import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { recordDeliveryAttempt } from "../../lib/delivery-attempts";
@@ -15,7 +15,7 @@ function notFound(code: string | undefined): boolean {
   return code === "ST050" || code === "42501" || code === "22P02";
 }
 
-router.get("/admin/orders/:id/attempts", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/orders/:id/attempts", requireTeam, guard("GET /admin/orders/:id/attempts"), async (req: Request, res: Response): Promise<void> => {
   const orderId = param(req, "id");
   const db = req.admin!;
   const [attempts, cancel, limit] = await Promise.all([
@@ -38,20 +38,20 @@ router.get("/admin/orders/:id/attempts", requireStaffOrAdmin, async (req: Reques
   res.json({
     max_attempts: Number(limit.data ?? 3),
     attempts: attempts.data ?? [],
-    // The refund decision is money: sellers see that the order was cancelled, the owner sees the amounts.
+    // The refund decision is money: money.view sees the amounts, anyone else that the order was cancelled (#538).
     failed_cancel: cancel.data
-      ? (req.userRole === "admin"
+      ? (can(req, "money.view")
         ? { ...cancel.data, paid_by_transfer: money(cancel.data.paid_by_transfer), kept_fee: money(cancel.data.kept_fee), refund_due: money(cancel.data.refund_due) }
         : { fault: cancel.data.fault, created_at: cancel.data.created_at })
       : null,
   });
 });
 
-router.post("/admin/orders/:id/attempts", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/orders/:id/attempts", requireTeam, guard("POST /admin/orders/:id/attempts"), async (req: Request, res: Response): Promise<void> => {
   await recordDeliveryAttempt(req, res, param(req, "id"), "staff");
 });
 
-router.post("/admin/orders/:id/redeliver", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/orders/:id/redeliver", requireTeam, guard("POST /admin/orders/:id/redeliver"), async (req: Request, res: Response): Promise<void> => {
   const parsed = RedeliverOrderBody.safeParse(req.body ?? {});
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_input" });
@@ -89,7 +89,7 @@ router.post("/admin/orders/:id/redeliver", requireStaffOrAdmin, async (req: Requ
   res.json({ success: true });
 });
 
-router.post("/admin/orders/:id/failed-cancel", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/orders/:id/failed-cancel", requireTeam, guard("POST /admin/orders/:id/failed-cancel"), async (req: Request, res: Response): Promise<void> => {
   const parsed = CancelFailedDeliveryBody.safeParse(req.body ?? {});
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_input" });

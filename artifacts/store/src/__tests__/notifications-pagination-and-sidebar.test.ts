@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { legacyAccess } from "@/lib/admin-access";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, waitFor, screen, cleanup } from "@testing-library/react";
@@ -104,7 +105,7 @@ describe("NotificationCenterPage pagination and AdminSidebar sticky/no-scroll", 
           setSidebarOpen: () => {},
           storeName: "Golden Gifts",
           logoUrl: null,
-          userRole: "admin",
+          access: legacyAccess("admin"),
           location: "/admin/notifications",
           adminLocale: "az",
           setAdminLocale: () => {},

@@ -29,7 +29,9 @@ interface SupplierGroup {
 
 export default function ReorderPage() {
   const { t } = useI18n();
-  const { isAdmin, loading: roleLoading } = useAdminRole();
+  const { can, loading: roleLoading } = useAdminRole();
+  // #541: GET /admin/inventory/signals/reorder needs stock.adjust.
+  const allowed = can("stock.adjust");
   const [items, setItems] = useState<ReorderItem[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -52,13 +54,13 @@ export default function ReorderPage() {
 
   useEffect(() => {
     if (!roleLoading) {
-      if (isAdmin) {
+      if (allowed) {
         loadData();
       } else {
         setLoading(false);
       }
     }
-  }, [roleLoading, isAdmin]);
+  }, [roleLoading, allowed]);
 
   const groups = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -87,7 +89,7 @@ export default function ReorderPage() {
     );
   }
 
-  if (!isAdmin) {
+  if (!allowed) {
     return (
       <div className="max-w-md mx-auto my-12 p-6 rounded-2xl border border-border bg-card text-center space-y-3">
         <ShieldAlert size={36} className="text-destructive mx-auto" aria-hidden="true" />

@@ -18,6 +18,7 @@ import adminSellUi from "./admin/sell-ui";
 import adminDelivery from "./admin/delivery";
 import adminShell from "./admin/shell";
 import adminStockUi from "./admin/stock-ui";
+import adminTeam from "./admin/team";
 
 const enAdmin = {
   ...adminInventory,
@@ -40,6 +41,7 @@ const enAdmin = {
   ...adminShell,
   ...adminSellUi,
   ...adminStockUi,
+  ...adminTeam,
 };
 
 export default enAdmin;

@@ -10,8 +10,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000003a01', 's3-owner@example.invalid'),
   ('00000000-0000-4000-8000-000000003a02', 's3-seller@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000000003a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000000003a02';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000000003a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-000000003a02';
 set local session_replication_role = origin;
 
 -- One product with stock-tracked variants v1..v9 and a service (no stock) variant v0.
@@ -122,7 +122,7 @@ select throws_ok(
 
 -- AC7: the owner corrects the cost forward only; a seller cannot.
 select throws_ok($$select public.correct_variant_cost('00000000-0000-4000-8000-000000003b01', 9, 'invoice fix',
-    '00000000-0000-4000-8000-000000003a02')$$, '42501', null, 'a seller cannot correct a cost');
+    '00000000-0000-4000-8000-000000003a02')$$, 'RB001', null, 'a seller cannot correct a cost');
 select lives_ok($$select public.correct_variant_cost('00000000-0000-4000-8000-000000003b01', 9, 'invoice fix',
     '00000000-0000-4000-8000-000000003a01')$$, 'the owner corrects the cost to 9');
 select is(pg_temp.avg_of('00000000-0000-4000-8000-000000003b01'), 9.0000, 'the average is now 9');

@@ -63,7 +63,7 @@ select is(
 -- Fixture: an admin user, written as the table owner.
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000015a1', 'fr24-admin@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000015a1';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-0000000015a1';
 set local session_replication_role = origin;
 
 -- 8-14. An admin session still reads, but cannot write. The privilege check fails before any row is looked at.

@@ -1,3 +1,4 @@
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Link } from "wouter";
@@ -34,6 +35,8 @@ interface PageItem {
 
 export default function PagesPage() {
   const { t, locale } = useI18n();
+  // #541: the list needs storefront.view; every change storefront.manage.
+  const canManage = useAdminRole().can("storefront.manage");
   const getTitle = (translations: PageTranslation[]): string =>
     getTranslatedField(translations as unknown as Record<string, unknown>[], locale, "title", t("Admin.Products.untitled"));
   const [pages, setPages] = useState<PageItem[]>([]);
@@ -138,14 +141,14 @@ export default function PagesPage() {
     <div className="space-y-6">
       <AdminPageHeader
         title={t("Admin.Pages.title")}
-        actions={
+        actions={canManage && (
           <Link
             href="/admin/pages/new/edit"
             className={dButtonVariants()}
           >
             <Plus size={16} /> {t("Admin.Pages.createPage")}
           </Link>
-        }
+        )}
       />
 
       {/* Table */}
@@ -195,6 +198,7 @@ export default function PagesPage() {
                       <td data-label={t("Admin.Pages.colPublished")} className="px-4 py-3 text-center">
                         <button
                           onClick={() => handleTogglePublished(page)}
+                          disabled={!canManage}
                           className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
                             page.published ? "bg-foreground" : "bg-muted-foreground/30"
                           }`}
@@ -234,6 +238,7 @@ export default function PagesPage() {
                           max={999}
                           value={page.sort_order}
                           onChange={(e) => handleSortOrderChange(page, e.target.value)}
+                          disabled={!canManage}
                           className="min-h-11 w-16 text-center px-2 py-1 rounded border border-border bg-background text-xs focus:outline-none focus:ring-2 focus:ring-ring md:min-h-8"
                         />
                       </td>
@@ -249,7 +254,7 @@ export default function PagesPage() {
                           >
                             <Pencil size={14} />
                           </Link>
-                          {!page.is_system && (
+                          {canManage && !page.is_system && (
                             <button
                               onClick={() => handleDelete(page)}
                               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition md:min-h-8 md:min-w-8"

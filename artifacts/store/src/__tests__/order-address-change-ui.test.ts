@@ -30,7 +30,7 @@ describe("OrderAddressPanel", () => {
   it("sends the new address and closes after saving", async () => {
     m.fetch.mockResolvedValue({ ok: true, json: async () => ({ changed: true, notify_courier: false }) });
     const onSaved = vi.fn();
-    render(h(OrderAddressPanel, { order, isOwner: false, onSaved }));
+    render(h(OrderAddressPanel, { order, canChangeAddress: true, changesAfterDispatch: false, onSaved }));
     fireEvent.click(screen.getByText("Admin.OrderDesk.addressChange"));
     fireEvent.change(screen.getByDisplayValue("Nizami 3"), { target: { value: "Xətai 10" } });
     fireEvent.click(screen.getByText("Admin.OrderDesk.addressSave"));
@@ -42,11 +42,11 @@ describe("OrderAddressPanel", () => {
   });
 
   it("tells a seller that a shipped order is the owner's to change, and asks the owner for a reason", () => {
-    render(h(OrderAddressPanel, { order: { ...order, status: "shipped" }, isOwner: false, onSaved: () => {} }));
+    render(h(OrderAddressPanel, { order: { ...order, status: "shipped" }, canChangeAddress: true, changesAfterDispatch: false, onSaved: () => {} }));
     expect(screen.getByText("Admin.OrderDesk.addressOwnerOnly")).toBeTruthy();
     expect(screen.queryByText("Admin.OrderDesk.addressChange")).toBeNull();
     cleanup();
-    render(h(OrderAddressPanel, { order: { ...order, status: "shipped" }, isOwner: true, onSaved: () => {} }));
+    render(h(OrderAddressPanel, { order: { ...order, status: "shipped" }, canChangeAddress: true, changesAfterDispatch: true, onSaved: () => {} }));
     fireEvent.click(screen.getByText("Admin.OrderDesk.addressChange"));
     expect(screen.getByText("Admin.OrderDesk.addressReason")).toBeTruthy();
     expect((screen.getByText("Admin.OrderDesk.addressSave").closest("button") as HTMLButtonElement).disabled).toBe(true);
@@ -57,7 +57,7 @@ describe("OrderAddressPanel", () => {
       { id: "h2", kind: "courier", reason: null, old_value: {}, new_value: {}, changed_at: "2026-12-20T10:00:00Z" },
       { id: "h1", kind: "owner", reason: "Zəng", old_value: { delivery_address: "A" }, new_value: { delivery_address: "B" }, changed_at: "2026-12-20T09:00:00Z" },
     ];
-    render(h(OrderAddressPanel, { order, isOwner: true, onSaved: () => {} }));
+    render(h(OrderAddressPanel, { order, canChangeAddress: true, changesAfterDispatch: true, onSaved: () => {} }));
     expect(await screen.findByText("Admin.OrderDesk.addressCourierPin")).toBeTruthy();
     expect(screen.getByText("Zəng")).toBeTruthy();
     expect(screen.getByText(/Admin\.OrderDesk\.addressByOwner/)).toBeTruthy();
@@ -86,7 +86,7 @@ describe("Courier card pin fix", () => {
 describe("OrderAddressPanel changes", () => {
   it("sends only a changed detail, and nothing when nothing changed", async () => {
     m.fetch.mockResolvedValue({ ok: true, json: async () => ({ changed: true, notify_courier: false }) });
-    render(h(OrderAddressPanel, { order, isOwner: false, onSaved: () => {} }));
+    render(h(OrderAddressPanel, { order, canChangeAddress: true, changesAfterDispatch: false, onSaved: () => {} }));
     fireEvent.click(screen.getByText("Admin.OrderDesk.addressChange"));
     expect((screen.getByText("Admin.OrderDesk.addressSave").closest("button") as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Delivery.detailFloor"), { target: { value: "5" } });

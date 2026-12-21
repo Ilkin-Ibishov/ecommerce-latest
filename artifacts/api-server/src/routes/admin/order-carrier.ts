@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { AssignOrderCarrierBody, SetOrderSelfDeliveredBody } from "@workspace/api-zod";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { shortOnHandItems } from "../../lib/order-stock-errors";
@@ -16,7 +16,7 @@ const router = Router();
  * Whether the owner and sellers may carry orders: the owner's setting delivery_self_delivery when set; unset, on only
  * in a store with no courier (Q-10). The database decides (self_delivery_enabled). Sellers read it too.
  */
-router.get("/admin/self-delivery", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/self-delivery", requireTeam, guard("GET /admin/self-delivery"), async (req: Request, res: Response): Promise<void> => {
   const { data, error } = await req.admin!.rpc("self_delivery_enabled", { p_store_id: req.admin!.storeId });
   if (error) {
     sendDbError(req, res, error, { logMessage: "Failed to read the self-delivery setting" });
@@ -36,7 +36,7 @@ async function tellCustomer(req: Request, orderId: string, status: string, oldSt
   }
 }
 
-router.post("/admin/orders/:id/carrier", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/orders/:id/carrier", requireTeam, guard("POST /admin/orders/:id/carrier"), async (req: Request, res: Response): Promise<void> => {
   const parsed = AssignOrderCarrierBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_input" });
@@ -81,7 +81,7 @@ router.post("/admin/orders/:id/carrier", requireStaffOrAdmin, async (req: Reques
   });
 });
 
-router.post("/admin/orders/:id/self-delivered", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/orders/:id/self-delivered", requireTeam, guard("POST /admin/orders/:id/self-delivered"), async (req: Request, res: Response): Promise<void> => {
   const parsed = SetOrderSelfDeliveredBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_input" });

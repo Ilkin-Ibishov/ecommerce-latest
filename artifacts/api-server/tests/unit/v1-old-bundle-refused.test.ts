@@ -2,14 +2,16 @@ import { describe, it, expect, vi } from "vitest";
 
 // #335 / #341: the till refuses a line tagged with an old bundle before it reads anything.
 const mocks = vi.hoisted(() => ({ adminFromSpy: vi.fn() }));
-vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({
-  requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's session mock (helpers/team-mock).
+vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
+  .teamMock(await importOriginal(), (await import("./helpers/session-stub")).session));
+vi.mock("./helpers/session-stub", () => ({
+  session: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
     req.admin = { from: mocks.adminFromSpy, rpc: mocks.adminFromSpy };
     req.user = { id: "seller-1" };
     req.userRole = "staff";
     next();
   },
-  ownerOnly: (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
 
 import counterSalesRouter from "../../src/routes/admin/counter-sales";

@@ -21,7 +21,8 @@ import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 // owner approves it (stock and money move then) or rejects it with a reason. A recorded return is never edited.
 export default function ReturnPage({ id }: { id: string }) {
   const { t } = useI18n();
-  const { isAdmin: isOwner } = useAdminRole();
+  const { can } = useAdminRole();
+  // #541 (§10.2): approving or rejecting a waiting return needs refunds.approve.
   const [ret, setRet] = useState<ReturnDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState(false);
@@ -110,7 +111,7 @@ export default function ReturnPage({ id }: { id: string }) {
       {ret.reject_reason && <Notice tone="warning">{t("Admin.Returns.rejectedBecause").replace("{reason}", ret.reject_reason)}</Notice>}
 
       {error && <Notice tone="danger">{error}</Notice>}
-      {isOwner && ret.status === "needs_owner" && (
+      {can("refunds.approve") && ret.status === "needs_owner" && (
         <StickyActionBar inlineFrom="md" className="flex flex-wrap items-end gap-2">
           {!rejecting ? (
             <>

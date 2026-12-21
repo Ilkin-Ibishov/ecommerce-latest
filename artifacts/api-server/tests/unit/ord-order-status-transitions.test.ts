@@ -29,8 +29,12 @@ const mocks = vi.hoisted(() => ({
   writeAuditSpy: vi.fn(),
   queueNotificationSpy: vi.fn(),
   role: "admin" as "admin" | "staff",
+  permissions: undefined as Set<string> | undefined,
 }));
 
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's session mock (helpers/team-mock).
+vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
+  .teamMock(await importOriginal(), (await import("./helpers/session-stub")).session));
 vi.mock("../../src/middlewares/requireAdmin", () => ({
   requireAdmin: (req: { user?: { id: string }; admin?: unknown }, _res: unknown, next: () => void) => {
     req.user = { id: "admin-user-1" };
@@ -39,11 +43,12 @@ vi.mock("../../src/middlewares/requireAdmin", () => ({
   },
 }));
 
-vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({
-  requireStaffOrAdmin: (req: { user?: { id: string }; admin?: unknown; userRole?: string }, _res: unknown, next: () => void) => {
+vi.mock("./helpers/session-stub", () => ({
+  session: (req: { user?: { id: string }; admin?: unknown; userRole?: string; permissions?: Set<string> }, _res: unknown, next: () => void) => {
     req.user = { id: "admin-user-1" };
     req.admin = { rpc: mocks.rpcSpy, from: mocks.fromSpy };
     req.userRole = mocks.role;
+    if (mocks.permissions) req.permissions = mocks.permissions;
     next();
   },
 }));
@@ -107,6 +112,7 @@ describe("ORD-003: Order status transition map (API)", () => {
 
 describe("ORD-002 / ORD-003 / API-004: PATCH /admin/orders/:id/status", () => {
   beforeEach(() => {
+    mocks.permissions = undefined;
     vi.clearAllMocks();
     mocks.role = "admin";
     mocks.queueNotificationSpy.mockResolvedValue(undefined);
@@ -198,15 +204,38 @@ describe("ORD-002 / ORD-003 / API-004: PATCH /admin/orders/:id/status", () => {
     mocks.role = "staff";
     const cancel = await invokeStatusPatch("ord-1", { status: "cancelled" });
     expect(cancel.status).toBe(403);
-    expect(cancel.json.error).toBe("owner_only");
+    expect(cancel.json.error).toBe("missing_permission");
     const fee = await invokeStatusPatch("ord-1", { status: "ready_for_dispatch", delivery_fee_azn: "5.00" });
     expect(fee.status).toBe(403);
+    expect(fee.json.error).toBe("missing_permission");
     expect(mocks.rpcSpy).not.toHaveBeenCalled();
+  });
+
+  it("#538 §4.3: orders.cancel lifts the status rule and orders.delivery_fee the fee rule, each on its own", async () => {
+    mocks.role = "staff";
+    // Past the permission check the order RPCs answer an error; only "not 403" matters here.
+    mocks.rpcSpy.mockResolvedValue({ data: null, error: { code: "P0001", message: "stop here" } });
+    mocks.fromSpy.mockImplementation(() => { throw new Error("stop here"); });
+    const notRefused = async (body: Record<string, unknown>) => {
+      try {
+        return (await invokeStatusPatch("ord-1", body)).status !== 403;
+      } catch {
+        return true; // got past the permission check into the mocked database
+      }
+    };
+    mocks.permissions = new Set(["orders.view", "orders.manage", "orders.delivery_fee"]);
+    expect((await invokeStatusPatch("ord-1", { status: "cancelled", cancel_reason: "x" })).json.error).toBe("missing_permission");
+    expect(await notRefused({ status: "ready_for_dispatch", delivery_fee_azn: "5.00" })).toBe(true);
+    mocks.permissions = new Set(["orders.view", "orders.manage", "orders.cancel"]);
+    expect(await notRefused({ status: "cancelled", cancel_reason: "x" })).toBe(true);
+    expect((await invokeStatusPatch("ord-1", { status: "ready_for_dispatch", delivery_fee_azn: "5.00" })).json.error).toBe("missing_permission");
+    mocks.permissions = undefined;
   });
 });
 
 describe("#497: cancel with a reason, on the way too", () => {
   beforeEach(() => {
+    mocks.permissions = undefined;
     vi.clearAllMocks();
     mocks.role = "admin";
     mocks.queueNotificationSpy.mockResolvedValue(undefined);

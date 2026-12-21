@@ -10,6 +10,7 @@ select plan(7);
 -- - is_admin(): RLS policies call it as the caller, so it needs auth.uid() and client EXECUTE.
 -- - handle_new_user(): trigger function on auth.users, which PostgREST cannot call.
 -- - trg_capture_stocktake_line_snapshot(): trigger function on stocktake_lines, which PostgREST cannot call.
+-- - has_my_permission(text): RLS policies call it as the caller; it answers only for auth.uid() (#537, rbac-v1.md §7).
 select is_empty(
   $$
   SELECT
@@ -26,10 +27,11 @@ select is_empty(
       'handle_new_user()',
       'trg_capture_stocktake_line_snapshot()',
       'current_store_id()',
-      'is_store_admin(uuid)'
+      'is_store_admin(uuid)',
+      'has_my_permission(text)'
     )
   $$,
-  'client roles cannot execute any public SECURITY DEFINER function except the five allowed'
+  'client roles cannot execute any public SECURITY DEFINER function except the six allowed'
 );
 
 -- 2. Every ordinary or partitioned table in public has RLS enabled.
@@ -81,7 +83,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000000a2', 'customer@example.invalid');
 
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000000a1';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-0000000000a1';
 set local session_replication_role = origin;
 
 set local role authenticated;

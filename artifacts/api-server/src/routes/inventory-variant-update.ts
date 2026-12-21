@@ -1,7 +1,8 @@
 import type { Request, Response } from "express";
 import { UpdateVariantBody } from "@workspace/api-zod";
 import { writeAudit } from "../lib/audit";
-import { router, requireStaffOrAdmin } from "./inventory-shared";
+import { router, requireTeam, guard } from "./inventory-shared";
+import { can } from "../middlewares/requireTeam";
 import { param } from "../lib/param";
 import { sendDbError } from "../lib/db-error";
 import { detectBarcodeSource } from "../lib/barcode-lookup";
@@ -9,11 +10,12 @@ import { sendBarcodeConflictIfDuplicate } from "./admin/products-shared";
 import { correctCostIfChanged } from "../lib/inventory/variant-cost";
 import { zodErrorText } from "../lib/zod-error";
 
-// Update variant (Staff forbidden from modifying price or is_default, enforced by DB trigger and API)
-router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+// Update variant. Price and the default variant need products.manage; a cost correction needs products.manage and
+// money.view (#538, rbac-v1.md §4.3, §9.2). stock.manage alone edits the other fields.
+router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:id"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
-  const userRole = req.userRole;
+  const canCost = can(req, "products.manage") && can(req, "money.view");
   const variantId = param(req, "id");
   const parsed = UpdateVariantBody.safeParse(req.body);
   if (!parsed.success) {
@@ -22,17 +24,13 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
   }
   const { sku, barcode, price, unit_of_measure, sort_order, is_default, cost_price, cost_is_free, cost_note, track_stock, low_stock_threshold, pack_quantity, pack_unit } = parsed.data;
 
-  if (price !== undefined && userRole === "staff") {
-    res.status(403).json({ error: "Staff are not permitted to change product prices" });
+  if ((price !== undefined || is_default !== undefined) && !can(req, "products.manage")) {
+    res.status(403).json({ error: "missing_permission" });
     return;
   }
-  if (is_default !== undefined && userRole === "staff") {
-    res.status(403).json({ error: "Staff are not permitted to change the default variant" });
-    return;
-  }
-  // A cost correction is owner only (S3 AC7).
-  if ((cost_price !== undefined || cost_note !== undefined || cost_is_free !== undefined) && userRole !== "admin") {
-    res.status(403).json({ error: "Only the owner can correct a cost" });
+  // A cost correction (S3 AC7): products.manage and money.view.
+  if ((cost_price !== undefined || cost_note !== undefined || cost_is_free !== undefined) && !canCost) {
+    res.status(403).json({ error: "missing_permission" });
     return;
   }
   if (cost_price === null) {
@@ -169,6 +167,6 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
     }
   }
 
-  writeAudit({ admin, req, actorId: user.id, action: "update_variant", entityType: "product_variant", entityId: variantId, details: { ...updates, barcode, ...(userRole === "admin" ? { cost_price, cost_note } : {}) } });
+  writeAudit({ admin, req, actorId: user.id, action: "update_variant", entityType: "product_variant", entityId: variantId, details: { ...updates, barcode, ...(canCost ? { cost_price, cost_note } : {}) } });
   res.json({ success: true });
 });

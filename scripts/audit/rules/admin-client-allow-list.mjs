@@ -12,7 +12,7 @@ export default {
       'artifacts/api-server/src/index.ts',
       'artifacts/api-server/src/middlewares/storeContext.ts',
       'artifacts/api-server/src/middlewares/requireAdmin.ts',
-      'artifacts/api-server/src/middlewares/requireStaffOrAdmin.ts',
+      'artifacts/api-server/src/middlewares/requireTeam.ts', // #538 team guard: wraps the client in createStoreDb(storeIdOf(req)) like requireAdmin
       'artifacts/api-server/src/middlewares/requireCourier.ts',
       'artifacts/api-server/src/middlewares/requireUser.ts',
       'artifacts/api-server/src/routes/store-by-host.ts',
@@ -31,6 +31,7 @@ export default {
       'artifacts/api-server/src/routes/public-signup.ts', // creates stores: platform route, no store context
       'artifacts/api-server/src/routes/store-metrics.ts',
       'artifacts/api-server/src/lib/store-hooks/quota-io.ts',
+      'artifacts/api-server/src/lib/rbac-catalog.ts', // #542: reads only the global read-only role catalog (permissions, role_templates, role_template_permissions); no store_id, no store data
     ];
     for (const { file, text } of files) {
       if (!isCode(file)) continue;

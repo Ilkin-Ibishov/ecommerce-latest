@@ -101,3 +101,25 @@ export async function recordAuthEvent(
     log.warn({ err, event }, "auth_events insert threw");
   }
 }
+
+/** #536 (rbac-v1 §6.5): which of these users of the store have set a password. Throws on a read error. */
+export async function usersWithPassword(storeId: string, userIds: readonly string[]): Promise<Set<string>> {
+  if (userIds.length === 0) return new Set();
+  const { data, error } = await db(storeId)
+    .from("user_passwords").select("user_id").eq("store_id", storeId).in("user_id", [...userIds]);
+  if (error) throw new Error(`user_passwords read failed: ${error.message}`);
+  return new Set(((data ?? []) as Array<{ user_id: string }>).map((r) => r.user_id));
+}
+
+/** The events that count as a sign-in for the team list's "last sign-in" (S37). */
+export const SIGN_IN_EVENTS: readonly AuthEvent[] = ["otp_login", "password_login_ok", "password_set"];
+
+/** #536 (S37): the user's newest sign-in in this store, or null. One index scan (auth_events_user_recent_idx). */
+export async function lastSignInAt(storeId: string, userId: string): Promise<string | null> {
+  const { data, error } = await db(storeId)
+    .from("auth_events").select("created_at")
+    .eq("store_id", storeId).eq("user_id", userId).in("event", [...SIGN_IN_EVENTS])
+    .order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (error) throw new Error(`auth_events read failed: ${error.message}`);
+  return (data?.created_at as string | undefined) ?? null;
+}

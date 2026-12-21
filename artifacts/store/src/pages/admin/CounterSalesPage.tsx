@@ -37,7 +37,9 @@ const waitingReasons = (s: Sale) => (s.needs_owner_reason === "on_hand" ? ["on_h
 
 export default function CounterSalesPage() {
   const { t } = useI18n();
-  const { isAdmin: isOwner } = useAdminRole();
+  const { can, allows } = useAdminRole();
+  // #541 (§10.2): approving a held sale needs discounts.override, voiding refunds.approve; the creator withdraws.
+  const approves = can("discounts.override");
   const tRef = useRef(t);
   tRef.current = t;
   const rawSearch = useSearch();
@@ -51,7 +53,7 @@ export default function CounterSalesPage() {
   const [pendingLoading, setPendingLoading] = useState(false);
   const [pendingError, setPendingError] = useState<string | null>(null);
   // The waiting tab exists only while a sale waits (or while we could not find out), so it never opens empty.
-  const showTabs = isOwner && (pending.total > 0 || pendingError !== null);
+  const showTabs = approves && (pending.total > 0 || pendingError !== null);
   const tab = showTabs ? chosenTab : "all";
   const [message, setMessage] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -117,7 +119,7 @@ export default function CounterSalesPage() {
   });
 
   const loadPending = useCallback(async () => {
-    if (!isOwner) return;
+    if (!approves) return;
     setPendingLoading(true);
     try {
       const res = await adminFetch(`${apiUrl("/admin/counter/sales")}?status=needs_owner&limit=${PENDING_LIMIT}`);
@@ -134,7 +136,7 @@ export default function CounterSalesPage() {
     } finally {
       setPendingLoading(false);
     }
-  }, [isOwner]);
+  }, [approves]);
 
   useEffect(() => { void loadPending(); }, [loadPending]);
 
@@ -265,10 +267,10 @@ export default function CounterSalesPage() {
       cell: (s: Sale) => (
         <>
           {/* S11: a posted sale is undone by a return, unit by unit. */}
-          {s.status === "posted" && (
+          {s.status === "posted" && allows("orders.manage|counter.manage") && (
             <Link href={`/admin/returns/new?sale=${s.sale_number}`} className="inline-flex min-h-9 items-center rounded-[8px] px-2 text-sm font-medium underline-offset-2 hover:underline disabled:opacity-50 disabled:cursor-not-allowed text-ink">{t("Admin.Returns.returnAction")}</Link>
           )}
-          {isOwner && s.status === "needs_owner" && (
+          {approves && s.status === "needs_owner" && (
             <button
               type="button"
               disabled={pendingId !== null}
@@ -278,7 +280,7 @@ export default function CounterSalesPage() {
               {t(s.needs_owner_reason === "approval" ? "Admin.Counter.approveSale" : "Admin.Counter.postPendingStock")}
             </button>
           )}
-          {isOwner && s.status !== "voided" && (
+          {can("refunds.approve") && s.status !== "voided" && (
             <button
               type="button"
               disabled={pendingId !== null}
@@ -288,8 +290,9 @@ export default function CounterSalesPage() {
               {t("Admin.Counter.voidSale")}
             </button>
           )}
-          {/* S6 audit M2: a seller lists only their own sales, so a sale of theirs held for approval can be withdrawn. */}
-          {!isOwner && s.status === "needs_owner" && s.needs_owner_reason === "approval" && (
+          {/* S6 audit M2: without money.view a seller lists only their own sales, so a sale of theirs held for approval
+              can be withdrawn (POST …/withdraw: counter.manage; the API checks the creator). */}
+          {!approves && can("counter.manage") && s.status === "needs_owner" && s.needs_owner_reason === "approval" && (
             <button
               type="button"
               disabled={pendingId !== null}

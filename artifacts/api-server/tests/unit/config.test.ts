@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { config } from "../../src/lib/config";
 
-const keys = ["NODE_ENV", "RAILWAY_ENVIRONMENT", "ALLOWED_ORIGINS", "MULTI_TENANT_ACTIVATION", "TRIAL_DAYS"] as const;
+const keys = ["NODE_ENV", "RAILWAY_ENVIRONMENT", "ALLOWED_ORIGINS", "MULTI_TENANT_ACTIVATION", "TRIAL_DAYS", "RBAC_ROLE_EDITOR"] as const;
 const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
 
 afterEach(() => {
@@ -37,5 +37,12 @@ describe("config", () => {
     expect(config.multiTenantActivation).toBe(false);
     process.env.MULTI_TENANT_ACTIVATION = "1";
     expect(config.multiTenantActivation).toBe(true);
+  });
+
+  it("reads the role editor flag (#538 §14.3): trimmed, empty when unset", () => {
+    delete process.env.RBAC_ROLE_EDITOR;
+    expect(config.rbacRoleEditor).toBe("");
+    process.env.RBAC_ROLE_EDITOR = " all ";
+    expect(config.rbacRoleEditor).toBe("all");
   });
 });

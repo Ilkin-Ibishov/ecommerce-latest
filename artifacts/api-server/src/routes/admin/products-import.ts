@@ -2,7 +2,7 @@ import { productsRouter as router } from "./products-router";
 import { z } from "zod";
 import { ImportProductsBody } from "@workspace/api-zod";
 import rateLimit from "express-rate-limit";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { validate } from "../../middlewares/validate";
 import { checkQuota } from "../../middlewares/enforceQuota";
 import { storeIdOf } from "../../lib/store-scope";
@@ -15,7 +15,7 @@ const ImportBodySchema = ImportProductsBody;
 
 const importLimiter = rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: true, legacyHeaders: false });
 
-router.post("/admin/products/import", requireAdmin, importLimiter, validate(ImportBodySchema), async (req, res): Promise<void> => {
+router.post("/admin/products/import", requireTeam, guard("POST /admin/products/import"), importLimiter, validate(ImportBodySchema), async (req, res): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
   const { dry_run, rows } = req.validatedBody as z.infer<typeof ImportBodySchema>;

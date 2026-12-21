@@ -1,10 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { itemsForRole, markUnread } from "../../src/lib/inbox";
+import type { Permission } from "@workspace/common";
+import { itemsFor, markUnread } from "../../src/lib/inbox";
 
 describe("M4b inbox pure logic", () => {
-  describe("itemsForRole", () => {
-    it("returns all 5 needs_you keys for admin", () => {
-      expect(itemsForRole("admin")).toEqual([
+  // #538 (rbac-v1.md §10.3): items by permission. Seller keys from the seed (§5.1).
+  const SELLER = new Set<Permission>(["stock.view", "stock.manage", "counter.view", "counter.manage", "orders.view", "orders.manage", "reviews.moderate"]);
+  describe("itemsFor", () => {
+    it("returns all 5 needs_you keys for the owner (every key)", () => {
+      expect(itemsFor(() => true)).toEqual([
         "counter_needs_owner",
         "orders_pending",
         "low_stock",
@@ -13,17 +16,22 @@ describe("M4b inbox pure logic", () => {
       ]);
     });
 
-    it("returns only low_stock and holds_overdue for staff", () => {
-      expect(itemsForRole("staff")).toEqual([
+    it("shows a Seller orders_pending and reviews_pending too, never the counter approvals (§5.2 difference 2)", () => {
+      expect(itemsFor((p) => SELLER.has(p))).toEqual([
+        "orders_pending",
         "low_stock",
         "holds_overdue",
+        "reviews_pending",
       ]);
     });
 
-    it("returns empty array for unknown or null roles", () => {
-      expect(itemsForRole(null)).toEqual([]);
-      expect(itemsForRole(undefined)).toEqual([]);
-      expect(itemsForRole("shopper")).toEqual([]);
+    it("gives counter approvals to discounts.override and overdue holds to counter.view alone", () => {
+      expect(itemsFor((p) => p === "discounts.override")).toEqual(["counter_needs_owner"]);
+      expect(itemsFor((p) => p === "counter.view")).toEqual(["holds_overdue"]);
+    });
+
+    it("returns an empty array without keys", () => {
+      expect(itemsFor(() => false)).toEqual([]);
     });
   });
 

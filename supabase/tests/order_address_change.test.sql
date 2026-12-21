@@ -12,9 +12,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000005040a04', 'k504-courier2@example.invalid'),
   ('00000000-0000-4000-8000-000005040a05', 'k504-buyer@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000005040a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000005040a02';
-update public.users set role = 'courier' where id in ('00000000-0000-4000-8000-000005040a03', '00000000-0000-4000-8000-000005040a04');
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000005040a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-000005040a02';
+update public.users set role = 'courier', store_role_id = null where id in ('00000000-0000-4000-8000-000005040a03', '00000000-0000-4000-8000-000005040a04');
 set local session_replication_role = origin;
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-000005040b00', 'pgtap-k504', 10);
 insert into public.product_variants (id, product_id, sku, price, is_default, track_stock)
@@ -71,7 +71,7 @@ select throws_ok($$select public.change_order_address('00000000-0000-4000-8000-0
   'OR012', null, 'an unknown order is not found');
 select throws_ok($$select public.change_order_address(pg_temp.o('01'), pg_temp.u('02'), '{"lat":48.85,"lng":2.35}')$$, '23514', null,
   'a pin abroad is refused');
-select throws_ok($$select public.change_order_address(pg_temp.o('01'), pg_temp.u('05'), '{"delivery_address":"X"}')$$, 'OR015', null,
+select throws_ok($$select public.change_order_address(pg_temp.o('01'), pg_temp.u('05'), '{"delivery_address":"X"}')$$, 'RB001', null,
   'a customer cannot use it');
 
 -- After dispatch: the owner only, with a reason.

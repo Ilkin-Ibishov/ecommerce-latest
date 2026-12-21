@@ -9,7 +9,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000000e2', 'cust-b@example.invalid');
 
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000000e1';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-0000000000e1';
 update public.users set store_id = '00000000-0000-4000-8000-0000000000b2'
   where id = '00000000-0000-4000-8000-0000000000e2';
 set local session_replication_role = origin;

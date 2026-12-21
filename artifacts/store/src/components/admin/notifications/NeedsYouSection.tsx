@@ -2,6 +2,8 @@ import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
 import type { MessageKey } from "@/lib/i18n/messages/schema";
 import type { NeedsYouItem } from "./types";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { seesNeedsYou } from "@/pages/admin/admin-layout/useNeedsYouCounts";
 
 const LINKS_BY_KEY: Record<string, string> = {
   counter_needs_owner: "/admin/counter/sales",
@@ -17,7 +19,9 @@ interface NeedsYouSectionProps {
 
 export function NeedsYouSection({ items }: NeedsYouSectionProps) {
   const { t } = useI18n();
-  const activeItems = items.filter((item) => item.count > 0);
+  const { can, isOwner } = useAdminRole();
+  // #541 (§10.3): an item shows only to holders of its keys (the API filters too; an old API does not).
+  const activeItems = items.filter((item) => item.count > 0 && seesNeedsYou(item.key, can, isOwner));
 
   return (
     <section className="space-y-3" aria-labelledby="needs-you-heading">

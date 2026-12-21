@@ -3,7 +3,7 @@ import {
   CreateCounterCustomerBody, SetCounterCustomerLimitBody, RecordCounterRepaymentBody, RecordCounterWriteOffBody,
   ReverseCounterDebtEntryBody,
 } from "@workspace/api-zod";
-import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { normalisePhone, phoneDigits } from "../../lib/till-phone";
@@ -20,7 +20,7 @@ async function debtsOf(req: Request, customerId: string | null) {
   return req.admin!.rpc("counter_customer_debts", { p_store_id: req.admin!.storeId, p_customer_id: customerId ?? undefined });
 }
 
-router.get("/admin/counter/customers", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/counter/customers", requireTeam, guard("GET /admin/counter/customers"), async (req: Request, res: Response): Promise<void> => {
   const q = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
   const { data, error } = await debtsOf(req, null);
   if (error) {
@@ -35,7 +35,7 @@ router.get("/admin/counter/customers", requireStaffOrAdmin, async (req: Request,
   res.json({ items });
 });
 
-router.post("/admin/counter/customers", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/counter/customers", requireTeam, guard("POST /admin/counter/customers"), async (req: Request, res: Response): Promise<void> => {
   const parsed = CreateCounterCustomerBody.safeParse(req.body);
   const phone = parsed.success ? normalisePhone(parsed.data.phone) : "";
   if (!parsed.success || !/^\+?[0-9]{7,15}$/.test(phone) || parsed.data.name.trim() === "") {
@@ -57,7 +57,7 @@ router.post("/admin/counter/customers", requireStaffOrAdmin, async (req: Request
   res.status(201).json(debts.data?.[0] ?? { customer_id: data.id });
 });
 
-router.get("/admin/counter/customers/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/counter/customers/:id", requireTeam, guard("GET /admin/counter/customers/:id"), async (req: Request, res: Response): Promise<void> => {
   const id = String(req.params.id);
   if (!UUID.test(id)) {
     res.status(404).json({ error: "not_found" });
@@ -85,7 +85,7 @@ router.get("/admin/counter/customers/:id", requireStaffOrAdmin, async (req: Requ
   res.json({ ...customer, sales: sales.data ?? [], entries: entries.data ?? [] });
 });
 
-router.patch("/admin/counter/customers/:id/limit", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.patch("/admin/counter/customers/:id/limit", requireTeam, guard("PATCH /admin/counter/customers/:id/limit"), async (req: Request, res: Response): Promise<void> => {
   const parsed = SetCounterCustomerLimitBody.safeParse(req.body);
   const id = String(req.params.id);
   if (!parsed.success || !UUID.test(id)) {
@@ -134,7 +134,7 @@ async function debtEntry(req: Request, res: Response, kind: "repayment" | "write
   res.status(201).json(data);
 }
 
-router.post("/admin/counter/customers/:id/repayments", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/counter/customers/:id/repayments", requireTeam, guard("POST /admin/counter/customers/:id/repayments"), async (req: Request, res: Response): Promise<void> => {
   const parsed = RecordCounterRepaymentBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_debt_amount" });
@@ -143,7 +143,7 @@ router.post("/admin/counter/customers/:id/repayments", requireStaffOrAdmin, asyn
   await debtEntry(req, res, "repayment", parsed.data.amount, parsed.data.method, null, parsed.data.client_key);
 });
 
-router.post("/admin/counter/customers/:id/write-offs", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/counter/customers/:id/write-offs", requireTeam, guard("POST /admin/counter/customers/:id/write-offs"), async (req: Request, res: Response): Promise<void> => {
   const parsed = RecordCounterWriteOffBody.safeParse(req.body);
   if (!parsed.success || parsed.data.reason.trim() === "") {
     res.status(400).json({ error: "write_off_reason_required" });
@@ -153,7 +153,7 @@ router.post("/admin/counter/customers/:id/write-offs", requireStaffOrAdmin, owne
 });
 
 // Audit M1: the owner undoes a repayment or write-off typed by mistake; a new reversal row puts the amount back.
-router.post("/admin/counter/debt-entries/:id/reverse", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/counter/debt-entries/:id/reverse", requireTeam, guard("POST /admin/counter/debt-entries/:id/reverse"), async (req: Request, res: Response): Promise<void> => {
   const parsed = ReverseCounterDebtEntryBody.safeParse(req.body);
   const id = String(req.params.id);
   if (!parsed.success || parsed.data.reason.trim() === "") {
@@ -175,7 +175,7 @@ router.post("/admin/counter/debt-entries/:id/reverse", requireStaffOrAdmin, owne
   res.status(201).json(data);
 });
 
-router.get("/admin/counter/debts", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/counter/debts", requireTeam, guard("GET /admin/counter/debts"), async (req: Request, res: Response): Promise<void> => {
   const [debts, settings] = await Promise.all([
     debtsOf(req, null),
     req.admin!.rpc("counter_settings_effective", { p_store_id: req.admin!.storeId }),

@@ -18,7 +18,9 @@ export default function LossReportPage() {
   const { t } = useI18n();
   const tRef = useRef(t);
   tRef.current = t;
-  const { isAdmin, loading: roleLoading } = useAdminRole();
+  const { can, loading: roleLoading } = useAdminRole();
+  // #541: GET /admin/reports/losses needs money.view.
+  const allowed = can("money.view");
   const [week] = useState(() => bakuWeek(Date.now()));
   const [from, setFrom] = useState(week.from);
   const [to, setTo] = useState(week.to);
@@ -45,13 +47,13 @@ export default function LossReportPage() {
   }, []);
 
   useEffect(() => {
-    if (isAdmin) void load(week.from, week.to);
-  }, [isAdmin, load, week]);
+    if (allowed) void load(week.from, week.to);
+  }, [allowed, load, week]);
 
   if (roleLoading) {
     return <div className="text-center py-12 text-sm text-muted-foreground">{t("Admin.Common.loading")}</div>;
   }
-  if (!isAdmin) {
+  if (!allowed) {
     return (
       <div className="max-w-md mx-auto my-12 p-6 rounded-2xl border border-border bg-card text-center space-y-3">
         <ShieldAlert size={36} className="text-destructive mx-auto" aria-hidden="true" />

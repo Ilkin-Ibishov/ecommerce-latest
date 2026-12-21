@@ -7,15 +7,17 @@ const mocks = vi.hoisted(() => ({
   sendWhatsAppTestMessageSpy: vi.fn(),
 }));
 
-// S12: category writes and review moderation are open to sellers, so these routes use requireStaffOrAdmin.
-vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({
-  requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
+// S12: category writes and review moderation are open to sellers, so any team member with the key reaches these routes.
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's session mock (helpers/team-mock).
+vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
+  .teamMock(await importOriginal(), (await import("./helpers/session-stub")).session));
+vi.mock("./helpers/session-stub", () => ({
+  session: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
     req.admin = mocks.mockAdmin;
     req.user = mocks.mockUser;
     req.userRole = "admin";
     next();
   },
-  ownerOnly: (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
 vi.mock("../../src/middlewares/requireAdmin", () => ({
   requireAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {

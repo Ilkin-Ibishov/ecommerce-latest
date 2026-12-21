@@ -5,8 +5,9 @@ import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/re
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import AdminUsersPage, { buildUsersHref } from "@/pages/admin/UsersPage";
-import StaffSection from "@/pages/admin/settings/StaffSection";
+import TeamPage from "@/pages/admin/TeamPage";
 import { jsonResponse } from "@/__tests__/helpers/http";
+import { adminRoleFor } from "@/__tests__/helpers/admin-role";
 
 const mocks = vi.hoisted(() => ({
   adminFetchSpy: vi.fn(),
@@ -25,6 +26,10 @@ vi.mock("@/lib/supabase/client", () => ({
 }));
 
 vi.mock("@/lib/i18n/context");
+
+// #542: the team list moved from Settings › Staff to the Team module; the owner manages it.
+vi.mock("@/lib/hooks/useAdminRole", () => ({ useAdminRole: () => adminRoleFor("admin", { userId: "caller-admin-1" }) }));
+vi.mock("@/lib/admin-plan", () => ({ loadPlan: () => Promise.reject(new Error("offline")) }));
 
 vi.mock("@/components/admin/AddStaffModal", () => ({
   AddStaffModal: ({
@@ -72,7 +77,7 @@ afterEach(() => {
   cleanup();
 });
 
-describe("Customers page & Settings Staff module (#404)", () => {
+describe("Customers page & Team module (#404, #542)", () => {
   it("UsersPage requests role=customer only and hides all staff controls", async () => {
     mocks.adminFetchSpy.mockImplementation(async () => jsonResponse({ users: CUSTOMERS, total: 1 }));
     const loc = memoryLocation({ path: "/admin/users?page=2", record: true });
@@ -99,55 +104,56 @@ describe("Customers page & Settings Staff module (#404)", () => {
     expect(buildUsersHref({ page: 2, q: "ali" })).toBe("/admin/users?page=2&q=ali");
   });
 
-  it("StaffSection requests role=team and refreshes when a staff member is added", async () => {
-    let calls = 0;
-    mocks.adminFetchSpy.mockImplementation(async () => {
-      calls++;
-      return jsonResponse({ users: TEAM, total: calls === 1 ? 2 : 3 });
-    });
+  it("TeamPage requests role=team and refreshes when a staff member is added", async () => {
+    const teamCalls = () => mocks.adminFetchSpy.mock.calls.filter(([url]) => String(url).includes("/admin/users?"));
+    mocks.adminFetchSpy.mockImplementation(async (url: string) =>
+      String(url).includes("/admin/roles") ? jsonResponse([]) : jsonResponse({ users: TEAM, total: teamCalls().length === 1 ? 2 : 3 }));
 
-    const loc = memoryLocation({ path: "/admin/settings", record: true });
+    const loc = memoryLocation({ path: "/admin/team", record: true });
     render(
       React.createElement(
         Router,
         { hook: loc.hook, searchHook: loc.searchHook },
-        React.createElement(StaffSection),
+        React.createElement(TeamPage),
       ),
     );
 
     await screen.findByText("Boss Admin");
-    expect(String(mocks.adminFetchSpy.mock.calls[0][0])).toContain("role=team");
+    expect(String(teamCalls()[0][0])).toContain("role=team");
 
     fireEvent.click(screen.getByText("Admin.Users.addStaff"));
     fireEvent.click(await screen.findByText("MockConfirmAddStaff"));
 
     await waitFor(() => {
-      expect(mocks.adminFetchSpy).toHaveBeenCalledTimes(2);
+      expect(teamCalls()).toHaveLength(2);
     });
   });
 
-  it("StaffSection allows changing a staff member role via confirmation dialog", async () => {
+  it("TeamPage changes a staff member's role via a confirmation dialog", async () => {
     mocks.adminFetchSpy.mockImplementation(async (url: string, init?: RequestInit) => {
       if (init?.method === "PATCH") {
         expect(url).toContain("/admin/users/u-staff/role");
         return jsonResponse({ ok: true });
       }
+      if (String(url).includes("/admin/roles")) return jsonResponse([]);
       return jsonResponse({ users: TEAM, total: 2 });
     });
 
-    const loc = memoryLocation({ path: "/admin/settings", record: true });
+    const loc = memoryLocation({ path: "/admin/team", record: true });
     render(
       React.createElement(
         Router,
         { hook: loc.hook, searchHook: loc.searchHook },
-        React.createElement(StaffSection),
+        React.createElement(TeamPage),
       ),
     );
 
     await screen.findByText("Cashier One");
-    const selects = screen.getAllByLabelText("Admin.Users.changeRole") as HTMLSelectElement[];
-    fireEvent.change(selects[1], { target: { value: "courier" } });
-    fireEvent.click(await screen.findByText("Admin.Common.confirm"));
+    // The owner's row shows the role as text; the seller's row has the picker.
+    const selects = screen.getAllByLabelText("Admin.Team.roleOf") as HTMLSelectElement[];
+    expect(selects).toHaveLength(1);
+    fireEvent.change(selects[0], { target: { value: "courier" } });
+    fireEvent.click(await screen.findByText("Admin.Team.changeConfirm"));
 
     await waitFor(() => {
       expect(mocks.adminFetchSpy).toHaveBeenCalledWith(

@@ -64,6 +64,9 @@ const BannersPage = lazy(() => import("@/pages/admin/BannersPage"));
 const BrandsPage = lazy(() => import("@/pages/admin/BrandsPage"));
 const AdminUsersPage = lazy(() => import("@/pages/admin/UsersPage"));
 const AdminSettingsPage = lazy(() => import("@/pages/admin/SettingsPage"));
+const AdminTeamPage = lazy(() => import("@/pages/admin/TeamPage"));
+const AdminTeamRolesPage = lazy(() => import("@/pages/admin/TeamRolesPage"));
+const AdminTeamRoleEditorPage = lazy(() => import("@/pages/admin/TeamRoleEditorPage"));
 const AdminPagesPage = lazy(() => import("@/pages/admin/PagesPage"));
 const PageEditorPage = lazy(() => import("@/pages/admin/PageEditorPage"));
 const NotificationCenterPage = lazy(() => import("@/pages/admin/NotificationCenterPage"));
@@ -163,10 +166,10 @@ function StorefrontLayout({ locale, children }: { locale: string; children: Reac
   );
 }
 
-/** A bare stocktake address opens what the role may see: the owner's review, a seller's blind count. */
+/** A bare stocktake address opens what the user may see: the review with stock.adjust (#541), else the blind count. */
 function StocktakeEntry({ id }: { id: string }) {
-  const { isAdmin, loading } = useAdminRole();
-  return loading ? <PageFallback /> : <Redirect to={`/admin/stocktakes/${id}/${isAdmin ? "review" : "count"}`} replace />;
+  const { can, loading } = useAdminRole();
+  return loading ? <PageFallback /> : <Redirect to={`/admin/stocktakes/${id}/${can("stock.adjust") ? "review" : "count"}`} replace />;
 }
 
 function AdminRoutes() {
@@ -220,6 +223,10 @@ function AdminRoutes() {
             <Route path="/admin/audit" component={AdminAuditPage} />
             <Route path="/admin/plan" component={AdminPlanPage} />
             <Route path="/admin/settings" component={AdminSettingsPage} />
+            <Route path="/admin/team" component={AdminTeamPage} />
+            <Route path="/admin/team/roles" component={AdminTeamRolesPage} />
+            <Route path="/admin/team/roles/new">{() => <AdminTeamRoleEditorPage />}</Route>
+            <Route path="/admin/team/roles/:id">{(params) => <AdminTeamRoleEditorPage id={params.id} />}</Route>
             <Route path="/admin/notifications" component={NotificationCenterPage} />
             <Route path="/admin/pages/:id/edit">{(params) => <PageEditorPage pageId={params.id} />}</Route>
             <Route path="/admin/pages" component={AdminPagesPage} />

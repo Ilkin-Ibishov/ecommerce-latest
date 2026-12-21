@@ -131,6 +131,8 @@ describe("Phase M4 Track Stock Integration Tests", () => {
   });
 
   it("4. counter sales and online orders with track_stock=false complete without stock_movements", async () => {
+    // #539: post_counter_sale checks counter.manage now; the owner rings the sale up.
+    await setRole("admin");
     const ntId = await createVariant(db, { track: false });
     const s = sale([{ variant_id: ntId, quantity: 2, price: 10 }]);
     const { data: saleData, error: saleErr } = await postSale(s);

@@ -41,7 +41,10 @@ const post = (s: ReturnType<typeof sale>, hash = "h-" + s.id) =>
   db.rpc("post_counter_sale", { p_sale: s, p_payload_hash: hash, p_session_user: actor });
 
 beforeAll(async () => {
-  const { data: userData, error: userErr } = await db.from("users").select("id").limit(1).single();
+  // #539: the database checks the actor's permissions now (an oversell needs stock.adjust), so the store's first owner
+  // (the seeded one) rings the sales up, not any user.
+  const { data: userData, error: userErr } = await db.from("users").select("id").eq("role", "admin")
+    .order("created_at", { ascending: true }).limit(1).single();
   if (userErr || !userData) throw new Error(`actor lookup: ${userErr?.message}`);
   actor = userData.id;
 

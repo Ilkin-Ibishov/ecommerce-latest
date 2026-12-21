@@ -12,20 +12,20 @@ import type { DeliveryLocationSource } from './deliveryLocationSource';
  */
 export interface DeliveryLocation {
   /**
-   * @minimum 38.3
-   * @maximum 41.95
-   */
+     * @minimum 38.3
+     * @maximum 41.95
+     */
   lat: number;
   /**
-   * @minimum 44.7
-   * @maximum 50.9
-   */
+     * @minimum 44.7
+     * @maximum 50.9
+     */
   lng: number;
   /** autocomplete: a picked Google suggestion; pin: placed or moved on the map, or the customer's own location. */
   source: DeliveryLocationSource;
   /**
-   * The Google place id of the picked suggestion.
-   * @maxLength 300
-   */
+     * The Google place id of the picked suggestion.
+     * @maxLength 300
+     */
   place_id?: string;
 }

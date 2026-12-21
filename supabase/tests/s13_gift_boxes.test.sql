@@ -9,8 +9,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000130a1', 's13-owner@example.invalid'),
   ('00000000-0000-4000-8000-0000000130a2', 's13-seller@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000130a1';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000130a2';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-0000000130a1';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-0000000130a2';
 set local session_replication_role = origin;
 
 -- Parts: teddy (v1, list 30), perfume (v2, 25), candle (v3, 15) tracked; card and wrapping (v0, 5, cost 1) and
@@ -82,7 +82,7 @@ select hasnt_column('public', 'counter_sale_lines', 'cost_weight', 'the seller-r
 
 -- AC1: creating a box.
 select throws_ok($$select public.save_gift_box(null, '00000000-0000-4000-8000-0000000130a2', pg_temp.box_payload(pg_temp.parts()))$$,
-  'ST139', null, 'a seller cannot create a box');
+  'RB001', null, 'a seller cannot create a box');
 select throws_ok($$select public.save_gift_box(null, '00000000-0000-4000-8000-0000000130a1',
     pg_temp.box_payload('[{"variant_id":"00000000-0000-4000-8000-0000000130c1","quantity":1}]'))$$,
   'ST130', null, 'one part is not a box');
@@ -138,7 +138,7 @@ select throws_ok($$update public.products set kind = 'single' where id = (select
 
 -- AC3: planning reserves all parts or none.
 select throws_ok($$select public.plan_assembly_batch((select id from k where name = 'box'), 5, null, null, null, '00000000-0000-4000-8000-0000000130a2')$$,
-  'ST139', null, 'a seller cannot plan a batch');
+  'RB001', null, 'a seller cannot plan a batch');
 select throws_ok($$select public.plan_assembly_batch((select id from k where name = 'box'), 31, null, null, null, '00000000-0000-4000-8000-0000000130a1')$$,
   'ST132', null, '31 boxes need more teddies than the 30 in stock');
 select is(pg_temp.err_detail($$select public.plan_assembly_batch((select id from k where name = 'box'), 31, null, null, null, '00000000-0000-4000-8000-0000000130a1')$$)->'max_boxes',
@@ -198,7 +198,7 @@ select is((select avg_cost from public.variant_costs where variant_id = (select 
 
 -- AC9: breaking a box.
 select throws_ok($$select public.break_gift_boxes((select id from k where name = 'box'), 1, null, '00000000-0000-4000-8000-0000000130a2')$$,
-  'ST139', null, 'a seller cannot break boxes');
+  'RB001', null, 'a seller cannot break boxes');
 select throws_ok($$select public.break_gift_boxes((select id from k where name = 'box'), 18, null, '00000000-0000-4000-8000-0000000130a1')$$,
   'ST135', null, 'only the 17 boxes in stock can be broken');
 select is(public.break_gift_boxes((select id from k where name = 'box'), 1, 'torn ribbon', '00000000-0000-4000-8000-0000000130a1')
@@ -229,7 +229,7 @@ select is((select count(*)::int from public.reservations where hold_type = 'asse
 -- AC8: close and cancel.
 insert into k select 'b4', (public.plan_assembly_batch((select id from k where name = 'box'), 2, null, null, null, '00000000-0000-4000-8000-0000000130a1')->>'id')::uuid;
 select throws_ok($$select public.end_assembly_batch((select id from k where name = 'b4'), true, '00000000-0000-4000-8000-0000000130a2')$$,
-  'ST139', null, 'a seller cannot cancel a batch');
+  'RB001', null, 'a seller cannot cancel a batch');
 select is(public.end_assembly_batch((select id from k where name = 'b4'), true, '00000000-0000-4000-8000-0000000130a1')->>'status', 'cancelled', 'the owner cancels an empty batch');
 select is((select count(*)::int from public.reservations where assembly_batch_id = (select id from k where name = 'b4') and status = 'released'), 3, 'its holds are released');
 insert into k select 'b5', (public.plan_assembly_batch((select id from k where name = 'box'), 3, null, null, null, '00000000-0000-4000-8000-0000000130a1')->>'id')::uuid;

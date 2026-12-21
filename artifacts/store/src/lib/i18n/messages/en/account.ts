@@ -165,7 +165,7 @@ Notifications: {
   unreadBadge: "{count} unread",
   needsYouTitle: "Needs you",
   needsYouEmpty: "Nothing needs your attention right now",
-  counter_needs_owner: "Counter sales waiting for owner",
+  counter_needs_owner: "Counter sales awaiting approval",
   orders_pending: "Online orders not yet handled",
   low_stock: "Variants running low",
   holds_overdue: "Holds past their date",

@@ -1,4 +1,6 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+import type { Permission } from "@workspace/common";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import type { InboxResponse } from "@/components/admin/notifications/types";
@@ -10,6 +12,24 @@ import type { NeedsYouKey } from "./modules";
  * the bell count already listens to. A failed load keeps the last counts (pills are a hint, never a blocker).
  */
 export type NeedsYouCounts = Partial<Record<NeedsYouKey, number>>;
+
+/**
+ * #541 (rbac-v1.md §10.3, S42): a waiting-work count shows to whoever holds any of its keys; the owner holds every
+ * key. Same map as NEEDS_YOU_PERMISSIONS in the API (lib/inbox.ts); a store test keeps the two equal.
+ */
+export const NEEDS_YOU_PERMISSIONS: Readonly<Record<NeedsYouKey, readonly Permission[]>> = {
+  counter_needs_owner: ["discounts.override"],
+  orders_pending: ["orders.manage"],
+  low_stock: ["stock.view"],
+  holds_overdue: ["orders.view", "counter.view"],
+  reviews_pending: ["reviews.moderate"],
+};
+
+/** Whether the user may see one needs-you item (an unknown key from a newer API: only the owner). */
+export function seesNeedsYou(key: string, can: (p: Permission) => boolean, owner: boolean): boolean {
+  const keys = (NEEDS_YOU_PERMISSIONS as Record<string, readonly Permission[] | undefined>)[key];
+  return owner || (keys !== undefined && keys.some(can));
+}
 
 let counts: NeedsYouCounts = {};
 let inflight: Promise<void> | null = null;
@@ -47,5 +67,10 @@ export function useNeedsYouCounts(): NeedsYouCounts {
       if (users === 0) window.removeEventListener("admin-inbox-changed", onChanged);
     };
   }, []);
-  return useSyncExternalStore(subscribe, () => counts);
+  const all = useSyncExternalStore(subscribe, () => counts);
+  const { isOwner, permissions } = useAdminRole();
+  return useMemo(() => {
+    const can = (p: Permission) => permissions.includes(p);
+    return Object.fromEntries(Object.entries(all).filter(([key]) => seesNeedsYou(key, can, isOwner))) as NeedsYouCounts;
+  }, [all, isOwner, permissions]);
 }

@@ -21,7 +21,8 @@ export interface ReceiptLineItem {
 interface ReceiptLinesTableProps {
   lines: ReceiptLineItem[];
   isDraft: boolean;
-  isAdmin: boolean;
+  /** #541: cost columns need money.view (receipt routes strip cost without it). */
+  seesCost: boolean;
   onDeleteLine: (lineId: string) => Promise<void>;
   onUpdateLine?: (
     lineId: string,
@@ -32,7 +33,7 @@ interface ReceiptLinesTableProps {
 export function ReceiptLinesTable({
   lines,
   isDraft,
-  isAdmin,
+  seesCost,
   onDeleteLine,
   onUpdateLine,
 }: ReceiptLinesTableProps) {
@@ -141,10 +142,10 @@ export function ReceiptLinesTable({
               <th className="px-4 py-3">{t("Admin.Receipts.item")}</th>
               <th className="px-4 py-3">{t("Admin.Receipts.variant")}</th>
               <th className="px-4 py-3 text-right">{t("Admin.Receipts.quantity")}</th>
-              {!isAdmin && isDraft && (
+              {!seesCost && isDraft && (
                 <th className="px-4 py-3 text-right">{t("Admin.Receipts.invoiceCost")}</th>
               )}
-              {isAdmin && (
+              {seesCost && (
                 <>
                   <th className="px-4 py-3 text-right">{t("Admin.Receipts.unitCost")}</th>
                   <th className="px-4 py-3 text-right">{t("Admin.Receipts.totalCost")}</th>
@@ -158,7 +159,7 @@ export function ReceiptLinesTable({
               const title = line.product_title || line.sku || line.variant_id.slice(0, 8);
               const sku = line.sku ?? line.variant_id.slice(0, 8);
               const uom = unitLabel(t, line.unit_of_measure);
-              const missingCost = isDraft && isAdmin && line.unit_cost == null;
+              const missingCost = isDraft && seesCost && line.unit_cost == null;
               const isSaving = savingLineId === line.id;
 
               return (
@@ -213,7 +214,7 @@ export function ReceiptLinesTable({
                       </>
                     )}
                   </td>
-                  {!isAdmin && isDraft && (
+                  {!seesCost && isDraft && (
                     <td className="px-4 py-3 text-right font-mono text-xs">
                       {onUpdateLine && (
                         <div className="inline-flex items-center justify-end gap-1">
@@ -248,7 +249,7 @@ export function ReceiptLinesTable({
                       )}
                     </td>
                   )}
-                  {isAdmin && (
+                  {seesCost && (
                     <>
                       <td className="px-4 py-3 text-right font-mono text-xs">
                         {isDraft && onUpdateLine ? (
@@ -312,7 +313,7 @@ export function ReceiptLinesTable({
         </table>
       </div>
 
-      {!isAdmin && (
+      {!seesCost && (
         <div className="p-3 bg-muted/20 border-t border-border text-center text-xs text-muted-foreground">
           {t("Admin.Receipts.costHiddenStaff")}
         </div>

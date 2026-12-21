@@ -10,9 +10,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000497a03', 'cw-buyer@example.invalid'),
   ('00000000-0000-4000-8000-000000497a04', 'cw-courier@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000000497a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000000497a02';
-update public.users set role = 'courier' where id = '00000000-0000-4000-8000-000000497a04';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000000497a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-000000497a02';
+update public.users set role = 'courier', store_role_id = null where id = '00000000-0000-4000-8000-000000497a04';
 set local session_replication_role = origin;
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-000000497b00', 'pgtap-497-cancel', 10);
 insert into public.product_variants (id, product_id, sku, price, is_default, track_stock)
@@ -45,7 +45,7 @@ select pg_temp.st(pg_temp.o('01'), 'shipped', '01');
 create temp table cw_stock as select pg_temp.on_hand() as on_hand;
 
 -- 1. Who may cancel an order on its way, and with what.
-select throws_ok($$select public.cancel_order(pg_temp.o('01'), pg_temp.u('02'), 'customer changed their mind')$$, 'DL044', null,
+select throws_ok($$select public.cancel_order(pg_temp.o('01'), pg_temp.u('02'), 'customer changed their mind')$$, 'RB001', null,
   'a seller cannot cancel');
 select throws_ok($$select set_config('app.cancel_reason', 'by hand', true), pg_temp.st(pg_temp.o('01'), 'cancelled', '02')$$,
   'DL044', null, 'not through the plain status change either');

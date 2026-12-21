@@ -32,26 +32,26 @@ insert into auth.users (id, email, raw_app_meta_data) values
 
 -- 4-5. One seat: the first seller fits, the second is refused.
 select lives_ok(
-  $$update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000015f1'$$,
+  $$update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-0000000015f1'$$,
   'the first seller takes the one seat');
 select throws_ok(
-  $$update public.users set role = 'courier' where id = '00000000-0000-4000-8000-0000000015f2'$$,
+  $$update public.users set role = 'courier', store_role_id = null where id = '00000000-0000-4000-8000-0000000015f2'$$,
   'ST152', 'plan_limit_reached', 'a second staff member over the seat limit is refused');
 
 -- 6. Seller to courier keeps the seat.
 select lives_ok(
-  $$update public.users set role = 'courier' where id = '00000000-0000-4000-8000-0000000015f1'$$,
+  $$update public.users set role = 'courier', store_role_id = null where id = '00000000-0000-4000-8000-0000000015f1'$$,
   'moving between seller and courier is not a new seat');
 
 -- 7. The owner takes no seat.
 select lives_ok(
-  $$update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000015f3'$$,
+  $$update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-0000000015f3'$$,
   'the owner takes no staff seat');
 
 -- 8. A freed seat can be taken again.
-update public.users set role = 'customer' where id = '00000000-0000-4000-8000-0000000015f1';
+update public.users set role = 'customer', store_role_id = null where id = '00000000-0000-4000-8000-0000000015f1';
 select lives_ok(
-  $$update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000015f2'$$,
+  $$update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-0000000015f2'$$,
   'a freed seat can be taken');
 
 -- 9. Clients cannot read or write the limits.

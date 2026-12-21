@@ -8,7 +8,7 @@ import type { ReceiptDetailResponse } from "./types";
 interface Params {
   receipt: ReceiptDetailResponse | null;
   receiptId: string | undefined;
-  isAdmin: boolean;
+  seesCost: boolean;
   fetchReceipt: () => Promise<void>;
   setErrorMsg: Dispatch<SetStateAction<string | null>>;
   setActionLoading: Dispatch<SetStateAction<boolean>>;
@@ -18,7 +18,7 @@ interface Params {
 export function useReceiptHeaderEdit({
   receipt,
   receiptId,
-  isAdmin,
+  seesCost,
   fetchReceipt,
   setErrorMsg,
   setActionLoading,
@@ -67,7 +67,7 @@ export function useReceiptHeaderEdit({
       reference_note: editReferenceNote.trim() || null,
       note: editNote.trim() || null,
     };
-    if (isAdmin && editAdditionalCosts.trim() !== "") {
+    if (seesCost && editAdditionalCosts.trim() !== "") {
       const parsedCost = Number(editAdditionalCosts);
       if (!Number.isFinite(parsedCost) || parsedCost < 0) {
         setErrorMsg("Additional costs must be a non-negative number");
@@ -75,7 +75,7 @@ export function useReceiptHeaderEdit({
         return;
       }
       payload.additional_costs = parsedCost;
-    } else if (isAdmin) {
+    } else if (seesCost) {
       payload.additional_costs = 0;
     }
 
