@@ -13890,10 +13890,13 @@ BEGIN
   END IF;
   -- #539 (§10.2): a void needs refunds.approve; the seller's own sale waiting for approval is withdrawn through
   -- withdraw_counter_sale, which calls this function as that seller.
-  IF NOT public.has_permission(p_session_user, 'refunds.approve') AND NOT EXISTS (
+  -- #544 QA DEF-1: the own-sale exemption holds only while the seller still holds counter.manage, as
+  -- withdraw_counter_sale requires; a seller moved to a role without it, or no longer on the team, is refused.
+  IF NOT public.has_permission(p_session_user, 'refunds.approve') AND NOT (
+       public.has_permission(p_session_user, 'counter.manage') AND EXISTS (
        SELECT 1 FROM public.counter_sales cs
        WHERE cs.id = p_id AND cs.cashier_id = p_session_user AND cs.status = 'needs_owner'
-         AND cs.needs_owner_reason = 'approval') THEN
+         AND cs.needs_owner_reason = 'approval')) THEN
     PERFORM public.require_permission(p_session_user, ARRAY['refunds.approve']);
   END IF;
   IF v_status = 'voided' THEN
