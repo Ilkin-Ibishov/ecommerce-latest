@@ -17,11 +17,9 @@ Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `d
   in the `unit` CI job; `api-integration` does not double-run them (#462).
 - **Test vs Production (Free plans, `docs/knowledgebase/test-deployment.md`):**
   - **Test (`main`):** Cloudflare `satio-storefront-test` (`https://test.satio.website`), Supabase `satio-test`
-    (`qnqgcmggujsptgielhhr`, Frankfurt, `host-migrate.yml`; old `jcvsnoiacrknzejouxah` paused), Railway `ecommerce-test` (`ams`, `MESSAGING_CREDENTIALS_KEY` & `PLATFORM_SECRET_MASTER` set).
+    (`qnqgcmggujsptgielhhr`, Frankfurt, `host-migrate.yml`; old `jcvsnoiacrknzejouxah` paused), Railway `ecommerce-test` (`test` env, `https://api-test-66760bc6.up.railway.app`, `ams`).
   - **Production (`production`):** Cloudflare `satio-storefront` (`https://satio.website`, `www`/`*.satio.website`),
-    Supabase `satio-prod` (`hitzpsmcgyehhngakalg`, Frankfurt, 115 tables + RLS + `control_plane`; `prod-migrate.yml`
-    `49376080006`, `prod-keepalive.yml` `49376429579` REST 200, `db-backup.yml`). **Needs own Production Railway API**
-    (`VITE_API_URL` temporarily points to test Railway API).
+    Supabase `satio-prod` (`hitzpsmcgyehhngakalg`, Frankfurt, `prod-migrate.yml`, `prod-keepalive.yml`, `db-backup.yml`, `platform_admins` configured), Railway `satio-prod` / `api` (`https://api-production-df0115cb.up.railway.app`, `ams`).
 - **Observability & backups:** Sentry + structured logs (#214/#389, off without DSN); daily encrypted DB backup (#177).
 - **PRs & branches:** open PR only **#375 (Draft)** (`claude/railway-deploy-action` `70b67e3`, waits for Hobby ~2027-01-03).
   Remote branches are only `main`, `production` and `claude/railway-deploy-action`. `production` is 123 commits behind
@@ -34,15 +32,13 @@ notice or in-app customer data removal; own shop domain on Pro, `docs/archive/de
 
 ## Next
 
-1. **Production API:** the owner runs `scripts/setup-prod-api.ps1` (#400), then point `satio-storefront`
-   (`VITE_API_URL`, `wrangler.jsonc` `API_ORIGIN`, `DEFAULT_API_ORIGIN`) at the new URL.
-2. **Production launch (#168, #230):** `docs/knowledgebase/production-setup.md` preflight and smoke checks.
-3. **After launch:** own shop domains are still coded for Vercel; `docs/audits/s12-open-items.md`.
+1. **Production launch (#168, #230):** run `pnpm run launch:preflight` and `pnpm run launch:smoke` against `https://api-production-df0115cb.up.railway.app` / `satio.website`.
+2. **After launch:** own shop domains are still coded for Vercel; `docs/audits/s12-open-items.md`.
 
 ## Waiting on the owner (`blocked:owner`)
 
 - Optional `satio.az` domain (#138; `satio.website` active), seller interviews (#261), demo outreach (#265).
-- Production API script (Next 1; #230), Railway Hobby plan when trial ends ~2027-01-03 (PR #375).
+- Production smoke OTP phones (#168), Railway Hobby plan when trial ends ~2027-01-03 (PR #375).
 - Carried from 2026-12-06: staff delivery fee, `AnnouncementBar` text, 3 M4 minors, "not selling" floor, SHL-010 banner,
   `google-developer-knowledge` API key.
 
