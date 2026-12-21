@@ -20,14 +20,14 @@ router.post("/coupons/validate", couponValidateRateLimit, validate(ValidateCoupo
     .eq("is_active", true)
     .maybeSingle();
 
-  if (!coupon) return res.status(400).json({ error: "Invalid or expired coupon" });
+  if (!coupon) return res.status(400).json({ error: "Invalid or expired coupon", code: "coupon_not_found" });
 
   const now = new Date();
   if (coupon.expires_at && new Date(coupon.expires_at) <= now) {
-    return res.status(400).json({ error: "Coupon has expired" });
+    return res.status(400).json({ error: "Coupon has expired", code: "coupon_expired" });
   }
   if (coupon.max_uses && coupon.used_count >= coupon.max_uses) {
-    return res.status(400).json({ error: "Coupon usage limit reached" });
+    return res.status(400).json({ error: "Coupon usage limit reached", code: "coupon_usage_limit" });
   }
 
   // S13: gift box lines are left out of the discount, as the order quote does.
@@ -53,7 +53,7 @@ router.post("/coupons/validate", couponValidateRateLimit, validate(ValidateCoupo
     subtotal - boxTotal,
   );
   if (!result.ok) {
-    res.status(400).json({ error: result.error });
+    res.status(400).json({ error: result.error, code: result.code, min_order_amount: result.min_order_amount });
     return;
   }
 

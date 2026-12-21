@@ -11,6 +11,7 @@ import { OrderStatusPanel } from "./order-detail/OrderStatusPanel";
 import { OrderNotesPanel } from "./order-detail/OrderNotesPanel";
 import { OrderNotificationsPanel } from "./order-detail/OrderNotificationsPanel";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { usePreparingStep } from "@/lib/hooks/usePreparingStep";
 import { Notice } from "@/components/ui/notice";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/format-date";
@@ -25,6 +26,9 @@ import { OrderCallsPanel } from "./order-detail/OrderCallsPanel";
 import { OrderTransfersPanel } from "./order-detail/OrderTransfersPanel";
 import { OrderEditPanel } from "./order-detail/OrderEditPanel";
 import { OrderCourierPanel } from "./order-detail/OrderCourierPanel";
+import { OrderAddressPanel } from "./order-detail/OrderAddressPanel";
+import { OrderAttemptsPanel } from "./order-detail/OrderAttemptsPanel";
+import { useDeliveredByItem } from "./order-detail/refused-lines";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { D_PANEL_MUTED } from "@/lib/design/d-classes";
@@ -32,17 +36,20 @@ const RETURN_STATUSES = new Set(["delivered", "cancelled", "refused_at_delivery"
 
 export default function OrderDetailPage({ id }: { id: string }) {
   const { t, locale } = useI18n();
-  const getStatusLabel = getStatusLabelFactory(t);
   const {
     apiError, order, loading, loadError, loadOrder, newStatus, setNewStatus, saving, saved, error, setError,
     deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved, adminNotes, setAdminNotes, notesSaving, notesSaved,
-    handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused,
+    handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused, cancelReason, setCancelReason, cancellation,
   } = useOrderDetail(id);
+  const getStatusLabel = getStatusLabelFactory(t, order?.is_pickup === true);
   // S9: sellers work the order desk; status, fee, notes and the message log stay the owner's.
   const { isAdmin, loading: roleLoading } = useAdminRole();
   const notif = useOrderNotifications({ id, saved, feeSaved, setError, apiError, enabled: isAdmin && !roleLoading });
   const desk = useOrderDesk(id, () => void loadOrder(true));
+  const delivered = useDeliveredByItem(id, order?.status);
   const linked = new URLSearchParams(window.location.search).get("linked") === "1";
+  // Sellers move orders into preparing too, so they read the step from a route open to them.
+  const preparingEnabled = usePreparingStep(!roleLoading);
 
   if (loading) return <OrderDetailSkeleton label={t("Admin.Common.loading")} />;
   if (loadError) return (
@@ -67,7 +74,14 @@ export default function OrderDetailPage({ id }: { id: string }) {
     </div>
   );
 
-  const allowedNextStatuses = getAllowedNextStatuses(order.status);
+  // #493: the order's kind and the store's preparing step shape the next statuses. A failed attempt is recorded with
+  // its reason on its own screen (#496), so it is not offered here.
+  const allowedNextStatuses = getAllowedNextStatuses(order.status, { isPickup: order.is_pickup === true, preparingEnabled })
+    .filter((s) => s !== "delivery_failed")
+    // #495: a Bolt, Wolt or post order goes on the way through the hand-over form in the delivery panel.
+    .filter((s) => !(s === "shipped" && (order.delivery_kind === "external" || order.delivery_kind === "post")))
+    // #496: a failed order goes out again or is cancelled with who caused it, in the attempts panel.
+    .filter((s) => !(order.status === "delivery_failed" && (s === "ready_for_dispatch" || s === "cancelled")));
   const selectableStatuses = [order.status, ...allowedNextStatuses];
   const isTerminalStatus = allowedNextStatuses.length === 0;
   const stockNoticeKey = orderStockNoticeKey(order, newStatus);
@@ -101,10 +115,18 @@ export default function OrderDetailPage({ id }: { id: string }) {
       </div>
 
       <section aria-label={t("Admin.SellUi.orderRoad")} className={cn(D_PANEL_MUTED, "no-print")}>
-        <OrderTimeline status={order.status} label={getStatusLabel} ariaLabel={t("Admin.SellUi.orderRoad")} />
+        <OrderTimeline status={order.status} label={getStatusLabel} ariaLabel={t("Admin.SellUi.orderRoad")} isPickup={order.is_pickup === true} />
       </section>
 
       {error && <Notice tone="danger" className="no-print">{error}</Notice>}
+      {/* #497: why and who for a cancelled order. */}
+      {order.status === "cancelled" && cancellation && (
+        <Notice tone="info">
+          {t("Admin.OrderDetail.cancelledWhy")
+            .replace("{reason}", cancellation.reason ?? t("Admin.OrderDetail.cancelNoReason"))
+            .replace("{who}", t(`Admin.OrderDetail.cancelledBy_${cancellation.cancelled_by_role}`))}
+        </Notice>
+      )}
 
       {linked && <Notice tone="info" className="no-print">{t("Admin.OrderDesk.customerLinked")}</Notice>}
       <OrderMarkNotices mark={desk.mark} total={Number(order.total_azn)} />
@@ -112,10 +134,12 @@ export default function OrderDetailPage({ id }: { id: string }) {
 
       <div className={cn("grid items-start gap-5 md:gap-6", isAdmin && "lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]")}>
         <div className="min-w-0 space-y-5 md:space-y-6">
-          <OrderSummaryCards order={order} />
+          <OrderSummaryCards order={order} delivered={delivered} />
 
           <OrderCourierPanel order={order} onChanged={() => void loadOrder(true)} />
-          <OrderEditPanel order={order} onSaved={() => { void loadOrder(true); void desk.reload(); }} />
+          <OrderAttemptsPanel order={order} onChanged={() => void loadOrder(true)} />
+          <OrderEditPanel order={order} isOwner={isAdmin} onSaved={() => { void loadOrder(true); void desk.reload(); }} />
+          <OrderAddressPanel order={order} isOwner={isAdmin} onSaved={() => void loadOrder(true)} />
           <OrderCallsPanel status={order.status} calls={desk.calls} logCall={desk.logCall} />
           <OrderTransfersPanel
             status={order.status}
@@ -144,6 +168,8 @@ export default function OrderDetailPage({ id }: { id: string }) {
             stockNoticeKey={stockNoticeKey}
             refused={refused}
             setRefused={setRefused}
+            cancelReason={cancelReason}
+            setCancelReason={setCancelReason}
             handleSaveFee={handleSaveFee}
             handleSaveStatus={handleSaveStatus}
           />

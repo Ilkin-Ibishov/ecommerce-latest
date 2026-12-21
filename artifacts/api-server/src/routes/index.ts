@@ -16,6 +16,7 @@ import productsRouter from "./products";
 import bannersRouter from "./banners";
 import categoriesRouter from "./categories";
 import profileRouter from "./profile";
+import profileAddressesRouter from "./profile-addresses";
 import siteSettingsRouter from "./site-settings";
 import pagesRouter from "./pages";
 import productImagesRouter from "./product-images";
@@ -38,6 +39,7 @@ router.use(healthRouter);
 router.use(authRouter);
 router.use(authPasswordRouter);
 router.use(profileRouter);
+router.use(profileAddressesRouter);
 // S15 pause gate runs before the order route (design note s15-plans-and-trial §6).
 router.post("/orders", storefrontOrderGate);
 router.use(ordersRouter);

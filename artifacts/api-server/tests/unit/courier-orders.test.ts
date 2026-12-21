@@ -7,11 +7,23 @@ import { createStoreDb } from "../../src/lib/store-db";
 const STORE = "aaaaaaaa-0000-4000-8000-000000000001";
 const ORDERS = [
   {
-    id: "ord-1", status: "courier_assigned", customer_name: "Test", customer_phone: "+994501112233",
+    id: "ord-1", status: "ready_for_dispatch", customer_name: "Test", customer_phone: "+994501112233",
     delivery_address: "Baku", city: "Baku", delivery_method_name: "Courier", notes: null, courier_note: null,
+    building: "12A", entrance: "2", floor: null, apartment: "41", landmark: null, delivery_lat: 40.4093, delivery_lng: 49.8671,
     total_azn: 50, created_at: "2026-12-16T00:00:00Z", updated_at: "2026-12-16T00:00:00Z", order_items: [],
   },
+  {
+    id: "ord-2", status: "delivered", customer_name: "Done", customer_phone: "+994501112244",
+    delivery_address: "Baku", city: "Baku", delivery_method_name: "Courier", notes: null, courier_note: null,
+    building: "7", entrance: "1", floor: "3", apartment: "9", landmark: "Metro", delivery_lat: 40.4, delivery_lng: 49.8,
+    total_azn: 20, created_at: "2026-12-16T00:00:00Z", updated_at: "2026-12-16T00:00:00Z", order_items: [],
+  },
 ];
+ORDERS.push({
+  ...ORDERS[0]!, id: "ord-3", status: "shipped", customer_name: "No pin", delivery_lat: null, delivery_lng: null,
+} as unknown as (typeof ORDERS)[number]);
+// Open deliveries come first, so rows are found by id.
+const byId = (body: Array<Record<string, unknown> & { id: string }>, id: string) => body.find((o) => o.id === id)!;
 const TRANSFERS = [{ order_id: "ord-1", amount: 15 }];
 
 function mockSupabase() {
@@ -51,7 +63,21 @@ describe("GET /courier/orders", () => {
     const res = await fetch(`${base}/courier/orders`);
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body).toHaveLength(1);
-    expect(body[0].to_collect).toBe(35);
+    expect(body).toHaveLength(3);
+    expect(byId(body, "ord-1").to_collect).toBe(35);
+  });
+
+  it("shows the address details on an open order and hides them once it is finished (#500, BR-19)", async () => {
+    const body = await (await fetch(`${base}/courier/orders`)).json();
+    expect(byId(body, "ord-1").address_details).toEqual({ building: "12A", entrance: "2", floor: null, apartment: "41", landmark: null });
+    expect(byId(body, "ord-2").address_details).toBeNull();
+    expect(byId(body, "ord-2").customer_phone).toBeNull();
+  });
+
+  it("gives the map pin on an open order and hides it once it is finished (#503, BR-19)", async () => {
+    const body = await (await fetch(`${base}/courier/orders`)).json();
+    expect(byId(body, "ord-1").location).toEqual({ lat: 40.4093, lng: 49.8671 });
+    expect(byId(body, "ord-2").location).toBeNull();
+    expect(byId(body, "ord-3").location).toBeNull();
   });
 });

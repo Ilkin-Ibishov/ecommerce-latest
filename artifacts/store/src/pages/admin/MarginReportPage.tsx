@@ -36,6 +36,7 @@ export interface MarginReportResponse {
   total_units_sold: number;
   total_unpriced_units: number;
   unpriced_units_out: number;
+  total_delivery_service_cost?: number | null;
   variants: MarginContributor[];
   categories: MarginCategoryBreakdown[];
   best_contributors: MarginContributor[];
@@ -95,6 +96,9 @@ export function parseMarginReportResponse(data: MarginReportResponse): ParsedMar
       total_margin_percent: totalMarginPercent,
       total_units_sold: totalUnitsSold,
       total_unpriced_units: unpricedUnitsOut,
+      // Left out (a category report) stays left out; null means it could not be read.
+      total_delivery_service_cost: data.total_delivery_service_cost === undefined ? undefined
+        : data.total_delivery_service_cost === null ? null : Number(data.total_delivery_service_cost),
     },
     topContributors,
     bottomContributors,

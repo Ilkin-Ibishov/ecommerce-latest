@@ -71,6 +71,8 @@ import type {
   CategoryDeleteResponse,
   CategoryInput,
   CategoryReorderInput,
+  ChangeOrderAddressRequest,
+  ChangeOrderAddressResult,
   CheckOwnDomain200,
   ChooseStorePlan201,
   ChooseStorePlanRequest,
@@ -220,11 +222,13 @@ import type {
   ListSuppliersParams,
   ListUsersParams,
   ListVariantAvailability200,
+  LocationLinkRequest,
   LookupAdminBarcodeParams,
   LookupProductImagesByBarcode200,
   LossReportResponse,
   ManualOrderRequest,
   ManualOrderResult,
+  MapPoint,
   MarginReportResponse,
   MarkInboxSeenRequest,
   MarkStorePlanInvoicePaid200,
@@ -331,6 +335,7 @@ import type {
   UserList,
   UserRoleChangeResult,
   ValidateCoupon200,
+  ValidateCoupon400,
   ValidateCouponRequest,
   VerifyOtpRequest,
   VoidCounterSale200,
@@ -342,7 +347,7 @@ import type {
   WhatsappStatus,
   WhatsappTestRequest,
   WithdrawCounterSale200,
-  WriteOffCourierDebt200
+  WriteOffCourierDebt200,
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -12108,6 +12113,78 @@ export const useCreateManualOrder = <TError = ErrorType<ErrorResponse | void | O
       return useMutation(getCreateManualOrderMutationOptions(options));
     }
 
+export const getResolveLocationLinkUrl = () => {
+
+
+
+
+  return `/api/admin/location-link`
+}
+
+/**
+ * #505. Staff and owner. Takes a Google Maps link (a maps.app.goo.gl short link is followed on Google domains only) or "lat, lng" and answers the point inside Azerbaijan.
+ * @summary Read a map pin from a pasted location link
+ */
+export const resolveLocationLink = async (locationLinkRequest: LocationLinkRequest, options?: RequestInit): Promise<MapPoint> => {
+
+  return customFetch<MapPoint>(getResolveLocationLinkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      locationLinkRequest,)
+  }
+);}
+
+
+
+
+export const getResolveLocationLinkMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveLocationLink>>, TError,{data: BodyType<LocationLinkRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resolveLocationLink>>, TError,{data: BodyType<LocationLinkRequest>}, TContext> => {
+
+const mutationKey = ['resolveLocationLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolveLocationLink>>, {data: BodyType<LocationLinkRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  resolveLocationLink(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResolveLocationLinkMutationResult = NonNullable<Awaited<ReturnType<typeof resolveLocationLink>>>
+    export type ResolveLocationLinkMutationBody = BodyType<LocationLinkRequest>
+    export type ResolveLocationLinkMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Read a map pin from a pasted location link
+ */
+export const useResolveLocationLink = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveLocationLink>>, TError,{data: BodyType<LocationLinkRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof resolveLocationLink>>,
+        TError,
+        {data: BodyType<LocationLinkRequest>},
+        TContext
+      > => {
+      return useMutation(getResolveLocationLinkMutationOptions(options));
+    }
+
 export const getEditOrderUrl = (id: string,) => {
 
 
@@ -12179,6 +12256,79 @@ export const useEditOrder = <TError = ErrorType<ErrorResponse | void | OrderDesk
         TContext
       > => {
       return useMutation(getEditOrderMutationOptions(options));
+    }
+
+export const getChangeOrderAddressUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/address`
+}
+
+/**
+ * #504. Staff and owner until the order is shipped; after that the owner only, with a reason. Keys left out keep their value; lat and lng null clear the pin. Every change is kept with its old and new values.
+ * @summary Change the delivery address after ordering
+ */
+export const changeOrderAddress = async (id: string,
+    changeOrderAddressRequest: ChangeOrderAddressRequest, options?: RequestInit): Promise<ChangeOrderAddressResult> => {
+
+  return customFetch<ChangeOrderAddressResult>(getChangeOrderAddressUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      changeOrderAddressRequest,)
+  }
+);}
+
+
+
+
+export const getChangeOrderAddressMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeOrderAddress>>, TError,{id: string;data: BodyType<ChangeOrderAddressRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeOrderAddress>>, TError,{id: string;data: BodyType<ChangeOrderAddressRequest>}, TContext> => {
+
+const mutationKey = ['changeOrderAddress'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeOrderAddress>>, {id: string;data: BodyType<ChangeOrderAddressRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  changeOrderAddress(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeOrderAddressMutationResult = NonNullable<Awaited<ReturnType<typeof changeOrderAddress>>>
+    export type ChangeOrderAddressMutationBody = BodyType<ChangeOrderAddressRequest>
+    export type ChangeOrderAddressMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Change the delivery address after ordering
+ */
+export const useChangeOrderAddress = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeOrderAddress>>, TError,{id: string;data: BodyType<ChangeOrderAddressRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof changeOrderAddress>>,
+        TError,
+        {id: string;data: BodyType<ChangeOrderAddressRequest>},
+        TContext
+      > => {
+      return useMutation(getChangeOrderAddressMutationOptions(options));
     }
 
 export const getLogOrderCallUrl = (id: string,) => {
@@ -13385,7 +13535,7 @@ export const getBulkDeleteProductsUrl = () => {
 }
 
 /**
- * Each id is checked on its own. Returns 200 when every id is deleted and 207 when some fail.
+ * Each id is checked on its own. Returns 200 when every id is deleted and 207 when some fail. A product with stock or sales history is refused with error product_has_history (409 when none was deleted).
  * @summary Delete several products
  */
 export const bulkDeleteProducts = async (bulkIdsRequest: BulkIdsRequest, options?: RequestInit): Promise<BulkDeleteResult> => {
@@ -14117,7 +14267,7 @@ export const validateCoupon = async (validateCouponRequest: ValidateCouponReques
 
 
 
-export const getValidateCouponMutationOptions = <TError = ErrorType<ErrorResponse>,
+export const getValidateCouponMutationOptions = <TError = ErrorType<ValidateCoupon400>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof validateCoupon>>, TError,{data: BodyType<ValidateCouponRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof validateCoupon>>, TError,{data: BodyType<ValidateCouponRequest>}, TContext> => {
 
@@ -14146,12 +14296,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ValidateCouponMutationResult = NonNullable<Awaited<ReturnType<typeof validateCoupon>>>
     export type ValidateCouponMutationBody = BodyType<ValidateCouponRequest>
-    export type ValidateCouponMutationError = ErrorType<ErrorResponse>
+    export type ValidateCouponMutationError = ErrorType<ValidateCoupon400>
 
     /**
  * @summary Check a coupon code against a cart subtotal (public, rate limited)
  */
-export const useValidateCoupon = <TError = ErrorType<ErrorResponse>,
+export const useValidateCoupon = <TError = ErrorType<ValidateCoupon400>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof validateCoupon>>, TError,{data: BodyType<ValidateCouponRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof validateCoupon>>,
@@ -16523,7 +16673,7 @@ export const getAssignOrderCourierUrl = (id: string,) => {
 }
 
 /**
- * S10. Owner and sellers. A phone_verified order moves to courier_assigned with its stock steps; a courier_assigned order changes courier. A pickup order takes none.
+ * S10. Owner and sellers. A phone_verified or preparing order moves to ready_for_dispatch with its stock steps; a ready_for_dispatch or delivery_failed order changes courier. A pickup order takes none.
  * @summary Assign or change the courier of an order
  */
 export const assignOrderCourier = async (id: string,
@@ -16596,7 +16746,7 @@ export const getListCourierOrdersUrl = () => {
 }
 
 /**
- * S10. Couriers only. Open deliveries (courier_assigned, shipped) and those finished in the last 24 hours, with the amount to collect (total minus recorded transfers).
+ * S10. Couriers only. Open deliveries (ready_for_dispatch, shipped, delivery_failed) and those finished in the last 24 hours, with the amount to collect (total minus recorded transfers).
  * @summary The signed-in courier's deliveries
  */
 export const listCourierOrders = async ( options?: RequestInit): Promise<CourierOrderList> => {

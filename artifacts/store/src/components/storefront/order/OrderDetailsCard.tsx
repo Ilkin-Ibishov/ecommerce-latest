@@ -1,8 +1,10 @@
 import { useI18n } from "@/lib/i18n/context";
+import { formatAddressDetails } from "@/lib/address-details";
 
 interface TrackedOrder {
   customer_name: string;
   delivery_address: string;
+  address_details?: Partial<Record<"building" | "entrance" | "floor" | "apartment" | "landmark", string | null>> | null;
   total_azn: number;
   discount_azn: number;
   delivery_fee_azn?: number | null;
@@ -33,7 +35,12 @@ export function OrderDetailsCard({ order, feeKnown }: { order: TrackedOrder; fee
         <dt className="text-muted-foreground">{t("OrderTracking.customerName")}</dt>
         <dd className="mb-2 text-ink sm:mb-0">{order.customer_name}</dd>
         <dt className="text-muted-foreground">{t("OrderTracking.deliveryAddress")}</dt>
-        <dd className="text-ink">{order.delivery_address}</dd>
+        <dd className="text-ink">
+          {order.delivery_address}
+          {formatAddressDetails(order.address_details, t) && (
+            <span className="mt-0.5 block text-[13px] text-muted-foreground">{formatAddressDetails(order.address_details, t)}</span>
+          )}
+        </dd>
       </dl>
 
       <div className="flex flex-col">

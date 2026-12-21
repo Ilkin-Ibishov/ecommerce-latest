@@ -122,6 +122,22 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "DELETE /admin/delivery-methods/:id": "owner",
   "GET /admin/couriers": "seller",
   "POST /admin/orders/:id/courier": "seller",
+  // admin/delivery-steps.ts (#493)
+  "GET /admin/preparing-step": "seller",
+  // admin/order-carrier.ts (#494)
+  "GET /admin/self-delivery": "seller",
+  "POST /admin/orders/:id/carrier": "seller",
+  "POST /admin/orders/:id/self-delivered": "seller",
+  // admin/order-handoff.ts (#495)
+  "POST /admin/orders/:id/handoff": "seller",
+  // admin/order-attempts.ts (#496)
+  "GET /admin/orders/:id/attempts": "seller",
+  "POST /admin/orders/:id/attempts": "seller",
+  "POST /admin/orders/:id/redeliver": "seller",
+  "POST /admin/orders/:id/failed-cancel": "owner",
+  // admin/courier-reassign.ts (#498)
+  "GET /admin/couriers/:id/orders": "seller",
+  "POST /admin/couriers/:id/reassign": "seller",
   // admin/dashboard.ts
   "GET /admin/dashboard/summary": "owner",
   // admin/inbox.ts
@@ -140,7 +156,9 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "GET /admin/reports/losses": "owner",
   // admin/manual-orders.ts, order-edit.ts, order-calls-transfers.ts (S9)
   "POST /admin/orders/manual": "seller",
+  "POST /admin/location-link": "seller",
   "PATCH /admin/orders/:id": "seller",
+  "PATCH /admin/orders/:id/address": "seller",
   "POST /admin/orders/:id/calls": "seller",
   "POST /admin/orders/:id/transfers": "seller",
   "POST /admin/orders/:id/transfers/:transferId/void": "owner",

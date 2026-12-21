@@ -2,6 +2,7 @@ import type { Json } from "@workspace/supabase-types";
 import type { DbHandle } from "./store-db";
 import { isDuplicateOf } from "./idempotency";
 import { normalizePhone, validateAzPhone } from "./otp";
+import { addressArg, type AddressBookChoice, type AddressDetails, type DeliveryLocationInput } from "./address-details";
 
 export interface PlaceOrderInput {
   orderId: string;
@@ -9,6 +10,12 @@ export interface PlaceOrderInput {
   customerName: string;
   customerPhone: string;
   deliveryAddress: string;
+  /** #500: building, entrance, floor, apartment, landmark (each optional). */
+  addressDetails?: AddressDetails | null;
+  /** #501: the saved address picked, or whether to save the typed one. */
+  addressBook?: AddressBookChoice | null;
+  /** #502: the confirmed map pin, if any. */
+  location?: DeliveryLocationInput | null;
   notes: string | null;
   subtotal: number;
   discount: number;
@@ -34,13 +41,13 @@ interface RpcError {
 function mapError(err: RpcError): PlaceOrderResult | null {
   const msg = err.message ?? "";
   if (msg.includes("coupon_user_limit")) {
-    return { ok: false, status: 400, body: { error: "Coupon usage limit reached for your account" } };
+    return { ok: false, status: 400, body: { error: "Coupon usage limit reached for your account", code: "coupon_usage_limit" } };
   }
   if (msg.includes("coupon_limit")) {
-    return { ok: false, status: 400, body: { error: "Coupon usage limit exceeded" } };
+    return { ok: false, status: 400, body: { error: "Coupon usage limit exceeded", code: "coupon_usage_limit" } };
   }
   if (msg.includes("coupon_unavailable")) {
-    return { ok: false, status: 400, body: { error: "Coupon is no longer available" } };
+    return { ok: false, status: 400, body: { error: "Coupon is no longer available", code: "coupon_unavailable" } };
   }
   // S10: the method's fee moved since the quote (DL004), or the method no longer reaches the city (DL001-DL003).
   if (err.code === "DL004") return { ok: false, status: 409, body: { error: "total_changed", code: "DL004" } };
@@ -98,6 +105,9 @@ export async function placeOrder(db: DbHandle, input: PlaceOrderInput): Promise<
     p_total: input.total,
     p_coupon_id: input.couponId ?? undefined,
     p_items: input.items as unknown as Json,
+    p_address: addressArg(input.addressDetails, input.addressBook
+      ? { ...input.addressBook, city: input.addressBook.city ?? input.delivery?.city ?? null }
+      : null, input.location ?? null),
   };
   const { error } = input.delivery
     ? await db.rpc("place_order_with_delivery", { ...args, p_city: input.delivery.city, p_method: input.delivery.methodId })

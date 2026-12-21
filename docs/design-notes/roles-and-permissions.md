@@ -42,8 +42,16 @@ A person has one role per store. The owner adds and removes staff and picks thei
 | Orders | Mark an order "paid, transfer" | ✓ | ✓ | — |
 | Orders | Edit before a courier is assigned | ✓ | ✓ | — |
 | Orders | Assign a courier | ✓ | ✓ | — |
+| Orders | Deliver an order themselves and hand it over (#494) | ✓ | ✓ while self-delivery is on | — |
+| Orders | Hand a Bolt, Wolt or post order to the service (#495) | ✓ | ✓ | — |
+| Orders | Record a failed delivery attempt (#496) | ✓ | ✓ | ✓ their own order |
+| Orders | Send a failed order out again (#496) | ✓ | ✓ until the store's limit of attempts | — |
+| Orders | Cancel a failed order and say who caused it (#496) | ✓ | — | — |
+| Orders | Move a courier's ready orders to someone else in one step (#498) | ✓ | ✓ | — |
+| Orders | Move a courier's orders on their way, with a reason (#498) | ✓ | — | — |
 | Orders | Mark delivered, refused or partly refused | ✓ | ✓ | own assigned only |
-| Orders | Cancel | ✓ | — | — |
+| Orders | Cancel, with a reason; also on its way (#497) | ✓ | — | — |
+| Orders | Change the items at packing for a missing or damaged item; writes them off (#499) | ✓ | — | — |
 | Reservations | Create, take a deposit, fulfil | ✓ | ✓ | — |
 | Reservations | Release after the hold date (refund or keep the deposit) | ✓ | — | — |
 | Stock | Goods receipt: enter and confirm | ✓ | ✓ | — |

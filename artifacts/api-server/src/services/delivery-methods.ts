@@ -5,6 +5,9 @@ import type { DbHandle } from "../lib/store-db";
 // The database (apply_order_delivery) computes the fee again and stays the authority; this answers the fee the
 // shopper or the seller is shown and refuses a choice the database would refuse, with the same reasons.
 
+/** Who carries a method's orders (#492): the store's own courier, an outside service, post, or the shopper. */
+export type DeliveryKind = "own_courier" | "external" | "post" | "pickup";
+
 export interface DeliveryMethodRow {
   id: string;
   name: string;
@@ -14,13 +17,15 @@ export interface DeliveryMethodRow {
   eta_max_days: number | null;
   reach_all: boolean;
   is_pickup: boolean;
+  kind: DeliveryKind;
+  default_carrier_name: string | null;
   is_active: boolean;
   position: number;
   cities: string[];
 }
 
 const METHOD_COLUMNS =
-  "id, name, price, free_over, eta_min_days, eta_max_days, reach_all, is_pickup, is_active, position, delivery_method_cities(city)";
+  "id, name, price, free_over, eta_min_days, eta_max_days, reach_all, is_pickup, kind, default_carrier_name, is_active, position, delivery_method_cities(city)";
 
 type RawMethod = {
   id: string;
@@ -31,6 +36,8 @@ type RawMethod = {
   eta_max_days: number | null;
   reach_all: boolean;
   is_pickup: boolean;
+  kind: DeliveryKind;
+  default_carrier_name: string | null;
   is_active: boolean;
   position: number;
   delivery_method_cities?: { city: string }[] | null;
@@ -46,6 +53,8 @@ function toRow(m: RawMethod): DeliveryMethodRow {
     eta_max_days: m.eta_max_days,
     reach_all: m.reach_all,
     is_pickup: m.is_pickup,
+    kind: m.kind,
+    default_carrier_name: m.default_carrier_name,
     is_active: m.is_active,
     position: m.position,
     cities: (m.delivery_method_cities ?? []).map((c) => c.city).sort((a, b) => a.localeCompare(b, "az")),

@@ -11,7 +11,7 @@ import type { OrderTransferRow } from "@/lib/queries/order-desk";
 import type { DeskResult } from "./useOrderDesk";
 import { VoidTransferDialog } from "./VoidTransferDialog";
 
-const OPEN = ["pending", "phone_verified", "courier_assigned", "shipped"];
+const OPEN = ["pending", "phone_verified", "preparing", "ready_for_dispatch", "shipped", "delivery_failed"];
 
 /** "1,50" or "1.50" to 1.5; anything else (or more than 2 decimals) to null. */
 export function parseAzn(raw: string): number | null {

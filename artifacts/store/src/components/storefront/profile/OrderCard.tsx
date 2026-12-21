@@ -11,8 +11,10 @@ import { OrderProgressBars } from "./OrderProgressBars";
 const STATUS_LABEL_KEYS: Record<string, string> = {
   pending: "OrderTracking.stepPending",
   phone_verified: "OrderTracking.stepVerified",
-  courier_assigned: "OrderTracking.stepCourierAssigned",
+  preparing: "OrderTracking.stepVerified",
+  ready_for_dispatch: "OrderTracking.stepReady",
   shipped: "OrderTracking.stepShipped",
+  delivery_failed: "StoreBuy.track.head.failed",
   delivered: "OrderTracking.stepDelivered",
   refused_at_delivery: "OrderTracking.statusRefusedAtDelivery",
   cancelled: "OrderTracking.statusCancelled",
@@ -118,7 +120,7 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
         </span>
       </div>
 
-      {!failed && <OrderProgressBars status={status} />}
+      {!failed && <OrderProgressBars status={status} isPickup={order.is_pickup === true} />}
 
       <div className="flex flex-wrap items-center gap-2">
         <Link href={`/${locale}/orders/${order.id.slice(0, 8)}`} className={outlineBtn}>

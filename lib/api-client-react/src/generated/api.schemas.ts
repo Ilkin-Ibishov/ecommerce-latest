@@ -12,6 +12,19 @@ export interface DeliveryCity {
 
 export type DeliveryCityList = DeliveryCity[];
 
+/**
+ * Who carries the method's orders - the store's own courier, an outside service (Bolt, Wolt, taxi), post, or the shopper at the shop.
+ */
+export type DeliveryKind = typeof DeliveryKind[keyof typeof DeliveryKind];
+
+
+export const DeliveryKind = {
+  own_courier: 'own_courier',
+  external: 'external',
+  post: 'post',
+  pickup: 'pickup',
+} as const;
+
 export interface DeliveryMethod {
   id: string;
   name: string;
@@ -20,7 +33,11 @@ export interface DeliveryMethod {
   eta_min_days: number | null;
   eta_max_days: number | null;
   reach_all: boolean;
+  /** True exactly when kind is pickup. Kept while readers move to kind. */
   is_pickup: boolean;
+  kind: DeliveryKind;
+  /** The service an external or post method's orders usually go to, such as Wolt. */
+  default_carrier_name: string | null;
   is_active: boolean;
   position: number;
   cities: string[];
@@ -61,7 +78,14 @@ export interface DeliveryMethodInput {
      */
   eta_max_days?: number | null;
   reach_all?: boolean;
+  /** Older input. Sent alone it means pickup or own courier; with kind it must agree. */
   is_pickup?: boolean;
+  kind?: DeliveryKind;
+  /**
+     * Only for external and post methods.
+     * @maxLength 60
+     */
+  default_carrier_name?: string | null;
   is_active?: boolean;
   /**
      * @minimum 0
@@ -97,6 +121,62 @@ export interface CourierOrderLine {
   quantity: number;
 }
 
+/**
+ * #503. A point on the map.
+ */
+export interface MapPoint {
+  lat: number;
+  lng: number;
+}
+
+/**
+ * #504. The new address; a key left out keeps its value.
+ */
+export interface OrderAddressChange {
+  /**
+   * @minLength 1
+   * @maxLength 500
+   */
+  delivery_address?: string;
+  /** @maxLength 100 */
+  building?: string | null;
+  /** @maxLength 100 */
+  entrance?: string | null;
+  /** @maxLength 100 */
+  floor?: string | null;
+  /** @maxLength 100 */
+  apartment?: string | null;
+  /** @maxLength 100 */
+  landmark?: string | null;
+  /**
+   * @minimum 38.3
+   * @maximum 41.95
+   * @nullable
+   */
+  lat?: number | null;
+  /**
+   * @minimum 44.7
+   * @maximum 50.9
+   * @nullable
+   */
+  lng?: number | null;
+}
+
+export interface ChangeOrderAddressRequest {
+  address: OrderAddressChange;
+  /**
+   * Required from the owner once the order is shipped.
+   * @maxLength 500
+   */
+  reason?: string;
+}
+
+export interface ChangeOrderAddressResult {
+  changed: boolean;
+  /** A courier already has the order and sees the change on their screen. */
+  notify_courier: boolean;
+}
+
 export interface CourierOrder {
   id: string;
   status: string;
@@ -104,6 +184,12 @@ export interface CourierOrder {
   /** Null once the delivery has finished. */
   customer_phone: string | null;
   delivery_address: string;
+  /** #500. Null once the delivery has finished, like the phone. */
+  address_details?: AddressDetails | null;
+  /** #503. The customer's map pin; null once the delivery has finished, or without a pin. */
+  location?: MapPoint | null;
+  /** #504. When staff last changed the address; null once the delivery has finished, or never changed. */
+  address_changed_at?: string | null;
   city: string | null;
   delivery_method_name: string | null;
   notes: string | null;
@@ -145,6 +231,19 @@ export interface CourierStatusRequest {
 export interface CourierNoteRequest {
   /** @maxLength 500 */
   note: string | null;
+}
+
+export interface CourierPinRequest {
+  /**
+   * @minimum 38.3
+   * @maximum 41.95
+   */
+  lat: number;
+  /**
+   * @minimum 44.7
+   * @maximum 50.9
+   */
+  lng: number;
 }
 
 export type AdminProductListProductsItem = { [key: string]: unknown };
@@ -494,8 +593,10 @@ export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
 export const OrderStatus = {
   pending: 'pending',
   phone_verified: 'phone_verified',
-  courier_assigned: 'courier_assigned',
+  preparing: 'preparing',
+  ready_for_dispatch: 'ready_for_dispatch',
   shipped: 'shipped',
+  delivery_failed: 'delivery_failed',
   delivered: 'delivered',
   refused_at_delivery: 'refused_at_delivery',
   cancelled: 'cancelled',
@@ -518,6 +619,31 @@ export const ManualOrderRequestSource = {
   phone: 'phone',
   whatsapp: 'whatsapp',
 } as const;
+
+/**
+ * #505. The pin read from the customer's location link (POST /admin/location-link), inside Azerbaijan.
+ */
+export type ManualOrderRequestDeliveryLocation = {
+  /**
+   * @minimum 38.3
+   * @maximum 41.95
+   */
+  lat: number;
+  /**
+   * @minimum 44.7
+   * @maximum 50.9
+   */
+  lng: number;
+} | null;
+
+export interface LocationLinkRequest {
+  /**
+   * What the customer sent, such as a Google Maps link or "40.4093, 49.8671".
+   * @minLength 1
+   * @maxLength 2000
+   */
+  text: string;
+}
 
 export interface ManualOrderRequest {
   /**
@@ -543,6 +669,9 @@ export interface ManualOrderRequest {
      * @maxLength 500
      */
   delivery_address: string;
+  address_details?: AddressDetails | null;
+  /** #505. The pin read from the customer's location link (POST /admin/location-link), inside Azerbaijan. */
+  delivery_location?: ManualOrderRequestDeliveryLocation;
   /** @maxLength 1000 */
   notes?: string | null;
   /**
@@ -616,6 +745,33 @@ export interface EditOrderRequest {
   preview?: boolean;
   /** The new total staff saw in the preview; required when saving new lines. */
   displayed_total?: number;
+  packing?: EditOrderPacking;
+}
+
+/**
+ * Why the units that left the order are gone; they are written off as lost or damaged.
+ */
+export type EditOrderPackingStockReason = typeof EditOrderPackingStockReason[keyof typeof EditOrderPackingStockReason];
+
+
+export const EditOrderPackingStockReason = {
+  missing: 'missing',
+  damaged: 'damaged',
+} as const;
+
+/**
+ * #499. Owner only. Required to save a change of lines while the order is preparing or ready_for_dispatch (an item missing or damaged at packing). Lines only: contact and delivery stay as they are.
+ */
+export interface EditOrderPacking {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  reason: string;
+  /** Why the units that left the order are gone; they are written off as lost or damaged. */
+  stock_reason: EditOrderPackingStockReason;
+  /** The customer said yes to the change; must be true. */
+  customer_agreed: boolean;
 }
 
 export interface EditOrderResult {
@@ -711,6 +867,11 @@ export interface UpdateOrderStatusRequest {
   refused_lines?: RefusedLine[];
   /** S7 (#346). Only with status delivered on a pickup order; how the customer paid at the shop. Cash counts into the cash box. */
   pickup_payment_method?: UpdateOrderStatusRequestPickupPaymentMethod;
+  /**
+   * #497. Only with status cancelled, by the owner. Why the order is cancelled; required with every cancel.
+   * @maxLength 500
+   */
+  cancel_reason?: string;
 }
 
 export interface ShortOnHandItem {
@@ -863,6 +1024,30 @@ export const UpdateStoreSettingsRequestBrandBannerEnabled = {
   false: 'false',
 } as const;
 
+export type UpdateStoreSettingsRequestDeliverySelfDelivery = typeof UpdateStoreSettingsRequestDeliverySelfDelivery[keyof typeof UpdateStoreSettingsRequestDeliverySelfDelivery];
+
+
+export const UpdateStoreSettingsRequestDeliverySelfDelivery = {
+  true: 'true',
+  false: 'false',
+} as const;
+
+export type UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp = typeof UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp[keyof typeof UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp];
+
+
+export const UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp = {
+  true: 'true',
+  false: 'false',
+} as const;
+
+export type UpdateStoreSettingsRequestDeliveryPreparingStep = typeof UpdateStoreSettingsRequestDeliveryPreparingStep[keyof typeof UpdateStoreSettingsRequestDeliveryPreparingStep];
+
+
+export const UpdateStoreSettingsRequestDeliveryPreparingStep = {
+  true: 'true',
+  false: 'false',
+} as const;
+
 export interface UpdateStoreSettingsRequest {
   brand_banner_enabled?: UpdateStoreSettingsRequestBrandBannerEnabled;
   /** @pattern ^[1-9][0-9]*$ */
@@ -875,6 +1060,17 @@ export interface UpdateStoreSettingsRequest {
   reorder_velocity_window_days?: string;
   /** @pattern ^[1-9][0-9]*$ */
   reorder_min_sales?: string;
+  /** #494. The owner and sellers may carry own-courier orders. Unset, on only in a store with no courier. */
+  delivery_self_delivery?: UpdateStoreSettingsRequestDeliverySelfDelivery;
+  /** #493. Orders pass through preparing between phone_verified and ready_for_dispatch. Off when unset. */
+  delivery_preparing_step?: UpdateStoreSettingsRequestDeliveryPreparingStep;
+  /**
+   * #496. Failed delivery attempts after which only the owner sends an order out again. 3 when unset.
+   * @pattern ^[1-9][0-9]?$
+   */
+  delivery_max_attempts?: string;
+  /** #496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset. */
+  delivery_failed_owner_whatsapp?: UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp;
 }
 
 export interface WhatsappCredentialsInput {
@@ -1627,6 +1823,7 @@ export const InboxEventKind = {
   counter_sale_mismatch: 'counter_sale_mismatch',
   stocktake_posted: 'stocktake_posted',
   till_correction: 'till_correction',
+  self_delivery_on: 'self_delivery_on',
 } as const;
 
 export interface InboxEvent {
@@ -2083,6 +2280,22 @@ export interface PasswordLoginRequest {
   password: string;
 }
 
+/**
+ * #500. Optional parts of the delivery address; each is trimmed and an empty one is stored as null.
+ */
+export interface AddressDetails {
+  /** @maxLength 100 */
+  building?: string | null;
+  /** @maxLength 100 */
+  entrance?: string | null;
+  /** @maxLength 100 */
+  floor?: string | null;
+  /** @maxLength 100 */
+  apartment?: string | null;
+  /** @maxLength 100 */
+  landmark?: string | null;
+}
+
 export type CreateOrderRequestItemsItem = {
   product_id: string;
   variant_id?: string;
@@ -2092,6 +2305,40 @@ export type CreateOrderRequestItemsItem = {
      */
   quantity: number;
 };
+
+/**
+ * autocomplete: a picked Google suggestion; pin: placed or moved on the map, or the customer's own location.
+ */
+export type DeliveryLocationSource = typeof DeliveryLocationSource[keyof typeof DeliveryLocationSource];
+
+
+export const DeliveryLocationSource = {
+  autocomplete: 'autocomplete',
+  pin: 'pin',
+} as const;
+
+/**
+ * #502. The delivery pin the customer confirmed on the map. Inside Azerbaijan only; without it the order goes by the text address.
+ */
+export interface DeliveryLocation {
+  /**
+   * @minimum 38.3
+   * @maximum 41.95
+   */
+  lat: number;
+  /**
+   * @minimum 44.7
+   * @maximum 50.9
+   */
+  lng: number;
+  /** autocomplete: a picked Google suggestion; pin: placed or moved on the map, or the customer's own location. */
+  source: DeliveryLocationSource;
+  /**
+   * The Google place id of the picked suggestion.
+   * @maxLength 300
+   */
+  place_id?: string;
+}
 
 export interface CreateOrderRequest {
   /**
@@ -2121,6 +2368,17 @@ export interface CreateOrderRequest {
      * @maxLength 500
      */
   delivery_address: string;
+  address_details?: AddressDetails | null;
+  /** #501. The saved address the customer picked; the order still carries its own address text and details. */
+  customer_address_id?: string;
+  /** #501. Save this newly typed address to the customer's address book (the first one becomes the default). */
+  save_address?: boolean;
+  /**
+     * #501. Label for the saved address, such as Home or Work.
+     * @maxLength 40
+     */
+  address_label?: string;
+  delivery_location?: DeliveryLocation | null;
   /** @maxLength 1000 */
   notes?: string | null;
   /** @maxLength 50 */
@@ -2353,6 +2611,8 @@ export interface MarginReportResponse {
   total_units_sold: number;
   total_unpriced_units?: number;
   unpriced_units_out?: number;
+  /** #495. What the shop paid delivery services for hand-overs in the period; left out for a category, null when it could not be read. */
+  total_delivery_service_cost?: number | null;
   variants: MarginReportVariantRow[];
   categories: MarginReportCategoryRow[];
   best_contributors: MarginReportVariantRow[];
@@ -4190,6 +4450,10 @@ export type MergeCart200 = {
 };
 
 export type ValidateCoupon200 = { [key: string]: unknown };
+
+export type ValidateCoupon400 = ErrorResponse & {
+  min_order_amount?: number;
+};
 
 export type CreateProductComment201 = {
   id: string;

@@ -11,7 +11,10 @@ import { jsonResponse as json } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), orderRow: null as Record<string, unknown> | null }));
 
-vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
+vi.mock("@/lib/admin-fetch", () => ({
+  adminFetch: mocks.adminFetchSpy,
+  adminJson: async (url: string) => ((await mocks.adminFetchSpy(url)) as Response).json(),
+}));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 // Error keys translate to a sentence, so the page shows the sentence and not the machine code.
 vi.mock("@/lib/i18n/context", () => ({
@@ -48,7 +51,9 @@ describe("orderStockNoticeKey", () => {
     expect(orderStockNoticeKey({ status: "shipped" }, "delivered")).toBeNull();
     expect(orderStockNoticeKey({ status: "pending", stock_taken_at_placement: true }, "cancelled")).toBe("Admin.OrderDetail.cancelWarning");
     expect(orderStockNoticeKey({ status: "phone_verified" }, "cancelled")).toBe("Admin.OrderDetail.cancelReleaseWarning");
-    expect(orderStockNoticeKey({ status: "courier_assigned" }, "cancelled")).toBe("Admin.OrderDetail.courierUnitsWarning");
+    expect(orderStockNoticeKey({ status: "preparing" }, "cancelled")).toBe("Admin.OrderDetail.cancelReleaseWarning");
+    expect(orderStockNoticeKey({ status: "ready_for_dispatch" }, "cancelled")).toBe("Admin.OrderDetail.courierUnitsWarning");
+    expect(orderStockNoticeKey({ status: "delivery_failed" }, "cancelled")).toBe("Admin.OrderDetail.courierUnitsWarning");
     expect(orderStockNoticeKey({ status: "shipped" }, "refused_at_delivery")).toBe("Admin.OrderDetail.courierUnitsWarning");
   });
 
@@ -80,7 +85,7 @@ describe("OrderDetailPage, S4 stock steps", () => {
         : json([]));
     render(React.createElement(OrderDetailPage, { id: "ord-s4000001" }));
     const select = (await screen.findByRole("combobox")) as HTMLSelectElement;
-    fireEvent.change(select, { target: { value: "courier_assigned" } });
+    fireEvent.change(select, { target: { value: "ready_for_dispatch" } });
     expect(screen.queryByLabelText(/Admin\.OrderDetail\.refusedUnitsLabel/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Admin.OrderDetail.saveStatus" }));
     const alert = await screen.findByRole("alert");

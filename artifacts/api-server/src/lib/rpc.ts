@@ -161,7 +161,7 @@ function callRpc(
 
 /**
  * Atomically transition an order's status and write order_status_history. S4: the order's stock steps run in the
- * same call (holds fulfilled and online_sale at courier_assigned, holds released at an early cancel, units with
+ * same call (holds fulfilled and online_sale at ready_for_dispatch, holds released at an early cancel, units with
  * the courier at a later cancel, a refusal or refused lines); orders placed before S4 restock as before.
  */
 export async function setOrderStatus(
@@ -183,6 +183,27 @@ export async function setOrderStatus(
   const row = firstRow(data);
   if (!row) {
     return { data: null, error: { message: "Empty response from set_order_status" } };
+  }
+  return { data: statusResult(row), error: null };
+}
+
+/**
+ * #497 (FR-07, BR-16): the owner's cancel with its reason, from any status a cancel is allowed from (an order on its
+ * way included); the database records the reason and who cancelled, then runs set_order_status's cancel steps.
+ */
+export async function cancelOrder(
+  c: DbHandle,
+  orderId: string,
+  actorId: string,
+  reason: string,
+): Promise<{ data: SetOrderStatusResult | null; error: RpcErrorLike | null }> {
+  const { data, error } = await callRpc(c, "cancel_order", { p_order: orderId, p_actor: actorId, p_reason: reason });
+  if (error) {
+    return { data: null, error };
+  }
+  const row = firstRow(data);
+  if (!row) {
+    return { data: null, error: { message: "Empty response from cancel_order" } };
   }
   return { data: statusResult(row), error: null };
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { readErrorText } from "@/lib/supabase/read-error";
 import { selectCategoryTitles, selectInventoryProductsPage } from "@/lib/queries/admin-reads";
 import { adminFetch } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
@@ -25,7 +26,7 @@ export function useInventoryData(t: (key: string) => string, locale: string) {
         const { data: chunk, error: prodsError, paged } = await selectInventoryProductsPage(supabase, prodOffset);
 
         if (prodsError) {
-          setLoadError(prodsError.message || t("Admin.Common.networkError"));
+          setLoadError(readErrorText(prodsError, t("Admin.Common.networkError")));
           setLoading(false);
           return;
         }

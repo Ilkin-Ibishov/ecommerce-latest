@@ -62,6 +62,8 @@ const method = (over: Partial<DeliveryMethodRow> = {}): DeliveryMethodRow => ({
   eta_max_days: 2,
   reach_all: false,
   is_pickup: false,
+  kind: "own_courier",
+  default_carrier_name: null,
   is_active: true,
   position: 0,
   cities: ["Bakı"],
@@ -139,7 +141,7 @@ describe("S10 courier and assignment routes", () => {
   });
 
   it("a courier's status change goes to the database with their own id", async () => {
-    mocks.rpcSpy.mockResolvedValueOnce({ data: [{ old_status: "courier_assigned", new_status: "shipped" }], error: null });
+    mocks.rpcSpy.mockResolvedValueOnce({ data: [{ old_status: "ready_for_dispatch", new_status: "shipped" }], error: null });
     const r = await call(courierRouter, "post", "/courier/orders/:id/status", { id: "o1" }, { status: "shipped" });
     expect(r.status).toBe(200);
     expect(mocks.rpcSpy).toHaveBeenCalledWith("courier_set_order_status", expect.objectContaining({ p_order: "o1", p_courier: "courier-1", p_status: "shipped" }));
@@ -157,7 +159,7 @@ describe("S10 courier and assignment routes", () => {
   });
 
   it("a seller assigns a courier; the customer hears only when the order moves on", async () => {
-    mocks.rpcSpy.mockResolvedValueOnce({ data: { old_status: "phone_verified", new_status: "courier_assigned", old_courier_id: null }, error: null });
+    mocks.rpcSpy.mockResolvedValueOnce({ data: { old_status: "phone_verified", new_status: "ready_for_dispatch", old_courier_id: null }, error: null });
     const id = "11111111-1111-4111-8111-111111111111";
     const r = await call(orderCourierRouter, "post", "/admin/orders/:id/courier", { id: "o1" }, { courier_id: id });
     expect(r.status).toBe(200);
@@ -165,7 +167,7 @@ describe("S10 courier and assignment routes", () => {
     expect(mocks.writeAuditSpy).toHaveBeenCalledWith(expect.objectContaining({ action: "assign_order_courier" }));
     expect(mocks.queueNotificationSpy).toHaveBeenCalledTimes(1);
 
-    mocks.rpcSpy.mockResolvedValueOnce({ data: { old_status: "courier_assigned", new_status: "courier_assigned", old_courier_id: id }, error: null });
+    mocks.rpcSpy.mockResolvedValueOnce({ data: { old_status: "ready_for_dispatch", new_status: "ready_for_dispatch", old_courier_id: id }, error: null });
     await call(orderCourierRouter, "post", "/admin/orders/:id/courier", { id: "o1" }, { courier_id: id });
     expect(mocks.queueNotificationSpy).toHaveBeenCalledTimes(1);
   });

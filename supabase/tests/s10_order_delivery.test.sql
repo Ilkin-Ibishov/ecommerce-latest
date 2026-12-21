@@ -81,7 +81,7 @@ insert into public.orders (id, user_id, customer_name, customer_phone, delivery_
 select lives_ok($$select * from public.set_order_delivery_fee('00000000-0000-4000-8000-000000110a01', pg_temp.o('07'), 8)$$, 'AC9 an old order still takes a typed fee');
 select is((select row(total_azn, confirmed_total)::text from public.orders where id = pg_temp.o('07')), '(18.00,13.00)',
   'AC9 a raised fee on a confirmed old order asks again');
-select throws_ok($$select public.set_order_status(pg_temp.o('07'), 'courier_assigned', '00000000-0000-4000-8000-000000110a01')$$,
+select throws_ok($$select public.set_order_status(pg_temp.o('07'), 'ready_for_dispatch', '00000000-0000-4000-8000-000000110a01')$$,
   'OR008', null, 'AC9 so no courier before the customer''s yes');
 select lives_ok($$select * from public.set_order_delivery_fee('00000000-0000-4000-8000-000000110a01', pg_temp.o('07'), 3)$$, 'AC9 lowering it back is fine');
 select is((select confirmed_total from public.orders where id = pg_temp.o('07')), null, 'AC9 and clears the wait');

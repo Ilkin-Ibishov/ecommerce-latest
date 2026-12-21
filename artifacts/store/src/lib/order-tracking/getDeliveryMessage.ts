@@ -29,8 +29,8 @@ export function getDeliveryInfo(
   switch (status) {
     case "shipped":
       return { key: "OrderTracking.estimatedDelivery" };
-    case "courier_assigned":
-      return { key: "OrderTracking.courierPreparing" };
+    case "ready_for_dispatch":
+      return { key: "OrderTracking.readyMessage" };
     case "delivered": {
       const deliveredEntry = history.find((h) => h.new_status === "delivered");
       if (deliveredEntry) {

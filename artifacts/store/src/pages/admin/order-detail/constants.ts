@@ -1,7 +1,11 @@
 export const STATUS_KEY_MAP: Record<string, string> = {
   pending: "statusPending",
   phone_verified: "statusPhoneVerified",
-  courier_assigned: "statusCourierAssigned",
+  preparing: "statusPreparing",
+  ready_for_dispatch: "statusReadyForDispatch",
+  // Status history written before #493 keeps the old name of ready_for_dispatch.
+  courier_assigned: "statusReadyForDispatch",
+  delivery_failed: "statusDeliveryFailed",
   shipped: "statusShipped",
   delivered: "statusDelivered",
   refused_at_delivery: "statusRefusedAtDelivery",
@@ -11,6 +15,8 @@ export const STATUS_KEY_MAP: Record<string, string> = {
 export const NOTIF_TYPE_KEY_MAP: Record<string, string> = {
   order_confirmed: "notifTypeOrderConfirmed",
   status_changed: "notifTypeStatusChanged",
+  delivery_fee_set: "notifTypeDeliveryFeeSet",
+  owner_delivery_failed: "notifTypeOwnerDeliveryFailed",
 };
 
 export type Notification = {

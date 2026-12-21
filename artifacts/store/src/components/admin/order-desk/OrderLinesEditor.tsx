@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { CounterLookupItem } from "@workspace/api-client-react";
 import { useI18n } from "@/lib/i18n/context";
 import { Money } from "@/components/ui/money";
@@ -54,11 +55,18 @@ export function OrderLinesEditor({
   disabled?: boolean;
 }) {
   const { t } = useI18n();
+  // Line keys whose typed number was cut to the limit, so the note stays until a valid number is typed.
+  const [capped, setCapped] = useState<Set<string>>(new Set());
   if (!lines.length) return <p className="text-sm text-muted-foreground">{t("Admin.OrderDesk.noLines")}</p>;
 
   const setQuantity = (key: string, raw: string) => {
     const digits = raw.replace(/\D/g, "");
     const n = digits === "" ? 1 : Math.max(1, Math.min(MAX_LINE_QUANTITY, Number(digits)));
+    setCapped((prev) => {
+      const next = new Set(prev);
+      if (digits !== "" && Number(digits) > MAX_LINE_QUANTITY) next.add(key); else next.delete(key);
+      return next;
+    });
     onChange(lines.map((l) => (l.key === key ? { ...l, quantity: n } : l)));
   };
 
@@ -87,9 +95,15 @@ export function OrderLinesEditor({
                 disabled={disabled}
                 value={String(line.quantity)}
                 onChange={(e) => setQuantity(line.key, e.target.value)}
+                aria-describedby={capped.has(line.key) ? `${qtyId}-max` : undefined}
                 className="h-11 w-16 rounded-[10px] border border-input bg-background px-2 text-right text-base tabular text-ink focus:outline-none focus:ring-2 focus:ring-ring md:h-10 md:text-sm"
               />
             </div>
+            {capped.has(line.key) && (
+              <p id={`${qtyId}-max`} role="status" className="basis-full text-xs text-warning">
+                {t("Admin.OrderDesk.quantityMax").replace("{max}", String(MAX_LINE_QUANTITY))}
+              </p>
+            )}
             <Money value={(Math.round(line.price * 100) * line.quantity) / 100} className="w-24 text-right text-sm font-semibold text-ink" />
             <button
               type="button"

@@ -21,6 +21,22 @@ function resolveMarginBound(raw: string, isEndBound: boolean): string | null {
   return new Date(parsed).toISOString();
 }
 
+/** #495: null when it cannot be read, so the screen says so instead of showing nothing. */
+async function readDeliveryServiceCost(req: Request, admin: ReturnType<typeof storeDb>, start: string, end: string): Promise<number | null> {
+  try {
+    const { data, error } = await admin.rpc("delivery_service_cost", { p_start_date: start, p_end_date: end });
+    if (error) {
+      req.log?.error({ err: error }, "Failed to read the delivery service cost");
+      return null;
+    }
+    const n = Number(data ?? 0);
+    return Number.isFinite(n) ? Number(n.toFixed(2)) : null;
+  } catch (err) {
+    req.log?.error({ err }, "Failed to read the delivery service cost");
+    return null;
+  }
+}
+
 // GET /admin/reports/margins and /admin/margins (Owner-Only)
 router.get(["/admin/reports/margins", "/admin/margins"], requireAdmin, async (req: Request, res: Response) => {
   const admin = storeDb(req);
@@ -53,6 +69,10 @@ router.get(["/admin/reports/margins", "/admin/margins"], requireAdmin, async (re
     sendDbError(req, res, error);
     return;
   }
+
+  // #495: what the shop paid Bolt, Wolt or the post in the period. It is the whole store's, so a report narrowed to one
+  // category leaves it out. A report without it still answers.
+  const deliveryServiceCost = categoryId ? undefined : await readDeliveryServiceCost(req, admin, startDate, endDate);
 
   const variants = (rows ?? []).map((r: any) => ({
     variant_id: r.variant_id,
@@ -131,6 +151,7 @@ router.get(["/admin/reports/margins", "/admin/margins"], requireAdmin, async (re
     total_units_sold: totalUnits,
     total_unpriced_units: totalUnpricedUnits,
     unpriced_units_out: totalUnpricedUnits,
+    ...(deliveryServiceCost !== undefined ? { total_delivery_service_cost: deliveryServiceCost } : {}),
     variants,
     categories,
     best_contributors: bestContributors,

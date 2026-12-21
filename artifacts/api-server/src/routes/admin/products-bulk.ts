@@ -2,6 +2,7 @@ import { productsRouter as router } from "./products-router";
 import { z } from "zod";
 import { BulkDeleteProductsBody, BulkSetProductFlagBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
+import { isProductHistoryRefusal, PRODUCT_HAS_HISTORY } from "./products-shared";
 import { validate } from "../../middlewares/validate";
 import { writeAudit } from "../../lib/audit";
 import { callAdminRpc, mapDbError, sendDbError } from "../../lib/db-error";
@@ -72,11 +73,8 @@ router.delete("/admin/products/bulk", requireAdmin, validate(BulkDeleteProductsS
       .select("id");
 
     if (error) {
-      const msg =
-        error.code === "23503"
-          ? "Cannot delete product because it has stock or sales history"
-          : mapDbError(error).body.error;
-      failed.push({ id, error: msg, code: error.code });
+      const history = isProductHistoryRefusal(error);
+      failed.push({ id, error: history ? PRODUCT_HAS_HISTORY : mapDbError(error).body.error, code: history ? PRODUCT_HAS_HISTORY : error.code });
     } else if (!data || data.length === 0) {
       failed.push({ id, error: "Product not found", code: "NOT_FOUND" });
     } else {
@@ -102,7 +100,7 @@ router.delete("/admin/products/bulk", requireAdmin, validate(BulkDeleteProductsS
   }
 
   if (deleted.length === 0) {
-    const hasFkConflict = failed.some((f) => f.code === "23503");
+    const hasFkConflict = failed.some((f) => f.code === PRODUCT_HAS_HISTORY);
     const allNotFound = failed.every((f) => f.code === "NOT_FOUND");
     const status = hasFkConflict ? 409 : allNotFound ? 404 : 400;
     res.status(status).json({

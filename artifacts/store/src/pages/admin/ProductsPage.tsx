@@ -20,6 +20,7 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { Notice } from "@/components/ui/notice";
 import { ListSkeleton } from "@/components/admin/stock-ui/ListSkeleton";
+import { deleteErrorText } from "./products/delete-errors";
 import { ProductRow, type ProductListItem } from "./products/ProductRow";
 
 import { dButtonVariants } from "@/components/ui/button";
@@ -191,25 +192,22 @@ export default function AdminProductsPage() {
           }
 
           if (!res.ok || failedList.length > 0) {
-            setActionError(
-              data.error ??
-                (failedList.length > 0
-                  ? `${failedList.length} product(s) could not be deleted: ${failedList[0].error}`
-                  : `Failed to delete products (${res.status})`),
-            );
+            setActionError(deleteErrorText(t, data));
           }
-        } catch (err) {
-          setActionError(err instanceof Error ? err.message : t("Admin.Common.networkError"));
+        } catch {
+          setActionError(t("Admin.Common.networkError"));
         }
       },
     });
   };
 
   const handleDelete = (id: string) => {
+    const row = products.find((x) => x.id === id) as ProductListItem | undefined;
+    const name = row ? getTranslatedField(row.product_translations, locale, "title", t("Admin.Products.untitled")) : "";
     setConfirmState({
       open: true,
       title: t("Admin.Products.deleteTitle"),
-      message: t("Admin.Products.deleteMessage"),
+      message: t("Admin.Products.deleteMessage").replace("{title}", name).replace("{stock}", String(row?.on_hand ?? 0)),
       onConfirm: async () => {
         setConfirmState((s) => ({ ...s, open: false }));
         setActionError(null);
@@ -217,7 +215,7 @@ export default function AdminProductsPage() {
           const res = await adminFetch(apiUrl(`/admin/products/${id}`), { method: "DELETE" });
           if (!res.ok) {
             const data = await res.json().catch(() => ({}));
-            setActionError(data.error ?? `Failed to delete product (${res.status})`);
+            setActionError(deleteErrorText(t, data));
             return;
           }
           setProducts((prev) => prev.filter((p) => p.id !== id));
@@ -228,8 +226,8 @@ export default function AdminProductsPage() {
             next.delete(id);
             return next;
           });
-        } catch (err) {
-          setActionError(err instanceof Error ? err.message : t("Admin.Common.networkError"));
+        } catch {
+          setActionError(t("Admin.Common.networkError"));
         }
       },
     });

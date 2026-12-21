@@ -9,7 +9,8 @@ import { getStoreId } from "@/lib/store-context";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges";
 import { useI18n } from "@/lib/i18n/context";
-import { FORM_COPY, SLUG_REGEX, defaultTranslations } from "./product-form/constants";
+import { slugFromTitle } from "@/lib/slug";
+import { FORM_COPY, MAX_PRICE, SLUG_REGEX, defaultTranslations } from "./product-form/constants";
 import type { FormFieldErrors, ImageItem, SpecRow } from "./product-form/constants";
 import {
   clearProductDraft,
@@ -68,6 +69,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   const [fieldErrors, setFieldErrors] = useState<FormFieldErrors>({});
   const [loadingProduct, setLoadingProduct] = useState(!!productId);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [initialSnapshot, setInitialSnapshot] = useState<string | null>(() =>
     productId
@@ -121,7 +123,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
 
   const brandSuggestions = useBrandSuggestions();
   useProductLoader(productId, retryCount, {
-    setAllCategories, setLoadError, setLoadingProduct, setSku, setBarcode, setBarcodeSource, setInitialBarcode, setSlug, setPriceInput,
+    setAllCategories, setLoadError, setNotFound, setLoadingProduct, setSku, setBarcode, setBarcodeSource, setInitialBarcode, setSlug, setPriceInput,
     setOriginalPriceInput, setBrand, setStock, setSortOrder, setIsFeatured, setIsOnSale,
     setIsDeal, setTranslations, setImages, setCategoryIds, setSpecs, setInitialSnapshot,
   });
@@ -195,7 +197,10 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     setSpecs((prev) => prev.map((s, idx) => idx === i ? { ...s, [field]: val } : s));
 
   const handleSave = async () => {
-    const trimmedSlug = slug.trim();
+    // A new product with no address gets one from its name; an existing product's address is never made up.
+    const typedSlug = slug.trim();
+    const firstTitle = translations.find((tr) => tr.lang_code === "az" && tr.title.trim())?.title ?? translations.find((tr) => tr.title.trim())?.title ?? "";
+    const trimmedSlug = typedSlug || (productId ? "" : slugFromTitle(firstTitle));
     const trimmedPrice = priceInput.trim();
     const trimmedOrig = originalPriceInput.trim();
     const parsedPrice = Number(trimmedPrice);
@@ -203,18 +208,21 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     const parsedOrig = hasOrig ? Number(trimmedOrig) : null;
 
     const nextErrors: FormFieldErrors = {};
-    if (!trimmedSlug || !SLUG_REGEX.test(trimmedSlug)) {
-      nextErrors.slug = copy.invalidSlug;
-    }
-    if (!trimmedPrice || !Number.isFinite(parsedPrice) || parsedPrice <= 0 || parsedPrice > 9999999) {
+    if (!trimmedSlug) nextErrors.slug = t("Admin.ProductForm.slugRequired");
+    else if (!SLUG_REGEX.test(trimmedSlug)) nextErrors.slug = copy.invalidSlug;
+    const maxText = `${MAX_PRICE.toLocaleString("en").replace(/,/g, " ")} AZN`;
+    if (!trimmedPrice || !Number.isFinite(parsedPrice) || parsedPrice <= 0) {
       nextErrors.price = t("Admin.ProductForm.invalidPrice");
+    } else if (parsedPrice > MAX_PRICE) {
+      nextErrors.price = t("Admin.ProductForm.priceTooHigh").replace("{max}", maxText);
     }
     if (hasOrig) {
-      if (
+      if (parsedOrig !== null && Number.isFinite(parsedOrig) && parsedOrig > MAX_PRICE) {
+        nextErrors.originalPrice = t("Admin.ProductForm.originalPriceTooHigh").replace("{max}", maxText);
+      } else if (
         parsedOrig === null ||
         !Number.isFinite(parsedOrig) ||
         parsedOrig <= 0 ||
-        parsedOrig > 9999999 ||
         (!nextErrors.price && parsedOrig <= parsedPrice)
       ) {
         nextErrors.originalPrice = copy.invalidOriginalPrice;
@@ -244,6 +252,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       return;
     }
 
+    if (trimmedSlug !== typedSlug) setSlug(trimmedSlug); // show the made-up address, so a "taken" answer says what to change
     setFieldErrors({});
     setSaving(true);
     setError("");
@@ -300,6 +309,16 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
 
   if (loadingProduct) return <ProductFormSkeleton />;
 
+  if (notFound) return (
+    <div className="max-w-3xl space-y-4">
+      <AdminPageHeader
+        title={t("Admin.ProductForm.notFound")}
+        back={{ href: "/admin/products", label: t("Admin.ProductForm.backToProducts") }}
+      />
+      <p className="text-muted-foreground">{t("Admin.ProductForm.notFoundHint")}</p>
+    </div>
+  );
+
   if (loadError) return (
     <div className="max-w-3xl space-y-6">
       <AdminPageHeader
@@ -314,7 +333,6 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
         }
       >
         <p className="font-medium">{t("Admin.ProductForm.loadError")}</p>
-        <p className="text-muted-foreground">{loadError}</p>
       </Notice>
     </div>
   );
@@ -388,13 +406,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
                   return prev.map((tr) => (tr.lang_code === activeLang || tr.lang_code === "az" ? { ...tr, title: match.title } : tr));
                 });
                 if (!slug.trim()) {
-                  const autoSlug = match.title
-                    .replace(/[əƏ]/g, "e").replace(/[şŞ]/g, "s").replace(/[çÇ]/g, "c")
-                    .replace(/[ğĞ]/g, "g").replace(/[öÖ]/g, "o").replace(/[üÜ]/g, "u").replace(/[ıİ]/g, "i")
-                    .toLowerCase()
-                    .replace(/[^a-z0-9]+/g, "-")
-                    .replace(/^-+|-+$/g, "")
-                    .slice(0, 60);
+                  const autoSlug = slugFromTitle(match.title);
                   if (autoSlug) setSlug(autoSlug);
                 }
               }

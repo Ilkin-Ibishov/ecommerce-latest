@@ -1,7 +1,9 @@
 export const LANGS = ["az", "ru", "en"];
 export const LANG_LABELS: Record<string, string> = { az: "Azərbaycan", ru: "Русский", en: "English" };
 export const defaultTranslations = LANGS.map((lang_code) => ({ lang_code, title: "", description: "" }));
-export const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** The highest price the API accepts. */
+export const MAX_PRICE = 9999999;
+export { SLUG_PATTERN as SLUG_REGEX } from "@/lib/slug";
 
 export const FORM_COPY = {
   en: {

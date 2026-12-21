@@ -848,3 +848,23 @@ body.theme-d .platform-login-dark input:focus {
   background: #3A2A14;
   color: #F5B26B;
 }
+
+/* ===== Platform console (44 Platforma idarəsi): dark menu, teal main action ===== */
+body.theme-d .platform-console {
+  --primary: 168 80% 27%;            /* #0E7C66 */
+  --primary-foreground: 0 0% 100%;
+  --primary-text: 168 80% 27%;
+  --ring: 168 80% 27%;
+}
+.platform-nav {
+  background: #111318;
+  color: #FFFFFF;
+}
+.platform-nav-sub { color: #A6ABB5; }
+.platform-nav-note,
+.platform-nav-count { color: #9A9EA6; }
+.platform-nav-link { color: #C9CCD3; }
+.platform-nav-link:hover { background: rgba(255, 255, 255, 0.05); color: #FFFFFF; }
+.platform-nav-link[aria-current="page"] { background: rgba(255, 255, 255, 0.1); color: #FFFFFF; }
+.platform-nav-link:focus-visible { outline: 2px solid #4FD1B5; outline-offset: -2px; }
+.platform-pay-card { box-shadow: 0 0 0 2px #0F766E; }

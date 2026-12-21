@@ -63,7 +63,7 @@ Status letters and sources: `docs/business-rules.md`.
 - D A cancelled or refused-at-delivery order returns its stock [`RESTOCK_STATUSES`]. Goods a courier had go back
   to stock when the shop receives them, not at the door. For an item the courier does not bring back, the courier
   owes its line price; the owner may waive it [Ilkin 2026-12-13, stock audit Q6]. This covers an order cancelled at
-  `courier_assigned` and refused lines: their units are "with the courier" until a seller or the owner records them
+  `ready_for_dispatch` (or after a failed delivery attempt) and refused lines: their units are "with the courier" until a seller or the owner records them
   received (a damaged one is then written off as damaged). The owner marks the rest not returned; the courier owes
   line total × units ÷ quantity, to the qəpik, and the owner may waive it with a note. Recorded in S4, settled with
   the courier's cash in S7. A courier receives nothing into stock and writes nothing off [delegated 2026-12-13, S4].

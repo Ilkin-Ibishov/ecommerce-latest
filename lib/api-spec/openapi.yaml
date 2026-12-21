@@ -4294,6 +4294,21 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/preparing-step:
+    get:
+      operationId: getPreparingStep
+      tags: [delivery]
+      summary: Whether the store uses the preparing step
+      description: "#493. Owner and sellers. On when the store setting delivery_preparing_step is true."
+      responses:
+        "200":
+          description: The step's state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreparingStepState"
+        "403":
+          description: Forbidden
   /admin/settings:
     get:
       operationId: getStoreSettings
@@ -5146,12 +5161,45 @@ paths:
               schema:
                 $ref: "#/components/schemas/OrderDeskConflict"
 
+  /admin/location-link:
+    post:
+      operationId: resolveLocationLink
+      tags: [orders]
+      summary: Read a map pin from a pasted location link
+      description: "#505. Staff and owner. Takes a Google Maps link (a maps.app.goo.gl short link is followed on Google domains only) or \"lat, lng\" and answers the point inside Azerbaijan."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocationLinkRequest"
+      responses:
+        "200":
+          description: The point
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MapPoint"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "422":
+          description: unknown_format, not_google, outside_azerbaijan or unreachable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /admin/orders/{id}:
     patch:
       operationId: editOrder
       tags: [orders]
       summary: Change an order before a courier is assigned
-      description: S9. Staff and owner. Contact and lines; kept lines keep their price, new lines take the current price; holds, discount, fee and total are recomputed. preview answers the new totals without saving. A raised total on a confirmed order waits for the customer's yes (reconfirm).
+      description: S9. Staff and owner. Contact and lines; kept lines keep their price, new lines take the current price; holds, discount, fee and total are recomputed. preview answers the new totals without saving. A raised total on a confirmed order waits for the customer's yes (reconfirm). #499 also lets the lines change while the order is preparing or ready_for_dispatch, with packing (reason, stock reason and the customer's yes).
       parameters:
         - name: id
           in: path
@@ -5186,12 +5234,53 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: order_not_editable, legacy_order_lines, total_changed, insufficient_available_stock (with the short lines) or order_changed
+          description: order_not_editable, legacy_order_lines, total_changed, insufficient_available_stock (with the short lines), order_changed or packing_edit_after_trip
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/OrderDeskConflict"
 
+  /admin/orders/{id}/address:
+    patch:
+      operationId: changeOrderAddress
+      tags: [orders]
+      summary: Change the delivery address after ordering
+      description: "#504. Staff and owner until the order is shipped; after that the owner only, with a reason. Keys left out keep their value; lat and lng null clear the pin. Every change is kept with its old and new values."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangeOrderAddressRequest"
+      responses:
+        "200":
+          description: Saved (changed is false when nothing differed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChangeOrderAddressResult"
+        "400":
+          description: Validation failed or reason_required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden, or address_change_owner_only after dispatch
+        "404":
+          description: Order not found
+        "409":
+          description: order_finished
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /admin/orders/{id}/calls:
     post:
       operationId: logOrderCall
@@ -5863,7 +5952,7 @@ paths:
       operationId: bulkDeleteProducts
       tags: [products]
       summary: Delete several products
-      description: Each id is checked on its own. Returns 200 when every id is deleted and 207 when some fail.
+      description: Each id is checked on its own. Returns 200 when every id is deleted and 207 when some fail. A product with stock or sales history is refused with error product_has_history (409 when none was deleted).
       requestBody:
         required: true
         content:
@@ -6212,11 +6301,16 @@ paths:
                 type: object
                 additionalProperties: true
         "400":
-          description: Invalid body, or the coupon does not apply
+          description: Invalid body, or the coupon does not apply. `code` is coupon_not_found, coupon_expired, coupon_usage_limit or coupon_min_order (with `min_order_amount`).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                allOf:
+                  - $ref: "#/components/schemas/ErrorResponse"
+                  - type: object
+                    properties:
+                      min_order_amount:
+                        type: number
 
   /products/{productId}/comments/eligibility:
     get:
@@ -7163,7 +7257,7 @@ paths:
       operationId: assignOrderCourier
       tags: [delivery]
       summary: Assign or change the courier of an order
-      description: S10. Owner and sellers. A phone_verified order moves to courier_assigned with its stock steps; a courier_assigned order changes courier. A pickup order takes none.
+      description: S10. Owner and sellers. A phone_verified or preparing order moves to ready_for_dispatch with its stock steps; a ready_for_dispatch or delivery_failed order changes courier. A pickup order takes none.
       parameters:
         - name: id
           in: path
@@ -7203,12 +7297,385 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OrderStatusConflict"
+  /admin/orders/{id}/carrier:
+    post:
+      operationId: assignOrderCarrier
+      tags: [delivery]
+      summary: Choose who carries an own-courier order
+      description: "#494. Owner and sellers. A courier, or the owner or a seller while self-delivery is on. A phone_verified or preparing order moves to ready_for_dispatch with its stock steps; a ready_for_dispatch or delivery_failed order changes carrier."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignCarrierRequest"
+      responses:
+        "200":
+          description: Assigned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignCarrierResult"
+        "400":
+          description: invalid_input or not_a_carrier (DL020)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: pickup_no_courier (DL021), courier_not_allowed_now (DL022), carried_by_service (DL026), self_delivery_off (DL027), reconfirm_required (OR008), delivery_fee_required or short_on_hand (with the short items)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderStatusConflict"
+  /admin/orders/{id}/self-delivered:
+    post:
+      operationId: setOrderSelfDelivered
+      tags: [delivery]
+      summary: Hand over an order the owner or a seller carried
+      description: "#494. Owner and sellers. A shipped own-courier order carried by the owner or a seller becomes delivered; what the customer still owed goes into the cash box (cash) or card money."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SelfDeliveredRequest"
+      responses:
+        "200":
+          description: Delivered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: invalid_input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: not_self_delivery (DL028) or invalid_pickup_handover (ST146)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/orders/{id}/handoff:
+    post:
+      operationId: handOrderToCarrier
+      tags: [delivery]
+      summary: Hand a service or post order to its carrier
+      description: "#495. Owner and sellers. Records the service (the method's default when none is named), the tracking number (required for post) and what the shop paid, and moves the order to shipped. Only a prepaid service or post order."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HandoffRequest"
+      responses:
+        "200":
+          description: Handed over
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: invalid_input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: carrier_name_required (DL024), tracking_required (DL025), service_unpaid (DL029), not_service_order (DL031) or invalid_status_transition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/orders/{id}/attempts:
+    get:
+      operationId: listDeliveryAttempts
+      tags: [delivery]
+      summary: The failed delivery attempts of an order
+      description: "#496. Owner and sellers. The attempts in order, the store's limit of attempts and, once the owner cancelled a failed order, who caused it (the refund amounts only for the owner)."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Attempts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryAttemptsResponse"
+        "403":
+          description: Forbidden
+    post:
+      operationId: recordDeliveryAttempt
+      tags: [delivery]
+      summary: Record a failed delivery attempt
+      description: "#496. Owner and sellers. The order must be on its way; it moves to delivery_failed and the owner hears of it by WhatsApp unless the store setting delivery_failed_owner_whatsapp is false."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordDeliveryAttemptRequest"
+      responses:
+        "200":
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryAttemptResult"
+        "400":
+          description: invalid_input, invalid_attempt (DL035) or next_date_out_of_range (DL036)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: wrong_step (DL034)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/orders/{id}/redeliver:
+    post:
+      operationId: redeliverOrder
+      tags: [delivery]
+      summary: Send a failed order out again
+      description: "#496. Owner and sellers; after the store's limit of attempts (delivery_max_attempts, 3 when unset) only the owner. The order goes back to ready_for_dispatch; a service or post order needs a new hand-over."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RedeliverRequest"
+      responses:
+        "200":
+          description: Back to ready for dispatch
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: invalid_input, invalid_attempt (DL035) or next_date_out_of_range (DL036)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: wrong_step (DL034) or owner_only_after_attempts (DL033)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/orders/{id}/failed-cancel:
+    post:
+      operationId: cancelFailedDelivery
+      tags: [delivery]
+      summary: Cancel a failed order and say who caused it
+      description: "#496 (Q-11). Owner only. The customer's fault keeps the delivery fee out of a transfer already paid; the shop's fault refunds all of it. Returns what is owed back; the transfer itself is recorded on the money page."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FailedCancelRequest"
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FailedCancelResult"
+        "400":
+          description: invalid_input, invalid_attempt (DL035) or next_date_out_of_range (DL036)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: wrong_step (DL034)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/couriers/{id}/orders:
+    get:
+      operationId: listCourierMovableOrders
+      tags: [delivery]
+      summary: The orders a courier carries that can be moved
+      description: "#498. Owner and sellers. The person's ready_for_dispatch and shipped orders, oldest first."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CourierMovableOrder"
+        "403":
+          description: Forbidden
+  /admin/couriers/{id}/reassign:
+    post:
+      operationId: reassignCourierOrders
+      tags: [delivery]
+      summary: Move a courier's orders to someone else in one step
+      description: "#498. Owner and sellers. With no list, every ready_for_dispatch order the person carries; with a list, those orders. An order on its way moves only by the owner, with a reason. Each move goes to the order's audit log."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReassignCourierOrdersRequest"
+      responses:
+        "200":
+          description: Moved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReassignCourierOrdersResult"
+        "400":
+          description: invalid_input or reassign_reason_required (DL047, a reason for an order on its way)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden or owner_only (DL044)
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: not_movable (DL046), self_delivery_off (DL027), courier_not_allowed_now (DL022) or a courier over the debt limit (ST145)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/self-delivery:
+    get:
+      operationId: getSelfDelivery
+      tags: [delivery]
+      summary: Whether the owner and sellers may carry orders
+      description: "#494. Owner and sellers. On unless the owner turned the store setting delivery_self_delivery off."
+      responses:
+        "200":
+          description: The switch
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SelfDeliveryState"
+        "403":
+          description: Forbidden
   /courier/orders:
     get:
       operationId: listCourierOrders
       tags: [delivery]
       summary: The signed-in courier's deliveries
-      description: S10. Couriers only. Open deliveries (courier_assigned, shipped) and those finished in the last 24 hours, with the amount to collect (total minus recorded transfers).
+      description: S10. Couriers only. Open deliveries (ready_for_dispatch, shipped, delivery_failed) and those finished in the last 24 hours, with the amount to collect (total minus recorded transfers).
       responses:
         "200":
           description: Deliveries, open ones first
@@ -7259,6 +7726,51 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OrderStatusConflict"
+  /courier/orders/{id}/attempts:
+    post:
+      operationId: recordCourierDeliveryAttempt
+      tags: [delivery]
+      summary: The courier records a failed delivery attempt
+      description: "#496. Couriers only, on an order on its way that is theirs. Same body and result as the owner's route."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordDeliveryAttemptRequest"
+      responses:
+        "200":
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryAttemptResult"
+        "400":
+          description: invalid_input, invalid_attempt (DL035) or next_date_out_of_range (DL036)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: wrong_step (DL034)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /courier/orders/{id}/note:
     patch:
       operationId: setCourierOrderNote
@@ -7292,6 +7804,41 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: Not a courier, or not their delivery (DL030)
+  /courier/orders/{id}/pin:
+    post:
+      operationId: fixCourierOrderPin
+      tags: [delivery]
+      summary: The courier marks the pin wrong and saves where they stand
+      description: "#504. Couriers only, on open orders assigned to them. The pin's source becomes courier_fix and the old pin stays in the order's address history."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourierPinRequest"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: invalid_input, or a point outside Azerbaijan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Not a courier, or not their delivery (DL030)
+        "409":
+          description: The order is no longer open (OR003)
   /admin/returns:
     get:
       operationId: listCustomerReturns
@@ -7597,6 +8144,10 @@ components:
       type: array
       items:
         $ref: "#/components/schemas/DeliveryCity"
+    DeliveryKind:
+      type: string
+      enum: [own_courier, external, post, pickup]
+      description: Who carries the method's orders - the store's own courier, an outside service (Bolt, Wolt, taxi), post, or the shopper at the shop.
     DeliveryMethod:
       type: object
       properties:
@@ -7620,6 +8171,13 @@ components:
           type: boolean
         is_pickup:
           type: boolean
+          description: True exactly when kind is pickup. Kept while readers move to kind.
+        kind:
+          $ref: "#/components/schemas/DeliveryKind"
+        default_carrier_name:
+          type: string
+          nullable: true
+          description: The service an external or post method's orders usually go to, such as Wolt.
         is_active:
           type: boolean
         position:
@@ -7628,7 +8186,7 @@ components:
           type: array
           items:
             type: string
-      required: [id, name, price, free_over, eta_min_days, eta_max_days, reach_all, is_pickup, is_active, position, cities]
+      required: [id, name, price, free_over, eta_min_days, eta_max_days, reach_all, is_pickup, kind, default_carrier_name, is_active, position, cities]
     DeliveryMethodList:
       type: array
       items:
@@ -7674,6 +8232,14 @@ components:
           type: boolean
         is_pickup:
           type: boolean
+          description: Older input. Sent alone it means pickup or own courier; with kind it must agree.
+        kind:
+          $ref: "#/components/schemas/DeliveryKind"
+        default_carrier_name:
+          type: string
+          nullable: true
+          maxLength: 60
+          description: Only for external and post methods.
         is_active:
           type: boolean
         position:
@@ -7724,6 +8290,205 @@ components:
           type: string
           format: uuid
       required: [old_status, new_status, courier_id]
+    AssignCarrierRequest:
+      type: object
+      properties:
+        carrier_id:
+          type: string
+          format: uuid
+      required: [carrier_id]
+    AssignCarrierResult:
+      type: object
+      properties:
+        old_status:
+          type: string
+        new_status:
+          type: string
+        carrier_id:
+          type: string
+          format: uuid
+        carrier_role:
+          type: string
+          enum: [courier, staff, admin]
+      required: [old_status, new_status, carrier_id, carrier_role]
+    SelfDeliveredRequest:
+      type: object
+      properties:
+        method:
+          type: string
+          enum: [cash, card]
+        refused_lines:
+          type: array
+          description: "#494. Units the customer refused, as on a courier's delivery; they lower what is paid and come back."
+          items:
+            $ref: "#/components/schemas/RefusedLine"
+      required: [method]
+    HandoffRequest:
+      type: object
+      properties:
+        carrier_name:
+          type: string
+          maxLength: 60
+        tracking_ref:
+          type: string
+          maxLength: 100
+        carrier_cost_azn:
+          type: number
+          minimum: 0
+    RecordDeliveryAttemptRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          enum: [not_home, no_answer, wrong_address, customer_rescheduled, other]
+        note:
+          type: string
+          maxLength: 500
+          description: Required with reason other.
+        next_delivery_date:
+          type: string
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+          description: Today or up to 30 days ahead, Baku time.
+      required: [reason]
+    DeliveryAttemptResult:
+      type: object
+      properties:
+        attempt_no:
+          type: integer
+        max_attempts:
+          type: integer
+      required: [attempt_no, max_attempts]
+    DeliveryAttempt:
+      type: object
+      properties:
+        attempt_no:
+          type: integer
+        reason:
+          type: string
+        note:
+          type: string
+          nullable: true
+        next_delivery_date:
+          type: string
+          nullable: true
+        actor_id:
+          type: string
+        created_at:
+          type: string
+      required: [attempt_no, reason, note, next_delivery_date, actor_id, created_at]
+    DeliveryAttemptsResponse:
+      type: object
+      properties:
+        max_attempts:
+          type: integer
+        attempts:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliveryAttempt"
+        failed_cancel:
+          type: object
+          nullable: true
+          properties:
+            fault:
+              type: string
+              enum: [customer, shop]
+            paid_by_transfer:
+              type: number
+            kept_fee:
+              type: number
+            refund_due:
+              type: number
+            reason:
+              type: string
+              nullable: true
+            created_at:
+              type: string
+          required: [fault, created_at]
+      required: [max_attempts, attempts, failed_cancel]
+    RedeliverRequest:
+      type: object
+      properties:
+        next_delivery_date:
+          type: string
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+          description: Today or up to 30 days ahead, Baku time.
+    FailedCancelRequest:
+      type: object
+      properties:
+        fault:
+          type: string
+          enum: [customer, shop]
+        reason:
+          type: string
+          maxLength: 500
+      required: [fault]
+    FailedCancelResult:
+      type: object
+      properties:
+        fault:
+          type: string
+          enum: [customer, shop]
+        paid_by_transfer:
+          type: number
+        kept_fee:
+          type: number
+        refund_due:
+          type: number
+      required: [fault, paid_by_transfer, kept_fee, refund_due]
+    CourierMovableOrder:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [ready_for_dispatch, shipped]
+        customer_name:
+          type: string
+        city:
+          type: string
+          nullable: true
+        delivery_address:
+          type: string
+        total_azn:
+          type: number
+        created_at:
+          type: string
+      required: [id, status, customer_name, city, delivery_address, total_azn, created_at]
+    ReassignCourierOrdersRequest:
+      type: object
+      properties:
+        to_user_id:
+          type: string
+          format: uuid
+        order_ids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+            format: uuid
+        reason:
+          type: string
+          maxLength: 500
+          description: Needed when an order on its way is on the list.
+      required: [to_user_id]
+    ReassignCourierOrdersResult:
+      type: object
+      properties:
+        moved:
+          type: integer
+        order_ids:
+          type: array
+          items:
+            type: string
+      required: [moved, order_ids]
+    SelfDeliveryState:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+      required: [enabled]
     CourierOrderLine:
       type: object
       properties:
@@ -7751,6 +8516,20 @@ components:
           description: Null once the delivery has finished.
         delivery_address:
           type: string
+        address_details:
+          allOf:
+            - $ref: "#/components/schemas/AddressDetails"
+          nullable: true
+          description: "#500. Null once the delivery has finished, like the phone."
+        location:
+          allOf:
+            - $ref: "#/components/schemas/MapPoint"
+          nullable: true
+          description: "#503. The customer's map pin; null once the delivery has finished, or without a pin."
+        address_changed_at:
+          type: string
+          nullable: true
+          description: "#504. When staff last changed the address; null once the delivery has finished, or never changed."
         city:
           type: string
           nullable: true
@@ -7802,6 +8581,19 @@ components:
           maxLength: 500
           nullable: true
       required: [note]
+    CourierPinRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        lat:
+          type: number
+          minimum: 38.3
+          maximum: 41.95
+        lng:
+          type: number
+          minimum: 44.7
+          maximum: 50.9
+      required: [lat, lng]
     AdminProductList:
       type: object
       properties:
@@ -8236,7 +9028,7 @@ components:
         - new_role
     OrderStatus:
       type: string
-      enum: [pending, phone_verified, courier_assigned, shipped, delivered, refused_at_delivery, cancelled]
+      enum: [pending, phone_verified, preparing, ready_for_dispatch, shipped, delivery_failed, delivered, refused_at_delivery, cancelled]
     ManualOrderItem:
       type: object
       properties:
@@ -8277,6 +9069,26 @@ components:
           type: string
           minLength: 1
           maxLength: 500
+        address_details:
+          allOf:
+            - $ref: "#/components/schemas/AddressDetails"
+          nullable: true
+        delivery_location:
+          type: object
+          nullable: true
+          description: "#505. The pin read from the customer's location link (POST /admin/location-link), inside Azerbaijan."
+          properties:
+            lat:
+              type: number
+              minimum: 38.3
+              maximum: 41.95
+            lng:
+              type: number
+              minimum: 44.7
+              maximum: 50.9
+          required:
+            - lat
+            - lng
         notes:
           type: string
           maxLength: 1000
@@ -8373,6 +9185,24 @@ components:
         displayed_total:
           type: number
           description: The new total staff saw in the preview; required when saving new lines.
+        packing:
+          $ref: "#/components/schemas/EditOrderPacking"
+    EditOrderPacking:
+      type: object
+      description: "#499. Owner only. Required to save a change of lines while the order is preparing or ready_for_dispatch (an item missing or damaged at packing). Lines only: contact and delivery stay as they are."
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        stock_reason:
+          type: string
+          enum: [missing, damaged]
+          description: Why the units that left the order are gone; they are written off as lost or damaged.
+        customer_agreed:
+          type: boolean
+          description: The customer said yes to the change; must be true.
+      required: [reason, stock_reason, customer_agreed]
     EditOrderResult:
       type: object
       properties:
@@ -8500,6 +9330,10 @@ components:
           type: string
           enum: [cash, card]
           description: S7 (#346). Only with status delivered on a pickup order; how the customer paid at the shop. Cash counts into the cash box.
+        cancel_reason:
+          type: string
+          maxLength: 500
+          description: "#497. Only with status cancelled, by the owner. Why the order is cancelled; required with every cancel."
       minProperties: 1
     RefusedLine:
       type: object
@@ -8828,6 +9662,22 @@ components:
         reorder_min_sales:
           type: string
           pattern: "^[1-9][0-9]*$"
+        delivery_self_delivery:
+          type: string
+          enum: ["true", "false"]
+          description: "#494. The owner and sellers may carry own-courier orders. Unset, on only in a store with no courier."
+        delivery_preparing_step:
+          type: string
+          enum: ["true", "false"]
+          description: "#493. Orders pass through preparing between phone_verified and ready_for_dispatch. Off when unset."
+        delivery_max_attempts:
+          type: string
+          pattern: "^[1-9][0-9]?$"
+          description: "#496. Failed delivery attempts after which only the owner sends an order out again. 3 when unset."
+        delivery_failed_owner_whatsapp:
+          type: string
+          enum: ["true", "false"]
+          description: "#496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset."
     WhatsappCredentialsInput:
       type: object
       properties:
@@ -9744,7 +10594,7 @@ components:
           type: string
         kind:
           type: string
-          enum: [order_created, counter_sale_voided, counter_sale_mismatch, stocktake_posted, till_correction]
+          enum: [order_created, counter_sale_voided, counter_sale_mismatch, stocktake_posted, till_correction, self_delivery_on]
         time:
           type: string
         actor_id:
@@ -10309,6 +11159,135 @@ components:
         - phone
         - password
 
+    AddressDetails:
+      type: object
+      description: "#500. Optional parts of the delivery address; each is trimmed and an empty one is stored as null."
+      properties:
+        building:
+          type: string
+          maxLength: 100
+          nullable: true
+        entrance:
+          type: string
+          maxLength: 100
+          nullable: true
+        floor:
+          type: string
+          maxLength: 100
+          nullable: true
+        apartment:
+          type: string
+          maxLength: 100
+          nullable: true
+        landmark:
+          type: string
+          maxLength: 100
+          nullable: true
+    LocationLinkRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: What the customer sent, such as a Google Maps link or "40.4093, 49.8671".
+      required:
+        - text
+    OrderAddressChange:
+      type: object
+      description: "#504. The new address; a key left out keeps its value."
+      properties:
+        delivery_address:
+          type: string
+          minLength: 1
+          maxLength: 500
+        building:
+          type: string
+          maxLength: 100
+          nullable: true
+        entrance:
+          type: string
+          maxLength: 100
+          nullable: true
+        floor:
+          type: string
+          maxLength: 100
+          nullable: true
+        apartment:
+          type: string
+          maxLength: 100
+          nullable: true
+        landmark:
+          type: string
+          maxLength: 100
+          nullable: true
+        lat:
+          type: number
+          minimum: 38.3
+          maximum: 41.95
+          nullable: true
+        lng:
+          type: number
+          minimum: 44.7
+          maximum: 50.9
+          nullable: true
+    ChangeOrderAddressRequest:
+      type: object
+      properties:
+        address:
+          $ref: "#/components/schemas/OrderAddressChange"
+        reason:
+          type: string
+          maxLength: 500
+          description: Required from the owner once the order is shipped.
+      required:
+        - address
+    ChangeOrderAddressResult:
+      type: object
+      properties:
+        changed:
+          type: boolean
+        notify_courier:
+          type: boolean
+          description: A courier already has the order and sees the change on their screen.
+      required:
+        - changed
+        - notify_courier
+    MapPoint:
+      type: object
+      description: "#503. A point on the map."
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+      required:
+        - lat
+        - lng
+    DeliveryLocation:
+      type: object
+      description: "#502. The delivery pin the customer confirmed on the map. Inside Azerbaijan only; without it the order goes by the text address."
+      properties:
+        lat:
+          type: number
+          minimum: 38.3
+          maximum: 41.95
+        lng:
+          type: number
+          minimum: 44.7
+          maximum: 50.9
+        source:
+          type: string
+          enum: [autocomplete, pin]
+          description: "autocomplete: a picked Google suggestion; pin: placed or moved on the map, or the customer's own location."
+        place_id:
+          type: string
+          maxLength: 300
+          description: The Google place id of the picked suggestion.
+      required:
+        - lat
+        - lng
+        - source
     CreateOrderRequest:
       type: object
       properties:
@@ -10352,6 +11331,25 @@ components:
           type: string
           minLength: 1
           maxLength: 500
+        address_details:
+          allOf:
+            - $ref: "#/components/schemas/AddressDetails"
+          nullable: true
+        customer_address_id:
+          type: string
+          format: uuid
+          description: "#501. The saved address the customer picked; the order still carries its own address text and details."
+        save_address:
+          type: boolean
+          description: "#501. Save this newly typed address to the customer's address book (the first one becomes the default)."
+        address_label:
+          type: string
+          maxLength: 40
+          description: "#501. Label for the saved address, such as Home or Work."
+        delivery_location:
+          allOf:
+            - $ref: "#/components/schemas/DeliveryLocation"
+          nullable: true
         notes:
           type: string
           maxLength: 1000
@@ -10372,6 +11370,12 @@ components:
         - delivery_address
         - displayed_total
 
+    PreparingStepState:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
     SuccessResponse:
       type: object
       properties:
@@ -10824,6 +11828,10 @@ components:
           type: number
         unpriced_units_out:
           type: number
+        total_delivery_service_cost:
+          type: number
+          nullable: true
+          description: "#495. What the shop paid delivery services (Bolt, Wolt, post) for hand-overs in the period; the shop's cost, apart from the delivery fee. Left out when the report is narrowed to a category; null when it could not be read."
         variants:
           type: array
           items:

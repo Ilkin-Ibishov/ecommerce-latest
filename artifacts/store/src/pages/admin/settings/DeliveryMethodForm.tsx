@@ -4,6 +4,12 @@ import type { DeliveryCity } from "@/lib/delivery";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+
+/** Who carries a method's orders (#492). */
+export type DeliveryKind = "own_courier" | "external" | "post" | "pickup";
+export const DELIVERY_KINDS: readonly DeliveryKind[] = ["own_courier", "external", "post", "pickup"];
+const takesCarrier = (k: DeliveryKind) => k === "external" || k === "post";
 
 export interface MethodDraft {
   name: string;
@@ -12,14 +18,15 @@ export interface MethodDraft {
   eta_min_days: string;
   eta_max_days: string;
   reach_all: boolean;
-  is_pickup: boolean;
+  kind: DeliveryKind;
+  default_carrier_name: string;
   is_active: boolean;
   cities: string[];
 }
 
 export const EMPTY_DRAFT: MethodDraft = {
   name: "", price: "0", free_over: "", eta_min_days: "", eta_max_days: "",
-  reach_all: false, is_pickup: false, is_active: true, cities: [],
+  reach_all: false, kind: "own_courier", default_carrier_name: "", is_active: true, cities: [],
 };
 
 const num = (v: string) => (v.trim() === "" ? null : Number(v));
@@ -37,10 +44,13 @@ export function draftToBody(d: MethodDraft): { body?: Record<string, unknown>; e
     return { error: "Admin.Delivery.err_eta" };
   }
   if (!d.reach_all && d.cities.length === 0) return { error: "Admin.Delivery.err_no_cities" };
+  const carrier = takesCarrier(d.kind) ? d.default_carrier_name.trim() : "";
+  if (carrier.length > 60) return { error: "Admin.Delivery.err_carrier" };
   return {
     body: {
       name: d.name.trim(), price, free_over: freeOver, eta_min_days: min, eta_max_days: max,
-      reach_all: d.reach_all, is_pickup: d.is_pickup, is_active: d.is_active, cities: d.reach_all ? [] : d.cities,
+      reach_all: d.reach_all, kind: d.kind, is_pickup: d.kind === "pickup",
+      default_carrier_name: carrier === "" ? null : carrier, is_active: d.is_active, cities: d.reach_all ? [] : d.cities,
     },
   };
 }
@@ -88,9 +98,24 @@ export function DeliveryMethodForm({ initial, cities, busy, onSave, onCancel }: 
           </Field>
         </div>
       </div>
+      <div className="space-y-2">
+        <p className="text-sm font-medium">{t("Admin.Delivery.kind")}</p>
+        <SegmentedControl
+          aria-label={t("Admin.Delivery.kind")}
+          columns={2}
+          options={DELIVERY_KINDS.map((k) => ({ value: k, label: t(`Admin.Delivery.kind_${k}`) }))}
+          value={d.kind}
+          onValueChange={(kind) => set({ kind })}
+        />
+        <p className="text-xs text-muted-foreground">{t(`Admin.Delivery.kindHint_${d.kind}`)}</p>
+        {takesCarrier(d.kind) && (
+          <Field label={t("Admin.Delivery.defaultCarrier")} hint={t("Admin.Delivery.defaultCarrierHint")}>
+            <Input value={d.default_carrier_name} onChange={(e) => set({ default_carrier_name: e.target.value })} maxLength={60} autoComplete="off" />
+          </Field>
+        )}
+      </div>
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
         <label className="flex items-center gap-2"><input type="checkbox" className="accent-primary" checked={d.is_active} onChange={(e) => set({ is_active: e.target.checked })} />{t("Admin.Delivery.active")}</label>
-        <label className="flex items-center gap-2"><input type="checkbox" className="accent-primary" checked={d.is_pickup} onChange={(e) => set({ is_pickup: e.target.checked })} />{t("Admin.Delivery.isPickup")}</label>
         <label className="flex items-center gap-2"><input type="checkbox" className="accent-primary" checked={d.reach_all} onChange={(e) => set({ reach_all: e.target.checked })} />{t("Admin.Delivery.reachAll")}</label>
       </div>
       {!d.reach_all && (

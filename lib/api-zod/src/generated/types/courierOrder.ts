@@ -5,6 +5,8 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AddressDetails } from './addressDetails';
+import type { MapPoint } from './mapPoint';
 import type { CourierOrderLine } from './courierOrderLine';
 
 export interface CourierOrder {
@@ -14,6 +16,12 @@ export interface CourierOrder {
   /** Null once the delivery has finished. */
   customer_phone: string | null;
   delivery_address: string;
+  /** #500. Null once the delivery has finished, like the phone. */
+  address_details?: AddressDetails | null;
+  /** #503. The customer's map pin; null once the delivery has finished, or without a pin. */
+  location?: MapPoint | null;
+  /** #504. When staff last changed the address; null once the delivery has finished, or never changed. */
+  address_changed_at?: string | null;
   city: string | null;
   delivery_method_name: string | null;
   notes: string | null;

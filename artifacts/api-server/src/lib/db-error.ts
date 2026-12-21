@@ -156,6 +156,13 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   OR012: { status: 404, error: "not_found" },
   OR013: { status: 409, error: "order_changed" },
   OR014: { status: 429, error: "too_many_pending_orders" },
+  // #504: after dispatch only the owner changes the address, and gives a reason.
+  OR015: { status: 403, error: "address_change_owner_only" },
+  OR016: { status: 400, error: "reason_required" },
+  // #499: a change of lines at packing needs a reason, and stops once the goods went out with a courier.
+  OR017: { status: 400, error: "packing_reason_required" },
+  OR018: { status: 409, error: "packing_edit_after_trip" },
+  OR019: { status: 403, error: "packing_edit_owner_only" },
   // S10 delivery methods, the order's delivery and couriers.
   DL001: { status: 400, error: "unknown_city" },
   DL002: { status: 400, error: "delivery_method_unavailable" },
@@ -167,10 +174,37 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   DL021: { status: 409, error: "pickup_no_courier" },
   DL022: { status: 409, error: "courier_not_allowed_now" },
   DL023: { status: 409, error: "courier_required" },
+  DL024: { status: 409, error: "carrier_name_required" },
+  DL025: { status: 409, error: "tracking_required" },
+  DL026: { status: 409, error: "carried_by_service" },
+  DL027: { status: 409, error: "self_delivery_off" },
+  DL028: { status: 409, error: "not_self_delivery" },
+  DL029: { status: 409, error: "service_unpaid" },
   DL030: { status: 403, error: "not_your_delivery" },
+  DL031: { status: 409, error: "not_service_order" },
+  // #496 failed delivery attempts.
+  DL032: { status: 409, error: "use_attempt_actions" },
+  DL033: { status: 403, error: "owner_only_after_attempts" },
+  DL034: { status: 409, error: "wrong_step" },
+  DL035: { status: 400, error: "invalid_attempt" },
+  DL036: { status: 400, error: "next_date_out_of_range" },
+  DL037: { status: 403, error: "forbidden" },
+  DL038: { status: 409, error: "transfer_locked_by_cancel" },
+  // #497 cancel on the way.
+  DL039: { status: 400, error: "cancel_reason_required" },
+  DL044: { status: 403, error: "owner_only" },
+  DL045: { status: 409, error: "legacy_cancel_on_the_way" },
+  // #498 moving a courier's orders.
+  DL046: { status: 409, error: "not_movable" },
+  DL047: { status: 400, error: "reassign_reason_required" },
   DL040: { status: 400, error: "invalid_delivery_method" },
   DL041: { status: 409, error: "delivery_methods_exist" },
   DL042: { status: 404, error: "not_found" },
+  DL043: { status: 409, error: "delivery_method_kind_locked" },
+  // #501 the customer's address book.
+  CA001: { status: 409, error: "address_limit" },
+  CA002: { status: 404, error: "not_found" },
+  CA003: { status: 409, error: "gift_address_not_default" },
 };
 
 function extractCode(err: unknown): { code?: string; message?: string } {
@@ -202,7 +236,7 @@ export function mapDbError(err: unknown, opts?: DbErrorOptions): MappedDbError {
     code && ST_ERROR_MAP[code]
       ? code
       : message
-        ? /\b((?:ST|OR|DL)0\d{2})\b/.exec(message)?.[1]
+        ? /\b((?:ST|OR|DL|CA)0\d{2})\b/.exec(message)?.[1]
         : undefined;
 
   if (stCode && ST_ERROR_MAP[stCode]) {
@@ -235,7 +269,7 @@ export function sendInternalError(
 export function extractDbErrorCode(err: unknown): string | undefined {
   const { code, message } = extractCode(err);
   if (code) return code;
-  if (message) return /\b((?:ST|OR|DL)0\d{2})\b/.exec(message)?.[1];
+  if (message) return /\b((?:ST|OR|DL|CA)0\d{2})\b/.exec(message)?.[1];
   return undefined;
 }
 
