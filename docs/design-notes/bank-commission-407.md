@@ -4,7 +4,8 @@ A store today has one bank commission rate, and the money page estimates card co
 replaces that with a rate per POS terminal and per installment plan (bank + term), kept on each payment, plus
 installment card sales at the till. Ilkin approved the rules (BR-1 to BR-19), the usability fixes (U1 to U7) and the
 desktop and mobile designs on 2026-12-21. This note is how to build them. **Status: proposal, waiting for review.
-No code until it is approved.**
+No code until it is approved.** Ilkin agreed with the proposals on 2026-12-21 and left the four open questions to
+Claude; the answers are in §11.
 
 Sources: issue #407 (rules, edge cases, acceptance criteria), its technical spec comment, the designs
 (https://claude.ai/artifact/KjPznw7DDQXusa6sC4XJDs) and the PO/BA analysis (linked in the issue). Names marked *new*
@@ -54,9 +55,11 @@ Highest error code in use: `ST205`. This note takes `ST206`–`ST208`.
 - `counter_sale_payments.markup_amount` (default 0). New method `installment` in every store's `payment_methods`
   and in `DEFAULT_PAYMENT_METHODS`.
 - `categories.installment_max_months`, `products.installment_max_months` (NULL = next level, 0 = never).
-- `bank_payouts.channel_id` (the POS terminal) and `bank_payouts.installment_label` (NULL for card money; the card's
-  label for installment money, matching the approved money screen, which shows "BirKart taksit" apart from the
-  terminal's card money).
+- `bank_payouts.channel_id` (the POS terminal). A payout covers chosen days of that terminal's money **streams**:
+  its card money and the money of each installment card on it (the approved money screen shows "BirKart taksit"
+  apart from the terminal's card money). Each (stream, day) is ticked on its own, so one payout can take card and
+  installment days together or apart (decision 4). The day key in `day_amounts` gains the stream; the exact format is
+  set in PR 6 together with `bank_payout_days`.
 - RLS on both new tables with tenant-scoped policies (`supabase/AGENTS.md`); writes only through owner functions.
 
 ## 4. Rules: ordinary flow, and the earlier decision each one meets
@@ -70,7 +73,7 @@ Highest error code in use: `ST205`. This note takes `ST206`–`ST208`.
 - **Terminal or plan with no rate (BR-19).** Ordinary: hidden from sellers and listed in the owner's Today queue.
   Meets provisioning: a new store gets one terminal "Kart terminalı" with no rate (*proposal*). So that card sales
   never stop, a store's **only** active terminal stays usable with `commission_est` NULL (shown as "faiz yazılmayıb"
-  on the money page) until a rate is saved. Question 1 below.
+  on the money page) until a rate is saved. Decision 1 (§11).
 - **Installment leg (BR-10, BR-1a).** Ordinary: terminal first, then active plans with a rate linked to it, then a
   term no longer than the cart allows (§2 rule; `ST207` if the leg is larger). Meets the S6 seller limits: a sale held
   for approval keeps its installment leg as entered and the rate is read at posting.
@@ -82,9 +85,9 @@ Highest error code in use: `ST205`. This note takes `ST206`–`ST208`.
   / 100, 2)` only when the terminal (for a plan: its linked terminal) has `refund_returns_commission`; the fixed fee
   is never reversed. Meets S11 (till refunds go back by the sale's legs): installment is a leg like card, refunded
   after debt and before card. Meets #349 (exchange with no money out): installment matches only the same plan.
-  Markup on a refund: question 2. A same-day void already drops the payments (`status <> 'posted'`).
-- **Payouts per channel (BR-16).** Ordinary: the owner picks a terminal (or an installment card on it), types the
-  amount, the client preselects days (U7), `record_bank_payout` gets `p_channel_id` and `p_installment_label`.
+  Markup on a refund: decision 2 (§11). A same-day void already drops the payments (`status <> 'posted'`).
+- **Payouts per channel (BR-16).** Ordinary: the owner picks a terminal, types the amount, the client preselects
+  the oldest unpaid (stream, day) pairs whose expected net is closest (U7), `record_bank_payout` gets `p_channel_id`.
   Meets S8 "payouts per day": days become per channel; a late courier hand-over is in transit again on its channel.
 - **Net profit (BR-15).** Ordinary: actual from payouts on covered days, else the sum of `commission_est` less
   `commission_reversed`. Meets S8: card days before the bank start stay in the starting balance.
@@ -94,7 +97,7 @@ Highest error code in use: `ST205`. This note takes `ST206`–`ST208`.
 `post_counter_sale` (and the held-sale approval), pickup payment, deposit payment, courier hand-over acceptance,
 debt repayment, till and order refunds. Each takes `channel_id` for card (and installment at the till), reads the rate
 through one helper `payment_channel_rate(channel_id)` (*new*, NULL when not set) and rejects an inactive channel or one
-from another store (`ST208`). `bank_money_items` gains `channel_id` and `installment_label` columns and the
+from another store (`ST208`). `bank_money_items` gains `channel_id` and stream columns and the
 `installment` method; `money_summary` and `bank_expected` read the stored estimates.
 
 ## 6. API and permissions (OpenAPI first, then codegen)
@@ -105,7 +108,7 @@ from another store (`ST208`). `bank_money_items` gains `channel_id` and `install
   /admin/payment-channels/:id`, `POST /admin/payment-channels/:id/rates`: owner only, like `set_bank_commission`.
 - `PUT /admin/bank/settings` keeps working for one release by writing a rate row on the migrated terminal.
 - Till, pickup, deposit, courier and debt payloads: optional `channel_id` per card or installment leg.
-- `POST /admin/bank/payouts`: `channel_id`, optional `installment_label`. `GET /admin/bank`: card days per channel and
+- `POST /admin/bank/payouts`: `channel_id` and the (stream, day) pairs. `GET /admin/bank`: days per channel and stream, and
   `channels_missing_rate` for the Today queue. New functions registered in `artifacts/api-server/src/lib/rpc-permissions.ts`.
 
 ## 7. UI (designs: desktop and mobile on the canvas)
@@ -146,15 +149,19 @@ rate-change bug before any screen). 3. Owner settings API and screen, Today item
 markup, receipt. 5. Pickup, deposit, courier, debt repaid; refunds. 6. Payouts per channel, money page, U7; drop the
 old payout signature. 7. Product and category limits, import, list filter.
 
-## 11. Questions for review
+## 11. Decisions (Claude, under Ilkin's "answer them yourself", 2026-12-21; Ilkin may veto)
 
-1. A store's only terminal with no rate: keep card sales open with an unknown estimate (proposal), or block card
-   sales until a rate is saved?
-2. Markup on a return: refund it in proportion to the installment money refunded (proposal, safer for the customer),
-   or keep it?
-3. Installment only at the till in v1 (proposal)?
-4. Does the pilot bank pay installment money apart from terminal card money (usability finding 9)? If not,
-   `installment_label` on payouts can go.
+1. **A store's only terminal with no rate keeps taking card sales**, with `commission_est` NULL, shown as "faiz
+   yazılmayıb" on the money page and in the Today queue. Blocking card sales would stop a shop's ordinary trade over
+   a setting; the cost of the gap is only a missing estimate, and the payout still records the actual commission.
+   A second terminal or a plan with no rate stays hidden from sellers (BR-19).
+2. **The markup is refunded in proportion to the installment money refunded**, rounded to 1 qəpik, the last refund
+   of the leg taking the remainder. A customer who returns goods should not keep paying for an installment they no
+   longer have, and a refund the customer can check by hand avoids disputes.
+3. **Installment is sold only at the till in v1.** It is the only place with an approved design; pickup, deposits,
+   courier and debt repaid take card with a terminal. Adding installment there later is the same leg on more paths.
+4. **Payouts work whether the bank pays installment money with card money or apart** (§3, streams). This answers
+   usability finding 9 without waiting for the pilot bank; asking the bank still tells the owner what to expect.
 
 ## 12. Blocked
 
