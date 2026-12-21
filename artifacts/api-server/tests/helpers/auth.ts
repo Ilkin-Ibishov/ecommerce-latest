@@ -21,15 +21,18 @@ export interface AuthSession {
  *
  * @param baseUrl - The API server base URL (e.g. `http://localhost:5000`)
  * @param phone - An Azerbaijani phone number (e.g. `+994501234001`)
+ * @param headers - Store headers, e.g. a test store's `{ "X-Store-Host": host }` (helpers/test-store.ts).
+ *   Without them the user signs in to the first store.
  */
 export async function loginTestUser(
   baseUrl: string,
-  phone: string
+  phone: string,
+  headers: Record<string, string> = {},
 ): Promise<AuthSession> {
   // 1. Inject OTP via dev endpoint
   const mockRes = await fetch(`${baseUrl}/api/dev/mock-otp`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify({ phone }),
   });
 
@@ -45,7 +48,7 @@ export async function loginTestUser(
   // 2. Verify OTP to get session tokens
   const verifyRes = await fetch(`${baseUrl}/api/auth/otp/verify`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify({ phone, code }),
   });
 

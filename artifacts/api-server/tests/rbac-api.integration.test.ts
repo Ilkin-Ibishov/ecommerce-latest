@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
-import { serviceClient } from "./helpers/store.js";
+import { createTestStore, type TestStore } from "./helpers/test-store.js";
 import { ROUTE_PERMISSIONS, permits } from "../src/lib/route-permissions";
 import { ROUTE_GUARDS } from "./unit/route-guard-table";
 
@@ -15,10 +15,12 @@ import { ROUTE_GUARDS } from "./unit/route-guard-table";
  * - T6: removing a key from the role makes the next call 403 without a new sign-in.
  * - T2 (reads): the Seller gets the pre-F2 staff answer on every GET route of the frozen table. Writes are covered at
  *   route level by tests/unit/rbac-seller-parity.test.ts, so this test sends no write a seller could perform.
+ * Runs in a store of its own (helpers/test-store.ts), so its roles never meet the other RBAC files' (20-role cap).
  */
 const ORIGIN = `http://localhost:${process.env.PORT || "5000"}`;
 const BASE = `${ORIGIN}/api`;
-const db = serviceClient();
+let store: TestStore;
+let db: TestStore["db"];
 const run = randomUUID().slice(0, 8);
 const made: string[] = [];
 const roles: string[] = [];
@@ -26,7 +28,7 @@ let owner: AuthSession;
 let member: AuthSession;
 
 const call = (who: AuthSession, method: string, path: string) =>
-  fetch(`${BASE}${path}`, { method, headers: { Authorization: `Bearer ${who.accessToken}`, "Content-Type": "application/json" } });
+  fetch(`${BASE}${path}`, { method, headers: { ...store.headers, Authorization: `Bearer ${who.accessToken}`, "Content-Type": "application/json" } });
 
 async function newRole(template: string): Promise<string> {
   const r = await db.rpc("create_store_role", {
@@ -63,8 +65,10 @@ const PROBES: Array<{ module: string; path: string; key: string }> = [
 const TEMPLATES = ["seller", "cashier", "order_desk", "stockkeeper", "marketer", "accountant", "manager"];
 
 beforeAll(async () => {
-  owner = await loginTestUser(ORIGIN, generatePhone());
-  member = await loginTestUser(ORIGIN, generatePhone());
+  store = await createTestStore("rbac-api");
+  db = store.db;
+  owner = await loginTestUser(ORIGIN, generatePhone(), store.headers);
+  member = await loginTestUser(ORIGIN, generatePhone(), store.headers);
   made.push(owner.userId, member.userId);
   expect((await db.from("users").update({ role: "admin" }).eq("id", owner.userId)).error).toBeNull();
   const added = await db.rpc("change_team_member", {
@@ -82,6 +86,7 @@ afterAll(async () => {
     await db.from("users").update({ role: "customer" }).eq("id", id);
     await cleanupTestUser(id);
   }
+  await store.remove();
 });
 
 describe("T3: each template, a read per module", () => {
