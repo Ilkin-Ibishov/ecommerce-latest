@@ -5,11 +5,14 @@ import { Notice } from "@/components/ui/notice";
 
 import { dButtonVariants } from "@/components/ui/button";
 export function OrderStatusPanel({
-  order, newStatus, setNewStatus, saving, saved, deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved,
+  order, canSetFee, canSetStatus, newStatus, setNewStatus, saving, saved, deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved,
   selectableStatuses, isTerminalStatus, stockNoticeKey, handleSaveFee, handleSaveStatus, refused, setRefused,
   cancelReason, setCancelReason,
 }: {
   order: any;
+  /** #541: the delivery fee needs orders.delivery_fee (S13); the status orders.manage. */
+  canSetFee: boolean;
+  canSetStatus: boolean;
   newStatus: string;
   setNewStatus: (status: string) => void;
   saving: boolean;
@@ -40,7 +43,7 @@ export function OrderStatusPanel({
         )}
 
         {/* Set delivery fee */}
-        <div className="flex flex-wrap items-end gap-3 border-b border-border pb-4">
+        {canSetFee && <div className="flex flex-wrap items-end gap-3 border-b border-border pb-4">
           <label htmlFor="order-delivery-fee" className="basis-full text-sm font-medium text-ink">
             {t("Admin.OrderDetail.fieldDelivery")}
           </label>
@@ -62,9 +65,10 @@ export function OrderStatusPanel({
           >
             {feeSaving ? t("Admin.Common.saving") : feeSaved ? t("Admin.OrderDetail.saved") : t("Admin.OrderDetail.setFee")}
           </button>
-        </div>
+        </div>}
 
         {/* Status update */}
+        {canSetStatus && <>
         <div className="flex flex-col gap-3 sm:flex-row">
           <select
             aria-label={t("Admin.OrderDetail.sectionUpdateStatus")}
@@ -98,6 +102,7 @@ export function OrderStatusPanel({
         {newStatus === "delivered" && newStatus !== order.status && (
           <RefusedLinesInput items={order.order_items ?? []} refused={refused} setRefused={setRefused} disabled={saving} />
         )}
+        </>}
         <p className="text-xs text-muted-foreground">{t("Admin.OrderDetail.whatsappAutoNotice")}</p>
       </div>
   );

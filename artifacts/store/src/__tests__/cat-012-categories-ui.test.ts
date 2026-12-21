@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/admin-fetch", () => ({ adminJson: mocks.adminJson }));
-vi.mock("@/lib/hooks/useAdminRole", () => ({ useAdminRole: () => ({ role: "admin", isAdmin: true, isStaff: false, loading: false }) }));
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor("admin") }; });
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/lib/i18n/context", async () => {
   const { default: messages } = await import("@/lib/i18n/messages");

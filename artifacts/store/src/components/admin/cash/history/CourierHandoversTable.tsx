@@ -1,3 +1,4 @@
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Button } from "@/components/ui/button";
 import { Money } from "@/components/ui/money";
 import { Notice } from "@/components/ui/notice";
@@ -26,6 +27,7 @@ const STATUS_KEYS = {
 // it or reopens it with a reason so its orders can be settled again. Extra cash is shown for the owner to check.
 export function CourierHandoversTable({ refreshKey, onChanged }: { refreshKey: number; onChanged: () => void }) {
   const { t } = useI18n();
+  const { can } = useAdminRole(); // #541: confirm and reopen need money.manage
   const { rows, loading, error, reload } = useCashList<HandoverRow>("/admin/courier-handovers", refreshKey);
   const { busy, message, run } = useCashAction();
   const { ask, dialog } = useReasonDialog();
@@ -51,7 +53,7 @@ export function CourierHandoversTable({ refreshKey, onChanged }: { refreshKey: n
     { key: "status", header: t("Admin.Cash.colStatus"), cell: (r) => t(STATUS_KEYS[r.status]) },
     {
       key: "actions", header: t("Admin.Cash.colActions"),
-      cell: (r) => r.status === "reopened" ? "—" : (
+      cell: (r) => r.status === "reopened" || !can("money.manage") ? "—" : (
         <div className="flex gap-2">
           {r.status === "waiting_owner" && (
             <Button type="button" size="sm" disabled={busy} onClick={() => confirm(r.id)}>{t("Admin.Cash.confirmHandover")}</Button>

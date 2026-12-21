@@ -36,7 +36,9 @@ import { useProductLoader } from "./product-form/useProductLoader";
 import { dButtonVariants } from "@/components/ui/button";
 export default function ProductFormPage({ productId }: { productId?: string }) {
   const { t, locale } = useI18n();
-  const { role: adminRole, userId: adminUserId } = useAdminRole();
+  const { userId: adminUserId, can } = useAdminRole();
+  // #541: the form opens with products.view; saving, images and barcodes need products.manage.
+  const canManage = can("products.manage");
   const storeId = getStoreId();
   const [draftRestored, setDraftRestored] = useState(false);
   const restoredForRef = useRef<string | null>(null);
@@ -343,16 +345,16 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <SaveBar
+      {canManage && <SaveBar
         title={pageTitle}
         dirty={dirty}
         saving={saving}
         onSave={handleSave}
         backHref="/admin/products"
         backLabel={t("Admin.ProductForm.backToProducts")}
-      />
+      />}
       <AdminPageHeader
-        className="lg:hidden"
+        className={canManage ? "lg:hidden" : undefined}
         title={pageTitle}
         back={{ href: "/admin/products", label: t("Admin.ProductForm.backToProducts") }}
       />
@@ -447,7 +449,6 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
             <div className="overflow-hidden rounded-2xl border border-border bg-card">
               <ProductVariantManager
                 productId={productId}
-                userRole={adminRole ?? undefined}
                 onDefaultVariantBarcodeChange={(nextCode) => {
                   setBarcode(nextCode);
                   setInitialBarcode(nextCode);

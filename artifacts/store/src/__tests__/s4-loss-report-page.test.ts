@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({ adminJson: vi.fn(), isAdmin: true }));
 vi.mock("@/lib/admin-fetch", () => ({ adminJson: mocks.adminJson }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/lib/i18n/context");
-vi.mock("@/lib/hooks/useAdminRole", () => ({ useAdminRole: () => ({ isAdmin: mocks.isAdmin, loading: false }) }));
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor(mocks.isAdmin ? "admin" : "staff") }; });
 
 const rows = [
   { actor_id: null, actor_name: null, kind: "courier_not_returned", reason: null, units: 2, value: 30 },

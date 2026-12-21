@@ -1,3 +1,4 @@
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Button } from "@/components/ui/button";
 import { Money } from "@/components/ui/money";
 import { Notice } from "@/components/ui/notice";
@@ -20,6 +21,7 @@ interface CloseRow {
 // Every start and close of the box (S7 AC 8, 13): a seller's close over 5 AZN waits here for the owner.
 export function CashClosesTable() {
   const { t } = useI18n();
+  const { can } = useAdminRole(); // #541: approving a close over tolerance needs money.manage
   const { rows, loading, error, reload } = useCashList<CloseRow>("/admin/cash/closes");
   const { busy, message, run } = useCashAction();
   const { ask, dialog } = useReasonDialog();
@@ -50,7 +52,7 @@ export function CashClosesTable() {
     { key: "reason", header: t("Admin.Cash.colReason"), cell: (r) => r.reason ?? "—" },
     {
       key: "status", header: t("Admin.Cash.colStatus"),
-      cell: (r) => !r.needs_owner ? "—" : r.approved_at ? t("Admin.Cash.approved") : (
+      cell: (r) => !r.needs_owner ? "—" : r.approved_at ? t("Admin.Cash.approved") : !can("money.manage") ? t("Admin.Cash.awaitingApproval") : (
         <Button type="button" size="sm" disabled={busy} onClick={() => approve(r.id)}>{t("Admin.Cash.approve")}</Button>
       ),
     },

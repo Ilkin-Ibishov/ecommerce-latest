@@ -22,7 +22,8 @@ export interface StocktakeRecentLineItem {
 interface StocktakeRecentLinesProps<T extends StocktakeRecentLineItem = StocktakeRecentLineItem> {
   lines: T[];
   currentUserId?: string | null;
-  isAdmin?: boolean;
+  /** #541: stock.adjust edits every line; anyone else their own. */
+  editsAll?: boolean;
   onFixTypo: (line: T) => void;
   onRecount: (line: T) => void;
 }
@@ -30,7 +31,7 @@ interface StocktakeRecentLinesProps<T extends StocktakeRecentLineItem = Stocktak
 export function StocktakeRecentLines<T extends StocktakeRecentLineItem>({
   lines,
   currentUserId,
-  isAdmin = false,
+  editsAll = false,
   onFixTypo,
   onRecount,
 }: StocktakeRecentLinesProps<T>) {
@@ -46,7 +47,7 @@ export function StocktakeRecentLines<T extends StocktakeRecentLineItem>({
   return (
     <div className="space-y-2">
       {visibleLines.map((l) => {
-        const canModify = isAdmin || (Boolean(currentUserId) && l.counter_id === currentUserId);
+        const canModify = editsAll || (Boolean(currentUserId) && l.counter_id === currentUserId);
         return (
           <div key={l.id} className="p-3 bg-card border border-border rounded-xl shadow-sm flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">

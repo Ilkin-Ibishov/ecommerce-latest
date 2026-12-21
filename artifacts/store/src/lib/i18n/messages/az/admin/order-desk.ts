@@ -14,7 +14,7 @@ export default {
     addressByOwner: "Sahib dəyişib",
     addressByCourier: "Kuryer düzəldib",
     addressCourierPin: "Kuryer pini olduğu yerə düzəldib.",
-    addressOwnerOnly: "Sifariş yola düşüb. Ünvanı yalnız mağaza sahibi səbəb yazaraq dəyişə bilər.",
+    addressOwnerOnly: "Sifariş yola düşüb. Ünvanı yalnız sifariş ləğvi icazəsi olan səbəb yazaraq dəyişə bilər.",
     addressReasonRequired: "Səbəbi yazın.",
     addressFinished: "Sifariş bitib, ünvan dəyişmir.",
     addressFailed: "Ünvanı saxlamaq alınmadı. Yenə yoxlayın.",

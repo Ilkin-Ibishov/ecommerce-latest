@@ -1,3 +1,4 @@
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "wouter";
 import { apiUrl } from "@/lib/api";
@@ -23,6 +24,8 @@ const RETURN_TONE: Record<ReturnStatus, Tone> = { needs_owner: "warning", posted
 // the returns they recorded. A return opens on its own page; a new one starts from a receipt or an order.
 export default function ReturnsPage() {
   const { t } = useI18n();
+  // #541: a new return (POST /admin/returns) needs orders.manage|counter.manage.
+  const canCreate = useAdminRole().allows("orders.manage|counter.manage");
   const [filter, setFilter] = useState<Filter>("needs_owner");
   const [rows, setRows] = useState<ReturnRow[] | null>(null);
   const [error, setError] = useState(false);
@@ -49,12 +52,12 @@ export default function ReturnsPage() {
       <AdminPageHeader
         title={t("Admin.Returns.title")}
         subtitle={t("Admin.SellUi.returnsSubtitle")}
-        actions={
+        actions={canCreate && (
           <Link href="/admin/returns/new" className={dButtonVariants()}>
             <Plus className="size-4" aria-hidden="true" />
             {t("Admin.Returns.new")}
           </Link>
-        }
+        )}
       />
       <UnderlineTabs
         ariaLabel={t("Admin.Returns.filter")}

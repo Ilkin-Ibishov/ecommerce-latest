@@ -162,10 +162,10 @@ function StorefrontLayout({ locale, children }: { locale: string; children: Reac
   );
 }
 
-/** A bare stocktake address opens what the role may see: the owner's review, a seller's blind count. */
+/** A bare stocktake address opens what the user may see: the review with stock.adjust (#541), else the blind count. */
 function StocktakeEntry({ id }: { id: string }) {
-  const { isAdmin, loading } = useAdminRole();
-  return loading ? <PageFallback /> : <Redirect to={`/admin/stocktakes/${id}/${isAdmin ? "review" : "count"}`} replace />;
+  const { can, loading } = useAdminRole();
+  return loading ? <PageFallback /> : <Redirect to={`/admin/stocktakes/${id}/${can("stock.adjust") ? "review" : "count"}`} replace />;
 }
 
 function AdminRoutes() {

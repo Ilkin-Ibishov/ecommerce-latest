@@ -67,7 +67,7 @@ const part = {
     reversalReasonRequired: "Reversal reason is required",
     reverseGoodsMovedOut: "Goods from this receipt have already been sold or taken out, so it cannot be cancelled. Fix a wrong price with a cost correction on the product.",
     noLines: "No items added yet. Scan a barcode, or type a product's name or SKU.",
-    costHiddenStaff: "Type the invoice cost; once saved, only the owner sees it.",
+    costHiddenStaff: "Type the invoice cost; once saved, only people with the money permission see it.",
     invoiceCost: "Invoice cost",
     costEntered: "Cost entered",
     postedBadge: "Posted",

@@ -1,3 +1,4 @@
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useEffect, useId, useState, useRef } from "react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Plus, Pencil, Trash2, Upload, X, ImageIcon, Eye, EyeOff } from "lucide-react";
@@ -63,6 +64,8 @@ function BannerTextField({ label, value, onChange, placeholder, name }: BannerTe
 
 export default function BannersPage() {
   const { t, locale } = useI18n();
+  // #541: the list needs storefront.view; every change storefront.manage.
+  const canManage = useAdminRole().can("storefront.manage");
   const [banners, setBanners] = useState<Banner[]>([]);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<{ open: boolean; editing: Banner | null }>({ open: false, editing: null });
@@ -224,12 +227,12 @@ export default function BannersPage() {
       <AdminPageHeader
         title={t("Admin.Banners.title")}
         subtitle={t("Admin.Banners.description")}
-        actions={
+        actions={canManage && (
           <button onClick={openNew}
             className={dButtonVariants()}>
             <Plus size={16} /> {t("Admin.Banners.addBanner")}
           </button>
-        }
+        )}
       />
 
       {pageError && (
@@ -268,7 +271,7 @@ export default function BannersPage() {
                   {b.cta_url && <span className="truncate max-w-[160px]">→ {b.cta_url}</span>}
                 </div>
               </div>
-              <div className="flex items-center gap-1 px-3 shrink-0">
+              {canManage && <div className="flex items-center gap-1 px-3 shrink-0">
                 <button type="button" onClick={() => toggleActive(b)} title={b.active ? t("Admin.Banners.deactivate") : t("Admin.Banners.activate")}
                   aria-label={b.active ? t("Admin.Banners.deactivate") : t("Admin.Banners.activate")}
                   className="p-2 rounded-lg text-muted-foreground hover:bg-muted transition">
@@ -284,7 +287,7 @@ export default function BannersPage() {
                   className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition disabled:opacity-50">
                   <Trash2 size={15} aria-hidden="true" />
                 </button>
-              </div>
+              </div>}
             </div>
           ))}
         </div>

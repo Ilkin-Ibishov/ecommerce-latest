@@ -15,9 +15,7 @@ vi.mock("@/lib/admin-fetch", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/admin-fetch")>()),
   adminJson: mocks.adminJson,
 }));
-vi.mock("@/lib/hooks/useAdminRole", () => ({
-  useAdminRole: () => ({ role: mocks.isAdmin ? "admin" : "staff", isAdmin: mocks.isAdmin, isStaff: !mocks.isAdmin, loading: false }),
-}));
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor(mocks.isAdmin ? "admin" : "staff") }; });
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/lib/i18n/context", async () => {
   const { default: messages } = await import("@/lib/i18n/messages");

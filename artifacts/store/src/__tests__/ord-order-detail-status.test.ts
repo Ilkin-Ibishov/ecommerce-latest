@@ -16,9 +16,7 @@ vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/lib/i18n/context");
 vi.mock("wouter");
 // S9: the page shows the owner's panels to the owner, and reads calls, transfers and marks.
-vi.mock("@/lib/hooks/useAdminRole", () => ({
-  useAdminRole: () => ({ role: "admin", userId: "u-owner", isAdmin: true, isStaff: false, loading: false }),
-}));
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor("admin", { userId: "u-owner" }) }; });
 vi.mock("@/lib/queries/order-desk", () => ({
   getOrderCalls: async () => [],
   getOrderTransfers: async () => [],
