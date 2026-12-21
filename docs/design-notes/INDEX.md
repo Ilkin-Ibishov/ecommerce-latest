@@ -4,11 +4,12 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-4 files. The subject column is the file's own first sentence, so a
+5 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
+| [`checkout-map-pin.md`](checkout-map-pin.md) | Checkout map pin: the customer marks the delivery point on Google Maps | Checkout takes the address as free text only. | 5 KB |
 | [`data-map-and-flows.md`](data-map-and-flows.md) | Design note: data map and main business flows | What the system stores, area by area, and how the main jobs of a shop move through it. | 12 KB |
 | [`design-d-full-rollout.md`](design-d-full-rollout.md) | Design D full rollout (latest canvas, all surfaces) | Goal: bring the whole product to the owner's latest "E-commerce UI Redesign" canvas (local copy `Documents\Claude\ecommerce-design\01-E-commerce-UI-Redesign`, v | 6 KB |
 | [`nav-1-admin-modules.md`](nav-1-admin-modules.md) | NAV-1: admin menu by module, a calmer "Bu gün" | table, tiles and labels live there). | 4 KB |
