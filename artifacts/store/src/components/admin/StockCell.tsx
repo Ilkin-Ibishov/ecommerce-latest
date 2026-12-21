@@ -32,7 +32,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
   const [error, setError] = useState<string | null>(null);
   // #441: lowering stock below what open orders hold names those orders; saving the same value again confirms.
   const [leftShort, setLeftShort] = useState<{ value: string; orders: string[] } | null>(null);
-  // Bumped by cancel and by every edit, so a save whose order check returns after either does nothing.
+  // Bumped by cancel and by every edit (number or reason), so a save whose order check returns after either does nothing.
   const attempt = useRef(0);
 
   if (readOnly) {
@@ -169,7 +169,10 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
         </div>
         <select
           value={reason}
-          onChange={(e) => setReason(e.target.value)}
+          onChange={(e) => {
+            attempt.current += 1;
+            setReason(e.target.value);
+          }}
           className="text-xs px-1.5 py-0.5 rounded border border-border bg-background text-foreground focus:outline-none max-w-[130px]"
         >
           {REASONS.map((r) => (
@@ -181,7 +184,10 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
         {reason === "damage_write_off" && (
           <select
             value={writeOffReason}
-            onChange={(e) => setWriteOffReason(e.target.value)}
+            onChange={(e) => {
+              attempt.current += 1;
+              setWriteOffReason(e.target.value);
+            }}
             aria-label={t("Admin.WriteOffReasons.label")}
             required
             className="text-xs px-1.5 py-0.5 rounded border border-border bg-background text-foreground focus:outline-none max-w-[130px]"

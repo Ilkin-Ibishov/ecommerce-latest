@@ -197,6 +197,27 @@ describe("#441 the quick stock edit names the orders a write-off leaves short", 
     expect(onSaved).not.toHaveBeenCalled();
   });
 
+  it("does not save a reason the user changed while the orders were being checked", async () => {
+    let answer: (v: { data: unknown[]; error: null }) => void = () => {};
+    mocks.slowNext = new Promise((resolve) => { answer = resolve; });
+    openEditor();
+    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "4" } });
+    fireEvent.click(screen.getByTitle(/Admin\.StockCell\.saveTitle/));
+    fireEvent.change(screen.getAllByRole("combobox")[0], { target: { value: "damage_write_off" } });
+    answer({ data: [], error: null });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(mocks.adminFetch).not.toHaveBeenCalled();
+  });
+
+  it("the till says when it could not check the orders", async () => {
+    mocks.slowNext = Promise.reject(new Error("offline"));
+    mocks.slowNext.catch(() => undefined);
+    render(
+      <ReservedTakeConfirm takes={[{ variant_id: "v1", title: "Shirt", units: 1, quantity: 3 }]} confirmed={false} disabled={false} onConfirmedChange={() => {}} />,
+    );
+    expect(await screen.findByText(/Admin\.OrderDesk\.ordersLeftShortUnknown/)).toBeTruthy();
+  });
+
   it("saves at once when no order is left short", async () => {
     mocks.queueRows = queue(9);
     mocks.adminFetch.mockResolvedValueOnce(json({ success: true, stock: 7 }));
