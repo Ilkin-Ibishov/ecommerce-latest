@@ -15,11 +15,10 @@ function isModule<T>(mod: unknown): mod is { default: T } {
 
 /**
  * `React.lazy` that survives a deploy (#554). After a new build, an old tab asks for chunk files that no longer
- * exist. `main.tsx` then starts one guarded reload and prevents Vite's `vite:preloadError`, and a prevented preload
- * error makes Vite resolve the import to `undefined`; plain `lazy` would read `.default` from it and crash.
- * Here the page waits for that reload instead. A failed import that is a chunk error starts the same guarded reload.
- * When the reload guard refuses (a reload already ran for this path within the cooldown), the error reaches the
- * error boundary as before, so a real reload loop is still reported.
+ * exist; the import fails and `main.tsx` starts one guarded reload. Here the page keeps its loading state until the
+ * reload instead of showing the error screen. An import that gives no module (a `vite:preloadError` that something
+ * prevented) is treated the same way rather than crashing on `.default`. When the reload guard refuses (a reload
+ * already ran for this path within the cooldown), the error reaches the error boundary, so a loop is still reported.
  */
 export function lazyPage<T extends ComponentType<never>>(load: () => Promise<{ default: T }>): LazyExoticComponent<T> {
   return lazy(() =>

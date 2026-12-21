@@ -17,20 +17,29 @@ const sentryMocks = vi.hoisted(() => ({
 vi.mock("@sentry/react", () => sentryMocks);
 vi.mock("@/lib/store-context", () => ({ getStoreId: () => "store-test-1" }));
 
-import { handleVitePreloadError, initSentry, resetChunkReloadStateForTests, isChunkLoadError } from "@/lib/sentry";
+import {
+  handleVitePreloadError,
+  initSentry,
+  isChunkLoadError,
+  isNoiseDuringChunkReload,
+  resetChunkReloadStateForTests,
+  tryChunkReloadOnce,
+} from "@/lib/sentry";
 import { lazyPage, LAZY_NO_MODULE_MESSAGE } from "@/lib/lazy-page";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 
 /**
  * Vite 7's preload helper (`__vitePreload`), reduced to the import path: when the import fails it dispatches a
- * cancelable `vite:preloadError`, and rethrows only when nobody prevented it, so a prevented error resolves to
- * undefined.
+ * cancelable `vite:preloadError`, and rethrows only when nobody prevented it (a prevented error resolves to
+ * undefined). `prevented` records whether our listener prevented it.
  */
+const prevented: boolean[] = [];
 function vitePreload<T>(baseModule: () => Promise<T>): Promise<T> {
   function handlePreloadError(err: unknown): undefined {
     const e = new Event("vite:preloadError", { cancelable: true }) as Event & { payload?: unknown };
     e.payload = err;
     window.dispatchEvent(e);
+    prevented.push(e.defaultPrevented);
     if (!e.defaultPrevented) throw err;
     return undefined;
   }
@@ -67,6 +76,7 @@ describe("lazyPage after a deploy (#554)", () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    prevented.length = 0;
     window.sessionStorage.clear();
     resetChunkReloadStateForTests();
     reloadMock = vi.fn();
@@ -88,9 +98,11 @@ describe("lazyPage after a deploy (#554)", () => {
     Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
   });
 
-  it("a prevented preload error waits for the reload: no TypeError, no error screen, nothing sent to Sentry", async () => {
+  it("a stale chunk waits for the reload: no TypeError, no error screen, nothing sent to Sentry", async () => {
     await renderLazy(() => vitePreload(() => Promise.reject(staleChunk())));
 
+    // Not prevented, so Vite rejects the import instead of resolving it to undefined for every other caller.
+    expect(prevented).toEqual([false]);
     expect(reloadMock).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Loading")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -125,6 +137,42 @@ describe("lazyPage after a deploy (#554)", () => {
     const reported = sentryMocks.captureException.mock.calls[0]?.[0] as Error;
     expect(reported.message).toBe(LAZY_NO_MODULE_MESSAGE);
     expect(isChunkLoadError(reported)).toBe(true);
+  });
+
+  it("a loader that picks a named export (the storefront header) waits for the reload too", async () => {
+    await renderLazy(() =>
+      vitePreload<{ LoginModal: () => ReactNode }>(() => Promise.reject(staleChunk())).then((m) => ({ default: m.LoginModal })),
+    );
+
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Loading")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(sentryMocks.captureException).not.toHaveBeenCalled();
+  });
+
+  it("drops a stale-chunk event from another import (the dictionary loaders) once the reload is under way", async () => {
+    const initArg = sentryMocks.init.mock.calls[0][0] as { beforeSend: (ev: Record<string, unknown>) => unknown };
+    const chunkEvent = { exception: { values: [{ value: staleChunk().message }] } };
+    const otherEvent = { exception: { values: [{ value: "Cannot read properties of null" }] } };
+
+    expect(initArg.beforeSend(chunkEvent)).not.toBeNull();
+    await vitePreload(() => Promise.reject(staleChunk())).catch(() => undefined);
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+    expect(isNoiseDuringChunkReload(chunkEvent)).toBe(true);
+    expect(initArg.beforeSend(chunkEvent)).toBeNull();
+    expect(initArg.beforeSend(otherEvent)).not.toBeNull();
+  });
+
+  it("starts no endless wait when the reload guard cannot be written", async () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+    expect(tryChunkReloadOnce()).toBe(false);
+    await renderLazy(() => Promise.reject(staleChunk()));
+
+    expect(reloadMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toBeTruthy();
+    setItem.mockRestore();
   });
 
   it("renders the page when the chunk loads", async () => {

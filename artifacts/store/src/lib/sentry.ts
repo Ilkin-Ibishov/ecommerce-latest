@@ -61,8 +61,10 @@ export function tryChunkReloadOnce(): boolean {
     if (lastRaw && now - Number(lastRaw) < CHUNK_RELOAD_COOLDOWN_MS) {
       return false;
     }
-    chunkReloadTriggeredInThisPage = true;
+    // The guard is written before the flag, so a storage that refuses the write starts no reload and leaves the
+    // page as it was: the error screen with its Reload button, not a spinner that never ends.
     window.sessionStorage.setItem(key, String(now));
+    chunkReloadTriggeredInThisPage = true;
     window.location.reload();
     return true;
   } catch {
@@ -79,17 +81,24 @@ export function tryHandleChunkError(error: unknown): boolean {
 
 /**
  * Listener for Vite's `vite:preloadError` (a chunk of an older build is gone after a deploy). Starts one guarded
- * reload and prevents the event; Vite then resolves the import to `undefined`, which `lazyPage` waits on (#554).
- * When the guard refuses, the error is reported and Vite rethrows it.
+ * reload. The event is not prevented (#554): a prevented preload error makes Vite resolve the import to
+ * `undefined`, which crashed every caller that reads the module (React.lazy, the dictionary loaders). The import
+ * rejects instead; `lazyPage` waits for the reload, and while it is under way Sentry drops chunk errors
+ * (`isNoiseDuringChunkReload`). When the guard refuses, the error is reported once.
  */
 export function handleVitePreloadError(event: Event): void {
   const payload = (event as Event & { payload?: unknown }).payload ?? new Error("Vite preload error");
   if (tryChunkReloadOnce()) {
     markReactErrorHandled(payload);
-    event.preventDefault();
   } else {
     reportReactError(payload);
   }
+}
+
+/** True for a Sentry event about a stale chunk while this page is already reloading to the new build (#554). */
+export function isNoiseDuringChunkReload(event: { exception?: { values?: Array<{ value?: string }> } }): boolean {
+  if (!chunkReloadTriggeredInThisPage) return false;
+  return Boolean(event.exception?.values?.some((ex) => isChunkLoadError(ex.value ?? "")));
 }
 
 /** Handler for React 19 `createRoot` and ErrorBoundary error options. Queues errors until Sentry loads. */
@@ -149,6 +158,7 @@ export async function initSentry(): Promise<void> {
       Sentry.browserTracingIntegration(),
     ],
     beforeSend(event) {
+      if (isNoiseDuringChunkReload(event)) return null;
       const route = typeof window !== "undefined" ? window.location.pathname : undefined;
       event.tags = { ...event.tags, store_id: getStoreId(), ...(route ? { route } : {}) };
       if (event.request) {
