@@ -1,8 +1,10 @@
 -- A new variant starts at 0: stock is added only through stock_movements, for every role, so no
--- variant can be inserted with stock and no ledger row. Every row is rolled back.
+-- variant can be inserted with stock and no ledger row. Since #540 F4 (rbac-v1 §9.4, S34) no browser role inserts
+-- variants at all, the owner included, so the insert cases run as service_role, the API's only write path.
+-- Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(14);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000000c0', 'admin@example.invalid'),
@@ -21,26 +23,35 @@ values ('00000000-0000-4000-8000-0000000000e0', '00000000-0000-4000-8000-0000000
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000c0","role":"authenticated"}';
+select throws_ok(
+  $$insert into public.product_variants (id, product_id, price)
+    values ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000d1', 1)$$,
+  '42501', null, 'the owner''s browser session cannot insert a variant (API only since F4)');
+reset role;
+reset request.jwt.claims;
 
+set local role service_role;
 select lives_ok(
   $$insert into public.product_variants (id, product_id, price)
     values ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000d1', 1)$$,
-  'admin can insert a variant without on_hand');
+  'the API can insert a variant without on_hand');
 select is(
   (select on_hand from public.product_variants where id = '00000000-0000-4000-8000-0000000000e1'),
   0::numeric, 'it is stored as 0');
 select lives_ok(
   $$insert into public.product_variants (id, product_id, price, on_hand)
     values ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-0000000000d1', 1, 0)$$,
-  'admin can insert a variant with on_hand = 0');
+  'the API can insert a variant with on_hand = 0');
 select throws_ok(
   $$insert into public.product_variants (id, product_id, price, on_hand)
     values ('00000000-0000-4000-8000-0000000000e3', '00000000-0000-4000-8000-0000000000d1', 1, 100)$$,
-  '55000', null, 'admin cannot insert a variant with on_hand = 100');
+  '55000', null, 'the API cannot insert a variant with on_hand = 100');
 select throws_ok(
   $$insert into public.product_variants (id, product_id, price, on_hand)
     values ('00000000-0000-4000-8000-0000000000e4', '00000000-0000-4000-8000-0000000000d1', 1, -1)$$,
-  '55000', null, 'admin cannot insert a variant with a negative on_hand');
+  '55000', null, 'the API cannot insert a variant with a negative on_hand');
+reset role;
+set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000c2","role":"authenticated"}';
 select throws_ok(
   $$insert into public.product_variants (id, product_id, price, on_hand)
@@ -81,8 +92,7 @@ select throws_ok(
   '55000', null, 'insert with stock is refused from inside another trigger');
 
 set local role service_role;
--- Staff may not change prices and have no insert policy on stock_movements, so these run as the
--- service role, the way the API does.
+-- No browser role writes variants or stock_movements, so these run as the service role, the way the API does.
 select lives_ok(
   $$insert into public.product_variants (id, product_id, price)
     values ('00000000-0000-4000-8000-0000000000e0', '00000000-0000-4000-8000-0000000000d1', 1)

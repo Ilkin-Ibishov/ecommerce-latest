@@ -1,8 +1,9 @@
--- Product specs: RLS, grants, public read, admin write, and cascade delete.
--- Every row is rolled back.
+-- Product specs: RLS, grants, public read, API-only write, and cascade delete.
+-- Since #540 F4 (rbac-v1 §9.4, S34) the owner's browser session no longer writes specs ("ProductSpecs: admin write"
+-- and the authenticated write grants are gone); the API (service_role) does. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(17);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000000a1', 'admin@example.invalid'),
@@ -36,33 +37,50 @@ select is(
   'authenticated has no TRUNCATE privilege on public.product_specs'
 );
 
-set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
+set local role service_role;
 
 select lives_ok(
   $$insert into public.product_specs (product_id, spec_key, spec_value, sort_order)
     values ('00000000-0000-4000-8000-0000000000b1', 'Color', 'Red', 0)$$,
-  'admin can insert a spec'
+  'the API (service_role) can insert a spec'
 );
 
-select lives_ok(
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
+
+select throws_ok(
+  $$insert into public.product_specs (product_id, spec_key, spec_value, sort_order)
+    values ('00000000-0000-4000-8000-0000000000b1', 'Size', 'L', 1)$$,
+  '42501', null,
+  'admin browser session cannot insert a spec'
+);
+
+select throws_ok(
   $$update public.product_specs set spec_value = 'Blue'
     where product_id = '00000000-0000-4000-8000-0000000000b1' and spec_key = 'Color'$$,
-  'admin can update a spec'
+  '42501', null,
+  'admin browser session cannot update a spec'
 );
 
 select is(
   (select spec_value from public.product_specs
    where product_id = '00000000-0000-4000-8000-0000000000b1' and spec_key = 'Color'),
-  'Blue',
-  'admin sees the updated spec'
+  'Red',
+  'admin reads the spec, unchanged'
 );
 
-select lives_ok(
+select throws_ok(
   $$delete from public.product_specs
     where product_id = '00000000-0000-4000-8000-0000000000b1' and spec_key = 'Color'$$,
-  'admin can delete a spec'
+  '42501', null,
+  'admin browser session cannot delete a spec'
 );
+
+reset role;
+reset request.jwt.claims;
+delete from public.product_specs
+where product_id = '00000000-0000-4000-8000-0000000000b1' and spec_key = 'Color';
 
 insert into public.product_specs (product_id, spec_key, spec_value, sort_order)
 values ('00000000-0000-4000-8000-0000000000b1', 'Material', 'Cotton', 1);
@@ -120,19 +138,19 @@ select throws_ok(
   'customer cannot insert a spec'
 );
 
-with upd as (
-  update public.product_specs set spec_value = 'Silk'
-  where product_id = '00000000-0000-4000-8000-0000000000b1'
-  returning 1
-)
-select is((select count(*) from upd), 0::bigint, 'customer update changes 0 rows');
+select throws_ok(
+  $$update public.product_specs set spec_value = 'Silk'
+    where product_id = '00000000-0000-4000-8000-0000000000b1'$$,
+  '42501', null,
+  'customer cannot update a spec'
+);
 
-with del as (
-  delete from public.product_specs
-  where product_id = '00000000-0000-4000-8000-0000000000b1'
-  returning 1
-)
-select is((select count(*) from del), 0::bigint, 'customer delete changes 0 rows');
+select throws_ok(
+  $$delete from public.product_specs
+    where product_id = '00000000-0000-4000-8000-0000000000b1'$$,
+  '42501', null,
+  'customer cannot delete a spec'
+);
 
 reset role;
 reset request.jwt.claims;
