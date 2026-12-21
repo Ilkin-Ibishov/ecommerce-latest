@@ -29,8 +29,11 @@ function chain(result: () => { data: unknown; error: unknown }) {
   return c;
 }
 
-vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({
-  requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void): void => {
+// #543: the route runs requireTeam + guard(); requireTeam runs this session stub (helpers/team-mock).
+vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
+  .teamMock(await importOriginal(), (await import("./helpers/session-stub")).session));
+vi.mock("./helpers/session-stub", () => ({
+  session: (req: Record<string, unknown>, _res: unknown, next: () => void): void => {
     req.user = { id: "actor-1" };
     req.userRole = h.state.role;
     req.admin = {
