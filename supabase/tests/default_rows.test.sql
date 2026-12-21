@@ -11,8 +11,8 @@ select results_eq(
   'D1: site_settings has exactly one row with default id and allow_negative_stock is false'
 );
 
--- D2: payment_methods holds exactly the six (code, active) pairs ordered by code (S6: kartdan karta and debt added,
--- other switched off)
+-- D2: payment_methods holds exactly the seven (code, active) pairs ordered by code (S6: kartdan karta and debt;
+-- #407: installment)
 select results_eq(
   $$select code, active from public.payment_methods order by code$$,
   $$values
@@ -21,8 +21,9 @@ select results_eq(
     ('card_to_card'::text, true),
     ('cash'::text, true),
     ('debt'::text, true),
+    ('installment'::text, true),
     ('other'::text, false)$$,
-  'D2: payment_methods holds exactly the six (code, active) pairs ordered by code'
+  'D2: payment_methods holds exactly the seven (code, active) pairs ordered by code'
 );
 
 -- D3: system pages are exactly the three archived ones with published, show_in_footer, sort_order
