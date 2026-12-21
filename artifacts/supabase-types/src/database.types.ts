@@ -5824,6 +5824,20 @@ export type Database = {
           },
         ];
       };
+      order_hold_queue: {
+        Row: {
+          held_before: number | null;
+          hold_type: string;
+          on_hand: number;
+          order_id: string | null;
+          product_id: string;
+          quantity: number;
+          reservation_id: string;
+          variant_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       order_marks: {
         Row: {
           last_call_at: string | null;
@@ -5833,6 +5847,7 @@ export type Database = {
           paid_by_transfer: number | null;
           reconfirm: boolean | null;
           reconfirm_total: number | null;
+          short_units: number | null;
           source: string;
           store_id: string;
           to_collect: number | null;

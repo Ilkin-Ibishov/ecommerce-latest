@@ -13,6 +13,12 @@ vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetch }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/lib/i18n/context");
 vi.mock("wouter");
+// #441: lowering stock first reads the order hold queue; here no order holds anything.
+vi.mock("@/lib/supabase/client", () => {
+  const empty = Promise.resolve({ data: [], error: null });
+  const builder = { select: () => builder, eq: () => empty, in: () => empty };
+  return { createClient: () => ({ from: () => builder }) };
+});
 
 function openEditor(initialStock = 7) {
   const onSaved = vi.fn();

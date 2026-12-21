@@ -13,11 +13,13 @@ export type OrderTransferRow = Pick<
 >;
 export type OrderMarkRow = Pick<
   MarksView,
-  "order_id" | "source" | "unanswered_calls" | "no_answer" | "paid_by_transfer" | "to_collect" | "overpaid" | "reconfirm" | "reconfirm_total"
+  | "order_id" | "source" | "unanswered_calls" | "no_answer" | "paid_by_transfer" | "to_collect" | "overpaid" | "reconfirm"
+  | "reconfirm_total" | "short_units"
 >;
 
+// short_units (#441): the order's units that on hand no longer covers when the oldest order gets its units first.
 const MARK_COLUMNS =
-  "order_id, source, unanswered_calls, no_answer, paid_by_transfer, to_collect, overpaid, reconfirm, reconfirm_total";
+  "order_id, source, unanswered_calls, no_answer, paid_by_transfer, to_collect, overpaid, reconfirm, reconfirm_total, short_units";
 
 export async function getOrderCalls(client: SupabaseClient<Database>, orderId: string): Promise<OrderCallRow[]> {
   const { data, error } = await client

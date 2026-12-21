@@ -10,11 +10,15 @@ export function OrderMarkNotices({ mark, total }: { mark: OrderMarkRow | undefin
   if (!mark) return null;
   const paid = Number(mark.paid_by_transfer ?? 0);
   const toCollect = Number(mark.to_collect ?? 0);
+  const short = Number(mark.short_units ?? 0);
   return (
     <div className="space-y-2 no-print">
       <div className="flex flex-wrap gap-1.5">
         <OrderMarkBadges mark={mark} />
       </div>
+      {short > 0 && (
+        <Notice tone="danger" role="status">{t("Admin.OrderDesk.shortNotice").replace("{count}", String(short))}</Notice>
+      )}
       {mark.reconfirm && (
         <Notice tone="warning" role="status">
           {t("Admin.OrderDesk.reconfirmNotice").replace("{amount}", formatAzn(mark.reconfirm_total ?? total))}

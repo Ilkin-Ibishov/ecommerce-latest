@@ -16,6 +16,10 @@ Status letters and sources: `docs/business-rules.md`.
 - D The counter does not check reservations (the item is in the customer's hand), only the on-hand floor. When a
   sale takes reserved units the till warns, the seller confirms and the line is marked `reservation_override`. Only
   the owner releases an order's reservation (§1) [stock audit #14, Q9; delegated 2026-12-13, S4].
+- D When a write-off, a stocktake or the till takes on hand below the holds, the oldest order keeps its units. An
+  order short of stock shows "Stok çatmır" on the order list and its page, and those three screens name the orders
+  they leave short before the user confirms; courier assignment still refuses only on short on hand (ST070)
+  [delegated 2026-12-21, #441].
 - D A counter sale short of on hand is never posted as it is [delegated 2026-12-10]. If the item has no active
   reservation, the seller may correct it once per line: "I counted, there are N", N whole, above on hand and at
   most the cart's quantity of that item. The correction is a `stocktake_correction` by the seller, posted with the
