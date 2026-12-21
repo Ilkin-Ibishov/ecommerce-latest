@@ -30,9 +30,9 @@ describe("NAV-1 module map", () => {
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 
-  it("the owner sees nine modules in the spec's order, settings pinned last", () => {
+  it("the owner sees ten modules in the spec's order (Team since #542), settings pinned last", () => {
     const keys = visibleModules(OWNER).map((m) => m.key);
-    expect(keys).toEqual(["today", "till", "orders", "products", "stock", "money", "customers", "storefront", "settings"]);
+    expect(keys).toEqual(["today", "till", "orders", "products", "stock", "money", "customers", "storefront", "team", "settings"]);
     expect(visibleModules(OWNER).at(-1)?.pinned).toBe(true);
   });
 

@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, ScanLine, ShoppingCart, Package, Boxes, Landmark, Users, Store, Settings2, Bell, History, TrendingUp,
+  LayoutDashboard, ScanLine, ShoppingCart, Package, Boxes, Landmark, Users, Store, Settings2, Bell, History, TrendingUp, UserCog,
   type LucideIcon,
 } from "lucide-react";
 import { LEGACY_HIDDEN_FOR_STAFF, isOwner, permits, type AdminAccess } from "@/lib/admin-access";
@@ -9,7 +9,8 @@ import { LEGACY_HIDDEN_FOR_STAFF, isOwner, permits, type AdminAccess } from "@/l
  * that lists modules or tabs (sidebar, phone bar, "More" sheet, Ctrl K, module header) reads this map; none
  * hard-codes a list. MOD-1 will pass the store's enabled modules to visibleModules.
  */
-export type ModuleKey = "today" | "till" | "orders" | "products" | "stock" | "money" | "customers" | "storefront" | "settings";
+export type ModuleKey =
+  "today" | "till" | "orders" | "products" | "stock" | "money" | "customers" | "storefront" | "team" | "settings";
 
 /** Waiting-work counts from GET /admin/inbox (needs_you). */
 export type NeedsYouKey = "counter_needs_owner" | "orders_pending" | "low_stock" | "holds_overdue" | "reviews_pending";
@@ -92,6 +93,12 @@ export const MODULES: readonly NavModule[] = [
     { href: "/admin/banners", labelKey: "Admin.Nav.banners", perm: "storefront.view" },
     { href: "/admin/pages", labelKey: "Admin.Nav.pages", perm: "storefront.view" },
   ] },
+  // #542 (§9.5, U1): the team and its roles. Both tabs need employees.view; what each control needs is decided on the
+  // page (employees.manage for members, the owner and the role editor flag for roles, §11.1, §14.3).
+  { key: "team", labelKey: "Admin.Nav.team", icon: UserCog, tabs: [
+    { href: "/admin/team", labelKey: "Admin.Nav.teamMembers", perm: "employees.view" },
+    { href: "/admin/team/roles", labelKey: "Admin.Nav.teamRoles", perm: "employees.view" },
+  ] },
   { key: "settings", labelKey: "Admin.Nav.settings", icon: Settings2, pinned: true, tabs: [
     { href: "/admin/settings", labelKey: "Admin.Nav.tabStore", owner: true },
     { href: "/admin/plan", labelKey: "Admin.Nav.plan", owner: true },
@@ -118,6 +125,8 @@ export const PAGE_GATES: readonly (NavGate & { href: string })[] = [
   { href: "/admin/orders/new", perm: "orders.manage" },
   { href: "/admin/returns/new", perm: "orders.manage|counter.manage" },
   { href: "/admin/pages/new", perm: "storefront.manage" },
+  // S3: creating a role (template picker and the new-role editor) is the owner's.
+  { href: "/admin/team/roles/new", owner: true },
 ];
 
 /** §9.5: the owner sees everything; anyone else what the item's expression allows. */

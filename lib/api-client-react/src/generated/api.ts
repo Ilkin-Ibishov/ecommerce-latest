@@ -44,6 +44,8 @@ import type {
   AssignCarrierResult,
   AssignCourierRequest,
   AssignCourierResult,
+  AssignStoreRoleRequest,
+  AssignStoreRoleResult,
   BankCheckRequest,
   BankMovementRequest,
   BankPayoutRequest,
@@ -122,6 +124,7 @@ import type {
   CreateSignup201,
   CreateSignupRequest,
   CreateStocktakeRequest,
+  CreateStoreRoleRequest,
   CreateUserRequest,
   CreateVariant201,
   CreateVariantRequest,
@@ -253,6 +256,7 @@ import type {
   OrderTransfer,
   OrderTransferRequest,
   PasswordLoginRequest,
+  PermissionCatalogEntry,
   PlanAssemblyBatch201,
   PlanAssemblyBatch409,
   PlanAssemblyBatchRequest,
@@ -287,6 +291,7 @@ import type {
   RejectCustomerReturnRequest,
   ReleaseReservationRequest,
   RemoveOwnDomain200,
+  RenameTeamMemberRequest,
   ReopenCourierHandover200,
   ReorderBrandsRequest,
   ReorderProductImages200,
@@ -300,6 +305,8 @@ import type {
   ReverseCounterDebtEntry201,
   ReverseExpense200,
   ReviewEligibility,
+  RoleTemplate,
+  SaveStoreRoleRequest,
   SearchProductImages200,
   SearchProductImagesRequest,
   SelfDeliveredRequest,
@@ -320,11 +327,16 @@ import type {
   StocktakeUncountedResponse,
   StocktakeVarianceReport,
   StoreByHost,
+  StoreRole,
+  StoreRoleCreated,
+  StoreRoleRefusal,
+  StoreRoleSaveResult,
   SuccessResponse,
   Supplier,
   SupplierInput,
   SupplierList,
   SupplierPatch,
+  TeamMemberRenamed,
   UpdateBundle200,
   UpdateCommentRequest,
   UpdateCounterSettings200,
@@ -11408,6 +11420,456 @@ export function useGetAdminSession<TData = Awaited<ReturnType<typeof getAdminSes
 
 
 
+export const getListPermissionCatalogUrl = () => {
+
+
+
+
+  return `/api/admin/permissions`
+}
+
+/**
+ * #542 (rbac-v1.md §13.2, §4). Every key with its module, kind, the key it requires and its label key, in catalog order. Needs employees.view.
+ * @summary The permission catalog (24 keys) for the role editor
+ */
+export const listPermissionCatalog = async ( options?: RequestInit): Promise<PermissionCatalogEntry[]> => {
+
+  return customFetch<PermissionCatalogEntry[]>(getListPermissionCatalogUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPermissionCatalogQueryKey = () => {
+    return [
+    `/api/admin/permissions`
+    ] as const;
+    }
+
+
+export const getListPermissionCatalogQueryOptions = <TData = Awaited<ReturnType<typeof listPermissionCatalog>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPermissionCatalog>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPermissionCatalogQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPermissionCatalog>>> = ({ signal }) => listPermissionCatalog({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPermissionCatalog>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListPermissionCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof listPermissionCatalog>>>
+export type ListPermissionCatalogQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary The permission catalog (24 keys) for the role editor
+ */
+
+export function useListPermissionCatalog<TData = Awaited<ReturnType<typeof listPermissionCatalog>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPermissionCatalog>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListPermissionCatalogQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListRoleTemplatesUrl = () => {
+
+
+
+
+  return `/api/admin/role-templates`
+}
+
+/**
+ * #542 (rbac-v1.md §13.2, §5.1). Templates are global and read-only; a store role is a copy (S12). Needs employees.view.
+ * @summary The read-only role templates with their permission keys
+ */
+export const listRoleTemplates = async ( options?: RequestInit): Promise<RoleTemplate[]> => {
+
+  return customFetch<RoleTemplate[]>(getListRoleTemplatesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRoleTemplatesQueryKey = () => {
+    return [
+    `/api/admin/role-templates`
+    ] as const;
+    }
+
+
+export const getListRoleTemplatesQueryOptions = <TData = Awaited<ReturnType<typeof listRoleTemplates>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRoleTemplates>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRoleTemplatesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRoleTemplates>>> = ({ signal }) => listRoleTemplates({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRoleTemplates>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListRoleTemplatesQueryResult = NonNullable<Awaited<ReturnType<typeof listRoleTemplates>>>
+export type ListRoleTemplatesQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary The read-only role templates with their permission keys
+ */
+
+export function useListRoleTemplates<TData = Awaited<ReturnType<typeof listRoleTemplates>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRoleTemplates>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListRoleTemplatesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListStoreRolesUrl = () => {
+
+
+
+
+  return `/api/admin/roles`
+}
+
+/**
+ * #542 (rbac-v1.md §13.2, §14.3). Needs employees.view. The default role comes first. When the role editor is off for the store (RBAC_ROLE_EDITOR) only the default role is listed, so the role picker offers only it.
+ * @summary The store's roles with their keys and members
+ */
+export const listStoreRoles = async ( options?: RequestInit): Promise<StoreRole[]> => {
+
+  return customFetch<StoreRole[]>(getListStoreRolesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListStoreRolesQueryKey = () => {
+    return [
+    `/api/admin/roles`
+    ] as const;
+    }
+
+
+export const getListStoreRolesQueryOptions = <TData = Awaited<ReturnType<typeof listStoreRoles>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listStoreRoles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListStoreRolesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listStoreRoles>>> = ({ signal }) => listStoreRoles({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listStoreRoles>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListStoreRolesQueryResult = NonNullable<Awaited<ReturnType<typeof listStoreRoles>>>
+export type ListStoreRolesQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary The store's roles with their keys and members
+ */
+
+export function useListStoreRoles<TData = Awaited<ReturnType<typeof listStoreRoles>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listStoreRoles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListStoreRolesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateStoreRoleUrl = () => {
+
+
+
+
+  return `/api/admin/roles`
+}
+
+/**
+ * #542 (rbac-v1.md §13.2, §8.1; S3, S16, S27). Owner only, and only when the role editor is on for the store. Give exactly one of template_key and source_role_id. A store has at most 20 roles. Audited in the database (create_store_role).
+ * @summary Create a store role from a template or from another role
+ */
+export const createStoreRole = async (createStoreRoleRequest: CreateStoreRoleRequest, options?: RequestInit): Promise<StoreRoleCreated> => {
+
+  return customFetch<StoreRoleCreated>(getCreateStoreRoleUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createStoreRoleRequest,)
+  }
+);}
+
+
+
+
+export const getCreateStoreRoleMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createStoreRole>>, TError,{data: BodyType<CreateStoreRoleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createStoreRole>>, TError,{data: BodyType<CreateStoreRoleRequest>}, TContext> => {
+
+const mutationKey = ['createStoreRole'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createStoreRole>>, {data: BodyType<CreateStoreRoleRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createStoreRole(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateStoreRoleMutationResult = NonNullable<Awaited<ReturnType<typeof createStoreRole>>>
+    export type CreateStoreRoleMutationBody = BodyType<CreateStoreRoleRequest>
+    export type CreateStoreRoleMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Create a store role from a template or from another role
+ */
+export const useCreateStoreRole = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createStoreRole>>, TError,{data: BodyType<CreateStoreRoleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createStoreRole>>,
+        TError,
+        {data: BodyType<CreateStoreRoleRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateStoreRoleMutationOptions(options));
+    }
+
+export const getSaveStoreRoleUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/roles/${id}`
+}
+
+/**
+ * #542 (rbac-v1.md §13.2, §8.1; S20, S45). Owner only, role editor on. The key set must be closed: every key's required key is in the set; the server never adds one. The answer lists the keys added and removed and how many members the role has, for the confirmation of S20. Audited in the database (update_store_role).
+ * @summary Save a store role's name, description and permission keys
+ */
+export const saveStoreRole = async (id: string,
+    saveStoreRoleRequest: SaveStoreRoleRequest, options?: RequestInit): Promise<StoreRoleSaveResult> => {
+
+  return customFetch<StoreRoleSaveResult>(getSaveStoreRoleUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      saveStoreRoleRequest,)
+  }
+);}
+
+
+
+
+export const getSaveStoreRoleMutationOptions = <TError = ErrorType<ErrorResponse | StoreRoleRefusal>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveStoreRole>>, TError,{id: string;data: BodyType<SaveStoreRoleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveStoreRole>>, TError,{id: string;data: BodyType<SaveStoreRoleRequest>}, TContext> => {
+
+const mutationKey = ['saveStoreRole'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveStoreRole>>, {id: string;data: BodyType<SaveStoreRoleRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  saveStoreRole(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveStoreRoleMutationResult = NonNullable<Awaited<ReturnType<typeof saveStoreRole>>>
+    export type SaveStoreRoleMutationBody = BodyType<SaveStoreRoleRequest>
+    export type SaveStoreRoleMutationError = ErrorType<ErrorResponse | StoreRoleRefusal>
+
+    /**
+ * @summary Save a store role's name, description and permission keys
+ */
+export const useSaveStoreRole = <TError = ErrorType<ErrorResponse | StoreRoleRefusal>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveStoreRole>>, TError,{id: string;data: BodyType<SaveStoreRoleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof saveStoreRole>>,
+        TError,
+        {id: string;data: BodyType<SaveStoreRoleRequest>},
+        TContext
+      > => {
+      return useMutation(getSaveStoreRoleMutationOptions(options));
+    }
+
+export const getDeleteStoreRoleUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/roles/${id}`
+}
+
+/**
+ * #542 (rbac-v1.md §13.2, §8.1; S15, S33). Owner only, role editor on. The default role and a role with members stay (the refusal names the members). The database keeps the deleted role's name and keys in audit_log (delete_store_role).
+ * @summary Delete a store role that has no members
+ */
+export const deleteStoreRole = async (id: string, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteStoreRoleUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteStoreRoleMutationOptions = <TError = ErrorType<ErrorResponse | StoreRoleRefusal>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteStoreRole>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteStoreRole>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteStoreRole'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteStoreRole>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteStoreRole(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteStoreRoleMutationResult = NonNullable<Awaited<ReturnType<typeof deleteStoreRole>>>
+
+    export type DeleteStoreRoleMutationError = ErrorType<ErrorResponse | StoreRoleRefusal>
+
+    /**
+ * @summary Delete a store role that has no members
+ */
+export const useDeleteStoreRole = <TError = ErrorType<ErrorResponse | StoreRoleRefusal>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteStoreRole>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteStoreRole>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteStoreRoleMutationOptions(options));
+    }
+
 export const getListInboxUrl = (params?: ListInboxParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -13484,7 +13946,7 @@ export const getResendStaffInviteUrl = (id: string,) => {
 }
 
 /**
- * Owner only (#536; #542 moves it to employees.manage). At most one invite per member every 10 minutes and five a Baku business day, counting the invite sent on add. The result is kept for the team list and audited (resend_invite).
+ * Needs employees.manage (#542, rbac-v1.md §13.3, S14); a holder who is not the owner acts within the subset rule of §11.2 (checked in the database). At most one invite per member every 10 minutes and five a Baku business day, counting the invite sent on add. The result is kept for the team list and audited (resend_invite).
  * @summary Send a seller or courier the WhatsApp invite again
  */
 export const resendStaffInvite = async (id: string, options?: RequestInit): Promise<StaffInviteResult> => {
@@ -13501,7 +13963,7 @@ export const resendStaffInvite = async (id: string, options?: RequestInit): Prom
 
 
 
-export const getResendStaffInviteMutationOptions = <TError = ErrorType<void | ErrorResponse | InviteRateLimited>,
+export const getResendStaffInviteMutationOptions = <TError = ErrorType<ErrorResponse | InviteRateLimited>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendStaffInvite>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof resendStaffInvite>>, TError,{id: string}, TContext> => {
 
@@ -13530,12 +13992,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ResendStaffInviteMutationResult = NonNullable<Awaited<ReturnType<typeof resendStaffInvite>>>
 
-    export type ResendStaffInviteMutationError = ErrorType<void | ErrorResponse | InviteRateLimited>
+    export type ResendStaffInviteMutationError = ErrorType<ErrorResponse | InviteRateLimited>
 
     /**
  * @summary Send a seller or courier the WhatsApp invite again
  */
-export const useResendStaffInvite = <TError = ErrorType<void | ErrorResponse | InviteRateLimited>,
+export const useResendStaffInvite = <TError = ErrorType<ErrorResponse | InviteRateLimited>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendStaffInvite>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof resendStaffInvite>>,
@@ -13617,6 +14079,152 @@ export const useUpdateUserRole = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getUpdateUserRoleMutationOptions(options));
+    }
+
+export const getAssignStoreRoleUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/users/${id}/store-role`
+}
+
+/**
+ * #542 (rbac-v1.md §13.3, §8.1, §11). Needs employees.manage; a holder who is not the owner acts within the subset rule of §11.2, checked in the database (assign_store_role). Seller to seller only. Sessions are not ended; the new keys apply on the next request (§9.6). Audited in the database (assign_store_role).
+ * @summary Give a seller another store role
+ */
+export const assignStoreRole = async (id: string,
+    assignStoreRoleRequest: AssignStoreRoleRequest, options?: RequestInit): Promise<AssignStoreRoleResult> => {
+
+  return customFetch<AssignStoreRoleResult>(getAssignStoreRoleUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      assignStoreRoleRequest,)
+  }
+);}
+
+
+
+
+export const getAssignStoreRoleMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignStoreRole>>, TError,{id: string;data: BodyType<AssignStoreRoleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof assignStoreRole>>, TError,{id: string;data: BodyType<AssignStoreRoleRequest>}, TContext> => {
+
+const mutationKey = ['assignStoreRole'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof assignStoreRole>>, {id: string;data: BodyType<AssignStoreRoleRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  assignStoreRole(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AssignStoreRoleMutationResult = NonNullable<Awaited<ReturnType<typeof assignStoreRole>>>
+    export type AssignStoreRoleMutationBody = BodyType<AssignStoreRoleRequest>
+    export type AssignStoreRoleMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Give a seller another store role
+ */
+export const useAssignStoreRole = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignStoreRole>>, TError,{id: string;data: BodyType<AssignStoreRoleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof assignStoreRole>>,
+        TError,
+        {id: string;data: BodyType<AssignStoreRoleRequest>},
+        TContext
+      > => {
+      return useMutation(getAssignStoreRoleMutationOptions(options));
+    }
+
+export const getRenameTeamMemberUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/users/${id}`
+}
+
+/**
+ * #542 (rbac-v1.md §13.3, S24). Needs employees.manage; a holder who is not the owner acts within the subset rule of §11.2 (checked in the database). The phone is not editable. Audited (rename_team_member).
+ * @summary Rename a seller or courier
+ */
+export const renameTeamMember = async (id: string,
+    renameTeamMemberRequest: RenameTeamMemberRequest, options?: RequestInit): Promise<TeamMemberRenamed> => {
+
+  return customFetch<TeamMemberRenamed>(getRenameTeamMemberUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      renameTeamMemberRequest,)
+  }
+);}
+
+
+
+
+export const getRenameTeamMemberMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof renameTeamMember>>, TError,{id: string;data: BodyType<RenameTeamMemberRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof renameTeamMember>>, TError,{id: string;data: BodyType<RenameTeamMemberRequest>}, TContext> => {
+
+const mutationKey = ['renameTeamMember'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof renameTeamMember>>, {id: string;data: BodyType<RenameTeamMemberRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  renameTeamMember(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RenameTeamMemberMutationResult = NonNullable<Awaited<ReturnType<typeof renameTeamMember>>>
+    export type RenameTeamMemberMutationBody = BodyType<RenameTeamMemberRequest>
+    export type RenameTeamMemberMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Rename a seller or courier
+ */
+export const useRenameTeamMember = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof renameTeamMember>>, TError,{id: string;data: BodyType<RenameTeamMemberRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof renameTeamMember>>,
+        TError,
+        {id: string;data: BodyType<RenameTeamMemberRequest>},
+        TContext
+      > => {
+      return useMutation(getRenameTeamMemberMutationOptions(options));
     }
 
 export const getListAdminProductsUrl = (params?: ListAdminProductsParams,) => {

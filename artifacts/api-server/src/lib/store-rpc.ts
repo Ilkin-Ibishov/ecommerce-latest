@@ -23,6 +23,8 @@ const STORE_AWARE: Record<string, boolean> = {
   delete_store_role: true,
   assign_store_role: true,
   change_team_member: true,
+  // #542: the §11.2 check for a rename or an invite resend; reads only default_store_id().
+  rbac_assert_team_change: true,
   fulfil_reservation: true,
   post_counter_sale: true,
   post_pending_counter_sale: true,

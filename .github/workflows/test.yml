@@ -176,6 +176,8 @@ jobs:
           E2E_DISABLE_AUTH_RATELIMIT: "1"
           # Same rule for the global 100 req/min limit: 3 Playwright workers share one IP.
           E2E_DISABLE_GLOBAL_RATELIMIT: "1"
+          # #542: the role editor on for every store, so tests/rbac-team-roles.integration.test.ts runs the role writes.
+          RBAC_ROLE_EDITOR: all
 
       - name: Wait for API health endpoint
         run: |

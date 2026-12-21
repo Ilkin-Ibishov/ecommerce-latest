@@ -703,6 +703,14 @@ export const UserRole = {
 } as const;
 
 /**
+ * The seller's store role (rbac-v1.md §6.3); null for the owner, a courier or a customer.
+ */
+export type UserListUsersItemStoreRole = {
+  id: string;
+  name: string;
+} | null;
+
+/**
  * Team rows only (#536). Result of the last WhatsApp invite, or null when none was sent.
  */
 export type UserListUsersItemInviteStatus = typeof UserListUsersItemInviteStatus[keyof typeof UserListUsersItemInviteStatus] | null;
@@ -713,18 +721,12 @@ export const UserListUsersItemInviteStatus = {
   failed: 'failed',
 } as const;
 
-/**
- * The seller's store role (rbac-v1.md §6.3); null for the owner, a courier or a customer.
- */
-export type UserListUsersItemStoreRole = {
-  id: string;
-  name: string;
-} | null;
-
 export type UserListUsersItem = {
   id: string;
   role?: UserRole;
   order_count: number;
+  /** The seller's store role (rbac-v1.md §6.3); null for the owner, a courier or a customer. */
+  store_role?: UserListUsersItemStoreRole;
   /** Team rows only (#536). The member has set a password. */
   has_password?: boolean;
   /** Team rows only (#536). The member's last code or password sign-in, or null. */
@@ -733,8 +735,6 @@ export type UserListUsersItem = {
   invite_status?: UserListUsersItemInviteStatus;
   /** Team rows only (#536). Short reason of a failed invite, for example messaging_unavailable. */
   invite_error?: string | null;
-  /** The seller's store role (rbac-v1.md §6.3); null for the owner, a courier or a customer. */
-  store_role?: UserListUsersItemStoreRole;
   [key: string]: unknown;
  };
 
@@ -849,6 +849,134 @@ export interface UserRoleChangeResult {
   success: boolean;
   old_role: UserRole;
   new_role: UserRole;
+}
+
+export type PermissionCatalogEntryKind = typeof PermissionCatalogEntryKind[keyof typeof PermissionCatalogEntryKind];
+
+
+export const PermissionCatalogEntryKind = {
+  view: 'view',
+  manage: 'manage',
+  sensitive: 'sensitive',
+} as const;
+
+/**
+ * #542 (rbac-v1.md §4, §13.2): one key of the permission catalog.
+ */
+export interface PermissionCatalogEntry {
+  key: string;
+  module: string;
+  kind: PermissionCatalogEntryKind;
+  /** The key this one needs in the same role (the set must stay closed, S45) */
+  requires: string | null;
+  sort_order: number;
+  label_key: string;
+}
+
+/**
+ * #542 (rbac-v1.md §5.1, §13.2): a read-only role template.
+ */
+export interface RoleTemplate {
+  key: string;
+  label_key: string;
+  description_key: string | null;
+  permissions: string[];
+}
+
+export interface StoreRoleMember {
+  id: string;
+  full_name: string | null;
+}
+
+/**
+ * #542 (rbac-v1.md §6.3, §13.2): a store's own role.
+ */
+export interface StoreRole {
+  id: string;
+  name: string;
+  description: string | null;
+  source_template_key: string | null;
+  is_default: boolean;
+  permissions: string[];
+  member_count: number;
+  members: StoreRoleMember[];
+}
+
+/**
+ * Exactly one of template_key and source_role_id (S16).
+ */
+export interface CreateStoreRoleRequest {
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  name: string;
+  /** @maxLength 300 */
+  description?: string | null;
+  template_key?: string;
+  source_role_id?: string;
+}
+
+export interface StoreRoleCreated {
+  id: string;
+}
+
+export interface SaveStoreRoleRequest {
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  name: string;
+  /** @maxLength 300 */
+  description?: string | null;
+  /** @maxItems 100 */
+  permissions: string[];
+}
+
+/**
+ * The change, for the confirmation shown when the role has members (S20).
+ */
+export interface StoreRoleSaveResult {
+  added: string[];
+  removed: string[];
+  member_count: number;
+}
+
+export type StoreRoleRefusalMissingItem = {
+  key: string;
+  requires: string;
+};
+
+/**
+ * A refused role write. invalid_permission_set lists the keys whose required key is missing; role_in_use names the role's members (S15).
+ */
+export interface StoreRoleRefusal {
+  error: string;
+  code?: string;
+  missing?: StoreRoleRefusalMissingItem[];
+  members?: StoreRoleMember[];
+}
+
+export interface AssignStoreRoleRequest {
+  store_role_id: string;
+}
+
+export interface AssignStoreRoleResult {
+  old_store_role_id: string | null;
+  store_role_id: string;
+}
+
+export interface RenameTeamMemberRequest {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  full_name: string;
+}
+
+export interface TeamMemberRenamed {
+  id: string;
+  full_name: string;
 }
 
 export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];

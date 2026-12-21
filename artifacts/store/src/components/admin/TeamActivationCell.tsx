@@ -11,11 +11,14 @@ export function TeamActivationCell({
   t,
   sending,
   onResend,
+  canResend: allowed = true,
 }: {
   user: AdminUser;
   t: (k: any) => string;
   sending: boolean;
   onResend: (u: AdminUser) => void;
+  /** #542: false hides the button for someone who may not touch this member (§11.2). */
+  canResend?: boolean;
 }) {
   const last = user.last_sign_in_at
     ? t("Admin.Users.lastSignIn").replace("{date}", formatDate(user.last_sign_in_at))
@@ -34,7 +37,7 @@ export function TeamActivationCell({
       : user.invite_status === "failed"
         ? t("Admin.Users.inviteFailed")
         : t("Admin.Users.inviteNone");
-  const canResend = user.role === "staff" || user.role === "courier";
+  const canResend = allowed && (user.role === "staff" || user.role === "courier");
   return (
     <div className="space-y-1">
       <div className={user.invite_status === "failed" ? "font-medium text-destructive" : "text-foreground"}>{invite}</div>

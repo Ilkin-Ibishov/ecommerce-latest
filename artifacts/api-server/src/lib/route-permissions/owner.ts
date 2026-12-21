@@ -30,7 +30,17 @@ export const TEAM_AND_OWNER_ROUTES: Record<string, string> = {
   "GET /admin/users": "employees.view|customers.view", // role=customer needs customers.view, team roles employees.view, no role both (§13.3)
   "POST /admin/users": "employees.manage",
   "PATCH /admin/users/:id/role": "employees.manage",
-  "POST /admin/users/:id/resend-invite": "employees.manage", // #536 invite, rbac-v1 §13.3
+  "POST /admin/users/:id/resend-invite": "employees.manage", // #536 invite, rbac-v1 §13.3; §11.2 in the database (#542)
+  // admin/team-members.ts (#542, §13.3; §11.2 checked in the database)
+  "PUT /admin/users/:id/store-role": "employees.manage",
+  "PATCH /admin/users/:id": "employees.manage", // S24 rename
+  // admin/roles.ts (#542, §13.2): reads employees.view; writes owner only (S3) and RBAC_ROLE_EDITOR (§14.3)
+  "GET /admin/permissions": "employees.view",
+  "GET /admin/role-templates": "employees.view",
+  "GET /admin/roles": "employees.view",
+  "POST /admin/roles": "OWNER",
+  "PUT /admin/roles/:id": "OWNER",
+  "DELETE /admin/roles/:id": "OWNER",
   // admin/whatsapp-settings.ts
   "GET /admin/settings/whatsapp": "OWNER",
   "PUT /admin/settings/whatsapp": "OWNER",

@@ -39,7 +39,18 @@ const OLD = Object.entries(ROUTE_GUARDS).flatMap(([key, guard]) => {
 });
 
 // Routes added after the frozen table; each is listed with why it is not compared.
-const NEW_ROUTES: Record<string, string> = { "GET /admin/me": "§13.1 session, TEAM" };
+const NEW_ROUTES: Record<string, string> = {
+  "GET /admin/me": "§13.1 session, TEAM",
+  // #542 §13.2, §13.3: the Seller holds neither employees.view nor employees.manage, so none of these opens to it.
+  "GET /admin/permissions": "employees.view",
+  "GET /admin/role-templates": "employees.view",
+  "GET /admin/roles": "employees.view",
+  "POST /admin/roles": "OWNER",
+  "PUT /admin/roles/:id": "OWNER",
+  "DELETE /admin/roles/:id": "OWNER",
+  "PUT /admin/users/:id/store-role": "employees.manage",
+  "PATCH /admin/users/:id": "employees.manage",
+};
 
 describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
   it("reads the seven Seller keys of §5.1 from the seed", () => {
@@ -53,6 +64,14 @@ describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
     const compared = new Set(OLD.map((r) => r.key));
     expect(Object.keys(ROUTE_PERMISSIONS).filter((k) => !compared.has(k)).sort()).toEqual(Object.keys(NEW_ROUTES).sort());
     expect(OLD.filter((r) => ROUTE_PERMISSIONS[r.key] === undefined).map((r) => r.key)).toEqual([]);
+  });
+
+  it("opens none of the routes added after the table to a Seller, except the session (#542)", () => {
+    expect(Object.entries(NEW_ROUTES).map(([k]) => `${k}: ${ROUTE_PERMISSIONS[k]}`)).toEqual(
+      Object.entries(NEW_ROUTES).map(([k, e]) => `${k}: ${e === "§13.1 session, TEAM" ? "TEAM" : e}`),
+    );
+    const opened = Object.keys(NEW_ROUTES).filter((k) => permits(ROUTE_PERMISSIONS[k], holder(SELLER)));
+    expect(opened).toEqual(["GET /admin/me"]);
   });
 
   it("loses no route a staff member could call (0 losses)", () => {
