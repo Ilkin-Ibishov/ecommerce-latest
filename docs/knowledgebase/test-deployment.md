@@ -8,7 +8,7 @@ the **test** project.
 |---|---|---|
 | **Storefront & admin** | Cloudflare Worker `satio-storefront-test` (`https://test.satio.website`, `*.test.satio.website`); Free, auto-deploys `main` | Cloudflare Worker `satio-storefront` (`https://satio.website`, `www.satio.website`, `*.satio.website`); Free, auto-deploys `production` |
 | **Database** | Supabase `satio-test` (`qnqgcmggujsptgielhhr`, Frankfurt); Free, `host-migrate.yml` (old `ecommerce-warehouse` / `jcvsnoiacrknzejouxah` in Mumbai is paused) | Supabase `satio-prod` (`hitzpsmcgyehhngakalg`, Frankfurt); Free, `prod-migrate.yml`, `prod-keepalive.yml` (3d ping), `control_plane` exposed |
-| **API** | Railway `ecommerce-test` (`test` env) / `api` (`https://api-test-66760bc6.up.railway.app`, trial until ~2027-01-03 then Hobby) | Not separated yet — `satio-storefront` temporarily points `VITE_API_URL` at Railway `production` env (`https://api-production-2c05c05d.up.railway.app`) until `satio-prod` API vars/secrets are wired |
+| **API** | Railway `ecommerce-test` (`test` env) / `api` (`https://api-test-66760bc6.up.railway.app`, trial until ~2027-01-03 then Hobby) | Railway `satio-prod` / `api` (`https://api-production-df0115cb.up.railway.app`, `ams`, trial until ~2027-01-03 then Hobby) |
 
 Legacy Vercel (`ecommerce-latest-six.vercel.app`) still auto-deploys `main` as fallback; `ecommerce-test2` has no env vars.
 Railway lives in workspace "Ilkin Ateshgah's Projects".
