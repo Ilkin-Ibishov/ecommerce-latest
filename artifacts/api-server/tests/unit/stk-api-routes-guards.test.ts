@@ -81,14 +81,14 @@ function makeTableDb(handlers: Record<string, TableHandler>) {
 describe("STK API route guards, scoping, and write error checks", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("API-002: requireStaffOrAdmin returns 500 (not 403) when users profile query errors", async () => {
-    mockAuth.adminClient = makeTableDb({
-      users: () => ({ data: null, error: { message: "column users.name does not exist", code: "42703" } }),
-    });
-    const { requireStaffOrAdmin } = await import("../../src/middlewares/requireStaffOrAdmin");
+  it("API-002: the team session returns 500 (not 403) when the role query errors", async () => {
+    // #543: requireStaffOrAdmin was removed; requireTeam reads the role through get_team_access.
+    const { teamRpc } = await import("./helpers/team-mock");
+    mockAuth.adminClient = { rpc: teamRpc({ data: null, error: { message: "column users.name does not exist", code: "42703" } }) };
+    const { requireTeam } = await import("../../src/middlewares/requireTeam");
     const res = { status: vi.fn().mockReturnThis(), json: vi.fn().mockReturnThis() };
     const next = vi.fn();
-    await requireStaffOrAdmin(
+    await requireTeam(
       { headers: { authorization: "Bearer tok" }, log: { error: vi.fn() } } as unknown as Request,
       res as unknown as Response,
       next,

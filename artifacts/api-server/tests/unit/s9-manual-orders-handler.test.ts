@@ -37,11 +37,11 @@ function chain(result: () => { data: unknown; error: unknown }) {
   return c;
 }
 
-// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's requireStaffOrAdmin mock (helpers/team-mock).
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's session mock (helpers/team-mock).
 vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
-  .teamMock(await importOriginal(), (await import("../../src/middlewares/requireStaffOrAdmin")).requireStaffOrAdmin));
-vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({
-  requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void): void => {
+  .teamMock(await importOriginal(), (await import("./helpers/session-stub")).session));
+vi.mock("./helpers/session-stub", () => ({
+  session: (req: Record<string, unknown>, _res: unknown, next: () => void): void => {
     req.user = { id: "actor-1" };
     req.userRole = h.state.role;
     req.admin = {
@@ -57,13 +57,6 @@ vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({
         return { data: h.state.rpcData, error: null };
       },
     };
-    next();
-  },
-  ownerOnly: (req: { userRole?: string }, res: { status: (n: number) => { json: (b: unknown) => void } }, next: () => void): void => {
-    if (req.userRole !== "admin") {
-      res.status(403).json({ error: "Forbidden: owner only" });
-      return;
-    }
     next();
   },
 }));

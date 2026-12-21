@@ -14,9 +14,9 @@ const h = vi.hoisted(() => {
   return { state, reset: () => Object.assign(state, init()) };
 });
 
-// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's requireStaffOrAdmin mock (helpers/team-mock).
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's session mock (helpers/team-mock).
 vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
-  .teamMock(await importOriginal(), (await import("../../src/middlewares/requireStaffOrAdmin")).requireStaffOrAdmin));
+  .teamMock(await importOriginal(), (await import("./helpers/session-stub")).session));
 vi.mock("../../src/middlewares/requireAdmin", () => ({
   requireAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void): void => {
     req.user = { id: "owner-1" };
@@ -35,10 +35,10 @@ vi.mock("../../src/middlewares/requireAdmin", () => ({
     next();
   },
 }));
-// S10: the status route takes sellers too (requireStaffOrAdmin); this suite signs in as the owner.
-vi.mock("../../src/middlewares/requireStaffOrAdmin", async (orig) => ({
-  ...(await orig<typeof import("../../src/middlewares/requireStaffOrAdmin")>()),
-  requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void): void => {
+// S10: the status route takes sellers too (any team member); this suite signs in as the owner.
+vi.mock("./helpers/session-stub", async (orig) => ({
+  ...(await orig<typeof import("./helpers/session-stub")>()),
+  session: (req: Record<string, unknown>, _res: unknown, next: () => void): void => {
     req.user = { id: "owner-1" };
     req.userRole = "admin";
     req.admin = {

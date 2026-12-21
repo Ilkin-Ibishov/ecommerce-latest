@@ -6,8 +6,9 @@ single fixed `staff` role. This note is the agreed design for epic #544; each ph
 | | |
 |---|---|
 | **Status** | **Approved by the owner on 20 Dec 2026**, including the business assumptions BA-1 to BA-9 (below). The owner asked for the phases to be built continuously, one PR per issue, each reviewed and merged by the owner. |
+| **Archived** | Moved to the archive in F6 (#543) once the phases were built. The current description is [`docs/design-notes/roles-and-permissions.md`](../../design-notes/roles-and-permissions.md). |
 | **Code baseline** | `main` at commit `f882ddb4` (20 Dec 2026). |
-| **Full specification** | [`docs/archive/design-notes/rbac-v1-full.md`](../archive/design-notes/rbac-v1-full.md): every section, the decision register S1–S52, the 229-route registry (Appendix A), the DB function map (Appendix B) and the RLS policy map (Appendix C). Section numbers (§n) here and in the PRs refer to it. It is kept in the archive only because the non-archive docs budget (`pnpm run docs:size`, 350 KB) cannot hold it; this note carries the parts a reviewer needs. |
+| **Full specification** | [`docs/archive/design-notes/rbac-v1-full.md`](rbac-v1-full.md): every section, the decision register S1–S52, the 229-route registry (Appendix A), the DB function map (Appendix B) and the RLS policy map (Appendix C). Section numbers (§n) here and in the PRs refer to it. It is kept in the archive only because the non-archive docs budget (`pnpm run docs:size`, 350 KB) cannot hold it; this note carries the parts a reviewer needs. |
 | **Where the maps live in code** | Routes: `artifacts/api-server/src/lib/route-permissions.ts` (F2). DB functions: `COMMENT ON FUNCTION … 'perm:…'` and `artifacts/api-server/src/lib/rpc-permissions.ts` (F3). Policies: `supabase/tests/rbac_policies.test.sql` (F4). |
 | **Supersedes** | The permission table of `roles-and-permissions.md` §2 for employees once F5 ships; that note is updated in F6. |
 

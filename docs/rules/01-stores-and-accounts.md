@@ -12,10 +12,12 @@ Status letters and sources: `docs/business-rules.md`.
   subdomain works [Ilkin 2026-12-13]. Steps and hosting: `docs/archive/design-notes/custom-domains.md`.
   B API built in S15 [delegated 2026-12-13]: apex plus www redirect; a daily platform job removes the domain 3 days
   after Pro ends (the same grace as "I paid") and the subdomain is primary again.
-- D Roles: owner (everything), seller (counter, orders, stock receipts and counts within limits), courier (own
-  deliveries only). In code today `admin` = owner and `staff` = seller; courier is new. Who may do what:
-  `docs/design-notes/roles-and-permissions.md` [owner 2026-12-09, [delegated 2026-12-13]]. No manager ("Menecer")
-  or warehouse ("Anbardar") role in v1 [Ilkin 2026-12-13, stock audit Q16].
+- D Roles: owner (everything, never locked out), employee with one store role, courier (own deliveries only). A store
+  role is the owner's editable copy of a read-only template (Satıcı, Kassir, Sifariş operatoru, Anbardar, Marketoloq,
+  Mühasib, Menecer); a new employee gets the default role Satıcı, which keeps the old seller's rights. In code `admin`
+  = owner, `staff` + `users.store_role_id` = employee. Who may do what:
+  `docs/design-notes/roles-and-permissions.md` [owner 2026-12-09, [delegated 2026-12-13], RBAC v1 Ilkin 2026-12-20].
+  Supersedes "no Menecer or Anbardar role in v1" [Ilkin 2026-12-13, stock audit Q16] (S8).
 - D A seller types a goods receipt's invoice cost and confirms the receipt but never sees average cost or margin: cost
   fields are write-only for sellers [Ilkin 2026-12-13, stock audit Q3; delegated 2026-12-13, S3]. A seller makes no minus stock correction outside a stocktake; they
   send the owner a request [Ilkin 2026-12-13, stock audit Q4]. A seller cannot release an order's stock reservation
@@ -24,6 +26,8 @@ Status letters and sources: `docs/business-rules.md`.
   goods receipt, confirm a stocktake, write stock off, enter or void expenses, approve a cash difference over 5 AZN,
   approve a seller's return, approve a debt over the limit, write a debt off, confirm a courier hand-over a seller
   accepted, see cost price and profit [delegated 2026-12-13; debt and hand-over Ilkin 2026-12-13, persona review].
+  Since RBAC v1 the owner can give most of these to a store role through a key; whoever holds the approving key
+  approves (S29). The plan, settings, roles and the audit log stay owner only (roles-and-permissions §2).
 - D A courier sees only orders assigned to them. The customer's phone is hidden 24 hours after delivery; a return
   pick-up is a new assignment and shows the phone again for that task only [delegated 2026-12-13].
 - D Removing a staff member ends their sessions at once; their assigned deliveries go back to the owner's list. Their
