@@ -101,8 +101,35 @@ RU: «Здравствуйте! В админ-панели обновилось 
 If the owner does not want this, once the role editor is on they remove `reviews.moderate` (hides Reviews) or
 `stock.manage` (no receiving, supplier or category edits; hides Categories) from their Satıcı role.
 
-## 8. Open
+## 8. Decided after the v1 QA (2026-12-21)
 
-- Whether a seller may change list prices for one product line when stock arrives at a new cost. Today: `products.manage`.
-- The default discount limit (10%) should be checked with the first shop after a month of sales.
-- Whether the #499 packing edit (owner only today) should open to a key such as `stock.adjust`.
+Decided by Claude as product owner under Ilkin's request of 2026-12-21 ("answer the PO questions yourself, as PO and
+as a shop owner"); the owner may veto any line. The QA report is kept outside the repo.
+
+- **Variant create** keeps `products.manage` + `money.view` (spec §4.1/§5.2 said `stock.manage`): a new variant gets a
+  price and a cost, and costs are `money.view`; the old seller could not do it either.
+- **`/admin/me` fails with 5xx or a network error:** the panel keeps the Seller menu until the next focus or
+  navigation, so the till still opens during a short outage; the API still refuses what the role lacks.
+- **The Seller sees the Customers module with its Reviews tab only** (BA-1). Kept for v1; look at the name again with
+  the pilot shops.
+- **`set_order_status` has no key check in the database** (Appendix B #60): kept for v1. The API checks the keys, the
+  function is not callable from the browser, and couriers use it. A check in the database is v1.1 hardening.
+- **Reservation below the list price:** only gift boxes are held to the list price today, so a seller can hold a normal
+  item below it. This was so before RBAC; it should follow the till rule (a cut over the seller's limit waits for
+  `discounts.override`). A bug of its own, outside RBAC v1.
+- **Role names** compare with `lower()`, so "SATICI" and "Satıcı" count as two names. Accepted for v1: only the owner
+  names roles.
+- **A blank or over-long role name** gets 400 `invalid_input` from the API (OpenAPI limits 1–60); the database CHECK
+  (`23514`) is only reached by a direct call, which the browser cannot make. No change.
+- **With the role editor flag off** the Roles tab shows the default role only, also when custom roles from an earlier
+  "on" still apply. Rare (S40 is forward-only); showing them read-only is v1.1.
+- **Making someone the owner** is stopped by `ST044` (one owner per store), not by a §11 code. Kept: owner transfer is
+  its own flow, not team management.
+- **16 tables still grant browser writes with no write policy** (`audit_log`, `counter_sales`, `stock_movements`,
+  `users` and others); every write is refused by RLS. Revoking the grants is v1.1 hardening, not a pilot change.
+- **Margin routes** (`GET /admin/reports/margins`, `GET /admin/margins`, missing from Appendix A) need `money.view`.
+- **#499 packing edit** stays owner only in v1 (it changes the customer's total and writes stock off); opening it to
+  `orders.manage` + `stock.adjust` is for after the pilot.
+
+Still open: whether a seller may change list prices when stock arrives at a new cost (today `products.manage`), and the
+default 10% discount limit, to check with the first shop after a month of sales.
