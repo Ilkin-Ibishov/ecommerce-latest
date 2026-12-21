@@ -31,6 +31,8 @@ function StaffListView({
   const [roleOverrides, setRoleOverrides] = useState<Record<string, StoreRole>>({});
   const [roleSaving, setRoleSaving] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [inviteSending, setInviteSending] = useState<string | null>(null);
   const { confirm, dialogProps } = useConfirm();
 
   const fetcher = useCallback(
@@ -89,15 +91,40 @@ function StaffListView({
     [confirm, roleOverrides, t],
   );
 
+  // #536 (rbac-v1 §13.3, S14): send a seller's or courier's invite again; the list then shows the new result.
+  const handleResendInvite = useCallback(
+    async (u: AdminUser) => {
+      setActionError(null);
+      setActionNotice(null);
+      setInviteSending(u.id);
+      const res = await adminFetch(apiUrl(`/admin/users/${u.id}/resend-invite`), { method: "POST" });
+      setInviteSending(null);
+      if (res.ok) setActionNotice(t("Admin.Users.inviteResent"));
+      else {
+        const data = await res.json().catch(() => ({}));
+        setActionError(t(userErrorKey(data.error)));
+      }
+      refetch();
+    },
+    [refetch, t],
+  );
+
   const columns = useMemo(
-    () => createUsersColumns({ t, callerId, roleOverrides, roleSaving, onRoleChange: handleRoleChange }),
-    [t, callerId, roleOverrides, roleSaving, handleRoleChange],
+    () =>
+      createUsersColumns({
+        t, callerId, roleOverrides, roleSaving, onRoleChange: handleRoleChange,
+        inviteSending, onResendInvite: (u) => void handleResendInvite(u),
+      }),
+    [t, callerId, roleOverrides, roleSaving, handleRoleChange, inviteSending, handleResendInvite],
   );
 
   return (
     <div className="space-y-4">
       {actionError && (
         <Notice tone="danger" onDismiss={() => setActionError(null)}>{actionError}</Notice>
+      )}
+      {actionNotice && (
+        <Notice tone="success" onDismiss={() => setActionNotice(null)}>{actionNotice}</Notice>
       )}
       <SearchInput
         value={searchInput}
@@ -114,7 +141,7 @@ function StaffListView({
         getRowKey={(u) => u.id}
         empty={
           <TableEmptyState
-            colSpan={5}
+            colSpan={6}
             message={
               search
                 ? t("Admin.Users.emptySearchState").replace("{query}", search)
@@ -138,6 +165,7 @@ export default function StaffSection() {
   const { userId: callerId } = useAdminRole();
   const [addStaffOpen, setAddStaffOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [invite, setInvite] = useState<"sent" | "failed" | null>(null);
 
   return (
     <Panel
@@ -153,11 +181,19 @@ export default function StaffSection() {
         </button>
       }
     >
+      {invite && (
+        <Notice tone={invite === "sent" ? "success" : "warning"} onDismiss={() => setInvite(null)}>
+          {t(invite === "sent" ? "Admin.Users.inviteSentOnAdd" : "Admin.Users.inviteFailedOnAdd")}
+        </Notice>
+      )}
       <StaffListView key={refreshKey} callerId={callerId} />
       <AddStaffModal
         open={addStaffOpen}
         onClose={() => setAddStaffOpen(false)}
-        onCreated={() => setRefreshKey((k) => k + 1)}
+        onCreated={(result) => {
+          setInvite(result);
+          setRefreshKey((k) => k + 1);
+        }}
       />
     </Panel>
   );

@@ -27,6 +27,7 @@ PasswordLogin: {
   codeExpired: "Kodun vaxtı bitib. Yeni kod istəyin.",
   codeMaxAttempts: "Çox səhv cəhd. Yeni kod istəyin.",
   ipBlocked: "Bu internet ünvanından çox kod istənilib, giriş bağlanıb. Mağaza ilə əlaqə saxlayın.",
+  passwordRequired: "Bu hesabın şifrəsi var. Telefon və şifrə ilə daxil olun və ya kodla yeni şifrə qoyun.",
   failed: "Alınmadı. Yenidən yoxlayın.",
 },
 };

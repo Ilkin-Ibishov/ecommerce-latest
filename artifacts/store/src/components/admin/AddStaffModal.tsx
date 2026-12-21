@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 interface Props {
   open: boolean;
   onClose: () => void;
-  onCreated: () => void;
+  onCreated: (invite: "sent" | "failed" | null) => void;
 }
 
 export function formatPhone(val: string): string {
@@ -57,7 +57,7 @@ export function AddStaffModal({ open, onClose, onCreated }: Props) {
         return;
       }
       resetForm();
-      onCreated();
+      onCreated(data.invite_status === "sent" || data.invite_status === "failed" ? data.invite_status : null);
       onClose();
     } catch (err: any) {
       setError(err?.message || t("Admin.Common.error"));

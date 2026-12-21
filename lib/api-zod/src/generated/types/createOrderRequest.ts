@@ -6,8 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AddressDetails } from './addressDetails';
-import type { DeliveryLocation } from './deliveryLocation';
 import type { CreateOrderRequestItemsItem } from './createOrderRequestItemsItem';
+import type { DeliveryLocation } from './deliveryLocation';
 
 export interface CreateOrderRequest {
   /**

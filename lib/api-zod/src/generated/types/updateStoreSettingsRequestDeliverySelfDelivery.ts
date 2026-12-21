@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+/**
+ * #494. The owner and sellers may carry own-courier orders. Unset, on only in a store with no courier.
+ */
 export type UpdateStoreSettingsRequestDeliverySelfDelivery = typeof UpdateStoreSettingsRequestDeliverySelfDelivery[keyof typeof UpdateStoreSettingsRequestDeliverySelfDelivery];
 
 

@@ -165,7 +165,9 @@ paths:
         "200":
           description: Code accepted, session started. has_password says whether the account has a password.
         "400":
-          description: Invalid input, wrong code, or weak_password (reason names the rule) when new_password is given
+          description: >-
+            Invalid input, wrong code, or weak_password (reason names the rule) when new_password is given;
+            password_required when a team member (owner, seller or courier) who has a password sends no new_password (#536)
         "403":
           description: ip_blocked (this IP asked for more than 20 codes in a day and waits for an unblock)
         "404":
@@ -5798,6 +5800,49 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /admin/users/{id}/resend-invite:
+    post:
+      operationId: resendStaffInvite
+      tags: [users]
+      summary: Send a seller or courier the WhatsApp invite again
+      description: >-
+        Owner only (#536; #542 moves it to employees.manage). At most one invite per member every 10 minutes and five a
+        Baku business day, counting the invite sent on add. The result is kept for the team list and audited
+        (resend_invite).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Invite sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffInviteResult"
+        "403":
+          description: Owner only
+        "404":
+          description: not_found (no seller or courier with this id in the store)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: invite_rate_limited, with retry_after_s in seconds
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteRateLimited"
+        "503":
+          description: messaging_unavailable (WhatsApp could not send it; the failure is recorded)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /admin/users/{id}/role:
     patch:
       operationId: updateUserRole
@@ -8948,6 +8993,23 @@ components:
                 $ref: "#/components/schemas/UserRole"
               order_count:
                 type: integer
+              has_password:
+                type: boolean
+                description: Team rows only (#536). The member has set a password.
+              last_sign_in_at:
+                type: string
+                format: date-time
+                nullable: true
+                description: Team rows only (#536). The member's last code or password sign-in, or null.
+              invite_status:
+                type: string
+                enum: [sent, failed]
+                nullable: true
+                description: Team rows only (#536). Result of the last WhatsApp invite, or null when none was sent.
+              invite_error:
+                type: string
+                nullable: true
+                description: Team rows only (#536). Short reason of a failed invite, for example messaging_unavailable.
             required:
               - id
               - order_count
@@ -9002,9 +9064,35 @@ components:
         promoted:
           type: boolean
           description: Present (true) only when an existing customer was promoted
+        invite_status:
+          type: string
+          enum: [sent, failed]
+          description: >-
+            #536. Result of the WhatsApp invite sent on add. A failed invite never fails the add; the team list shows
+            the reason and the owner can resend it.
       required:
         - success
         - user
+    StaffInviteResult:
+      type: object
+      properties:
+        invite_status:
+          type: string
+          enum: [sent]
+      required:
+        - invite_status
+    InviteRateLimited:
+      type: object
+      properties:
+        error:
+          type: string
+          enum: [invite_rate_limited]
+        retry_after_s:
+          type: integer
+          minimum: 1
+      required:
+        - error
+        - retry_after_s
     UpdateUserRoleRequest:
       type: object
       properties:

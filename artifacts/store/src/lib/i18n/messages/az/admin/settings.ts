@@ -150,6 +150,7 @@ export default {
       record_reservation_payment: "Rezervasiya ödənişi qeyd edildi",
       release_reservation: "Rezervasiya azad edildi",
       reorder_brands: "Brendlər yenidən sıralandı",
+      resend_invite: "Dəvət yenidən göndərildi",
       resolve_stocktake_conflict: "Sayım ziddiyyəti həll edildi",
       reverse_goods_receipt: "Mal qəbulu geri qaytarıldı",
       send_notification: "Bildiriş göndərildi",

@@ -8,9 +8,9 @@
 
 export interface LocationLinkRequest {
   /**
-   * What the customer sent, such as a Google Maps link or "40.4093, 49.8671".
-   * @minLength 1
-   * @maxLength 2000
-   */
+     * What the customer sent, such as a Google Maps link or "40.4093, 49.8671".
+     * @minLength 1
+     * @maxLength 2000
+     */
   text: string;
 }

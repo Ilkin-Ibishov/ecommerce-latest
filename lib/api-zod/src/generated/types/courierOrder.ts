@@ -6,8 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AddressDetails } from './addressDetails';
-import type { MapPoint } from './mapPoint';
 import type { CourierOrderLine } from './courierOrderLine';
+import type { MapPoint } from './mapPoint';
 
 export interface CourierOrder {
   id: string;

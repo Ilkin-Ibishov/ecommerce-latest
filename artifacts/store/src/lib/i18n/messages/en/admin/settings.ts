@@ -152,6 +152,7 @@ const part = {
       record_reservation_payment: "Record reservation payment",
       release_reservation: "Release reservation",
       reorder_brands: "Reorder brands",
+      resend_invite: "Resend invite",
       resolve_stocktake_conflict: "Resolve stocktake conflict",
       reverse_goods_receipt: "Reverse goods receipt",
       send_notification: "Send notification",
