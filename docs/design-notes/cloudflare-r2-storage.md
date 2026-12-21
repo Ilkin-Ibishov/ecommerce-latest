@@ -4,7 +4,7 @@ Issue #437 moves uploaded product images and store assets from Supabase Storage 
 gains a 10× larger free storage tier (10 GB vs 1 GB), \$0 egress (vs 5 GB uncached / 5 GB cached on Supabase Free),
 and faster edge delivery under our own domain.
 
-Status: **draft — waiting for owner review**.
+Status: **approved** by the owner on 2026-12-21 (decisions: `wsrv.nl` for image resizing, `aws4fetch` S3 client, one bucket per environment).
 
 ## 1. Current state
 
