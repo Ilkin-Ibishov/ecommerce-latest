@@ -10,7 +10,8 @@
 --   * in the caller's store (default_store_id(): the signed-in user's store; a session without JWT claims, such as a
 --     migration or a pgTAP test, the default store; anyone else nothing), and
 --   * to a holder of stock.view, counter.view or orders.view (the keys of every screen that shows the warning or the
---     "Stok çatmır" badge), or to the server roles store_api and service_role, which read it before this change.
+--     "Stok çatmır" badge), to the server roles store_api and service_role, which read it before this change, or
+--     to a session with no JWT claims at all (a direct database connection; claims without a role do not count).
 -- RLS on orders, order_items and reservations is unchanged: the new readers still cannot open an order or a hold.
 -- held_before now counts every hold of the variant whoever reads it, so the queue is the same for every role.
 -- The view keeps its name, columns, types and security_invoker, so order_marks (20261221150100) and the browser
@@ -40,8 +41,9 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $$
     AND pv.track_stock
     AND pv.store_id = (SELECT public.default_store_id())
     AND r.store_id = pv.store_id
-    AND ((SELECT COALESCE(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', ''))
-           IN ('', 'store_api', 'service_role')
+    AND ((SELECT nullif(current_setting('request.jwt.claims', true), '') IS NULL)
+         OR (SELECT nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role')
+              IN ('store_api', 'service_role')
          OR (SELECT public.has_my_permission('stock.view'))
          OR (SELECT public.has_my_permission('counter.view'))
          OR (SELECT public.has_my_permission('orders.view')))

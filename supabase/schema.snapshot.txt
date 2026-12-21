@@ -9003,8 +9003,9 @@ AS $function$
     AND pv.track_stock
     AND pv.store_id = (SELECT public.default_store_id())
     AND r.store_id = pv.store_id
-    AND ((SELECT COALESCE(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', ''))
-           IN ('', 'store_api', 'service_role')
+    AND ((SELECT nullif(current_setting('request.jwt.claims', true), '') IS NULL)
+         OR (SELECT nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role')
+              IN ('store_api', 'service_role')
          OR (SELECT public.has_my_permission('stock.view'))
          OR (SELECT public.has_my_permission('counter.view'))
          OR (SELECT public.has_my_permission('orders.view')))

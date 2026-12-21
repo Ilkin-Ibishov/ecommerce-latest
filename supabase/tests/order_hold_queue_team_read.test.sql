@@ -6,7 +6,7 @@
 -- rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(24);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000566a01', 'k566-stock@example.invalid'),
@@ -145,24 +145,27 @@ select is(pg_temp.q_before('00000000-0000-4000-8000-000000566c0b'), 2::numeric,
 select is(pg_temp.q_short('00000000-0000-4000-8000-000000566c0b'), 1::numeric, 'so order B is the short one');
 select is(pg_temp.orders_read(), 0::bigint, 'the Cashier still reads no orders');
 
--- 17-18. The Marketer holds none of the three keys and reads nothing.
+-- 17-19. The Marketer holds none of the three keys and reads nothing.
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000566a03","role":"authenticated"}';
 select ok(not public.has_my_permission('stock.view') and not public.has_my_permission('counter.view')
   and not public.has_my_permission('orders.view'), 'fixture: the Marketer has none of the three keys');
 select is(pg_temp.q_rows(), 0::bigint, 'the Marketer reads no holds');
+-- Claims with no role are not a server caller.
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000566a03"}';
+select is(pg_temp.q_rows(), 0::bigint, 'claims without a role read no holds');
 
--- 19. A customer reads no holds.
+-- 20. A customer reads no holds.
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000566a05","role":"authenticated"}';
 select is(pg_temp.q_rows(), 0::bigint, 'a customer reads no holds');
 
--- 20-21. The Seller (orders.view) still sees the badge count on the order list.
+-- 21-22. The Seller (orders.view) still sees the badge count on the order list.
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000566a04","role":"authenticated"}';
 select is((select m.short_units from public.order_marks m where m.order_id = '00000000-0000-4000-8000-000000566c0b'),
   1, 'the Seller sees order B short 1 on the order list');
 select is((select m.short_units from public.order_marks m where m.order_id = '00000000-0000-4000-8000-000000566c0a'),
   0, 'and order A covered');
 
--- 22-23. The owner reads the whole queue of their store only.
+-- 23-24. The owner reads the whole queue of their store only.
 select set_config('request.jwt.claims', format('{"sub":"%s","role":"authenticated"}', current_setting('k566.owner')), true);
 select is(pg_temp.q_rows_with_order(), 2::bigint, 'the owner reads both holds');
 select is(pg_temp.q_other_store(), 0::bigint, 'and not another store''s');
