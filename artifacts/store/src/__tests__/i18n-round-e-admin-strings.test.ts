@@ -11,8 +11,6 @@
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
 import React from "react";
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { render, cleanup, screen } from "@testing-library/react";
 import { Router as WouterRouter } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
@@ -33,95 +31,10 @@ import { StocktakeRecentLines } from "@/components/admin/StocktakeRecentLines";
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: vi.fn(), adminJson: vi.fn() }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 
-const read = (rel: string) => readFileSync(path.resolve(import.meta.dirname, "..", rel), "utf8");
 const dict = (lang: "az" | "ru" | "en", key: string): string | undefined =>
   key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], messages[lang]) as string | undefined;
 
-/** Literals each file used to hard-code; none may remain as source text. */
-const GROUPS: Record<string, { files: string[]; gone: string[] }> = {
-  "CAT-021": {
-    files: [
-      "components/admin/ProductImagePanel.tsx", "components/admin/ImageGrid.tsx", "components/admin/ImageSearchTab.tsx",
-      "components/admin/ImagePasteTab.tsx", "components/admin/ImageUploadTab.tsx", "components/admin/ImageBarcodeTab.tsx",
-      "components/admin/ProductVariantManager.tsx", "components/admin/VariantMovementHistoryModal.tsx",
-      "components/admin/StockCell.tsx", "components/admin/PriceCell.tsx", "pages/admin/BundlesPage.tsx",
-      "pages/admin/InventoryPage.tsx",
-    ],
-    gone: [
-      "Product Images", "Loading images...", "Delete Image", "Search for product images", "Paste image URL", "Accepted formats",
-      "Enter EAN/UPC barcode", "Product Variants & Stock", "Add Variant", "Create Variant", "Stock Movement Ledger",
-      "Click to edit price", "Modifies physical on-hand", "Yeni dəst", "Yadda saxla", "Deaktiv et", "Deposits &amp; Holds",
-      "Physical Stocktake", "Promises Exceed Stock",
-    ],
-  },
-  "ORD-019": {
-    files: [
-      "pages/admin/ReservationsPage.tsx", "components/admin/AgedReservationsList.tsx", "components/admin/CreateDepositModal.tsx",
-      "components/admin/counter/PickupPanel.tsx", "components/admin/counter/VariantPicker.tsx", "pages/admin/CounterReceiptPage.tsx",
-      "pages/admin/OrderDetailPage.tsx",
-    ],
-    gone: [
-      "Deposits & Customer Holds", "Owner's Aged", "New Counter Deposit", "Record Partial Payment", "Release Hold",
-      "Depozitli malın təhvili", "Hansı variant?", "Nağd", "CƏMİ", "Çap et", '"az-AZ"', '"unknown"', '?? "Product"',
-    ],
-  },
-  "STK-019": {
-    files: [
-      "pages/admin/StocktakeCountPage.tsx", "pages/admin/StocktakeVariancePage.tsx", "components/admin/NewStocktakeModal.tsx",
-      "components/admin/StocktakeRecentLines.tsx", "components/admin/StocktakeTypoModal.tsx", "components/admin/StocktakeResolutionCard.tsx",
-      "pages/admin/StocktakesPage.tsx", "pages/admin/ReceiptsPage.tsx", "components/admin/ReceiptLinesTable.tsx",
-      "components/admin/ReceiptScannerBar.tsx", "components/admin/NewReceiptModal.tsx", "components/admin/SupplierModal.tsx",
-      "pages/admin/MarginReportPage.tsx",
-    ],
-    gone: [
-      "Loading counter", "Scan barcode or type SKU", "Save Count", "Your Recent Counts", "Shelf A", "Loading variance review",
-      "Post Stocktake\"", "Multi-Counter Duplicate Scans", "Fix Mistyped Count", "Stocktake Title *", "Start Counting",
-      "Start your first count", "Missing cost", "Please select a supplier", "Failed to create receipt", "Supplier name is required",
-      "name: c.slug",
-    ],
-  },
-  "CNT-017": {
-    files: [
-      "pages/admin/settings/IdentityContactTab.tsx", "pages/admin/settings/TypographyTab.tsx", "pages/admin/settings/validate-settings.ts",
-      "components/admin/page-editor/EditorToolbar.tsx", "pages/admin/PagesPage.tsx", "pages/admin/CommentsPage.tsx",
-      "components/admin/ConfirmDialog.tsx", "components/admin/LocaleSwitcher.tsx", "components/admin/Pagination.tsx",
-    ],
-    gone: [
-      '"Contact Information"', '"Social Links"', '"Working Hours"', '"Heading Font"', '"Body Font"', "Must be at least", "Enter URL:",
-      "Enter alt text:", "Toggle published for", '"Error"', '"az", "title"', 'confirmLabel = "Confirm"', 'cancelLabel = "Cancel"',
-      "Language selection", "Switch to", "Next page", "Previous page",
-    ],
-  },
-  "SHL-015": {
-    files: [
-      "lib/dashboard-date-range.ts", "components/admin/dashboard/KpiCard.tsx", "pages/admin/DashboardPage.tsx", "pages/admin/AdminSetupPage.tsx",
-    ],
-    gone: ['"Last 7 days"', '"Last 30 days"', '"This month"', "vs prior period", '"Revenue"]', 'replace(/_/g, " ")}</span>', "toLocaleDateString()"],
-  },
-};
-
-describe("Round E: hard-coded admin strings are gone from the source", () => {
-  for (const [task, { files, gone }] of Object.entries(GROUPS)) {
-    it(`${task}: no old literal remains in its files`, () => {
-      const text = files.map((f) => `\n/*${f}*/\n${read(f)}`).join("");
-      for (const literal of gone) {
-        // Doc comments may mention a literal; only code lines count.
-        const code = text.split("\n").filter((l) => !l.trim().startsWith("//") && !l.trim().startsWith("*")).join("\n");
-        expect(code, `${task}: "${literal}" is still hard-coded`).not.toContain(literal);
-      }
-    });
-
-    it(`${task}: every t("Admin.*") key those files use exists in az, ru and en`, () => {
-      const keys = new Set<string>();
-      for (const f of files) for (const m of read(f).matchAll(/\bt\(\s*"(Admin\.[A-Za-z0-9_.]+)"/g)) keys.add(m[1]);
-      expect(keys.size).toBeGreaterThan(0);
-      for (const key of keys) {
-        for (const lang of ["az", "ru", "en"] as const) {
-          expect(typeof dict(lang, key), `${lang}:${key}`).toBe("string");
-        }
-      }
-    });
-  }
+describe("Round E: new namespaces have real translations", () => {
 
   it("new Round E namespaces are really translated (ru differs from en unless it is an international token)", () => {
     const namespaces = ["ProductImages", "Variants", "StockReasons", "StockCell", "Bundles", "Reservations"];

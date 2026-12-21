@@ -24,6 +24,7 @@ test.describe("Admin Panel", () => {
 
   test.describe("Dashboard", () => {
     test("shows KPI cards with revenue and order data", async ({ page }) => {
+      await page.goto("/admin/reports");
       await expect(page.getByText("Sales", { exact: true }).first()).toBeVisible();
       await expect(page.getByText("Orders").first()).toBeVisible();
       await expect(page.getByText("Average basket")).toBeVisible();
@@ -31,17 +32,18 @@ test.describe("Admin Panel", () => {
     });
 
     test("date range selector changes displayed data", async ({ page }) => {
+      await page.goto("/admin/reports");
       const btn7d = page.getByRole("button", { name: "7D" });
       await btn7d.click();
       await expect(btn7d).toHaveAttribute("aria-pressed", "true");
       await expect(page.getByText("Last 7 days").first()).toBeVisible({ timeout: 10000 });
     });
 
-    test("low stock alert section is visible", async ({ page }) => {
-      const lowStockSection = page.getByText("Low Stock Alert");
-      if (await lowStockSection.isVisible().catch(() => false)) {
-        await expect(page.getByRole("link", { name: "Manage →" })).toBeVisible();
-      }
+    test("low stock alert is not on Today (the queue carries it)", async ({ page }) => {
+      await page.goto("/admin");
+      await expect(page.getByText("Sales today")).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("button", { name: "7D" })).toHaveCount(0);
+      await expect(page.getByText("Low Stock Alert")).toHaveCount(0);
     });
   });
 
@@ -69,12 +71,12 @@ test.describe("Admin Panel", () => {
     });
 
     test("bulk selection shows action bar", async ({ page }) => {
+      // Every product row has a checkbox (ProductRow.tsx) and the seed data guarantees rows.
       const firstCheckbox = page.locator("table tbody tr input[type=checkbox]").first();
-      if (await firstCheckbox.isVisible().catch(() => false)) {
-        await firstCheckbox.check();
-        await expect(page.getByText("1 selected")).toBeVisible();
-        await expect(page.getByText("Bulk Price")).toBeVisible();
-      }
+      await expect(firstCheckbox).toBeVisible({ timeout: 10_000 });
+      await firstCheckbox.check();
+      await expect(page.getByText("1 selected")).toBeVisible();
+      await expect(page.getByText("Bulk Price")).toBeVisible();
     });
 
     test("category filter is available", async ({ page }) => {
@@ -122,13 +124,15 @@ test.describe("Admin Panel", () => {
     });
 
     test("inline stock editing", async ({ page }) => {
-      const stockCell = page.locator("button[title='Click to edit stock']").first();
-      if (await stockCell.isVisible().catch(() => false)) {
-        await stockCell.click();
-        const input = page.locator("input[type=number]").first();
-        await expect(input).toBeVisible();
-        await input.press("Escape");
-      }
+      // StockCell's edit button (owner, single-variant product); Escape cancels without saving.
+      const editButton = page.getByTitle(/^Click to change the number on the shelf/).first();
+      await expect(editButton).toBeVisible({ timeout: 20000 });
+      await editButton.click();
+      const input = page.getByTitle("Physical on-hand quantity");
+      await expect(input).toBeVisible();
+      await input.press("Escape");
+      await expect(input).toHaveCount(0);
+      await expect(editButton).toBeVisible();
     });
   });
 
@@ -142,7 +146,7 @@ test.describe("Admin Panel", () => {
   test.describe("Coupons Page", () => {
     test("displays coupons and new coupon button", async ({ page }) => {
       await page.goto("/admin/coupons");
-      await expect(page.getByRole("heading", { name: "Coupons" })).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("heading", { name: "Customers" })).toBeVisible({ timeout: 20000 });
       await expect(page.getByRole("button", { name: /New Coupon/i })).toBeVisible();
     });
   });
@@ -150,7 +154,7 @@ test.describe("Admin Panel", () => {
   test.describe("Categories Page", () => {
     test("displays categories table", async ({ page }) => {
       await page.goto("/admin/categories");
-      await expect(page.getByRole("heading", { name: "Categories" })).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("heading", { name: "Products" })).toBeVisible({ timeout: 20000 });
       await expect(page.locator("table")).toBeVisible();
     });
   });
@@ -158,7 +162,7 @@ test.describe("Admin Panel", () => {
   test.describe("Audit Log Page", () => {
     test("displays audit log with filter controls", async ({ page }) => {
       await page.goto("/admin/audit");
-      await expect(page.getByRole("heading", { name: "Audit Log" })).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible({ timeout: 20000 });
       await expect(page.locator("select").filter({ hasText: "All actions" })).toBeVisible();
       await expect(page.locator("input[type=date]").first()).toBeVisible();
     });
@@ -167,7 +171,7 @@ test.describe("Admin Panel", () => {
   test.describe("Comments Page", () => {
     test("displays the review tabs", async ({ page }) => {
       await page.goto("/admin/comments");
-      await expect(page.getByRole("heading", { name: "Comments" })).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("heading", { name: "Customers" })).toBeVisible({ timeout: 20000 });
       // S12c: one list at a time, under tabs waiting / approved / hidden.
       await expect(page.getByRole("tab", { name: "Pending Approval" })).toHaveAttribute("aria-selected", "true");
       await expect(page.getByRole("heading", { name: /Pending Approval \(\d+\)/ })).toBeVisible();

@@ -11,7 +11,7 @@ import type { OrderTransferRow } from "@/lib/queries/order-desk";
 import type { DeskResult } from "./useOrderDesk";
 import { VoidTransferDialog } from "./VoidTransferDialog";
 
-const OPEN = ["pending", "phone_verified", "courier_assigned", "shipped"];
+const OPEN = ["pending", "phone_verified", "preparing", "ready_for_dispatch", "shipped", "delivery_failed"];
 
 /** "1,50" or "1.50" to 1.5; anything else (or more than 2 decimals) to null. */
 export function parseAzn(raw: string): number | null {
@@ -23,11 +23,14 @@ export function parseAzn(raw: string): number | null {
 
 /** S9: transfers ("paid by transfer") on an order; only the owner voids one, with a reason. */
 export function OrderTransfersPanel({
-  status, transfers, isOwner, recordTransfer, voidTransfer,
+  status, transfers, canRecord, canVoid, recordTransfer, voidTransfer,
 }: {
   status: string;
   transfers: OrderTransferRow[];
-  isOwner: boolean;
+  /** #541: POST /admin/orders/:id/transfers needs orders.manage. */
+  canRecord: boolean;
+  /** POST …/transfers/:transferId/void needs money.out. */
+  canVoid: boolean;
   recordTransfer: (amount: number, note: string) => Promise<DeskResult>;
   voidTransfer: (id: string, reason: string) => Promise<DeskResult>;
 }) {
@@ -65,7 +68,7 @@ export function OrderTransfersPanel({
             <li key={tr.id} className="flex flex-wrap items-center gap-x-3 py-2">
               <Money value={tr.amount} className={tr.voided_at ? "line-through text-muted-foreground" : "font-medium"} />
               <span className="text-muted-foreground">{formatDate(tr.created_at)}</span>
-              {isOwner && !tr.voided_at && (
+              {canVoid && !tr.voided_at && (
                 <button
                   type="button"
                   onClick={() => setVoiding(tr)}
@@ -84,7 +87,7 @@ export function OrderTransfersPanel({
           ))}
         </ul>
       )}
-      {OPEN.includes(status) && (
+      {OPEN.includes(status) && canRecord && (
         <form onSubmit={submit} noValidate className="space-y-3 border-t border-border pt-3">
           <Field label={t("Admin.OrderDesk.amount")} error={amountError} required>
             <Input

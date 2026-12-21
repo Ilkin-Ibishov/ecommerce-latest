@@ -21,6 +21,7 @@ import { getAdminSupabase } from "../lib/supabase";
 import { createStoreDb } from "../lib/store-db";
 import { rpcAllowedForStore } from "../lib/store-rpc";
 import { sendInternalError } from "../lib/db-error";
+import { reportRequestError } from "../lib/observability";
 
 const router: IRouter = Router();
 
@@ -131,6 +132,7 @@ router.get(
         { issues: orderMetricsParsed.error.issues },
         "Failed to parse store order metrics payload",
       );
+      reportRequestError(req, orderMetricsParsed.error, "Failed to parse store order metrics payload");
       res.status(500).json({ error: "Internal server error" });
       return;
     }

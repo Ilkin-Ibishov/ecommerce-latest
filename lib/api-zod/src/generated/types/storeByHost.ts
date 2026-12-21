@@ -14,4 +14,6 @@ export interface StoreByHost {
   pause_reason: string | null;
   /** The store's main address (https and its primary verified hostname), used for canonical links. Falls back to the asked host. */
   primary_origin: string;
+  /** First above-the-fold hero image URL (active banner or lead featured product) for edge preload hints. */
+  hero_image_url?: string | null;
 }

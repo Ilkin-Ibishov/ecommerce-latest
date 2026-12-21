@@ -65,9 +65,11 @@ function QuantityCell({
 
 // The seller may sell at a price other than the list price (a little more for a customer who
 // can pay it, a little less to close a sale). The list price stays visible beside it.
-function PriceCell({ line, disabled, onChange, invalidMessageId, onInvalid }: {
+function PriceCell({ line, disabled, allowZeroPrice, invalid, onChange, invalidMessageId, onInvalid }: {
   line: CartLine;
   disabled: boolean;
+  allowZeroPrice: boolean;
+  invalid: boolean;
   onChange: (p: number) => void;
   invalidMessageId?: string;
   onInvalid: (invalid: boolean) => void;
@@ -79,7 +81,7 @@ function PriceCell({ line, disabled, onChange, invalidMessageId, onInvalid }: {
   }, [line.unit_price]);
 
   const commit = () => {
-    const p = parseUnitPrice(val);
+    const p = parseUnitPrice(val, allowZeroPrice);
     onInvalid(p === null);
     if (p === null) {
       setVal(line.unit_price.toFixed(2));
@@ -96,6 +98,7 @@ function PriceCell({ line, disabled, onChange, invalidMessageId, onInvalid }: {
       disabled={disabled}
       value={val}
       aria-label={t("Admin.Counter.unitPrice")}
+      aria-invalid={invalid || undefined}
       aria-describedby={invalidMessageId}
       onChange={(e) => { setVal(e.target.value); onInvalid(false); }}
       onFocus={(e) => e.currentTarget.select()}
@@ -114,10 +117,11 @@ function PriceCell({ line, disabled, onChange, invalidMessageId, onInvalid }: {
 
 // The cart with the two warnings the cashier needs before payment (M3 spec §7, §8):
 // more than the system's on-hand (the sale will need the owner), and selling reserved stock.
-export function CartLines({ lines, nets, locked, onQuantity, onPrice, onRemove, onCounted }: {
+export function CartLines({ lines, nets, locked, allowZeroPrice = true, onQuantity, onPrice, onRemove, onCounted }: {
   lines: CartLine[];
   nets: number[];
   locked: boolean;
+  allowZeroPrice?: boolean;
   onQuantity: (key: string, quantity: number) => void;
   onPrice: (key: string, price: number) => void;
   onRemove: (key: string) => void;
@@ -159,7 +163,8 @@ export function CartLines({ lines, nets, locked, onQuantity, onPrice, onRemove, 
                     <>{line.unit_price.toFixed(2)} AZN<span className="ml-2 rounded-md bg-secondary px-1.5 text-xs font-semibold text-ink">{t("Admin.Counter.bundleBadge")}</span></>
                   ) : (
                     <span className="inline-flex flex-wrap items-center gap-1">
-                      <PriceCell line={line} disabled={locked} onChange={(p) => onPrice(line.key, p)}
+                      <PriceCell line={line} disabled={locked} allowZeroPrice={allowZeroPrice} invalid={priceInvalid}
+                        onChange={(p) => onPrice(line.key, p)}
                         invalidMessageId={priceInvalid ? priceInvalidId : undefined}
                         onInvalid={(bad) => setInvalidPriceKey((k) => (bad ? line.key : k === line.key ? null : k))} />
                       AZN
@@ -198,7 +203,7 @@ export function CartLines({ lines, nets, locked, onQuantity, onPrice, onRemove, 
               {invalid && t("Admin.Counter.quantityInvalid").replace("{max}", String(MAX_QUANTITY))}
             </p>
             <p id={priceInvalidId} role="status" className={priceInvalid ? "mt-1 text-sm text-destructive" : undefined}>
-              {priceInvalid && t("Admin.Counter.priceInvalid").replace("{max}", String(MAX_UNIT_PRICE))}
+              {priceInvalid && t(allowZeroPrice ? "Admin.Counter.priceInvalid" : "Admin.Counter.priceInvalidPositive").replace("{max}", String(MAX_UNIT_PRICE))}
             </p>
             {overOnHand && (
               <p className="mt-2 flex items-start gap-1.5 rounded-[10px] bg-warning/10 px-3 py-2 text-sm text-warning">

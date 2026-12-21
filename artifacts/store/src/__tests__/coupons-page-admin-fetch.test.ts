@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, screen, waitFor, cleanup } from "@testing-library/react";
 import AdminCouponsPage from "@/pages/admin/CouponsPage";
+import { jsonResponse } from "@/__tests__/helpers/http";
 
 /**
  * SEC-003 — `CouponsPage` reads its list through the admin API (`adminFetch
@@ -87,17 +88,9 @@ vi.mock("@/lib/supabase/client", () => ({
 }));
 
 // i18n: t() echoes the key so headings/labels are deterministic, queryable.
-vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+vi.mock("@/lib/i18n/context");
 
 /** Build a real Response so the page's `r.json()` works. */
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
 
 beforeEach(() => {
   vi.clearAllMocks();

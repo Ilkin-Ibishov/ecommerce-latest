@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
+import type { CartItem } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import CheckoutSteps from "@/components/storefront/CheckoutSteps";
@@ -13,6 +14,8 @@ interface CheckoutSuccessProps {
   total: number;
   /** Delivery fee the server charged, or null when it is told at confirmation. */
   fee: number | null;
+  /** Snapshot of the items ordered, captured before clearing the cart. */
+  items?: CartItem[];
 }
 
 const NEXT_STEPS = ["received", "confirm", "courier", "delivered"] as const;
@@ -21,7 +24,7 @@ const NEXT_STEPS = ["received", "confirm", "courier", "delivered"] as const;
  * "Order received" screen (MShopSuccess board): a check that draws itself, the order chips, what happens
  * next as a short timeline, and two ways on. With reduced motion the check is simply there.
  */
-export function CheckoutSuccess({ locale, name, phone, orderId, total, fee }: CheckoutSuccessProps) {
+export function CheckoutSuccess({ locale, name, phone, orderId, total, fee, items = [] }: CheckoutSuccessProps) {
   const { t } = useI18n();
   const [drawn, setDrawn] = useState(false);
 
@@ -31,6 +34,8 @@ export function CheckoutSuccess({ locale, name, phone, orderId, total, fee }: Ch
   }, []);
 
   const shortId = orderId.slice(0, 8).toUpperCase();
+  const trackHref = orderId ? `/${locale}/orders/${orderId.slice(0, 8)}` : `/${locale}/profile`;
+  const totalQty = items.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
     <div className="bg-muted">
@@ -94,8 +99,32 @@ export function CheckoutSuccess({ locale, name, phone, orderId, total, fee }: Ch
           </ol>
         </section>
 
-        <div className="d-rise flex flex-col gap-2 pt-2 sm:flex-row" style={{ "--i": 3 } as React.CSSProperties}>
-          <Link href={`/${locale}/profile`} className={cn(dButtonVariants({ size: "touch", className: "w-full px-6 sm:w-auto" }), "sm:flex-1")}>
+        {items.length > 0 && (
+          <section aria-labelledby="checkout-items" className="d-rise rounded-2xl bg-background px-5 py-5 sm:px-8" style={{ "--i": 3 } as React.CSSProperties}>
+            <h2 id="checkout-items" className="mb-3 flex items-baseline justify-between gap-3 text-base font-semibold text-ink">
+              <span>{t("OrderTracking.orderItems")}</span>
+              <span className="tabular text-[13px] font-normal text-muted-foreground">
+                {t("StoreBuy.account.itemsCount").replace("{count}", String(totalQty))}
+              </span>
+            </h2>
+            <ul className="divide-y divide-border">
+              {items.map((item) => (
+                <li key={item.product_id} className="flex items-baseline justify-between gap-3 py-2.5 text-sm">
+                  <span className="min-w-0 text-ink">
+                    {item.title}{" "}
+                    <span className="tabular text-muted-foreground">×{item.quantity}</span>
+                  </span>
+                  <span className="tabular shrink-0 font-medium text-ink">
+                    {(item.price * item.quantity).toFixed(2)} AZN
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <div className="d-rise flex flex-col gap-2 pt-2 sm:flex-row" style={{ "--i": 4 } as React.CSSProperties}>
+          <Link href={trackHref} className={cn(dButtonVariants({ size: "touch", className: "w-full px-6 sm:w-auto" }), "sm:flex-1")}>
             {t("Checkout.trackOrder")}
           </Link>
           <Link href={`/${locale}`} className={cn(dButtonVariants({ variant: "outline", size: "touch", className: "w-full px-6 font-semibold sm:w-auto" }), "sm:flex-1")}>

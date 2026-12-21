@@ -24,7 +24,7 @@ const data: Row[] = [
 
 test("renders the export button", async ({ mount }) => {
   const component = await mount(
-    <I18nProvider locale="en">
+    <I18nProvider locale="en" includeAdmin>
       <CSVExportButton data={data} columns={columns} filename="test-export" />
     </I18nProvider>
   );
@@ -34,7 +34,7 @@ test("renders the export button", async ({ mount }) => {
 
 test("button is enabled when data is present", async ({ mount }) => {
   const component = await mount(
-    <I18nProvider locale="en">
+    <I18nProvider locale="en" includeAdmin>
       <CSVExportButton data={data} columns={columns} filename="test-export" />
     </I18nProvider>
   );
@@ -43,7 +43,7 @@ test("button is enabled when data is present", async ({ mount }) => {
 
 test("button is disabled when data is empty", async ({ mount }) => {
   const component = await mount(
-    <I18nProvider locale="en">
+    <I18nProvider locale="en" includeAdmin>
       <CSVExportButton data={[]} columns={columns} filename="test-export" />
     </I18nProvider>
   );
@@ -52,14 +52,12 @@ test("button is disabled when data is empty", async ({ mount }) => {
 
 test("clicking export triggers a download", async ({ mount, page }) => {
   const component = await mount(
-    <I18nProvider locale="en">
+    <I18nProvider locale="en" includeAdmin>
       <CSVExportButton data={data} columns={columns} filename="test-export" />
     </I18nProvider>
   );
-  const downloadPromise = page.waitForEvent("download", { timeout: 5000 }).catch(() => null);
+  const downloadPromise = page.waitForEvent("download", { timeout: 5000 });
   await component.click();
   const download = await downloadPromise;
-  if (download) {
-    expect(download.suggestedFilename()).toMatch(/^test-export-\d{4}-\d{2}-\d{2}\.csv$/);
-  }
+  expect(download.suggestedFilename()).toMatch(/^test-export-\d{4}-\d{2}-\d{2}\.csv$/);
 });

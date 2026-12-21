@@ -1,18 +1,15 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@workspace/supabase-types";
 import { loginTestUser, type AuthSession } from "../helpers/auth";
 import { generatePhone } from "../helpers/isolation";
+import { serviceClient } from "../helpers/store.js";
+import { createCourier, giveOrderCourier, removeCourier } from "../helpers/courier.js";
 
 /**
  * Delivery cost integration tests (spec §11).
  * Runs in CI serial tier against live Supabase and running API.
  */
 const ORIGIN = `http://localhost:${process.env.PORT || "5000"}`;
-const db = createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-  global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } },
-  auth: { persistSession: false },
-});
+const db = serviceClient();
 
 let adminSession: AuthSession;
 let originalSettings: DeliverySettings | null = null;
@@ -221,18 +218,25 @@ describe("Delivery cost at confirmation serial integration suite", () => {
     expect(resThreeDecimals.status).toBe(400);
   });
 
-  it("courier_assigned, shipped and delivered are each refused while the fee is NULL, and accepted once it is 0", async () => {
+  it("ready_for_dispatch, shipped and delivered are each refused while the fee is NULL, and accepted once it is 0", async () => {
     const cust = await createCustomer();
     const order = await insertOrder(cust.id, cust.phone, null, "pending");
     expect((await adminPatch(`/admin/orders/${order.id}/status`, { status: "phone_verified" })).status).toBe(200);
+    // A store with a courier needs one on a method-less delivery order (DL023); other files keep couriers here.
+    const courierId = await createCourier();
+    try {
+      await giveOrderCourier(order.id, courierId);
 
-    const resNull = await adminPatch(`/admin/orders/${order.id}/status`, { status: "courier_assigned" });
-    expect(resNull.status).toBe(409);
-    expect(((await resNull.json()) as { error?: string }).error).toBe("delivery_fee_required");
+      const resNull = await adminPatch(`/admin/orders/${order.id}/status`, { status: "ready_for_dispatch" });
+      expect(resNull.status).toBe(409);
+      expect(((await resNull.json()) as { error?: string }).error).toBe("delivery_fee_required");
 
-    expect((await adminPatch(`/admin/orders/${order.id}/status`, { delivery_fee_azn: "0.00", status: "courier_assigned" })).status).toBe(200);
-    expect((await adminPatch(`/admin/orders/${order.id}/status`, { status: "shipped" })).status).toBe(200);
-    expect((await adminPatch(`/admin/orders/${order.id}/status`, { status: "delivered" })).status).toBe(200);
+      expect((await adminPatch(`/admin/orders/${order.id}/status`, { delivery_fee_azn: "0.00", status: "ready_for_dispatch" })).status).toBe(200);
+      expect((await adminPatch(`/admin/orders/${order.id}/status`, { status: "shipped" })).status).toBe(200);
+      expect((await adminPatch(`/admin/orders/${order.id}/status`, { status: "delivered" })).status).toBe(200);
+    } finally {
+      await removeCourier(courierId);
+    }
   });
 
   it("the database refuses the same transition when the route is bypassed — service client moves a NULL-fee order straight to shipped and CHECK raises", async () => {
@@ -245,15 +249,21 @@ describe("Delivery cost at confirmation serial integration suite", () => {
   it("cancelled and refused_at_delivery are reachable along the valid status transition path", async () => {
     const cust = await createCustomer();
     const order1 = await insertOrder(cust.id, cust.phone, null);
-    const res1 = await adminPatch(`/admin/orders/${order1.id}/status`, { status: "cancelled" });
+    const res1 = await adminPatch(`/admin/orders/${order1.id}/status`, { status: "cancelled", cancel_reason: "Fee test" });
     expect(res1.status).toBe(200);
 
     const order2 = await insertOrder(cust.id, cust.phone, null);
     expect((await adminPatch(`/admin/orders/${order2.id}/status`, { status: "phone_verified" })).status).toBe(200);
-    expect((await adminPatch(`/admin/orders/${order2.id}/status`, { delivery_fee_azn: "0.00", status: "courier_assigned" })).status).toBe(200);
-    expect((await adminPatch(`/admin/orders/${order2.id}/status`, { status: "shipped" })).status).toBe(200);
-    const res2 = await adminPatch(`/admin/orders/${order2.id}/status`, { status: "refused_at_delivery" });
-    expect(res2.status).toBe(200);
+    const courierId = await createCourier();
+    try {
+      await giveOrderCourier(order2.id, courierId);
+      expect((await adminPatch(`/admin/orders/${order2.id}/status`, { delivery_fee_azn: "0.00", status: "ready_for_dispatch" })).status).toBe(200);
+      expect((await adminPatch(`/admin/orders/${order2.id}/status`, { status: "shipped" })).status).toBe(200);
+      const res2 = await adminPatch(`/admin/orders/${order2.id}/status`, { status: "refused_at_delivery" });
+      expect(res2.status).toBe(200);
+    } finally {
+      await removeCourier(courierId);
+    }
   });
 
   it("raising the shop-wide setting later does not move any stored order's fee or total", async () => {

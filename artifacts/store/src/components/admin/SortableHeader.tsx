@@ -28,7 +28,7 @@ export function SortableHeader({ label, sortKey, currentSort, currentDir, onSort
         aria-description={t("Admin.Common.sortable")}
         onClick={() => onSort(sortKey, nextDir)}
         className={cn(
-          "inline-flex h-11 w-full select-none items-center gap-1 px-3 font-semibold transition-colors duration-(--d-touch) hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+          "inline-flex h-11 w-full select-none items-center gap-1 px-3 font-semibold transition-colors duration-(--d-touch) motion-reduce:transition-none hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
           isRightAligned && "justify-end",
         )}
       >

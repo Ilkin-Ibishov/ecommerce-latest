@@ -36,7 +36,7 @@ export default function ReceiptsPage() {
   const { t } = useI18n();
   const [, setLocation] = useLocation();
   const rawSearch = useSearch();
-  const { isAdmin } = useAdminRole();
+  const { can } = useAdminRole();
 
   const [statusFilter, setStatusFilter] = useState<"all" | "draft" | "posted" | "reversed">("all");
   const [modalOpen, setModalOpen] = useState(false);
@@ -86,7 +86,7 @@ export default function ReceiptsPage() {
       <AdminPageHeader
         title={t("Admin.Receipts.title")}
         subtitle={t("Admin.Receipts.subtitle")}
-        actions={
+        actions={can("stock.manage") && (
           <button
             type="button"
             onClick={() => setModalOpen(true)}
@@ -95,7 +95,7 @@ export default function ReceiptsPage() {
             <Plus size={16} />
             {t("Admin.Receipts.newReceipt")}
           </button>
-        }
+        )}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -139,8 +139,8 @@ export default function ReceiptsPage() {
         <EmptyState variant="muted" message={t("Admin.Receipts.empty")} />
       ) : (
         <div className="border border-border rounded-xl overflow-hidden bg-card">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <div tabIndex={0} role="region" aria-label={t("Admin.Receipts.title")} className="overflow-x-auto">
+            <table className="admin-cards w-full text-left text-sm">
               <thead className="border-b border-border text-xs text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3">{t("Admin.Receipts.receiptNumber")}</th>
@@ -160,14 +160,14 @@ export default function ReceiptsPage() {
                       onClick={() => setLocation(`/admin/receipts/${r.id}`)}
                       className="hover:bg-muted/30 cursor-pointer transition"
                     >
-                      <td className="px-4 py-3 font-mono font-medium text-foreground">
+                      <td data-label={t("Admin.Receipts.receiptNumber")} className="px-4 py-3 font-mono font-medium text-foreground">
                         {r.receipt_number}
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">{r.supplier_name ?? "—"}</td>
-                      <td className="px-4 py-3 text-xs font-mono text-muted-foreground">
+                      <td data-label={t("Admin.Receipts.supplier")} className="px-4 py-3 text-muted-foreground">{r.supplier_name ?? "—"}</td>
+                      <td data-label={t("Admin.Receipts.postingDate")} className="px-4 py-3 text-xs font-mono text-muted-foreground">
                         {formatDate(r.posting_date)}
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label={t("Admin.Receipts.status")} className="px-4 py-3">
                         <span
                           className={`inline-block px-2 py-0.5 text-[11px] font-medium rounded-full ${
                             isDraft
@@ -184,7 +184,7 @@ export default function ReceiptsPage() {
                               : t("Admin.Receipts.reversedBadge")}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td data-label="" className="px-4 py-3 text-right">
                         <Link
                           href={`/admin/receipts/${r.id}`}
                           onClick={(e) => e.stopPropagation()}
@@ -210,7 +210,7 @@ export default function ReceiptsPage() {
 
       <NewReceiptModal
         open={modalOpen}
-        isAdmin={isAdmin}
+        seesCost={can("money.view")}
         onClose={() => setModalOpen(false)}
         onCreated={(id) => setLocation(`/admin/receipts/${id}`)}
       />

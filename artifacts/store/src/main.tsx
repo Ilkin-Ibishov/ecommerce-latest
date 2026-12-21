@@ -1,15 +1,31 @@
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
-import { initSentry, reportReactError } from "@/lib/sentry";
+import {
+  handleVitePreloadError,
+  initSentry,
+  isReactErrorHandled,
+  reportReactError,
+  tryHandleChunkError,
+} from "@/lib/sentry";
+
+if (typeof window !== "undefined") {
+  window.addEventListener("vite:preloadError", handleVitePreloadError);
+}
 
 void initSentry();
 
 createRoot(document.getElementById("root")!, {
   onUncaughtError: (error) => {
+    if (tryHandleChunkError(error)) return;
     console.error(error);
     reportReactError(error);
   },
-  onCaughtError: (error) => reportReactError(error),
-  onRecoverableError: (error) => reportReactError(error),
+  onCaughtError: (error) => {
+    if (isReactErrorHandled(error) || tryHandleChunkError(error)) return;
+    reportReactError(error);
+  },
+  onRecoverableError: (error) => {
+    if (!isReactErrorHandled(error)) reportReactError(error);
+  },
 }).render(<App />);

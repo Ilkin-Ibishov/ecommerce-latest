@@ -2,11 +2,12 @@ import type { z } from "zod";
 import type { Database } from "@workspace/supabase-types";
 import { CreatePageBody } from "@workspace/api-zod";
 import { validate } from "../middlewares/validate";
-import { requireAdmin } from "../middlewares/requireAdmin";
+import { requireTeam, guard } from "../middlewares/requireTeam";
 import { writeAudit } from "../lib/audit";
 import { router } from "./pages-shared";
 import { param } from "../lib/param";
 import { sendInternalError } from "../lib/db-error";
+import { reportRequestError } from "../lib/observability";
 
 // ─── Admin Endpoints ─────────────────────────────────────────────────────────
 
@@ -14,7 +15,7 @@ import { sendInternalError } from "../lib/db-error";
  * GET /api/admin/pages
  * Admin-only — returns ALL pages (including unpublished/drafts) with translations.
  */
-router.get("/admin/pages", requireAdmin, async (req, res): Promise<void> => {
+router.get("/admin/pages", requireTeam, guard("GET /admin/pages"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
   const { data: pages, error } = await ctx.admin
@@ -34,7 +35,7 @@ router.get("/admin/pages", requireAdmin, async (req, res): Promise<void> => {
  * GET /api/admin/pages/:id
  * Admin-only — returns a single page (draft or published) with full translations.
  */
-router.get("/admin/pages/:id", requireAdmin, async (req, res): Promise<void> => {
+router.get("/admin/pages/:id", requireTeam, guard("GET /admin/pages/:id"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const id = param(req, "id");
   if (!id) {
@@ -72,7 +73,7 @@ router.get("/admin/pages/:id", requireAdmin, async (req, res): Promise<void> => 
  * Admin-only — create a new page.
  * Validates slug format, uniqueness, title length, body length, and sort_order range.
  */
-router.post("/admin/pages", requireAdmin, validate(CreatePageBody), async (req, res): Promise<void> => {
+router.post("/admin/pages", requireTeam, guard("POST /admin/pages"), validate(CreatePageBody), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
   // Slug format, title/body length and sort_order range are checked by CreatePageBody.
@@ -112,6 +113,7 @@ router.post("/admin/pages", requireAdmin, validate(CreatePageBody), async (req, 
       res.status(409).json({ error: "Slug already in use" });
       return;
     }
+    reportRequestError(req, createError, "Failed to create page");
     res.status(500).json({ error: "Failed to create page" });
     return;
   }

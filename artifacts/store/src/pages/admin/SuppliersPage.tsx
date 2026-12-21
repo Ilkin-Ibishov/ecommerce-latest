@@ -20,7 +20,7 @@ const PAGE_SIZE = 25;
 
 export default function SuppliersPage() {
   const { t } = useI18n();
-  const { isAdmin } = useAdminRole();
+  const { can } = useAdminRole();
   const rawSearch = useSearch();
   const { confirm, dialogProps } = useConfirm();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -91,7 +91,7 @@ export default function SuppliersPage() {
       <AdminPageHeader
         title={t("Admin.Suppliers.title")}
         subtitle={t("Admin.Suppliers.subtitle")}
-        actions={
+        actions={can("stock.manage") && (
           <button
             type="button"
             onClick={() => {
@@ -103,7 +103,7 @@ export default function SuppliersPage() {
             <Plus size={16} />
             {t("Admin.Suppliers.addSupplier")}
           </button>
-        }
+        )}
       />
 
       {actionError && (
@@ -162,8 +162,8 @@ export default function SuppliersPage() {
         <EmptyState variant="muted" message={t("Admin.Suppliers.empty")} />
       ) : (
         <div className="border border-border rounded-xl overflow-hidden bg-card">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <div tabIndex={0} role="region" aria-label={t("Admin.Suppliers.title")} className="overflow-x-auto">
+            <table className="admin-cards w-full text-left text-sm">
               <thead className="border-b border-border text-xs text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3">{t("Admin.Suppliers.name")}</th>
@@ -176,10 +176,10 @@ export default function SuppliersPage() {
               <tbody className="divide-y divide-border">
                 {filtered.map((s) => (
                   <tr key={s.id} className="hover:bg-muted/30 transition">
-                    <td className="px-4 py-3 font-medium text-foreground">{s.name}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{s.contact_info ?? "—"}</td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground max-w-xs truncate">{s.notes ?? "—"}</td>
-                    <td className="px-4 py-3">
+                    <td data-label={t("Admin.Suppliers.name")} className="px-4 py-3 font-medium text-foreground">{s.name}</td>
+                    <td data-label={t("Admin.Suppliers.phone")} className="px-4 py-3 font-mono text-xs text-muted-foreground">{s.contact_info ?? "—"}</td>
+                    <td data-label={t("Admin.Suppliers.notes")} className="px-4 py-3 text-xs text-muted-foreground md:max-w-xs md:truncate">{s.notes ?? "—"}</td>
+                    <td data-label={t("Admin.Suppliers.status")} className="px-4 py-3">
                       <span
                         className={`inline-block px-2 py-0.5 text-[11px] font-medium rounded-full ${
                           s.is_active
@@ -190,25 +190,25 @@ export default function SuppliersPage() {
                         {s.is_active ? t("Admin.Suppliers.active") : t("Admin.Suppliers.inactive")}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td data-label="" className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <button
+                        {can("stock.manage") && <button
                           type="button"
                           onClick={() => {
                             setEditingSupplier(s);
                             setModalOpen(true);
                           }}
-                          className="p-1.5 rounded hover:bg-muted text-muted-foreground transition"
+                          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded hover:bg-muted text-muted-foreground transition md:min-h-8 md:min-w-8"
                           title={t("Admin.Common.edit")}
                           aria-label={t("Admin.Common.edit")}
                         >
                           <Edit2 size={14} />
-                        </button>
-                        {isAdmin && (
+                        </button>}
+                        {can("stock.adjust") && (
                           <button
                             type="button"
                             onClick={() => handleDelete(s)}
-                            className="p-1.5 rounded hover:bg-destructive/10 text-destructive transition"
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded hover:bg-destructive/10 text-destructive transition md:min-h-8 md:min-w-8"
                             title={t("Admin.Common.delete")}
                             aria-label={t("Admin.Common.delete")}
                           >

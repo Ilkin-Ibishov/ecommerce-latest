@@ -10,6 +10,18 @@ async function openInStockProduct(page: Page): Promise<void> {
   await page.waitForURL("**/products/**");
 }
 
+// Az labels (Aria.cart, Aria.increaseQuantity in src/lib/i18n/messages/az/core.ts). Adding to the
+// cart does not open the drawer: only the header cart button does (Header.tsx openCart).
+const cartButton = (page: Page) => page.getByRole("banner").getByRole("button", { name: "Səbət", exact: true });
+const cartDrawer = (page: Page) =>
+  page.getByRole("dialog").filter({ has: page.getByRole("button", { name: "Səbəti bağla" }) });
+const addToCartButton = (page: Page) => page.locator("button").filter({ hasText: /səbətə|cart|корзин/i }).first();
+
+/** The count badge sits inside the header cart button and is aria-hidden, so read its text. */
+async function expectCartCount(page: Page, count: number): Promise<void> {
+  await expect(cartButton(page)).toHaveText(String(count), { timeout: 10_000 });
+}
+
 /**
  * E2E: Cart Flow
  *
@@ -27,7 +39,7 @@ test.describe("Cart Flow", () => {
     await page.goto("/az");
     await page.evaluate(() => localStorage.removeItem("cart_items"));
     await page.reload();
-    await page.waitForLoadState("networkidle");
+    await expect(cartButton(page)).toBeVisible({ timeout: 15_000 });
   });
 
   test("add product to cart from product detail page", async ({ page }) => {
@@ -61,73 +73,48 @@ test.describe("Cart Flow", () => {
     // Get product title for verification
     const productTitle = await page.locator("h1").textContent();
 
-    // Add to cart
-    await addToCartBtn.click();
+    expect(productTitle?.trim()).toBeTruthy();
 
-    // Cart drawer should show the product
-    await page.waitForTimeout(500);
-    const drawerContent = page.getByRole("dialog");
-    if (await drawerContent.isVisible()) {
-      // Product title should appear in the drawer
-      await expect(drawerContent).toContainText(productTitle?.slice(0, 20) || "", { timeout: 3_000 });
-      // Price in AZN should be visible
-      await expect(drawerContent.locator("text=AZN").first()).toBeVisible();
-    }
+    // Add to cart, then open the drawer from the header
+    await addToCartBtn.click();
+    await expectCartCount(page, 1);
+    await cartButton(page).click();
+
+    const drawer = cartDrawer(page);
+    await expect(drawer).toBeVisible();
+    await expect(drawer).toContainText(productTitle!.trim().slice(0, 20));
+    await expect(drawer.getByText("AZN").first()).toBeVisible();
   });
 
   test("quantity controls in cart drawer work", async ({ page }) => {
     // Add a product first
     await openInStockProduct(page);
 
-    const addToCartBtn = page.locator("button").filter({ hasText: /səbətə|cart|корзин/i }).first();
+    const addToCartBtn = addToCartButton(page);
+    await expect(addToCartBtn).toBeVisible({ timeout: 15_000 });
     await addToCartBtn.click();
-    await page.waitForTimeout(500);
+    await expectCartCount(page, 1);
 
-    // Click cart button to open drawer (if not already open)
-    const drawer = page.getByRole("dialog");
-    if (!(await drawer.isVisible())) {
-      const cartBtn = page.locator('button[aria-label="Cart"], button[aria-label="Səbət"], button[aria-label="Корзина"]').first();
-      if (await cartBtn.isVisible()) {
-        await cartBtn.click();
-        await page.waitForTimeout(300);
-      }
-    }
+    // Open the drawer; the product page has its own stepper, so scope to the drawer
+    await cartButton(page).click();
+    const drawer = cartDrawer(page);
+    await expect(drawer).toBeVisible();
+    await drawer.getByRole("button", { name: "Miqdarı artır" }).first().click();
 
-    // Find the increment button (+ / aria-label "Increase quantity")
-    const incrementBtn = page.locator('[aria-label="Increase quantity"], [aria-label="Miqdarı artır"], [aria-label="Увеличить количество"]').first();
-    if (await incrementBtn.isVisible()) {
-      await incrementBtn.click();
-      await page.waitForTimeout(300);
-
-      // Quantity should now show "2"
-      const qtyDisplay = incrementBtn.locator("xpath=../preceding-sibling::span | ../preceding-sibling::*");
-      // Simply verify the cart badge updated
-      const badge = page.locator('button[aria-label="Cart"] span, button[aria-label="Səbət"] span, button[aria-label="Корзина"] span').first();
-      if (await badge.isVisible()) {
-        await expect(badge).toHaveText("2", { timeout: 3_000 });
-      }
-    }
+    await expectCartCount(page, 2);
   });
 
   test("cart persists after page navigation", async ({ page }) => {
     // Add a product
     await openInStockProduct(page);
 
-    const addToCartBtn = page.locator("button").filter({ hasText: /səbətə|cart|корзин/i }).first();
-    if (await addToCartBtn.isVisible()) {
-      await addToCartBtn.click();
-      await page.waitForTimeout(500);
+    const addToCartBtn = addToCartButton(page);
+    await expect(addToCartBtn).toBeVisible({ timeout: 15_000 });
+    await addToCartBtn.click();
+    await expectCartCount(page, 1);
 
-      // Navigate away
-      await page.goto("/az");
-      await page.waitForLoadState("networkidle");
-
-      // Cart badge should still show items
-      const badge = page.locator('button[aria-label="Cart"] span, button[aria-label="Səbət"] span, button[aria-label="Корзина"] span').first();
-      if (await badge.isVisible()) {
-        const badgeText = await badge.textContent();
-        expect(Number(badgeText)).toBeGreaterThanOrEqual(1);
-      }
-    }
+    // Navigate away (a full page load): the cart is restored from localStorage
+    await page.goto("/az");
+    await expectCartCount(page, 1);
   });
 });

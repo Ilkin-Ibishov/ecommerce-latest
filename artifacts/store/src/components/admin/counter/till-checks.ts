@@ -47,6 +47,8 @@ export interface ReservedTake {
   variant_id: string;
   title: string;
   units: number;
+  /** The cart's whole quantity of the variant: what the sale takes off on hand (#441 names the orders it leaves short). */
+  quantity: number;
 }
 
 /**
@@ -62,7 +64,7 @@ export function reservedTakes(lines: CartLine[]): ReservedTake[] {
     seen.add(l.variant_id);
     const total = qty.get(l.variant_id) ?? 0;
     const units = Math.min(total - Math.max(l.available, 0), l.reserved_quantity);
-    if (units > 0) out.push({ variant_id: l.variant_id, title: l.title, units });
+    if (units > 0) out.push({ variant_id: l.variant_id, title: l.title, units, quantity: total });
   }
   return out;
 }

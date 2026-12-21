@@ -45,7 +45,10 @@ export default function ReservationsPage() {
   const { t } = useI18n();
   const tRef = useRef(t); // keeps fetcher stable across provider re-renders
   tRef.current = t;
-  const { isAdmin: isOwner } = useAdminRole();
+  const { can, allows } = useAdminRole();
+  // #541: the aged list and releasing need refunds.approve; holds, payments and pickup orders.manage|counter.manage.
+  const approves = can("refunds.approve");
+  const works = allows("orders.manage|counter.manage");
   const rawSearch = useSearch();
   const [tab, setTab] = useState<"active" | "aged" | "all">("active");
   const [createOpen, setCreateOpen] = useState(false);
@@ -225,7 +228,7 @@ export default function ReservationsPage() {
       header: t("Admin.Reservations.colActions"),
       align: "right",
       cell: (r) => {
-        if (r.effective_status !== "active") return null;
+        if (r.effective_status !== "active" || !works) return null;
         const shortfall = computeShortfall(r.agreed_price, r.paid_amount);
         return (
           <div className="flex items-center justify-end gap-1.5">
@@ -261,7 +264,7 @@ export default function ReservationsPage() {
       <AdminPageHeader
         title={t("Admin.Reservations.title")}
         subtitle={t("Admin.Reservations.subtitle")}
-        actions={
+        actions={works && (
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
@@ -269,7 +272,7 @@ export default function ReservationsPage() {
           >
             <Plus size={14} /> {t("Admin.Reservations.newDeposit")}
           </button>
-        }
+        )}
       />
 
       <UnderlineTabs
@@ -277,7 +280,7 @@ export default function ReservationsPage() {
         active={tab}
         items={[
           { key: "active", label: t("Admin.Reservations.tabActive"), onSelect: () => setTab("active") },
-          { key: "aged", label: <span className="inline-flex items-center gap-1"><Clock size={13} aria-hidden="true" /> {t("Admin.Reservations.tabAged")}</span>, onSelect: () => setTab("aged") },
+          ...(approves ? [{ key: "aged", label: <span className="inline-flex items-center gap-1"><Clock size={13} aria-hidden="true" /> {t("Admin.Reservations.tabAged")}</span>, onSelect: () => setTab("aged") }] : []),
           { key: "all", label: t("Admin.Reservations.tabAll"), onSelect: () => setTab("all") },
         ]}
       />
@@ -286,8 +289,8 @@ export default function ReservationsPage() {
         <Notice tone="danger">{actionError}</Notice>
       )}
 
-      {tab === "aged" ? (
-        <AgedReservationsList isOwner={isOwner} />
+      {tab === "aged" && approves ? (
+        <AgedReservationsList canRelease={approves} />
       ) : (
         <div className="space-y-4">
           <SearchInput
@@ -324,7 +327,7 @@ export default function ReservationsPage() {
           }
         }}
       >
-        <DialogContent className="sm:max-w-xs">
+        <DialogContent className="sm:max-w-xs" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>{t("Admin.Reservations.partialTitle")}</DialogTitle>
           </DialogHeader>

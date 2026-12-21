@@ -5,13 +5,14 @@ import { requireUser } from "../middlewares/requireUser";
 import { validate } from "../middlewares/validate";
 import { platformStatus } from "../middlewares/platformStatus";
 import { queueNotification } from "../lib/notifications";
-import { placeOrder } from "../lib/place-order";
+import { placeOrder, resolveVerifiedUserPhone } from "../lib/place-order";
 import { orderRateLimit } from "../middlewares/rateLimits";
 import { quoteOrder, type OrderItemInput } from "../services/order-quote";
 import { OrderBodySchema } from "./admin/schemas";
 import { param } from "../lib/param";
 import { idForAttempt, readIdempotencyKey } from "../lib/idempotency";
 import { findOrderReplay } from "../lib/order-replay";
+import { addressDetailsOf } from "../lib/address-details";
 
 const router = Router();
 
@@ -26,8 +27,12 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
   const {
     items,
     customer_name,
-    customer_phone,
     delivery_address,
+    address_details,
+    customer_address_id,
+    save_address,
+    address_label,
+    delivery_location,
     notes,
     coupon_code,
     displayed_total,
@@ -37,6 +42,14 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
   } = req.validatedBody as z.infer<typeof OrderBodySchema>;
 
   const admin = storeDb(req);
+  // F-07 (#440): fail fast before quoting if the account lacks a verified users.phone.
+  const phone = await resolveVerifiedUserPhone(admin, user.id);
+  if (!phone.ok) {
+    res.status(phone.status).json(phone.body);
+    return;
+  }
+  const verifiedPhone = phone.phone;
+
   const quoted = await quoteOrder(admin, {
     items: items as OrderItemInput[],
     couponCode: coupon_code,
@@ -74,8 +87,11 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
       orderId,
       userId: user.id,
       customerName: customer_name,
-      customerPhone: customer_phone,
+      customerPhone: verifiedPhone,
       deliveryAddress: delivery_address,
+      addressDetails: address_details,
+      addressBook: { customerAddressId: customer_address_id ?? null, save: save_address ?? false, label: address_label ?? null },
+      location: delivery_location ?? null,
       notes: notes ?? null,
       subtotal,
       discount: discountAmount,
@@ -87,8 +103,10 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     },
   );
   if (!placed.ok) {
-    // A concurrent attempt with the same key may have committed first: answer with its order when it is there.
-    const prior = idem.key ? await findOrderReplay(admin, orderId, user.id, totalAzn) : { kind: "none" as const };
+    // Only check for a concurrent Idempotency-Key winner on ambiguity (5xx / 409 conflict), not deterministic 400/429 rejections.
+    const prior = idem.key && (placed.status >= 500 || placed.status === 409)
+      ? await findOrderReplay(admin, orderId, user.id, totalAzn)
+      : { kind: "none" as const };
     if (prior.kind === "replay") {
       res.status(201).json(prior.body);
       return;
@@ -102,7 +120,7 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
   queueNotification({
     userId: user.id,
     type: "order_confirmed",
-    recipient: customer_phone,
+    recipient: verifiedPhone,
     payload: {
       order_id: order.id,
       goods: netGoods,
@@ -119,6 +137,7 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     orderId: order.id,
     total: totalAzn,
     delivery_fee: deliveryFee,
+    customer_phone: verifiedPhone,
   });
   return;
 });
@@ -145,7 +164,7 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
   // Fetch order — support full UUID (36 chars) or short ID (prefix match)
   let orderQuery = admin
     .from("orders")
-    .select("id, status, customer_name, customer_phone, delivery_address, total_azn, discount_azn, subtotal_azn, delivery_fee_azn, created_at, user_id");
+    .select("id, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, total_azn, discount_azn, subtotal_azn, delivery_fee_azn, created_at, user_id, is_pickup");
 
   if (id.length === 36) {
     orderQuery = orderQuery.eq("id", id);
@@ -190,11 +209,14 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
     customer_name: order.customer_name,
     customer_phone: order.customer_phone,
     delivery_address: order.delivery_address,
+    address_details: addressDetailsOf(order),
     total_azn: order.total_azn,
     discount_azn: order.discount_azn,
     subtotal_azn: order.subtotal_azn,
     delivery_fee_azn: order.delivery_fee_azn,
     created_at: order.created_at,
+    // #493: the tracking page shows a pickup order without a shipped step.
+    is_pickup: order.is_pickup === true,
     order_items,
     status_history: history ?? [],
   });

@@ -27,6 +27,7 @@ PasswordLogin: {
   codeExpired: "The code expired. Ask for a new one.",
   codeMaxAttempts: "Too many wrong tries. Ask for a new code.",
   ipBlocked: "Too many codes were requested from this network, so sign-in is blocked here. Please contact the shop.",
+  passwordRequired: "This account has a password. Sign in with your phone and password, or set a new password with a code.",
   failed: "That didn't work. Please try again.",
 },
 };

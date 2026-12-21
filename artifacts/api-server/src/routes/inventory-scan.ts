@@ -1,9 +1,10 @@
 import type { Request, Response } from "express";
-import { router, requireStaffOrAdmin } from "./inventory-shared";
+import { router, requireTeam, guard } from "./inventory-shared";
+import { sendDbError } from "../lib/db-error";
 import { param } from "../lib/param";
 
 // ─── 1. Barcode Scan Lookup (F2 Auth & F3 Multi-Variant List) ─
-router.get("/inventory/scan/:barcode", requireStaffOrAdmin, async (req: Request, res: Response) => {
+router.get("/inventory/scan/:barcode", requireTeam, guard("GET /inventory/scan/:barcode"), async (req: Request, res: Response) => {
   const admin = req.admin!;
   const barcode = param(req, "barcode");
 
@@ -33,7 +34,11 @@ router.get("/inventory/scan/:barcode", requireStaffOrAdmin, async (req: Request,
     `)
     .eq("barcode", barcode);
 
-  if (error || !barcodeRows || barcodeRows.length === 0) {
+  if (error) {
+    sendDbError(req, res, error);
+    return;
+  }
+  if (!barcodeRows || barcodeRows.length === 0) {
     return res.status(404).json({ error: "Barcode not found" });
   }
 

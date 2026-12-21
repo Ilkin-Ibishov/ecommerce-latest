@@ -3,7 +3,7 @@
 -- (AC 13-17). Fixed id prefix 00000000-0000-4000-8000-0000000e7...; every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(118);
+select plan(119);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000e7a01', 's7-owner@example.invalid'),
@@ -11,9 +11,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000e7a03', 's7-courier@example.invalid'),
   ('00000000-0000-4000-8000-0000000e7a04', 's7-courier2@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000e7a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000e7a02';
-update public.users set role = 'courier'
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-0000000e7a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-0000000e7a02';
+update public.users set role = 'courier', store_role_id = null
 where id in ('00000000-0000-4000-8000-0000000e7a03', '00000000-0000-4000-8000-0000000e7a04');
 set local session_replication_role = origin;
 
@@ -55,11 +55,11 @@ create function pg_temp.balance() returns numeric language sql as $$
 
 -- AC 1: start.
 select is((public.cash_box_state(pg_temp.owner()) ->> 'started')::boolean, false, 'AC 1: a new store has no cash box');
-select throws_ok($$select public.start_cash_box('{"100":1}', pg_temp.seller())$$, 'ST120', null,
+select throws_ok($$select public.start_cash_box('{"100":1}', pg_temp.seller())$$, 'RB001', null,
   'AC 1: a seller cannot start the box');
-select throws_ok($$select public.start_cash_box('{"100":1}', pg_temp.courier())$$, 'ST120', null,
+select throws_ok($$select public.start_cash_box('{"100":1}', pg_temp.courier())$$, 'RB001', null,
   'AC 1: a courier cannot start the box');
-select throws_ok($$select public.cash_box_state(pg_temp.courier())$$, 'ST120', null, 'AC 9: a courier sees no box');
+select throws_ok($$select public.cash_box_state(pg_temp.courier())$$, 'RB001', null, 'AC 9: a courier sees no box');
 select is(pg_temp.sell('00000000-0000-4000-8000-0000000e7d01', pg_temp.owner(), 4,
   '[{"method":"cash","amount":40}]', null) ->> 'status', 'posted', 'a cash sale before the start');
 select is((public.start_cash_box('{"100":1}', pg_temp.owner()) ->> 'counted_amount')::numeric, 100.00,
@@ -127,7 +127,7 @@ select pg_temp.keep('take', public.record_cash_movement('owner_take_out', 30, 't
   null, pg_temp.owner()));
 select is(pg_temp.expected(), 156.00, 'AC 10: an owner take-out leaves expected cash');
 select throws_ok($$select public.reverse_cash_movement((pg_temp.k('take') ->> 'id')::uuid, 'mistake', pg_temp.seller())$$,
-  'ST120', null, 'AC 10: a seller cannot reverse a movement');
+  'RB001', null, 'AC 10: a seller cannot reverse a movement');
 select throws_ok($$select public.reverse_cash_movement((pg_temp.k('take') ->> 'id')::uuid, ' ', pg_temp.owner())$$,
   'ST140', null, 'AC 10: a reversal needs a reason');
 select pg_temp.keep('rev', public.reverse_cash_movement((pg_temp.k('take') ->> 'id')::uuid, 'typed by mistake',
@@ -146,7 +146,7 @@ select throws_ok($$select public.record_cash_movement('top_up', 0.001, 'x', pg_t
 select throws_ok($$select public.record_cash_movement('expense', 10, 'x', pg_temp.owner(), null, null, pg_temp.owner())$$,
   'ST129', null, 'AC 10: only the listed kinds');
 select throws_ok($$select public.record_cash_movement('top_up', 10, 'x', pg_temp.owner(), null, null, pg_temp.courier())$$,
-  'ST120', null, 'AC 10: a courier records no movement');
+  'RB001', null, 'AC 10: a courier records no movement');
 select throws_ok($$select public.record_cash_movement('deposit_refund', 5, 'x', pg_temp.owner(), null, null, pg_temp.owner())$$,
   'ST129', null, 'AC 10: a deposit refund names its hold');
 select throws_ok($$select public.record_cash_movement('deposit_refund', 1, 'gave back', pg_temp.owner(),
@@ -178,7 +178,7 @@ select throws_ok($$select public.record_cash_count('{"100":1.5}', pg_temp.seller
   'AC 4: a count is a whole number');
 select throws_ok($$select public.record_cash_count('{"100":"1"}', pg_temp.seller())$$, 'ST122', null,
   'AC 4: a count is a number');
-select throws_ok($$select public.record_cash_count('{"100":1}', pg_temp.courier())$$, 'ST120', null,
+select throws_ok($$select public.record_cash_count('{"100":1}', pg_temp.courier())$$, 'RB001', null,
   'AC 9: a courier cannot count');
 select throws_ok(format('select public.close_cash_box(%L, 100, %L, %L, %L)', pg_temp.period(), pg_temp.owner(), 'x',
   pg_temp.seller()), 'ST123', null, 'AC 6: no close before a count');
@@ -215,7 +215,7 @@ select throws_ok($$update public.cash_closes set reason = 'x' where id = (pg_tem
 select throws_ok($$delete from public.cash_counts where id = (pg_temp.k('c1') ->> 'id')::uuid$$,
   'ST144', null, 'AC 4: a count is never deleted');
 select throws_ok($$select public.approve_cash_close((pg_temp.k('close1') ->> 'id')::uuid, null, pg_temp.seller())$$,
-  'ST127', null, 'AC 8: a seller cannot approve');
+  'RB001', null, 'AC 8: a seller cannot approve');
 select is(public.approve_cash_close((pg_temp.k('close1') ->> 'id')::uuid, 'seen', pg_temp.owner()) ->> 'approval_note',
   'seen', 'AC 8: the owner approves with a note');
 select throws_ok($$select public.approve_cash_close((pg_temp.k('close1') ->> 'id')::uuid, null, pg_temp.owner())$$,
@@ -269,8 +269,10 @@ select results_eq($$select (e ->> 'order_id')::uuid, (e ->> 'due')::numeric
   $$values ('00000000-0000-4000-8000-0000000e7f01'::uuid, 60.00::numeric),
            ('00000000-0000-4000-8000-0000000e7f02'::uuid, 20.00::numeric)$$,
   'AC 13: delivered since the start, with what is due less refused lines');
-select throws_ok($$select public.courier_orders_to_settle(pg_temp.seller(), pg_temp.owner())$$, 'ST141', null,
-  'AC 14: only a courier hands over');
+select throws_ok($$select public.courier_orders_to_settle(pg_temp.owner(), pg_temp.owner())$$, 'ST141', null,
+  'AC 14: only a courier hands over (or, since #494, a seller who carried orders)');
+select is(public.courier_orders_to_settle(pg_temp.seller(), pg_temp.owner()), '[]'::jsonb,
+  '#494: a seller who carried nothing has nothing to hand over');
 select results_eq($$select (e ->> 'order_id')::uuid
   from jsonb_array_elements(public.courier_orders_to_settle('00000000-0000-4000-8000-0000000e7a04', pg_temp.owner())) e
   order by 1$$,
@@ -314,7 +316,7 @@ select throws_ok($$select public.record_courier_handover(pg_temp.courier(),
 select is(jsonb_array_length(public.courier_orders_to_settle(pg_temp.courier(), pg_temp.owner())), 0,
   'AC 13: settled orders leave the list');
 select throws_ok($$select public.confirm_courier_handover((pg_temp.k('h1') ->> 'id')::uuid, pg_temp.seller())$$,
-  'ST120', null, 'AC 16: a seller cannot confirm');
+  'RB001', null, 'AC 16: a seller cannot confirm');
 select is(public.confirm_courier_handover((pg_temp.k('h1') ->> 'id')::uuid, pg_temp.owner()) ->> 'status', 'confirmed',
   'AC 16: the owner confirms');
 select throws_ok($$select public.confirm_courier_handover((pg_temp.k('h1') ->> 'id')::uuid, pg_temp.owner())$$,
@@ -336,7 +338,7 @@ select pg_temp.keep('h2', public.record_courier_handover(pg_temp.courier(),
 select is(pg_temp.k('h2') ->> 'status', 'confirmed', 'AC 16: the owner''s hand-over is confirmed at once');
 select is(pg_temp.balance(), 10.00, 'AC 15: a new shortfall');
 select throws_ok($$select public.write_off_courier_debt(pg_temp.courier(), 4, 'lost', pg_temp.seller())$$,
-  'ST120', null, 'AC 17: a seller cannot write courier debt off');
+  'RB001', null, 'AC 17: a seller cannot write courier debt off');
 select throws_ok($$select public.write_off_courier_debt(pg_temp.courier(), 4, ' ', pg_temp.owner())$$,
   'ST143', null, 'AC 17: a write-off needs a reason');
 select throws_ok($$select public.write_off_courier_debt(pg_temp.courier(), 11, 'lost', pg_temp.owner())$$,

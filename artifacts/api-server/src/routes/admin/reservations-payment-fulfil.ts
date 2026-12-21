@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { fulfilReservation, recordReservationPayment } from "../../lib/rpc";
 import { sendDbError } from "../../lib/db-error";
@@ -9,7 +9,8 @@ import { router, normalizeId, mapReservationRow, type RawReservationRow } from "
 // ─── 4. Record Payment Installment (Staff & Admin) ───────────────────────────
 router.post(
   "/admin/reservations/:id/payment",
-  requireStaffOrAdmin,
+  requireTeam,
+  guard("POST /admin/reservations/:id/payment"),
   async (req: Request, res: Response): Promise<void> => {
     const parseResult = RecordReservationPaymentBody.safeParse(req.body);
     if (!parseResult.success) {
@@ -56,7 +57,8 @@ router.post(
 // ─── 5. Fulfil Reservation (Staff & Admin) ───────────────────────────────────
 router.post(
   "/admin/reservations/:id/fulfil",
-  requireStaffOrAdmin,
+  requireTeam,
+  guard("POST /admin/reservations/:id/fulfil"),
   async (req: Request, res: Response): Promise<void> => {
     const parseResult = FulfilReservationBody.safeParse(req.body ?? {});
     if (!parseResult.success) {

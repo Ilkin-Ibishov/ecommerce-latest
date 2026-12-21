@@ -10,7 +10,7 @@ import { DataTable, type Column } from "@/components/admin/DataTable";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { CourierUnitAction, type CourierStep } from "./courier-units/CourierUnitAction";
 
-// S4 (AC 7, 9): units still with a courier after a cancel at courier_assigned, a refusal at delivery or refused
+// S4 (AC 7, 9): units still with a courier after a cancel at ready_for_dispatch, a refusal at delivery or refused
 // lines. Staff and the owner receive them back; the owner marks units not returned and waives what is owed.
 interface CourierUnitRow {
   order_id: string;
@@ -32,7 +32,9 @@ const ERROR_KEYS: Record<string, string> = {
 
 export default function CourierUnitsPage() {
   const { t } = useI18n();
-  const { isAdmin: isOwner } = useAdminRole();
+  const { can } = useAdminRole();
+  // #541: what a courier owes is money (money.view); receive orders.manage, not returned money.manage, waive money.out.
+  const seesOwed = can("money.view");
   const [rows, setRows] = useState<CourierUnitRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -104,7 +106,7 @@ export default function CourierUnitsPage() {
       cell: (r) => [r.product_title_snapshot, r.sku_snapshot].filter(Boolean).join(" · "),
     },
     { key: "outstanding", header: t("Admin.CourierUnits.columnOutstanding"), align: "right", className: "tabular font-semibold text-ink", cell: (r) => r.outstanding_quantity },
-    ...(isOwner
+    ...(seesOwed
       ? [{
           key: "owed",
           header: t("Admin.CourierUnits.columnOwed"),
@@ -130,9 +132,9 @@ export default function CourierUnitsPage() {
           />
         ) : (
           <div className="flex gap-2 flex-wrap">
-            {r.outstanding_quantity > 0 && stepButton(r, "receive", "Admin.CourierUnits.receive")}
-            {isOwner && r.outstanding_quantity > 0 && stepButton(r, "not-returned", "Admin.CourierUnits.notReturned")}
-            {isOwner && Number(r.owed_amount ?? 0) > 0 && stepButton(r, "waive", "Admin.CourierUnits.waive")}
+            {can("orders.manage") && r.outstanding_quantity > 0 && stepButton(r, "receive", "Admin.CourierUnits.receive")}
+            {can("money.manage") && r.outstanding_quantity > 0 && stepButton(r, "not-returned", "Admin.CourierUnits.notReturned")}
+            {can("money.out") && Number(r.owed_amount ?? 0) > 0 && stepButton(r, "waive", "Admin.CourierUnits.waive")}
           </div>
         ),
     },

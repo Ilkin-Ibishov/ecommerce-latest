@@ -34,7 +34,7 @@ select is((select count(*)::int from control_plane.platform_admins where user_id
 
 -- A store member cannot become a platform admin.
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000000c2', 'cp-staff@example.invalid');
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000000c2';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-0000000000c2';
 select throws_ok($$insert into control_plane.platform_admins (user_id) values ('00000000-0000-4000-8000-0000000000c2')$$,
   '23514', null, 'a store staff account cannot become a platform admin');
 select is((select role from public.users where id = '00000000-0000-4000-8000-0000000000c2'), 'staff',

@@ -49,3 +49,12 @@ test("renders no cards and no skeletons for an empty product list", async ({ mou
   await expect(component.locator(".product-card")).toHaveCount(0);
   await expect(component.locator(".d-skeleton")).toHaveCount(0);
 });
+
+test("passes headingLevel=2 to product card headings", async ({ mount }) => {
+  const component = await mount(
+    <ProductGridHarness products={products} loading={false} locale="az" headingLevel={2} />,
+  );
+
+  await expect(component.getByRole("heading", { level: 2, name: "Alpha Product" })).toBeVisible();
+  await expect(component.getByRole("heading", { level: 3 })).toHaveCount(0);
+});

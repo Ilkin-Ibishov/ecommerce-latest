@@ -1,8 +1,26 @@
 import { z } from "zod";
 import type { Request, Response } from "express";
-import { mapDbError, sendDbError } from "../../lib/db-error";
+import { extractDbErrorCode, mapDbError, sendDbError } from "../../lib/db-error";
+
+export function isDuplicateBarcodeError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const rec = err as { code?: unknown; message?: unknown; details?: unknown };
+  if (rec.code !== "23505") return false;
+  const msg = `${typeof rec.message === "string" ? rec.message : ""} ${typeof rec.details === "string" ? rec.details : ""}`;
+  return /uq_variant_barcodes_store_barcode|uq_variant_barcodes_variant_barcode|\(store_id,\s*barcode\)|\(variant_id,\s*barcode\)/i.test(msg);
+}
+
+export function sendBarcodeConflictIfDuplicate(res: Response, err: unknown): boolean {
+  if (!isDuplicateBarcodeError(err)) return false;
+  res.status(409).json({
+    error: "This barcode is already assigned to another product in this shop.",
+    code: "variant_barcodes_store_barcode_key",
+  });
+  return true;
+}
 
 export function sendProductDbError(req: Request, res: Response, err: unknown): void {
+  if (sendBarcodeConflictIfDuplicate(res, err)) return;
   if (err && typeof err === "object") {
     const rec = err as { code?: unknown; message?: unknown; details?: unknown };
     const code = typeof rec.code === "string" ? rec.code : "";
@@ -19,6 +37,13 @@ export function sendProductDbError(req: Request, res: Response, err: unknown): v
     }
   }
   sendDbError(req, res, err);
+}
+
+/** Deleting a product is refused by the database when it has stock or sales history: 23503 (a foreign key) or ST062 (the cost ledger is append-only). */
+export const PRODUCT_HAS_HISTORY = "product_has_history";
+export function isProductHistoryRefusal(err: unknown): boolean {
+  const code = extractDbErrorCode(err);
+  return code === "23503" || code === "ST062";
 }
 
 const uuidSchema = z.string().uuid();

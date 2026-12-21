@@ -48,7 +48,9 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
   const { t } = useI18n();
   const tRef = useRef(t); // keeps callbacks stable across provider re-renders
   tRef.current = t;
-  const { isAdmin } = useAdminRole();
+  const { can } = useAdminRole();
+  // #541: stock.adjust sees and edits every counter's lines; stock.manage only its own (§4.3).
+  const adjusts = can("stock.adjust");
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [stocktake, setStocktake] = useState<StocktakeHeader | null>(null);
   const [lines, setLines] = useState<StocktakeCountLine[]>([]);
@@ -63,7 +65,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
   const [recountingLine, setRecountingLine] = useState<StocktakeCountLine | null>(null);
   const [candidates, setCandidates] = useState<{ code: string; matches: BarcodeScanMatch[] } | null>(null);
   const [countedQty, setCountedQty] = useState("1");
-  const [currentLocation, setCurrentLocation] = useState<string>("shelf_a");
+  const [currentLocation, setCurrentLocation] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Typo edit modal state (R1)
@@ -122,17 +124,17 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
     setErrorMsg(null);
     try {
       const matches = await scanBarcode(code);
-      if (matches.length === 1) {
+      if (matches.length === 1 && !matches[0].byName) {
         pickMatch(matches[0]);
         setBarcodeInput("");
-      } else if (matches.length > 1) {
+      } else if (matches.length > 0) {
         setCandidates({ code, matches });
         setBarcodeInput("");
       } else {
         setErrorMsg(t("Admin.Stocktakes.itemNotFound").replace("{code}", code));
       }
     } catch {
-      setErrorMsg(t("Admin.Stocktakes.barcodeUnknown").replace("{code}", code));
+      setErrorMsg(t("Admin.Receipts.lookupFailed"));
     } finally {
       setSearching(false);
     }
@@ -165,7 +167,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
         body: JSON.stringify({
           variant_id: activeVariant.variant_id,
           counted_quantity: qty,
-          location_note: currentLocation,
+          location_note: currentLocation ?? undefined,
         }),
       });
 
@@ -225,12 +227,12 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
       product_title: line.product_title ?? "",
     });
     setCountedQty(String(line.counted_quantity));
-    if (line.location_note) setCurrentLocation(line.location_note);
+    setCurrentLocation(line.location_note);
     setErrorMsg(null);
   };
 
   const visibleLines =
-    !isAdmin && currentUserId ? lines.filter((l) => l.counter_id === currentUserId) : lines;
+    !adjusts && currentUserId ? lines.filter((l) => l.counter_id === currentUserId) : lines;
 
   if (loading) return <div className="p-8 text-center text-muted-foreground">{t("Admin.Stocktakes.loadingCounter")}</div>;
 
@@ -281,7 +283,8 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
             <button
               key={loc}
               type="button"
-              onClick={() => setCurrentLocation(loc)}
+              aria-pressed={currentLocation === loc}
+              onClick={() => setCurrentLocation((cur) => (cur === loc ? null : loc))}
               className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition ${
                 currentLocation === loc ? "bg-primary text-primary-foreground font-semibold" : "bg-muted text-muted-foreground hover:bg-muted/80"
               }`}
@@ -345,7 +348,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
               <span className="text-xs font-semibold text-muted-foreground uppercase">{t("Admin.Stocktakes.countLabel")}</span>
               <div className="flex items-center gap-2">
                 <button type="button" aria-label={t("Admin.Stocktakes.decreaseQty")} onClick={() => setCountedQty(String(Math.max(0, (parseFloat(countedQty) || 0) - 1)))} className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center font-bold active:scale-95"><Minus size={16} aria-hidden="true" /></button>
-                <input type="number" min="0" step="any" aria-label={t("Admin.Stocktakes.countedQuantity")} value={countedQty} onChange={(e) => setCountedQty(e.target.value)} className="w-20 py-2 text-center text-lg font-bold rounded-lg border border-input bg-background" />
+                <input type="number" min="0" step="1" aria-label={t("Admin.Stocktakes.countedQuantity")} value={countedQty} onChange={(e) => setCountedQty(e.target.value)} className="w-20 py-2 text-center text-lg font-bold rounded-lg border border-input bg-background" />
                 <button type="button" aria-label={t("Admin.Stocktakes.increaseQty")} onClick={() => setCountedQty(String((parseFloat(countedQty) || 0) + 1))} className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center font-bold active:scale-95"><Plus size={16} aria-hidden="true" /></button>
               </div>
             </div>
@@ -367,11 +370,17 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
         <StocktakeRecentLines
           lines={visibleLines}
           currentUserId={currentUserId}
-          isAdmin={isAdmin}
+          editsAll={adjusts}
           onFixTypo={(l) => { setEditingLine(l); setEditQty(String(l.counted_quantity)); }}
           onRecount={handleRecount}
         />
       </div>
+
+      {adjusts && stocktake.status === "draft" && (
+        <Link href={`/admin/stocktakes/${id}/review`} className={cn(dButtonVariants({ variant: "outline" }), "w-full")}>
+          {t("Admin.Stocktakes.reviewAction")}
+        </Link>
+      )}
 
       <StocktakeTypoModal
         open={Boolean(editingLine)}
@@ -385,6 +394,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
         <BarcodeVariantPicker
           barcode={candidates.code}
           matches={candidates.matches}
+          hideStock
           onSelect={pickMatch}
           onCancel={() => setCandidates(null)}
         />

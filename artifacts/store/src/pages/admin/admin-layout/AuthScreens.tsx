@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
 import { Link } from "wouter";
-import { Lock, ShieldCheck, WifiOff } from "lucide-react";
-import { LoginModal } from "@/components/auth/LoginModal";
+import { Lock, WifiOff } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { CourierDeliveriesScreen } from "../courier/CourierDeliveriesScreen";
-import { BrandMark } from "./BrandMark";
+import { AdminSignInPage } from "./AdminSignInPage";
 
 import { dButtonVariants } from "@/components/ui/button";
 const PRIMARY = dButtonVariants({ size: "xl", className: "w-full px-5 md:min-h-12 md:text-[15px]" });
@@ -104,65 +103,41 @@ export function AdminCourierScreen({ onSignOut }: { onSignOut: () => void }) {
   return <CourierDeliveriesScreen onSignOut={onSignOut} />;
 }
 
-export function AdminSignInScreen({
-  bootstrapAvailable,
-  loginOpen,
-  setLoginOpen,
-  onLoginSuccess,
-  storeName,
-  logoUrl,
-}: {
+export function AdminSignInScreen(props: {
   bootstrapAvailable: boolean;
-  loginOpen: boolean;
-  setLoginOpen: (open: boolean) => void;
   onLoginSuccess: () => void;
   storeName?: string;
   logoUrl?: string | null;
+  expired?: boolean;
 }) {
-  const { t } = useI18n();
-  return (
-    <AuthFrame footnote={t("Admin.Shell.signInFootnote")}>
-      {storeName ? (
-        <BrandMark name={storeName} logoUrl={logoUrl} className="size-12 rounded-[14px] text-lg" />
-      ) : (
-        <AuthIcon><ShieldCheck size={24} strokeWidth={1.8} /></AuthIcon>
-      )}
-      <div className="flex flex-col gap-2">
-        {storeName && <p className="text-sm font-medium text-muted-foreground">{storeName}</p>}
-        <h1 className="text-[26px] font-bold leading-tight tracking-[-0.01em] text-ink">{t("Admin.Layout.adminAccessRequired")}</h1>
-        <p className="text-[15px] leading-relaxed text-muted-foreground">{t("Admin.Layout.signInDescription")}</p>
-      </div>
-      <div className="flex flex-col gap-3 pt-1">
-        <button type="button" onClick={() => setLoginOpen(true)} className={PRIMARY}>
-          {t("Admin.Layout.signInWithPhone")}
-        </button>
-        {bootstrapAvailable && (
-          <Link href="/admin/setup" className={SECONDARY}>{t("Admin.Layout.firstTimeSetup")}</Link>
-        )}
-        <Link href="/az" className={QUIET}>{t("Admin.Layout.returnToStore")}</Link>
-      </div>
-      <LoginModal
-        open={loginOpen}
-        onClose={() => setLoginOpen(false)}
-        onSuccess={onLoginSuccess}
-        requirePassword
-      />
-    </AuthFrame>
-  );
+  return <AdminSignInPage {...props} />;
 }
 
-/** A seller opened an owner-only page by its address (the menu never shows it to them). */
-export function AdminOwnerOnlyScreen() {
+/** #541: a team member opened, by its address, a page their role does not allow (the menu never shows it). */
+export function AdminOwnerOnlyScreen({ homeHref }: { homeHref: string | null }) {
   const { t } = useI18n();
   return (
     <section className="d-rise flex min-h-[360px] flex-col items-start justify-center gap-3 py-10 md:max-w-xl md:py-16">
       <AuthIcon><Lock size={24} strokeWidth={1.8} /></AuthIcon>
       <h2 className="pt-2 text-2xl font-bold tracking-[-0.01em] text-ink">{t("Admin.Layout.notAvailable")}</h2>
       <p className="max-w-[520px] text-[15px] leading-relaxed text-muted-foreground">{t("Admin.Shell.ownerOnlyText")}</p>
-      <div className="flex w-full flex-col gap-2 pt-2 sm:w-auto sm:flex-row">
-        <Link href="/admin/counter" className={cn(PRIMARY, "sm:h-11 sm:w-auto sm:rounded-[10px] sm:text-[15px]")}>{t("Admin.Shell.goCounter")}</Link>
-        <Link href="/admin/orders" className={cn(SECONDARY, "sm:h-11 sm:w-auto")}>{t("Admin.Nav.orders")}</Link>
-      </div>
+      {homeHref && (
+        <div className="flex w-full flex-col gap-2 pt-2 sm:w-auto sm:flex-row">
+          <Link href={homeHref} className={cn(PRIMARY, "sm:h-11 sm:w-auto sm:rounded-[10px] sm:text-[15px]")}>{t("Admin.Shell.goHome")}</Link>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** §9.5 fallback: an employee whose store role holds no key sees nothing in the menu. */
+export function AdminEmptyRoleScreen() {
+  const { t } = useI18n();
+  return (
+    <section className="d-rise flex min-h-[360px] flex-col items-start justify-center gap-3 py-10 md:max-w-xl md:py-16">
+      <AuthIcon><Lock size={24} strokeWidth={1.8} /></AuthIcon>
+      <h2 className="pt-2 text-2xl font-bold tracking-[-0.01em] text-ink">{t("Admin.Shell.emptyRoleTitle")}</h2>
+      <p className="max-w-[520px] text-[15px] leading-relaxed text-muted-foreground">{t("Admin.Shell.emptyRoleText")}</p>
     </section>
   );
 }

@@ -70,6 +70,21 @@ export default function ProductsPage({ locale }: { locale: string }) {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    fetchPublicCategories()
+      .then(buildMenu)
+      .then((cats) => {
+        if (!cancelled) setCategories(cats);
+      })
+      .catch(() => {
+        // Non-blocking: leave category filter empty on transient failure
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     const supabase = createClient();
     let cancelled = false;
     async function load() {
@@ -118,10 +133,6 @@ export default function ProductsPage({ locale }: { locale: string }) {
       }
       setCount(total ?? 0);
 
-      const cats = await fetchPublicCategories().then(buildMenu).catch(() => []);
-      if (cancelled) return;
-      setCategories(cats);
-
       setLoading(false);
     }
     load();
@@ -154,8 +165,11 @@ export default function ProductsPage({ locale }: { locale: string }) {
   };
 
   const activeFilterCount = [
-    brandParam, inStockParam ? "1" : "", priceMinParam, priceMaxParam,
-    sale === "true" ? "1" : "", deal === "true" ? "1" : "",
+    brandParam,
+    inStockParam ? "1" : "",
+    priceMinParam || priceMaxParam ? "1" : "",
+    sale === "true" ? "1" : "",
+    deal === "true" ? "1" : "",
   ].filter(Boolean).length;
 
 
@@ -209,7 +223,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
       />
 
       {/* Phone and tablet: filter (and, on phone, sort) open as bottom sheets. */}
-      <div className="mt-5 flex gap-2 lg:hidden">
+      <div className="sticky top-14 z-20 -mx-4 mt-5 flex gap-2 border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur-sm md:static md:mx-0 md:border-b-0 md:bg-transparent md:px-0 md:py-0 lg:hidden">
         <button
           type="button"
           onClick={() => setFilterOpen(true)}

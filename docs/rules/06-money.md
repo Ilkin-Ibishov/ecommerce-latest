@@ -1,7 +1,6 @@
 # §6. Money
 
-D decided · B built · P proposed (needs the owner's yes) · O open. `[delegated …]` = Claude decided for the owner;
-counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
+Status letters and sources: `docs/business-rules.md`.
 
 - B Cash close is a blind count by denomination (200 AZN down to 1 qəpik): the person counting sees the expected
   amount only after entering the count. On a difference the screen asks for a recount, then a reason. A seller's
@@ -43,6 +42,7 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   [delegated 2026-12-14, #346].
 - D Profit on each sale uses the unit cost kept on that sale (the weighted average purchase cost at that moment), so
   every sale has a cost and none is left out [Ilkin 2026-12-13].
+- B Bu gün's sales tiles use the money page's day: a till sale counts when sold, an online sale when delivered.
 - B Only the owner sees the money page (sales and profit, the cash box, the bank balance and card money in transit)
   and marks card money received. A seller sees only "Close the till" and their own sales, so the blind count holds
   [money page 2026-12-13: Ilkin picked direction A, which hides the page from sellers].

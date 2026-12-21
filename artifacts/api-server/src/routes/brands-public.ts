@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
+import { reportRequestError } from "../lib/observability";
 
 const router: IRouter = Router();
 
@@ -27,6 +28,7 @@ router.get("/brands", platformStatus("storefront_read"), async (req, res): Promi
 
   if (brandsResult.error) {
     req.log.error({ error: brandsResult.error }, "Failed to fetch brand entries");
+    reportRequestError(req, brandsResult.error, "Failed to fetch brand entries");
     res.status(500).json({ error: "Failed to fetch brands" });
     return;
   }

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@workspace/supabase-types";
-import { escapeIlike, quotePostgrestValue } from "./postgrest";
+import { escapeIlike, quotePostgrestValue } from "@workspace/common";
 
 // The orders list select string, reproduced exactly from the inline admin query
 // so the returned column set is unchanged.
@@ -86,6 +86,7 @@ export async function getOrders(
 
   const { data, count, error } = await query
     .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .range(offset, offset + limit - 1);
 
   if (error) {

@@ -6,20 +6,23 @@ import { useI18n } from "@/lib/i18n/context";
 interface CategoryFilterProps {
   value: string | null;
   onFilter: (categoryId: string | null) => void;
+  /** Optional preloaded categories to avoid a duplicate Supabase read when the parent already fetched them. */
+  categories?: { id: string; title: string }[];
 }
 
-export function CategoryFilter({ value, onFilter }: CategoryFilterProps) {
+export function CategoryFilter({ value, onFilter, categories: preloaded }: CategoryFilterProps) {
   const { t, locale } = useI18n();
-  const [categories, setCategories] = useState<{ id: string; title: string }[]>([]);
+  const [fetched, setFetched] = useState<{ id: string; title: string }[]>([]);
 
   useEffect(() => {
+    if (preloaded) return;
     const supabase = createClient();
     supabase
       .from("categories")
       .select("id, category_translations(lang_code, title)")
       .order("slug")
       .then(({ data }) => {
-        setCategories(
+        setFetched(
           (data ?? [])
             .map((c) => ({
               id: c.id,
@@ -28,7 +31,9 @@ export function CategoryFilter({ value, onFilter }: CategoryFilterProps) {
             .sort((a, b) => a.title.localeCompare(b.title)),
         );
       });
-  }, [locale]);
+  }, [locale, preloaded]);
+
+  const categories = preloaded ?? fetched;
 
   return (
     <select

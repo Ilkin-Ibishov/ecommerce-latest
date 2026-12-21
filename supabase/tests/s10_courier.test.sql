@@ -11,9 +11,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000120a04', 's10c-courier1@example.invalid'),
   ('00000000-0000-4000-8000-000000120a05', 's10c-courier2@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000000120a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000000120a02';
-update public.users set role = 'courier' where id in ('00000000-0000-4000-8000-000000120a04', '00000000-0000-4000-8000-000000120a05');
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000000120a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-000000120a02';
+update public.users set role = 'courier', store_role_id = null where id in ('00000000-0000-4000-8000-000000120a04', '00000000-0000-4000-8000-000000120a05');
 set local session_replication_role = origin;
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-000000120b00', 'pgtap-s10-courier', 10);
 insert into public.product_variants (id, product_id, sku, price, is_default, track_stock)
@@ -42,19 +42,20 @@ select throws_ok($$select public.assign_order_courier(pg_temp.o('01'), pg_temp.u
 select pg_temp.st(pg_temp.o('01'), 'phone_verified');
 select throws_ok($$select public.assign_order_courier(pg_temp.o('01'), pg_temp.u('02'), pg_temp.u('02'))$$, 'DL020', null,
   'AC10 only a courier can carry an order');
-select throws_ok($$select pg_temp.st(pg_temp.o('01'), 'courier_assigned', '01')$$, 'DL023', null,
-  'AC10 a delivery order does not reach courier_assigned without a courier');
+-- #494: the courier is needed on the way out (shipped), not to be ready; self_delivery_test covers DL023 there.
+select ok(not public.self_delivery_enabled(public.default_store_id()),
+  '#494 in a store with a courier the owner and sellers deliver only if the owner turns it on (Q-10)');
 select is(public.assign_order_courier(pg_temp.o('01'), pg_temp.u('04'), pg_temp.u('02')) - 'old_courier_id',
-  jsonb_build_object('old_status', 'phone_verified', 'new_status', 'courier_assigned', 'courier_id', pg_temp.u('04')),
+  jsonb_build_object('old_status', 'phone_verified', 'new_status', 'ready_for_dispatch', 'courier_id', pg_temp.u('04')),
   'AC10 the seller assigns a courier and the order moves on');
 select is((select row(status, courier_id)::text from public.orders where id = pg_temp.o('01')),
-  row('courier_assigned', pg_temp.u('04'))::text, 'AC10 the order carries the courier');
+  row('ready_for_dispatch', pg_temp.u('04'))::text, 'AC10 the order carries the courier');
 select lives_ok($$select public.assign_order_courier(pg_temp.o('01'), pg_temp.u('05'), pg_temp.u('01'))$$, 'AC10 the courier may be changed');
 select is((select courier_id from public.orders where id = pg_temp.o('01')), pg_temp.u('05'), 'AC10 the new courier has it');
 select pg_temp.st(pg_temp.o('02'), 'phone_verified');
 select throws_ok($$select public.assign_order_courier(pg_temp.o('02'), pg_temp.u('04'), pg_temp.u('02'))$$, 'DL021', null,
   'AC10 a pickup order takes no courier');
-select lives_ok($$select pg_temp.st(pg_temp.o('02'), 'courier_assigned')$$, 'AC10 a pickup order is marked ready without one');
+select lives_ok($$select pg_temp.st(pg_temp.o('02'), 'ready_for_dispatch')$$, 'AC10 a pickup order is marked ready without one');
 
 -- AC12-13: the courier's own steps on their own orders.
 select throws_ok($$select * from public.courier_set_order_status(pg_temp.o('01'), pg_temp.u('04'), 'shipped')$$, 'DL030', null,
@@ -78,10 +79,10 @@ select public.assign_order_courier(pg_temp.o('03'), pg_temp.u('04'), pg_temp.u('
 select lives_ok($$select pg_temp.st(pg_temp.o('03'), 'shipped')$$, 'AC11 the seller can mark it on the way');
 
 -- AC15: a courier who becomes a seller leaves their open orders; finished ones keep the name.
-update public.users set role = 'staff' where id = pg_temp.u('04');
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = pg_temp.u('04');
 select is((select courier_id from public.orders where id = pg_temp.o('03')), null, 'AC15 an open order loses the old courier');
 select is((select courier_id from public.orders where id = pg_temp.o('01')), pg_temp.u('05'), 'AC15 another courier''s order is untouched');
-update public.users set role = 'staff' where id = pg_temp.u('05');
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = pg_temp.u('05');
 select is((select courier_id from public.orders where id = pg_temp.o('01')), pg_temp.u('05'), 'AC15 a delivered order keeps who carried it');
 select ok(not has_function_privilege('authenticated', 'public.courier_set_order_status(uuid, uuid, public.order_status, jsonb)', 'EXECUTE')
   and not has_function_privilege('authenticated', 'public.assign_order_courier(uuid, uuid, uuid)', 'EXECUTE'), 'only the API may call these');

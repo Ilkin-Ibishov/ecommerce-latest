@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { UserCreateResultUserStoreRole } from './userCreateResultUserStoreRole';
 import type { UserRole } from './userRole';
 
 export type UserCreateResultUser = {
@@ -12,4 +13,6 @@ export type UserCreateResultUser = {
   phone: string;
   full_name?: string | null;
   role: UserRole;
+  /** The seller's store role (rbac-v1.md §6.3); null for the owner, a courier or a customer. */
+  store_role?: UserCreateResultUserStoreRole;
 };

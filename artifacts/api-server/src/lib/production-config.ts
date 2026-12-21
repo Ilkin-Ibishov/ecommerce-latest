@@ -23,6 +23,7 @@ const RECOMMENDED = [
   ["PLATFORM_DOMAIN", "store subdomains and the store-not-found page need it"],
   ["ALLOWED_ORIGINS", "the platform's own site is refused by CORS without it (store subdomains need only PLATFORM_DOMAIN)"],
   ["MESSAGING_CREDENTIALS_KEY", "owners cannot save their WhatsApp sender without it"],
+  ["PLATFORM_SECRET_MASTER", "per-store control-plane credentials cannot be derived without it"],
   ["ULTRAMSG_INSTANCE", "sign-in codes cannot be sent without the platform WhatsApp sender"],
   ["ULTRAMSG_TOKEN", "sign-in codes cannot be sent without the platform WhatsApp sender"],
   ["SENTRY_DSN", "errors in production are not reported anywhere"],

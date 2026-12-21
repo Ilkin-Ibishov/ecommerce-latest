@@ -6,17 +6,19 @@ import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import { StockCell } from "@/components/admin/StockCell";
 import { checkQuickStock } from "@/components/admin/stock-cell-checks";
+import { jsonResponse as json } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({ adminFetch: vi.fn() }));
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetch }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
-vi.mock("wouter", () => ({
-  Link: ({ children, href }: { children: React.ReactNode; href: string }) => React.createElement("a", { href }, children),
-}));
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+vi.mock("@/lib/i18n/context");
+vi.mock("wouter");
+// #441: lowering stock first reads the order hold queue; here no order holds anything.
+vi.mock("@/lib/supabase/client", () => {
+  const empty = Promise.resolve({ data: [], error: null });
+  const builder = { select: () => builder, eq: () => empty, in: () => empty };
+  return { createClient: () => ({ from: () => builder }) };
+});
 
 function openEditor(initialStock = 7) {
   const onSaved = vi.fn();

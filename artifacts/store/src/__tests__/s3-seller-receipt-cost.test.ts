@@ -4,7 +4,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, screen, cleanup, waitFor } from "@testing-library/react";
 
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 
 import { ReceiptLinesTable, type ReceiptLineItem } from "@/components/admin/ReceiptLinesTable";
 

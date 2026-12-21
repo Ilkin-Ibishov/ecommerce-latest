@@ -15,10 +15,10 @@ const PROBLEM_KEYS: Record<Exclude<PaymentProblem, null>, string> = {
 export const choiceLabelKey = (c: PaymentChoice) => (c === "split" ? "Admin.Counter.paymentSplit" : LEG_LABEL_KEYS[c]);
 
 // Method buttons (cash, card, card to card, debt, split) and what each needs before Complete (S6 AC 1-6).
-export function TillPaymentSection({ till, total, isOwner, disabled }: {
+export function TillPaymentSection({ till, total, overridesLimits, disabled }: {
   till: TillPayment;
   total: number;
-  isOwner: boolean;
+  overridesLimits: boolean;
   disabled?: boolean;
 }) {
   const { t } = useI18n();
@@ -38,7 +38,7 @@ export function TillPaymentSection({ till, total, isOwner, disabled }: {
       )}
       {till.needsCustomer && (
         <DebtCustomerBox customer={till.customer} onCustomerChange={till.setCustomer}
-          debtAmount={till.debtAmount} isOwner={isOwner} disabled={disabled} />
+          debtAmount={till.debtAmount} overridesLimits={overridesLimits} disabled={disabled} />
       )}
       {showProblem && <p className="text-xs text-destructive">{t(PROBLEM_KEYS[till.problem!])}</p>}
     </div>

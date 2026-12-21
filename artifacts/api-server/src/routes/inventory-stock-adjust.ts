@@ -2,25 +2,25 @@ import type { Request, Response } from "express";
 import { randomUUID } from "node:crypto";
 import { AdjustStockBody } from "@workspace/api-zod";
 import { writeAudit } from "../lib/audit";
-import { router, requireStaffOrAdmin } from "./inventory-shared";
-import { ownerOnly } from "../middlewares/requireStaffOrAdmin";
+import { router, requireTeam, guard } from "./inventory-shared";
 import { sendDbError } from "../lib/db-error";
 import { pickProductTitle, type RawVariantTitleRow } from "./admin/stocktakes-shared";
 import { resolveAdjustTarget, VALID_REASONS, variantHasCost, writeOffNote, type VariantCostRow } from "../services/stock-adjust";
 import { idForAttempt, isDuplicateOf, readIdempotencyKey } from "../lib/idempotency";
+import { zodErrorText } from "../lib/zod-error";
 
 // ─── 4. Stock Adjustment via Movement Ledger ──────────────────
 // Owner only. A manual correction or a write-off; receipts, returns, stocktakes and sales have their own documents.
 // posting_date, transaction_id and correlation_id from the client are ignored: the database sets them, so a
 // movement cannot be backdated or attached to another document's transaction.
 // An optional Idempotency-Key makes a retry return the first result instead of posting twice (AR-13).
-router.post("/admin/stock/adjust", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response) => {
+router.post("/admin/stock/adjust", requireTeam, guard("POST /admin/stock/adjust"), async (req: Request, res: Response) => {
   const admin = req.admin!;
   const user = req.user!;
   const idem = readIdempotencyKey(req);
   if (!idem.ok) return res.status(idem.status).json(idem.body);
   const parsed = AdjustStockBody.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: parsed.error.message });
+  if (!parsed.success) return res.status(400).json({ error: zodErrorText(parsed.error) });
   const body = parsed.data;
   const { reason, note } = body;
   const target = await resolveAdjustTarget(admin as any, body);

@@ -9,6 +9,7 @@ import { OrderCard } from "@/components/storefront/profile/OrderCard";
 import { InlineEditor } from "@/components/storefront/profile/InlineEditor";
 import { AccountNav, type AccountTab } from "@/components/storefront/profile/AccountNav";
 import { AccountSkeleton } from "@/components/storefront/profile/AccountSkeleton";
+import { AddressBook } from "@/components/storefront/profile/AddressBook";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { Package, UserRound } from "lucide-react";
@@ -76,7 +77,7 @@ export default function ProfilePage({ locale }: { locale: string }) {
     );
   }
 
-  const displayName = profile?.full_name || profile?.phone || user?.phone || user?.email || "there";
+  const displayName = profile?.full_name || profile?.phone || user?.phone || user?.email || t("Notifications.unknownCustomer");
   const phone = profile?.phone ?? user?.phone ?? "";
 
   return (
@@ -113,7 +114,7 @@ export default function ProfilePage({ locale }: { locale: string }) {
                 <Link href={`/${locale}/products`} className={dButtonVariants({ size: "touch", className: "w-full px-6 sm:w-auto" })}>{t("Profile.startShopping")}</Link>
               </EmptyState>
             ) : (
-              <div className="-mx-4 flex flex-col gap-2.5 bg-muted px-4 py-3 sm:mx-0 sm:gap-0 sm:border-t sm:border-border sm:bg-transparent sm:p-0">
+              <div className="flex flex-col gap-3 sm:gap-0 sm:border-t sm:border-border">
                 {orders.map((order, i) => (
                   <OrderCard key={order.id} order={order} locale={locale} index={i} />
                 ))}
@@ -141,19 +142,9 @@ export default function ProfilePage({ locale }: { locale: string }) {
 
         {tab === "address" && (
           <section aria-labelledby="account-address-title" className="flex max-w-[520px] flex-col gap-5">
-            <h1 id="account-address-title" className="text-[26px] font-semibold tracking-tight text-ink sm:text-[32px]">{t("Profile.defaultAddress")}</h1>
-            {profileLoading ? <AccountSkeleton variant="fields" /> : (
-              <div className="flex flex-col gap-3 rounded-2xl border border-border p-5">
-                <InlineEditor
-                  label={t("Profile.addressLabel")}
-                  value={profile?.default_address ?? ""}
-                  placeholder={t("Profile.addressPlaceholder")}
-                  multiline
-                  onSave={(v) => updateProfile({ default_address: v })}
-                />
-                <p className="text-[13px] leading-relaxed text-muted-foreground">{t("Profile.addressNote")}</p>
-              </div>
-            )}
+            <h1 id="account-address-title" className="text-[26px] font-semibold tracking-tight text-ink sm:text-[32px]">{t("AddressBook.title")}</h1>
+            {/* #501: the address book replaces the single profile address (moved into the book by a migration). */}
+            <AddressBook />
           </section>
         )}
       </div>

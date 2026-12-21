@@ -35,10 +35,12 @@ export function CommentRow({ comment: c, tab, canDelete, selected, onToggleSelec
   return (
     <article className="d-rise flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:gap-4 md:p-5">
       {onToggleSelect && (
-        <div className="flex items-start pt-0.5">
-          <input type="checkbox" checked={selected ?? false} onChange={() => onToggleSelect(c.id)}
-            aria-label={`${author} — ${productTitle}`}
-            className="size-5 cursor-pointer rounded border-input accent-foreground" />
+        <div className="flex items-start">
+          <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center md:min-h-0 md:min-w-0 md:pt-0.5">
+            <input type="checkbox" checked={selected ?? false} onChange={() => onToggleSelect(c.id)}
+              aria-label={`${author} — ${productTitle}`}
+              className="size-5 cursor-pointer rounded border-input accent-foreground" />
+          </label>
         </div>
       )}
       <div className="min-w-0 flex-1">

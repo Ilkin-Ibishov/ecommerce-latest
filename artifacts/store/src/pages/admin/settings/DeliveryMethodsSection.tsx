@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n/context";
 import type { DeliveryCity } from "@/lib/delivery";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
-import { DeliveryMethodForm, EMPTY_DRAFT, draftToBody, type MethodDraft } from "./DeliveryMethodForm";
+import { DeliveryMethodForm, EMPTY_DRAFT, draftToBody, type DeliveryKind, type MethodDraft } from "./DeliveryMethodForm";
 
 export interface AdminDeliveryMethod {
   id: string;
@@ -17,6 +17,8 @@ export interface AdminDeliveryMethod {
   eta_max_days: number | null;
   reach_all: boolean;
   is_pickup: boolean;
+  kind: DeliveryKind;
+  default_carrier_name: string | null;
   is_active: boolean;
   position: number;
   cities: string[];
@@ -29,7 +31,8 @@ const toDraft = (m: AdminDeliveryMethod): MethodDraft => ({
   eta_min_days: m.eta_min_days === null ? "" : String(m.eta_min_days),
   eta_max_days: m.eta_max_days === null ? "" : String(m.eta_max_days),
   reach_all: m.reach_all,
-  is_pickup: m.is_pickup,
+  kind: m.kind,
+  default_carrier_name: m.default_carrier_name ?? "",
   is_active: m.is_active,
   cities: m.cities,
 });
@@ -131,7 +134,7 @@ export function DeliveryMethodsSection({ onCountChange }: { onCountChange?: (cou
                     {[
                       m.price === 0 ? t("Admin.Delivery.freeLabel") : `${m.price.toFixed(2)} AZN`,
                       m.free_over !== null ? t("Admin.Delivery.freeOverShort").replace("{amount}", m.free_over.toFixed(2)) : null,
-                      m.is_pickup ? t("Admin.Delivery.isPickup") : null,
+                      m.default_carrier_name ? `${t(`Admin.Delivery.kind_${m.kind}`)}: ${m.default_carrier_name}` : t(`Admin.Delivery.kind_${m.kind}`),
                       m.reach_all ? t("Admin.Delivery.reachAll") : t("Admin.Delivery.cityCount").replace("{count}", String(m.cities.length)),
                     ].filter(Boolean).join(" · ")}
                   </p>

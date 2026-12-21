@@ -9,6 +9,8 @@ import { VariantSearch } from "@/components/admin/order-desk/VariantSearch";
 import { OrderLinesEditor, addVariantLine, lineFromLookup } from "@/components/admin/order-desk/OrderLinesEditor";
 import { useNewOrder, type ManualSource } from "./new-order/useNewOrder";
 import { DeliveryPicker } from "@/components/delivery/DeliveryPicker";
+import { LocationLinkField } from "@/components/admin/order-desk/LocationLinkField";
+import { AddressDetailsFields } from "@/components/delivery/AddressDetailsFields";
 import { feeOf } from "@/lib/delivery";
 import { cn } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -65,7 +67,7 @@ export default function NewOrderPage() {
             <Field label={t("Admin.OrderDesk.customerName")} required>
               <Input value={form.name} onChange={(e) => form.setName(e.target.value)} autoComplete="off" maxLength={200} />
             </Field>
-            <Field label={t("Admin.OrderDesk.customerPhone")} hint={t("Admin.OrderDesk.phoneHint")} required>
+            <Field label={t("Admin.OrderDesk.customerPhone")} hint={t("Admin.OrderDesk.phoneHint")} error={form.phoneError} required>
               <Input
                 type="tel"
                 inputMode="tel"
@@ -79,6 +81,8 @@ export default function NewOrderPage() {
           <Field label={t("Admin.OrderDesk.address")} required>
             <Textarea rows={2} value={form.address} onChange={(e) => form.setAddress(e.target.value)} maxLength={500} />
           </Field>
+          <AddressDetailsFields idPrefix="new-order" value={form.details} onChange={form.setDetails} />
+          <LocationLinkField value={form.pin} onChange={form.setPin} address={form.address} disabled={form.saving} />
           <DeliveryPicker
             options={form.delivery}
             city={form.city}

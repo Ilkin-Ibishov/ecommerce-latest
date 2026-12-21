@@ -1,0 +1,12 @@
+# Barcode Camera Scanning, Lookup, and In-Store Labels (#411)
+
+Status: approved by owner in chat (2026-12-16) for immediate v1 implementation.
+
+## Decisions & Trade-offs
+
+1. **Per-store barcode uniqueness vs. Scenario S2:** Enforces strict 1-to-1 per store (`CREATE UNIQUE INDEX uq_variant_barcodes_store_barcode ON public.variant_barcodes (store_id, barcode)`), as chosen by the owner. Keeps `uq_variant_barcodes_variant_barcode` so existing `onConflict(variant_id, barcode)` upserts continue working; duplicate barcodes across two variants in one store fail with `23505` -> HTTP `409 Conflict`. Before creating the index, the migration deduplicates any existing `(store_id, barcode)` rows (`is_primary DESC, created_at ASC, id ASC`), applying cleanly to both empty and populated DBs.
+2. **Single source of truth (`variant_barcodes`):** All reads already use `variant_barcodes`. `admin_save_product` (based on `20261213210510_admin_save_product_cost_required.sql`) accepts optional `barcode` and `barcode_source` (`manufacturer | internal`), writes `variant_barcodes` on create and when `barcode` is passed on update, and mirrors to `product_variants.barcode`.
+3. **Lookup order:** Own store catalog (`variant_barcodes`) -> Open Food Facts / Open Products Facts / Open Beauty Facts (`/api/v2/product/{code}.json`, 3.5s timeout) -> UPCitemdb (`lookupBarcode`, 100/day limit). External matches are optional prefill (title, brand, slug, images) with source attribution; S3 cost and S12b category remain owner-entered; timeouts/misses never block creation.
+4. **Camera scanning (iOS Safari + Android Chrome + CSP):** `cloudflare/worker.ts` allows `camera=(self)` and omits `'wasm-unsafe-eval'`. Uses native `BarcodeDetector` where supported (Android Chrome) and dynamically lazy-loads pure-JS `@zxing/browser` (`@zxing/library`) elsewhere (iOS Safari, Firefox), with torch toggle, Web Audio beep, and `navigator.vibrate`.
+5. **In-store EAN-13 (`20`–`29`) & thermal labels:** `POST /api/admin/barcodes/generate` and `POST /api/admin/variants/:id/barcode/generate` issue store-unique `20`-prefix EAN-13 codes (`source = 'internal'`). `BarcodeLabelPrintDialog` renders vector SVG EAN-13/EAN-8/Code 128 labels in **40 × 30 mm** and **58 × 40 mm** thermal `@page` layouts for single and batch printing.
+6. **Counter:** `LookupBox` adds a camera scan button while keeping handheld keyboard focus. Unknown codes show a "Create product with this barcode" link (`/admin/products/new?barcode=...`) for owner/admin only.

@@ -1,15 +1,30 @@
-import { useState, useId } from "react";
-import { apiUrl } from "@/lib/api";
-import { adminFetch } from "@/lib/admin-fetch";
+import { useEffect, useMemo, useState } from "react";
+import type { Permission } from "@workspace/common";
+import type { StoreRole } from "@workspace/api-client-react";
 import { useI18n } from "@/lib/i18n/context";
-import { userErrorKey } from "./user-error-key";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Notice } from "@/components/ui/notice";
+import { Button } from "@/components/ui/button";
+import { addMember } from "@/lib/team/team-api";
+import { normalizeKeys } from "@/lib/team/permission-catalog";
+import { refusalMessage } from "@/lib/team/team-labels";
+import { COURIER_VALUE, canGiveRole, type Actor } from "@/lib/team/team-rules";
+import { MemberRolePicker, pickerOptions } from "@/pages/admin/team/MemberRolePicker";
+import { RoleBriefLines } from "@/pages/admin/team/RoleBriefLines";
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  onCreated: () => void;
+  onCreated: (invite: "sent" | "failed" | null) => void;
+  /** #542: the store roles the picker offers (only the default role while the role editor is off, §14.3). */
+  roles?: readonly StoreRole[];
+  /** #542: who adds; a holder of employees.manage may give only roles within their own keys (§11.2 rule 4). */
+  actor?: Actor;
 }
+
+const OWNER_ACTOR: Actor = { isOwner: true, userId: null, permissions: [] };
 
 export function formatPhone(val: string): string {
   let digits = val.replace(/\D/g, "");
@@ -23,18 +38,31 @@ export function isValidAzPhone(phone: string): boolean {
   return /^\+994\d{9}$/.test(formatPhone(phone));
 }
 
-export function AddStaffModal({ open, onClose, onCreated }: Props) {
+/** The picker's first choice: the default role (BA-7) when the actor may give it, else nothing chosen yet. */
+export function initialRoleChoice(roles: readonly StoreRole[], actor: Actor): string {
+  const preferred = roles.find((r) => r.is_default) ?? roles[0];
+  return preferred && canGiveRole(actor, preferred.permissions) ? preferred.id : "";
+}
+
+/** #404 / #542 (rbac-v1.md §13.3, S22): add a seller with a store role, or a courier. No password: an invite goes. */
+export function AddStaffModal({ open, onClose, onCreated, roles = [], actor = OWNER_ACTOR }: Props) {
   const { t } = useI18n();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-  const [role, setRole] = useState<"staff" | "courier">("staff");
+  const [choice, setChoice] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const fullNameId = useId();
-  const phoneId = useId();
-  const roleId = useId();
 
-  const resetForm = () => { setFullName(""); setPhone(""); setRole("staff"); setError(null); };
+  useEffect(() => {
+    if (open) setChoice(initialRoleChoice(roles, actor));
+  }, [open, roles, actor]);
+
+  const options = useMemo(() => pickerOptions(t, actor, roles, { value: choice }), [t, actor, roles, choice]);
+  const chosen = roles.find((r) => r.id === choice);
+  const briefKeys: readonly Permission[] | "courier" | null =
+    choice === COURIER_VALUE ? "courier" : chosen ? normalizeKeys(chosen.permissions) : null;
+
+  const resetForm = () => { setFullName(""); setPhone(""); setChoice(""); setError(null); };
   const handleClose = () => { resetForm(); onClose(); };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -45,80 +73,48 @@ export function AddStaffModal({ open, onClose, onCreated }: Props) {
       setError(t("Admin.Users.error.invalid_phone"));
       return;
     }
+    if (!choice) return;
     setSaving(true);
-    try {
-      const res = await adminFetch(apiUrl("/admin/users"), {
-        method: "POST",
-        body: JSON.stringify({ full_name: fullName.trim() || null, phone: formattedPhone, role }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(t(userErrorKey(data.error)));
-        return;
-      }
-      resetForm();
-      onCreated();
-      onClose();
-    } catch (err: any) {
-      setError(err?.message || t("Admin.Common.error"));
-    } finally {
-      setSaving(false);
+    const result = await addMember({
+      full_name: fullName.trim() || null,
+      phone: formattedPhone,
+      ...(choice === COURIER_VALUE ? { role: "courier" as const } : { role: "staff" as const, store_role_id: choice }),
+    });
+    setSaving(false);
+    if (!result.ok) {
+      setError(refusalMessage(t, result.refusal));
+      return;
     }
+    resetForm();
+    const invite = result.data.invite_status;
+    onCreated(invite === "sent" || invite === "failed" ? invite : null);
+    onClose();
   };
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && handleClose()}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[460px]">
         <DialogHeader>
           <DialogTitle>{t("Admin.Users.addStaff")}</DialogTitle>
-          <p className="text-xs text-muted-foreground">{t("Admin.Users.addStaffDescription")}</p>
+          <DialogDescription>{t("Admin.Team.addText")}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 pt-2">
-          {error && <div className="bg-destructive/10 border border-destructive/20 text-destructive text-xs p-3 rounded-lg">{error}</div>}
-          <div className="space-y-1.5">
-            <label htmlFor={fullNameId} className="text-xs font-medium text-foreground">{t("Admin.Users.fullName")}</label>
-            <input
-              id={fullNameId}
-              type="text"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Əli Məmmədov"
-              className="w-full px-3 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor={phoneId} className="text-xs font-medium text-foreground">
-              {t("Admin.Users.phone")} <span className="text-destructive">*</span>
-            </label>
-            <input
-              id={phoneId}
-              type="tel"
-              required
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+994 50 123 45 67"
-              className="w-full px-3 py-2 text-sm rounded-lg border border-input bg-background font-mono focus:outline-none focus:ring-1 focus:ring-ring"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label htmlFor={roleId} className="text-xs font-medium text-foreground">{t("Admin.Users.role")}</label>
-            <select
-              id={roleId}
-              value={role}
-              onChange={(e) => setRole(e.target.value as "staff" | "courier")}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-            >
-              <option value="staff">{t("Admin.Users.roleStaff")}</option>
-              <option value="courier">{t("Admin.Users.roleCourier")}</option>
-            </select>
-          </div>
-          <DialogFooter className="pt-2 gap-2">
-            <button type="button" onClick={handleClose} disabled={saving} className="px-4 py-2 text-xs font-medium rounded-lg border border-input bg-card hover:bg-muted transition">
-              {t("Admin.Common.cancel")}
-            </button>
-            <button type="submit" disabled={saving} className="px-4 py-2 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition disabled:opacity-50">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 pt-2">
+          {error && <Notice tone="danger">{error}</Notice>}
+          <Field label={t("Admin.Users.fullName")}>
+            <Input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="off" />
+          </Field>
+          <Field label={t("Admin.Users.phone")} required>
+            <Input type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+994" className="font-mono" />
+          </Field>
+          <Field label={t("Admin.Users.role")}>
+            <MemberRolePicker label={t("Admin.Users.role")} value={choice} options={options} onChange={setChoice} size="default" />
+          </Field>
+          {briefKeys && <RoleBriefLines keys={briefKeys} />}
+          <DialogFooter className="gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={handleClose} disabled={saving}>{t("Admin.Common.cancel")}</Button>
+            <Button type="submit" disabled={saving || !choice || !phone.trim()}>
               {saving ? t("Admin.Users.submitting") : t("Admin.Users.addStaff")}
-            </button>
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -1,26 +1,30 @@
 name: Test
 
+# No push-to-main trigger: the PR run already tested the merged code, and a second run after
+# merge doubled the minutes. Run it by hand (workflow_dispatch) if two PRs might clash.
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch: {}
 
 # The repo is private on GitHub Free (2000 Actions minutes a month, each job billed in whole
 # minutes). A new push to a PR cancels that PR's run still in progress, so only its latest push
-# runs to the end. Pushes to main never cancel each other: every merge is tested.
+# runs to the end. Manual runs never cancel each other.
 concurrency:
   group: test-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# CI_RUNNER (repo variable): "self-hosted" runs every job on the owner's own machine (free);
+# unset falls back to GitHub's runners. A self-hosted machine is reused between jobs, so the
+# Supabase stack is stopped at the end of each job and stale /tmp markers are removed first.
+# The runner lives in WSL distro Ubuntu-24.04 at /opt/actions-runner (systemd service).
 jobs:
   # ─── Fast gate for integration-e2e: invariants + docs-only decision (~15 s) ───
   # integration-e2e waits only for this, not for `unit`, so the two heavy jobs run side by side
   # (wall clock ~9.5 → ~6.5 min). Costs one extra billed minute per run. A typecheck or unit
   # failure no longer stops integration-e2e early; agents run both locally before pushing.
   changes:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     outputs:
       code: ${{ steps.diff.outputs.code }}
@@ -41,8 +45,8 @@ jobs:
 
       # Docs-only PRs skip the full integration + E2E job. A PR that changes only docs/, prompts/
       # or Markdown cannot change what integration-e2e tests (no test there reads those files).
-      # The unit tests do read Markdown (.claude/skills), so `unit` always runs. Pushes to main
-      # always run everything.
+      # The unit tests do read Markdown (.claude/skills), so `unit` always runs. Manual
+      # runs always run everything.
       - name: Decide whether integration-e2e runs
         id: diff
         run: |
@@ -56,10 +60,10 @@ jobs:
 
   # ─── Reliable gate: invariants + typecheck + pure unit/property tests ─────
   # No external dependencies (no DB secrets, no running servers, no browsers).
-  # This job must always pass and gates every push to main.
+  # This job must always pass and gates every merge to main.
   unit:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
 
     steps:
       - uses: actions/checkout@v4
@@ -69,7 +73,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
+          cache: ${{ !vars.CI_RUNNER && 'pnpm' || '' }}  # self-hosted keeps its store on disk
 
       # The invariant checker is dependency-free on purpose: it runs before install, so a broken
       # lockfile cannot hide an architectural regression.
@@ -90,8 +94,8 @@ jobs:
 
       # The private-repo runner has 2 vCPUs, where vitest's default (CPUs - 1) gives one worker.
       # Two thread workers measured 385 s → 179 s locally (forks with 2 workers: 209 s).
-      - name: Run unit tests (store)
-        run: pnpm exec vitest --run --project store-unit --pool=threads --maxWorkers=2 --minWorkers=1
+      - name: Run unit tests (store + api)
+        run: pnpm exec vitest --run --project store-unit --project env-validation --pool=threads --maxWorkers=2 --minWorkers=1
 
   # ─── Integration + E2E: per-run local Supabase stack + running servers ────
   # Runs beside `unit` (both must pass). Uses a fresh local Supabase stack started in the job —
@@ -99,24 +103,8 @@ jobs:
   integration-e2e:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
-
-    env:
-      # ─── Exploration-test fixed-state toggles ──────────────────────────────
-      # The SEC-00x exploration files default to the UNFIXED expectation and flip
-      # to the fixed-state assertion when these are set to "1". All fixes
-      # (SEC-001, SEC-002/003/004, SEC-005/006/007) are now LIVE on the DB + in
-      # code, so CI must assert the FIXED state — otherwise the re-run
-      # exploration tests would assert the old pre-migration behavior and fail
-      # against the now-fixed database. (The SEC-005 leg is a no-toggle invariant
-      # and is unaffected.) The `unit` job runs only `store-unit` (no toggle
-      # files), so it intentionally does not set these.
-      # OTP_VERIFY_FIXED is the fourth toggle, asserting the fixed OTP verify recovery path.
-      SEC001_FIXED: "1"
-      P1_FIXED: "1"
-      P2_FIXED: "1"
-      OTP_VERIFY_FIXED: "1"
 
     steps:
       - uses: actions/checkout@v4
@@ -126,7 +114,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
+          cache: ${{ !vars.CI_RUNNER && 'pnpm' || '' }}  # self-hosted keeps its store on disk
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -135,9 +123,11 @@ jobs:
       # installs and the component tests run. "Wait for local Supabase stack" joins it.
       - name: Start local Supabase stack (background)
         run: |
+          rm -f /tmp/supabase-start.log /tmp/supabase-start.exit
           nohup bash -c 'pnpm exec supabase start --workdir . -x realtime -x imgproxy -x mailpit -x postgres-meta -x studio -x edge-runtime -x logflare -x vector -x supavisor > /tmp/supabase-start.log 2>&1; echo $? > /tmp/supabase-start.exit' > /dev/null 2>&1 &
 
       - name: Cache Playwright browsers
+        if: ${{ !vars.CI_RUNNER }}  # self-hosted keeps ~/.cache/ms-playwright on disk
         id: playwright-cache
         uses: actions/cache@v4
         with:
@@ -186,6 +176,8 @@ jobs:
           E2E_DISABLE_AUTH_RATELIMIT: "1"
           # Same rule for the global 100 req/min limit: 3 Playwright workers share one IP.
           E2E_DISABLE_GLOBAL_RATELIMIT: "1"
+          # #542: the role editor on for every store, so tests/rbac-team-roles.integration.test.ts runs the role writes.
+          RBAC_ROLE_EDITOR: all
 
       - name: Wait for API health endpoint
         run: |
@@ -207,7 +199,7 @@ jobs:
       # Local Docker Postgres + PostgREST + Express share the 2-vCPU runner; 2 workers match
       # scripts/db/api-tests.mjs and avoid CPU contention.
       - name: Run API integration tests
-        run: pnpm exec vitest --run --project api-integration --project env-validation --maxWorkers=2 --minWorkers=1
+        run: pnpm exec vitest --run --project api-integration --maxWorkers=2 --minWorkers=1
 
       # Runs alone because allow_negative_stock is a global tenant setting that breaks parallel stock tests.
       - name: Run serial integration tests (global settings)
@@ -248,3 +240,7 @@ jobs:
           name: playwright-report
           path: artifacts/store/test-results/
           retention-days: 7
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: pnpm exec supabase stop --no-backup --workdir . || true

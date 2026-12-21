@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { escapeIlike, parsePaginationQuery, quotePostgrestValue } from "../../lib/pagination";
@@ -16,7 +16,7 @@ import {
 } from "./stocktakes-shared";
 
 // ─── 1. List Stocktakes ───────────────────────────────────────────────────────
-router.get("/admin/stocktakes", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/stocktakes", requireTeam, guard("GET /admin/stocktakes"), async (req: Request, res: Response): Promise<void> => {
   const parsed = parsePaginationQuery(req.query);
   if (!parsed.ok) {
     res.status(400).json({ error: parsed.error });
@@ -62,10 +62,9 @@ router.get("/admin/stocktakes", requireStaffOrAdmin, async (req: Request, res: R
 });
 
 // ─── 2. Create Draft Stocktake ────────────────────────────────────────────────
-router.post("/admin/stocktakes", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/stocktakes", requireTeam, guard("POST /admin/stocktakes"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
-  const userRole = req.userRole!;
   if (postingDateProbe.safeParse(req.body).data === true) {
     res.status(400).json({ error: "posting_date_not_allowed", code: "ST081" });
     return;
@@ -77,8 +76,9 @@ router.post("/admin/stocktakes", requireStaffOrAdmin, async (req: Request, res: 
   }
 
   const { title, notes, is_opening_count, is_full } = parsed.data;
-  if (is_opening_count && userRole !== "admin") {
-    res.status(403).json({ error: "Forbidden: only owners can initiate the opening count" });
+  // #538 §4.3: the opening count needs stock.adjust.
+  if (is_opening_count && !can(req, "stock.adjust")) {
+    res.status(403).json({ error: "missing_permission" });
     return;
   }
 
@@ -109,12 +109,12 @@ router.post("/admin/stocktakes", requireStaffOrAdmin, async (req: Request, res: 
 });
 
 // ─── 3. Get Stocktake Details & Lines (Blind to Snapshots) ────────────────────
-router.get("/admin/stocktakes/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/stocktakes/:id", requireTeam, guard("GET /admin/stocktakes/:id"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
-  const userRole = req.userRole!;
   const id = paramId(req.params.id);
-  const mineOnly = userRole === "staff" || req.query.mine === "1" || req.query.mine === "true";
+  // #538 §4.3: without stock.adjust a counter sees only their own lines.
+  const mineOnly = !can(req, "stock.adjust") || req.query.mine === "1" || req.query.mine === "true";
 
   const { data: stocktake, error: stErr } = await admin
     .from("stocktakes")

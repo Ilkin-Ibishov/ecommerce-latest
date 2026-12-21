@@ -7,3 +7,6 @@ docs/archive/
 # The source of truth is lib/api-spec/openapi.yaml, which stays searchable.
 lib/api-client-react/src/generated/
 lib/api-zod/src/generated/
+# Local agent worktrees and headless AGY logs.
+.claude/worktrees/
+.agent-runs/

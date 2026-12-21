@@ -5,11 +5,12 @@ import { useSettings } from "@/lib/settings/context";
 import { useDocumentHead } from "@/lib/useDocumentHead";
 import { FileQuestion, RefreshCw, WifiOff } from "lucide-react";
 import { Link } from "wouter";
-import { cn } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { EmptyState } from "@/components/ui/empty-state";
+import { InfoLayout } from "@/components/storefront/info/InfoLayout";
 import { cmsContentClass } from "@/components/storefront/info/cmsContentClass";
 import { getCanonicalOrigin } from "@/lib/store-context";
+import { sanitizeCmsHtml } from "@/lib/sanitize-cms-html";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -39,9 +40,12 @@ export default function CmsPage({ locale, slug }: { locale: string; slug: string
   const [page, setPage] = useState<CmsPageData | null>(null);
   const showSkeleton = useDelayedFlag(state === "loading");
 
+  const metaTitle = page?.translation?.meta_title?.trim();
+  const metaDescription = page?.translation?.meta_description?.trim();
+
   useDocumentHead({
-    title: page?.translation ? `${page.translation.meta_title || page.translation.title} — ${storeName}` : storeName,
-    description: page?.translation?.meta_description ?? undefined,
+    title: page?.translation ? `${metaTitle || page.translation.title} — ${storeName}` : storeName,
+    description: metaDescription || undefined,
     noindex: state === "not-found",
   });
 
@@ -84,44 +88,12 @@ export default function CmsPage({ locale, slug }: { locale: string; slug: string
     fetchPage();
   }, [fetchPage]);
 
-  // SEO: set document title, meta description, canonical, and hreflang tags
+  // Hreflang alternate links — one per available locale (title/description/canonical live in useDocumentHead)
   useEffect(() => {
     if (state !== "success" || !page) return;
 
-    const { translation, available_locales, slug: pageSlug } = page;
-
-    // Set document title: meta_title if non-empty, else fall back to title
-    const metaTitle = translation.meta_title?.trim();
-    const previousTitle = document.title;
-    document.title = metaTitle ? metaTitle : translation.title;
-
-    // Meta description: create/update if non-empty, remove otherwise
-    const metaDesc = translation.meta_description?.trim();
-    let descTag = document.querySelector('meta[name="description"]') as HTMLMetaElement | null;
-    if (metaDesc) {
-      if (!descTag) {
-        descTag = document.createElement("meta");
-        descTag.setAttribute("name", "description");
-        document.head.appendChild(descTag);
-      }
-      descTag.setAttribute("content", metaDesc);
-      descTag.setAttribute("data-cms-seo", "true");
-    } else if (descTag && descTag.getAttribute("data-cms-seo") === "true") {
-      descTag.remove();
-    }
-
-    // Canonical link
+    const { available_locales, slug: pageSlug } = page;
     const origin = getCanonicalOrigin() ?? window.location.origin;
-    let canonicalTag = document.querySelector('link[rel="canonical"][data-cms-seo="true"]') as HTMLLinkElement | null;
-    if (!canonicalTag) {
-      canonicalTag = document.createElement("link");
-      canonicalTag.setAttribute("rel", "canonical");
-      canonicalTag.setAttribute("data-cms-seo", "true");
-      document.head.appendChild(canonicalTag);
-    }
-    canonicalTag.setAttribute("href", `${origin}/${locale}/page/${pageSlug}`);
-
-    // Hreflang alternate links — one per available locale
     const hreflangTags: HTMLLinkElement[] = [];
     for (const loc of available_locales) {
       const tag = document.createElement("link");
@@ -133,19 +105,10 @@ export default function CmsPage({ locale, slug }: { locale: string; slug: string
       hreflangTags.push(tag);
     }
 
-    // Cleanup on unmount or when slug/locale changes
     return () => {
-      document.title = previousTitle;
-
-      const injectedDesc = document.querySelector('meta[name="description"][data-cms-seo="true"]');
-      if (injectedDesc) injectedDesc.remove();
-
-      const injectedCanonical = document.querySelector('link[rel="canonical"][data-cms-seo="true"]');
-      if (injectedCanonical) injectedCanonical.remove();
-
       hreflangTags.forEach((tag) => tag.remove());
     };
-  }, [state, page, locale, slug]);
+  }, [state, page]);
 
   if (state === "loading") {
     return (
@@ -183,13 +146,10 @@ export default function CmsPage({ locale, slug }: { locale: string; slug: string
     );
   }
 
-  // Success state — render HTML content (sanitized server-side with sanitize-html on save)
+  // Success state: HTML cleaned by the API on save (sanitize-html) and again here (DOMPurify, TR-1).
   return (
-    <div className="mx-auto w-full max-w-[1080px] px-4 pb-16 pt-6 sm:px-6 sm:pt-10 lg:pt-14">
-      <article className="d-rise">
-        <h1 className="max-w-[680px] text-[28px] font-bold leading-tight tracking-tight text-ink sm:text-[36px]">{page!.translation.title}</h1>
-        <div className={cn("mt-8", cmsContentClass)} dangerouslySetInnerHTML={{ __html: page!.translation.content }} />
-      </article>
-    </div>
+    <InfoLayout locale={locale} title={page!.translation.title}>
+      <div className={cmsContentClass} dangerouslySetInnerHTML={{ __html: sanitizeCmsHtml(page!.translation.content) }} />
+    </InfoLayout>
   );
 }

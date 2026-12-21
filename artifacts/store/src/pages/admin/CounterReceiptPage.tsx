@@ -1,3 +1,4 @@
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "wouter";
@@ -14,6 +15,8 @@ import { dButtonVariants } from "@/components/ui/button";
 export default function CounterReceiptPage() {
   const { id } = useParams<{ id: string }>();
   const { t, locale } = useI18n();
+  // #541: a return from this receipt (POST /admin/returns) needs orders.manage|counter.manage.
+  const canReturn = useAdminRole().allows("orders.manage|counter.manage");
   const [sale, setSale] = useState<ReceiptSaleData | null>(null);
   const [shop, setShop] = useState<{ name: string; phone: string }>({ name: "", phone: "" });
 
@@ -36,7 +39,7 @@ export default function CounterReceiptPage() {
       title={`${t("Admin.SellUi.receiptTitle")} #${sale.sale_number}`}
       actions={
         <>
-          {sale.status === "posted" && (
+          {sale.status === "posted" && canReturn && (
             <Link href={`/admin/returns/new?sale=${sale.sale_number}`} className={dButtonVariants({ variant: "outline" })}>
               {t("Admin.Returns.returnAction")}
             </Link>

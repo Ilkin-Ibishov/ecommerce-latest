@@ -1,8 +1,10 @@
 import { ReorderProductImagesBody } from "@workspace/api-zod";
-import { requireAdmin } from "../middlewares/requireAdmin";
+import { requireTeam, guard } from "../middlewares/requireTeam";
 import { router, paramStr, productExists } from "./product-images-shared";
 import { ownedStoragePath } from "../lib/storage-path";
 import { storeIdOf } from "../lib/store-scope";
+import { reportRequestError } from "../lib/observability";
+import { zodErrorText } from "../lib/zod-error";
 
 // ---------------------------------------------------------------------------
 // 5.4 — Reorder and Delete Routes
@@ -13,7 +15,7 @@ import { storeIdOf } from "../lib/store-scope";
  * Reorder images by providing image_ids in desired order.
  * Body: { image_ids: string[] }
  */
-router.patch("/admin/products/:id/images/reorder", requireAdmin, async (req, res): Promise<void> => {
+router.patch("/admin/products/:id/images/reorder", requireTeam, guard("PATCH /admin/products/:id/images/reorder"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
   const productId = paramStr(req.params.id);
@@ -26,7 +28,7 @@ router.patch("/admin/products/:id/images/reorder", requireAdmin, async (req, res
 
   const parsed = ReorderProductImagesBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
   const { image_ids } = parsed.data;
@@ -39,6 +41,7 @@ router.patch("/admin/products/:id/images/reorder", requireAdmin, async (req, res
 
   if (fetchError) {
     req.log.error({ error: fetchError, productId }, "Failed to fetch images for reorder");
+    reportRequestError(req, fetchError, "Failed to fetch images for reorder");
     res.status(500).json({ error: "Failed to reorder images" });
     return;
   }
@@ -69,6 +72,7 @@ router.patch("/admin/products/:id/images/reorder", requireAdmin, async (req, res
 
     if (updateError) {
       req.log.error({ error: updateError, imageId: image_ids[i] }, "Failed to update sort_order");
+      reportRequestError(req, updateError, "Failed to update sort_order");
       res.status(500).json({ error: "Failed to reorder images" });
       return;
     }
@@ -77,7 +81,7 @@ router.patch("/admin/products/:id/images/reorder", requireAdmin, async (req, res
   // Return the updated images
   const { data: updatedImages } = await ctx.admin
     .from("product_images")
-    .select("id, product_id, url, alt_text, sort_order, source, created_at")
+    .select("id, product_id, url, alt_text, sort_order, source")
     .eq("product_id", productId)
     .order("sort_order", { ascending: true });
 
@@ -90,7 +94,7 @@ router.patch("/admin/products/:id/images/reorder", requireAdmin, async (req, res
  * Delete a single product image. Reassigns sort_order to maintain contiguity.
  * If the image was uploaded (source='upload'), also deletes from Supabase Storage.
  */
-router.delete("/admin/products/:id/images/:imageId", requireAdmin, async (req, res): Promise<void> => {
+router.delete("/admin/products/:id/images/:imageId", requireTeam, guard("DELETE /admin/products/:id/images/:imageId"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
   const productId = paramStr(req.params.id);
@@ -123,6 +127,7 @@ router.delete("/admin/products/:id/images/:imageId", requireAdmin, async (req, r
 
   if (deleteError) {
     req.log.error({ error: deleteError, imageId, productId }, "Failed to delete product image");
+    reportRequestError(req, deleteError, "Failed to delete product image");
     res.status(500).json({ error: "Failed to delete image" });
     return;
   }
@@ -158,6 +163,7 @@ router.delete("/admin/products/:id/images/:imageId", requireAdmin, async (req, r
 
   if (remainingError) {
     req.log.error({ error: remainingError, productId, imageId }, "Failed to load remaining images for re-indexing");
+    reportRequestError(req, remainingError, "Failed to load remaining images for re-indexing");
     res.status(500).json({ error: "Failed to re-index remaining images" });
     return;
   }
@@ -173,6 +179,7 @@ router.delete("/admin/products/:id/images/:imageId", requireAdmin, async (req, r
           { error: reindexError, productId, imageId: remainingImages[i].id },
           "Failed to re-index image sort_order"
         );
+        reportRequestError(req, reindexError, "Failed to re-index image sort_order");
         res.status(500).json({ error: "Failed to re-index remaining images" });
         return;
       }

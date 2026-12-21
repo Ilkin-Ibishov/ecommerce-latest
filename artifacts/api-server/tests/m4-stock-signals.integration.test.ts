@@ -5,16 +5,15 @@ import { randomUUID } from "node:crypto";
 import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
+import { DEFAULT_STORE_ID, anonClient, serviceClient } from "./helpers/store.js";
+import { createCourier, giveOrderCourier, removeCourier } from "./helpers/courier.js";
 
 /** Phase M4 Stock Signals integration suite: RPCs, route endpoints, and RBAC privacy. */
 const BASE = `http://localhost:${process.env.PORT || "5000"}/api`;
-const db = createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-  global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } },
-  auth: { persistSession: false },
-});
+const db = serviceClient();
 // Untyped service client for the signal RPCs, which the generated Database types do not list.
 const rpcDb = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-  global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } },
+  global: { headers: { "x-store-id": DEFAULT_STORE_ID } },
   auth: { persistSession: false },
 });
 
@@ -244,12 +243,12 @@ describe("Phase M4 Stock Signals Integration Tests", () => {
     expect(reorderRows ?? []).toHaveLength(0);
 
     // anon execution denied
-    const anonClient = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!, { auth: { persistSession: false } });
-    const { error: anonLowErr } = await (anonClient as any).rpc("get_low_stock_signals", {});
+    const anonDb = anonClient();
+    const { error: anonLowErr } = await (anonDb as any).rpc("get_low_stock_signals", {});
     expect(anonLowErr).not.toBeNull();
-    const { error: anonDeadErr } = await (anonClient as any).rpc("get_dead_stock_signals", {});
+    const { error: anonDeadErr } = await (anonDb as any).rpc("get_dead_stock_signals", {});
     expect(anonDeadErr).not.toBeNull();
-    const { error: anonReorderErr } = await (anonClient as any).rpc("get_reorder_suggestions", {});
+    const { error: anonReorderErr } = await (anonDb as any).rpc("get_reorder_suggestions", {});
     expect(anonReorderErr).not.toBeNull();
 
     // authenticated execution denied
@@ -266,6 +265,8 @@ describe("Phase M4 Stock Signals Integration Tests", () => {
   });
 
   it("4. one real sale plus two fully voided ones: has_enough_data is false", async () => {
+    // #539: a void needs refunds.approve, which the Seller does not hold; the owner voids here.
+    await setRole("admin");
     const varId = await createVariant(db, { track: true, onHand: 10, actor: actorId });
 
     // Sale 1: real active sale
@@ -304,7 +305,7 @@ describe("Phase M4 Stock Signals Integration Tests", () => {
     const orderId = randomUUID();
 
     // S4: the order's units leave at courier assignment (decrement_order_stock is gone); a cancel at
-    // courier_assigned leaves them with the courier until the shop receives them back (customer_return).
+    // ready_for_dispatch leaves them with the courier until the shop receives them back (customer_return).
     const { data: vRow, error: vRowErr } = await db.from("product_variants").select("product_id").eq("id", varId).single();
     expect(vRowErr).toBeNull();
     const { error: placeErr } = await rpcDb.rpc("place_order", {
@@ -314,9 +315,16 @@ describe("Phase M4 Stock Signals Integration Tests", () => {
         product_title_snapshot: "Signals", line_total: 50 }],
     });
     expect(placeErr).toBeNull();
-    for (const status of ["phone_verified", "courier_assigned", "cancelled"]) {
-      const { error } = await rpcDb.rpc("set_order_status", { p_order: orderId, p_status: status, p_actor: actorId });
-      expect(error).toBeNull();
+    // A store with a courier needs one on a method-less delivery order (DL023); other files keep couriers here.
+    const courierId = await createCourier();
+    try {
+      await giveOrderCourier(orderId, courierId);
+      for (const status of ["phone_verified", "ready_for_dispatch", "cancelled"]) {
+        const { error } = await rpcDb.rpc("set_order_status", { p_order: orderId, p_status: status, p_actor: actorId });
+        expect(error).toBeNull();
+      }
+    } finally {
+      await removeCourier(courierId);
     }
     const { data: item, error: itemErr } = await db.from("order_items").select("id").eq("order_id", orderId).single();
     expect(itemErr).toBeNull();

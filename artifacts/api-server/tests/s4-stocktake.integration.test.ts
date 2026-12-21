@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createClient } from "@supabase/supabase-js";
 import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
+import { serviceClient } from "./helpers/store.js";
 
 /**
  * S4 WP3 through Express (AC 17, 20, 21 and #321): nobody types a posting date, a full count needs the
@@ -12,7 +12,7 @@ import { generatePhone } from "./helpers/isolation.js";
  * tests' items. Needs the API server (CI integration-e2e).
  */
 const BASE = `http://localhost:${process.env.PORT || "5000"}/api`;
-const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } }, auth: { persistSession: false } });
+const db = serviceClient();
 
 let session: AuthSession;
 

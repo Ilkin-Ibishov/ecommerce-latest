@@ -2,15 +2,17 @@ import { Router } from "express";
 import { z } from "zod";
 import { UpdateOrderNotesBody, UpdateOrderStatusBody as GeneratedUpdateOrderStatusBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
-import { setOrderStatus, setOrderStatusWithFee, setPickupOrderDelivered } from "../../lib/rpc";
+import { cancelOrder, setOrderStatus, setOrderStatusWithFee, setPickupOrderDelivered } from "../../lib/rpc";
 import { isOrderStatusTransitionAllowed, ORDER_STATUSES } from "../../lib/order-status";
 import { sendDbError, sendInternalError } from "../../lib/db-error";
 import { shortOnHandItems } from "../../lib/order-stock-errors";
-import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagination";
+import { escapeIlike, fetchAllPaged, parsePaginationQuery, parsePositiveIntParam, quotePostgrestValue } from "../../lib/pagination";
+import { fetchAgedOrderHolds } from "../../services/order-aged-holds";
 import { param } from "../../lib/param";
+import { zodErrorText } from "../../lib/zod-error";
 
 const router = Router();
 
@@ -23,7 +25,8 @@ export function csvCell(value: unknown): string {
 }
 
 export function buildOrdersCsv(orders: Array<Record<string, unknown>>): string {
-  const headers = ["Order ID", "Status", "Customer Name", "Phone", "Address", "Notes", "Total (AZN)", "Discount (AZN)", "Delivery (AZN)", "Date"];
+  const headers = ["Order ID", "Status", "Customer Name", "Phone", "Address", "Notes", "Total (AZN)", "Discount (AZN)", "Delivery (AZN)", "Date",
+    "Cancel reason", "Cancelled by"];
   const rows = orders.map((o) => [
     String(o.id ?? "").slice(0, 8).toUpperCase(),
     o.status ?? "",
@@ -35,6 +38,9 @@ export function buildOrdersCsv(orders: Array<Record<string, unknown>>): string {
     Number(o.discount_azn ?? 0).toFixed(2),
     o.delivery_fee_azn == null ? "" : Number(o.delivery_fee_azn).toFixed(2),
     new Date(String(o.created_at)).toLocaleString("az-AZ"),
+    // #497: why and who for a cancelled order.
+    o.cancel_reason ?? "",
+    o.cancelled_by_role ?? "",
   ]);
   return [headers.map(csvCell).join(","), ...rows.map((r) => r.map(csvCell).join(","))].join("\n");
 }
@@ -120,11 +126,65 @@ router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void>
     sendDbError(req, res, error);
     return;
   }
-  const csv = buildOrdersCsv(orders);
+  // #497: why and who for the cancelled ones, kept apart from the order so a customer never reads it.
+  const cancelledIds = orders.filter((o) => o.status === "cancelled").map((o) => String(o.id));
+  const cancels = new Map<string, { reason: string | null; cancelled_by_role: string }>();
+  for (let i = 0; i < cancelledIds.length; i += 200) {
+    const { data: rows, error: cancelErr } = await ctx.admin
+      .from("order_cancellations")
+      .select("order_id, reason, cancelled_by_role")
+      .in("order_id", cancelledIds.slice(i, i + 200));
+    if (cancelErr) {
+      sendDbError(req, res, cancelErr);
+      return;
+    }
+    for (const r of rows ?? []) cancels.set(r.order_id, { reason: r.reason, cancelled_by_role: r.cancelled_by_role });
+  }
+  const csv = buildOrdersCsv(orders.map((o) => {
+    const c = cancels.get(String(o.id));
+    return c ? { ...o, cancel_reason: c.reason, cancelled_by_role: c.cancelled_by_role } : o;
+  }));
   const filename = `orders-${new Date().toISOString().slice(0, 10)}.csv`;
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
   res.send("\uFEFF" + csv); // BOM for Excel UTF-8
+});
+
+// GET /admin/orders/aged-holds — read-time list of pending/phone_verified orders holding stock past N hours (#440)
+router.get("/admin/orders/aged-holds", requireTeam, guard("GET /admin/orders/aged-holds"), async (req, res): Promise<void> => {
+  const parsed = parsePaginationQuery(req.query);
+  if (!parsed.ok) {
+    res.status(400).json({ error: parsed.error });
+    return;
+  }
+  const hours = parsePositiveIntParam(req.query.hours, 48, "hours", { max: 8760 });
+  if (!hours.ok) {
+    res.status(400).json({ error: hours.error });
+    return;
+  }
+  const rawCountOnly = req.query.count_only;
+  let countOnly = false;
+  if (rawCountOnly !== undefined && rawCountOnly !== "") {
+    if (rawCountOnly === "true" || rawCountOnly === "1") countOnly = true;
+    else if (rawCountOnly === "false" || rawCountOnly === "0") countOnly = false;
+    else {
+      res.status(400).json({ error: "count_only must be a boolean" });
+      return;
+    }
+  }
+
+  const result = await fetchAgedOrderHolds(req.admin!, {
+    hours: hours.value,
+    limit: parsed.data.limit,
+    offset: parsed.data.offset,
+    countOnly,
+  });
+  if (!result.ok) {
+    sendDbError(req, res, result.error, { logMessage: result.stage });
+    return;
+  }
+  res.json(result.data);
+  return;
 });
 
 // Shape comes from the OpenAPI spec (generated); the refinement is the handler's own rule.
@@ -142,22 +202,38 @@ const UpdateOrderStatusBody = GeneratedUpdateOrderStatusBody.refine((data) => da
   .refine((data) => data.pickup_payment_method === undefined
     || (data.status === "delivered" && data.refused_lines === undefined && data.delivery_fee_azn === undefined), {
     message: "pickup_payment_method is only accepted with status delivered, without refused lines or a fee",
+  })
+  // #497: a cancel's reason goes only with status cancelled, without a fee.
+  .refine((data) => data.cancel_reason === undefined || (data.status === "cancelled" && data.delivery_fee_azn === undefined), {
+    message: "cancel_reason is only accepted with status cancelled, without a fee",
   });
 
-// S10 (rules §1): sellers move an order along its delivery; a cancel and a typed fee stay with the owner.
-const SELLER_STATUSES = new Set(["phone_verified", "courier_assigned", "shipped", "delivered", "refused_at_delivery"]);
+// S10 (rules §1): orders.manage moves an order along its delivery; any other status (a cancel, back to pending) needs
+// orders.cancel and a typed fee needs orders.delivery_fee (#538 §4.3, §9.2).
+const SELLER_STATUSES = new Set(["phone_verified", "preparing", "ready_for_dispatch", "shipped", "delivered", "refused_at_delivery"]);
 
-router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): Promise<void> => {
+router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders/:id/status"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = param(req, "id");
   const parsed = UpdateOrderStatusBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
-  const { status, delivery_fee_azn, refused_lines, pickup_payment_method } = parsed.data;
-  if (req.userRole !== "admin" && (delivery_fee_azn !== undefined || (status !== undefined && !SELLER_STATUSES.has(status)))) {
-    res.status(403).json({ error: "owner_only" });
+  const { status, delivery_fee_azn, refused_lines, pickup_payment_method, cancel_reason } = parsed.data;
+  // #493: a failed delivery attempt needs its reason, which the attempt endpoint records (#496), not a bare status.
+  if (status === "delivery_failed") {
+    res.status(409).json({ error: "invalid_status_transition" });
+    return;
+  }
+  if ((delivery_fee_azn !== undefined && !can(req, "orders.delivery_fee"))
+    || (status !== undefined && !SELLER_STATUSES.has(status) && !can(req, "orders.cancel"))) {
+    res.status(403).json({ error: "missing_permission" });
+    return;
+  }
+  // #497 (BR-16): a cancel from the order desk always says why.
+  if (status === "cancelled" && (cancel_reason === undefined || cancel_reason.trim() === "")) {
+    res.status(400).json({ error: "cancel_reason_required" });
     return;
   }
   const admin = ctx.admin;
@@ -166,7 +242,7 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
   if (delivery_fee_azn !== undefined && status !== undefined) {
     const { data: current, error: curErr } = await admin
       .from("orders")
-      .select("id, status")
+      .select("id, status, is_pickup")
       .eq("id", rawId)
       .maybeSingle();
 
@@ -182,7 +258,8 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
       res.status(404).json({ error: "not_found" });
       return;
     }
-    if (!isOrderStatusTransitionAllowed(current.status, status)) {
+    // The store's preparing setting is the database's to check; the pre-check only knows the order's own kind.
+    if (!isOrderStatusTransitionAllowed(current.status, status, { isPickup: current.is_pickup === true, preparingEnabled: true })) {
       res.status(409).json({ error: "invalid_status_transition" });
       return;
     }
@@ -235,7 +312,9 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
     const { data: statusRes, error: statusErr } = withFee
       ?? (pickup_payment_method !== undefined
         ? await setPickupOrderDelivered(admin, rawId, pickup_payment_method, ctx.user.id)
-        : await setOrderStatus(admin, rawId, status, ctx.user.id, refused_lines));
+        : status === "cancelled" && cancel_reason !== undefined
+          ? await cancelOrder(admin, rawId, ctx.user.id, cancel_reason.trim())
+          : await setOrderStatus(admin, rawId, status, ctx.user.id, refused_lines));
     if (withFee?.data) feeChanged = toQ(withFee.data.old_fee) !== toQ(withFee.data.new_fee);
 
     if (statusErr) {
@@ -268,6 +347,15 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
         msg.includes("chk_orders_fee_before_dispatch")
       ) {
         res.status(409).json({ error: "delivery_fee_required" });
+        return;
+      }
+      // #497: an order on its way is cancelled by the owner with a reason.
+      if (code === "DL039") {
+        res.status(400).json({ error: "cancel_reason_required", code: "DL039" });
+        return;
+      }
+      if (code === "DL044") {
+        res.status(403).json({ error: "owner_only", code: "DL044" });
         return;
       }
       if (code === "ST054" || msg.includes("ST054")) {
@@ -309,7 +397,7 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
       action: "update_order_status",
       entityType: "order",
       entityId: rawId,
-      details: { old_status: oldStatus, status },
+      details: { old_status: oldStatus, status, ...(cancel_reason?.trim() ? { cancel_reason: cancel_reason.trim() } : {}) },
     });
   }
 
@@ -385,7 +473,7 @@ router.patch("/admin/orders/:id/notes", requireAdmin, async (req, res): Promise<
   const rawId = param(req, "id");
   const parsed = UpdateOrderNotesBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
 
@@ -444,7 +532,8 @@ router.get("/admin/orders/:id/notifications", requireAdmin, async (req, res): Pr
       .from("notifications")
       .select("*")
       .eq("payload->>order_id", req.params.id)
-      .order("created_at", { ascending: false });
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
     if (error) throw error;
     res.json(data ?? []);
   } catch (err) {

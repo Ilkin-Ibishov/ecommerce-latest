@@ -1,21 +1,15 @@
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { Link } from "wouter";
-import { useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
+import { getHeroImageAttrs } from "@/lib/image-proxy";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { HeroControls } from "@/components/storefront/home/HeroControls";
+import type { HomeBanner } from "@/components/storefront/home/useHomeData";
 
 import { dButtonVariants } from "@/components/ui/button";
-interface Banner {
-  id: string;
-  title: string;
-  subtitle?: string;
-  image_url?: string;
-  cta_text?: string;
-  cta_url?: string;
-  sort_order: number;
-}
+export type Banner = HomeBanner;
 
 /** A product shown on the static hero's picture when the shop has no banners. */
 export interface HeroSpotlight {
@@ -36,6 +30,7 @@ const SETTLE = "motion-safe:animate-[d-settle_1400ms_var(--d-ease)_both]";
 interface HeroCarouselProps {
   locale: string;
   spotlight?: HeroSpotlight | null;
+  banners?: Banner[];
 }
 
 /**
@@ -44,20 +39,22 @@ interface HeroCarouselProps {
  * pauses on hover or focus and never runs for reduced motion. With no banners, the static
  * hero shows, with a spotlight product on its picture when one is given.
  */
-export default function HeroCarousel({ locale, spotlight }: HeroCarouselProps) {
+export default function HeroCarousel({ locale, spotlight, banners: bannersProp }: HeroCarouselProps) {
   const { t } = useI18n();
   const reduceMotion = useReducedMotion();
-  const [banners, setBanners] = useState<Banner[]>([]);
+  const [fetchedBanners, setFetchedBanners] = useState<Banner[]>([]);
+  const banners = bannersProp ?? fetchedBanners;
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    if (bannersProp !== undefined) return;
     apiFetch("/banners")
       .then((r) => r.ok ? r.json() : Promise.reject())
-      .then((data) => { if (Array.isArray(data) && data.length > 0) setBanners(data); })
+      .then((data) => { if (Array.isArray(data) && data.length > 0) setFetchedBanners(data); })
       .catch(() => {});
-  }, []);
+  }, [bannersProp]);
 
   const next = useCallback(() => setCurrent((c) => (c + 1) % (banners.length || 1)), [banners.length]);
   const prev = useCallback(() => setCurrent((c) => (c - 1 + banners.length) % (banners.length || 1)), [banners.length]);
@@ -92,7 +89,7 @@ export default function HeroCarousel({ locale, spotlight }: HeroCarouselProps) {
             {banners.length > 1 && (
               <span className="text-sm tabular-nums text-text-2">{current + 1} / {banners.length}</span>
             )}
-            <h2 className={cn(HEADLINE, "line-clamp-4")}>{banner.title}</h2>
+            <h1 className={cn(HEADLINE, "line-clamp-4")}>{banner.title}</h1>
             {banner.subtitle && (
               <p className="max-w-[25rem] text-base leading-relaxed text-text-2 md:text-[17px] line-clamp-3">{banner.subtitle}</p>
             )}
@@ -131,7 +128,21 @@ export default function HeroCarousel({ locale, spotlight }: HeroCarouselProps) {
               className={cn("absolute inset-0 transition-opacity duration-700 ease-d", i === current ? "z-10 opacity-100" : "z-0 opacity-0")}
             >
               {b.image_url ? (
-                <img src={b.image_url} alt={b.title} draggable={false} className={cn("h-full w-full object-cover", i === current && SETTLE)} />
+                <img
+                  {...getHeroImageAttrs(b.image_url)}
+                  alt={b.title}
+                  draggable={false}
+                  decoding="async"
+                  fetchPriority={i === current ? "high" : "low"}
+                  loading={i === current ? "eager" : "lazy"}
+                  onError={(e) => {
+                    if (e.currentTarget.src !== b.image_url) {
+                      e.currentTarget.removeAttribute("srcset");
+                      e.currentTarget.src = b.image_url!;
+                    }
+                  }}
+                  className={cn("h-full w-full object-cover", i === current && SETTLE)}
+                />
               ) : (
                 <div className="h-full w-full bg-gradient-to-br from-muted to-secondary" />
               )}
@@ -139,7 +150,19 @@ export default function HeroCarousel({ locale, spotlight }: HeroCarouselProps) {
           ))
         ) : spotlight ? (
           <>
-            <img src={spotlight.image} alt="" className={cn("h-full w-full object-cover", SETTLE)} />
+            <img
+              {...getHeroImageAttrs(spotlight.image)}
+              alt=""
+              decoding="async"
+              fetchPriority="high"
+              onError={(e) => {
+                if (e.currentTarget.src !== spotlight.image) {
+                  e.currentTarget.removeAttribute("srcset");
+                  e.currentTarget.src = spotlight.image;
+                }
+              }}
+              className={cn("h-full w-full object-cover", SETTLE)}
+            />
             <Link
               href={spotlight.href}
               className="d-press absolute bottom-4 left-4 flex max-w-[calc(100%-2rem)] flex-col gap-0.5 rounded-[10px] bg-background/90 px-3.5 py-2.5 text-sm backdrop-blur-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:bottom-5 md:left-5"

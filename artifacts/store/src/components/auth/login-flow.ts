@@ -24,6 +24,7 @@ export function formatPhone(value: string): string {
   const digits = value.replace(/\D/g, "");
   if (digits.startsWith("994")) return `+${digits}`;
   if (digits.startsWith("0")) return `+994${digits.slice(1)}`;
+  if (digits.length === 9) return `+994${digits}`;
   if (digits.length > 0 && !digits.startsWith("9")) return `+994${digits}`;
   return digits ? `+${digits}` : "";
 }
@@ -81,6 +82,7 @@ export async function verifyCode(phone: string, code: string, newPassword?: stri
   if (status === 200) return session(data);
   if (data.error === "ip_blocked") return { ok: false, key: "PasswordLogin.ipBlocked" };
   if (data.error === "weak_password") return { ok: false, key: WEAK_KEYS[String(data.reason)] ?? "PasswordLogin.tooSimple" };
+  if (data.error === "password_required") return { ok: false, key: "PasswordLogin.passwordRequired", restart: true };
   if (data.reason === "invalid_code") return { ok: false, key: "PasswordLogin.codeInvalid" };
   if (data.reason === "max_attempts") return { ok: false, key: "PasswordLogin.codeMaxAttempts", restart: true };
   if (data.reason === "not_found_or_expired") return { ok: false, key: "PasswordLogin.codeExpired", restart: true };

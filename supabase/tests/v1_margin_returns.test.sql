@@ -6,7 +6,7 @@ select plan(6);
 
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-000000135301', 'x353-owner@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000000135301';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000000135301';
 set local session_replication_role = origin;
 
 -- v1 tracked (price 10, cost 5, 100 in stock), v2 a service (price 10, not tracked).

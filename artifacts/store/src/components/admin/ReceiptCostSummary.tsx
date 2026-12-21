@@ -36,19 +36,19 @@ export function ReceiptCostSummary({ lines, additionalCosts }: ReceiptCostSummar
           <span>
             {t("Admin.Receipts.item")} ({lines.length})
           </span>
-          <span className="font-mono text-foreground">{itemsSubtotal.toFixed(2)} ₼</span>
+          <span className="tabular text-foreground">{itemsSubtotal.toFixed(2)} AZN</span>
         </div>
 
         {extraCostsTotal > 0 && (
           <div className="flex justify-between pt-1.5 border-t border-border text-muted-foreground">
             <span>{t("Admin.Receipts.additionalCosts")}</span>
-            <span className="font-mono text-foreground">{extraCostsTotal.toFixed(2)} ₼</span>
+            <span className="tabular text-foreground">{extraCostsTotal.toFixed(2)} AZN</span>
           </div>
         )}
 
         <div className="flex justify-between font-bold text-base pt-2 border-t border-border">
           <span>{t("Admin.Receipts.totalCost")}</span>
-          <span className="font-mono text-brand">{grandTotal.toFixed(2)} ₼</span>
+          <span className="tabular text-ink">{grandTotal.toFixed(2)} AZN</span>
         </div>
       </div>
     </div>

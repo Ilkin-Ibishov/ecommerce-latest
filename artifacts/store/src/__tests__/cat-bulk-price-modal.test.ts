@@ -3,13 +3,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import { BulkPriceModal } from "@/components/admin/BulkPriceModal";
+import { jsonResponse } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), t: (k: string) => k }));
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
 vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: mocks.t, locale: "en" }) }));
-
-const jsonResponse = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => cleanup());

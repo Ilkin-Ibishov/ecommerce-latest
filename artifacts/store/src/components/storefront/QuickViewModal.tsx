@@ -1,9 +1,10 @@
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { createClient } from "@/lib/supabase/client";
+import { fetchQuickViewProduct } from "@/lib/queries/quick-view";
 import { Link } from "wouter";
-import { cn, getTranslatedField } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { useOptionalSettings } from "@/lib/settings/context";
 import { useCart } from "@/lib/cart/context";
 import { toastCartAdd } from "@/hooks/use-toast";
 import { AnimatedCartButton } from "./AnimatedCartButton";
@@ -23,66 +24,6 @@ export interface QuickViewModalProps {
   onClose: () => void;
   triggerRef: React.RefObject<HTMLButtonElement | null>;
   locale: string;
-}
-
-interface QuickViewProduct {
-  product_id: string;
-  slug: string;
-  title: string;
-  price: number;
-  original_price?: number | null;
-  image: string | null;
-  stock: number;
-}
-
-async function fetchQuickViewProduct(
-  slug: string,
-  locale: string
-): Promise<QuickViewProduct | null> {
-  const supabase = createClient();
-  const { data } = await supabase
-    .from("products")
-    .select(
-      "id, slug, price, original_price, stock, product_images(id, url, alt_text, sort_order), product_translations(id, lang_code, title, description)"
-    )
-    .eq("slug", slug)
-    .single();
-
-  if (!data) return null;
-
-  const { data: availRows } = await (supabase as any)
-    .from("product_variant_public_availability")
-    .select("available_quantity")
-    .eq("product_id", data.id);
-
-  const hasUnlimited = (availRows ?? []).some((r: any) => r.available_quantity === null);
-  const totalAvail = hasUnlimited
-    ? null
-    : (availRows ?? []).reduce((acc: number, r: any) => acc + Number(r.available_quantity), 0);
-  const effectiveStock = hasUnlimited
-    ? null
-    : (availRows && availRows.length > 0 ? totalAvail : (data.stock ?? 0));
-
-  const sortedImages = [...(data.product_images ?? [])].sort(
-    (a: any, b: any) => a.sort_order - b.sort_order
-  );
-
-  const title = getTranslatedField(
-    data.product_translations as any[],
-    locale,
-    "title",
-    "Product"
-  );
-
-  return {
-    product_id: data.id,
-    slug: data.slug,
-    title,
-    price: data.price,
-    original_price: data.original_price,
-    image: sortedImages[0]?.url ?? null,
-    stock: effectiveStock,
-  };
 }
 
 function QuickViewSkeleton() {
@@ -106,33 +47,34 @@ export function QuickViewModal({
   locale,
 }: QuickViewModalProps) {
   const { t } = useI18n();
+  const settings = useOptionalSettings();
   const { addItem } = useCart();
 
   const { data: product, isLoading, isError } = useQuery({
-    queryKey: ["quick-view", productSlug],
+    queryKey: ["quick-view", productSlug, locale],
     queryFn: () => fetchQuickViewProduct(productSlug, locale),
     enabled: open,
   });
 
-  // Return focus to trigger on close
   const handleOpenChange = useCallback(
     (isOpen: boolean) => {
       if (!isOpen) {
         onClose();
-        // Defer focus return to allow dialog close animation to complete
-        setTimeout(() => {
-          triggerRef.current?.focus();
-        }, 0);
       }
     },
-    [onClose, triggerRef]
+    [onClose]
   );
 
-  // Also handle Escape-based close from parent `open` prop turning false
+  // Return focus to trigger only when transitioning from open -> closed (never on initial mount)
+  const wasOpenRef = useRef(open);
   useEffect(() => {
-    if (!open) {
+    const justClosed = wasOpenRef.current && !open;
+    wasOpenRef.current = open;
+    if (!justClosed) return;
+    const timer = setTimeout(() => {
       triggerRef.current?.focus();
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [open, triggerRef]);
 
   const hasValidPrice = Boolean(product && Number.isFinite(Number(product.price)) && Number(product.price) > 0);
@@ -153,6 +95,13 @@ export function QuickViewModal({
     }
   }, [product, hasValidPrice, addItem, t]);
 
+  const threshold = settings?.free_delivery_threshold_azn ?? null;
+  const hasFreeDelivery =
+    settings != null &&
+    settings.delivery_fee_azn !== null &&
+    threshold !== null &&
+    Number(threshold) > 0;
+
   const onSale = Boolean(product && product.original_price != null && product.original_price > product.price);
   const percent = product && onSale && product.original_price
     ? Math.round(((product.original_price - product.price) / product.original_price) * 100)
@@ -161,6 +110,7 @@ export function QuickViewModal({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
+        aria-describedby={undefined}
         className={cn(
           "d-rise w-[calc(100%-2rem)] max-w-[440px] gap-0 overflow-hidden rounded-2xl border-0 p-0 shadow-2xl sm:max-w-[440px] sm:rounded-2xl",
           // The dialog's own close button sits on the photo: a round white button.
@@ -192,7 +142,7 @@ export function QuickViewModal({
                 </div>
               )}
               {percent !== null && percent > 0 && (
-                <span className="absolute top-3 left-3 rounded-md bg-destructive px-2 py-1 text-[13px] font-semibold tabular-nums text-background">
+                <span className="absolute top-3 left-3 rounded-md bg-destructive px-2 py-1 text-[13px] font-semibold tabular-nums text-destructive-foreground">
                   {fill(t("StoreBrowse.product.discount"), { percent })}
                 </span>
               )}
@@ -216,6 +166,12 @@ export function QuickViewModal({
 
               {/* Note: Variant selector placeholder for when variants feature is added */}
               {/* For now, products are treated as single-variant */}
+
+              {hasFreeDelivery && (
+                <p className="text-sm text-muted-foreground">
+                  {fill(t("StoreBrowse.product.freeDelivery"), { amount: String(threshold) })}
+                </p>
+              )}
 
               <div className="flex gap-2 pt-1">
                 <AnimatedCartButton

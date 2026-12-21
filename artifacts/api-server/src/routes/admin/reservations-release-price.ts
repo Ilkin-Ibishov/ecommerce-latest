@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { updateReservationPrice } from "../../lib/rpc";
 import { sendDbError } from "../../lib/db-error";
@@ -9,8 +9,8 @@ import { router, normalizeId, mapReservationRow, type RawReservationRow } from "
 // ─── 6. Release Reservation (Owner Only) ─────────────────────────────────────
 router.post(
   "/admin/reservations/:id/release",
-  requireStaffOrAdmin,
-  ownerOnly,
+  requireTeam,
+  guard("POST /admin/reservations/:id/release"),
   async (req: Request, res: Response): Promise<void> => {
     const parseResult = ReleaseReservationBody.safeParse(req.body);
     if (!parseResult.success) {
@@ -82,8 +82,8 @@ router.post(
 // ─── 7. Update Agreed Price (Owner Only) ─────────────────────────────────────
 router.patch(
   "/admin/reservations/:id/price",
-  requireStaffOrAdmin,
-  ownerOnly,
+  requireTeam,
+  guard("PATCH /admin/reservations/:id/price"),
   async (req: Request, res: Response): Promise<void> => {
     const parseResult = UpdateReservationPriceBody.safeParse(req.body);
     if (!parseResult.success) {

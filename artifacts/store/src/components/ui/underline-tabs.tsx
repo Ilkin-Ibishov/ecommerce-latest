@@ -50,9 +50,25 @@ export function UnderlineTabs({ items, active, ariaLabel, asTabs = false, size =
   const Wrapper = asTabs ? "div" : "nav"
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const next = ARROWS[event.key]?.(Math.max(index, 0), items.length - 1)
-    if (next === undefined) return
+    const step = ARROWS[event.key]
+    if (!step || items.length === 0) return
     event.preventDefault()
+    let next = step(Math.max(index, 0), items.length - 1)
+    if (event.key === "Home") {
+      next = items.findIndex((item) => !item.disabled)
+    } else if (event.key === "End") {
+      for (let i = items.length - 1; i >= 0; i -= 1) {
+        if (!items[i].disabled) {
+          next = i
+          break
+        }
+      }
+    } else {
+      for (let tries = 0; tries < items.length && items[next]?.disabled; tries += 1) {
+        next = step(next, items.length - 1)
+      }
+    }
+    if (next < 0 || items[next]?.disabled) return
     rowRef.current?.querySelectorAll<HTMLElement>("[data-slide-item]")[next]?.focus()
     items[next].onSelect?.()
   }
@@ -73,7 +89,7 @@ export function UnderlineTabs({ items, active, ariaLabel, asTabs = false, size =
         {items.map((item, i) => {
           const selected = i === index
           const cls = cn(
-            "relative inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap transition-colors duration-[120ms]",
+            "relative inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap transition-colors duration-[120ms] motion-reduce:transition-none",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
             "disabled:pointer-events-none disabled:opacity-50",
             SIZE[size].tab,

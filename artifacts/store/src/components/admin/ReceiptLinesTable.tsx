@@ -2,6 +2,7 @@ import { useState } from "react";
 import type React from "react";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { unitLabel } from "@/lib/unit-label";
 
 export interface ReceiptLineItem {
   id: string;
@@ -20,7 +21,8 @@ export interface ReceiptLineItem {
 interface ReceiptLinesTableProps {
   lines: ReceiptLineItem[];
   isDraft: boolean;
-  isAdmin: boolean;
+  /** #541: cost columns need money.view (receipt routes strip cost without it). */
+  seesCost: boolean;
   onDeleteLine: (lineId: string) => Promise<void>;
   onUpdateLine?: (
     lineId: string,
@@ -31,7 +33,7 @@ interface ReceiptLinesTableProps {
 export function ReceiptLinesTable({
   lines,
   isDraft,
-  isAdmin,
+  seesCost,
   onDeleteLine,
   onUpdateLine,
 }: ReceiptLinesTableProps) {
@@ -61,7 +63,7 @@ export function ReceiptLinesTable({
     if (!onUpdateLine) return;
     const raw = qtyValue(line);
     const parsed = Number(raw);
-    if (!Number.isFinite(parsed) || parsed <= 0) {
+    if (!Number.isInteger(parsed) || parsed <= 0) {
       setRowError(t("Admin.Receipts.qtyPositive"));
       clearDraft(setQtyDrafts, line.id);
       return;
@@ -140,10 +142,10 @@ export function ReceiptLinesTable({
               <th className="px-4 py-3">{t("Admin.Receipts.item")}</th>
               <th className="px-4 py-3">{t("Admin.Receipts.variant")}</th>
               <th className="px-4 py-3 text-right">{t("Admin.Receipts.quantity")}</th>
-              {!isAdmin && isDraft && (
+              {!seesCost && isDraft && (
                 <th className="px-4 py-3 text-right">{t("Admin.Receipts.invoiceCost")}</th>
               )}
-              {isAdmin && (
+              {seesCost && (
                 <>
                   <th className="px-4 py-3 text-right">{t("Admin.Receipts.unitCost")}</th>
                   <th className="px-4 py-3 text-right">{t("Admin.Receipts.totalCost")}</th>
@@ -156,8 +158,8 @@ export function ReceiptLinesTable({
             {lines.map((line) => {
               const title = line.product_title || line.sku || line.variant_id.slice(0, 8);
               const sku = line.sku ?? line.variant_id.slice(0, 8);
-              const uom = line.unit_of_measure ?? "pcs";
-              const missingCost = isDraft && isAdmin && line.unit_cost == null;
+              const uom = unitLabel(t, line.unit_of_measure);
+              const missingCost = isDraft && seesCost && line.unit_cost == null;
               const isSaving = savingLineId === line.id;
 
               return (
@@ -184,9 +186,9 @@ export function ReceiptLinesTable({
                       <div className="inline-flex items-center justify-end gap-1.5">
                         <input
                           type="number"
-                          inputMode="decimal"
-                          min="0.001"
-                          step="any"
+                          inputMode="numeric"
+                          min="1"
+                          step="1"
                           disabled={isSaving}
                           aria-label={`${t("Admin.Receipts.quantity")} ${title}`}
                           value={qtyDrafts[line.id] ?? String(line.quantity)}
@@ -212,7 +214,7 @@ export function ReceiptLinesTable({
                       </>
                     )}
                   </td>
-                  {!isAdmin && isDraft && (
+                  {!seesCost && isDraft && (
                     <td className="px-4 py-3 text-right font-mono text-xs">
                       {onUpdateLine && (
                         <div className="inline-flex items-center justify-end gap-1">
@@ -242,12 +244,12 @@ export function ReceiptLinesTable({
                               missingCost ? "border-amber-500" : "border-border"
                             }`}
                           />
-                          <span className="text-muted-foreground">₼</span>
+                          <span className="text-muted-foreground">AZN</span>
                         </div>
                       )}
                     </td>
                   )}
-                  {isAdmin && (
+                  {seesCost && (
                     <>
                       <td className="px-4 py-3 text-right font-mono text-xs">
                         {isDraft && onUpdateLine ? (
@@ -277,16 +279,16 @@ export function ReceiptLinesTable({
                                 missingCost ? "border-amber-500" : "border-border"
                               }`}
                             />
-                            <span className="text-muted-foreground">₼</span>
+                            <span className="text-muted-foreground">AZN</span>
                           </div>
                         ) : line.unit_cost != null ? (
-                          `${Number(line.unit_cost).toFixed(2)} ₼`
+                          `${Number(line.unit_cost).toFixed(2)} AZN`
                         ) : (
                           "—"
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono font-medium text-xs">
-                        {line.total_cost != null ? `${Number(line.total_cost).toFixed(2)} ₼` : "—"}
+                      <td className="px-4 py-3 text-right tabular font-medium text-xs">
+                        {line.total_cost != null ? `${Number(line.total_cost).toFixed(2)} AZN` : "—"}
                       </td>
                     </>
                   )}
@@ -311,7 +313,7 @@ export function ReceiptLinesTable({
         </table>
       </div>
 
-      {!isAdmin && (
+      {!seesCost && (
         <div className="p-3 bg-muted/20 border-t border-border text-center text-xs text-muted-foreground">
           {t("Admin.Receipts.costHiddenStaff")}
         </div>

@@ -13,7 +13,9 @@ import { D_TD, D_TR } from "@/lib/design/d-classes";
 interface Props {
   p: InventoryProduct;
   index: number;
-  isAdmin: boolean;
+  seesValue: boolean;
+  canSetStock: boolean;
+  canOpenProduct: boolean;
   filter: Filter;
   isOutOfStock: boolean;
   isLowStock: boolean;
@@ -21,7 +23,7 @@ interface Props {
   onStockSaved: (id: string, newOnHand: number) => void;
 }
 
-export function InventoryRow({ p, index, isAdmin, filter, isOutOfStock, isLowStock, deadInfo, onStockSaved }: Props) {
+export function InventoryRow({ p, index, seesValue, canSetStock, canOpenProduct, filter, isOutOfStock, isLowStock, deadInfo, onStockSaved }: Props) {
   const { t } = useI18n();
   const tone = isOutOfStock ? "danger" : stockTone(p.available_quantity, isLowStock);
   return (
@@ -42,7 +44,7 @@ export function InventoryRow({ p, index, isAdmin, filter, isOutOfStock, isLowSto
             )}
           </div>
           <div className="min-w-0">
-            {isAdmin ? (
+            {canOpenProduct ? (
               <Link href={`/admin/products/${p.id}/edit`} className="d-link line-clamp-1 max-w-[260px] font-medium text-foreground">
                 {p.title}
               </Link>
@@ -62,7 +64,7 @@ export function InventoryRow({ p, index, isAdmin, filter, isOutOfStock, isLowSto
           productId={p.id}
           initialStock={p.on_hand}
           variantCount={p.variant_count}
-          readOnly={!isAdmin}
+          readOnly={!canSetStock}
           onSaved={onStockSaved}
         />
       </td>
@@ -84,14 +86,14 @@ export function InventoryRow({ p, index, isAdmin, filter, isOutOfStock, isLowSto
           )}
         </div>
       </td>
-      {isAdmin && (
+      {seesValue && (
         <td
           data-label={filter === "not_selling" ? t("Admin.Inventory.capitalTiedUp") : t("Admin.Inventory.colValue")}
           className={cn(D_TD, "text-right tabular-nums text-muted-foreground")}
         >
           {filter === "not_selling" && deadInfo?.capital_tied_up !== undefined
             ? formatMoney(deadInfo.capital_tied_up)
-            : formatMoney(p.price * p.on_hand)}
+            : formatMoney(p.retailValue)}
         </td>
       )}
     </tr>

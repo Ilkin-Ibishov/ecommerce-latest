@@ -72,17 +72,17 @@ describe("Default rendering without custom settings", () => {
   });
 
   describe("Default font configuration uses system sans-serif", () => {
-    it("DEFAULT_SETTINGS.fonts.body is Inter (system sans-serif)", () => {
-      expect(DEFAULT_SETTINGS.fonts.body).toBe("Inter");
+    it("DEFAULT_SETTINGS.fonts.body is Geologica", () => {
+      expect(DEFAULT_SETTINGS.fonts.body).toBe("Geologica");
     });
 
-    it("DEFAULT_SETTINGS.fonts.heading is Inter", () => {
-      expect(DEFAULT_SETTINGS.fonts.heading).toBe("Inter");
+    it("DEFAULT_SETTINGS.fonts.heading is Geologica", () => {
+      expect(DEFAULT_SETTINGS.fonts.heading).toBe("Geologica");
     });
 
-    it("applyFonts with DEFAULT_SETTINGS sets --app-font-sans to Inter", () => {
+    it("applyFonts with DEFAULT_SETTINGS sets --app-font-sans to Geologica", () => {
       applyFonts(DEFAULT_SETTINGS.fonts);
-      expect(styleProps.get("--app-font-sans")).toBe('"Inter", sans-serif');
+      expect(styleProps.get("--app-font-sans")).toBe('"Geologica", sans-serif');
     });
   });
 

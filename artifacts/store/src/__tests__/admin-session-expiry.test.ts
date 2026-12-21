@@ -71,6 +71,10 @@ beforeEach(() => {
     if (url.includes("/admin/inbox/count")) {
       return new Response(JSON.stringify({ count: 0 }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
+    if (url.includes("/admin/me")) {
+      // #541: the owner's session (rbac-v1.md §13.1).
+      return new Response(JSON.stringify({ role: "admin", user_id: "admin-1", store_role: null, permissions: [], features: { role_editor: false } }), { status: 200, headers: { "Content-Type": "application/json" } });
+    }
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json" } });
   });
   vi.stubGlobal("fetch", mocks.fetchMock);
@@ -96,7 +100,7 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
 
     await waitFor(() => {
       expect(screen.queryByTestId("admin-child")).toBeNull();
-      expect(screen.getByText("Admin Access Required")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Sign in", exact: true })).toBeTruthy();
     });
   });
 
@@ -114,7 +118,8 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
 
     await waitFor(() => {
       expect(screen.queryByTestId("admin-child")).toBeNull();
-      expect(screen.getByText("Admin Access Required")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Sign in", exact: true })).toBeTruthy();
+      expect(screen.getByText("Session ended. Please sign in again for security.")).toBeTruthy();
     });
   });
 

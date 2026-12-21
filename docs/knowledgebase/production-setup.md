@@ -6,10 +6,10 @@ agent does not do them. Everything else is in the repo already. Test deployment 
 `test-deployment.md`.
 
 ## 1. Database (owner)
-1. Create a new Supabase project on a paid plan (the free plan pauses after 7 days without activity). Region near
-   Baku (Frankfurt). Record its project ref in `supabase-projects.md`.
-2. Apply the migrations from `main`: `pnpm exec supabase link --project-ref <ref>` and `pnpm exec supabase db push`.
-   Never edit a migration to make it apply; a failure is a bug to fix in a new migration.
+1. Project: `satio-prod` (`hitzpsmcgyehhngakalg`, Frankfurt, free plan; refs and workflows in `test-deployment.md`;
+   `db-backup.yml` backs it up). It exists; no paid plan is needed.
+2. Migrations: `prod-migrate.yml` applies them. Never edit a migration to make it apply; a failure is a bug to fix
+   in a new migration.
 3. Auth settings (Supabase dashboard, Authentication): **turn off "Allow new users to sign up"**. The API makes
    every user itself; an open sign-up lets anyone with the public anon key make Auth users (S16 review A2, D8c,
    #366). Keep the **Email provider itself on**: the API signs users in with an email link it makes on the server.
@@ -20,46 +20,32 @@ agent does not do them. Everything else is in the repo already. Test deployment 
    function `rls_auto_enable`). The test project has it because someone ran that recipe by hand; it is not in the
    migrations and not needed: pgTAP and the preflight check that every table has RLS.
 5. Control plane (stores, plans, invoices): schema `control_plane` in this same project, made by the same
-   migrations, so no second project is needed (docs/design-notes/control-plane-schema.md). Owner steps:
+   migrations, so no second project is needed (docs/archive/design-notes/control-plane-schema.md). Owner steps:
    - Settings > Data API > Exposed schemas: add `control_plane` (keep `public` and `graphql_public`). Without it the
      platform pages answer "Invalid schema". It stays server-only: the browser roles have no grant on it.
    - Make the platform admin with an email no shop uses (Authentication > Add user), then in the SQL editor:
      `insert into control_plane.platform_admins (user_id) values ('<that user id>');`. The insert removes the
      account's automatic shopper row and refuses an account that works in a shop.
 
-## 2. API on Railway (owner buys Hobby)
-Variables, by name:
-- `NODE_ENV=production`, `PORT` (Railway sets it), `RAILPACK_NODE_VERSION=24`, build and start commands as in
-  `test-deployment.md`.
-- Database: `SUPABASE_URL` (https), `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`; control plane:
-  `CONTROL_PLANE_SUPABASE_URL`, `CONTROL_PLANE_SUPABASE_SERVICE_KEY`, set to the same values as `SUPABASE_URL` and
-  `SUPABASE_SERVICE_ROLE_KEY` (kept separate so the control plane could move by env alone).
-- `SESSION_SECRET` (64 random characters), `PLATFORM_SCHEDULER_SECRET`, `STORE_PLATFORM_SECRET`,
-  `PLATFORM_SECRET_MASTER`, `MESSAGING_CREDENTIALS_KEY` (32 random bytes, base64), `BOOTSTRAP_SECRET`.
-- `PLATFORM_DOMAIN` (the bought domain), `PUBLIC_API_URL`, `ALLOWED_ORIGINS` (the platform's own site,
-  `https://<domain>`; store subdomains and verified own domains are allowed without listing them), `MULTI_TENANT_ACTIVATION=1` when stores may activate themselves.
-- WhatsApp sender for sign-in codes: `ULTRAMSG_INSTANCE`, `ULTRAMSG_TOKEN`.
-- Plans: `PLAN_BANK_DETAILS` (the text shown on a plan invoice); own domains on Pro: `VERCEL_TOKEN`,
-  `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`.
-- Sentry: `SENTRY_DSN` (project `satio-api`), `SENTRY_ENVIRONMENT=production`.
-- Never set in production: `DEV_LOGIN_PHONES`, `E2E_DISABLE_GLOBAL_RATELIMIT`, `E2E_DISABLE_AUTH_RATELIMIT`.
+## 2. API on Railway (owner)
+1. Run `.\scripts\setup-prod-api.ps1` from the repo root. It prompts for Supabase and UltraMsg keys (and optional
+   `SENTRY_DSN`, `PLAN_BANK_DETAILS`), creates Railway project `satio-prod` / service `api`, sets all production vars
+   with generated secrets, deploys from `origin/main`, sets GitHub secrets, and checks `/api/healthz`.
+2. Never set `DEV_LOGIN_PHONES`, `E2E_DISABLE_GLOBAL_RATELIMIT`, or `E2E_DISABLE_AUTH_RATELIMIT`. Read the start-up log
+   after deploy (`artifacts/api-server/src/lib/production-config.ts`).
+3. Own shop domains are still coded against Vercel (`artifacts/api-server/src/lib/custom-domain.ts`), so `VERCEL_*`
+   stay unset and own domains do not work in production yet.
 
-The API refuses to start in production with a rate limit switched off, `DEV_LOGIN_PHONES` set, a missing Supabase
-URL or key, a non-https Supabase URL, or a short session secret, and logs a warning for each missing recommended
-setting (`artifacts/api-server/src/lib/production-config.ts`). Read the start-up log after the first deploy.
+## 3. Storefront on Cloudflare Workers (owner)
+Worker `satio-storefront` deploys from branch `production` (not Vercel).
+- Build variables are listed in `test-deployment.md`; set `VITE_API_URL` to the API URL plus `/api` and redeploy.
+- Set `API_ORIGIN` in `wrangler.jsonc` (top-level `vars`, not `env.test`) and `DEFAULT_API_ORIGIN` in
+  `cloudflare/worker.ts` to the API URL.
 
-## 3. Storefront on Vercel (owner: Vercel Pro and the domain)
-- Buy the domain (#138) and point the apex and a wildcard `*.<domain>` at Vercel; add both to the project.
-  Own shop domains on Pro need Vercel Pro (owner's decision, 2026-12-13).
-- Variables: `VITE_API_URL` (API URL plus `/api`), `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`,
-  `VITE_PLATFORM_DOMAIN`, `VITE_CONTROL_PLANE_SUPABASE_URL`, `VITE_CONTROL_PLANE_SUPABASE_ANON_KEY`,
-  `VITE_SENTRY_DSN` (project `satio-store`). The two `VITE_CONTROL_PLANE_*` take the same values as `VITE_SUPABASE_*`.
-  `VITE_*` values are read at build time: redeploy after changing one.
-
-## 4. Scheduled jobs (owner: GitHub secrets, #135)
-- `purge-due` (`.github/workflows/purge-due.yml`) needs the repository secrets `PLATFORM_API_URL` and
-  `PLATFORM_SCHEDULER_SECRET` (same value as the API's). It has failed daily since 2026-12-10 on the test setup; check
-  its log after setting them.
+## 4. Scheduled jobs
+`.github/workflows/purge-due.yml` runs daily for both environments: `test` (`PLATFORM_API_URL` /
+`PLATFORM_SCHEDULER_SECRET`) and `production` (`PROD_PLATFORM_API_URL` / `PROD_PLATFORM_SCHEDULER_SECRET`, set by
+`scripts/setup-prod-api.ps1`). Missing secrets skip cleanly.
 
 ## 5. Checks before the first shop
 The commands below use bash syntax. In Windows PowerShell set each variable first (`$env:API_URL="https://..."`) and
@@ -77,4 +63,4 @@ needs `psql` (PostgreSQL client tools for Windows, or run it from WSL).
    "provisioning". Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` (the public key) to also check the order list the way
    the admin page reads it; without them that extra check is skipped and the script says so. Each phone can sign up only one store, so use fresh numbers; the run leaves two test stores behind
    to remove by hand.
-3. Open `shop.ilk-electronics.xyz` (the first store) and check it still works.
+3. Open `https://satio.website` (landing) and verify a newly created store subdomain loads and serves orders.

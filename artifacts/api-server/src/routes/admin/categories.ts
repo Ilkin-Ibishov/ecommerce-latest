@@ -1,8 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { DeleteCategoryBody, ReorderCategoriesBody } from "@workspace/api-zod";
-import { requireAdmin } from "../../middlewares/requireAdmin";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { validate } from "../../middlewares/validate";
 import { writeAudit } from "../../lib/audit";
 import { callAdminRpc, sendDbError } from "../../lib/db-error";
@@ -24,7 +23,7 @@ const AZ_NAME_REQUIRED = "The Azerbaijani name is required";
 const DeleteBody = z.preprocess((b) => b ?? {}, DeleteCategoryBody);
 
 // S12: owners and sellers create, edit and reorder categories (roles-and-permissions.md §2); only the owner deletes.
-router.post("/admin/categories", requireStaffOrAdmin, validate(CategoryWriteSchema), async (req, res): Promise<void> => {
+router.post("/admin/categories", requireTeam, guard("POST /admin/categories"), validate(CategoryWriteSchema), async (req, res): Promise<void> => {
   const admin = req.admin!;
   const { slug, icon_url, parent_id, translations, is_active, position } = req.validatedBody as CategoryWrite;
   if (missingAzName(translations)) {
@@ -58,7 +57,7 @@ router.post("/admin/categories", requireStaffOrAdmin, validate(CategoryWriteSche
   res.status(201).json({ id: catId });
 });
 
-router.put("/admin/categories/reorder", requireStaffOrAdmin, validate(ReorderCategoriesBody), async (req, res): Promise<void> => {
+router.put("/admin/categories/reorder", requireTeam, guard("PUT /admin/categories/reorder"), validate(ReorderCategoriesBody), async (req, res): Promise<void> => {
   const admin = req.admin!;
   const { parent_id, ids } = req.validatedBody as z.infer<typeof ReorderCategoriesBody>;
   const { error } = await callAdminRpc(admin, "admin_reorder_categories", { p_parent_id: parent_id, p_ids: ids });
@@ -78,7 +77,7 @@ router.put("/admin/categories/reorder", requireStaffOrAdmin, validate(ReorderCat
   res.json({ success: true });
 });
 
-router.patch("/admin/categories/:id", requireStaffOrAdmin, validate(CategoryWriteSchema), async (req, res): Promise<void> => {
+router.patch("/admin/categories/:id", requireTeam, guard("PATCH /admin/categories/:id"), validate(CategoryWriteSchema), async (req, res): Promise<void> => {
   const admin = req.admin!;
   const rawId = param(req, "id");
   const body = req.validatedBody as CategoryWrite;
@@ -133,7 +132,7 @@ router.patch("/admin/categories/:id", requireStaffOrAdmin, validate(CategoryWrit
 });
 
 // Rule 11: products move to move_to and subcategories become main categories, in one transaction.
-router.delete("/admin/categories/:id", requireAdmin, validate(DeleteBody), async (req, res): Promise<void> => {
+router.delete("/admin/categories/:id", requireTeam, guard("DELETE /admin/categories/:id"), validate(DeleteBody), async (req, res): Promise<void> => {
   const admin = req.admin!;
   const rawId = param(req, "id");
   const { move_to } = req.validatedBody as z.infer<typeof DeleteCategoryBody>;

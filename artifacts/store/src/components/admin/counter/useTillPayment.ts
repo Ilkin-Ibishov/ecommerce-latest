@@ -11,18 +11,22 @@ export function useTillPayment(total: number) {
   const [split, setSplit] = useState<SplitAmounts>({});
   const [customer, setCustomer] = useState<TillCustomer | null>(null);
   const [cardToCardLabel, setCardToCardLabel] = useState("");
+  const [allowZeroPriceSale, setAllowZeroPriceSale] = useState(false);
 
   useEffect(() => {
     adminFetch(apiUrl("/admin/counter/settings"))
       .then((r) => (r.ok ? r.json() : null))
-      .then((s: { card_to_card_label?: string | null } | null) => setCardToCardLabel(s?.card_to_card_label ?? ""))
+      .then((s: { card_to_card_label?: string | null; allow_zero_price_sale?: boolean } | null) => {
+        setCardToCardLabel(s?.card_to_card_label ?? "");
+        setAllowZeroPriceSale(s?.allow_zero_price_sale === true);
+      })
       .catch(() => {});
   }, []);
 
   const { legs, problem } = buildPayments(choice, total, split, customer !== null);
   const debtAmount = choice === "debt" ? total : choice === "split" ? (toCents(split.debt) ?? 0) / 100 : 0;
   return {
-    choice, setChoice, split, setSplit, customer, setCustomer, cardToCardLabel,
+    choice, setChoice, split, setSplit, customer, setCustomer, cardToCardLabel, allowZeroPriceSale,
     legs, problem, debtAmount, needsCustomer: usesDebt(choice, split),
     reset: () => {
       setChoice("cash");

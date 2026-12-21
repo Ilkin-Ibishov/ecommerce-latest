@@ -14,8 +14,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/admin-fetch", () => ({ adminJson: mocks.adminJson }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
-vi.mock("@/lib/hooks/useAdminRole", () => ({ useAdminRole: () => ({ isAdmin: mocks.isAdmin }) }));
+vi.mock("@/lib/i18n/context");
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor(mocks.isAdmin ? "admin" : "staff") }; });
 vi.mock("wouter", () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: string }) =>
     React.createElement("a", { href }, children),
@@ -103,7 +103,7 @@ describe("STK-001 / STK-002 / STK-006: Receipts UI contracts", () => {
     expect(screen.getByText("Baku Wholesale")).toBeTruthy();
     expect(screen.getByText("Check fragile boxes")).toBeTruthy();
     // Grand total = 40.00 items + 15.00 additional_costs = 55.00
-    expect(screen.getByText("55.00 ₼")).toBeTruthy();
+    expect(screen.getByText("55.00 AZN")).toBeTruthy();
 
     // Post button is disabled while line-2 lacks unit_cost
     const postBtn = screen.getByRole("button", { name: /Admin\.Receipts\.post/i }) as HTMLButtonElement;
@@ -120,6 +120,9 @@ describe("STK-001 / STK-002 / STK-006: Receipts UI contracts", () => {
         body: JSON.stringify({ unit_cost: 7.5 }),
       });
     });
+
+    // The refetch after saving must not unmount the page
+    expect(cupCostInput.isConnected).toBe(true);
 
     // Discard draft opens confirm dialog and calls DELETE /admin/receipts/rcpt-1
     const discardBtn = screen.getByRole("button", { name: /^Admin\.Common\.delete$/i });
@@ -146,7 +149,7 @@ describe("STK-001 / STK-002 / STK-006: Receipts UI contracts", () => {
     render(
       React.createElement(NewReceiptModal, {
         open: true,
-        isAdmin: true,
+        seesCost: true,
         onClose,
         onCreated,
       }),

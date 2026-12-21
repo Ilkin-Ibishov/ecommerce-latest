@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { AssignOrderCourierBody } from "@workspace/api-zod";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { shortOnHandItems } from "../../lib/order-stock-errors";
@@ -8,13 +8,14 @@ import { queueNotification } from "../../lib/notifications";
 import { param } from "../../lib/param";
 
 // S10 (rules §1, §4; design note s10-delivery §3): the owner or a seller gives an order to a courier. On a
-// phone_verified order assign_order_courier saves the courier and moves the order to courier_assigned with its stock
-// steps, in one transaction; on a courier_assigned order it changes the courier. The couriers list feeds the select.
+// phone_verified (or preparing) order assign_order_courier saves the courier and moves the order to ready_for_dispatch
+// with its stock steps, in one transaction; on a ready_for_dispatch or delivery_failed order it changes the courier
+// (#493). The couriers list feeds the select.
 const router = Router();
 
-const OPEN = ["courier_assigned", "shipped"] as const;
+const OPEN = ["ready_for_dispatch", "shipped", "delivery_failed"] as const;
 
-router.get("/admin/couriers", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/couriers", requireTeam, guard("GET /admin/couriers"), async (req: Request, res: Response): Promise<void> => {
   const db = req.admin!;
   const { data: couriers, error } = await db.from("users").select("id, full_name, phone").eq("role", "courier").order("full_name");
   if (error) {
@@ -34,7 +35,7 @@ router.get("/admin/couriers", requireStaffOrAdmin, async (req: Request, res: Res
   res.json((couriers ?? []).map((c) => ({ id: c.id, name: c.full_name, phone: c.phone, open_orders: counts.get(c.id) ?? 0 })));
 });
 
-router.post("/admin/orders/:id/courier", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/orders/:id/courier", requireTeam, guard("POST /admin/orders/:id/courier"), async (req: Request, res: Response): Promise<void> => {
   const parsed = AssignOrderCourierBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_input" });
@@ -69,17 +70,17 @@ router.post("/admin/orders/:id/courier", requireStaffOrAdmin, async (req: Reques
     entityId: orderId,
     details: { courier_id: parsed.data.courier_id, old_courier_id: result.old_courier_id ?? null, old_status: result.old_status },
   });
-  if (result.old_status === "phone_verified") {
+  if (result.old_status === "phone_verified" || result.old_status === "preparing") {
     const { data: order } = await db.from("orders").select("customer_phone").eq("id", orderId).maybeSingle();
     if (order?.customer_phone) {
       queueNotification({
         type: "status_changed",
         recipient: order.customer_phone,
-        payload: { order_id: orderId, status: "courier_assigned", old_status: "phone_verified" },
+        payload: { order_id: orderId, status: "ready_for_dispatch", old_status: result.old_status },
       }).catch(() => {});
     }
   }
-  res.json({ old_status: result.old_status ?? "", new_status: result.new_status ?? "courier_assigned", courier_id: parsed.data.courier_id });
+  res.json({ old_status: result.old_status ?? "", new_status: result.new_status ?? "ready_for_dispatch", courier_id: parsed.data.courier_id });
 });
 
 export default router;

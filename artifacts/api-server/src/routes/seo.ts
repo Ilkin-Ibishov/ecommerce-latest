@@ -1,7 +1,10 @@
 import { Router, type IRouter } from "express";
 import { getAdminSupabase } from "../lib/supabase";
 import { buildRobots, buildSitemap } from "../lib/seo";
+import { buildFallbackIconSvg, buildStoreManifest, hslToHex, pickStoreIconUrl, pickStoreName } from "../lib/pwa-manifest";
+import { resolveStoreIconPng } from "../lib/pwa-icon-png";
 import { visibleCategoryIds } from "../lib/category-visibility";
+import { reportRequestError } from "../lib/observability";
 
 const router: IRouter = Router();
 const HOSTNAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
@@ -10,6 +13,7 @@ const LIMIT = 5000;
 interface ResolvedStore {
   storeId: string;
   origin: string;
+  slug: string;
 }
 
 /** Host (query `host`, else request host) to an active store and its primary verified origin. */
@@ -20,7 +24,7 @@ async function resolve(req: { query: Record<string, unknown>; headers: Record<st
   const admin = getAdminSupabase() as any;
   const { data } = await admin
     .from("store_domains")
-    .select("store_id, verified_at, stores!inner(status)")
+    .select("store_id, verified_at, stores!inner(slug, status)")
     .ilike("hostname", host)
     .maybeSingle();
   if (!data?.verified_at || data.stores?.status !== "active") return null;
@@ -31,7 +35,7 @@ async function resolve(req: { query: Record<string, unknown>; headers: Record<st
     .eq("is_primary", true)
     .not("verified_at", "is", null)
     .maybeSingle();
-  return { storeId: data.store_id, origin: `https://${primary?.hostname ?? host}` };
+  return { storeId: data.store_id, origin: `https://${primary?.hostname ?? host}`, slug: data.stores.slug ?? "" };
 }
 
 /** GET /api/public/seo/robots?host=<hostname>. Unknown or inactive stores are disallowed. */
@@ -80,8 +84,91 @@ router.get("/public/seo/sitemap", async (req, res): Promise<void> => {
       .send(buildSitemap({ origin: store.origin, productSlugs, categorySlugs, pageSlugs }));
   } catch (error) {
     req.log.error({ error }, "sitemap build failed");
+    reportRequestError(req, error, "Sitemap build failed");
     res.status(500).type("text/plain").send("Error");
   }
+});
+
+async function resolveBranding(req: { query: Record<string, unknown>; headers: Record<string, unknown>; hostname: string }) {
+  const store = await resolve(req);
+  if (!store) return null;
+  const admin = getAdminSupabase() as any;
+  const { data: settings } = await admin
+    .from("site_settings")
+    .select("store_name, logo_url, favicon_url, colors")
+    .eq("store_id", store.storeId)
+    .maybeSingle();
+  const colors = settings?.colors as Record<string, string> | null | undefined;
+  const logoUrl = typeof settings?.logo_url === "string" ? settings.logo_url : null;
+  const faviconUrl = typeof settings?.favicon_url === "string" ? settings.favicon_url : null;
+  return {
+    name: pickStoreName(settings?.store_name as Record<string, string> | null | undefined, store.slug),
+    logoUrl,
+    faviconUrl,
+    iconUrl: pickStoreIconUrl({ faviconUrl, logoUrl }),
+    themeColor: hslToHex(colors?.primary),
+  };
+}
+
+const ALLOWED_ICON_SIZES = new Set([180, 192, 512]);
+
+/** GET /api/public/pwa/manifest?host=<hostname> — per-host web app manifest (#406). */
+router.get("/public/pwa/manifest", async (req, res): Promise<void> => {
+  const branding = await resolveBranding(req);
+  if (!branding) {
+    res.status(404).json({ error: "Store not found" });
+    return;
+  }
+  res
+    .set("Content-Type", "application/manifest+json; charset=utf-8")
+    .set("Cross-Origin-Resource-Policy", "cross-origin")
+    .set("Cache-Control", "public, max-age=300")
+    .send(JSON.stringify(buildStoreManifest(branding)));
+});
+
+/** GET /api/public/pwa/icon.png?host=<hostname>&size=180|192|512&maskable=0|1&opaque=0|1 — per-host PNG app icon. */
+router.get("/public/pwa/icon.png", async (req, res): Promise<void> => {
+  const branding = await resolveBranding(req);
+  if (!branding) {
+    res.status(404).type("text/plain").send("Not found");
+    return;
+  }
+  const requestedSize = Number(req.query.size);
+  const size = ALLOWED_ICON_SIZES.has(requestedSize) ? requestedSize : 192;
+  const maskable = req.query.maskable === "1";
+  const opaque = maskable || req.query.opaque === "1";
+  const png = await resolveStoreIconPng({
+    name: branding.name,
+    iconUrl: branding.iconUrl,
+    themeColor: branding.themeColor,
+    size,
+    maskable,
+    opaque,
+  });
+  res
+    .type("image/png")
+    .set("Cross-Origin-Resource-Policy", "cross-origin")
+    .set("Cache-Control", "public, max-age=300")
+    .send(png);
+});
+
+/** GET /api/public/pwa/icon.svg?host=<hostname>&maskable=0|1 — generated fallback shop icon (#406). */
+router.get("/public/pwa/icon.svg", async (req, res): Promise<void> => {
+  const branding = await resolveBranding(req);
+  if (!branding) {
+    res.status(404).type("text/plain").send("Not found");
+    return;
+  }
+  const svg = buildFallbackIconSvg({
+    name: branding.name,
+    themeColor: branding.themeColor,
+    maskable: req.query.maskable === "1",
+  });
+  res
+    .type("image/svg+xml")
+    .set("Cross-Origin-Resource-Policy", "cross-origin")
+    .set("Cache-Control", "public, max-age=300")
+    .send(svg);
 });
 
 export default router;

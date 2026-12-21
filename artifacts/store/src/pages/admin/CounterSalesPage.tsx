@@ -14,9 +14,10 @@ import { Pagination } from "@/components/admin/Pagination";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { formatDateTime } from "@/lib/format-date";
+import { SaleNotes, type NotedSale } from "@/components/admin/counter/SaleNotes";
 import { APPROVAL_REASON_KEYS } from "@/components/admin/counter/types";
 
-interface Sale {
+interface Sale extends NotedSale {
   id: string;
   sale_number: number;
   posting_date: string;
@@ -25,21 +26,20 @@ interface Sale {
   status: "posted" | "needs_owner" | "voided";
   needs_owner_reason: string | null;
   approval_reasons?: string[] | null; // S6: why a seller's sale waits for the owner
-  total_mismatch?: boolean;
   cashier?: { full_name: string | null } | null;
-}
-interface FlaggedLine {
-  sale_id: string; line_no: number; quantity: number; list_unit_price: number; charged_unit_price: number;
-  price_mismatch: boolean; reservation_override: boolean; posted_after_count: boolean;
-  counter_sales: { sale_number: number; posting_date: string; status: string } | null;
 }
 
 const PAGE_SIZE = 25;
+const PENDING_LIMIT = 200; // the API's largest page; the tab shows the real total
 const SALE_TONE: Record<Sale["status"], Tone> = { posted: "success", needs_owner: "warning", voided: "neutral" };
 
+const waitingReasons = (s: Sale) => (s.needs_owner_reason === "on_hand" ? ["on_hand"] : s.approval_reasons ?? []);
+
 export default function CounterSalesPage() {
-  const { t, locale } = useI18n();
-  const { isAdmin: isOwner } = useAdminRole();
+  const { t } = useI18n();
+  const { can, allows } = useAdminRole();
+  // #541 (§10.2): approving a held sale needs discounts.override, voiding refunds.approve; the creator withdraws.
+  const approves = can("discounts.override");
   const tRef = useRef(t);
   tRef.current = t;
   const rawSearch = useSearch();
@@ -48,10 +48,13 @@ export default function CounterSalesPage() {
   const fromDate = searchParams.get("from") ?? "";
   const toDate = searchParams.get("to") ?? "";
 
-  const [tab, setTab] = useState<"all" | "flagged">("all");
-  const [flagged, setFlagged] = useState<{ lines: FlaggedLine[]; sales: Sale[] }>({ lines: [], sales: [] });
-  const [flaggedLoading, setFlaggedLoading] = useState(false);
-  const [flaggedError, setFlaggedError] = useState<string | null>(null);
+  const [chosenTab, setTab] = useState<"all" | "pending">("all");
+  const [pending, setPending] = useState<{ rows: Sale[]; total: number }>({ rows: [], total: 0 });
+  const [pendingLoading, setPendingLoading] = useState(false);
+  const [pendingError, setPendingError] = useState<string | null>(null);
+  // The waiting tab exists only while a sale waits (or while we could not find out), so it never opens empty.
+  const showTabs = approves && (pending.total > 0 || pendingError !== null);
+  const tab = showTabs ? chosenTab : "all";
   const [message, setMessage] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
 
@@ -115,34 +118,32 @@ export default function CounterSalesPage() {
     deps: [fromDate, toDate],
   });
 
-  const loadFlagged = useCallback(async () => {
-    if (!isOwner) return;
-    setFlaggedLoading(true);
-    setFlaggedError(null);
+  const loadPending = useCallback(async () => {
+    if (!approves) return;
+    setPendingLoading(true);
     try {
-      const flaggedRes = await adminFetch(apiUrl("/admin/counter/flagged"));
-      if (!flaggedRes.ok) {
-        const j: { error?: string } = await flaggedRes.json().catch(() => ({}));
-        throw new Error(j.error ?? tRef.current("Admin.Common.error"));
-      }
-      const flaggedData = (await flaggedRes.json()) as { lines?: FlaggedLine[]; sales?: Sale[] };
-      setFlagged({
-        lines: Array.isArray(flaggedData.lines) ? flaggedData.lines : [],
-        sales: Array.isArray(flaggedData.sales) ? flaggedData.sales : [],
-      });
+      const res = await adminFetch(`${apiUrl("/admin/counter/sales")}?status=needs_owner&limit=${PENDING_LIMIT}`);
+      const body: { items?: Sale[]; total?: number; error?: string } = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error ?? tRef.current("Admin.Common.error"));
+      const rows = body.items ?? [];
+      const total = body.total ?? rows.length;
+      setPending({ rows, total });
+      setPendingError(null);
+      // Otherwise the next sale held for approval would pull the owner back to a tab they did not open.
+      if (total === 0) setTab("all");
     } catch (e) {
-      setFlaggedError(e instanceof Error && e.message ? e.message : tRef.current("Admin.Common.networkError"));
+      setPendingError(e instanceof Error && e.message ? e.message : tRef.current("Admin.Common.networkError"));
     } finally {
-      setFlaggedLoading(false);
+      setPendingLoading(false);
     }
-  }, [isOwner]);
+  }, [approves]);
 
-  useEffect(() => { void loadFlagged(); }, [loadFlagged]);
+  useEffect(() => { void loadPending(); }, [loadPending]);
 
   const reloadAll = useCallback(async () => {
     refetchSales();
-    await loadFlagged();
-  }, [refetchSales, loadFlagged]);
+    await loadPending();
+  }, [refetchSales, loadPending]);
 
   useEffect(() => {
     const dialog = voidDialogRef.current;
@@ -249,13 +250,13 @@ export default function CounterSalesPage() {
       key: "status",
       header: t("Admin.Counter.colStatus"),
       cell: (s) => (
-        <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        <div className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1 max-md:justify-end">
           <Badge variant={SALE_TONE[s.status] ?? "neutral"}>{getStatusText(s.status)}</Badge>
-          {s.total_mismatch && <span className="text-xs text-warning">{t("Admin.Counter.amountMismatch")}</span>}
-          {s.status === "needs_owner" && s.approval_reasons?.length
-            ? <span className="text-xs text-muted-foreground">{s.approval_reasons.map((r) => t(APPROVAL_REASON_KEYS[r] ?? r)).join(", ")}</span>
-            : null}
-        </span>
+          {s.status === "needs_owner" && waitingReasons(s).length > 0 && (
+            <span className="text-xs text-muted-foreground">{waitingReasons(s).map((r) => t(APPROVAL_REASON_KEYS[r] ?? r)).join(", ")}</span>
+          )}
+          <SaleNotes sale={s} />
+        </div>
       ),
     },
     {
@@ -266,10 +267,10 @@ export default function CounterSalesPage() {
       cell: (s: Sale) => (
         <>
           {/* S11: a posted sale is undone by a return, unit by unit. */}
-          {s.status === "posted" && (
+          {s.status === "posted" && allows("orders.manage|counter.manage") && (
             <Link href={`/admin/returns/new?sale=${s.sale_number}`} className="inline-flex min-h-9 items-center rounded-[8px] px-2 text-sm font-medium underline-offset-2 hover:underline disabled:opacity-50 disabled:cursor-not-allowed text-ink">{t("Admin.Returns.returnAction")}</Link>
           )}
-          {isOwner && s.status === "needs_owner" && (
+          {approves && s.status === "needs_owner" && (
             <button
               type="button"
               disabled={pendingId !== null}
@@ -279,7 +280,7 @@ export default function CounterSalesPage() {
               {t(s.needs_owner_reason === "approval" ? "Admin.Counter.approveSale" : "Admin.Counter.postPendingStock")}
             </button>
           )}
-          {isOwner && s.status !== "voided" && (
+          {can("refunds.approve") && s.status !== "voided" && (
             <button
               type="button"
               disabled={pendingId !== null}
@@ -289,8 +290,9 @@ export default function CounterSalesPage() {
               {t("Admin.Counter.voidSale")}
             </button>
           )}
-          {/* S6 audit M2: a seller lists only their own sales, so a sale of theirs held for approval can be withdrawn. */}
-          {!isOwner && s.status === "needs_owner" && s.needs_owner_reason === "approval" && (
+          {/* S6 audit M2: without money.view a seller lists only their own sales, so a sale of theirs held for approval
+              can be withdrawn (POST …/withdraw: counter.manage; the API checks the creator). */}
+          {!approves && can("counter.manage") && s.status === "needs_owner" && s.needs_owner_reason === "approval" && (
             <button
               type="button"
               disabled={pendingId !== null}
@@ -305,9 +307,9 @@ export default function CounterSalesPage() {
     },
   ];
 
-  const visibleRows = tab === "all" ? sales : flagged.sales;
-  const activeLoading = tab === "all" ? salesLoading : flaggedLoading;
-  const activeError = tab === "all" ? salesError : flaggedError;
+  const visibleRows = tab === "all" ? sales : pending.rows;
+  const activeLoading = tab === "all" ? salesLoading : pendingLoading;
+  const activeError = tab === "all" ? salesError : pendingError;
   const colSpan = columns.length;
 
   const updateDateFilter = (nextFrom: string, nextTo: string) => {
@@ -328,14 +330,14 @@ export default function CounterSalesPage() {
         title={t("Admin.Counter.salesTitle")}
         subtitle={t("Admin.SellUi.salesSubtitle")}
       />
-      {isOwner && (
+      {showTabs && (
         <UnderlineTabs
           asTabs
           ariaLabel={t("Admin.Counter.salesTitle")}
           active={tab}
-          items={(["all", "flagged"] as const).map((tTab) => ({
+          items={(["all", "pending"] as const).map((tTab) => ({
             key: tTab,
-            label: tTab === "all" ? t("Admin.Counter.tabAll") : t("Admin.Counter.tabFlagged").replace("{count}", String(flagged.sales.length + flagged.lines.length)),
+            label: tTab === "all" ? t("Admin.Counter.tabAll") : t("Admin.Counter.tabPending").replace("{count}", String(pending.total)),
             onSelect: () => setTab(tTab),
           }))}
         />
@@ -378,22 +380,6 @@ export default function CounterSalesPage() {
           totalPages={totalPages}
           buildHref={(p) => buildAdminListHref("/admin/counter/sales", rawSearch, { page: p })}
         />
-      )}
-      {tab === "flagged" && flagged.lines.length > 0 && (
-        <section className="rounded-2xl border border-border bg-card p-4 md:p-6">
-          <h2 className="mb-3 text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Counter.flaggedLinesTitle")}</h2>
-          <ul className="divide-y divide-border text-sm">
-            {flagged.lines.map((l) => (
-              <li key={`${l.sale_id}-${l.line_no}`} className="py-2.5 text-text-2">
-                <Link href={`/admin/counter/receipt/${l.sale_id}`} className="d-link tabular font-semibold text-ink">#{l.counter_sales?.sale_number}</Link>
-                {" "}{t("Admin.Counter.linePrefix")} {l.line_no}:
-                {l.price_mismatch && ` ${t("Admin.Counter.flagPriceMismatch").replace("{charged}", Number(l.charged_unit_price).toFixed(2)).replace("{list}", Number(l.list_unit_price).toFixed(2))}`}
-                {l.reservation_override && ` ${t("Admin.Counter.flagReservationOverride")}`}
-                {l.posted_after_count && ` ${t("Admin.Counter.flagPostedAfterCount")}`}
-              </li>
-            ))}
-          </ul>
-        </section>
       )}
       {voidTarget && (
         <dialog

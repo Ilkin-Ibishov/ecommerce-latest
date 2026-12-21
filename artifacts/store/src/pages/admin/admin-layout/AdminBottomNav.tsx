@@ -1,8 +1,9 @@
+import type { AdminAccess } from "@/lib/admin-access";
 import { Link } from "wouter";
 import { Menu, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
-import { activeNavHref, visibleNavItems } from "./nav";
+import { activeRouteFor } from "./modules";
 import { mobileTabs, type MobileTab } from "./nav-actions";
 
 const TAB = "relative flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-xs outline-none transition-colors duration-(--d-touch) ease-d focus-visible:ring-2 focus-visible:ring-ring";
@@ -12,14 +13,14 @@ const TAB = "relative flex h-14 min-w-0 flex-col items-center justify-center gap
  * full menu sheet (it owns the sheet's focus return), "+" opens the quick-action sheet.
  */
 export function AdminBottomNav({
-  userRole,
+  access,
   location,
   menuButtonRef,
   menuOpen,
   onOpenMenu,
   onOpenPlus,
 }: {
-  userRole: string | null;
+  access: AdminAccess;
   location: string;
   menuButtonRef: React.RefObject<HTMLButtonElement | null>;
   menuOpen: boolean;
@@ -27,11 +28,12 @@ export function AdminBottomNav({
   onOpenPlus: () => void;
 }) {
   const { t } = useI18n();
-  const [left, middle, right] = mobileTabs(userRole);
-  const active = activeNavHref(location, visibleNavItems(userRole));
+  const [left, middle, right] = mobileTabs(access);
+  const active = activeRouteFor(location, access)?.module.key;
 
-  const tab = (item: MobileTab) => {
-    const on = item.href === active;
+  const tab = (item: MobileTab | undefined) => {
+    if (!item) return <span aria-hidden="true" />;
+    const on = item.moduleKey === active;
     const Icon = item.icon;
     return (
       <Link

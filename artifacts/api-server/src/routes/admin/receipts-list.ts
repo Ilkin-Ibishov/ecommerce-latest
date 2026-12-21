@@ -1,13 +1,13 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { escapeIlike, parsePaginationQuery, quotePostgrestValue } from "../../lib/pagination";
 import { router, RawReceiptListRow, createReceiptSchema } from "./receipts-shared";
 
 // ─── 1. List Receipts ────────────────────────────────────────────────────────
-router.get("/admin/receipts", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/receipts", requireTeam, guard("GET /admin/receipts"), async (req: Request, res: Response): Promise<void> => {
   const parsed = parsePaginationQuery(req.query);
   if (!parsed.ok) {
     res.status(400).json({ error: parsed.error });
@@ -15,7 +15,7 @@ router.get("/admin/receipts", requireStaffOrAdmin, async (req: Request, res: Res
   }
   const { limit, offset, q } = parsed.data;
   const admin = req.admin!;
-  const userRole = req.userRole!;
+  const seesCost = can(req, "money.view"); // #538 §9.2: costs need money.view
   const statusParsed = z.enum(["draft", "posted", "reversed"]).safeParse(req.query.status);
   const status = statusParsed.success ? statusParsed.data : undefined;
 
@@ -59,7 +59,7 @@ router.get("/admin/receipts", requireStaffOrAdmin, async (req: Request, res: Res
   const costsMap = new Map<string, number>();
   const additionalCostsMap = new Map<string, number>();
 
-  if (userRole === "admin" && receipts.length > 0) {
+  if (seesCost && receipts.length > 0) {
     const ids = receipts.map((r) => r.id);
     const { data: addlCosts, error: addlErr } = await admin
       .from("goods_receipt_costs")
@@ -91,7 +91,7 @@ router.get("/admin/receipts", requireStaffOrAdmin, async (req: Request, res: Res
     const lines = r.goods_receipt_lines ?? [];
     const totalQty = lines.reduce((sum, l) => sum + Number(l.quantity ?? 0), 0);
     let totalCost: number | null = null;
-    if (userRole === "admin") {
+    if (seesCost) {
       const lineCostSum = lines.reduce(
         (sum, l) => sum + Number(l.quantity ?? 0) * (costsMap.get(l.id) ?? 0),
         0,
@@ -109,7 +109,7 @@ router.get("/admin/receipts", requireStaffOrAdmin, async (req: Request, res: Res
       status: r.status,
       transaction_id: r.transaction_id,
       total_quantity: totalQty,
-      ...(userRole === "admin"
+      ...(seesCost
         ? { total_cost: totalCost, additional_costs: additionalCostsMap.get(r.id) ?? 0 }
         : {}),
       created_at: r.created_at,
@@ -121,10 +121,10 @@ router.get("/admin/receipts", requireStaffOrAdmin, async (req: Request, res: Res
 });
 
 // ─── 2. Create Draft Receipt ──────────────────────────────────────────────────
-router.post("/admin/receipts", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/receipts", requireTeam, guard("POST /admin/receipts"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
-  const userRole = req.userRole!;
+  const seesCost = can(req, "money.view"); // #538 §9.2: costs need money.view
   const parsed = createReceiptSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid receipt payload" });
@@ -153,7 +153,7 @@ router.post("/admin/receipts", requireStaffOrAdmin, async (req: Request, res: Re
     return;
   }
 
-  if (userRole === "admin" && typeof additional_costs === "number") {
+  if (seesCost && typeof additional_costs === "number") {
     const { error: costErr } = await admin
       .from("goods_receipt_costs")
       .insert({ receipt_id: receipt.id, additional_costs });
@@ -180,6 +180,6 @@ router.post("/admin/receipts", requireStaffOrAdmin, async (req: Request, res: Re
   });
   res.status(201).json({
     ...receipt,
-    ...(userRole === "admin" ? { additional_costs: additional_costs ?? 0 } : {}),
+    ...(seesCost ? { additional_costs: additional_costs ?? 0 } : {}),
   });
 });

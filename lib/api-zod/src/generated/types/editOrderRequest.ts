@@ -7,6 +7,7 @@
  */
 import type { EditOrderContact } from './editOrderContact';
 import type { EditOrderLine } from './editOrderLine';
+import type { EditOrderPacking } from './editOrderPacking';
 
 export interface EditOrderRequest {
   /**
@@ -25,4 +26,5 @@ export interface EditOrderRequest {
   preview?: boolean;
   /** The new total staff saw in the preview; required when saving new lines. */
   displayed_total?: number;
+  packing?: EditOrderPacking;
 }

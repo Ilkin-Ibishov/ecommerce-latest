@@ -11,8 +11,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000043a02', 's4oa-seller@example.invalid'),
   ('00000000-0000-4000-8000-000000043a03', 's4oa-buyer@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000000043a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000000043a02';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000000043a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-000000043a02';
 set local session_replication_role = origin;
 update public.site_settings set allow_negative_stock = false where store_id = '00000000-0000-4000-8000-000000000001';
 
@@ -78,7 +78,7 @@ select pg_temp.receive('00000000-0000-4000-8000-000000043b03', 4, 20);
 create temp table s4_before as select pg_temp.avail('00000000-0000-4000-8000-000000043b03') a3,
   pg_temp.avail('00000000-0000-4000-8000-000000043b04') a4;
 select lives_ok($$select pg_temp.status('00000000-0000-4000-8000-000000043c04', 'phone_verified');
-  select pg_temp.status('00000000-0000-4000-8000-000000043c04', 'courier_assigned')$$, 'AC4 the order is handed to a courier');
+  select pg_temp.status('00000000-0000-4000-8000-000000043c04', 'ready_for_dispatch')$$, 'AC4 the order is handed to a courier');
 select is((select count(*)::int from public.stock_movements where reference_id = '00000000-0000-4000-8000-000000043c04'
   and reason = 'online_sale'), 2, 'AC4 one online_sale per tracked line');
 select is((select array_agg(quantity_delta order by variant_id) from public.stock_movements
@@ -105,13 +105,13 @@ select public.post_counter_sale(jsonb_build_object('id', '00000000-0000-4000-800
   'payment_method', 'cash', 'note', null, 'displayed_total', 10, 'bundle_discount', 0, 'owner_discount', 0, 'total_amount', 10,
   'lines', jsonb_build_array(jsonb_build_object('line_no', 1, 'variant_id', '00000000-0000-4000-8000-000000043b05',
   'quantity', 1, 'charged_unit_price', 10, 'bundle_id', null, 'net_line_total', 10))), 'h-s4oa-5', '00000000-0000-4000-8000-000000043a02');
-create temp table s4_short as select pg_temp.err($$select pg_temp.status('00000000-0000-4000-8000-000000043c05', 'courier_assigned')$$) e;
+create temp table s4_short as select pg_temp.err($$select pg_temp.status('00000000-0000-4000-8000-000000043c05', 'ready_for_dispatch')$$) e;
 select is((select e->>'code' from s4_short), 'ST070', 'AC5 assignment short of on hand is refused (flag off)');
 select is((select (e->>'detail')::jsonb from s4_short),
   '[{"sku": "S4OA-V5", "title": "S4 item", "needed": 2, "on_hand": 1, "variant_id": "00000000-0000-4000-8000-000000043b05"}]'::jsonb,
   'AC5 the refusal names the short item with on hand and needed');
 update public.site_settings set allow_negative_stock = true where store_id = '00000000-0000-4000-8000-000000000001';
-select throws_ok($$select pg_temp.status('00000000-0000-4000-8000-000000043c05', 'courier_assigned')$$, 'ST070', null,
+select throws_ok($$select pg_temp.status('00000000-0000-4000-8000-000000043c05', 'ready_for_dispatch')$$, 'ST070', null,
   'AC5 refused with the flag on too');
 update public.site_settings set allow_negative_stock = false where store_id = '00000000-0000-4000-8000-000000000001';
 select is((select status::text from public.orders where id = '00000000-0000-4000-8000-000000043c05'), 'phone_verified',
@@ -134,7 +134,7 @@ select is((select restocked_count from public.set_order_status('00000000-0000-40
   '00000000-0000-4000-8000-000000043a01')), 1, 'AC10 a legacy cancel restocks');
 select is((select array_agg(quantity_delta) from public.stock_movements where reference_id = '00000000-0000-4000-8000-000000043c0a'
   and reason = 'customer_return'), array[2]::numeric[], 'AC10 its stock comes back once');
-select lives_ok($$select pg_temp.status('00000000-0000-4000-8000-000000043c0b', 'courier_assigned')$$,
+select lives_ok($$select pg_temp.status('00000000-0000-4000-8000-000000043c0b', 'ready_for_dispatch')$$,
   'AC10 a legacy order is handed to a courier');
 select is(pg_temp.moves('00000000-0000-4000-8000-000000043c0b'), 1, 'AC10 assignment takes nothing more out of a legacy order');
 select pg_temp.status('00000000-0000-4000-8000-000000043c0b', 'cancelled');

@@ -1,15 +1,14 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { createStockedVariant } from "../helpers/stocked-variant.js";
+import { serviceClient } from "../helpers/store.js";
 
 /**
  * M3a negative stock serial test (migrations 20261104190000, 20261111120000, 20261111120400).
  * Tests global allow_negative_stock = true behavior in isolation.
  * Runs in CI `integration-e2e` after parallel api-integration finishes.
  */
-const url = process.env.SUPABASE_URL!;
-const db = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } }, auth: { persistSession: false } });
+const db = serviceClient();
 
 let actor: string;
 let settingsId: string;
@@ -42,7 +41,10 @@ const post = (s: ReturnType<typeof sale>, hash = "h-" + s.id) =>
   db.rpc("post_counter_sale", { p_sale: s, p_payload_hash: hash, p_session_user: actor });
 
 beforeAll(async () => {
-  const { data: userData, error: userErr } = await db.from("users").select("id").limit(1).single();
+  // #539: the database checks the actor's permissions now (an oversell needs stock.adjust), so the store's first owner
+  // (the seeded one) rings the sales up, not any user.
+  const { data: userData, error: userErr } = await db.from("users").select("id").eq("role", "admin")
+    .order("created_at", { ascending: true }).limit(1).single();
   if (userErr || !userData) throw new Error(`actor lookup: ${userErr?.message}`);
   actor = userData.id;
 

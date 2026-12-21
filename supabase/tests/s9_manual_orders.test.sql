@@ -11,9 +11,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000091a03', 's9-buyer@example.invalid'),
   ('00000000-0000-4000-8000-000000091a04', 's9-courier@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000000091a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000000091a02';
-update public.users set role = 'courier' where id = '00000000-0000-4000-8000-000000091a04';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000000091a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-000000091a02';
+update public.users set role = 'courier', store_role_id = null where id = '00000000-0000-4000-8000-000000091a04';
 set local session_replication_role = origin;
 update public.site_settings set allow_negative_stock = false where store_id = '00000000-0000-4000-8000-000000000001';
 
@@ -52,9 +52,9 @@ create function pg_temp.holds(p_order uuid) returns integer language sql as $$
 select has_column('public', 'orders', 'source', 'orders say where they came from');
 select is((select is_nullable from information_schema.columns where table_schema = 'public' and table_name = 'orders'
   and column_name = 'user_id'), 'YES', 'a manual order may have no customer account');
-select is(has_function_privilege('store_api', 'public.place_manual_order(uuid, uuid, text, text, text, text, numeric, jsonb, uuid, text, numeric)', 'EXECUTE'),
+select is(has_function_privilege('store_api', 'public.place_manual_order(uuid, uuid, text, text, text, text, numeric, jsonb, uuid, text, numeric, jsonb)', 'EXECUTE'),
   true, 'the API may place a manual order');
-select is(has_function_privilege('authenticated', 'public.place_manual_order(uuid, uuid, text, text, text, text, numeric, jsonb, uuid, text, numeric)', 'EXECUTE'),
+select is(has_function_privilege('authenticated', 'public.place_manual_order(uuid, uuid, text, text, text, text, numeric, jsonb, uuid, text, numeric, jsonb)', 'EXECUTE'),
   false, 'a signed-in client may not');
 select is(has_function_privilege('authenticated', 'public.log_order_call(uuid, uuid, text, boolean, text)', 'EXECUTE'),
   false, 'a signed-in client may not log a call');

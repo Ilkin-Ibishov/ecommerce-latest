@@ -1,7 +1,8 @@
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useI18n } from "@/lib/i18n/context";
 import { apiFetch } from "@/lib/api-client";
+import { dButtonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -65,29 +66,30 @@ export function SizeGuideOverlay({
     enabled: open,
   });
 
-  // Return focus to trigger on close
   const handleOpenChange = useCallback(
     (isOpen: boolean) => {
       if (!isOpen) {
         onClose();
-        setTimeout(() => {
-          triggerRef.current?.focus();
-        }, 0);
       }
     },
-    [onClose, triggerRef]
+    [onClose]
   );
 
-  // Handle focus return when parent sets open to false
+  // Return focus to trigger only when transitioning from open -> closed (never on initial mount)
+  const wasOpenRef = useRef(open);
   useEffect(() => {
-    if (!open) {
+    const justClosed = wasOpenRef.current && !open;
+    wasOpenRef.current = open;
+    if (!justClosed) return;
+    const timer = setTimeout(() => {
       triggerRef.current?.focus();
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [open, triggerRef]);
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>{t("SizeGuide.header")}</DialogTitle>
         </DialogHeader>
@@ -102,7 +104,7 @@ export function SizeGuideOverlay({
             <button
               type="button"
               onClick={() => handleOpenChange(false)}
-              className="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-9 px-4"
+              className={dButtonVariants({ variant: "outline" })}
             >
               {t("SizeGuide.close")}
             </button>

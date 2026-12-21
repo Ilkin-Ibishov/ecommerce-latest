@@ -36,6 +36,7 @@ export interface MarginReportResponse {
   total_units_sold: number;
   total_unpriced_units: number;
   unpriced_units_out: number;
+  total_delivery_service_cost?: number | null;
   variants: MarginContributor[];
   categories: MarginCategoryBreakdown[];
   best_contributors: MarginContributor[];
@@ -95,6 +96,9 @@ export function parseMarginReportResponse(data: MarginReportResponse): ParsedMar
       total_margin_percent: totalMarginPercent,
       total_units_sold: totalUnitsSold,
       total_unpriced_units: unpricedUnitsOut,
+      // Left out (a category report) stays left out; null means it could not be read.
+      total_delivery_service_cost: data.total_delivery_service_cost === undefined ? undefined
+        : data.total_delivery_service_cost === null ? null : Number(data.total_delivery_service_cost),
     },
     topContributors,
     bottomContributors,
@@ -146,7 +150,9 @@ export default function MarginReportPage() {
   const { t, locale } = useI18n();
   const tRef = useRef(t);
   tRef.current = t;
-  const { isAdmin, loading: roleLoading } = useAdminRole();
+  const { can, loading: roleLoading } = useAdminRole();
+  // #541: GET /admin/reports/margins needs money.view.
+  const allowed = can("money.view");
 
   const [from, setFrom] = useState(() =>
     formatShopDateInput(new Date(Date.now() - 30 * 86_400_000)),
@@ -173,7 +179,7 @@ export default function MarginReportPage() {
 
   const runFetch = useCallback(
     async (targetFrom: string, targetTo: string, targetCategoryId: string) => {
-      if (!isAdmin) return;
+      if (!allowed) return;
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
@@ -207,17 +213,17 @@ export default function MarginReportPage() {
         }
       }
     },
-    [isAdmin],
+    [allowed],
   );
 
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!allowed) return;
     const current = latestFiltersRef.current;
     void runFetch(current.from, current.to, current.categoryId);
     return () => {
       abortRef.current?.abort();
     };
-  }, [isAdmin, runFetch]);
+  }, [allowed, runFetch]);
 
   const handleApply = (e: React.FormEvent) => {
     e.preventDefault();
@@ -233,7 +239,7 @@ export default function MarginReportPage() {
     return <div className="text-center py-12 text-sm text-muted-foreground">{t("Admin.Common.loading")}</div>;
   }
 
-  if (!isAdmin) {
+  if (!allowed) {
     return (
       <div className="max-w-md mx-auto my-12 p-6 rounded-2xl border border-border bg-card text-center space-y-3">
         <ShieldAlert size={36} className="text-destructive mx-auto" />
@@ -251,14 +257,14 @@ export default function MarginReportPage() {
       />
 
       <form onSubmit={handleApply} className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4">
-        <div className="flex items-center gap-2">
-          <Calendar size={16} className="text-muted-foreground" />
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <Calendar size={16} className="shrink-0 text-muted-foreground" />
           <input
             type="date"
             aria-label={t("Admin.Margins.from")}
             value={from}
             onChange={(e) => setFrom(e.target.value)}
-            className={cn(controlVariantsD(), "w-auto min-h-10 text-sm")}
+            className={cn(controlVariantsD(), "min-w-0 flex-1 min-h-10 text-sm sm:w-auto sm:flex-none")}
           />
           <span className="text-xs text-muted-foreground">—</span>
           <input
@@ -266,7 +272,7 @@ export default function MarginReportPage() {
             aria-label={t("Admin.Margins.to")}
             value={to}
             onChange={(e) => setTo(e.target.value)}
-            className={cn(controlVariantsD(), "w-auto min-h-10 text-sm")}
+            className={cn(controlVariantsD(), "min-w-0 flex-1 min-h-10 text-sm sm:w-auto sm:flex-none")}
           />
         </div>
 
@@ -274,7 +280,7 @@ export default function MarginReportPage() {
           aria-label={t("Admin.Margins.category")}
           value={categoryId}
           onChange={(e) => setCategoryId(e.target.value)}
-          className={cn(controlVariantsD(), "w-auto min-h-10 text-sm")}
+          className={cn(controlVariantsD(), "w-full min-h-10 text-sm sm:w-auto")}
         >
           <option value="">{t("Admin.Margins.allCategories")}</option>
           {categories.map((c) => (

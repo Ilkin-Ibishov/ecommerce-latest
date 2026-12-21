@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { getAdminSupabase } from "../lib/supabase";
 import { loadPlanState } from "../lib/platform/plan-io";
+import { reportRequestError } from "../lib/observability";
 
 const router: IRouter = Router();
 
@@ -28,6 +29,7 @@ router.get("/public/store-by-host", async (req, res): Promise<void> => {
 
   if (error) {
     req.log.error({ error }, "store-by-host lookup failed");
+    reportRequestError(req, error, "store-by-host lookup failed");
     res.status(500).json({ error: "Lookup failed" });
     return;
   }
@@ -36,32 +38,56 @@ router.get("/public/store-by-host", async (req, res): Promise<void> => {
     return;
   }
 
-  // The storefront shows the closed page for a paused store (bible §7). Unreadable plan: not paused.
-  let pauseReason: string | null = null;
-  try {
-    const plan = await loadPlanState(data.stores.id);
-    pauseReason = plan.state === "paused" ? plan.pause_reason : null;
-  } catch (err) {
-    req.log.warn({ err }, "store-by-host plan read failed");
-  }
+  // Fetch plan pause state, primary canonical domain, and first hero image candidate concurrently.
+  const admin = getAdminSupabase() as any;
+  const [planResult, primaryResult, bannerResult, featuredResult] = await Promise.all([
+    loadPlanState(data.stores.id).catch((err) => {
+      req.log.warn({ err }, "store-by-host plan read failed");
+      return null;
+    }),
+    admin
+      .from("store_domains")
+      .select("hostname")
+      .eq("store_id", data.stores.id)
+      .eq("is_primary", true)
+      .not("verified_at", "is", null)
+      .maybeSingle(),
+    admin
+      .from("banners")
+      .select("image_url")
+      .eq("store_id", data.stores.id)
+      .eq("active", true)
+      .order("sort_order")
+      .limit(1)
+      .maybeSingle(),
+    admin
+      .from("products")
+      .select("product_images(url, sort_order)")
+      .eq("store_id", data.stores.id)
+      .eq("is_featured", true)
+      .gt("price", 0)
+      .order("sort_order")
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
-  // Canonical links point at the store's main domain (custom-domains design note item 5). Unreadable: this host.
-  const { data: primary, error: primaryErr } = await (getAdminSupabase() as any)
-    .from("store_domains")
-    .select("hostname")
-    .eq("store_id", data.stores.id)
-    .eq("is_primary", true)
-    .not("verified_at", "is", null)
-    .maybeSingle();
-  if (primaryErr) req.log.warn({ err: primaryErr }, "store-by-host primary read failed");
+  const pauseReason = planResult?.state === "paused" ? planResult.pause_reason : null;
+  if (primaryResult?.error) req.log.warn({ err: primaryResult.error }, "store-by-host primary read failed");
 
+  const bannerImg = typeof bannerResult?.data?.image_url === "string" && bannerResult.data.image_url ? bannerResult.data.image_url : null;
+  const featuredImgs = Array.isArray(featuredResult?.data?.product_images) ? featuredResult.data.product_images : [];
+  const sortedFeaturedImgs = [...featuredImgs].sort((a: any, b: any) => (a?.sort_order ?? 0) - (b?.sort_order ?? 0));
+  const featuredImg = typeof sortedFeaturedImgs[0]?.url === "string" && sortedFeaturedImgs[0].url ? sortedFeaturedImgs[0].url : null;
+
+  res.set("Cache-Control", "public, max-age=15, stale-while-revalidate=30");
   res.json({
     id: data.stores.id,
     slug: data.stores.slug,
     status: data.stores.status,
     paused: pauseReason !== null,
     pause_reason: pauseReason,
-    primary_origin: `https://${primary?.hostname ?? host}`,
+    primary_origin: `https://${primaryResult?.data?.hostname ?? host}`,
+    hero_image_url: bannerImg ?? featuredImg ?? null,
   });
 });
 

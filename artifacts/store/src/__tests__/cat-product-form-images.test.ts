@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   navigateSpy: vi.fn(),
 }));
 
+// #541: these screens follow permissions; the tests render them as the owner.
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor("admin") }; });
 vi.mock("wouter", () => ({
   Link: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
     React.createElement("a", { href, className }, children),
@@ -20,9 +22,7 @@ vi.mock("@/lib/admin-fetch", () => ({
   adminJson: mocks.adminJsonSpy,
 }));
 
-vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+vi.mock("@/lib/i18n/context");
 
 vi.mock("@/components/admin/ProductImagePanel", () => ({
   ProductImagePanel: () => React.createElement("div", { "data-testid": "image-panel" }, "ImagePanel"),

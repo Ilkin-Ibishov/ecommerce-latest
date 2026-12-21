@@ -9,8 +9,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000000a1', 'admin-stk@example.invalid'),
   ('00000000-0000-4000-8000-0000000000a2', 'staff-stk@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000000a1';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000000a2';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-0000000000a1';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-0000000000a2';
 set local session_replication_role = origin;
 
 insert into public.products (id, slug, price) values
@@ -31,17 +31,17 @@ insert into public.stocktakes (id, stocktake_number, title, status, created_by) 
   ('00000000-0000-4000-8000-0000000000d3', 'ST-GUARD-DRAFT', 'Draft Guard', 'draft', '00000000-0000-4000-8000-0000000000a1'),
   ('00000000-0000-4000-8000-0000000000d4', 'ST-GUARD-DEL', 'Del Guard', 'draft', '00000000-0000-4000-8000-0000000000a1');
 
--- 1. Draft operations succeed as staff/admin (including cascade delete of drafts).
-set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000a2","role":"authenticated"}';
+-- 1. Draft operations succeed (including cascade delete of drafts). Since TR-2 no browser role writes these
+--    tables, so this runs as the API's service_role, as section 2 does.
+set local role service_role;
 
 select lives_ok(
   $$insert into public.goods_receipt_lines (id, receipt_id, variant_id, quantity)
     values ('00000000-0000-4000-8000-0000000000c2', '00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000b2', 4)$$,
-  'staff can insert line into draft goods receipt');
+  'line can be inserted into draft goods receipt');
 select lives_ok(
   $$update public.goods_receipt_lines set quantity = 5 where id = '00000000-0000-4000-8000-0000000000c2'$$,
-  'staff can update line on draft goods receipt');
+  'line on draft goods receipt can be updated');
 
 insert into public.goods_receipt_lines (id, receipt_id, variant_id, quantity) values
   ('00000000-0000-4000-8000-0000000000c5', '00000000-0000-4000-8000-0000000000c4', '00000000-0000-4000-8000-0000000000b2', 1),
@@ -50,29 +50,28 @@ insert into public.goods_receipt_lines (id, receipt_id, variant_id, quantity) va
 select lives_ok(
   $$insert into public.stocktake_lines (id, stocktake_id, variant_id, counter_id, counted_quantity)
     values ('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000d1', '00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000a2', 2)$$,
-  'staff can insert line into draft stocktake');
+  'line can be inserted into draft stocktake');
 select lives_ok(
   $$update public.stocktake_lines set counted_quantity = 3 where id = '00000000-0000-4000-8000-0000000000d2'$$,
-  'staff can update line on draft stocktake');
+  'line on draft stocktake can be updated');
 
 insert into public.stocktake_lines (id, stocktake_id, variant_id, counter_id, counted_quantity) values
   ('00000000-0000-4000-8000-0000000000d5', '00000000-0000-4000-8000-0000000000d4', '00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000a2', 1),
   ('00000000-0000-4000-8000-0000000000d6', '00000000-0000-4000-8000-0000000000d4', '00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000a2', 1);
 select lives_ok(
   $$delete from public.stocktake_lines where id = '00000000-0000-4000-8000-0000000000d5'$$,
-  'staff can delete line from draft stocktake');
+  'line can be deleted from draft stocktake');
 
-set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
 select lives_ok(
   $$insert into public.goods_receipt_line_costs (line_id, unit_cost)
     values ('00000000-0000-4000-8000-0000000000c2', 3.50),
            ('00000000-0000-4000-8000-0000000000c5', 2.00),
            ('00000000-0000-4000-8000-0000000000c6', 2.00)$$,
-  'admin can insert line costs on draft receipts');
+  'line costs can be inserted on draft receipts');
 select lives_ok(
   $$update public.goods_receipt_line_costs set unit_cost = 4.00
     where line_id = '00000000-0000-4000-8000-0000000000c2'$$,
-  'admin can update line cost on draft receipt');
+  'line cost on draft receipt can be updated');
 select lives_ok(
   $$delete from public.goods_receipt_lines where id = '00000000-0000-4000-8000-0000000000c5'$$,
   'deleting draft receipt line cascades to its cost row');

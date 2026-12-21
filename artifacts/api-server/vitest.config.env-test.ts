@@ -11,5 +11,7 @@ export default defineConfig({
     root: import.meta.dirname,
     include: ["tests/env-validation.test.ts", "tests/unit/**/*.test.ts"],
     environment: "node",
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });

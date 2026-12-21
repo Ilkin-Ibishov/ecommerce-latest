@@ -10,8 +10,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000110a02', 's10o-seller@example.invalid'),
   ('00000000-0000-4000-8000-000000110a03', 's10o-buyer@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000000110a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000000110a02';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000000110a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-000000110a02';
 set local session_replication_role = origin;
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-000000110b00', 'pgtap-s10-order', 10);
 insert into public.product_variants (id, product_id, sku, price, is_default, track_stock)
@@ -81,7 +81,7 @@ insert into public.orders (id, user_id, customer_name, customer_phone, delivery_
 select lives_ok($$select * from public.set_order_delivery_fee('00000000-0000-4000-8000-000000110a01', pg_temp.o('07'), 8)$$, 'AC9 an old order still takes a typed fee');
 select is((select row(total_azn, confirmed_total)::text from public.orders where id = pg_temp.o('07')), '(18.00,13.00)',
   'AC9 a raised fee on a confirmed old order asks again');
-select throws_ok($$select public.set_order_status(pg_temp.o('07'), 'courier_assigned', '00000000-0000-4000-8000-000000110a01')$$,
+select throws_ok($$select public.set_order_status(pg_temp.o('07'), 'ready_for_dispatch', '00000000-0000-4000-8000-000000110a01')$$,
   'OR008', null, 'AC9 so no courier before the customer''s yes');
 select lives_ok($$select * from public.set_order_delivery_fee('00000000-0000-4000-8000-000000110a01', pg_temp.o('07'), 3)$$, 'AC9 lowering it back is fine');
 select is((select confirmed_total from public.orders where id = pg_temp.o('07')), null, 'AC9 and clears the wait');

@@ -1,3 +1,4 @@
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Plus } from "lucide-react";
@@ -23,6 +24,9 @@ import { dButtonVariants } from "@/components/ui/button";
  */
 export default function BrandsPage() {
   const { t } = useI18n();
+  // #541: the list needs products.view, changes products.manage; the brand banner is a store setting (owner).
+  const { can, isOwner } = useAdminRole();
+  const canManage = can("products.manage");
   const { confirm, dialogProps } = useConfirm();
 
   const [actionError, setActionError] = useState<string | null>(null);
@@ -186,25 +190,25 @@ export default function BrandsPage() {
 
   // DataTable columns
   const columns = buildBrandColumns({
-    t, reorderIds, moveItem, toggleActive, handleEdit: editor.handleEdit, handleDelete,
+    t, reorderIds, moveItem, toggleActive, handleEdit: editor.handleEdit, handleDelete, canManage,
   });
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
         title={t("Admin.Brands.title")}
-        actions={
+        actions={canManage && (
           <button
             onClick={editor.openNew}
             className={dButtonVariants()}
           >
             <Plus size={16} /> {t("Admin.Brands.addBrand")}
           </button>
-        }
+        )}
       />
 
       {/* Brand Banner Toggle */}
-      <BrandBannerToggle onError={setActionError} />
+      {isOwner && <BrandBannerToggle onError={setActionError} />}
 
       {/* Search */}
       <div className="flex items-center justify-between gap-3">

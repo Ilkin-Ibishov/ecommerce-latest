@@ -92,6 +92,13 @@ export async function sendWhatsAppPasswordChanged(storeId: string, phone: string
   return sendMessage(storeId, phone, message);
 }
 
+/** #536 (rbac-v1 §12.2 A2): tells a new seller or courier that the owner added them, and where to sign in. */
+export async function sendWhatsAppStaffInvite(storeId: string, phone: string, adminUrl: string): Promise<{ ok: boolean; error?: string }> {
+  const ctx = await storeContext(storeId);
+  const message = `${ctx.name} sizi komandaya əlavə etdi. Giriş: ${adminUrl}`;
+  return sendMessage(storeId, phone, message);
+}
+
 /** Delivery-fee and grand-total lines shared by every message that states a known fee. */
 function feeAndTotalLines(deliveryFee: number, totalAzn: number): { feeLine: string; totalLine: string } {
   const feeLine = Number(deliveryFee) > 0
@@ -145,9 +152,9 @@ export async function sendWhatsAppStatusUpdate(
 
   const statusMessages: Record<string, string> = {
     phone_verified: phoneVerifiedMsg,
-    courier_assigned:
-      `🚴 ${ctx.name} — Sifariş #${shortId}\n\n` +
-      `Kuryerimiz sifarişinizi götürdü. Tezliklə çatdırılacaq!`,
+    ready_for_dispatch:
+      `📦 ${ctx.name} — Sifariş #${shortId}\n\n` +
+      `Sifarişiniz hazırdır.`,
     shipped:
       `🚚 ${ctx.name} — Sifariş #${shortId}\n\n` +
       `Sifarişiniz yola düşdü! Kuryerimiz sizə çatdıracaq.`,
@@ -182,6 +189,26 @@ export async function sendWhatsAppDeliveryFeeSet(
     `📋 ${ctx.name} — Sifariş #${shortId}\n\n` +
     `${feeLine}\n` +
     `${totalLine}\n`+contactLine(ctx, "Sualınız üçün: ");
+  return sendMessage(storeId, phone, message);
+}
+
+const ATTEMPT_REASONS_AZ: Record<string, string> = {
+  not_home: "evdə yoxdur",
+  no_answer: "telefona cavab vermir",
+  wrong_address: "ünvan səhvdir və ya tapılmadı",
+  customer_rescheduled: "müştəri başqa gün istədi",
+  other: "digər",
+};
+
+/** #496 (FR-05): tells the owner that a delivery attempt failed, with its number and reason. */
+export async function sendWhatsAppOwnerDeliveryFailed(
+  storeId: string, phone: string, orderId: string, attemptNo: number, reason: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const ctx = await storeContext(storeId);
+  const shortId = orderId.slice(0, 8).toUpperCase();
+  const message =
+    `⚠️ ${ctx.name} — Sifariş #${shortId}\n\n` +
+    `Çatdırılmadı. Cəhd sayı: ${attemptNo}. Səbəb: ${ATTEMPT_REASONS_AZ[reason] ?? reason}.`;
   return sendMessage(storeId, phone, message);
 }
 

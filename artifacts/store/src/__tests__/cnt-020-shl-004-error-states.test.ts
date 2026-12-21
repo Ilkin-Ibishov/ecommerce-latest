@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   confirmOpts: null as null | { onConfirm: () => Promise<void> },
 }));
 
+// #541: these screens follow permissions; the tests render them as the owner.
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor("admin") }; });
 vi.mock("wouter", () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => React.createElement("a", { href }, children),
   useLocation: () => ["/admin/users", vi.fn()],
@@ -21,7 +23,7 @@ vi.mock("@/lib/admin-fetch", () => ({
   adminJson: mocks.adminJsonSpy,
 }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 vi.mock("@/hooks/use-toast", () => ({ toast: mocks.toastSpy }));
 vi.mock("@/lib/hooks/useConfirm", () => ({
   useConfirm: () => ({
@@ -69,7 +71,10 @@ describe("CNT-020 & SHL-004: load errors, loading state, and mutation failure fe
       select: () => ({ order: async () => ({ data: null, error: { message: "Banners failed" } }) }),
     });
     render(React.createElement(BannersPage));
-    expect((await screen.findByRole("alert")).textContent).toContain("Banners failed");
+    // D1 (tenant isolation test 2026-12-19): the database's own text stays off the page.
+    const bannersAlert = (await screen.findByRole("alert")).textContent;
+    expect(bannersAlert).toContain("Admin.Common.error");
+    expect(bannersAlert).not.toContain("Banners failed");
     expect(screen.queryByText("Admin.Banners.emptyState")).toBeNull();
     cleanup();
 
@@ -107,7 +112,7 @@ describe("CNT-020 & SHL-004: load errors, loading state, and mutation failure fe
     );
     mocks.adminJsonSpy.mockRejectedValueOnce(new Error("Cannot release"));
 
-    render(React.createElement(AgedReservationsList, { isOwner: true }));
+    render(React.createElement(AgedReservationsList, { canRelease: true }));
     await screen.findByText("RES-1");
     fireEvent.click(screen.getByRole("button", { name: "Admin.Reservations.release" }));
     fireEvent.click(screen.getByRole("button", { name: "Admin.Common.confirm" }));

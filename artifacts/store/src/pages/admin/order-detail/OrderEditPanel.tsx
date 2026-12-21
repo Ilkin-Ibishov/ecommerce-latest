@@ -9,36 +9,49 @@ import { OrderLinesEditor, addVariantLine, lineFromLookup } from "@/components/a
 import { useOrderEdit, type EditableOrder } from "./useOrderEdit";
 import { DeliveryPicker } from "@/components/delivery/DeliveryPicker";
 import { linesSubtotal } from "@/components/admin/order-desk/OrderLinesEditor";
+import { PackingEditFields, usePackingEdit } from "./PackingEditFields";
 
 const EDITABLE = ["pending", "phone_verified"];
+const PACKING = ["preparing", "ready_for_dispatch"];
 
-/** S9: change the customer's details, items and quantities until a courier is assigned (rules §4). */
-export function OrderEditPanel({ order, onSaved }: { order: EditableOrder & { status: string }; onSaved: () => void }) {
+/**
+ * S9: change the customer's details, items and quantities until a courier is assigned (rules §4). #499: while the
+ * order is packed (preparing, ready_for_dispatch) the owner changes only the items, with a reason and the customer's yes.
+ */
+export function OrderEditPanel({ order, isOwner, onSaved }: { order: EditableOrder & { status: string }; isOwner: boolean; onSaved: () => void }) {
   const { t } = useI18n();
   const edit = useOrderEdit(order, onSaved);
-  if (!EDITABLE.includes(order.status)) return null;
+  const packing = usePackingEdit();
+  const atPacking = PACKING.includes(order.status);
   const legacy = Boolean(order.stock_taken_at_placement);
-  const canSave = edit.moneyDirty ? edit.preview !== null && edit.lines.length > 0 : edit.contactChanged;
+  // A change at packing writes stock off, so it is the owner's (roles table).
+  if (!EDITABLE.includes(order.status) && !(atPacking && !legacy && isOwner)) return null;
+  const canSave = atPacking
+    ? edit.linesDirty && edit.preview !== null && edit.lines.length > 0 && packing.ready
+    : edit.moneyDirty ? edit.preview !== null && edit.lines.length > 0 : edit.contactChanged;
 
   return (
     <section aria-labelledby="order-edit" className="space-y-4 rounded-2xl border border-border bg-card p-4 md:p-6 no-print">
       <div className="space-y-1">
-        <h2 id="order-edit" className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.OrderDesk.editTitle")}</h2>
-        <p className="text-xs text-muted-foreground">{legacy ? t("Admin.OrderDesk.legacyLines") : t("Admin.OrderDesk.editHint")}</p>
+        <h2 id="order-edit" className="text-base font-semibold tracking-[-0.01em] text-ink">{t(atPacking ? "Admin.OrderDesk.packingTitle" : "Admin.OrderDesk.editTitle")}</h2>
+        <p className="text-xs text-muted-foreground">
+          {atPacking ? t("Admin.OrderDesk.packingHint") : legacy ? t("Admin.OrderDesk.legacyLines") : t("Admin.OrderDesk.editHint")}
+        </p>
       </div>
       <form
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          void edit.save();
+          void edit.save(atPacking ? packing.body() : undefined);
         }}
         className="space-y-4"
       >
+        {!atPacking && (<>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("Admin.OrderDesk.customerName")} required>
             <Input value={edit.name} onChange={(e) => edit.setName(e.target.value)} maxLength={200} autoComplete="off" />
           </Field>
-          <Field label={t("Admin.OrderDesk.customerPhone")} required>
+          <Field label={t("Admin.OrderDesk.customerPhone")} error={edit.phoneError} required>
             <Input type="tel" inputMode="tel" value={edit.phone} onChange={(e) => edit.setPhone(e.target.value)} maxLength={30} autoComplete="off" />
           </Field>
         </div>
@@ -49,7 +62,8 @@ export function OrderEditPanel({ order, onSaved }: { order: EditableOrder & { st
           <Textarea rows={2} value={edit.notes} onChange={(e) => edit.setNotes(e.target.value)} maxLength={1000} />
         </Field>
 
-        {!legacy && (
+        </>)}
+        {!legacy && !atPacking && (
           <DeliveryPicker
             options={edit.delivery}
             city={edit.city}
@@ -81,9 +95,12 @@ export function OrderEditPanel({ order, onSaved }: { order: EditableOrder & { st
                 </div>
               </dl>
             )}
-            {edit.preview?.reconfirm && <Notice tone="warning">{t("Admin.OrderDesk.reconfirmWarn")}</Notice>}
+            {edit.preview?.reconfirm && (
+              <Notice tone="warning">{t(atPacking ? "Admin.OrderDesk.packingReconfirm" : "Admin.OrderDesk.reconfirmWarn")}</Notice>
+            )}
           </div>
         )}
+        {atPacking && <PackingEditFields packing={packing} disabled={edit.busy} />}
 
         {edit.error && <Notice tone="danger">{edit.error}</Notice>}
         {edit.done && <Notice tone="success">{edit.done}</Notice>}

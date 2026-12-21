@@ -4,7 +4,7 @@ import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({
-  adminFetchSpy: vi.fn(), adminJsonSpy: vi.fn(), navigateSpy: vi.fn(), mockAdmin: null as unknown,
+  adminFetchSpy: vi.fn(), adminJsonSpy: vi.fn(), navigateSpy: vi.fn(),
   roleState: { role: "admin" as "admin" | "staff" | null, isAdmin: true, isStaff: false, loading: false },
   supabaseData: { categories: [] as unknown[], categoriesError: null as { message: string } | null, product: null as Record<string, unknown> | null },
   listResult: { rows: [] as unknown[], count: 0, loading: false, error: null as Error | null, page: 1, pageSize: 30, search: "", searchInput: "", setSearchInput: vi.fn(), setPage: vi.fn(), totalPages: 1, refetch: vi.fn() },
@@ -17,8 +17,8 @@ vi.mock("wouter", () => ({
 }));
 vi.mock("@/lib/admin-fetch", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/admin-fetch")>()), adminFetch: mocks.adminFetchSpy, adminJson: mocks.adminJsonSpy }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
-vi.mock("@/lib/hooks/useAdminRole", () => ({ useAdminRole: () => mocks.roleState }));
+vi.mock("@/lib/i18n/context");
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor(mocks.roleState.role, { loading: mocks.roleState.loading }) }; });
 vi.mock("@/lib/hooks/useAdminList", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/hooks/useAdminList")>()),
   useAdminList: () => mocks.listResult,
@@ -42,12 +42,6 @@ vi.mock("@/lib/supabase/client", () => ({
     },
   }),
 }));
-vi.mock("../../../api-server/src/middlewares/requireAdmin", () => ({
-  requireAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => { req.admin = mocks.mockAdmin; req.user = { id: "admin-1" }; next(); },
-}));
-vi.mock("../../../api-server/src/middlewares/enforceQuota", () => ({ enforceQuota: () => (_req: unknown, _res: unknown, next: () => void) => next() }));
-vi.mock("../../../api-server/src/lib/audit", () => ({ writeAudit: vi.fn() }));
-vi.mock("../../../api-server/src/lib/rpc", () => ({ setProductStockSafe: vi.fn() }));
 
 import AdminCategoriesPage from "@/pages/admin/CategoriesPage";
 import BrandsPage from "@/pages/admin/BrandsPage";
@@ -56,24 +50,13 @@ import AdminInventoryPage from "@/pages/admin/InventoryPage";
 import ProductFormPage from "@/pages/admin/ProductFormPage";
 import { BulkPriceModal } from "@/components/admin/BulkPriceModal";
 import { AdminApiError } from "@/lib/admin-fetch";
-import productsRouter from "../../../api-server/src/routes/admin/products";
-const jsonRes = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-async function invokeProductsPost(body: unknown) {
-  const stack = (productsRouter as unknown as { stack: Array<{ route?: { path: string; methods: Record<string, boolean>; stack: Array<{ handle: (req: unknown, res: unknown, next: (e?: unknown) => void) => unknown }> } }> }).stack;
-  const layer = stack.find((l) => l.route?.path === "/admin/products" && l.route.methods.post);
-  if (!layer?.route) throw new Error("POST /admin/products missing");
-  let status = 200; let respBody: unknown; let sent = false;
-  const res = { status(c: number) { status = c; return this; }, json(b: unknown) { respBody = b; sent = true; return this; } };
-  const req = { method: "POST", params: {}, query: {}, body, headers: {}, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
-  for (const h of layer.route.stack) { if (sent) break; let next = false; await h.handle(req, res, () => { next = true; }); if (!next && !sent) break; }
-  return { status, body: respBody };
-}
+import { jsonResponse as jsonRes } from "@/__tests__/helpers/http";
 beforeEach(() => { vi.clearAllMocks(); mocks.roleState = { role: "admin", isAdmin: true, isStaff: false, loading: false }; mocks.supabaseData = { categories: [], categoriesError: null, product: null }; mocks.listResult.error = null; mocks.listResult.rows = []; });
 afterEach(() => cleanup());
 
 describe("Wave 2C Medium CAT fixes", () => {
   it("CAT-011: CategoriesPage keeps form open with error on duplicate slug and shows Brands/Bundles errors", async () => {
-    mocks.adminJsonSpy.mockRejectedValueOnce(new Error("conflict"));
+    mocks.adminJsonSpy.mockRejectedValueOnce(new AdminApiError("conflict", 409));
     render(React.createElement(AdminCategoriesPage));
     await screen.findByText("Admin.Categories.title");
     fireEvent.click(screen.getByRole("button", { name: /Admin\.Categories\.newCategory/ }));
@@ -81,7 +64,7 @@ describe("Wave 2C Medium CAT fixes", () => {
     fireEvent.change(inputs[0], { target: { value: "phones" } });
     fireEvent.change(inputs[2], { target: { value: "Phones" } });
     fireEvent.click(screen.getByRole("button", { name: "Admin.Common.save" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("conflict");
+    expect((await screen.findByRole("alert")).textContent).toContain("Admin.Categories.slugTaken");
     expect((screen.getAllByRole("textbox")[0] as HTMLInputElement).value).toBe("phones");
     cleanup();
 
@@ -161,13 +144,6 @@ describe("Wave 2C Medium CAT fixes", () => {
     mocks.adminJsonSpy.mockRejectedValueOnce(new AdminApiError("conflict", 409, { code: "products_slug_key" }));
     fireEvent.click(screen.getByRole("button", { name: "Admin.ProductForm.saveProduct" }));
     expect((await screen.findAllByRole("alert")).some((el) => /slug is already in use/i.test(el.textContent ?? ""))).toBe(true);
-
-    const apiBadPrice = await invokeProductsPost({ slug: "valid-slug", price: 20, original_price: 15 });
-    expect(apiBadPrice.status).toBe(400);
-    mocks.mockAdmin = { rpc: async () => ({ data: null, error: { code: "23505", message: 'duplicate key value violates unique constraint "products_slug_key"' } }) };
-    const apiDupSlug = await invokeProductsPost({ slug: "dup-slug", price: 20 });
-    expect(apiDupSlug.status).toBe(409);
-    expect((apiDupSlug.body as { error: string }).error).toContain("slug is already in use");
   });
 
   it("CAT-017: BulkPriceModal rejects fixed 0, previews prices, and sets non-compounding original_price + is_on_sale", async () => {

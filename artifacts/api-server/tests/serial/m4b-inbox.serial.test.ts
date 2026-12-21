@@ -1,26 +1,22 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { loginTestUser, type AuthSession } from "../helpers/auth.js";
 import { cleanupTestUser } from "../helpers/cleanup.js";
 import { generatePhone } from "../helpers/isolation.js";
 import { createStockedVariant } from "../helpers/stocked-variant.js";
+import { serviceClient } from "../helpers/store.js";
 
 /**
  * M4b inbox integration tests:
  * - A held sale leaves the count when posted, with admin_inbox_seen unchanged
  * - A void is unread for another admin and not for voided_by
- * - A staff token gets the two counts, events: null, and no other key
+ * - A staff token (the Seller role) gets the counts its keys open (BA-9), events: null, and no other key
  * - A shopper's token gets 403 on all three routes
  *
  * Runs in CI with Supabase and API server. Server-side filters only.
  */
 const BASE = `http://localhost:${process.env.PORT || "5000"}/api`;
-const db = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } }, auth: { persistSession: false } }
-);
+const db = serviceClient();
 
 let adminSessionA: AuthSession;
 let adminSessionB: AuthSession;
@@ -185,7 +181,7 @@ describe("M4b admin inbox integration", () => {
     expect(event.unread).toBe(true);
   });
 
-  it("a staff token gets the two counts, events: null, and no other key", async () => {
+  it("a staff token gets the counts the Seller keys open, events: null, and no other key", async () => {
     await setRole(adminSessionB.userId, "staff");
     try {
       const res = await call(adminSessionB, "GET", "/admin/inbox");
@@ -193,10 +189,21 @@ describe("M4b admin inbox integration", () => {
       const body = await res.json();
 
       expect(body.events).toBeNull();
-      expect(Object.keys(body).sort()).toEqual(["events", "needs_you", "seen_at"]);
+      expect(body.events_total).toBeNull();
+      expect(body.latest_event_time).toBeNull();
+      expect(Object.keys(body).sort()).toEqual([
+        "events",
+        "events_limit",
+        "events_page",
+        "events_total",
+        "latest_event_time",
+        "needs_you",
+        "seen_at",
+      ]);
 
       const keys = body.needs_you.map((item: any) => item.key);
-      expect(keys.sort()).toEqual(["holds_overdue", "low_stock"]);
+      // #538 (rbac-v1 §10.3, BA-9): items follow keys; the Seller holds orders.manage and reviews.moderate too.
+      expect(keys.sort()).toEqual(["holds_overdue", "low_stock", "orders_pending", "reviews_pending"]);
     } finally {
       await setRole(adminSessionB.userId, "admin");
     }

@@ -84,9 +84,9 @@ export function buildProductsPageQuery(supabase: Client, f: ProductsPageFilters)
   if (f.priceMin) query = query.gte("price", parseFloat(f.priceMin));
   if (f.priceMax) query = query.lte("price", parseFloat(f.priceMax));
 
-  if (f.sort === "price_asc") query = query.order("price", { ascending: true });
-  else if (f.sort === "price_desc") query = query.order("price", { ascending: false });
-  else if (f.sort === "newest") query = query.order("created_at", { ascending: false });
+  if (f.sort === "price_asc") query = query.order("price", { ascending: true }).order("id", { ascending: true });
+  else if (f.sort === "price_desc") query = query.order("price", { ascending: false }).order("id", { ascending: false });
+  else if (f.sort === "newest") query = query.order("created_at", { ascending: false }).order("id", { ascending: false });
   else query = query.order("sort_order").order("id");
   return query;
 }
@@ -95,15 +95,24 @@ export function buildProductsPageQuery(supabase: Client, f: ProductsPageFilters)
 export function selectTitleSearchFallback(supabase: Client, locale: string, q: string) {
   return (supabase as any)
     .from("product_translations")
-    .select("product_id, title, description, products(id, slug, price, product_images(*))")
+    .select("product_id, title, description, products(id, slug, price, original_price, is_on_sale, is_deal_of_day, stock, brand, product_images(url, sort_order))")
     .eq("lang_code", locale)
     .ilike("title", `%${q}%`)
     .limit(50);
 }
 
+/** Fetches product card fields and images for search RPC results by slug. */
 export function selectProductImagesBySlugs(supabase: Client, slugs: string[]) {
   return (supabase as any)
     .from("products")
-    .select("id, slug, product_images(url, sort_order)")
+    .select("id, slug, original_price, is_on_sale, is_deal_of_day, stock, brand, product_images(url, sort_order)")
     .in("slug", slugs);
+}
+
+/** Fetches sale price and stock metadata for wishlist products by ID. */
+export function selectProductsMetaByIds(supabase: Client, productIds: string[]) {
+  return (supabase as any)
+    .from("products")
+    .select("id, original_price, is_on_sale, stock")
+    .in("id", productIds);
 }

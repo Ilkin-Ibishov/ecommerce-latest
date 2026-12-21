@@ -11,9 +11,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000116a03', 's11-buyer@example.invalid'),
   ('00000000-0000-4000-8000-000000116a04', 's11-courier@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000000116a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000000116a02';
-update public.users set role = 'courier' where id = '00000000-0000-4000-8000-000000116a04';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000000116a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-000000116a02';
+update public.users set role = 'courier', store_role_id = null where id = '00000000-0000-4000-8000-000000116a04';
 set local session_replication_role = origin;
 
 -- v1 tracked (price 10, cost 5, 100 in stock), v2 a service (not tracked), v3 tracked (price 15, cost 8, 50).
@@ -202,7 +202,7 @@ select is((select count(*)::int from public.stock_movements where transaction_id
 select is(pg_temp.refunds((select id from k where name = 'w1')), null, 'AC 9: and no money');
 select throws_ok($$select pg_temp.ret(pg_temp.s('06'), 2, 'change_of_mind', pg_temp.u('02'), 's11-k12')$$, 'ST166', null,
   'AC 4: a waiting return counts against what can still come back');
-select throws_ok($$select public.approve_customer_return((select id from k where name = 'w1'), pg_temp.u('02'))$$, 'ST162', null,
+select throws_ok($$select public.approve_customer_return((select id from k where name = 'w1'), pg_temp.u('02'))$$, 'RB001', null,
   'AC 9: a seller cannot approve');
 select throws_ok($$select public.reject_customer_return((select id from k where name = 'w1'), ' ', pg_temp.u('01'))$$, 'ST160', null,
   'AC 10: a rejection needs a reason');
@@ -240,7 +240,7 @@ select throws_ok($$delete from public.customer_return_refunds where return_id = 
   'AC 11: nor its refunds');
 
 -- AC 13: who may record a return; what cannot come back.
-select throws_ok($$select pg_temp.ret(pg_temp.s('01'), 1, 'change_of_mind', pg_temp.u('04'), 's11-k14')$$, 'ST162', null,
+select throws_ok($$select pg_temp.ret(pg_temp.s('01'), 1, 'change_of_mind', pg_temp.u('04'), 's11-k14')$$, 'RB001', null,
   'AC 13: a courier records no return');
 select throws_ok($$select pg_temp.ret(pg_temp.s('01'), 1, 'lost', pg_temp.u('01'), 's11-k14')$$, 'ST160', null,
   'AC 13: an unknown reason is refused');

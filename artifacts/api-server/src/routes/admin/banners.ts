@@ -1,44 +1,14 @@
 import { Router } from "express";
 import type { z } from "zod";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { validate } from "../../middlewares/validate";
 import { CreateBannerSchema, UpdateBannerSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { param } from "../../lib/param";
+import { isSafeBannerUrl } from "@workspace/common";
 
 const router = Router();
-
-/**
- * Validates banner URLs (`cta_url` / `image_url`): allows empty/null, safe
- * single-slash relative paths (`/products`), or `http(s)://` URLs. Rejects
- * protocol-relative (`//...`) and dangerous schemes (`javascript:`, `data:`, `vbscript:`).
- */
-export function isSafeBannerUrl(raw: unknown): boolean {
-  if (raw === null || raw === undefined) return true;
-  if (typeof raw !== "string") return false;
-  const trimmed = raw.trim();
-  if (!trimmed) return true;
-  if (/[\r\n\0]/.test(trimmed)) return false;
-
-  const compact = trimmed.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
-  if (compact.startsWith("//") || compact.startsWith("/\\")) return false;
-
-  if (trimmed.startsWith("/")) {
-    return true;
-  }
-
-  if (!/^https?:\/\//i.test(trimmed)) {
-    return false;
-  }
-
-  try {
-    const parsed = new URL(trimmed);
-    return (parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.hostname.length > 0;
-  } catch {
-    return false;
-  }
-}
 
 function normalizeOptionalUrl(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
@@ -46,9 +16,9 @@ function normalizeOptionalUrl(raw: unknown): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-router.get("/admin/banners", requireAdmin, async (req, res): Promise<void> => {
+router.get("/admin/banners", requireTeam, guard("GET /admin/banners"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const { data, error } = await (ctx.admin as any).from("banners").select("*").order("sort_order");
+  const { data, error } = await (ctx.admin as any).from("banners").select("*").order("sort_order").order("id", { ascending: true });
   if (error) {
     sendDbError(req, res, error);
     return;
@@ -56,7 +26,7 @@ router.get("/admin/banners", requireAdmin, async (req, res): Promise<void> => {
   res.json(data ?? []);
 });
 
-router.post("/admin/banners", requireAdmin, validate(CreateBannerSchema), async (req, res): Promise<void> => {
+router.post("/admin/banners", requireTeam, guard("POST /admin/banners"), validate(CreateBannerSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const body = req.validatedBody as z.infer<typeof CreateBannerSchema>;
   const { title, subtitle, image_url, cta_text, cta_url, sort_order, active } = body;
@@ -81,7 +51,7 @@ router.post("/admin/banners", requireAdmin, validate(CreateBannerSchema), async 
   res.status(201).json({ id: data.id });
 });
 
-router.patch("/admin/banners/:id", requireAdmin, validate(UpdateBannerSchema), async (req, res): Promise<void> => {
+router.patch("/admin/banners/:id", requireTeam, guard("PATCH /admin/banners/:id"), validate(UpdateBannerSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const id = param(req, "id");
   const body = req.validatedBody as z.infer<typeof UpdateBannerSchema>;
@@ -111,7 +81,7 @@ router.patch("/admin/banners/:id", requireAdmin, validate(UpdateBannerSchema), a
   res.json({ success: true });
 });
 
-router.delete("/admin/banners/:id", requireAdmin, async (req, res): Promise<void> => {
+router.delete("/admin/banners/:id", requireTeam, guard("DELETE /admin/banners/:id"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const id = param(req, "id");
   const { data, error } = await (ctx.admin as any).from("banners").delete().eq("id", id).select("id");

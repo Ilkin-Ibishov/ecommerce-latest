@@ -16,9 +16,10 @@ vi.mock("../../src/lib/auth-security", () => ({
 
 import { isIpBlocked, passIpCodeGate, IP_DAILY_CODE_LIMIT } from "../../src/lib/ip-block";
 import { ipBlockGuard } from "../../src/middlewares/ip-block";
+import { DEFAULT_STORE_ID } from "../helpers/store.js";
 
 const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn() } as unknown as Logger;
-const STORE = "00000000-0000-4000-8000-000000000001";
+const STORE = DEFAULT_STORE_ID;
 
 beforeEach(() => {
   h.rpc.mockReset();

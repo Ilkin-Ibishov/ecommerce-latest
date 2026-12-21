@@ -79,6 +79,21 @@ router.post(
     // 2. Process stores sequentially (not concurrently) to avoid overwhelming them
     for (const store of storeList) {
       try {
+        const credential = store.shared_store_id
+          ? deriveStoreCredential(store.shared_store_id)
+          : store.per_store_credential_hash && store.per_store_credential_hash !== "shared"
+            ? store.per_store_credential_hash
+            : null;
+        if (!credential) {
+          logger.warn(
+            { storeId: store.id },
+            "metrics poll: store credential unavailable (PLATFORM_SECRET_MASTER missing)",
+          );
+          await upsertUnavailable(cp, store.id);
+          failed++;
+          continue;
+        }
+
         // 5-second timeout per store
         const response = await fetch(
           `${store.metrics_endpoint_url}?from=${fromDate}&to=${toDate}`,
@@ -86,7 +101,7 @@ router.post(
             method: "GET",
             headers: {
               "X-Store-Id": store.shared_store_id ?? store.id,
-              "Authorization": `Bearer ${(store.shared_store_id && deriveStoreCredential(store.shared_store_id)) || store.per_store_credential_hash}`,
+              "Authorization": `Bearer ${credential}`,
             },
             signal: AbortSignal.timeout(5000),
           },

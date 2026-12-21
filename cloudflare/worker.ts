@@ -1,7 +1,8 @@
 /**
  * Edge router for Satio storefront & landing on Cloudflare Workers Static Assets.
- * Invoked only for `/`, `/robots.txt`, and `/sitemap.xml` (`run_worker_first`);
- * all other static assets and SPA routes are served directly by Cloudflare Assets.
+ * Invoked for `/`, `/az`, `/ru`, `/en`, `/robots.txt`, `/sitemap.xml`, `/manifest.json`,
+ * `/pwa-icon.svg`, `/pwa-icon-*.png`, `/apple-touch-icon.png`, `/llms.txt`, and
+ * `/.well-known/ard.json` (`run_worker_first`).
  */
 
 export interface AssetFetcher {
@@ -19,8 +20,25 @@ export interface WorkerEnv {
 }
 
 const DEFAULT_PLATFORM_DOMAIN = "satio.website";
-const DEFAULT_LEGACY_DOMAINS = "ilk-electronics.xyz";
-const DEFAULT_API_ORIGIN = "https://api-production-2c05c05d.up.railway.app";
+const DEFAULT_LEGACY_DOMAINS = "";
+const DEFAULT_API_ORIGIN = "https://api-production-df0115cb.up.railway.app";
+const STORE_HOME_PATHS = new Set(["/", "/az", "/ru", "/en"]);
+const BOOTSTRAP_TIMEOUT_MS = 800;
+
+interface PwaPngRouteSpec {
+  size: 180 | 192 | 512;
+  maskable: boolean;
+  opaque: boolean;
+  fallbackAsset: string;
+}
+
+const PWA_PNG_ROUTES: Record<string, PwaPngRouteSpec> = {
+  "/pwa-icon-192.png": { size: 192, maskable: false, opaque: false, fallbackAsset: "/icon-192.png" },
+  "/pwa-icon-512.png": { size: 512, maskable: false, opaque: false, fallbackAsset: "/icon-512.png" },
+  "/pwa-icon-192-maskable.png": { size: 192, maskable: true, opaque: true, fallbackAsset: "/icon-192.png" },
+  "/pwa-icon-512-maskable.png": { size: 512, maskable: true, opaque: true, fallbackAsset: "/icon-512.png" },
+  "/apple-touch-icon.png": { size: 180, maskable: false, opaque: true, fallbackAsset: "/icon-192.png" },
+};
 
 export function isPlatformHost(
   hostname: string,
@@ -70,6 +88,181 @@ async function proxySeo(
   }
 }
 
+function buildLlmsTxt(origin: string, host: string, platform: boolean): string {
+  if (platform) {
+    return [
+      "# Satio",
+      "",
+      "> Satio — onlayn mağaza, anbar, kassa və sifariş idarəetmə platforması.",
+      "",
+      "## Links",
+      `- [Landing](${origin}/landing/): Platform overview and onboarding`,
+      `- [Storefront (AZ)](${origin}/az): Azerbaijani storefront`,
+      `- [Storefront (RU)](${origin}/ru): Russian storefront`,
+      `- [Storefront (EN)](${origin}/en): English storefront`,
+      `- [Sitemap](${origin}/sitemap.xml): XML sitemap`,
+      `- [ARD Manifest](${origin}/.well-known/ard.json): Agentic Resource Discovery manifest`,
+      "",
+    ].join("\n");
+  }
+  return [
+    `# ${host}`,
+    "",
+    `> Online storefront hosted on Satio (${host}). Browse products, categories, and place orders online.`,
+    "",
+    "## Storefront",
+    `- [Home (AZ)](${origin}/az): Storefront homepage in Azerbaijani`,
+    `- [Products](${origin}/az/products): Browse full product catalog`,
+    `- [Categories](${origin}/az/categories): Browse product categories`,
+    `- [Search](${origin}/az/search): Search products`,
+    `- [Sitemap](${origin}/sitemap.xml): Store product and page sitemap`,
+    `- [ARD Manifest](${origin}/.well-known/ard.json): Agentic Resource Discovery manifest`,
+    "",
+  ].join("\n");
+}
+
+function buildArdManifest(origin: string, host: string, platform: boolean) {
+  const publisher = host.replace(/[^a-z0-9.-]/gi, "").toLowerCase() || "satio.website";
+  const entries = platform
+    ? [
+        {
+          identifier: `urn:air:${publisher}:web:platform`,
+          displayName: "Satio Platform",
+          type: "text/markdown",
+          url: `${origin}/llms.txt`,
+          description: "Satio e-commerce, inventory, and POS platform overview and storefront links.",
+          capabilities: ["StorefrontDiscovery", "MerchantOnboarding"],
+          tags: ["ecommerce", "pos", "satio"],
+          representativeQueries: [
+            "What is Satio e-commerce platform",
+            "Create an online store on Satio",
+          ],
+        },
+      ]
+    : [
+        {
+          identifier: `urn:air:${publisher}:web:storefront`,
+          displayName: `${host} Storefront`,
+          type: "text/markdown",
+          url: `${origin}/llms.txt`,
+          description: `Public product catalog, categories, and order tracking for ${host}.`,
+          capabilities: ["CatalogBrowse", "ProductSearch", "OrderTracking"],
+          tags: ["ecommerce", "storefront", "catalog"],
+          representativeQueries: [
+            `Browse products on ${host}`,
+            `Find product categories on ${host}`,
+            `Search items in ${host}`,
+          ],
+        },
+      ];
+
+  return {
+    $schema: "https://json-schema.org/draft/2020-12/schema",
+    entries,
+  };
+}
+
+function escapeHtmlAttr(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function buildWsrvUrl(rawUrl: string, width: number): string {
+  if (rawUrl.includes("wsrv.nl")) return rawUrl;
+  const params = new URLSearchParams();
+  params.set("url", rawUrl);
+  params.set("w", String(width));
+  params.set("output", "webp");
+  params.set("q", "80");
+  return `https://wsrv.nl/?${params.toString()}`;
+}
+
+function buildHeroPreloadTag(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return "";
+  } catch {
+    return "";
+  }
+  if (rawUrl.includes("wsrv.nl")) {
+    return `<link rel="preload" as="image" fetchpriority="high" href="${escapeHtmlAttr(rawUrl)}" imagesizes="(max-width: 1023px) 100vw, 58vw">`;
+  }
+  const srcSet = `${buildWsrvUrl(rawUrl, 480)} 480w, ${buildWsrvUrl(rawUrl, 800)} 800w, ${buildWsrvUrl(rawUrl, 1200)} 1200w`;
+  return `<link rel="preload" as="image" fetchpriority="high" imagesrcset="${escapeHtmlAttr(srcSet)}" imagesizes="(max-width: 1023px) 100vw, 58vw">`;
+}
+
+interface StoreBootstrapPayload {
+  id?: string;
+  slug?: string;
+  status?: string;
+  paused?: boolean;
+  pause_reason?: string | null;
+  primary_origin?: string;
+  hero_image_url?: string | null;
+}
+
+async function fetchStoreBootstrap(
+  host: string,
+  apiOrigin: string,
+  fetchImpl: typeof fetch,
+): Promise<StoreBootstrapPayload | null> {
+  const base = apiOrigin.trim().replace(/\/+$/, "");
+  const upstream = `${base}/api/public/store-by-host?host=${encodeURIComponent(host)}`;
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), BOOTSTRAP_TIMEOUT_MS) : null;
+  try {
+    const res = await fetchImpl(upstream, {
+      headers: { Accept: "application/json" },
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as StoreBootstrapPayload;
+    return data && typeof data === "object" && data.id ? data : null;
+  } catch {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+function injectEdgeBootstrap(html: string, host: string, payload: StoreBootstrapPayload): string {
+  const headIdx = html.indexOf("</head>");
+  if (headIdx === -1) return html;
+
+  const clientBootstrap = {
+    host,
+    id: payload.id,
+    status: payload.status,
+    paused: payload.paused,
+    primary_origin: payload.primary_origin,
+  };
+  const safeJson = JSON.stringify(clientBootstrap).replace(/</g, "\\u003c");
+  const scriptTag = `<script>window.__SATIO_STORE__=${safeJson};</script>`;
+  const preloadTag =
+    payload.status === "active" && !payload.paused && typeof payload.hero_image_url === "string" && payload.hero_image_url
+      ? buildHeroPreloadTag(payload.hero_image_url)
+      : "";
+
+  return `${html.slice(0, headIdx)}${preloadTag}${scriptTag}${html.slice(headIdx)}`;
+}
+
+const SECURITY_HEADERS: Record<string, string> = {
+  "X-Frame-Options": "SAMEORIGIN",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Permissions-Policy": "camera=(self), microphone=(), geolocation=(self)",
+  "Content-Security-Policy":
+    "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://www.googletagmanager.com https://connect.facebook.net https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.up.railway.app https://cloudflareinsights.com https://www.google-analytics.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com; worker-src 'self' blob:; upgrade-insecure-requests",
+};
+
+function withSecurityHeaders(res: Response): Response {
+  const headers = new Headers(res.headers);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
+    if (!headers.has(k)) headers.set(k, v);
+  }
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
 export async function handleRequest(
   request: Request,
   env: WorkerEnv,
@@ -77,10 +270,32 @@ export async function handleRequest(
 ): Promise<Response> {
   const url = new URL(request.url);
   const host = url.hostname.toLowerCase();
+  const origin = url.origin;
   const platform = isPlatformHost(host, env);
+  const apiOrigin = env.API_ORIGIN || DEFAULT_API_ORIGIN;
 
   if (url.pathname === "/" && platform) {
     return Response.redirect(new URL("/landing/", url).toString(), 307);
+  }
+
+  if (url.pathname === "/llms.txt") {
+    return new Response(buildLlmsTxt(origin, host, platform), {
+      status: 200,
+      headers: {
+        "Content-Type": "text/markdown; charset=utf-8",
+        "Cache-Control": "public, max-age=300",
+      },
+    });
+  }
+
+  if (url.pathname === "/.well-known/ard.json") {
+    return new Response(JSON.stringify(buildArdManifest(origin, host, platform), null, 2), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "public, max-age=300",
+      },
+    });
   }
 
   if (url.pathname === "/robots.txt" || url.pathname === "/sitemap.xml") {
@@ -88,10 +303,84 @@ export async function handleRequest(
       return env.ASSETS.fetch(new URL(`/landing${url.pathname}`, url));
     }
     const kind = url.pathname === "/robots.txt" ? "robots" : "sitemap";
-    return proxySeo(kind, host, env.API_ORIGIN || DEFAULT_API_ORIGIN, fetchImpl);
+    return proxySeo(kind, host, apiOrigin, fetchImpl);
   }
 
-  return env.ASSETS.fetch(request);
+  if (url.pathname === "/manifest.json") {
+    if (platform) return env.ASSETS.fetch(request);
+    const apiBase = apiOrigin.trim().replace(/\/+$/, "");
+    const upstream = `${apiBase}/api/public/pwa/manifest?host=${encodeURIComponent(host)}`;
+    try {
+      const res = await fetchImpl(upstream, { headers: { Accept: "application/manifest+json, application/json" } });
+      if (!res.ok) return env.ASSETS.fetch(request);
+      const headers = new Headers(res.headers);
+      headers.set("Content-Type", "application/manifest+json; charset=utf-8");
+      headers.set("Cache-Control", "public, max-age=300");
+      return new Response(res.body, { status: 200, headers });
+    } catch {
+      return env.ASSETS.fetch(request);
+    }
+  }
+
+  if (Object.hasOwn(PWA_PNG_ROUTES, url.pathname)) {
+    const spec = PWA_PNG_ROUTES[url.pathname];
+    if (platform) return env.ASSETS.fetch(new URL(spec.fallbackAsset, url));
+    const apiBase = apiOrigin.trim().replace(/\/+$/, "");
+    const upstream =
+      `${apiBase}/api/public/pwa/icon.png?host=${encodeURIComponent(host)}` +
+      `&size=${spec.size}&maskable=${spec.maskable ? 1 : 0}&opaque=${spec.opaque ? 1 : 0}`;
+    try {
+      const res = await fetchImpl(upstream, { headers: { Accept: "image/png" } });
+      if (!res.ok) return env.ASSETS.fetch(new URL(spec.fallbackAsset, url));
+      const headers = new Headers(res.headers);
+      headers.set("Content-Type", "image/png");
+      headers.set("Cache-Control", "public, max-age=300");
+      return new Response(res.body, { status: 200, headers });
+    } catch {
+      return env.ASSETS.fetch(new URL(spec.fallbackAsset, url));
+    }
+  }
+
+  if (url.pathname === "/pwa-icon.svg") {
+    if (platform) return env.ASSETS.fetch(new URL("/favicon.svg", url));
+    const apiBase = apiOrigin.trim().replace(/\/+$/, "");
+    const maskable = url.searchParams.get("maskable") === "1" ? "&maskable=1" : "";
+    const upstream = `${apiBase}/api/public/pwa/icon.svg?host=${encodeURIComponent(host)}${maskable}`;
+    try {
+      const res = await fetchImpl(upstream, { headers: { Accept: "image/svg+xml" } });
+      if (!res.ok) return env.ASSETS.fetch(new URL("/favicon.svg", url));
+      const headers = new Headers(res.headers);
+      headers.set("Content-Type", "image/svg+xml; charset=utf-8");
+      headers.set("Cache-Control", "public, max-age=300");
+      return new Response(res.body, { status: 200, headers });
+    } catch {
+      return env.ASSETS.fetch(new URL("/favicon.svg", url));
+    }
+  }
+
+  if (!platform && request.method === "GET" && STORE_HOME_PATHS.has(url.pathname)) {
+    const [assetRes, bootstrap] = await Promise.all([
+      env.ASSETS.fetch(request),
+      fetchStoreBootstrap(host, apiOrigin, fetchImpl),
+    ]);
+    if (bootstrap) {
+      const html = await assetRes.text();
+      const injected = injectEdgeBootstrap(html, host, bootstrap);
+      if (injected !== html) {
+        const headers = new Headers(assetRes.headers);
+        headers.delete("content-length");
+        return withSecurityHeaders(
+          new Response(injected, { status: assetRes.status, statusText: assetRes.statusText, headers }),
+        );
+      }
+      return withSecurityHeaders(
+        new Response(html, { status: assetRes.status, statusText: assetRes.statusText, headers: assetRes.headers }),
+      );
+    }
+    return withSecurityHeaders(assetRes);
+  }
+
+  return withSecurityHeaders(await env.ASSETS.fetch(request));
 }
 
 export default {

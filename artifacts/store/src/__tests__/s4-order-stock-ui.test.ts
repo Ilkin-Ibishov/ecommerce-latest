@@ -7,22 +7,22 @@ import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/re
 import OrderDetailPage from "@/pages/admin/OrderDetailPage";
 import { orderStockNoticeKey } from "@/pages/admin/order-detail/stock-notice";
 import { refusedLinesPayload } from "@/pages/admin/order-detail/RefusedLinesInput";
+import { jsonResponse as json } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), orderRow: null as Record<string, unknown> | null }));
 
-vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
+vi.mock("@/lib/admin-fetch", () => ({
+  adminFetch: mocks.adminFetchSpy,
+  adminJson: async (url: string) => ((await mocks.adminFetchSpy(url)) as Response).json(),
+}));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 // Error keys translate to a sentence, so the page shows the sentence and not the machine code.
 vi.mock("@/lib/i18n/context", () => ({
   useI18n: () => ({ t: (k: string) => (k.includes(".err_") ? `sentence:${k}` : k), locale: "en" }),
 }));
-vi.mock("wouter", () => ({
-  Link: ({ children, href }: { children: React.ReactNode; href: string }) => React.createElement("a", { href }, children),
-}));
+vi.mock("wouter");
 // S9: the page shows the owner's panels to the owner, and reads calls, transfers and marks.
-vi.mock("@/lib/hooks/useAdminRole", () => ({
-  useAdminRole: () => ({ role: "admin", userId: "u-owner", isAdmin: true, isStaff: false, loading: false }),
-}));
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor("admin", { userId: "u-owner" }) }; });
 vi.mock("@/lib/queries/order-desk", () => ({
   getOrderCalls: async () => [],
   getOrderTransfers: async () => [],
@@ -34,8 +34,6 @@ vi.mock("@/lib/supabase/client", () => ({
   }),
 }));
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const order = (status: string, extra: Record<string, unknown> = {}) => ({
   id: "ord-s4000001", status, customer_name: "Aysel", customer_phone: "+994501112233", delivery_address: "Baku",
   subtotal_azn: 30, discount_azn: 0, delivery_fee_azn: 5, total_azn: 35, created_at: new Date().toISOString(),
@@ -51,7 +49,9 @@ describe("orderStockNoticeKey", () => {
     expect(orderStockNoticeKey({ status: "shipped" }, "delivered")).toBeNull();
     expect(orderStockNoticeKey({ status: "pending", stock_taken_at_placement: true }, "cancelled")).toBe("Admin.OrderDetail.cancelWarning");
     expect(orderStockNoticeKey({ status: "phone_verified" }, "cancelled")).toBe("Admin.OrderDetail.cancelReleaseWarning");
-    expect(orderStockNoticeKey({ status: "courier_assigned" }, "cancelled")).toBe("Admin.OrderDetail.courierUnitsWarning");
+    expect(orderStockNoticeKey({ status: "preparing" }, "cancelled")).toBe("Admin.OrderDetail.cancelReleaseWarning");
+    expect(orderStockNoticeKey({ status: "ready_for_dispatch" }, "cancelled")).toBe("Admin.OrderDetail.courierUnitsWarning");
+    expect(orderStockNoticeKey({ status: "delivery_failed" }, "cancelled")).toBe("Admin.OrderDetail.courierUnitsWarning");
     expect(orderStockNoticeKey({ status: "shipped" }, "refused_at_delivery")).toBe("Admin.OrderDetail.courierUnitsWarning");
   });
 
@@ -83,7 +83,7 @@ describe("OrderDetailPage, S4 stock steps", () => {
         : json([]));
     render(React.createElement(OrderDetailPage, { id: "ord-s4000001" }));
     const select = (await screen.findByRole("combobox")) as HTMLSelectElement;
-    fireEvent.change(select, { target: { value: "courier_assigned" } });
+    fireEvent.change(select, { target: { value: "ready_for_dispatch" } });
     expect(screen.queryByLabelText(/Admin\.OrderDetail\.refusedUnitsLabel/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Admin.OrderDetail.saveStatus" }));
     const alert = await screen.findByRole("alert");

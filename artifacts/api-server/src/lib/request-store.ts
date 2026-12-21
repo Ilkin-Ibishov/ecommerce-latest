@@ -1,9 +1,10 @@
 import { isProductionRuntime } from "./runtime-env";
 import type { Request } from "express";
 import { getAdminSupabase } from "./supabase";
+import { DEFAULT_STORE_ID } from "@workspace/common";
 
 /** The first store; the column default in `20261206130100_t1_add_store_id_columns.sql`. */
-export const DEFAULT_STORE_ID = "00000000-0000-4000-8000-000000000001";
+export { DEFAULT_STORE_ID };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HOSTNAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
@@ -47,6 +48,23 @@ export async function resolveRequestStore(
     .select("store_id, verified_at, stores!inner(status)")
     .ilike("hostname", host)
     .maybeSingle();
-  if (error || !data || !data.verified_at || data.stores?.status !== "active") return null;
+  if (error) throw error;
+  if (!data || !data.verified_at || data.stores?.status !== "active") return null;
   return { storeId: data.store_id as string };
+}
+
+/**
+ * #536 (rbac-v1 §12.2 A2): where a team member signs in: the store's primary verified domain, else the host the
+ * owner is working on. The admin always lives at /admin on the store's own site.
+ */
+export async function storeAdminUrl(req: Pick<Request, "headers">, storeId: string): Promise<string> {
+  const { data } = await getAdminSupabase()
+    .from("store_domains")
+    .select("hostname")
+    .eq("store_id", storeId)
+    .eq("is_primary", true)
+    .not("verified_at", "is", null)
+    .maybeSingle();
+  const host = (data as { hostname?: string } | null)?.hostname?.toLowerCase() || requestHostname(req);
+  return `https://${host}/admin`;
 }

@@ -43,6 +43,29 @@ export function getProxyUrl(rawUrl: string, preset: ImagePreset): string {
   return `${WSRV_BASE}?${params.toString()}`;
 }
 
+/** Generate a width-constrained WebP wsrv.nl URL for responsive `srcSet` candidates. */
+export function getProxyWidthUrl(rawUrl: string, width: number, quality = 80): string {
+  if (rawUrl.includes("wsrv.nl")) return rawUrl;
+  const params = new URLSearchParams();
+  params.set("url", rawUrl);
+  params.set("w", String(width));
+  params.set("output", "webp");
+  params.set("q", String(quality));
+  return `${WSRV_BASE}?${params.toString()}`;
+}
+
+/** Responsive `src`/`srcSet`/`sizes` attributes for above-the-fold hero images. */
+export function getHeroImageAttrs(rawUrl: string) {
+  if (rawUrl.includes("wsrv.nl")) {
+    return { src: rawUrl, sizes: "(max-width: 1023px) 100vw, 58vw" };
+  }
+  return {
+    src: getProxyWidthUrl(rawUrl, 800),
+    srcSet: `${getProxyWidthUrl(rawUrl, 480)} 480w, ${getProxyWidthUrl(rawUrl, 800)} 800w, ${getProxyWidthUrl(rawUrl, 1200)} 1200w`,
+    sizes: "(max-width: 1023px) 100vw, 58vw",
+  };
+}
+
 /**
  * Extract the original image URL from a wsrv.nl proxy URL.
  *

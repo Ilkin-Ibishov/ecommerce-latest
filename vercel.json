@@ -17,7 +17,7 @@
       "has": [
         {
           "type": "host",
-          "value": "(www\\.)?ilk-electronics\\.xyz|.*\\.vercel\\.app"
+          "value": "(www\\.)?satio\\.website|.*\\.vercel\\.app"
         }
       ],
       "destination": "/landing/",
@@ -30,7 +30,7 @@
       "has": [
         {
           "type": "host",
-          "value": "(www\\.)?ilk-electronics\\.xyz|.*\\.vercel\\.app"
+          "value": "(www\\.)?satio\\.website|.*\\.vercel\\.app"
         }
       ],
       "destination": "/landing/robots.txt"
@@ -40,7 +40,7 @@
       "has": [
         {
           "type": "host",
-          "value": "(www\\.)?ilk-electronics\\.xyz|.*\\.vercel\\.app"
+          "value": "(www\\.)?satio\\.website|.*\\.vercel\\.app"
         }
       ],
       "destination": "/landing/sitemap.xml"

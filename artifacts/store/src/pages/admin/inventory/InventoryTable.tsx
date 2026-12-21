@@ -12,7 +12,12 @@ import { D_TABLE, D_TABLE_WRAP, D_TD, D_THEAD } from "@/lib/design/d-classes";
 import { Skeleton } from "@/components/ui/skeleton";
 interface Props {
   loading: boolean;
-  isAdmin: boolean;
+  /** #541: value columns are cost (money.view). */
+  seesValue: boolean;
+  /** Quick stock set (PATCH /admin/products/:id/stock): stock.adjust. */
+  canSetStock: boolean;
+  /** The product form (GET /admin/products): products.view. */
+  canOpenProduct: boolean;
   filter: Filter;
   search: string;
   categoryFilter: string | null;
@@ -30,11 +35,11 @@ interface Props {
 
 /** Plain D list of stock: product (code · brand under the name), price, shelf, set aside, can sell, value. */
 export function InventoryTable({
-  loading, isAdmin, filter, search, categoryFilter, urlPage, sortKey, sortDir, onSort,
+  loading, seesValue, canSetStock, canOpenProduct, filter, search, categoryFilter, urlPage, sortKey, sortDir, onSort,
   sortedProducts, deadInfoMap, totalDeadCapital, isOutOfStockProduct, isLowStockProduct, setProducts,
 }: Props) {
   const { t } = useI18n();
-  const cols = isAdmin ? 6 : 5;
+  const cols = seesValue ? 6 : 5;
   const head = (label: string, key: SortKey, align: "left" | "right" = "right", extra?: string) => (
     <SortableHeader
       label={label}
@@ -56,7 +61,7 @@ export function InventoryTable({
             {head(t("Admin.Inventory.colOnHand"), "stock")}
             {head(t("Admin.Inventory.colReserved"), "reserved", "right", "admin-col-secondary")}
             {head(t("Admin.Inventory.colAvailable"), "available")}
-            {isAdmin && head(filter === "not_selling" ? t("Admin.Inventory.capitalTiedUp") : t("Admin.Inventory.colValue"), "value")}
+            {seesValue && head(filter === "not_selling" ? t("Admin.Inventory.capitalTiedUp") : t("Admin.Inventory.colValue"), "value")}
           </tr>
         </thead>
         <tbody>
@@ -83,7 +88,9 @@ export function InventoryTable({
                 key={p.id}
                 p={p}
                 index={i}
-                isAdmin={isAdmin}
+                seesValue={seesValue}
+                canSetStock={canSetStock}
+                canOpenProduct={canOpenProduct}
                 filter={filter}
                 isOutOfStock={isOutOfStockProduct(p)}
                 isLowStock={isLowStockProduct(p)}
@@ -93,6 +100,7 @@ export function InventoryTable({
                     ...x,
                     on_hand: newOnHand,
                     stock: newOnHand,
+                    retailValue: x.variant_count <= 1 ? newOnHand * x.price : x.retailValue,
                     available_quantity: Math.max(0, newOnHand - x.reserved_quantity),
                     deficit_quantity: Math.max(0, x.reserved_quantity - newOnHand),
                   } : x))
@@ -100,7 +108,7 @@ export function InventoryTable({
               />
             ))}
         </tbody>
-        {!loading && sortedProducts.length > 0 && isAdmin && (
+        {!loading && sortedProducts.length > 0 && seesValue && (
           <tfoot className="max-md:block">
             <tr className="max-md:flex max-md:items-baseline max-md:justify-between max-md:py-3">
               <td colSpan={cols - 1} className="px-3 py-4 text-right text-sm text-muted-foreground max-md:p-0 max-md:text-left">
@@ -111,7 +119,7 @@ export function InventoryTable({
               <td className="px-3 py-4 text-right text-base font-semibold tabular-nums text-foreground max-md:p-0">
                 {filter === "not_selling" && totalDeadCapital !== null
                   ? formatMoney(totalDeadCapital)
-                  : formatMoney(sortedProducts.reduce((sum, p) => sum + p.price * p.on_hand, 0))}
+                  : formatMoney(sortedProducts.reduce((sum, p) => sum + p.retailValue, 0))}
               </td>
             </tr>
           </tfoot>

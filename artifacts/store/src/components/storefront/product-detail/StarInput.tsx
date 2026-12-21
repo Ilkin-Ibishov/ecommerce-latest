@@ -20,7 +20,10 @@ export function StarInput({ value, onChange }: { value: number; onChange: (v: nu
             onMouseEnter={() => setHovered(s)}
             aria-label={fill(t("StoreBrowse.reviews.star"), { n: s })}
             aria-pressed={s === value}
-            className="d-press flex size-12 items-center justify-center rounded-xl bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={cn(
+              "d-press flex size-12 items-center justify-center rounded-xl border border-input bg-background transition-colors hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              on && "border-warning/50",
+            )}
           >
             <Star
               size={24}

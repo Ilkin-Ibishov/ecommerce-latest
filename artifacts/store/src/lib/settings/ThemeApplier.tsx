@@ -26,11 +26,13 @@ export function ThemeApplier() {
         link.rel = "icon";
         document.head.appendChild(link);
       }
+      link.removeAttribute("type");
       link.href = faviconUrl;
     } else {
-      // Fall back to default /favicon.ico
+      // Fall back to default Satio /favicon.svg
       if (link) {
-        link.href = "/favicon.ico";
+        link.type = "image/svg+xml";
+        link.href = "/favicon.svg";
       }
     }
   }, [settings.favicon_url]);

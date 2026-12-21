@@ -1,5 +1,8 @@
 import { useId, useState } from "react";
 import { DeliveryMethodsSection } from "./DeliveryMethodsSection";
+import { DeliveryMaxAttemptsInput } from "./DeliveryMaxAttemptsInput";
+import { DeliverySettingSwitch } from "./DeliverySettingSwitch";
+import { useSelfDeliveryOn } from "@/lib/hooks/useSelfDeliveryOn";
 import type { SiteSettings } from "@/lib/settings/context";
 import { useI18n } from "@/lib/i18n/context";
 import type { ValidationErrors } from "./validate-settings";
@@ -12,6 +15,7 @@ interface DeliveryTabProps {
 
 export default function DeliveryTab({ settings, onChange, errors = {} }: DeliveryTabProps) {
   const { t } = useI18n();
+  const selfDeliveryOn = useSelfDeliveryOn();
   const feeId = useId();
   // S10: once the store has delivery methods, the old flat fee below no longer applies and is hidden.
   const [methodCount, setMethodCount] = useState<number | null>(null);
@@ -60,6 +64,15 @@ export default function DeliveryTab({ settings, onChange, errors = {} }: Deliver
       </h2>
 
       <DeliveryMethodsSection onCountChange={setMethodCount} />
+
+      {/* Unset, self-delivery is on only in a store with no courier (Q-10): the server says which. */}
+      <DeliverySettingSwitch settingKey="delivery_self_delivery" labelKey="Admin.Delivery.selfDeliveryStep"
+        hintKey="Admin.Delivery.selfDeliveryStepHint" defaultOn={selfDeliveryOn} />
+      <DeliverySettingSwitch settingKey="delivery_preparing_step" labelKey="Admin.Delivery.preparingStep"
+        hintKey="Admin.Delivery.preparingStepHint" defaultOn={false} />
+      <DeliveryMaxAttemptsInput />
+      <DeliverySettingSwitch settingKey="delivery_failed_owner_whatsapp" labelKey="Admin.Delivery.ownerWhatsappFailed"
+        hintKey="Admin.Delivery.ownerWhatsappFailedHint" defaultOn={true} />
 
       {methodCount === 0 && (<>
       <h3 className="font-semibold text-sm border-t border-border pt-4">{t("Admin.Delivery.legacyTitle")}</h3>

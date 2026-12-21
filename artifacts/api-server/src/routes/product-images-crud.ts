@@ -1,6 +1,8 @@
 import { AddProductImageBody } from "@workspace/api-zod";
-import { requireAdmin } from "../middlewares/requireAdmin";
+import { requireTeam, guard } from "../middlewares/requireTeam";
+import { reportRequestError } from "../lib/observability";
 import { router, MAX_IMAGES_PER_PRODUCT, paramStr, productExists, getImageCount, getNextSortOrder } from "./product-images-shared";
+import { zodErrorText } from "../lib/zod-error";
 
 // ---------------------------------------------------------------------------
 // 5.1 — Core CRUD Routes
@@ -10,7 +12,7 @@ import { router, MAX_IMAGES_PER_PRODUCT, paramStr, productExists, getImageCount,
  * GET /api/admin/products/:id/images
  * List all images for a product, sorted by sort_order ascending.
  */
-router.get("/admin/products/:id/images", requireAdmin, async (req, res): Promise<void> => {
+router.get("/admin/products/:id/images", requireTeam, guard("GET /admin/products/:id/images"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
   const productId = paramStr(req.params.id);
@@ -23,12 +25,13 @@ router.get("/admin/products/:id/images", requireAdmin, async (req, res): Promise
 
   const { data, error } = await ctx.admin
     .from("product_images")
-    .select("id, product_id, url, alt_text, sort_order, source, created_at")
+    .select("id, product_id, url, alt_text, sort_order, source")
     .eq("product_id", productId)
     .order("sort_order", { ascending: true });
 
   if (error) {
     req.log.error({ error, productId }, "Failed to fetch product images");
+    reportRequestError(req, error, "Failed to fetch product images");
     res.status(500).json({ error: "Failed to fetch images" });
     return;
   }
@@ -41,7 +44,7 @@ router.get("/admin/products/:id/images", requireAdmin, async (req, res): Promise
  * Add an image from a URL (paste, search selection, or barcode selection).
  * Body: { url: string, alt_text?: string, source: string }
  */
-router.post("/admin/products/:id/images", requireAdmin, async (req, res): Promise<void> => {
+router.post("/admin/products/:id/images", requireTeam, guard("POST /admin/products/:id/images"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
   const productId = paramStr(req.params.id);
@@ -55,7 +58,7 @@ router.post("/admin/products/:id/images", requireAdmin, async (req, res): Promis
   // AddProductImageBody allows only https:// URLs (so no data: or blob: URIs) and the four known sources.
   const parsed = AddProductImageBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
   const { url, alt_text, source } = parsed.data;
@@ -102,6 +105,7 @@ router.post("/admin/products/:id/images", requireAdmin, async (req, res): Promis
       return;
     }
     req.log.error({ error, productId, url }, "Failed to add product image");
+    reportRequestError(req, error, "Failed to add product image");
     res.status(500).json({ error: "Failed to add image" });
     return;
   }

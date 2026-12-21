@@ -1,6 +1,6 @@
 import { productsRouter as router } from "./products-router";
 import { z } from "zod";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { validate } from "../../middlewares/validate";
 import { UpdateProductStockSchema } from "./schemas";
 import { UpdateProductPriceBody } from "@workspace/api-zod";
@@ -15,7 +15,7 @@ const UpdateProductPriceSchema = UpdateProductPriceBody.refine(
   { message: "Original price must be greater than price", path: ["original_price"] },
 );
 
-router.patch("/admin/products/:id/price", requireAdmin, validate(UpdateProductPriceSchema), async (req, res): Promise<void> => {
+router.patch("/admin/products/:id/price", requireTeam, guard("PATCH /admin/products/:id/price"), validate(UpdateProductPriceSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = param(req, "id");
   const { price, original_price, is_on_sale } = req.validatedBody as z.infer<typeof UpdateProductPriceSchema>;
@@ -71,7 +71,7 @@ router.patch("/admin/products/:id/price", requireAdmin, validate(UpdateProductPr
 });
 
 // Task 10 — Quick stock adjustment via locked set_product_stock_safe RPC (F1)
-router.patch("/admin/products/:id/stock", requireAdmin, validate(UpdateProductStockSchema), async (req, res): Promise<void> => {
+router.patch("/admin/products/:id/stock", requireTeam, guard("PATCH /admin/products/:id/stock"), validate(UpdateProductStockSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = param(req, "id");
   const { stock, reason, note, write_off_reason } = req.validatedBody as z.infer<typeof UpdateProductStockSchema>;

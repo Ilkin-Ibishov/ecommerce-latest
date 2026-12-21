@@ -8,12 +8,13 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 
 interface NewStocktakeModalProps {
   open: boolean;
-  isAdmin: boolean;
+  /** #541: an opening count needs stock.adjust. */
+  canOpeningCount: boolean;
   onClose: () => void;
   onCreated: (stocktakeId: string) => void;
 }
 
-export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStocktakeModalProps) {
+export function NewStocktakeModal({ open, canOpeningCount, onClose, onCreated }: NewStocktakeModalProps) {
   const { t } = useI18n();
   const titleId = useId();
   const notesId = useId();
@@ -40,7 +41,7 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
       const payload: Record<string, any> = {
         title: title.trim(),
         notes: notes.trim() || undefined,
-        is_opening_count: isAdmin ? isOpeningCount : false,
+        is_opening_count: canOpeningCount ? isOpeningCount : false,
         is_full: scope === "full",
       };
 
@@ -60,7 +61,7 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen && !saving) onClose(); }}>
-      <DialogContent className="max-w-lg p-0 overflow-hidden">
+      <DialogContent className="max-w-lg p-0 overflow-hidden" aria-describedby={undefined}>
         <DialogHeader className="px-6 py-4 border-b border-border bg-muted/30">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <ClipboardCheck size={20} className="text-brand" aria-hidden="true" />
@@ -105,7 +106,7 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
             </p>
           </div>
 
-          {isAdmin && (
+          {canOpeningCount && (
             <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 space-y-2">
               <label className="flex items-center gap-3 cursor-pointer">
                 <input

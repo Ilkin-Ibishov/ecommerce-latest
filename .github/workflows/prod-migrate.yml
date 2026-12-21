@@ -44,14 +44,15 @@ jobs:
           for v in PROJECT_REF SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD; do
             [ -n "${!v}" ] || { echo "::error::Add repository secrets PROD_SUPABASE_PROJECT_REF, SUPABASE_ACCESS_TOKEN, and PROD_SUPABASE_DB_PASSWORD"; exit 1; }
           done
-          if [ "$PROJECT_REF" = "jcvsnoiacrknzejouxah" ]; then
-            echo "::error::PROD_SUPABASE_PROJECT_REF must not point to the Staging/Test project (jcvsnoiacrknzejouxah)."
+          if [ "$PROJECT_REF" = "jcvsnoiacrknzejouxah" ] || [ "$PROJECT_REF" = "qnqgcmggujsptgielhhr" ]; then
+            echo "::error::PROD_SUPABASE_PROJECT_REF must not point to the Staging/Test project ($PROJECT_REF)."
             exit 1
           fi
 
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+          github-token: ${{ github.token }}
 
       - name: Stage migrations
         run: |

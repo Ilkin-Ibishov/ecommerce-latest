@@ -25,6 +25,8 @@ import {
   type FreeInputs,
 } from "./stocktake-variance/opening-costs";
 import { Notice } from "@/components/ui/notice";
+import { OrdersLeftShortText, ordersLeftShortMessage, useOrdersLeftShort } from "@/components/admin/order-desk/OrdersLeftShort";
+import { stocktakeStockChanges } from "./stocktake-variance/stock-changes";
 
 export { formatLocalTime } from "./stocktake-variance/types";
 export type { StocktakeVarianceResponse, VarianceItemResponse } from "./stocktake-variance/types";
@@ -79,6 +81,8 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
   // S4: a full count's "0 sayılacaq" list; posting waits for the owner's tick (AC 20).
   const isFullDraft = Boolean(data?.stocktake.is_full && data.stocktake.status === "draft");
   const uncounted = useUncounted(id, isFullDraft, t("Admin.StocktakeScope.uncountedLoadFailed"));
+  // #441: the open orders this posting leaves without stock, named on the page and in the confirm question.
+  const { orders: leftShort, status: leftShortStatus } = useOrdersLeftShort(stocktakeStockChanges(data, uncounted.state.items));
 
   const handleResolve = async (
     variantId: string,
@@ -169,11 +173,20 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
   const hasUnsavedOpeningCosts = isOpeningDraft && hasUnsavedCosts(items, costInputs, freeInputs);
 
   const handlePost = () => {
-    const baseMessage = t("Admin.Stocktakes.postConfirm");
-    const message =
+    const baseMessage = isFullDraft
+      ? t("Admin.Stocktakes.postConfirm")
+      : `${t("Admin.Stocktakes.postConfirm")} ${t("Admin.Stocktakes.postConfirmPartial")}`;
+    const costMessage =
       isOpeningDraft && missingOpeningCostCount > 0
         ? `${t("Admin.Stocktakes.postConfirmUnvalued").replace("{count}", String(missingOpeningCostCount))} ${baseMessage}`
         : baseMessage;
+    const ordersNote =
+      leftShortStatus === "ready" && leftShort.length > 0
+        ? ordersLeftShortMessage(t, leftShort)
+        : leftShortStatus === "failed" || leftShortStatus === "loading"
+          ? t("Admin.OrderDesk.ordersLeftShortUnknown")
+          : "";
+    const message = ordersNote ? `${ordersNote} ${costMessage}` : costMessage;
 
     confirm({
       title: t("Admin.Stocktakes.postStocktake"),
@@ -253,6 +266,13 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
         </div>
       )}
 
+
+      {isDraft && leftShort.length > 0 && (
+        <Notice tone="warning">
+          <OrdersLeftShortText orderIds={leftShort} />
+        </Notice>
+      )}
+      {isDraft && leftShortStatus === "failed" && <Notice tone="warning">{t("Admin.OrderDesk.ordersLeftShortUnknown")}</Notice>}
 
       <VarianceKpiCards summary={summary} />
 

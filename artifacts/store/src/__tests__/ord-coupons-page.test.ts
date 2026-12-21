@@ -3,11 +3,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import AdminCouponsPage from "@/pages/admin/CouponsPage";
+import { jsonResponse } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({
   adminFetchSpy: vi.fn(),
 }));
 
+// #541: these screens follow permissions; the tests render them as the owner.
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor("admin") }; });
 vi.mock("@/lib/admin-fetch", () => ({
   adminFetch: mocks.adminFetchSpy,
   adminJson: vi.fn(),
@@ -17,16 +20,7 @@ vi.mock("@/lib/api", () => ({
   apiUrl: (p: string) => `/api${p}`,
 }));
 
-vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
+vi.mock("@/lib/i18n/context");
 
 const SAMPLE_COUPON = {
   id: "coupon-1",
@@ -110,7 +104,7 @@ describe("ORD-004 & API-006: CouponsPage edit preservation and error handling", 
     fireEvent.click(screen.getByRole("button", { name: "Admin.Coupons.saveCoupon" }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Coupon code conflict");
+    expect(alert.textContent).toContain("Admin.Coupons.errDuplicate");
     expect(screen.getByRole("button", { name: "Admin.Coupons.saveCoupon" })).toBeTruthy();
   });
 });

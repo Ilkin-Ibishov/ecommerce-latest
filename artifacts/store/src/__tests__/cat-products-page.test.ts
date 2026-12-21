@@ -3,9 +3,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import AdminProductsPage from "@/pages/admin/ProductsPage";
+import { jsonResponse } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), navigateSpy: vi.fn(), t: (k: string) => k }));
 
+// #541: these screens follow permissions; the tests render them as the owner.
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor("admin") }; });
 vi.mock("wouter", () => ({
   Link: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
     React.createElement("a", { href, className }, children),
@@ -16,9 +19,6 @@ vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
 vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: mocks.t, locale: "en" }) }));
 vi.mock("@/components/admin/CategoryFilter", () => ({ CategoryFilter: () => React.createElement("div") }));
 vi.mock("@/components/admin/BulkPriceModal", () => ({ BulkPriceModal: () => null }));
-
-const jsonResponse = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 const makeProduct = (id: string, title: string, on_hand: number, variant_count = 1) => ({
   id, slug: id, sku: `SKU-${id}`, price: 20, stock: 0, on_hand, variant_count,
@@ -43,7 +43,7 @@ describe("CAT-003 & CAT-005 UI: ProductsPage stock display, delete errors, and b
   it("keeps row and shows error alert when single DELETE returns 409", async () => {
     mocks.adminFetchSpy
       .mockResolvedValueOnce(jsonResponse({ products: [makeProduct("p-hist", "Protected Product", 5)], total: 1 }))
-      .mockResolvedValueOnce(jsonResponse({ error: "Cannot delete product because it has stock or sales history" }, 409));
+      .mockResolvedValueOnce(jsonResponse({ error: "product_has_history" }, 409));
 
     render(React.createElement(AdminProductsPage));
     const row = (await screen.findByText("Protected Product")).closest("tr") as HTMLTableRowElement;
@@ -52,7 +52,7 @@ describe("CAT-003 & CAT-005 UI: ProductsPage stock display, delete errors, and b
     fireEvent.click(await screen.findByRole("button", { name: "Admin.Common.confirm" }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("stock or sales history");
+    expect(alert.textContent).toContain("Admin.Products.hasHistory");
     expect(screen.getByText("Protected Product")).toBeTruthy();
   });
 
@@ -70,7 +70,7 @@ describe("CAT-003 & CAT-005 UI: ProductsPage stock display, delete errors, and b
     fireEvent.click(await screen.findByRole("button", { name: "Admin.Common.confirm" }));
 
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("could not be deleted");
+    expect(alert.textContent).toContain("Admin.Products.bulkNotDeleted");
     await waitFor(() => expect(screen.queryByText("Deletable Item")).toBeNull());
     expect(screen.getByText("History Item")).toBeTruthy();
   });

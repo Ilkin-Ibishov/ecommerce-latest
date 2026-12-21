@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
+import { DEFAULT_STORE_ID, serviceClient } from "./helpers/store.js";
 
 /**
  * #169 adversarial matrix, part 2: an admin of store A holds the ids of store B's rows and tries to
@@ -11,10 +11,8 @@ import { generatePhone } from "./helpers/isolation.js";
  * (checked in the database with the service role). Matrix: docs/tests/store-isolation-matrix.md.
  */
 const BASE = `http://localhost:${process.env.PORT || "5000"}/api`;
-const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-  auth: { persistSession: false },
-});
-const STORE_A = "00000000-0000-4000-8000-000000000001";
+const db = serviceClient(null);
+const STORE_A = DEFAULT_STORE_ID;
 const run = randomUUID().slice(0, 8);
 const HOST_B = `cross-b-${run}.matrix.test`;
 const storeB = randomUUID();
@@ -122,7 +120,7 @@ describe("admin of A with ids of B on host A", () => {
   });
 
   it("cannot change B's order status or notes, and reads none of its notifications", async () => {
-    const st = await asAdminA("PATCH", `/admin/orders/${ids.order}/status`, { status: "cancelled" });
+    const st = await asAdminA("PATCH", `/admin/orders/${ids.order}/status`, { status: "cancelled", cancel_reason: "Isolation test" });
     expect(st.status).toBeGreaterThanOrEqual(400);
     const nt = await asAdminA("PATCH", `/admin/orders/${ids.order}/notes`, { notes: "hacked" });
     expect(nt.status).toBeGreaterThanOrEqual(400);

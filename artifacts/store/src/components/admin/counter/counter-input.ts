@@ -45,11 +45,12 @@ export function addQuantity(current: number, added: number): number {
 // Largest unit price the till accepts (the column is numeric(10,2); this is a sane shop limit).
 export const MAX_UNIT_PRICE = 1_000_000;
 
-// A typed unit price: 0 or more, at most two decimals, up to MAX_UNIT_PRICE. Comma or dot.
-export function parseUnitPrice(text: string): number | null {
+// A typed unit price: 0 or more (or strictly above 0 when allowZero is false), at most two decimals, up to MAX_UNIT_PRICE.
+export function parseUnitPrice(text: string, allowZero = true): number | null {
   if (typeof text !== "string") return null;
   const cleaned = text.trim().replace(",", ".");
   if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
   const n = Number(cleaned);
+  if (!allowZero && n <= 0) return null;
   return n <= MAX_UNIT_PRICE ? n : null;
 }

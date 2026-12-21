@@ -16,6 +16,7 @@ import { writeAudit } from "../lib/audit";
 import { validateAndUpload, AssetValidationError, type AssetCategory } from "../lib/asset-uploader";
 import { platformStatus } from "../middlewares/platformStatus";
 import { hslContrastRatio, MIN_CONTRAST_SAVE, parseHsl } from "@workspace/color-contrast";
+import { reportRequestError } from "../lib/observability";
 
 const router: IRouter = Router();
 
@@ -254,9 +255,12 @@ router.patch("/site-settings", requireAdmin, async (req, res): Promise<void> => 
   }
 
   // Validate allow_negative_stock if provided
+  // #446, rules §3: negative stock is for the future offline till only. Refuse `true` until that ships; `false` stays allowed.
   if ("allow_negative_stock" in updates) {
     if (typeof updates.allow_negative_stock !== "boolean") {
       allErrors.allow_negative_stock = "allow_negative_stock must be a boolean";
+    } else if (updates.allow_negative_stock === true) {
+      allErrors.allow_negative_stock = "Negative stock is not available yet; it will be enabled with the offline till";
     }
   }
 
@@ -298,6 +302,7 @@ router.patch("/site-settings", requireAdmin, async (req, res): Promise<void> => 
 
   if (error) {
     req.log.error({ error }, "Failed to update site_settings");
+    reportRequestError(req, error, "Failed to update settings");
     res.status(500).json({ error: "Failed to update settings" });
     return;
   }
@@ -399,6 +404,7 @@ async function handleAssetUpload(
 
     if (updateError) {
       req.log.error({ error: updateError }, `Failed to update ${urlField} in site_settings`);
+      reportRequestError(req, updateError, `Failed to update ${urlField} in site_settings`);
       res.status(500).json({ error: `Upload succeeded but failed to update settings` });
       return;
     }
@@ -411,6 +417,7 @@ async function handleAssetUpload(
       return;
     }
     req.log.error({ err }, `Unexpected error uploading ${category}`);
+    reportRequestError(req, err, `Unexpected error uploading ${category}`);
     res.status(500).json({ error: "Upload failed due to an internal error" });
   }
 }

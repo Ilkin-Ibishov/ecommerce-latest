@@ -1,23 +1,28 @@
 import { StoreHostGate } from "@/components/StoreHostGate";
+import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { Switch, Route, Router as WouterRouter, Redirect, useLocation } from "wouter";
-import { useEffect, lazy, Suspense } from "react";
+import { useEffect, Suspense } from "react";
+import { lazyPage as lazy } from "@/lib/lazy-page";
 import NotFound from "@/pages/not-found";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Toaster } from "@/components/ui/toaster";
 import { CartProvider } from "@/lib/cart/context";
 import { I18nProvider } from "@/lib/i18n/context";
 import { SettingsProvider } from "@/lib/settings/context";
 import { ThemeApplier } from "@/lib/settings/ThemeApplier";
 import { DesignScope } from "@/components/design/DesignScope";
+import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
+import { D_CONTAINER } from "@/lib/design/d-classes";
 import StorefrontHeader from "@/components/storefront/Header";
 import StorefrontFooter from "@/components/storefront/Footer";
 import { CartLoadNotice } from "@/components/storefront/CartLoadNotice";
 
-// ─── Policies pages: small static content, keep synchronous ──────────────────
+// ─── Home + Policies: keep synchronous on the landing path ───────────────────
+import HomePage from "@/pages/storefront/HomePage";
 import { DeliveryPage, ReturnsPage, TermsPage } from "@/pages/storefront/PoliciesPage";
 
 // ─── Storefront pages (lazy — only loaded when route is visited) ─────────────
-const HomePage = lazy(() => import("@/pages/storefront/HomePage"));
 const ProductsPage = lazy(() => import("@/pages/storefront/ProductsPage"));
 const ProductPage = lazy(() => import("@/pages/storefront/ProductPage"));
 const CategoriesPage = lazy(() => import("@/pages/storefront/CategoriesPage"));
@@ -42,6 +47,7 @@ const AdminPlanPage = lazy(() => import("@/pages/admin/PlanPage"));
 const AdminReceiptsPage = lazy(() => import("@/pages/admin/ReceiptsPage"));
 const AdminReceiptDetailPage = lazy(() => import("@/pages/admin/ReceiptDetailPage"));
 const AdminMarginReportPage = lazy(() => import("@/pages/admin/MarginReportPage"));
+const AdminReportsPage = lazy(() => import("@/pages/admin/ReportsPage"));
 const AdminLossReportPage = lazy(() => import("@/pages/admin/LossReportPage"));
 const AdminStocktakesPage = lazy(() => import("@/pages/admin/StocktakesPage"));
 const StocktakeCountPage = lazy(() => import("@/pages/admin/StocktakeCountPage"));
@@ -58,6 +64,9 @@ const BannersPage = lazy(() => import("@/pages/admin/BannersPage"));
 const BrandsPage = lazy(() => import("@/pages/admin/BrandsPage"));
 const AdminUsersPage = lazy(() => import("@/pages/admin/UsersPage"));
 const AdminSettingsPage = lazy(() => import("@/pages/admin/SettingsPage"));
+const AdminTeamPage = lazy(() => import("@/pages/admin/TeamPage"));
+const AdminTeamRolesPage = lazy(() => import("@/pages/admin/TeamRolesPage"));
+const AdminTeamRoleEditorPage = lazy(() => import("@/pages/admin/TeamRoleEditorPage"));
 const AdminPagesPage = lazy(() => import("@/pages/admin/PagesPage"));
 const PageEditorPage = lazy(() => import("@/pages/admin/PageEditorPage"));
 const NotificationCenterPage = lazy(() => import("@/pages/admin/NotificationCenterPage"));
@@ -88,22 +97,25 @@ const PlanPaymentsPage = lazy(() => import("@/pages/platform/PlanPaymentsPage"))
 const AnalyticsPage = lazy(() => import("@/pages/platform/AnalyticsPage"));
 const PlatformLoginPage = lazy(() => import("@/pages/platform/PlatformLoginPage"));
 import { PlatformAuthProvider, usePlatformAuth } from "@/lib/platform/context";
+import { PlatformShell } from "@/components/platform/PlatformShell";
 
 const queryClient = new QueryClient();
 const LOCALES = ["az", "ru", "en"];
 
-// ─── Shared loading fallback ─────────────────────────────────────────────────
+// ─── Shared loading fallback (Design D: silent for 300 ms, then calm skeleton) ─
 function PageFallback() {
+  const show = useDelayedFlag(true, 300);
+  if (!show) return <div className="min-h-[100dvh]" aria-busy="true" />;
   return (
-    <div className="flex items-center justify-center min-h-[40vh]">
-      <div className="bouncing-loader">
-        <div className="bouncing-circle" />
-        <div className="bouncing-circle" />
-        <div className="bouncing-circle" />
-        <div className="bouncing-shadow" />
-        <div className="bouncing-shadow" />
-        <div className="bouncing-shadow" />
+    <div className={`${D_CONTAINER} py-8 space-y-6`} aria-busy="true">
+      <div className="d-skeleton h-8 w-48 bg-muted rounded-xl" />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="d-skeleton h-28 bg-muted rounded-xl" />
+        <div className="d-skeleton h-28 bg-muted rounded-xl" />
+        <div className="d-skeleton h-28 bg-muted rounded-xl" />
+        <div className="d-skeleton h-28 bg-muted rounded-xl" />
       </div>
+      <div className="d-skeleton h-64 w-full bg-muted rounded-xl" />
     </div>
   );
 }
@@ -124,6 +136,17 @@ function ScrollToTop() {
   return null;
 }
 
+function RouteSuspense({ children }: { children: React.ReactNode }) {
+  const [location] = useLocation();
+  return (
+    <AppErrorBoundary resetKey={location}>
+      <Suspense fallback={<PageFallback />}>
+        {children}
+      </Suspense>
+    </AppErrorBoundary>
+  );
+}
+
 function StorefrontLayout({ locale, children }: { locale: string; children: React.ReactNode }) {
   return (
     <SettingsProvider>
@@ -133,10 +156,8 @@ function StorefrontLayout({ locale, children }: { locale: string; children: Reac
         <CartLoadNotice />
         <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip">
           <StorefrontHeader locale={locale} />
-          <main className="flex-1 pb-16 md:pb-0 w-full max-w-full overflow-x-clip">
-            <Suspense fallback={<PageFallback />}>
-              {children}
-            </Suspense>
+          <main className="min-h-[100dvh] flex-1 w-full max-w-full overflow-x-clip">
+            <RouteSuspense>{children}</RouteSuspense>
           </main>
           <StorefrontFooter locale={locale} />
         </div>
@@ -145,11 +166,17 @@ function StorefrontLayout({ locale, children }: { locale: string; children: Reac
   );
 }
 
+/** A bare stocktake address opens what the user may see: the review with stock.adjust (#541), else the blind count. */
+function StocktakeEntry({ id }: { id: string }) {
+  const { can, loading } = useAdminRole();
+  return loading ? <PageFallback /> : <Redirect to={`/admin/stocktakes/${id}/${can("stock.adjust") ? "review" : "count"}`} replace />;
+}
+
 function AdminRoutes() {
   return (
-    <Suspense fallback={<PageFallback />}>
+    <RouteSuspense>
       <AdminLayout>
-        <Suspense fallback={<PageFallback />}>
+        <RouteSuspense>
           <Switch>
             <Route path="/admin" component={DashboardPage} />
             <Route path="/admin/products/import" component={AdminProductImportPage} />
@@ -176,11 +203,13 @@ function AdminRoutes() {
             <Route path="/admin/returns/:id">{(params) => <AdminReturnPage id={params.id} />}</Route>
             <Route path="/admin/stocktakes/:id/count">{(params) => <StocktakeCountPage id={params.id} />}</Route>
             <Route path="/admin/stocktakes/:id/review">{(params) => <StocktakeVariancePage id={params.id} />}</Route>
+            <Route path="/admin/stocktakes/:id">{(params) => <StocktakeEntry id={params.id} />}</Route>
             <Route path="/admin/stocktakes" component={AdminStocktakesPage} />
             <Route path="/admin/receipts/:id">{(params) => <AdminReceiptDetailPage id={params.id} />}</Route>
             <Route path="/admin/receipts" component={AdminReceiptsPage} />
             <Route path="/admin/suppliers" component={AdminSuppliersPage} />
             <Route path="/admin/margins" component={AdminMarginReportPage} />
+            <Route path="/admin/reports" component={AdminReportsPage} />
             <Route path="/admin/reports/losses" component={AdminLossReportPage} />
             <Route path="/admin/orders/new" component={NewOrderPage} />
             <Route path="/admin/orders/:id">{(params) => <OrderDetailPage id={params.id} />}</Route>
@@ -194,14 +223,18 @@ function AdminRoutes() {
             <Route path="/admin/audit" component={AdminAuditPage} />
             <Route path="/admin/plan" component={AdminPlanPage} />
             <Route path="/admin/settings" component={AdminSettingsPage} />
+            <Route path="/admin/team" component={AdminTeamPage} />
+            <Route path="/admin/team/roles" component={AdminTeamRolesPage} />
+            <Route path="/admin/team/roles/new">{() => <AdminTeamRoleEditorPage />}</Route>
+            <Route path="/admin/team/roles/:id">{(params) => <AdminTeamRoleEditorPage id={params.id} />}</Route>
             <Route path="/admin/notifications" component={NotificationCenterPage} />
             <Route path="/admin/pages/:id/edit">{(params) => <PageEditorPage pageId={params.id} />}</Route>
             <Route path="/admin/pages" component={AdminPagesPage} />
             <Route>{() => <Redirect to="/admin" />}</Route>
           </Switch>
-        </Suspense>
+        </RouteSuspense>
       </AdminLayout>
-    </Suspense>
+    </RouteSuspense>
   );
 }
 
@@ -234,32 +267,10 @@ function PlatformLayout({ children }: { children: React.ReactNode }) {
   return (
     <SettingsProvider>
       <ThemeApplier />
-      <I18nProvider locale="en">
-        <div className="min-h-screen flex flex-col">
-          <header className="border-b bg-background px-6 py-3 flex items-center justify-between">
-            <span className="text-lg font-bold">Platform Control Plane</span>
-            <nav className="flex items-center gap-4 text-sm">
-              <a href="/platform" className="hover:underline">Stores</a>
-              <a href="/platform/plans" className="hover:underline">Plans</a>
-              <a href="/platform/billing" className="hover:underline">Billing</a>
-              <a href="/platform/plan-payments" className="hover:underline">Plan payments</a>
-              <a href="/platform/analytics" className="hover:underline">Analytics</a>
-              {user && (
-                <button
-                  onClick={() => signOut()}
-                  className="text-xs text-muted-foreground hover:text-foreground transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded px-2 py-1"
-                >
-                  Sign Out
-                </button>
-              )}
-            </nav>
-          </header>
-          <main className="flex-1 p-6">
-            <Suspense fallback={<PageFallback />}>
-              {children}
-            </Suspense>
-          </main>
-        </div>
+      <I18nProvider locale="en" includeAdmin>
+        <PlatformShell onSignOut={user ? () => void signOut() : undefined}>
+          <RouteSuspense>{children}</RouteSuspense>
+        </PlatformShell>
       </I18nProvider>
     </SettingsProvider>
   );
@@ -272,11 +283,14 @@ function PlatformAuthGuard({ children }: { children: React.ReactNode }) {
     return <PageFallback />;
   }
 
+  // The sign-in screen is Azerbaijani; the signed-in console (PlatformLayout) is English.
   if (!user || !serverSessionReady) {
     return (
-      <Suspense fallback={<PageFallback />}>
-        <PlatformLoginPage />
-      </Suspense>
+      <I18nProvider locale="az" includeAdmin>
+        <Suspense fallback={<PageFallback />}>
+          <PlatformLoginPage />
+        </Suspense>
+      </I18nProvider>
     );
   }
 
@@ -329,7 +343,9 @@ function App() {
         <StoreHostGate>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
             <ScrollToTop />
-            <Router />
+            <AppErrorBoundary>
+              <Router />
+            </AppErrorBoundary>
           </WouterRouter>
         </StoreHostGate>
         <Toaster />

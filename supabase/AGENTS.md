@@ -3,13 +3,13 @@
 This directory holds the schema: `migrations/` (the baseline and everything after it), the generated
 `schema.snapshot.txt` (read it first), and `archive/` (old pre-baseline and control-plane chains:
 read-only history, never applied or edited). The control plane is schema `control_plane`, server-only
-(docs/design-notes/control-plane-schema.md).
+(docs/archive/design-notes/control-plane-schema.md).
 Loaded by scope, so these rules apply to any SQL work here. Never run a migration against a
 production project — local or branch database only.
 
 ## Non-negotiable
 - One concern per migration file. Do not bundle a table creation with an unrelated backfill.
-- Use the timestamped filenames of `supabase/migrations/`.
+- Name files like the ones in `supabase/migrations/`, dated after the newest one (some run ahead of today).
 - Every new table: enable row level security, add policies and grant anon/authenticated what they
   need (no default grants since S16). Copy the store scoping around it, never weaker.
 - No `IF EXISTS` or `IF NOT EXISTS` in a migration's DDL, and no check of `pg_*` or

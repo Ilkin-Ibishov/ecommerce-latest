@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { RecordCashMovementBody, ReverseCashMovementBody } from "@workspace/api-zod";
-import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
 import { idParam, limitOf, runCashRpc } from "./cash-shared";
 
@@ -8,10 +8,10 @@ import { idParam, limitOf, runCashRpc } from "./cash-shared";
 // The list is the owner's: a seller's count stays blind.
 const router = Router();
 
-router.get("/admin/cash/movements", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/cash/movements", requireTeam, guard("GET /admin/cash/movements"), async (req: Request, res: Response): Promise<void> => {
   const { data, error } = await req.admin!.from("cash_movements")
     .select("id, kind, amount, reason, reservation_id, reverses_id, created_at, person:users!cash_movements_person_id_fkey ( full_name ), actor:users!cash_movements_actor_id_fkey ( full_name )")
-    .order("created_at", { ascending: false }).limit(limitOf(req));
+    .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(limitOf(req));
   if (error) {
     sendDbError(req, res, error);
     return;
@@ -19,7 +19,7 @@ router.get("/admin/cash/movements", requireStaffOrAdmin, ownerOnly, async (req: 
   res.json({ items: data ?? [] });
 });
 
-router.post("/admin/cash/movements", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/cash/movements", requireTeam, guard("POST /admin/cash/movements"), async (req: Request, res: Response): Promise<void> => {
   const parsed = RecordCashMovementBody.safeParse(req.body);
   if (!parsed.success || parsed.data.reason.trim() === "") {
     res.status(400).json({ error: "invalid_cash_movement" });
@@ -32,7 +32,7 @@ router.post("/admin/cash/movements", requireStaffOrAdmin, async (req: Request, r
   }, { action: `cash_${kind}`, entityType: "cash_movement", details: { amount, person_id, reservation_id: reservation_id ?? null } }, 201);
 });
 
-router.post("/admin/cash/movements/:id/reverse", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/cash/movements/:id/reverse", requireTeam, guard("POST /admin/cash/movements/:id/reverse"), async (req: Request, res: Response): Promise<void> => {
   const id = idParam(req, res);
   if (!id) return;
   const parsed = ReverseCashMovementBody.safeParse(req.body);

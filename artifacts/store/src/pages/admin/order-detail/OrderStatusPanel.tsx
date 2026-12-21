@@ -5,10 +5,14 @@ import { Notice } from "@/components/ui/notice";
 
 import { dButtonVariants } from "@/components/ui/button";
 export function OrderStatusPanel({
-  order, newStatus, setNewStatus, saving, saved, deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved,
+  order, canSetFee, canSetStatus, newStatus, setNewStatus, saving, saved, deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved,
   selectableStatuses, isTerminalStatus, stockNoticeKey, handleSaveFee, handleSaveStatus, refused, setRefused,
+  cancelReason, setCancelReason,
 }: {
   order: any;
+  /** #541: the delivery fee needs orders.delivery_fee (S13); the status orders.manage. */
+  canSetFee: boolean;
+  canSetStatus: boolean;
   newStatus: string;
   setNewStatus: (status: string) => void;
   saving: boolean;
@@ -25,9 +29,12 @@ export function OrderStatusPanel({
   handleSaveStatus: () => void;
   refused: Record<string, string>;
   setRefused: (next: Record<string, string>) => void;
+  /** #497 (BR-16): why the order is cancelled, asked when cancelled is picked. */
+  cancelReason: string;
+  setCancelReason: (value: string) => void;
 }) {
   const { t } = useI18n();
-  const getStatusLabel = getStatusLabelFactory(t);
+  const getStatusLabel = getStatusLabelFactory(t, order?.is_pickup === true);
   return (
       <div className="rounded-2xl border border-border bg-card p-4 md:p-6 space-y-4 no-print">
         <h2 className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.OrderDetail.sectionUpdateStatus")}</h2>
@@ -36,7 +43,7 @@ export function OrderStatusPanel({
         )}
 
         {/* Set delivery fee */}
-        <div className="flex flex-wrap items-end gap-3 border-b border-border pb-4">
+        {canSetFee && <div className="flex flex-wrap items-end gap-3 border-b border-border pb-4">
           <label htmlFor="order-delivery-fee" className="basis-full text-sm font-medium text-ink">
             {t("Admin.OrderDetail.fieldDelivery")}
           </label>
@@ -58,9 +65,10 @@ export function OrderStatusPanel({
           >
             {feeSaving ? t("Admin.Common.saving") : feeSaved ? t("Admin.OrderDetail.saved") : t("Admin.OrderDetail.setFee")}
           </button>
-        </div>
+        </div>}
 
         {/* Status update */}
+        {canSetStatus && <>
         <div className="flex flex-col gap-3 sm:flex-row">
           <select
             aria-label={t("Admin.OrderDetail.sectionUpdateStatus")}
@@ -76,15 +84,25 @@ export function OrderStatusPanel({
           <button
             type="button"
             onClick={handleSaveStatus}
-            disabled={isTerminalStatus || saving || newStatus === order.status}
+            disabled={isTerminalStatus || saving || newStatus === order.status || (newStatus === "cancelled" && cancelReason.trim() === "")}
             className={dButtonVariants({ className: "px-5" })}
           >
             {saving ? t("Admin.Common.saving") : saved ? t("Admin.OrderDetail.saved") : t("Admin.OrderDetail.saveStatus")}
           </button>
         </div>
+        {newStatus === "cancelled" && newStatus !== order.status && (
+          <div className="space-y-1">
+            <label htmlFor="order-cancel-reason" className="block text-sm font-medium text-ink">{t("Admin.OrderDetail.cancelReasonLabel")}</label>
+            <textarea id="order-cancel-reason" rows={2} maxLength={500} required value={cancelReason} disabled={saving}
+              onChange={(e) => setCancelReason(e.target.value)}
+              className="w-full rounded-[10px] border border-input bg-background px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring" />
+            {order.status === "shipped" && <p className="text-xs text-muted-foreground">{t("Admin.OrderDetail.cancelOnTheWayHint")}</p>}
+          </div>
+        )}
         {newStatus === "delivered" && newStatus !== order.status && (
           <RefusedLinesInput items={order.order_items ?? []} refused={refused} setRefused={setRefused} disabled={saving} />
         )}
+        </>}
         <p className="text-xs text-muted-foreground">{t("Admin.OrderDetail.whatsappAutoNotice")}</p>
       </div>
   );

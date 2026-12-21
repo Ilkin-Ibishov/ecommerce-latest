@@ -6,12 +6,13 @@ import { BarcodeVariantPicker } from "@/components/admin/BarcodeVariantPicker";
 import type { BarcodeScanMatch } from "@workspace/api-client-react";
 
 interface ReceiptScannerBarProps {
-  isAdmin: boolean;
+  /** #541: the cost a holder of money.view reads back; anyone else types the invoice cost blind. */
+  seesCost: boolean;
   disabled?: boolean;
   onAddLine: (variantId: string, quantity: number, unitCost?: number) => Promise<void>;
 }
 
-export function ReceiptScannerBar({ isAdmin, disabled, onAddLine }: ReceiptScannerBarProps) {
+export function ReceiptScannerBar({ seesCost, disabled, onAddLine }: ReceiptScannerBarProps) {
   const { t } = useI18n();
   const [barcode, setBarcode] = useState("");
   const [quantity, setQuantity] = useState("1");
@@ -34,13 +35,13 @@ export function ReceiptScannerBar({ isAdmin, disabled, onAddLine }: ReceiptScann
       const matches = await scanBarcode(cleanBarcode);
       if (matches.length === 0) {
         setErrorMsg(t("Admin.Receipts.barcodeNotFound").replace("{code}", cleanBarcode));
-      } else if (matches.length === 1) {
+      } else if (matches.length === 1 && !matches[0].byName) {
         await addMatchedVariant(matches[0]);
       } else {
         setCandidates(matches);
       }
     } catch {
-      setErrorMsg(t("Admin.Receipts.barcodeNotInInventory").replace("{code}", cleanBarcode));
+      setErrorMsg(t("Admin.Receipts.lookupFailed"));
     } finally {
       setLoading(false);
     }
@@ -114,8 +115,8 @@ export function ReceiptScannerBar({ isAdmin, disabled, onAddLine }: ReceiptScann
             disabled={disabled || loading}
             value={unitCost}
             onChange={(e) => setUnitCost(e.target.value)}
-            placeholder={t(isAdmin ? "Admin.Receipts.unitCost" : "Admin.Receipts.invoiceCost")}
-            aria-label={t(isAdmin ? "Admin.Receipts.unitCost" : "Admin.Receipts.invoiceCost")}
+            placeholder={t(seesCost ? "Admin.Receipts.unitCost" : "Admin.Receipts.invoiceCost")}
+            aria-label={t(seesCost ? "Admin.Receipts.unitCost" : "Admin.Receipts.invoiceCost")}
             className="w-full px-3 py-2 text-sm bg-background border border-border rounded-lg text-right font-mono focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>

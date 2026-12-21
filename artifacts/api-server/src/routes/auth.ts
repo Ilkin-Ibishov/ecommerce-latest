@@ -4,13 +4,15 @@ import { RequestOtpBody, VerifyOtpBody } from "@workspace/api-zod";
 import { validateAzPhone, isAzMobile, requestOTP, verifyOTP, normalizePhone } from "../lib/otp";
 import { resolveRequestStore } from "../lib/request-store";
 import { sendWhatsAppOTP } from "../lib/whatsapp";
-import { findOrCreateStoreUser, issueSession } from "../lib/auth-session";
+import { findOrCreateStoreUser, issueSessionDetailed } from "../lib/auth-session";
 import { passwordProblem } from "../lib/password";
 import { recordAuthEvent } from "../lib/auth-security";
 import { applyNewPassword, readHasPassword } from "../lib/password-change";
 import { authRateLimit, authPhoneRateLimit } from "../middlewares/rateLimits";
 import { ipBlockGuard } from "../middlewares/ip-block";
 import { ipCodeGateApplies, passIpCodeGate } from "../lib/ip-block";
+import { reportRequestError } from "../lib/observability";
+import { getAdminSupabase } from "../lib/supabase";
 
 const router = Router();
 
@@ -93,6 +95,7 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, ipBlockGuard,
   // 2. Find or create the store's user for this phone.
   const user = await findOrCreateStoreUser(req.log, storeId, phone);
   if (!user) {
+    reportRequestError(req, new Error("Failed to find or create store user"), "Session creation failed");
     res.status(500).json({ error: "Session creation failed" });
     return;
   }
@@ -102,21 +105,30 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, ipBlockGuard,
   if (newPassword !== undefined) {
     const changed = await applyNewPassword(req.log, { storeId, userId: user.userId, phone: user.phone, password: newPassword, ip: req.ip });
     if (!changed.ok) {
+      reportRequestError(req, new Error("Failed to apply new password"), "Session creation failed");
       res.status(500).json({ error: "Session creation failed" });
       return;
     }
     hasPassword = true;
   } else {
     hasPassword = await readHasPassword(req.log, storeId, user.userId);
+    // #536 (rbac-v1 §12.2 A4, S46): a team member who has a password signs in with it; a code alone sets a new one.
+    if (hasPassword && (await isTeamMember(storeId, user.userId))) {
+      res.status(400).json({ error: "password_required" });
+      return;
+    }
     await recordAuthEvent(req.log, storeId, "otp_login", { userId: user.userId, ip: req.ip });
   }
 
   // 4. Issue a session.
-  const session = await issueSession(req.log, user.userId, user.email);
-  if (!session) {
+  req.authUser = { id: user.userId };
+  const sessionOutcome = await issueSessionDetailed(req.log, user.userId, user.email);
+  if (!sessionOutcome.ok) {
+    reportRequestError(req, sessionOutcome.error, "Session creation failed");
     res.status(500).json({ error: "Session creation failed" });
     return;
   }
+  const session = sessionOutcome.tokens;
 
   res.json({
     success: true,
@@ -126,6 +138,18 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, ipBlockGuard,
     ...(hasPassword === undefined ? {} : { has_password: hasPassword }),
   });
 });
+
+/** True for the owner, a seller or a courier of this store (the roles that use the admin or courier screens). */
+async function isTeamMember(storeId: string, userId: string): Promise<boolean> {
+  const { data, error } = await getAdminSupabase(storeId)
+    .from("users")
+    .select("role")
+    .eq("store_id", storeId)
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data?.role === "admin" || data?.role === "staff" || data?.role === "courier";
+}
 
 // ─── Sign Out ─────────────────────────────────────────────────────────────────
 router.post("/auth/signout", (_req, res): void => {

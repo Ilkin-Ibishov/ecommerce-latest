@@ -1,0 +1,202 @@
+// @vitest-environment jsdom
+import React from "react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, cleanup } from "@testing-library/react";
+
+const sentryMocks = vi.hoisted(() => ({
+  init: vi.fn(),
+  captureException: vi.fn(),
+  setUser: vi.fn(),
+  addBreadcrumb: vi.fn(),
+  browserTracingIntegration: vi.fn(() => ({ name: "BrowserTracing" })),
+}));
+
+vi.mock("@sentry/react", () => sentryMocks);
+
+vi.mock("@/lib/store-context", () => ({
+  getStoreId: () => "store-test-1",
+}));
+
+vi.mock("@/lib/supabase/client", () => ({
+  createClient: () => ({
+    auth: {
+      getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+      signOut: vi.fn().mockResolvedValue({}),
+    },
+  }),
+}));
+
+import {
+  isChunkLoadError,
+  tryChunkReloadOnce,
+  reportReactError,
+  isReactErrorHandled,
+  markReactErrorHandled,
+  resetChunkReloadStateForTests,
+  setSentryUser,
+  initSentry,
+} from "@/lib/sentry";
+import { AppErrorBoundary } from "@/components/AppErrorBoundary";
+import { apiRequestJson, ApiError } from "@/lib/api-client";
+
+describe("sentry client helpers & AppErrorBoundary", () => {
+  const originalLocation = window.location;
+  let reloadMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.sessionStorage.clear();
+    resetChunkReloadStateForTests();
+    reloadMock = vi.fn();
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { pathname: "/az/products", reload: reloadMock },
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: originalLocation,
+    });
+  });
+
+  it("detects stale deployment dynamic-import / chunk load errors", () => {
+    expect(isChunkLoadError(new TypeError("Failed to fetch dynamically imported module: /assets/Foo.js"))).toBe(true);
+    expect(isChunkLoadError(new Error("Importing a module script failed."))).toBe(true);
+    expect(isChunkLoadError(new Error("Network timeout"))).toBe(false);
+  });
+
+  it("suppresses duplicate reload within the same page turn and enforces session cooldown across loads", () => {
+    expect(tryChunkReloadOnce()).toBe(true);
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+    // Same JS execution (e.g. vite:preloadError followed by rejected Suspense import) still returns true without double reload
+    expect(tryChunkReloadOnce()).toBe(true);
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+
+    // Simulated new page load within cooldown sees prior sessionStorage timestamp and returns false
+    resetChunkReloadStateForTests();
+    expect(tryChunkReloadOnce()).toBe(false);
+  });
+
+  it("queues early React errors, scrubs PII/request fields in beforeSend, and dedupes handled errors", async () => {
+    const earlyErr = new Error("early render crash +994501234567");
+    setSentryUser("user-uuid-1");
+    reportReactError(earlyErr);
+    expect(isReactErrorHandled(earlyErr)).toBe(true);
+
+    vi.stubEnv("VITE_SENTRY_DSN", "https://public@example.ingest.sentry.io/1");
+    await initSentry();
+
+    expect(sentryMocks.init).toHaveBeenCalledTimes(1);
+    expect(sentryMocks.setUser).toHaveBeenCalledWith({ id: "user-uuid-1" });
+    expect(sentryMocks.captureException).toHaveBeenCalledWith(earlyErr);
+
+    const initArg = sentryMocks.init.mock.calls[0][0] as {
+      beforeSend: (ev: Record<string, unknown>) => Record<string, unknown>;
+    };
+    const sanitized = initArg.beforeSend({
+      tags: { existing: "1" },
+      exception: { values: [{ value: "Failed for user@example.com" }] },
+      request: {
+        cookies: "secret=1",
+        headers: { authorization: "Bearer tok" },
+        data: { password: "pw" },
+        query_string: "token=abc",
+        url: "https://shop.example/az/products?token=abc",
+      },
+      user: { id: "user-uuid-1", email: "user@example.com" },
+    });
+    expect(sanitized.tags).toEqual({ existing: "1", store_id: "store-test-1", route: "/az/products" });
+    const reqObj = sanitized.request as Record<string, unknown>;
+    expect(reqObj).toEqual({ url: "https://shop.example/az/products" });
+    expect(((sanitized.exception as { values: Array<{ value: string }> }).values[0]).value).toBe(
+      "Failed for [REDACTED_EMAIL]",
+    );
+    expect(sanitized.user).toEqual({ id: "user-uuid-1" });
+  });
+
+  it("AppErrorBoundary suppresses chunk error via reload, renders localized alert, and resets on resetKey change", () => {
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const chunkErr = new TypeError("Failed to fetch dynamically imported module: /assets/Page.js");
+
+    function ThrowChunk(): React.ReactNode {
+      throw chunkErr;
+    }
+
+    render(React.createElement(AppErrorBoundary, null, React.createElement(ThrowChunk)));
+    expect(reloadMock).toHaveBeenCalledTimes(1);
+    expect(isReactErrorHandled(chunkErr)).toBe(true);
+    expect(sentryMocks.captureException).not.toHaveBeenCalled();
+
+    cleanup();
+    resetChunkReloadStateForTests();
+    window.sessionStorage.clear();
+
+    let shouldThrow = true;
+    function ConditionalCrash(): React.ReactNode {
+      if (shouldThrow) throw new Error("unexpected runtime error");
+      return React.createElement("div", null, "Recovered");
+    }
+
+    const { rerender } = render(
+      React.createElement(
+        AppErrorBoundary,
+        { title: "Crash", description: "Try again", retryLabel: "Reload", resetKey: "/az/a" },
+        React.createElement(ConditionalCrash),
+      ),
+    );
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(sentryMocks.captureException).toHaveBeenCalledTimes(1);
+
+    shouldThrow = false;
+    rerender(
+      React.createElement(
+        AppErrorBoundary,
+        { title: "Crash", description: "Try again", retryLabel: "Reload", resetKey: "/az/b" },
+        React.createElement(ConditionalCrash),
+      ),
+    );
+    expect(screen.getByText("Recovered")).toBeTruthy();
+
+    markReactErrorHandled(new Error("marked"));
+    consoleSpy.mockRestore();
+  });
+
+  it("records a Sentry breadcrumb and propagates x-request-id on 5xx apiRequestJson errors", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: "Internal server error" }), {
+          status: 500,
+          headers: { "content-type": "application/json", "x-request-id": "req-abc-123" },
+        }),
+      ),
+    );
+
+    let caught: unknown;
+    try {
+      await apiRequestJson("http://localhost:5000/api/orders?secret=1");
+    } catch (err) {
+      caught = err;
+    }
+
+    expect(caught).toBeInstanceOf(ApiError);
+    expect((caught as ApiError).requestId).toBe("req-abc-123");
+    expect(sentryMocks.addBreadcrumb).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: "http.api",
+        message: "API 500",
+        level: "error",
+        data: {
+          url: "http://localhost:5000/api/orders",
+          status: 500,
+          request_id: "req-abc-123",
+        },
+      }),
+    );
+  });
+});

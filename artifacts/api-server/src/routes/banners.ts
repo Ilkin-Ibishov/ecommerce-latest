@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
-import { isSafeBannerUrl } from "./admin/banners";
+import { isSafeBannerUrl } from "@workspace/common";
 import { sendDbError } from "../lib/db-error";
 
 const router = Router();
@@ -31,6 +31,8 @@ router.get("/banners", platformStatus("storefront_read"), async (req, res) => {
   if (error) return sendDbError(req, res, error);
   const rows = (data ?? []).map((b) => ({
     ...b,
+    // TR-2 AC-2.4: the admin route checks image_url on save; a row written around the API is checked again here.
+    image_url: isSafeBannerUrl(b.image_url) ? b.image_url : null,
     cta_url: formatStorefrontCtaUrl(b.cta_url),
   }));
   return res.json(rows);

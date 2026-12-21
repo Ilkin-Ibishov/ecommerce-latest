@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
+import { DEFAULT_STORE_ID } from "./helpers/store.js";
+import { createCourier, giveOrderCourier, removeCourier } from "./helpers/courier.js";
 
 /**
  * M2c sales against the live ledger (migrations 20261111110000 and 20261111110100):
@@ -12,7 +14,7 @@ import { randomUUID } from "node:crypto";
  */
 // Untyped: the generated Database types predate these RPCs' current signatures.
 const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-  global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } },
+  global: { headers: { "x-store-id": DEFAULT_STORE_ID } },
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
@@ -100,7 +102,7 @@ describe("M2c sales against the live ledger", () => {
   });
 
   // S4: an online order holds its units when placed and its online_sale is written at courier assignment
-  // (decrement_order_stock is gone), so the order is placed and walked to courier_assigned.
+  // (decrement_order_stock is gone), so the order is placed and walked to ready_for_dispatch.
   it("courier assignment values the online sale", async () => {
     const orderId = randomUUID();
     const { error: placeErr } = await db.rpc("place_order", {
@@ -111,10 +113,17 @@ describe("M2c sales against the live ledger", () => {
       p_notes: null, p_delivery_fee: 5, p_coupon_id: null,
     });
     expect(placeErr).toBeNull();
-    for (const status of ["phone_verified", "courier_assigned"]) {
-      const { error } = await db.rpc("set_order_status", { p_order: orderId, p_status: status, p_actor: actorId });
-      expect(error).toBeNull();
+    // A store with a courier needs one on a method-less delivery order (DL023); other files keep couriers here.
+    const courierId = await createCourier();
+    try {
+      await giveOrderCourier(orderId, courierId);
+      for (const status of ["phone_verified", "ready_for_dispatch"]) {
+        const { error } = await db.rpc("set_order_status", { p_order: orderId, p_status: status, p_actor: actorId });
+        expect(error).toBeNull();
+      }
+      expect(await costRowFor(orderId, "online_sale")).toHaveLength(1);
+    } finally {
+      await removeCourier(courierId);
     }
-    expect(await costRowFor(orderId, "online_sale")).toHaveLength(1);
   });
 });

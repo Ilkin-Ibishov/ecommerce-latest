@@ -9,10 +9,11 @@ import { render, fireEvent, screen, cleanup, waitFor } from "@testing-library/re
  */
 const mocks = vi.hoisted(() => ({ platformFetch: vi.fn() }));
 vi.mock("@/lib/platform/fetch", () => ({ platformFetch: mocks.platformFetch }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 
 import { actionErrorOf, canReject, orderPending, type PendingPlanInvoice } from "@/lib/platform/plan-payments";
 import PlanPaymentsPage from "@/pages/platform/PlanPaymentsPage";
+import { jsonResponse as json } from "@/__tests__/helpers/http";
 
 function inv(p: Partial<PendingPlanInvoice>): PendingPlanInvoice {
   return {
@@ -30,8 +31,6 @@ function inv(p: Partial<PendingPlanInvoice>): PendingPlanInvoice {
     ...p,
   };
 }
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 describe("orderPending", () => {
   it("puts claimed first, longest waiting on top, then open newest first", () => {

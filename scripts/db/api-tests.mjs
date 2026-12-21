@@ -10,9 +10,7 @@ const CMD_SEED = "pnpm run seed:test";
 const CMD_BUILD = "pnpm --filter @workspace/api-server run build";
 const CMD_TEST_5 = "pnpm exec vitest --run --project api-integration --project env-validation --maxWorkers=2 --minWorkers=1";
 const CMD_TEST_6 = "pnpm --filter @workspace/api-server exec vitest --run --config vitest.config.serial.ts";
-// Run 5 skips four tests in coupons.test.ts, whose setup fails (test.yml skips them too), and the live
-// control-plane check in sec005-007-p2. More skips can mean that the server died: those tests skip.
-const RUN_5_MAX_SKIPPED = 5, RUN_6_MAX_SKIPPED = 0;
+const RUN_5_MAX_SKIPPED = 0, RUN_6_MAX_SKIPPED = 0;
 
 export function assertNoEnvFiles() {
   const files = [".env", ".env.test", "scripts/.env", "artifacts/api-server/.env", "artifacts/api-server/.env.test"];
@@ -58,7 +56,7 @@ function buildChildEnv({ apiUrl, anonKey, serviceRoleKey, sessionSecret }) {
   return {
     ...env, SUPABASE_URL: apiUrl, VITE_SUPABASE_URL: apiUrl, SUPABASE_ANON_KEY: anonKey, VITE_SUPABASE_ANON_KEY: anonKey,
     SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey, SESSION_SECRET: sessionSecret, NODE_ENV: "development", PORT: "5000",
-    API_URL: "http://localhost:5000", NO_COLOR: "1", SEC001_FIXED: "1", P1_FIXED: "1", P2_FIXED: "1", OTP_VERIFY_FIXED: "1",
+    API_URL: "http://localhost:5000", NO_COLOR: "1",
     E2E_DISABLE_AUTH_RATELIMIT: "1", E2E_DISABLE_GLOBAL_RATELIMIT: "1",
   };
 }

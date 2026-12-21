@@ -73,15 +73,16 @@ export function countIsValid(draft: CountDraft): boolean {
 }
 
 /**
- * A WhatsApp link that opens a chat with the courier holding their hand-over receipt (rules §6, S7 AC 20), or null
- * when the phone cannot be read. Azerbaijani numbers come as +994…, 994…, 0… or the bare 9 digits.
+ * A WhatsApp link that opens a chat for a phone number (optionally prefilled with `text`), or null when the
+ * phone cannot be read. Azerbaijani numbers come as +994…, 994…, 0… or the bare 9 digits.
  */
-export function whatsappLink(phone: string | null | undefined, text: string): string | null {
+export function whatsappLink(phone: string | null | undefined, text = ""): string | null {
   let digits = (phone ?? "").replace(/\D/g, "");
   if (digits.startsWith("0")) digits = `994${digits.slice(1)}`;
   else if (digits.length === 9) digits = `994${digits}`;
   if (digits.length < 11 || digits.length > 15) return null;
-  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+  const base = `https://wa.me/${digits}`;
+  return text ? `${base}?text=${encodeURIComponent(text)}` : base;
 }
 
 /** A fresh key for a write that may be resent (a lost answer never records it twice). */
@@ -123,8 +124,8 @@ export function cashErrorKey(e: unknown): TranslationKey {
   return "Admin.Common.error";
 }
 
-export function cashGet<T>(path: string): Promise<T> {
-  return adminJson<T>(apiUrl(path));
+export function cashGet<T>(path: string, init?: RequestInit): Promise<T> {
+  return adminJson<T>(apiUrl(path), init);
 }
 
 export function cashPost<T = Record<string, unknown>>(path: string, body: object = {}): Promise<T> {

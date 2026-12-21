@@ -1,12 +1,11 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { expect } from "vitest";
+import { DEFAULT_STORE_ID, serviceClient } from "./store.js";
 
 /** Documents for s4-concurrency.integration.test.ts, written through PostgREST as Express does. */
-export const STORE = "00000000-0000-4000-8000-000000000001";
-export const client = () => createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-  global: { headers: { "x-store-id": STORE } }, auth: { persistSession: false },
-});
+export const STORE = DEFAULT_STORE_ID;
+export const client = () => serviceClient(STORE);
 
 export type Result = { data: unknown; error: { code?: string; message: string } | null };
 const stamp = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;

@@ -22,7 +22,10 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
   const [, params] = useRoute("/admin/receipts/:id");
   const receiptId = propId || params?.id;
   const { t } = useI18n();
-  const { isAdmin } = useAdminRole();
+  const { can } = useAdminRole();
+  // #541: same keys as the receipt routes: cost needs money.view, drafts stock.manage, reversing stock.adjust.
+  const seesCost = can("money.view");
+  const canEdit = can("stock.manage");
   const { confirm, dialogProps } = useConfirm();
 
   const [receipt, setReceipt] = useState<ReceiptDetailResponse | null>(null);
@@ -52,7 +55,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
   }, [fetchReceipt]);
 
   const headerEdit = useReceiptHeaderEdit({
-    receipt, receiptId, isAdmin, fetchReceipt, setErrorMsg, setActionLoading,
+    receipt, receiptId, seesCost, fetchReceipt, setErrorMsg, setActionLoading,
   });
   const {
     lineBusy, reverseOpen, setReverseOpen, reverseReason, setReverseReason,
@@ -62,7 +65,8 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
     receiptId, receipt, lines, fetchReceipt, actionLoading, setActionLoading, setErrorMsg, confirm,
   });
 
-  if (loading) {
+  // Refetches after a line edit keep the page mounted, so focus and drafts survive.
+  if (loading && !receipt) {
     return (
       <div className="text-center py-12 text-sm text-muted-foreground">
         {t("Admin.Common.loading")}
@@ -106,10 +110,11 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
     );
   }
 
-  const isDraft = receipt.status === "draft";
+  const isDraftStatus = receipt.status === "draft";
+  const isDraft = isDraftStatus && canEdit;
   const isPosted = receipt.status === "posted";
   // A seller confirms a receipt too (S3) but reads no cost; a missing one is refused at posting (ST060).
-  const missingCostCount = isAdmin ? lines.filter((l) => l.unit_cost == null).length : 0;
+  const missingCostCount = seesCost ? lines.filter((l) => l.unit_cost == null).length : 0;
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
@@ -141,7 +146,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
               <CheckCircle2 size={16} /> {t("Admin.Receipts.post")}
             </button>
           )}
-          {isPosted && isAdmin && (
+          {isPosted && can("stock.adjust") && (
             <button
               type="button"
               onClick={handleReverse}
@@ -175,28 +180,29 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
 
       <ReceiptHeaderCard
         receipt={receipt}
-        isDraft={isDraft}
+        isDraft={isDraftStatus}
+        canEdit={canEdit}
         isPosted={isPosted}
-        isAdmin={isAdmin}
+        seesCost={seesCost}
         actionLoading={actionLoading}
         edit={headerEdit}
       />
 
       {isDraft && (
         <div className="bg-muted/10 border border-border rounded-xl p-4">
-          <ReceiptScannerBar isAdmin={isAdmin} disabled={lineBusy} onAddLine={handleAddLine} />
+          <ReceiptScannerBar seesCost={seesCost} disabled={lineBusy} onAddLine={handleAddLine} />
         </div>
       )}
 
       <ReceiptLinesTable
         lines={lines}
         isDraft={isDraft}
-        isAdmin={isAdmin}
+        seesCost={seesCost}
         onDeleteLine={handleDeleteLine}
         onUpdateLine={handleUpdateLine}
       />
 
-      {isAdmin && lines.length > 0 && (
+      {seesCost && lines.length > 0 && (
         <ReceiptCostSummary lines={lines} additionalCosts={receipt.additional_costs} />
       )}
 

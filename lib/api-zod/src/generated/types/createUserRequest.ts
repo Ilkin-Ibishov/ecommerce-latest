@@ -12,4 +12,6 @@ export interface CreateUserRequest {
   phone: string;
   full_name?: string | null;
   role?: CreateUserRequestRole;
+  /** The seller's store role (role staff). Absent means the store's default role. */
+  store_role_id?: string;
 }

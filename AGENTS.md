@@ -26,14 +26,12 @@ Layout: `artifacts/store` (UI), `artifacts/api-server` (API), `lib/*` (shared, g
   approval. Never skip this design-note step.
 - **v1 slices** (a row in `docs/planning/v1-slices.md`): follow skill `slice-cycle` (gates G0–G5, `ba` and `qa`
   agents, gap log). The owner signs off at G1 (design) and G4 (demo).
-- **Simple tasks** (a bug fix, a test fix, a docs fix): fix it directly.
+- **Simple tasks** (a bug fix, a test fix, a docs fix): fix it directly, then run the reviewers that
+  `docs/agent-workflow.md` § Roles on a PR names for the diff.
 - Suggest a better approach than the spec in the design note, with the trade-off. Never deviate silently.
-- AGY (Gemini) builds the phase code. Its tiers: `flash` by default, `pro` only for SQL, money, the ledger and auth.
-  Claude sub-agents: Haiku for lookups and mechanical work, Sonnet or the main model for judgement and audits.
-  2–4 tasks per round, at most 2–3 in parallel (`docs/agent-workflow.md`).
-- When a round or phase merges, archive its design note, notes and prompts (no `prompts/` folder stays). `pnpm run docs:size`
-  (CI) caps AGENTS/STATUS at 5 KB and non-archive `.md` at 350 KB.
-- When a phase merges, `git mv` its spec, design note, audits and prompts to `docs/archive/` in the same PR.
+- Builders, model tiers and round sizes: `docs/agent-workflow.md`.
+- When a round or phase merges, `git mv` its spec, design note, audits and notes to `docs/archive/` in the same PR (no
+  `prompts/` folder stays). `pnpm run docs:size` (CI) caps AGENTS/STATUS at 5 KB and non-archive `.md` at 350 KB.
 
 ## Deny
 - Never commit to `main`. Work only on the branch you were given.
@@ -52,7 +50,8 @@ Layout: `artifacts/store` (UI), `artifacts/api-server` (API), `lib/*` (shared, g
 - No identifier named after one customer's industry.
 - Prefer the simple query. Shops have hundreds of SKUs and tens of sales a day, so no caching or background jobs.
 - Commit messages: `<type>(<scope>): <what changed>`. Tasks and bugs live in GitHub Issues; a PR says `Closes #n`. Open
-  a bug issue for each new finding.
+  a bug issue for each new finding. Give each issue a milestone: `v1 pilot` (blocks the pilot), `v1.1` (soon after),
+  `v2` (later); unsure: `v1.1`.
 - API contract: `lib/api-spec/openapi.yaml` is the single source; zod and hooks are generated (skill `openapi-codegen`).
 - Frontend: run a `modern-web-guidance` search before writing UI code (`artifacts/store/AGENTS.md`).
 

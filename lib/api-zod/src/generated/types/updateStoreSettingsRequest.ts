@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { UpdateStoreSettingsRequestBrandBannerEnabled } from './updateStoreSettingsRequestBrandBannerEnabled';
+import type { UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp } from './updateStoreSettingsRequestDeliveryFailedOwnerWhatsapp';
+import type { UpdateStoreSettingsRequestDeliveryPreparingStep } from './updateStoreSettingsRequestDeliveryPreparingStep';
+import type { UpdateStoreSettingsRequestDeliverySelfDelivery } from './updateStoreSettingsRequestDeliverySelfDelivery';
 
 export interface UpdateStoreSettingsRequest {
   brand_banner_enabled?: UpdateStoreSettingsRequestBrandBannerEnabled;
@@ -19,4 +22,15 @@ export interface UpdateStoreSettingsRequest {
   reorder_velocity_window_days?: string;
   /** @pattern ^[1-9][0-9]*$ */
   reorder_min_sales?: string;
+  /** #494. The owner and sellers may carry own-courier orders. Unset, on only in a store with no courier. */
+  delivery_self_delivery?: UpdateStoreSettingsRequestDeliverySelfDelivery;
+  /** #493. Orders pass through preparing between phone_verified and ready_for_dispatch. Off when unset. */
+  delivery_preparing_step?: UpdateStoreSettingsRequestDeliveryPreparingStep;
+  /**
+     * #496. Failed delivery attempts after which only the owner sends an order out again. 3 when unset.
+     * @pattern ^[1-9][0-9]?$
+     */
+  delivery_max_attempts?: string;
+  /** #496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset. */
+  delivery_failed_owner_whatsapp?: UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp;
 }

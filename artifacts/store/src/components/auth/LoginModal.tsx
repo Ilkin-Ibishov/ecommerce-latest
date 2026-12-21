@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { X, ArrowRight, RotateCcw, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiUrl } from "@/lib/api";
@@ -40,17 +40,39 @@ export function LoginModal({ open, onClose, onSuccess, requirePassword = false }
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [cooldown, setCooldown] = useState(0);
+  const cooldownRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
   const { sessionId } = useCart();
   const { t } = useI18n();
+
+  const clearTimers = useCallback(() => {
+    if (cooldownRef.current !== null) {
+      window.clearInterval(cooldownRef.current);
+      cooldownRef.current = null;
+    }
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearTimers, [clearTimers]);
 
   const showError = (key: MessageKey, minutes?: number) =>
     setError(t(key).replace("{minutes}", String(minutes ?? "")));
 
   const startCooldown = () => {
+    if (cooldownRef.current !== null) window.clearInterval(cooldownRef.current);
     setCooldown(60);
-    const interval = setInterval(() => {
+    cooldownRef.current = window.setInterval(() => {
       setCooldown((c) => {
-        if (c <= 1) { clearInterval(interval); return 0; }
+        if (c <= 1) {
+          if (cooldownRef.current !== null) {
+            window.clearInterval(cooldownRef.current);
+            cooldownRef.current = null;
+          }
+          return 0;
+        }
         return c - 1;
       });
     }, 1000);
@@ -73,7 +95,8 @@ export function LoginModal({ open, onClose, onSuccess, requirePassword = false }
       setStep("name");
     } else {
       setStep("success");
-      setTimeout(() => { onSuccess?.(); handleClose(); }, 1500);
+      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = window.setTimeout(() => { onSuccess?.(); handleClose(); }, 1500);
     }
   };
 
@@ -121,17 +144,45 @@ export function LoginModal({ open, onClose, onSuccess, requirePassword = false }
         body: JSON.stringify({ full_name: fullName.trim() }),
       });
       setStep("success");
-      setTimeout(() => { onSuccess?.(); handleClose(); }, 1200);
+      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = window.setTimeout(() => { onSuccess?.(); handleClose(); }, 1200);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
+    clearTimers();
+    setCooldown(0);
     setStep("phone"); setPhone(""); setPassword(""); setOtp(""); setNewPassword(""); setConfirm("");
     setResetMode(false); setFullName(""); setError("");
     onClose();
-  };
+  }, [clearTimers, onClose]);
+
+  const handleCloseRef = useRef(handleClose);
+  handleCloseRef.current = handleClose;
+
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleCloseRef.current();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      opener?.focus({ preventScroll: true });
+    };
+  }, [open]);
 
   if (!open) return null;
 
@@ -147,7 +198,7 @@ export function LoginModal({ open, onClose, onSuccess, requirePassword = false }
   const leadClass = "mt-1.5 text-[15px] leading-relaxed text-muted-foreground";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" onKeyDown={(e) => { if (e.key === "Escape") handleClose(); }}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div className="d-fade absolute inset-0 bg-ink/55" onClick={handleClose} aria-hidden="true" />
       <div
         role="dialog"
@@ -236,7 +287,11 @@ export function LoginModal({ open, onClose, onSuccess, requirePassword = false }
                 {loading && spinner}
                 {loading ? t("LoginModal.saving") : t("LoginModal.continue")}
               </button>
-              <button type="button" onClick={() => { setStep("success"); setTimeout(handleClose, 1200); }} className={linkClass}>
+              <button type="button" onClick={() => {
+                setStep("success");
+                if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+                closeTimerRef.current = window.setTimeout(handleClose, 1200);
+              }} className={linkClass}>
                 {t("LoginModal.skip")}
               </button>
             </form>

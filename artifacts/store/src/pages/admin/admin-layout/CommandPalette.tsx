@@ -1,20 +1,20 @@
+import type { AdminAccess } from "@/lib/admin-access";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { CornerDownLeft, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
-import { NAV_GROUPS, visibleNavItems } from "./nav";
-import { visibleQuickActions } from "./nav-actions";
+import { paletteEntries } from "./palette-entries";
 import { fuzzyScore } from "./fuzzy";
 import { PaletteRow, type PaletteEntry } from "./PaletteRow";
 
 /**
- * Ctrl/⌘K quick jump: type a few letters of any menu item or quick action the role can open,
+ * Ctrl/⌘K quick jump: type a few letters of any page or quick action the role can open,
  * move with ↑/↓, open with Enter. It only navigates, it never acts. Radix Dialog gives the focus
  * trap, Escape and the scroll lock; the list follows the ARIA combobox + listbox pattern.
  */
-export function CommandPalette({ open, onOpenChange, userRole }: { open: boolean; onOpenChange: (open: boolean) => void; userRole: string | null }) {
+export function CommandPalette({ open, onOpenChange, access }: { open: boolean; onOpenChange: (open: boolean) => void; access: AdminAccess }) {
   const { t } = useI18n();
   const [, setLocation] = useLocation();
   const [query, setQuery] = useState("");
@@ -22,18 +22,7 @@ export function CommandPalette({ open, onOpenChange, userRole }: { open: boolean
   const listRef = useRef<HTMLUListElement>(null);
   const baseId = useId();
 
-  const all = useMemo<PaletteEntry[]>(() => {
-    const groupLabel = new Map(NAV_GROUPS.map((g) => [g.id, g.labelKey ? t(g.labelKey) : ""]));
-    const pages = visibleNavItems(userRole).map((i) => ({
-      id: `page:${i.href}`, kind: "page" as const, href: i.href, icon: i.icon,
-      label: t(i.labelKey), hint: groupLabel.get(i.group) ?? "",
-    }));
-    const actions = visibleQuickActions(userRole).map((a) => ({
-      id: `act:${a.id}`, kind: "action" as const, href: a.href, icon: a.icon,
-      label: t(a.titleKey), hint: t(a.subKey),
-    }));
-    return [...actions, ...pages];
-  }, [t, userRole]);
+  const all = useMemo(() => paletteEntries(access, t), [t, access]);
 
   const results = useMemo(() => {
     if (!query.trim()) return all;

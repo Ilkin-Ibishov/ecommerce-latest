@@ -4,7 +4,7 @@
 
 Reviews and agent notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-93 files. The subject column is the file's own first sentence, so a
+97 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -82,6 +82,8 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`s12-catalog-backend-qa.md`](s12-catalog-backend-qa.md) | S12a catalog backend: QA plan | Spec: `docs/archive/tasks/s12-catalog-backend.md`. | 1 KB |
 | [`s13-gift-boxes-notes.md`](s13-gift-boxes-notes.md) | Slice S13 gift boxes: audit and open items | bundles route and the `Admin.Nav.bundles` key. | 2 KB |
 | [`s13-gift-boxes-qa.md`](s13-gift-boxes-qa.md) | Slice S13 gift boxes: QA plan | Spec `docs/archive/tasks/s13-gift-boxes.md`. | 2 KB |
+| [`s15-plans-and-trial-notes.md`](s15-plans-and-trial-notes.md) | Slice S15 plans and trial: builder notes | Spec `docs/archive/tasks/s15-plans-and-trial.md`, design note `docs/design-notes/s15-plans-and-trial.md`, QA plan `docs/archive/audits/s15-plans-and-trial-qa.md`. | 4 KB |
+| [`s15-plans-and-trial-qa.md`](s15-plans-and-trial-qa.md) | Slice S15 plans and trial: QA plan | Spec `docs/archive/tasks/s15-plans-and-trial.md`. | 1 KB |
 | [`s16-isolation-review.md`](s16-isolation-review.md) | S16 store isolation review: verdict (issue #229) | Verdict: **PASS after fixes.** Two independent reviewers (one for the API, one for the database), fresh sessions with no part in building the code, read the sto | 4 KB |
 | [`s16-launch-gate-notes.md`](s16-launch-gate-notes.md) | Slice S16 launch gate: builder notes | Spec `docs/archive/tasks/s16-launch-gate.md`. | 4 KB |
 | [`s2-roles-notes.md`](s2-roles-notes.md) | S2 roles: builder notes | Spec `docs/archive/tasks/s2-roles.md`, design note `docs/archive/design-notes/s2-roles.md`, QA plan `docs/archive/audits/s2-roles-qa.md`. | 2 KB |
@@ -97,8 +99,10 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`s9-manual-orders-notes.md`](s9-manual-orders-notes.md) | S9 manual orders: builder notes | Spec `docs/archive/tasks/s9-manual-orders.md`, design note `docs/archive/design-notes/s9-manual-orders.md`, audit `docs/archive/audits/claude-s9-manual-orders-audit.md`. | 3 KB |
 | [`security-report.md`](security-report.md) | Security Report — Supabase RLS Architecture | The storefront SPA talks to Supabase **directly with the anon key** (`createClient()` in `artifacts/store/src/lib/supabase/client.ts`), so RLS is the real authorization boundary for client traffic. | 19 KB |
 | [`staff-provisioning-notes.md`](staff-provisioning-notes.md) | Staff Provisioning Build Round 1 Audit Notes | Every admin page, the API routes it interacts with, their server guard (`requireAdmin` vs `requireStaffOrAdmin`), and visibility to staff: runtime-built key into `t()`. | 33 KB |
+| [`stock-audit-open-items.md`](stock-audit-open-items.md) | Stock audit 2026-12-13: open items in order | Every gap from the stock audit ("Stok idarəetməsi: tam audit" Claude Doc), by its number there, in fix order. | 2 KB |
 | [`stock-phase1-safety-notes.md`](stock-phase1-safety-notes.md) | Stock phase 1 safety fixes: notes | Six safety fixes from the 2026-12-13 stock audit (AR-01, AR-05, AR-07, AR-12, AR-13, AR-18), on branch `claude/stock-phase1-safety`. | 5 KB |
 | [`stock-settings-row-notes.md`](stock-settings-row-notes.md) | stock-settings-row notes | Branch `fix/stock-settings-row`, stacked on `phase/reproducible-database` (PR #51). | 3 KB |
 | [`store-isolation-audit-2026-12-08.md`](store-isolation-audit-2026-12-08.md) | Store isolation audit, 2026-12-08 (issue #229) | Method: manual read of the API middlewares, auth/OTP, signup, storage and platform routes, plus read-only catalog queries on the hosted test DB. | 2 KB |
 | [`test-deploy-config-notes.md`](test-deploy-config-notes.md) | test-deploy-config notes (2026-12-04) | Branch `chore/test-deploy-config`, from `origin/main`. | 3 KB |
 | [`test-supabase-project-bootstrap.md`](test-supabase-project-bootstrap.md) | Test Supabase project bootstrap — notes | 2026-11-06. Addresses `docs/STATUS.md` open item 5: a dedicated test Supabase project now exists and carries the full schema. | 5 KB |
+| [`v1-open-issues.md`](v1-open-issues.md) | v1 open issues: the sort | Every GitHub issue the v1 slices left open on 2026-12-14, sorted into "fix in v1" and "after v1" by Claude under Ilkin's delegation (2026-12-13 20:55). | 2 KB |

@@ -11,19 +11,18 @@ dated entry — this is a reference, not a log.
 
 ## Index
 
-- [agent-ops-gotchas.md](agent-ops-gotchas.md): git, CI, permission-check and Windows traps for agent sessions
-  (moved from `docs/agent-workflow.md`).
+- [agent-ops-gotchas.md](agent-ops-gotchas.md): git, CI, permission-check, Windows and test (unchecked Supabase errors,
+  Playwright/SPA timing, locators, test-data orphans) traps for agent sessions.
 - [local-dev-environment.md](local-dev-environment.md) — running the app locally on Windows: known
   install/build quirks and the fixes.
-- [ci-testing-gotchas.md](ci-testing-gotchas.md) — unchecked Supabase client errors,
-  Playwright/SPA timing, locators that the wrong element can satisfy, test-data orphans.
-- [supabase-projects.md](supabase-projects.md) — which Supabase projects exist, what's actually in
-  them, and which one (if any) is safe to use for what.
+- [supabase-projects.md](supabase-projects.md) — the old `ecommerce-warehouse` project, the harness's
+  Supabase blocks and the test OTP bypass.
 - [production-setup.md](production-setup.md): the steps and settings (names only) for the first production
   environment, and the preflight and smoke commands to run before the first shop (S16).
-- [test-deployment.md](test-deployment.md): the free test deployment of `main` (Vercel, Railway, the
-  Supabase test project), its settings by name, and how to redeploy it.
+- [test-deployment.md](test-deployment.md): the test and production deployments (Cloudflare, Railway, Supabase), their settings
+  by name, and how to redeploy.
 - [agy-builder.md](agy-builder.md): how to launch the AGY builder, its quirks, the model quota and the open security
   items.
-- [telegram-staff-otp-status.md](telegram-staff-otp-status.md): Telegram staff OTP is spec only, no code; what to
-  decide before building per-store credentials.
+- [db-backup.md](db-backup.md): the daily backup, restoring it by hand, and restoring one store.
+- [google-maps.md](google-maps.md): the Google Maps key, its restrictions, budget alerts and daily quotas for the
+  checkout map pin (#502).

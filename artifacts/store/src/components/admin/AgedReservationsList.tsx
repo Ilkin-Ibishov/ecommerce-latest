@@ -21,7 +21,8 @@ interface AgedReservation {
   product_title?: string | null;
 }
 
-export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
+// #541: GET /admin/reservations/aged and POST …/release need refunds.approve.
+export function AgedReservationsList({ canRelease }: { canRelease: boolean }) {
   const { t } = useI18n();
   const [items, setItems] = useState<AgedReservation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -120,7 +121,7 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
               <th className="px-3 py-2 text-right">{t("Admin.Reservations.colPaid")}</th>
               <th className="px-3 py-2 text-center">{t("Admin.Reservations.colEffective")}</th>
               <th className="px-3 py-2 text-center">{t("Admin.Reservations.colAge")}</th>
-              {isOwner && <th className="px-3 py-2 text-right">{t("Admin.Reservations.colAction")}</th>}
+              {canRelease && <th className="px-3 py-2 text-right">{t("Admin.Reservations.colAction")}</th>}
             </tr>
           </thead>
           <tbody>
@@ -153,7 +154,7 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
                   <td className="px-3 py-2 text-center">
                     <span className="font-bold text-amber-600">{t("Admin.Reservations.daysShort").replace("{count}", String(days))}</span>
                   </td>
-                  {isOwner && (
+                  {canRelease && (
                     <td className="px-3 py-2 text-right">
                       {releaseId === r.id ? (
                         <div className="flex flex-col gap-1 items-end">

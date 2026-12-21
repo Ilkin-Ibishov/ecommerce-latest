@@ -16,6 +16,13 @@ export interface AdminUser {
   role: StoreRole;
   created_at: string;
   order_count: number;
+  // Team rows only (#536).
+  has_password?: boolean;
+  last_sign_in_at?: string | null;
+  invite_status?: "sent" | "failed" | null;
+  invite_error?: string | null;
+  // #542: the seller's store role (null for the owner, a courier or a customer).
+  store_role?: { id: string; name: string } | null;
 }
 
 export interface UserRoleControlProps {
@@ -106,14 +113,8 @@ export function UserRoleControl({
   );
 }
 
-export function createUsersColumns(opts: {
-  t: (k: any) => string;
-  callerId: string | null;
-  roleOverrides: Record<string, StoreRole>;
-  roleSaving: string | null;
-  onRoleChange: (u: AdminUser, r: AssignableRole) => void;
-}): Column<AdminUser>[] {
-  const { t, callerId, roleOverrides, roleSaving, onRoleChange } = opts;
+export function createCustomerColumns(opts: { t: (k: any) => string }): Column<AdminUser>[] {
+  const { t } = opts;
   return [
     {
       key: "customer",
@@ -130,7 +131,7 @@ export function createUsersColumns(opts: {
       header: t("Admin.Users.columnOrders"),
       align: "right",
       cell: (u) => u.order_count > 0 ? (
-        <Link href={`/admin/orders?q=${encodeURIComponent(u.phone)}`} className="text-brand hover:underline font-medium">
+        <Link href={`/admin/orders?q=${encodeURIComponent(u.phone)}`} className="inline-flex min-h-11 min-w-11 items-center justify-end px-2 -mr-2 text-brand hover:underline font-medium md:min-h-0 md:min-w-0 md:px-0 md:mr-0">
           {u.order_count}
         </Link>
       ) : <span className="text-muted-foreground">0</span>,
@@ -140,25 +141,6 @@ export function createUsersColumns(opts: {
       header: t("Admin.Users.columnJoined"),
       className: "text-xs text-muted-foreground",
       cell: (u) => formatDate(u.created_at),
-    },
-    {
-      key: "role",
-      header: t("Admin.Users.columnRole"),
-      cell: (u) => <UserRoleBadge role={roleOverrides[u.id] ?? u.role} />,
-    },
-    {
-      key: "actions",
-      header: t("Admin.Users.columnActions"),
-      align: "right",
-      cell: (u) => (
-        <UserRoleControl
-          userId={u.id}
-          role={roleOverrides[u.id] ?? u.role}
-          callerId={callerId}
-          saving={roleSaving === u.id}
-          onChangeRole={(r) => onRoleChange(u, r)}
-        />
-      ),
     },
   ];
 }

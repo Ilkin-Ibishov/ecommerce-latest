@@ -12,8 +12,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000d35a2', 's4-loss-seller@example.invalid'),
   ('00000000-0000-4000-8000-0000000d35a3', 's4-loss-buyer@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000d35a1';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000d35a2';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-0000000d35a1';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-0000000d35a2';
 set local session_replication_role = origin;
 update public.site_settings set allow_negative_stock = false where store_id = '00000000-0000-4000-8000-000000000001';
 
@@ -74,7 +74,7 @@ select public.place_order('00000000-0000-4000-8000-0000000d35e1', '00000000-0000
     'variant_id', pg_temp.v(6), 'quantity', 2, 'product_price_snapshot', 10, 'product_title_snapshot', 'S4 loss',
     'line_total', 20)), null, 5, null);
 select count(*) from public.set_order_status('00000000-0000-4000-8000-0000000d35e1', 'phone_verified', '00000000-0000-4000-8000-0000000d35a1');
-select count(*) from public.set_order_status('00000000-0000-4000-8000-0000000d35e1', 'courier_assigned', '00000000-0000-4000-8000-0000000d35a1');
+select count(*) from public.set_order_status('00000000-0000-4000-8000-0000000d35e1', 'ready_for_dispatch', '00000000-0000-4000-8000-0000000d35a1');
 select count(*) from public.set_order_status('00000000-0000-4000-8000-0000000d35e1', 'cancelled', '00000000-0000-4000-8000-0000000d35a1');
 select public.mark_courier_units_not_returned((select id from public.order_items where order_id = '00000000-0000-4000-8000-0000000d35e1'),
   1, '00000000-0000-4000-8000-0000000d35a1');

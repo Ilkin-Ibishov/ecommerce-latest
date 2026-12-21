@@ -1,17 +1,18 @@
 import { Router, type Request, type Response } from "express";
 import { CreateManualOrderBody } from "@workspace/api-zod";
 import type { Json } from "@workspace/supabase-types";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { quoteOrder, type OrderDb, type OrderItemInput, type QuotedOrderItem } from "../../services/order-quote";
 import { priceLines } from "../../services/order-lines-price";
 import { shortLines } from "../../services/order-short-lines";
 import { idForAttempt, isDuplicateOf, readIdempotencyKey } from "../../lib/idempotency";
-import { normalizePhone } from "../../lib/otp";
+import { isValidTypedPhone, normalizePhone } from "../../lib/otp";
 import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
 import { isStErrorCode, sendDbError } from "../../lib/db-error";
 import type { DbHandle } from "../../lib/store-db";
 import { storeIdOf } from "../../lib/store-scope";
+import { addressArg } from "../../lib/address-details";
 
 // S9 (rules §4, design note s9-manual-orders §3): staff type a phone or WhatsApp order. Priced like checkout with the
 // current list prices and the store's fee rule or the chosen delivery method (S10) (no coupon), placed by place_manual_order in one transaction that holds
@@ -71,7 +72,7 @@ async function sendShort(db: OrderDb, res: Response, wanted: OrderItemInput[]): 
   res.status(409).json({ error: "insufficient_available_stock", code: "ST014", items });
 }
 
-router.post("/admin/orders/manual", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/orders/manual", requireTeam, guard("POST /admin/orders/manual"), async (req: Request, res: Response): Promise<void> => {
   const idem = readIdempotencyKey(req);
   if (!idem.ok) {
     res.status(idem.status).json(idem.body);
@@ -83,6 +84,10 @@ router.post("/admin/orders/manual", requireStaffOrAdmin, async (req: Request, re
     return;
   }
   const body = parsed.data;
+  if (!isValidTypedPhone(body.customer_phone)) {
+    res.status(400).json({ error: "invalid_phone" });
+    return;
+  }
   const db = req.admin!;
   const actorId = req.user!.id;
 
@@ -131,6 +136,8 @@ router.post("/admin/orders/manual", requireStaffOrAdmin, async (req: Request, re
     p_subtotal: subtotal,
     p_delivery_fee: deliveryFee ?? undefined,
     p_items: items as unknown as Json,
+    // #505: a pin read from the customer's WhatsApp location, when staff pasted one.
+    p_address: addressArg(body.address_details, null, body.delivery_location ? { ...body.delivery_location, source: "pin" } : null),
   };
   // S10: on a store with delivery methods the order also takes its city and method (the database prices the fee again).
   const { error } = delivery

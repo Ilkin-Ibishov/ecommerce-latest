@@ -5,10 +5,11 @@ import { ReservedTakeConfirm } from "./ReservedTakeConfirm";
 import { TillPaymentSection } from "./TillPaymentSection";
 import type { TillPayment } from "./useTillPayment";
 
+import { Notice } from "@/components/ui/notice";
 import { dButtonVariants } from "@/components/ui/button";
 export function CounterCheckoutPanel({
   priced,
-  isOwner,
+  overridesLimits,
   discount,
   onDiscountChange,
   till,
@@ -28,9 +29,11 @@ export function CounterCheckoutPanel({
   reservedTakes = [],
   reservedConfirmed = false,
   onReservedConfirmedChange = () => {},
+  hasZeroLine = false,
 }: {
   priced: { bundle_discount: number; total_amount: number };
-  isOwner: boolean;
+  /** #541: discounts.override lifts the seller limits (0.00 line, debt over limit). */
+  overridesLimits: boolean;
   discount: string;
   onDiscountChange: (val: string) => void;
   till: TillPayment;
@@ -50,10 +53,13 @@ export function CounterCheckoutPanel({
   reservedTakes?: ReservedTake[];
   reservedConfirmed?: boolean;
   onReservedConfirmedChange?: (confirmed: boolean) => void;
+  hasZeroLine?: boolean;
 }) {
   const { t } = useI18n();
   // Taking reserved units waits for the seller's confirm (S4 AC 13).
   const reservedBlocked = reservedTakes.length > 0 && !reservedConfirmed;
+  const hasZeroAmount = hasLines && (hasZeroLine || priced.total_amount <= 0);
+  const zeroSaleBlocked = hasZeroAmount && (!overridesLimits || !till.allowZeroPriceSale);
   return (
     <section id="till-checkout" aria-label={t("Admin.SellUi.paymentTitle")} className="scroll-mt-20 space-y-4 rounded-2xl bg-muted p-4 md:p-5">
       {priced.bundle_discount > 0 && (
@@ -82,7 +88,7 @@ export function CounterCheckoutPanel({
         </span>
       </p>
 
-      <TillPaymentSection till={till} total={priced.total_amount} isOwner={isOwner} disabled={pending} />
+      <TillPaymentSection till={till} total={priced.total_amount} overridesLimits={overridesLimits} disabled={pending} />
 
       {/* Cash Change Calculator */}
       {till.choice === "cash" && (
@@ -114,10 +120,16 @@ export function CounterCheckoutPanel({
       <ReservedTakeConfirm takes={reservedTakes} confirmed={reservedConfirmed} disabled={pending}
         onConfirmedChange={onReservedConfirmedChange} />
 
+      {hasZeroAmount && (
+        <Notice tone={!overridesLimits ? "danger" : till.allowZeroPriceSale ? "info" : "warning"}>
+          {t(!overridesLimits ? "Admin.Counter.zeroSaleSellerBlocked" : till.allowZeroPriceSale ? "Admin.Counter.zeroSaleOwnerWarning" : "Admin.Counter.zeroSaleDisabledHint")}
+        </Notice>
+      )}
+
       <button
         type="button"
         onClick={onCompleteClick}
-        disabled={!hasLines || lookupBusy || reservedBlocked || till.problem !== null || (pending && outcome?.kind !== "error")}
+        disabled={!hasLines || lookupBusy || reservedBlocked || zeroSaleBlocked || till.problem !== null || (pending && outcome?.kind !== "error")}
         className={dButtonVariants({ size: "xl", className: "min-h-14 w-full rounded-[12px] px-4 md:text-lg" })}
       >
         {pending && outcome?.kind === "error" ? t("Admin.Counter.resend") : t("Admin.Counter.complete")}

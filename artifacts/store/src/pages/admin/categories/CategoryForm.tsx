@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { CATEGORY_LANGS, type Translation } from "./category-tree";
+import { CategoryImageField } from "./CategoryImageField";
 import { cn } from "@/lib/utils";
 
 import { dButtonVariants } from "@/components/ui/button";
@@ -27,6 +28,7 @@ interface Props {
   setForm: (update: (f: CategoryFormState) => CategoryFormState) => void;
   editing: boolean;
   parentName: string | null;
+  canUpload?: boolean;
   error: string | null;
   saving: boolean;
   onSave: () => void;
@@ -53,9 +55,10 @@ function useImageSizeWarning(url: string): { width: number; height: number } | n
   return size;
 }
 
-export function CategoryForm({ form, setForm, editing, parentName, error, saving, onSave, onClose }: Props) {
+export function CategoryForm({ form, setForm, editing, parentName, canUpload = true, error, saving, onSave, onClose }: Props) {
   const { t } = useI18n();
   const activeId = useId();
+  const [uploading, setUploading] = useState(false);
   const badSize = useImageSizeWarning(form.parent_id ? "" : form.icon_url);
   const setTitle = (lang_code: string, title: string) =>
     setForm((f) => ({ ...f, translations: f.translations.map((tr) => (tr.lang_code === lang_code ? { ...tr, title } : tr)) }));
@@ -76,16 +79,16 @@ export function CategoryForm({ form, setForm, editing, parentName, error, saving
           📁 {t("Admin.Categories.parentContext")} <strong>{parentName}</strong>
         </p>
       )}
-      <div className="grid grid-cols-2 gap-4">
-        <Field label={t("Admin.Categories.labelSlug")} value={form.slug} onChange={(v) => setForm((f) => ({ ...f, slug: v }))} placeholder={t("Admin.Categories.placeholderSlug")} />
-        {!form.parent_id && (
-          <Field label={t("Admin.Categories.labelIconUrl")} value={form.icon_url} onChange={(v) => setForm((f) => ({ ...f, icon_url: v }))} placeholder={t("Admin.Categories.placeholderIconUrl")} />
-        )}
-      </div>
-      {badSize && (
-        <p className="text-xs text-warning">
-          {t("Admin.Categories.imageSizeWarning").replace("{width}", String(badSize.width)).replace("{height}", String(badSize.height))}
-        </p>
+      <Field label={t("Admin.Categories.labelSlug")} value={form.slug} onChange={(v) => setForm((f) => ({ ...f, slug: v }))} placeholder={t("Admin.Categories.placeholderSlug")} />
+      {!form.parent_id && (
+        <CategoryImageField
+          value={form.icon_url}
+          onChange={(v) => setForm((f) => ({ ...f, icon_url: v }))}
+          canUpload={canUpload}
+          disabled={saving}
+          onUploadingChange={setUploading}
+          sizeWarning={badSize}
+        />
       )}
       <div className="space-y-3">
         {CATEGORY_LANGS.map((lang) => (
@@ -98,7 +101,7 @@ export function CategoryForm({ form, setForm, editing, parentName, error, saving
         <input id={activeId} type="checkbox" checked={form.is_active} onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))} className="w-4 h-4" />
         {t("Admin.Categories.labelActive")}
       </label>
-      <button onClick={onSave} disabled={saving}
+      <button type="button" onClick={onSave} disabled={saving || uploading}
         className={dButtonVariants()}>
         {saving ? t("Admin.Common.saving") : t("Admin.Common.save")}
       </button>

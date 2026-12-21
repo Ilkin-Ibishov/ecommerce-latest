@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { readErrorText } from "@/lib/supabase/read-error";
 import { selectCategoryTitles, selectInventoryProductsPage } from "@/lib/queries/admin-reads";
 import { adminFetch } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
@@ -25,7 +26,7 @@ export function useInventoryData(t: (key: string) => string, locale: string) {
         const { data: chunk, error: prodsError, paged } = await selectInventoryProductsPage(supabase, prodOffset);
 
         if (prodsError) {
-          setLoadError(prodsError.message || t("Admin.Common.networkError"));
+          setLoadError(readErrorText(prodsError, t("Admin.Common.networkError")));
           setLoading(false);
           return;
         }
@@ -45,6 +46,7 @@ export function useInventoryData(t: (key: string) => string, locale: string) {
       const availData = await availRes.json();
       const availRows: Array<{
         product_id: string;
+        price?: number | string | null;
         on_hand: number;
         reserved_quantity: number;
         available_quantity: number | null;
@@ -80,10 +82,16 @@ export function useInventoryData(t: (key: string) => string, locale: string) {
       }
       setCategoryNameMap(catMap);
 
-      const availMap = new Map<string, { on_hand: number; variant_count: number; reserved_quantity: number; available_quantity: number | null; deficit_quantity: number }>();
+      const availMap = new Map<string, { on_hand: number; retail_value: number | null; variant_count: number; reserved_quantity: number; available_quantity: number | null; deficit_quantity: number }>();
       for (const row of availRows) {
-        const cur = availMap.get(row.product_id) ?? { on_hand: 0, variant_count: 0, reserved_quantity: 0, available_quantity: 0, deficit_quantity: 0 };
-        cur.on_hand += Number(row.on_hand ?? 0);
+        const cur = availMap.get(row.product_id) ?? { on_hand: 0, retail_value: 0, variant_count: 0, reserved_quantity: 0, available_quantity: 0, deficit_quantity: 0 };
+        const rowOnHand = Number(row.on_hand ?? 0);
+        cur.on_hand += rowOnHand;
+        if (row.price === undefined || row.price === null || cur.retail_value === null) {
+          cur.retail_value = null;
+        } else {
+          cur.retail_value += Number(row.price) * rowOnHand;
+        }
         cur.variant_count += 1;
         cur.reserved_quantity += Number(row.reserved_quantity ?? 0);
         if (row.available_quantity === null || cur.available_quantity === null) {
@@ -102,12 +110,15 @@ export function useInventoryData(t: (key: string) => string, locale: string) {
         const reserved = av ? av.reserved_quantity : 0;
         const available = av ? av.available_quantity : 0;
         const deficit = av ? av.deficit_quantity : 0;
+        const productPrice = Number(p.price);
+        const retailValue = av && av.retail_value !== null ? av.retail_value : productPrice * onHand;
 
         return {
           id: p.id,
           slug: p.slug,
           sku: p.sku ?? null,
-          price: Number(p.price),
+          price: productPrice,
+          retailValue,
           stock: onHand,
           on_hand: onHand,
           variant_count: variantCount,

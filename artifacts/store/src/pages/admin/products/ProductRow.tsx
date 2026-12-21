@@ -32,6 +32,9 @@ interface Props {
   selected: boolean;
   editHref: string;
   onToggle: () => void;
+  /** #541: duplicate, delete and the inline price need products.manage; the inline stock stock.adjust. */
+  canManage: boolean;
+  canSetStock: boolean;
   onDuplicate: () => void;
   onDelete: () => void;
   onPriceSaved: (id: string, price: number) => void;
@@ -39,7 +42,7 @@ interface Props {
 }
 
 /** A product row of design D: 56 px photo (dashed "+" when there is none), name with code, price, stock. */
-export function ProductRow({ p, index, selected, editHref, onToggle, onDuplicate, onDelete, onPriceSaved, onStockSaved }: Props) {
+export function ProductRow({ p, index, selected, editHref, canManage, canSetStock, onToggle, onDuplicate, onDelete, onPriceSaved, onStockSaved }: Props) {
   const { t, locale } = useI18n();
   const img = [...(p.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0]?.url ?? null;
   const title = getTranslatedField(p.product_translations, locale, "title", t("Admin.Products.untitled"));
@@ -53,14 +56,16 @@ export function ProductRow({ p, index, selected, editHref, onToggle, onDuplicate
       )}
       style={{ "--i": Math.min(index, 12) } as React.CSSProperties}
     >
-      <td className={cn(D_TD, "w-10 max-md:absolute max-md:right-3 max-md:top-3 max-md:z-[1]")}>
-        <input
-          type="checkbox"
-          checked={selected}
-          onChange={onToggle}
-          aria-label={title}
-          className="size-5 cursor-pointer rounded-md accent-foreground"
-        />
+      <td className={cn(D_TD, "w-10 max-md:absolute max-md:right-1 max-md:top-1 max-md:z-[1]")}>
+        <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center md:min-h-0 md:min-w-0">
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={onToggle}
+            aria-label={title}
+            className="size-5 cursor-pointer rounded-md accent-foreground"
+          />
+        </label>
       </td>
       <td className={D_TD}>
         <div className="flex items-center gap-3 max-md:pr-10">
@@ -99,7 +104,7 @@ export function ProductRow({ p, index, selected, editHref, onToggle, onDuplicate
         </div>
       </td>
       <td data-label={t("Admin.Products.colPrice")} className={cn(D_TD, "text-right tabular-nums text-[15px]")}>
-        <PriceCell productId={p.id} initialPrice={Number(p.price)} onSaved={onPriceSaved} />
+        <PriceCell productId={p.id} initialPrice={Number(p.price)} onSaved={onPriceSaved} readOnly={!canManage} />
       </td>
       <td data-label={t("Admin.Products.colStock")} className={cn(D_TD, "text-right tabular-nums")}>
         <StockCell
@@ -107,19 +112,20 @@ export function ProductRow({ p, index, selected, editHref, onToggle, onDuplicate
           initialStock={Number(p.on_hand ?? 0)}
           variantCount={typeof p.variant_count === "number" ? p.variant_count : undefined}
           onSaved={onStockSaved}
+          readOnly={!canSetStock}
         />
       </td>
       <td className={cn(D_TD, "md:pr-2")}>
         <div className="flex items-center justify-end gap-0.5">
-          <button type="button" onClick={onDuplicate} title={t("Admin.Products.duplicate")} aria-label={t("Admin.Products.duplicate")} className={dButtonVariants({ variant: "quiet", size: "iconRow" })}>
+          {canManage && <button type="button" onClick={onDuplicate} title={t("Admin.Products.duplicate")} aria-label={t("Admin.Products.duplicate")} className={dButtonVariants({ variant: "quiet", size: "iconRow" })}>
             <Copy size={15} aria-hidden="true" />
-          </button>
+          </button>}
           <Link href={editHref} aria-label={`${t("Admin.Common.edit")} ${title}`} className={dButtonVariants({ variant: "quiet", size: "iconRow" })}>
             <Pencil size={15} aria-hidden="true" />
           </Link>
-          <button type="button" onClick={onDelete} aria-label={`${t("Admin.Common.delete")} ${title}`} className={dButtonVariants({ variant: "quietDanger", size: "iconRow" })}>
+          {canManage && <button type="button" onClick={onDelete} aria-label={`${t("Admin.Common.delete")} ${title}`} className={dButtonVariants({ variant: "quietDanger", size: "iconRow" })}>
             <Trash2 size={15} aria-hidden="true" />
-          </button>
+          </button>}
         </div>
       </td>
     </tr>

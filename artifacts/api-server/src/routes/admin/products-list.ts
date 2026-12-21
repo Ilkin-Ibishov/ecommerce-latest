@@ -1,7 +1,8 @@
 import { productsRouter as router } from "./products-router";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { mapDbError, sendDbError } from "../../lib/db-error";
 import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagination";
+import { reportRequestError } from "../../lib/observability";
 
 const PRODUCT_LIST_SELECT =
   "id, slug, kind, sku, price, original_price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories(category_id), product_variants(id, on_hand, is_default)" as const;
@@ -102,7 +103,7 @@ function getPrimaryTitle(row: AdminProductListItem): string {
   );
 }
 
-router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
+router.get("/admin/products", requireTeam, guard("GET /admin/products"), async (req, res): Promise<void> => {
   const admin = req.admin!;
   const rawPage = typeof req.query.page === "string" ? parseInt(req.query.page, 10) : 1;
   const rawPageSize = typeof req.query.pageSize === "string" ? parseInt(req.query.pageSize, 10) : 25;
@@ -122,6 +123,7 @@ router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
   if (flag === "low_stock") {
     const { ids, error: lowErr } = await fetchLowStockProductIds(admin);
     if (lowErr) {
+      reportRequestError(req, lowErr, "Failed to fetch low-stock product IDs");
       res.status(500).json({ error: lowErr });
       return;
     }
@@ -144,9 +146,10 @@ router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
   if (q) {
     const escapedPattern = `%${escapeIlike(q)}%`;
     const quoted = quotePostgrestValue(escapedPattern);
-    const [variantHits, translationHits] = await Promise.all([
+    const [variantHits, translationHits, barcodeHits] = await Promise.all([
       admin.from("product_variants").select("product_id").ilike("sku", escapedPattern).limit(200),
       admin.from("product_translations").select("product_id").ilike("title", escapedPattern).limit(200),
+      admin.from("variant_barcodes").select("product_variants!inner(product_id)").ilike("barcode", escapedPattern).limit(200),
     ]);
     const extraIds = new Set<string>();
     for (const r of variantHits.data ?? []) {
@@ -154,6 +157,9 @@ router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
     }
     for (const r of translationHits.data ?? []) {
       if (r.product_id) extraIds.add(r.product_id);
+    }
+    for (const r of (barcodeHits.data ?? []) as Array<{ product_variants?: { product_id?: string } }>) {
+      if (r.product_variants?.product_id) extraIds.add(r.product_variants.product_id);
     }
     const clauses = [`search_text.ilike.${quoted}`, `sku.ilike.${quoted}`];
     if (extraIds.size > 0) {

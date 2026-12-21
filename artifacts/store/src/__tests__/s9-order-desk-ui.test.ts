@@ -7,20 +7,19 @@ import { OrderCallsPanel } from "@/pages/admin/order-detail/OrderCallsPanel";
 import { OrderTransfersPanel, parseAzn } from "@/pages/admin/order-detail/OrderTransfersPanel";
 import { OrderMarkBadges } from "@/components/admin/order-desk/OrderMarkBadges";
 import { addVariantLine, linesSubtotal, type DeskLine } from "@/components/admin/order-desk/OrderLinesEditor";
-import { isStaffAllowedAdminPath, navItems } from "@/pages/admin/admin-layout/nav";
+import { MODULES, canOpen } from "@/pages/admin/admin-layout/modules";
+import { legacyAccess } from "@/lib/admin-access";
+import { jsonResponse as json } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), navigateSpy: vi.fn() }));
 
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 vi.mock("wouter", () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => React.createElement("a", { href }, children),
   useLocation: () => ["/admin/orders/new", mocks.navigateSpy],
 }));
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 const LOOKUP_ITEM = {
   variant_id: "11111111-1111-4111-8111-111111111111",
@@ -89,17 +88,17 @@ describe("S9 new order page", () => {
 describe("S9 calls panel", () => {
   it("offers confirm only on an answered call for a waiting order, and sends it", async () => {
     const logCall = vi.fn(async () => ({ ok: true as const, message: "ok" }));
-    render(React.createElement(OrderCallsPanel, { status: "pending", calls: [], logCall }));
+    render(React.createElement(OrderCallsPanel, { status: "pending", calls: [], canLog: true, logCall }));
     fireEvent.click(screen.getByLabelText("Admin.OrderDesk.confirmOrder"));
     fireEvent.click(screen.getByRole("button", { name: "Admin.OrderDesk.logCall" }));
     await waitFor(() => expect(logCall).toHaveBeenCalledWith("answered", "", true));
 
     cleanup();
-    render(React.createElement(OrderCallsPanel, { status: "phone_verified", calls: [], logCall }));
+    render(React.createElement(OrderCallsPanel, { status: "phone_verified", calls: [], canLog: true, logCall }));
     expect(screen.queryByLabelText("Admin.OrderDesk.confirmOrder")).toBeNull();
 
     cleanup();
-    render(React.createElement(OrderCallsPanel, { status: "delivered", calls: [], logCall }));
+    render(React.createElement(OrderCallsPanel, { status: "delivered", calls: [], canLog: true, logCall }));
     expect(screen.queryByRole("button", { name: "Admin.OrderDesk.logCall" })).toBeNull();
   });
 });
@@ -121,14 +120,14 @@ describe("S9 transfers panel", () => {
     const recordTransfer = vi.fn(async () => ({ ok: true as const, message: "ok" }));
     const voidTransfer = vi.fn(async () => ({ ok: true as const, message: "ok" }));
     const props = { status: "phone_verified", transfers: [transfer], recordTransfer, voidTransfer };
-    render(React.createElement(OrderTransfersPanel, { ...props, isOwner: false }));
+    render(React.createElement(OrderTransfersPanel, { ...props, canRecord: true, canVoid: false }));
     expect(screen.queryByRole("button", { name: "Admin.OrderDesk.void" })).toBeNull();
     fireEvent.change(screen.getByLabelText(/Admin.OrderDesk.amount/), { target: { value: "15,50" } });
     fireEvent.click(screen.getByRole("button", { name: "Admin.OrderDesk.recordTransfer" }));
     await waitFor(() => expect(recordTransfer).toHaveBeenCalledWith(15.5, ""));
 
     cleanup();
-    render(React.createElement(OrderTransfersPanel, { ...props, isOwner: true }));
+    render(React.createElement(OrderTransfersPanel, { ...props, canRecord: true, canVoid: true }));
     fireEvent.click(screen.getByRole("button", { name: "Admin.OrderDesk.void" }));
     fireEvent.click(await screen.findByRole("button", { name: "Admin.OrderDesk.confirmVoid" }));
     expect(await screen.findByText("Admin.OrderDesk.err_void_reason_required")).toBeTruthy();
@@ -162,8 +161,9 @@ describe("S9 marks, lines and seller access", () => {
   });
 
   it("opens the orders screens to sellers", () => {
-    expect(isStaffAllowedAdminPath("/admin/orders")).toBe(true);
-    expect(isStaffAllowedAdminPath("/admin/orders/new")).toBe(true);
-    expect(navItems.find((n) => n.href === "/admin/orders")).not.toHaveProperty("adminOnly");
+    // #541: the page gate replaced isStaffAllowedAdminPath; a seller (Seller keys) opens both.
+    expect(canOpen(legacyAccess("staff"), "/admin/orders")).toBe(true);
+    expect(canOpen(legacyAccess("staff"), "/admin/orders/new")).toBe(true);
+    expect(MODULES.flatMap((m) => m.tabs).find((tab) => tab.href === "/admin/orders")).not.toHaveProperty("owner");
   });
 });

@@ -65,3 +65,12 @@ test("regular price is ink when not on sale", async ({ mount }) => {
   await expect(priceEl).toHaveClass(/text-foreground/);
   await expect(priceEl).toHaveClass(/font-semibold/);
 });
+
+test("renders heading as h3 by default and h2 when headingLevel=2", async ({ mount }) => {
+  const defaultCard = await mount(<ProductCardHarness {...sampleProduct} />);
+  await expect(defaultCard.getByRole("heading", { level: 3, name: "Wireless Headphones" })).toBeVisible();
+  await defaultCard.unmount();
+
+  const listingCard = await mount(<ProductCardHarness {...sampleProduct} headingLevel={2} />);
+  await expect(listingCard.getByRole("heading", { level: 2, name: "Wireless Headphones" })).toBeVisible();
+});

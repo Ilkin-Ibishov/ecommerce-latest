@@ -12,8 +12,8 @@ insert into auth.users (id, email, raw_app_meta_data) values
   ('00000000-0000-4000-8000-0000000d5ea1', 's4-oc-owner@example.invalid', '{"store_id":"00000000-0000-4000-8000-0000000d5e00"}'),
   ('00000000-0000-4000-8000-0000000d5ea2', 's4-oc-seller@example.invalid', '{"store_id":"00000000-0000-4000-8000-0000000d5e00"}');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000d5ea1';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000d5ea2';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-0000000d5ea1';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-0000000d5ea2';
 set local session_replication_role = origin;
 
 set local request.jwt.claims = '{"role":"store_api","store_id":"00000000-0000-4000-8000-0000000d5e00"}';

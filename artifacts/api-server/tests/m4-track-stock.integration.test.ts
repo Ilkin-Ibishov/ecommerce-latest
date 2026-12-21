@@ -1,16 +1,15 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { type SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@workspace/supabase-types";
 import { randomUUID } from "node:crypto";
 import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
+import { serviceClient } from "./helpers/store.js";
+import { createCourier, giveOrderCourier, removeCourier } from "./helpers/courier.js";
 
 /** Phase M4 Track Stock integration suite: movements, guards, views, and sales functions. */
-const db = createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-  global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } },
-  auth: { persistSession: false },
-});
+const db = serviceClient();
 
 let session: AuthSession;
 let actorId: string;
@@ -132,6 +131,8 @@ describe("Phase M4 Track Stock Integration Tests", () => {
   });
 
   it("4. counter sales and online orders with track_stock=false complete without stock_movements", async () => {
+    // #539: post_counter_sale checks counter.manage now; the owner rings the sale up.
+    await setRole("admin");
     const ntId = await createVariant(db, { track: false });
     const s = sale([{ variant_id: ntId, quantity: 2, price: 10 }]);
     const { data: saleData, error: saleErr } = await postSale(s);
@@ -161,9 +162,16 @@ describe("Phase M4 Track Stock Integration Tests", () => {
         product_title_snapshot: "NT", line_total: 30 }],
     });
     expect(orderErr).toBeNull();
-    for (const status of ["phone_verified", "courier_assigned"] as const) {
-      const { error } = await db.rpc("set_order_status", { p_order: orderId, p_status: status, p_actor: actorId });
-      expect(error).toBeNull();
+    // A store with a courier needs one on a method-less delivery order (DL023); other files keep couriers here.
+    const courierId = await createCourier();
+    try {
+      await giveOrderCourier(orderId, courierId);
+      for (const status of ["phone_verified", "ready_for_dispatch"] as const) {
+        const { error } = await db.rpc("set_order_status", { p_order: orderId, p_status: status, p_actor: actorId });
+        expect(error).toBeNull();
+      }
+    } finally {
+      await removeCourier(courierId);
     }
     const { data: orderMv, error: oMvErr } = await db.from("stock_movements").select("id").eq("reference_type", "order").eq("reference_id", orderId);
     expect(oMvErr).toBeNull();

@@ -15,6 +15,7 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { buildCategoryTree, categoryTitle, moveInOrder, moveTargets, type CategoryNode, type CategoryRow } from "./categories/category-tree";
 import { CategoryForm, EMPTY_CATEGORY_FORM, type CategoryFormState } from "./categories/CategoryForm";
 import { CategoryRows, type RowHandlers } from "./categories/CategoryRows";
+import { checkCategoryForm, categorySaveIssue } from "./categories/category-save";
 import { useUncategorizedCount } from "./categories/useUncategorizedCount";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +23,12 @@ import { dButtonVariants } from "@/components/ui/button";
 import { controlVariantsD } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 const PAGE_SIZE = 25;
+const ISSUE_TEXT = {
+  titleRequired: "Admin.Categories.titleRequired",
+  slugRequired: "Admin.Categories.slugRequired",
+  slugInvalid: "Admin.Categories.slugInvalid",
+  slugTaken: "Admin.Categories.slugTaken",
+} as const;
 
 function matches(node: CategoryNode, q: string, locale: string): boolean {
   return categoryTitle(node.category_translations, locale, "").toLowerCase().includes(q) || node.slug.toLowerCase().includes(q);
@@ -29,7 +36,9 @@ function matches(node: CategoryNode, q: string, locale: string): boolean {
 
 export default function AdminCategoriesPage() {
   const { t, locale } = useI18n();
-  const { isAdmin } = useAdminRole();
+  const { can } = useAdminRole();
+  // #541: DELETE /admin/categories/:id and image upload (POST /admin/upload) need products.manage.
+  const managesProducts = can("products.manage");
   const untitled = t("Admin.Products.untitled");
   const rawSearch = useSearch();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -84,12 +93,13 @@ export default function AdminCategoriesPage() {
 
   const handleSave = async () => {
     setFormError(null);
-    const slug = form.slug.trim();
     const translations = form.translations.map((tr) => ({ ...tr, title: tr.title.trim() })).filter((tr) => tr.title.length > 0);
-    if (!slug || translations.length === 0) {
-      setFormError(t("Admin.ProductForm.validationError"));
+    const { slug, issue } = checkCategoryForm(form, editing !== null);
+    if (issue) {
+      setFormError(t(ISSUE_TEXT[issue]));
       return;
     }
+    if (slug !== form.slug.trim()) setForm((f) => ({ ...f, slug }));
     setSaving(true);
     const body = { slug, icon_url: form.icon_url.trim() || null, parent_id: form.parent_id ?? null, translations, is_active: form.is_active };
     try {
@@ -98,7 +108,8 @@ export default function AdminCategoriesPage() {
       setShowForm(false);
       await load();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : t("Admin.Common.error"));
+      const known = categorySaveIssue(err);
+      setFormError(known ? t(ISSUE_TEXT[known]) : t("Admin.Common.error"));
     } finally {
       setSaving(false);
     }
@@ -106,7 +117,7 @@ export default function AdminCategoriesPage() {
 
   const handlers: RowHandlers = {
     canReorder: !searching.current,
-    canDelete: isAdmin,
+    canDelete: managesProducts,
     onMove: async (node, siblings, dir) => {
       // The RPC needs every sibling, so a main category's order uses the whole list, not this page.
       const list = node.parent_id ? siblings : allRoots.current;
@@ -190,8 +201,18 @@ export default function AdminCategoriesPage() {
       )}
 
       {showForm && (
-        <CategoryForm form={form} setForm={setForm} editing={editing !== null} parentName={parentName} error={formError}
-          saving={saving} onSave={handleSave} onClose={() => { setShowForm(false); setFormError(null); }} />
+        <CategoryForm
+          key={editing?.id ?? (form.parent_id ? `sub-${form.parent_id}` : "new")}
+          form={form}
+          setForm={setForm}
+          editing={editing !== null}
+          parentName={parentName}
+          canUpload={managesProducts}
+          error={formError}
+          saving={saving}
+          onSave={handleSave}
+          onClose={() => { setShowForm(false); setFormError(null); }}
+        />
       )}
 
       {(!loadError || categories.length > 0) && (

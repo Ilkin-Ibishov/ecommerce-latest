@@ -1,7 +1,7 @@
 -- S3 open items 14 and 15 (docs/archive/audits/s3-freeze-cost-notes.md), built in S4 WP4.
 -- 14: a till sale posted earlier cannot be set back to needs_owner (and so repriced at approval) by a direct write;
 --     post_counter_sale still parks a sale it cannot post, in its own transaction.
--- 15: reverse_goods_receipt is owner only in the database (ST076).
+-- 15: reverse_goods_receipt needs stock.adjust in the database (RB001 since #539; was owner only, ST076).
 -- Variant ids use the prefix 00000000-0000-4000-8000-000000049b. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -11,8 +11,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000049a01', 's4g-owner@example.invalid'),
   ('00000000-0000-4000-8000-000000049a02', 's4g-seller@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000000049a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000000049a02';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000000049a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-000000049a02';
 set local session_replication_role = origin;
 update public.site_settings set allow_negative_stock = false where store_id = '00000000-0000-4000-8000-000000000001';
 
@@ -68,9 +68,9 @@ values ('00000000-0000-4000-8000-000000049d04', '00000000-0000-4000-8000-0000000
 insert into public.goods_receipt_line_costs (line_id, unit_cost) values ('00000000-0000-4000-8000-000000049d04', 7);
 select public.post_goods_receipt('00000000-0000-4000-8000-000000049d03', '00000000-0000-4000-8000-000000049a01');
 select throws_ok($$select public.reverse_goods_receipt('00000000-0000-4000-8000-000000049d03',
-  '00000000-0000-4000-8000-000000049a02', 'seller')$$, 'ST076', null, 'a seller cannot cancel a confirmed receipt');
+  '00000000-0000-4000-8000-000000049a02', 'seller')$$, 'RB001', null, 'a seller cannot cancel a confirmed receipt');
 select throws_ok($$select public.reverse_goods_receipt('00000000-0000-4000-8000-000000049d03',
-  '00000000-0000-4000-8000-000000049a99', 'nobody')$$, 'ST076', null, 'an unknown actor cannot either');
+  '00000000-0000-4000-8000-000000049a99', 'nobody')$$, 'RB001', null, 'an unknown actor cannot either');
 select lives_ok($$select public.reverse_goods_receipt('00000000-0000-4000-8000-000000049d03',
   '00000000-0000-4000-8000-000000049a01', 'owner')$$, 'the owner can');
 select is((select status from public.goods_receipts where id = '00000000-0000-4000-8000-000000049d03'), 'reversed',

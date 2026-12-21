@@ -1,15 +1,15 @@
 import { productsRouter as router } from "./products-router";
 import { z } from "zod";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { validate } from "../../middlewares/validate";
 import { UpdateProductSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
 import { callAdminRpc, isStErrorCode, mapDbError, sendDbError } from "../../lib/db-error";
-import { sendProductDbError, validateCategoryIds, validateDuplicateImageUrls } from "./products-shared";
+import { isProductHistoryRefusal, PRODUCT_HAS_HISTORY, sendProductDbError, validateCategoryIds, validateDuplicateImageUrls } from "./products-shared";
 import { param } from "../../lib/param";
 import { correctCostIfChanged } from "../../lib/inventory/variant-cost";
 
-router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema), async (req, res): Promise<void> => {
+router.patch("/admin/products/:id", requireTeam, guard("PATCH /admin/products/:id"), validate(UpdateProductSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = param(req, "id");
   const body = req.validatedBody as z.infer<typeof UpdateProductSchema>;
@@ -64,7 +64,7 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
   res.json({ success: true });
 });
 
-router.delete("/admin/products/:id", requireAdmin, async (req, res): Promise<void> => {
+router.delete("/admin/products/:id", requireTeam, guard("DELETE /admin/products/:id"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = param(req, "id");
   const { data, error } = await ctx.admin
@@ -74,9 +74,11 @@ router.delete("/admin/products/:id", requireAdmin, async (req, res): Promise<voi
     .select("id");
 
   if (error) {
-    sendDbError(req, res, error, {
-      fkMessage: "Cannot delete product because it has stock or sales history",
-    });
+    if (isProductHistoryRefusal(error)) {
+      res.status(409).json({ error: PRODUCT_HAS_HISTORY });
+      return;
+    }
+    sendDbError(req, res, error);
     return;
   }
 

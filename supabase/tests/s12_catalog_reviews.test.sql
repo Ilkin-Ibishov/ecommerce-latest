@@ -2,7 +2,7 @@
 -- approval, never edited, one per customer per product, only after a delivered order. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(41);
+select plan(45);
 
 -- Store A is the first store; store B holds one category of its own.
 insert into public.stores (id, slug) values ('00000000-0000-4000-8000-0000000012b0', 'pgtap-s12-b');
@@ -11,7 +11,7 @@ insert into auth.users (id, email, raw_app_meta_data) values
   ('00000000-0000-4000-8000-0000000012a2', 's12-other@example.invalid', '{}'::jsonb),
   ('00000000-0000-4000-8000-0000000012a3', 's12-staff@example.invalid', '{}'::jsonb);
 set local session_replication_role = replica;
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000012a3';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-0000000012a3';
 set local session_replication_role = origin;
 
 insert into public.categories (id, slug, parent_id, store_id) values
@@ -39,10 +39,18 @@ select has_column('public', 'categories', 'is_active', 'categories have a status
 select has_column('public', 'categories', 'previous_slugs', 'categories keep old links');
 
 -- 4-6. Visibility: hiding a main category hides its subcategories.
+-- The helper answers for the caller's own store only (#366 D8e): the store comes from the x-store-id header.
+set local request.headers = '{"x-store-id":"00000000-0000-4000-8000-000000000001"}';
 select is(private.category_is_visible('00000000-0000-4000-8000-0000000012c3'), true, 'an active subcategory is visible');
 update public.categories set is_active = false where id = '00000000-0000-4000-8000-0000000012c1';
 select is(private.category_is_visible('00000000-0000-4000-8000-0000000012c3'), false, 'a subcategory of a hidden main category is hidden');
 select is(private.category_is_visible('00000000-0000-4000-8000-0000000012c2'), true, 'another main category stays visible');
+select is(private.category_is_visible('00000000-0000-4000-8000-0000000012c9'), false, 'another store''s active category is not visible');
+set local request.headers = '{"x-store-id":"00000000-0000-4000-8000-0000000012b0"}';
+select is(private.category_is_visible('00000000-0000-4000-8000-0000000012c9'), true, 'a store sees its own active category');
+select is(private.category_is_visible('00000000-0000-4000-8000-0000000012c2'), false, 'the first store''s category is not visible to store B');
+set local request.headers = '{}';
+select is(private.category_is_visible('00000000-0000-4000-8000-0000000012c2'), false, 'no known store: nothing is visible');
 
 -- 7-9. The storefront (anon key) does not read hidden categories; store staff do.
 set local role anon;

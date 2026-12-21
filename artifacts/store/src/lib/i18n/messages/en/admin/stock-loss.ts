@@ -57,7 +57,7 @@ const part = {
     courierRow: "Courier",
     unknownStaff: "Unknown staff member",
     valueNote: "Value is the cost kept on each movement; for voids and courier items it is the amount.",
-    voidNote: "A voided sale sits on the row of the seller who made it; only the owner voids.",
+    voidNote: "A voided sale sits on the row of the seller who made it; whoever holds the “Approve returns” permission voids it.",
     kind_till_correction: "Till correction",
     kind_stocktake_down: "Count: short",
     kind_stocktake_up: "Count: over",

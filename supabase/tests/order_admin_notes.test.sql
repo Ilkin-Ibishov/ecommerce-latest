@@ -1,4 +1,4 @@
--- Order admin notes: RLS, grants, admin CRUD, customer isolation, and cascade delete.
+-- Order admin notes: RLS, grants, admin read-only access (TR-2), customer isolation, and cascade delete.
 -- Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -9,7 +9,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000000a2', 'customer@example.invalid');
 
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000000a1';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-0000000000a1';
 set local session_replication_role = origin;
 
 insert into public.orders (
@@ -64,44 +64,53 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
 
-select lives_ok(
+-- TR-2: notes are written only through the API (store_api). An admin session reads them but cannot write.
+select throws_ok(
   $$insert into public.order_admin_notes (order_id, notes)
     values ('00000000-0000-4000-8000-0000000000b1', 'Call before delivery')$$,
-  'admin can insert a note'
+  '42501',
+  null,
+  'admin cannot insert a note directly'
 );
+
+reset role;
+insert into public.order_admin_notes (order_id, notes)
+values ('00000000-0000-4000-8000-0000000000b1', 'Private note');
+set local role authenticated;
 
 select is(
   (select notes from public.order_admin_notes where order_id = '00000000-0000-4000-8000-0000000000b1'),
-  'Call before delivery',
+  'Private note',
   'admin can read the note'
 );
 
-select lives_ok(
+select throws_ok(
   $$update public.order_admin_notes set notes = 'Updated note'
     where order_id = '00000000-0000-4000-8000-0000000000b1'$$,
-  'admin can update the note'
+  '42501',
+  null,
+  'admin cannot update the note directly'
 );
 
 select is(
   (select notes from public.order_admin_notes where order_id = '00000000-0000-4000-8000-0000000000b1'),
-  'Updated note',
-  'admin sees the updated note'
+  'Private note',
+  'the note is unchanged'
 );
 
-select lives_ok(
+select throws_ok(
   $$delete from public.order_admin_notes
     where order_id = '00000000-0000-4000-8000-0000000000b1'$$,
-  'admin can delete the note'
+  '42501',
+  null,
+  'admin cannot delete the note directly'
 );
 
 select is(
   (select count(*) from public.order_admin_notes where order_id = '00000000-0000-4000-8000-0000000000b1'),
-  0::bigint,
-  'deleted note is gone'
+  1::bigint,
+  'the note is still there'
 );
-
-insert into public.order_admin_notes (order_id, notes)
-values ('00000000-0000-4000-8000-0000000000b1', 'Private note');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000a2","role":"authenticated"}';
 

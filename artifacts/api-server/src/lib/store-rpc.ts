@@ -13,6 +13,18 @@ const STORE_AWARE: Record<string, boolean> = {
   set_product_stock_safe: true,
   set_order_delivery_fee: true,
   set_user_role: true,
+  // #537 (rbac-v1.md §7, §8): every RBAC function reads and writes only default_store_id() (the request's store) and
+  // calls assert_row_in_store on the user ids it is given.
+  has_permission: true,
+  get_team_access: true,
+  require_permission: true,
+  create_store_role: true,
+  save_store_role: true,
+  delete_store_role: true,
+  assign_store_role: true,
+  change_team_member: true,
+  // #542: the §11.2 check for a rename or an invite resend; reads only default_store_id().
+  rbac_assert_team_change: true,
   fulfil_reservation: true,
   post_counter_sale: true,
   post_pending_counter_sale: true,
@@ -60,9 +72,31 @@ const STORE_AWARE: Record<string, boolean> = {
   place_order_with_delivery: true,
   place_manual_order_with_delivery: true,
   edit_order_with_delivery: true,
+  // #499: calls assert_row_in_store on the order and the acting user first.
+  edit_packed_order: true,
   save_delivery_method: true,
+  // #501: each calls assert_row_in_store on the user and works only in that user's store.
+  save_customer_address: true,
+  set_default_customer_address: true,
+  delete_customer_address: true,
+  // #504: both assert the order's store first.
+  change_order_address: true,
+  courier_fix_pin: true,
   add_delivery_preset: true,
   assign_order_courier: true,
+  assign_order_carrier: true,
+  set_self_delivered: true,
+  hand_order_to_carrier: true,
+  // #496: each asserts the order's store first, then set_order_status; the limit reads the store passed in.
+  record_delivery_attempt: true,
+  redeliver_order: true,
+  cancel_failed_delivery: true,
+  // #497: asserts the order's store first, then set_order_status.
+  cancel_order: true,
+  // #498: asserts the three users' store, then works only on that store's orders.
+  reassign_courier_orders: true,
+  delivery_max_attempts: true,
+  self_delivery_enabled: true,
   courier_set_order_status: true,
   // S16 review A7: S7 pickup hand-over; asserts the order's store first, then set_order_status. It was missing here,
   // so every pickup hand-over answered 500.
@@ -98,6 +132,7 @@ const STORE_AWARE: Record<string, boolean> = {
   get_dead_stock_signals: true,
   get_low_stock_signals: true,
   get_margin_report: true,
+  delivery_service_cost: true,
   get_reorder_suggestions: true,
   get_store_metrics_orders: true,
   // S7 till close, cash movements and courier hand-overs: each reads and writes only default_store_id() and calls

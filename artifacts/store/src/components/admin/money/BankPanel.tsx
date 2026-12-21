@@ -1,3 +1,4 @@
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Money } from "@/components/ui/money";
 import { useI18n } from "@/lib/i18n/context";
 import { formatDateTime } from "@/lib/format-date";
@@ -12,7 +13,9 @@ import { BankStart } from "./BankStart";
 // days to mark received, transfers, balance checks and the latest records.
 export function BankPanel({ bank, activity, onChanged }: { bank: BankState; activity: MoneyActivity | null; onChanged: () => void }) {
   const { t } = useI18n();
-  if (!bank.started) return <BankStart onStarted={onChanged} />;
+  const { can } = useAdminRole(); // #541: bank start, payouts, movements and checks need money.manage
+  const manages = can("money.manage");
+  if (!bank.started) return manages ? <BankStart onStarted={onChanged} /> : null;
   const expected = Number(bank.expected_in_bank ?? 0);
   return (
     <section aria-labelledby="bank-title" className="space-y-5 rounded-2xl border border-border bg-card p-4 md:p-6">
@@ -32,9 +35,9 @@ export function BankPanel({ bank, activity, onChanged }: { bank: BankState; acti
           {t("Admin.Money.lastCheck").replace("{date}", formatDateTime(bank.last_check_at))} · {t("Admin.Money.commissionRate").replace("{pct}", String(bank.commission_pct))}
         </p>
       )}
-      <BankCardDays days={bank.card_days ?? []} onSaved={onChanged} />
-      <BankMovementForm onSaved={onChanged} />
-      <BankCheckForm expected={expected} onSaved={onChanged} />
+      {manages && <BankCardDays days={bank.card_days ?? []} onSaved={onChanged} />}
+      {manages && <BankMovementForm onSaved={onChanged} />}
+      {manages && <BankCheckForm expected={expected} onSaved={onChanged} />}
       {activity && <BankActivity activity={activity} onChanged={onChanged} />}
     </section>
   );

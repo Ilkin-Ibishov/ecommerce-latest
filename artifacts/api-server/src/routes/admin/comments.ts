@@ -1,14 +1,14 @@
 import { Router } from "express";
 import type { z } from "zod";
 import { ListAdminCommentsQueryParams } from "@workspace/api-zod";
-import { requireAdmin } from "../../middlewares/requireAdmin";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { validate } from "../../middlewares/validate";
 import { UpdateCommentSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { param } from "../../lib/param";
 import { escapeIlike } from "../../lib/pagination";
+import { zodErrorText } from "../../lib/zod-error";
 
 const router = Router();
 const PAGE_SIZE = 50;
@@ -16,10 +16,10 @@ const PAGE_SIZE = 50;
 // S12 review moderation. Waiting: never moderated (moderated_at null). Approved: shown on the product page.
 // Hidden: moderated and not approved. Owners and sellers approve or hide (roles-and-permissions.md §2); only the
 // owner deletes. A review's text and rating are never edited (trigger trg_comments_never_edited).
-router.get("/admin/comments", requireStaffOrAdmin, async (req, res): Promise<void> => {
+router.get("/admin/comments", requireTeam, guard("GET /admin/comments"), async (req, res): Promise<void> => {
   const parsed = ListAdminCommentsQueryParams.safeParse(req.query);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
   const { status, page, q } = parsed.data;
@@ -43,7 +43,7 @@ router.get("/admin/comments", requireStaffOrAdmin, async (req, res): Promise<voi
   res.json({ items: data ?? [], total: count ?? 0 });
 });
 
-router.patch("/admin/comments/:id", requireStaffOrAdmin, validate(UpdateCommentSchema), async (req, res): Promise<void> => {
+router.patch("/admin/comments/:id", requireTeam, guard("PATCH /admin/comments/:id"), validate(UpdateCommentSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const id = param(req, "id");
   const { approved } = req.validatedBody as z.infer<typeof UpdateCommentSchema>;
@@ -64,7 +64,7 @@ router.patch("/admin/comments/:id", requireStaffOrAdmin, validate(UpdateCommentS
   res.json({ success: true });
 });
 
-router.delete("/admin/comments/:id", requireAdmin, async (req, res): Promise<void> => {
+router.delete("/admin/comments/:id", requireTeam, guard("DELETE /admin/comments/:id"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const id = param(req, "id");
   const { data, error } = await (ctx.admin as any).from("comments").delete().eq("id", id).select("id");

@@ -21,7 +21,9 @@ import type { DeadStockVariant, Filter, InventoryProduct, SortDir, SortKey } fro
 import { dButtonVariants } from "@/components/ui/button";
 export default function AdminInventoryPage() {
   const { t, locale } = useI18n();
-  const { isAdmin } = useAdminRole();
+  const { can, allows } = useAdminRole();
+  // #541: stock value is cost (money.view); same keys as GET /admin/inventory/signals and the stock routes.
+  const seesValue = can("money.view");
   const [location, navigate] = useLocation();
   const rawSearch = useSearch();
   const { page: urlPage, q: urlQ } = parseAdminListParams(rawSearch);
@@ -67,7 +69,7 @@ export default function AdminInventoryPage() {
   const lowStock = products.filter(isLowStockProduct).length;
   const healthyStock = products.filter(isHealthyStockProduct).length;
   const deficitCount = products.filter((p) => p.deficit_quantity > 0).length;
-  const totalValue = products.reduce((sum, p) => sum + p.price * p.on_hand, 0);
+  const totalValue = products.reduce((sum, p) => sum + p.retailValue, 0);
 
   // Client-side filtering pipeline: stock filter → search → category
   const filteredProducts = products
@@ -119,7 +121,7 @@ export default function AdminInventoryPage() {
             break;
           }
           case "value":
-            cmp = (a.price * a.on_hand) - (b.price * b.on_hand);
+            cmp = a.retailValue - b.retailValue;
             break;
         }
         return sortDir === "asc" ? cmp : -cmp;
@@ -151,17 +153,20 @@ export default function AdminInventoryPage() {
     { key: "reserved_quantity", header: t("Admin.Inventory.colReserved") },
     { key: "available_quantity", header: t("Admin.Inventory.colAvailable") },
     { key: "deficit_quantity", header: t("Admin.Inventory.colDeficit") },
-    { key: (row) => (row.price * row.on_hand).toFixed(2), header: t("Admin.Inventory.colValue") + " (AZN)" },
+    { key: (row) => row.retailValue.toFixed(2), header: t("Admin.Inventory.colValue") + " (AZN)" },
   ];
 
-  const effectiveCsvColumns = isAdmin
+  const effectiveCsvColumns = seesValue
     ? csvColumns
     : csvColumns.filter((c) => c.header !== t("Admin.Inventory.colValue") + " (AZN)");
 
   return (
     <div className="space-y-6">
       <InventoryHeader
-        isAdmin={isAdmin}
+        seesValue={seesValue}
+        canReorder={can("stock.adjust")}
+        canSeeHolds={allows("orders.view|counter.view")}
+        canHold={allows("orders.manage|counter.manage")}
         showTotals={!loading && !loadError}
         productCount={products.length}
         totalValue={totalValue}
@@ -224,6 +229,9 @@ export default function AdminInventoryPage() {
         <CategoryFilter
           value={categoryFilter}
           onFilter={setCategoryFilter}
+          categories={Array.from(categoryNameMap.entries())
+            .map(([id, title]) => ({ id, title }))
+            .sort((a, b) => a.title.localeCompare(b.title))}
         />
         <div className="ml-auto">
           <CSVExportButton
@@ -234,10 +242,18 @@ export default function AdminInventoryPage() {
         </div>
       </div>
 
+      {!loading && (search.trim() || categoryFilter || filter !== "all") && (
+        <p className="text-sm text-muted-foreground" role="status">
+          {t("Admin.Inventory.resultsFound").replace("{count}", String(sortedProducts.length))}
+        </p>
+      )}
+
       {/* Table */}
       <InventoryTable
         loading={loading}
-        isAdmin={isAdmin}
+        seesValue={seesValue}
+        canSetStock={can("stock.adjust")}
+        canOpenProduct={can("products.view")}
         filter={filter}
         search={search}
         categoryFilter={categoryFilter}

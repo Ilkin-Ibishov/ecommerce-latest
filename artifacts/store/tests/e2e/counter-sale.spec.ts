@@ -37,7 +37,9 @@ async function runCounterSaleFlow(page: Page, db: SupabaseClient, variantId: str
   await page.goto("/admin/counter");
   await expect(page.getByRole("heading", { name: "Counter" })).toBeVisible({ timeout: 20000 });
 
-  // Scan without clicking the input: prove initial focus
+  // Scan without clicking the input: prove initial focus. The "Counter" h1 is the module header (NAV-1), which
+  // renders before the lazy page chunk, so wait for the lookup box itself to hold focus before typing.
+  await expect(page.getByRole("textbox", { name: "Barcode or product name" })).toBeFocused({ timeout: 20000 });
   await page.keyboard.type(barcode);
   await page.keyboard.press("Enter");
 

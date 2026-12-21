@@ -1,7 +1,6 @@
 # §3. Stock
 
-D decided · B built · P proposed (needs the owner's yes) · O open. `[delegated …]` = Claude decided for the owner;
-counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
+Status letters and sources: `docs/business-rules.md`.
 
 - D Every quantity change writes one immutable movement with a reason and the user. No other way [inventory-domain].
 - D On-hand never goes negative, except a sale an offline till sends late (§5; the offline till comes after v1). Reservations lower *available*, not *on hand*, and live in their own table.
@@ -17,6 +16,10 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
 - D The counter does not check reservations (the item is in the customer's hand), only the on-hand floor. When a
   sale takes reserved units the till warns, the seller confirms and the line is marked `reservation_override`. Only
   the owner releases an order's reservation (§1) [stock audit #14, Q9; delegated 2026-12-13, S4].
+- D When a write-off, a stocktake or the till takes on hand below the holds, the oldest order keeps its units. An
+  order short of stock shows "Stok çatmır" on the order list and its page, and those three screens name the orders
+  they leave short before the user confirms, to anyone with stock, till or order access, who still cannot open the
+  orders themselves; courier assignment still refuses only on short on hand (ST070) [delegated 2026-12-21, #441, #566].
 - D A counter sale short of on hand is never posted as it is [delegated 2026-12-10]. If the item has no active
   reservation, the seller may correct it once per line: "I counted, there are N", N whole, above on hand and at
   most the cart's quantity of that item. The correction is a `stocktake_correction` by the seller, posted with the
@@ -24,7 +27,7 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   Otherwise (reserved units, a box, or no correction) the sale is held for the owner (`needs_owner`) and takes its
   cost at approval (#316) [stock audit #11; delegated 2026-12-13, S4].
 - D Quantities are whole units in v1: no weights or lengths (kg, metres) [delegated 2026-12-13, stock audit
-  follow-up].
+  follow-up]. Selling by kg, litre and metre is specced for V2 in `docs/archive/tasks/sell-by-measure.md`.
 - B Stocktake counts are blind (the system quantity is not shown while counting).
 - D A full stocktake shows every item nobody counted as a "0 sayılacaq" (will be set to 0) list, and the owner
   confirms that list explicitly before the stocktake is posted [Ilkin 2026-12-13, stock audit Q5].
@@ -44,7 +47,7 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   (a sale or a receipt moved an item), posting is refused and the new list is shown for a new tick [delegated
   2026-12-13, S4]. The tick confirms each item with the quantity shown; if any quantity changed, posting is refused the
   same way [delegated 2026-12-14, S4].
-- D The opening count sets the opening cost only of items that have no cost yet; 0 needs the "pulsuz" tick (§2). An
+- D The opening count sets the opening cost only of items that have no cost yet; 0 needs the "pulsuz" tick (§2) and is otherwise refused, never read as a cost. An
   item that already has a cost keeps it: the count takes no opening cost for it, its units come in at its own
   average, and a wrong cost is fixed on the product with a cost correction [delegated 2026-12-14, S4].
 - D A customer return goes back to stock at the cost on the original sale line. A write-off uses the current weighted
@@ -64,7 +67,7 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
 - D A cancelled or refused-at-delivery order returns its stock [`RESTOCK_STATUSES`]. Goods a courier had go back
   to stock when the shop receives them, not at the door. For an item the courier does not bring back, the courier
   owes its line price; the owner may waive it [Ilkin 2026-12-13, stock audit Q6]. This covers an order cancelled at
-  `courier_assigned` and refused lines: their units are "with the courier" until a seller or the owner records them
+  `ready_for_dispatch` (or after a failed delivery attempt) and refused lines: their units are "with the courier" until a seller or the owner records them
   received (a damaged one is then written off as damaged). The owner marks the rest not returned; the courier owes
   line total × units ÷ quantity, to the qəpik, and the owner may waive it with a note. Recorded in S4, settled with
   the courier's cash in S7. A courier receives nothing into stock and writes nothing off [delegated 2026-12-13, S4].
@@ -92,8 +95,6 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   count as going out. Before that, a cancel restores the average the item
   had without the receipt, all its lines of one item together, computed once at the cancel; earlier rows are not
   rewritten [Ilkin 2026-12-13, Cin7 rule, S3].
-- D A seller types a receipt's invoice cost and confirms the receipt; the seller never sees the cost again.
-  Cancelling a confirmed receipt is owner only [delegated 2026-12-13, S3].
 - D An item that does not track stock (a service) may have cost 0 without the "pulsuz" tick [delegated 2026-12-13, S3].
 - D "Running out" ("bitir") has one meaning: a forecast from recent sales, with an optional manual minimum per item
   on top [Ilkin 2026-12-13, stock audit Q14].

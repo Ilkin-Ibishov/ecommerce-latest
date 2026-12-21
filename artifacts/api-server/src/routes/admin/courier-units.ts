@@ -4,13 +4,13 @@ import {
   ReceiveCourierUnitsBody,
   WaiveCourierOwedBody,
 } from "@workspace/api-zod";
-import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { courierUnitAction, type CourierUnitAction } from "../../lib/rpc";
 import { param } from "../../lib/param";
 
-// Units "with the courier" (S4 design note §1): after a cancel at courier_assigned, a refusal at delivery or
+// Units "with the courier" (S4 design note §1): after a cancel at ready_for_dispatch, a refusal at delivery or
 // refused lines at delivery, the shop receives them back (staff or owner) or the owner marks them not returned
 // and waives what the courier owes. The database checks the quantities, the owner and the store; this router
 // checks the line is on the order in the path and hides amounts from staff.
@@ -24,16 +24,17 @@ const LIST_LIMIT = 500;
 
 type Row = Record<string, unknown>;
 
-function forRole(row: Row, role: string | undefined): Row {
+// #538 §9.2: owed and waived amounts need money.view.
+function forViewer(row: Row, req: Request): Row {
   const out: Row = { ...row };
   for (const k of OWNER_ONLY_FIELDS) {
     out[k] = row[k] === null || row[k] === undefined ? null : Number(row[k]);
   }
-  if (role !== "admin") for (const k of OWNER_ONLY_FIELDS) out[k] = null;
+  if (!can(req, "money.view")) for (const k of OWNER_ONLY_FIELDS) out[k] = null;
   return out;
 }
 
-router.get("/admin/courier-units", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/courier-units", requireTeam, guard("GET /admin/courier-units"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const { data, error } = await admin
     .from("order_courier_balances")
@@ -62,7 +63,7 @@ router.get("/admin/courier-units", requireStaffOrAdmin, async (req: Request, res
   const items = rows.map((r) => {
     const order = orders.get(String(r.order_id));
     return {
-      ...forRole(r, req.userRole),
+      ...forViewer(r, req),
       customer_name: (order?.customer_name as string | undefined) ?? null,
       order_status: (order?.status as string | undefined) ?? null,
     };
@@ -118,14 +119,15 @@ async function runAction(
     entityId: orderId,
     details: { item_id: itemId, ...("quantity" in arg ? { quantity: arg.quantity } : {}) },
   });
-  res.json(forRole(data ?? { order_id: orderId, item_id: itemId, outstanding_quantity: 0 }, req.userRole));
+  res.json(forViewer(data ?? { order_id: orderId, item_id: itemId, outstanding_quantity: 0 }, req));
 }
 
 const wholeQuantity = (q: number) => Number.isInteger(q);
 
 router.post(
   "/admin/orders/:id/courier-units/receive",
-  requireStaffOrAdmin,
+  requireTeam,
+  guard("POST /admin/orders/:id/courier-units/receive"),
   async (req: Request, res: Response): Promise<void> => {
     const parsed = ReceiveCourierUnitsBody.safeParse(req.body);
     if (!parsed.success || !wholeQuantity(parsed.data.quantity)) {
@@ -139,8 +141,8 @@ router.post(
 
 router.post(
   "/admin/orders/:id/courier-units/not-returned",
-  requireStaffOrAdmin,
-  ownerOnly,
+  requireTeam,
+  guard("POST /admin/orders/:id/courier-units/not-returned"),
   async (req: Request, res: Response): Promise<void> => {
     const parsed = MarkCourierUnitsNotReturnedBody.safeParse(req.body);
     if (!parsed.success || !wholeQuantity(parsed.data.quantity)) {
@@ -154,8 +156,8 @@ router.post(
 
 router.post(
   "/admin/orders/:id/courier-units/waive",
-  requireStaffOrAdmin,
-  ownerOnly,
+  requireTeam,
+  guard("POST /admin/orders/:id/courier-units/waive"),
   async (req: Request, res: Response): Promise<void> => {
     const parsed = WaiveCourierOwedBody.safeParse(req.body);
     if (!parsed.success || parsed.data.note.trim() === "") {

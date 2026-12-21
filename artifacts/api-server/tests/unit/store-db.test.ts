@@ -38,6 +38,13 @@ describe("createStoreDb", () => {
     }
   });
 
+  it("scopes post-T1 store tables including order_transfers", () => {
+    const { client, calls } = fakeClient();
+    const db = createStoreDb(client, A);
+    db.from("order_transfers").select("order_id, amount");
+    expect(calls.at(-1)).toEqual(["eq", "store_id", A]);
+  });
+
   it("stamps store_id on insert and upsert rows", () => {
     const { client, calls } = fakeClient();
     const db = createStoreDb(client, A);

@@ -44,8 +44,8 @@ function Row({ node, siblings, index, isSub, h }: { node: CategoryNode; siblings
           {node.is_active ? t("Admin.Categories.statusActive") : t("Admin.Categories.statusHidden")}
         </Badge>
       </td>
-      <td data-label="" className="px-4 py-2">
-        <div className="flex flex-wrap items-center justify-end gap-1">
+      <td data-label="" className="px-4 py-2 max-md:px-1">
+        <div className="flex flex-wrap items-center justify-end gap-0.5 sm:gap-1">
           <button type="button" disabled={!h.canReorder || index === 0} onClick={() => h.onMove(node, siblings, -1)}
             aria-label={name("Admin.Categories.moveUp")} title={h.canReorder ? undefined : t("Admin.Categories.orderWhileSearching")} className={iconBtn}>
             <ArrowUp size={15} aria-hidden="true" />

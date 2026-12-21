@@ -10,11 +10,29 @@ function greetingKey(hour: number): string {
   return "Admin.Shell.todayEvening";
 }
 
-function todayLabel(locale: string, now: Date): string {
+const AZ_MONTHS = [
+  "yanvar",
+  "fevral",
+  "mart",
+  "aprel",
+  "may",
+  "iyun",
+  "iyul",
+  "avqust",
+  "sentyabr",
+  "oktyabr",
+  "noyabr",
+  "dekabr",
+] as const;
+
+export function todayLabel(locale: string, now: Date): string {
+  if (locale === "az") {
+    return `${now.getDate()} ${AZ_MONTHS[now.getMonth()]}`;
+  }
   try {
-    return new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }).format(now);
+    return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(now);
   } catch {
-    return new Intl.DateTimeFormat("en", { weekday: "long", day: "numeric", month: "long" }).format(now);
+    return new Intl.DateTimeFormat("en", { day: "numeric", month: "long" }).format(now);
   }
 }
 

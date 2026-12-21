@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/context";
+import { getProxyUrl } from "@/lib/image-proxy";
 import { getTranslatedField } from "@/lib/utils";
 
 const STORAGE_KEY = "ilk_recently_viewed";
@@ -91,67 +92,75 @@ export default function RecentlyViewed({ locale, excludeId }: { locale: string; 
     getTranslatedField(p.product_translations, locale, "title", "");
 
   return (
-    <section className="border-t border-border pt-10 mt-10">
-      <h2 className="text-xl font-bold mb-5">{t("RecentlyViewed.title")}</h2>
+    <section aria-label={t("RecentlyViewed.title")} className="mt-10 border-t border-border pt-10">
+      <h2 className="mb-5 text-xl font-semibold tracking-[-0.02em] text-foreground md:text-[26px]">{t("RecentlyViewed.title")}</h2>
       <div className="relative group">
         {/* Left Arrow */}
         {canScrollLeft && (
           <button
+            type="button"
             onClick={() => scrollByPage("left")}
             aria-label={t("RecentlyViewed.previous")}
-            className="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 z-10 w-9 h-9 items-center justify-center rounded-full bg-background border border-border shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-accent"
+            className="d-press absolute left-0 top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-input bg-background text-foreground opacity-0 transition-opacity duration-200 hover:bg-muted focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 md:flex md:size-9"
           >
-            <ChevronLeft size={18} />
+            <ChevronLeft size={18} aria-hidden="true" />
           </button>
         )}
 
         {/* Scroll Container */}
         <div
           ref={scrollRef}
-          className="flex gap-3 overflow-x-auto pb-2"
-          style={{
-            scrollSnapType: "x mandatory",
-            scrollBehavior: "smooth",
-          }}
+          className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-2 motion-safe:scroll-smooth"
         >
-          {products.map((p: any) => (
-            <Link
-              key={p.id}
-              href={`/${locale}/products/${p.slug}`}
-              className="shrink-0 w-36 rounded-xl border border-border overflow-hidden hover:shadow-md transition group/card"
-              style={{ scrollSnapAlign: "start" }}
-            >
-              <div className="aspect-square bg-muted overflow-hidden">
-                {p.product_images?.[0]?.url ? (
-                  <img
-                    src={p.product_images[0].url}
-                    alt={getTitle(p)}
-                    className="object-cover w-full h-full group-hover/card:scale-105 transition-transform duration-300"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">
-                    {t("Aria.noImage")}
-                  </div>
-                )}
-              </div>
-              <div className="p-2">
-                <p className="text-xs line-clamp-2 group-hover/card:text-brand transition leading-snug">
-                  {getTitle(p)}
-                </p>
-                <p className="text-xs font-bold text-brand mt-1">{Number(p.price).toFixed(2)} AZN</p>
-              </div>
-            </Link>
-          ))}
+          {products.map((p: any) => {
+            const rawImage = p.product_images?.[0]?.url as string | undefined;
+            return (
+              <Link
+                key={p.id}
+                href={`/${locale}/products/${p.slug}`}
+                className="d-press group/card flex w-36 shrink-0 snap-start flex-col gap-2.5 rounded-xl text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4"
+              >
+                <div className="aspect-[4/5] overflow-hidden rounded-xl bg-muted">
+                  {rawImage ? (
+                    <img
+                      src={getProxyUrl(rawImage, "thumbnail")}
+                      alt={getTitle(p)}
+                      loading="lazy"
+                      className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-[400ms] motion-safe:ease-d motion-safe:group-hover/card:scale-[1.03]"
+                      onError={(e) => {
+                        if (e.currentTarget.src !== rawImage) {
+                          e.currentTarget.src = rawImage;
+                        }
+                      }}
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
+                      {t("Aria.noImage")}
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-col gap-1 px-0.5">
+                  <p className="line-clamp-2 text-sm font-medium leading-snug text-foreground">
+                    {getTitle(p)}
+                  </p>
+                  <p className="tabular text-[15px] font-semibold text-foreground">
+                    {Number(p.price).toFixed(2)} AZN
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
         </div>
 
         {/* Right Arrow */}
         {canScrollRight && (
           <button
+            type="button"
             onClick={() => scrollByPage("right")}
             aria-label={t("RecentlyViewed.next")}
-            className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 z-10 w-9 h-9 items-center justify-center rounded-full bg-background border border-border shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 hover:bg-accent"
+            className="d-press absolute right-0 top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-input bg-background text-foreground opacity-0 transition-opacity duration-200 hover:bg-muted focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover:opacity-100 md:flex md:size-9"
           >
-            <ChevronRight size={18} />
+            <ChevronRight size={18} aria-hidden="true" />
           </button>
         )}
       </div>

@@ -2,30 +2,46 @@ import type { CSSProperties } from "react";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const ROAD = ["pending", "phone_verified", "courier_assigned", "shipped", "delivered"] as const;
+const BASE_ROAD = ["pending", "phone_verified", "ready_for_dispatch", "shipped", "delivered"];
+// #493: the optional preparing step shows on the road only while the order is in it.
+const PREPARING_ROAD = ["pending", "phone_verified", "preparing", "ready_for_dispatch", "shipped", "delivered"];
+// #493: a pickup order is never on the way; one shipped before #493 stands at the ready step.
+const PICKUP_ROAD = ["pending", "phone_verified", "ready_for_dispatch", "delivered"];
+const PICKUP_PREPARING_ROAD = ["pending", "phone_verified", "preparing", "ready_for_dispatch", "delivered"];
 
 /**
- * Where an order is on its road: placed, confirmed by phone, courier set, on the way, delivered.
- * Steps passed are ink, the current one is marked, a refused or cancelled order ends in a red step.
+ * Where an order is on its road: placed, confirmed by phone, (preparing,) ready to go out, on the way, delivered.
+ * Steps passed are ink, the current one is marked, a refused or cancelled order ends in a red step, and a failed
+ * delivery attempt shows red where "on the way" stands, with delivered still ahead.
  * Read-only: the status itself still changes in the status panel. Vertical on a phone, a row from tablet up.
  */
 export function OrderTimeline({
   status,
   label,
   ariaLabel,
+  isPickup = false,
 }: {
   status: string;
   label: (status: string) => string;
   ariaLabel: string;
+  isPickup?: boolean;
 }) {
+  const ROAD = isPickup
+    ? (status === "preparing" ? PICKUP_PREPARING_ROAD : PICKUP_ROAD)
+    : (status === "preparing" ? PREPARING_ROAD : BASE_ROAD);
   const refused = status === "refused_at_delivery";
   const cancelled = status === "cancelled";
+  const failed = status === "delivery_failed";
   // A refused order went all the way to the door; a cancelled one shows only the red end (its stage is unknown).
-  const reached = refused ? ROAD.length - 1 : cancelled ? -1 : ROAD.indexOf(status as (typeof ROAD)[number]);
+  const at = isPickup && status === "shipped" ? "ready_for_dispatch" : status;
+  const reached = refused ? ROAD.length - 1 : cancelled ? -1 : failed ? ROAD.indexOf("shipped") : ROAD.indexOf(at);
   const steps: { key: string; state: "done" | "current" | "todo" | "stop" }[] = ROAD.map((s, i) => ({
     key: s,
     state: i < reached || (i === reached && s === "delivered") ? "done" : i === reached ? "current" : "todo",
   }));
+  if (failed) {
+    steps.splice(reached, 1, { key: status, state: "stop" });
+  }
   if (refused || cancelled) {
     steps.splice(refused ? ROAD.length - 1 : 0, refused ? 1 : ROAD.length, { key: status, state: "stop" });
   }

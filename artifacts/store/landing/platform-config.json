@@ -1,7 +1,7 @@
 {
-  "_note": "Brand is Satio (chosen 2026-12-13); its wordmark and favicon are files in landing/img. Domain is still the test domain until satio.az is bought.",
+  "_note": "Brand is Satio (chosen 2026-12-13); its wordmark and favicon are files in landing/img. Primary platform domain is satio.website (test uses test.satio.website via VITE_PLATFORM_DOMAIN).",
   "brand": "Satio",
-  "domain": "ilk-electronics.xyz",
+  "domain": "satio.website",
   "contactWhatsapp": "",
   "signupPath": "#start",
   "signupOpen": true,
@@ -44,5 +44,5 @@
       "staff": 15
     }
   ],
-  "apiBase": "https://api-production-2c05c05d.up.railway.app/api"
+  "apiBase": "https://api-production-df0115cb.up.railway.app/api"
 }

@@ -7,12 +7,14 @@ import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/re
 
 const mocks = vi.hoisted(() => ({ adminJson: vi.fn() }));
 
+// #541: these screens follow permissions; the tests render them as the owner.
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor("admin") }; });
 vi.mock("@/lib/admin-fetch", async () => {
   const actual = await vi.importActual<typeof import("@/lib/admin-fetch")>("@/lib/admin-fetch");
   return { ...actual, adminJson: mocks.adminJson };
 });
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 
 import { AdminApiError } from "@/lib/admin-fetch";
 import { cashErrorKey, countIsValid, countTotal, countsOf, whatsappLink } from "@/components/admin/cash/cash-api";

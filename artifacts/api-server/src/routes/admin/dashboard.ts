@@ -1,6 +1,7 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { z } from "zod";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
+import { reportRequestError } from "../../lib/observability";
 
 const router: IRouter = Router();
 
@@ -156,7 +157,8 @@ export function buildDashboardSummaryResponse(raw: DashboardRpcPayload) {
 // GET /admin/dashboard/summary — SQL-aggregated dashboard KPIs & charts (SHL-005, SHL-006)
 router.get(
   "/admin/dashboard/summary",
-  requireAdmin,
+  requireTeam,
+  guard("GET /admin/dashboard/summary"),
   async (req: Request, res: Response): Promise<void> => {
     const queryParsed = summaryQuerySchema.safeParse(req.query);
     if (!queryParsed.success) {
@@ -177,6 +179,7 @@ router.get(
 
     if (error) {
       req.log.error({ err: error }, "Failed to fetch dashboard summary");
+      reportRequestError(req, error, "Failed to load dashboard summary");
       res.status(500).json({ error: "Failed to load dashboard summary" });
       return;
     }
@@ -184,11 +187,39 @@ router.get(
     const payloadParsed = dashboardRpcResultSchema.safeParse(data);
     if (!payloadParsed.success) {
       req.log.error({ issues: payloadParsed.error.issues }, "Failed to parse dashboard summary payload");
+      reportRequestError(req, payloadParsed.error, "Invalid dashboard summary response");
       res.status(500).json({ error: "Invalid dashboard summary response" });
       return;
     }
 
-    res.json(buildDashboardSummaryResponse(payloadParsed.data));
+    // get_dashboard_summary counts all public.users rows (including staff/couriers/owner).
+    // Override with customer-only head counts when the Supabase client exposes .from().
+    const parsedData = payloadParsed.data;
+    if (typeof (req.admin as { from?: unknown })?.from === "function") {
+      const db = req.admin as unknown as {
+        from(table: string): {
+          select(cols: string, opts: { count: "exact"; head: true }): {
+            eq(col: string, val: string): {
+              gte(col: string, val: string): {
+                lte(col: string, val: string): Promise<{ count: number | null; error: unknown }>;
+              };
+            };
+          };
+        };
+      };
+      const [curCust, prevCust] = await Promise.all([
+        db.from("users").select("id", { count: "exact", head: true }).eq("role", "customer").gte("created_at", from).lte("created_at", to),
+        db.from("users").select("id", { count: "exact", head: true }).eq("role", "customer").gte("created_at", compareFrom).lte("created_at", compareTo),
+      ]);
+      if (!curCust.error && typeof curCust.count === "number") {
+        parsedData.current.new_customers = curCust.count;
+      }
+      if (!prevCust.error && typeof prevCust.count === "number") {
+        parsedData.previous.new_customers = prevCust.count;
+      }
+    }
+
+    res.json(buildDashboardSummaryResponse(parsedData));
   },
 );
 

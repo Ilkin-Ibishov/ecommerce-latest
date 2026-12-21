@@ -1,5 +1,6 @@
 import { storeIdOf } from "../lib/store-scope";
-import { requireAdmin } from "../middlewares/requireAdmin";
+import { reportRequestError } from "../lib/observability";
+import { requireTeam, guard } from "../middlewares/requireTeam";
 import { validateAndUpload, AssetValidationError } from "../lib/asset-uploader";
 import { router, MAX_IMAGES_PER_PRODUCT, uploadProductImageMiddleware, paramStr, productExists, getImageCount, getNextSortOrder } from "./product-images-shared";
 
@@ -14,7 +15,8 @@ import { router, MAX_IMAGES_PER_PRODUCT, uploadProductImageMiddleware, paramStr,
  */
 router.post(
   "/admin/products/:id/images/upload",
-  requireAdmin,
+  requireTeam,
+  guard("POST /admin/products/:id/images/upload"),
   uploadProductImageMiddleware,
   async (req, res): Promise<void> => {
     const ctx = { admin: req.admin!, user: req.user! };
@@ -65,6 +67,7 @@ router.post(
 
       if (error) {
         req.log.error({ error, productId }, "Failed to save uploaded image record");
+        reportRequestError(req, error, "Failed to save uploaded image record");
         res.status(500).json({ error: "Upload succeeded but failed to save image record" });
         return;
       }
@@ -86,6 +89,7 @@ router.post(
         return;
       }
       req.log.error({ err, productId }, "Unexpected error uploading product image");
+      reportRequestError(req, err, "Unexpected error uploading product image");
       res.status(500).json({ error: "Upload failed" });
     }
   }

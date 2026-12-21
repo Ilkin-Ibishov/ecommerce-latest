@@ -9,7 +9,7 @@ import { CourierDeliveryCard, type CourierOrder } from "@/pages/admin/courier/Co
 
 const h = React.createElement;
 
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/lib/i18n/context");
 
 afterEach(cleanup);
 
@@ -75,8 +75,20 @@ describe("S10 delivery method form", () => {
     const r = draftToBody({ ...EMPTY_DRAFT, name: " Kuryer ", price: "5", free_over: "100", cities: ["Bakı"] });
     expect(r.body).toEqual({
       name: "Kuryer", price: 5, free_over: 100, eta_min_days: null, eta_max_days: null,
-      reach_all: false, is_pickup: false, is_active: true, cities: ["Bakı"],
+      reach_all: false, kind: "own_courier", is_pickup: false, default_carrier_name: null, is_active: true, cities: ["Bakı"],
     });
+  });
+
+  it("sends the kind, with the default carrier only for external and post (#492)", () => {
+    const base = { ...EMPTY_DRAFT, name: "Wolt", price: "4", reach_all: true };
+    expect(draftToBody({ ...base, kind: "external", default_carrier_name: " Wolt " }).body).toMatchObject({
+      kind: "external", is_pickup: false, default_carrier_name: "Wolt",
+    });
+    expect(draftToBody({ ...base, kind: "own_courier", default_carrier_name: "Wolt" }).body).toMatchObject({
+      kind: "own_courier", default_carrier_name: null,
+    });
+    expect(draftToBody({ ...base, kind: "pickup" }).body).toMatchObject({ kind: "pickup", is_pickup: true });
+    expect(draftToBody({ ...base, kind: "post", default_carrier_name: "x".repeat(61) }).error).toBe("Admin.Delivery.err_carrier");
   });
 });
 
@@ -99,8 +111,24 @@ describe("S10 courier delivery card", () => {
     confirm.mockRestore();
   });
 
-  it("shows the customer's phone as a call link", () => {
+  it("shows call and WhatsApp action links instead of the raw phone number", () => {
     render(h(CourierDeliveryCard, { order, statusLabel: (st: string) => st, act: vi.fn() }));
-    expect(screen.getByRole("link").getAttribute("href")).toBe("tel:+994501112233");
+    expect(screen.queryByText("+994501112233")).toBeNull();
+    const callLink = screen.getByRole("link", { name: /^Admin\.Delivery\.callCustomer/ });
+    const waLink = screen.getByRole("link", { name: /^Admin\.Delivery\.whatsappCustomer/ });
+    expect(callLink.getAttribute("href")).toBe("tel:+994501112233");
+    expect(waLink.getAttribute("href")).toBe("https://wa.me/994501112233");
+  });
+
+  it("opens a map app picker for the delivery location", () => {
+    render(h(CourierDeliveryCard, { order, statusLabel: (st: string) => st, act: vi.fn() }));
+    const locationBtn = screen.getByRole("button", { name: /^Admin\.Delivery\.openInMaps/ });
+    fireEvent.click(locationBtn);
+    const encoded = encodeURIComponent("Bakı, Nizami 1");
+    expect(screen.getByRole("link", { name: "Google Maps" }).getAttribute("href")).toBe(`https://www.google.com/maps/search/?api=1&query=${encoded}`);
+    expect(screen.getByRole("link", { name: "Waze" }).getAttribute("href")).toBe(`https://waze.com/ul?q=${encoded}&navigate=yes`);
+    expect(screen.getByRole("link", { name: "Yandex Maps" }).getAttribute("href")).toBe(`https://yandex.com/maps/?text=${encoded}`);
+    expect(screen.getByRole("link", { name: "Apple Maps" }).getAttribute("href")).toBe(`https://maps.apple.com/?q=${encoded}`);
+    expect(screen.getByRole("link", { name: "Admin.Delivery.otherMapApp" }).getAttribute("href")).toBe(`geo:0,0?q=${encoded}`);
   });
 });

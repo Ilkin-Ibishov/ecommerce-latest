@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { I18nProvider, useI18n } from "@/lib/i18n/context";
-import { AdminRoleContext, type AdminUserRole } from "@/lib/hooks/useAdminRole";
-import { isStaffAllowedAdminPath } from "./admin-layout/nav";
+import { AdminRoleContext } from "@/lib/hooks/useAdminRole";
+import { isOwner } from "@/lib/admin-access";
+import { canOpen, firstVisibleHref } from "./admin-layout/modules";
 import { useAdminSession } from "./admin-layout/useAdminSession";
 import { useMobileDrawer } from "./admin-layout/useMobileDrawer";
 import { useStoreBrand } from "./admin-layout/useStoreBrand";
@@ -12,14 +13,17 @@ import { AdminBottomNav } from "./admin-layout/AdminBottomNav";
 import { CommandPalette } from "./admin-layout/CommandPalette";
 import { PlusSheet } from "./admin-layout/PlusSheet";
 import { DesignScope } from "@/components/design/DesignScope";
+import { ModuleHeader } from "./admin-layout/ModuleHeader";
+import { headerRoute } from "./admin-layout/module-chrome";
+import { ModuleChromeContext } from "@/components/admin/module-chrome-context";
 import { PlanBanner } from "@/components/admin/PlanBanner";
 import {
   AdminLoading, AdminErrorScreen, AdminNotStaffScreen, AdminCourierScreen, AdminSignInScreen, AdminOwnerOnlyScreen,
+  AdminEmptyRoleScreen,
 } from "./admin-layout/AuthScreens";
 
 import { VALID_LOCALES, LOCALE_STORAGE_KEY, DEFAULT_LOCALE, getStoredLocale } from "@/lib/admin-locale";
 export { VALID_LOCALES, LOCALE_STORAGE_KEY, DEFAULT_LOCALE, getStoredLocale };
-export { isStaffAllowedAdminPath };
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const [adminLocale, setAdminLocale] = useState<string>(getStoredLocale);
@@ -35,7 +39,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <I18nProvider locale={adminLocale}>
+    <I18nProvider locale={adminLocale} includeAdmin>
       <DesignScope />
       <AdminLayoutInner adminLocale={adminLocale} setAdminLocale={setAdminLocale}>
         {children}
@@ -56,30 +60,43 @@ function AdminLayoutInner({
   const { t } = useI18n();
   const [location, setLocation] = useLocation();
   const {
-    authStatus, setAuthStatus, userRole, userId, bootstrapAvailable, inboxCount, authed, verifySession, handleSignOut,
+    authStatus, setAuthStatus, userId, access, bootstrapAvailable, inboxCount, authed, verifySession, refreshAccess,
+    handleSignOut, sessionExpired,
   } = useAdminSession();
-  const [loginOpen, setLoginOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [plusOpen, setPlusOpen] = useState(false);
+  const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
+  const [subtitleSlot, setSubtitleSlot] = useState<HTMLElement | null>(null);
   const drawer = useMobileDrawer(location);
   // The shop's own name, logo and accent (see useStoreBrand).
   const { storeName, logoUrl } = useStoreBrand(adminLocale);
 
-  const roleContextValue = useMemo(
-    () => ({
-      role: (userRole as AdminUserRole) ?? null,
-      userId,
-      loading: authStatus === "checking",
-    }),
-    [userRole, userId, authStatus],
+  const header = headerRoute(location, access);
+  const chrome = useMemo(
+    () => ({ ownsTitle: header?.own === true, actionsSlot, subtitleSlot }),
+    [header?.own, actionsSlot, subtitleSlot],
   );
 
-  // A staff user opening /admin is sent to /admin/counter
+  const roleContextValue = useMemo(
+    () => ({ access, userId, loading: authStatus === "checking" }),
+    [access, userId, authStatus],
+  );
+
+  // #541 (§9.5): the admin opens on the first module the user sees (the owner's Today, a seller's till).
+  const home = firstVisibleHref(access);
+  const atRoot = location === "/admin" || location === "/admin/";
+  const redirectHome = authed && atRoot && !canOpen(access, "/admin") && home !== null && home !== "/admin";
   useEffect(() => {
-    if (userRole === "staff" && (location === "/admin" || location === "/admin/")) {
-      setLocation("/admin/counter");
-    }
-  }, [userRole, location, setLocation]);
+    if (redirectHome && home) setLocation(home);
+  }, [redirectHome, home, setLocation]);
+
+  // §9.5: a changed role shows on the next navigation (and window focus, in useAdminSession) without a new sign-in.
+  const lastLocation = useRef(location);
+  useEffect(() => {
+    if (lastLocation.current === location) return;
+    lastLocation.current = location;
+    void refreshAccess();
+  }, [location, refreshAccess]);
 
   // Ctrl/⌘K opens the quick jump from anywhere in the admin
   useEffect(() => {
@@ -115,12 +132,10 @@ function AdminLayoutInner({
   if (!authed) return (
     <AdminSignInScreen
       bootstrapAvailable={bootstrapAvailable}
-      loginOpen={loginOpen}
-      setLoginOpen={setLoginOpen}
       storeName={storeName}
       logoUrl={logoUrl}
+      expired={sessionExpired}
       onLoginSuccess={() => {
-        setLoginOpen(false);
         setAuthStatus("checking");
         void verifySession();
       }}
@@ -128,6 +143,7 @@ function AdminLayoutInner({
   );
 
   return (
+    <AdminRoleContext.Provider value={roleContextValue}>
     <div className="admin-theme min-h-dvh bg-background text-foreground">
       <a
         href="#admin-main"
@@ -154,9 +170,8 @@ function AdminLayoutInner({
           setSidebarOpen={drawer.setOpen}
           storeName={storeName}
           logoUrl={logoUrl}
-          userRole={userRole}
+          access={access}
           location={location}
-          inboxCount={inboxCount}
           adminLocale={adminLocale}
           setAdminLocale={setAdminLocale}
           onSignOut={() => void handleSignOut()}
@@ -174,21 +189,23 @@ function AdminLayoutInner({
           <main
             id="admin-main"
             tabIndex={-1}
-            className="mx-auto w-full max-w-[1296px] flex-1 px-4 pb-28 pt-5 focus:outline-none md:px-6 md:pb-10 md:pt-6 lg:px-8 lg:pt-7"
+            className="mx-auto w-full min-w-0 max-w-[1296px] flex-1 px-4 pb-28 pt-5 focus:outline-none md:px-6 md:pb-10 md:pt-6 lg:px-8 lg:pt-7"
           >
-            {userRole === "staff" && (location === "/admin" || location === "/admin/") ? null :
-             userRole === "staff" && !isStaffAllowedAdminPath(location) ? (
-              <AdminOwnerOnlyScreen />
+            {redirectHome ? null : home === null && !isOwner(access) ? (
+              <AdminEmptyRoleScreen />
+            ) : !canOpen(access, location) ? (
+              <AdminOwnerOnlyScreen homeHref={home} />
             ) : (
-              <AdminRoleContext.Provider value={roleContextValue}>
-                {userRole === "admin" && <PlanBanner />}
+              <ModuleChromeContext.Provider value={chrome}>
+                {header && <ModuleHeader route={header} setActionsSlot={setActionsSlot} setSubtitleSlot={setSubtitleSlot} />}
+                {isOwner(access) && <PlanBanner />}
                 {children}
-              </AdminRoleContext.Provider>
+              </ModuleChromeContext.Provider>
             )}
           </main>
 
           <AdminBottomNav
-            userRole={userRole}
+            access={access}
             location={location}
             menuButtonRef={drawer.menuButtonRef}
             menuOpen={drawer.open}
@@ -198,8 +215,9 @@ function AdminLayoutInner({
         </div>
       </div>
 
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} userRole={userRole} />
-      <PlusSheet open={plusOpen} onOpenChange={setPlusOpen} userRole={userRole} />
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} access={access} />
+      <PlusSheet open={plusOpen} onOpenChange={setPlusOpen} access={access} />
     </div>
+    </AdminRoleContext.Provider>
   );
 }

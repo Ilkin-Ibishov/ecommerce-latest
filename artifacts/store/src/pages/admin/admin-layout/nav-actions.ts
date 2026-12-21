@@ -1,15 +1,15 @@
 import {
   ScanLine, Camera, PackageCheck, Boxes, ShoppingCart, BookmarkCheck, ClipboardCheck, ListOrdered, RotateCcw,
-  LayoutDashboard, Landmark, Wallet,
   type LucideIcon,
 } from "lucide-react";
-import { isStaffAllowedAdminPath } from "./nav";
+import { hasPermission, isOwner, type AdminAccess } from "@/lib/admin-access";
+import { canOpen, canSee, moduleHref, visibleModules, type ModuleKey, type NavGate } from "./modules";
 
 /**
  * Quick actions for the phone "+" sheet and the command palette. Each one only opens a screen
  * that already exists; nothing here starts work by itself.
  */
-export interface QuickAction {
+export interface QuickAction extends NavGate {
   id: string;
   href: string;
   titleKey: string;
@@ -17,49 +17,53 @@ export interface QuickAction {
   icon: LucideIcon;
   /** Big tile on the "+" sheet (the rest are rows). */
   big?: true;
-  adminOnly?: true;
 }
 
 export const quickActions: QuickAction[] = [
-  { id: "sell", href: "/admin/counter", titleKey: "Admin.Shell.actSell", subKey: "Admin.Shell.actSellSub", icon: ScanLine, big: true },
-  { id: "product", href: "/admin/products/new", titleKey: "Admin.Shell.actProduct", subKey: "Admin.Shell.actProductSub", icon: Camera, big: true, adminOnly: true },
-  { id: "receive", href: "/admin/receipts", titleKey: "Admin.Shell.actReceive", subKey: "Admin.Shell.actReceiveSub", icon: PackageCheck, big: true, adminOnly: true },
-  { id: "stock", href: "/admin/inventory", titleKey: "Admin.Shell.actStock", subKey: "Admin.Shell.actStockSub", icon: Boxes, big: true },
-  { id: "order", href: "/admin/orders/new", titleKey: "Admin.OrderDesk.newOrder", subKey: "Admin.Shell.actOrderSub", icon: ShoppingCart },
-  { id: "reserve", href: "/admin/reservations", titleKey: "Admin.Shell.actReserve", subKey: "Admin.Shell.actReserveSub", icon: BookmarkCheck },
-  { id: "return", href: "/admin/returns/new", titleKey: "Admin.Shell.actReturn", subKey: "Admin.Shell.actReturnSub", icon: RotateCcw },
-  { id: "count", href: "/admin/stocktakes", titleKey: "Admin.Shell.actCount", subKey: "Admin.Shell.actCountSub", icon: ClipboardCheck },
-  { id: "reorder", href: "/admin/inventory/reorder", titleKey: "Admin.Shell.actReorder", subKey: "Admin.Shell.actReorderSub", icon: ListOrdered, adminOnly: true },
+  { id: "sell", href: "/admin/counter", titleKey: "Admin.Shell.actSell", subKey: "Admin.Shell.actSellSub", icon: ScanLine, big: true, perm: "counter.manage" },
+  { id: "product", href: "/admin/products/new", titleKey: "Admin.Shell.actProduct", subKey: "Admin.Shell.actProductSub", icon: Camera, big: true, perm: "products.manage" },
+  { id: "receive", href: "/admin/receipts", titleKey: "Admin.Shell.actReceive", subKey: "Admin.Shell.actReceiveSub", icon: PackageCheck, big: true, perm: "stock.manage" },
+  { id: "stock", href: "/admin/inventory", titleKey: "Admin.Shell.actStock", subKey: "Admin.Shell.actStockSub", icon: Boxes, big: true, perm: "stock.manage" },
+  { id: "order", href: "/admin/orders/new", titleKey: "Admin.OrderDesk.newOrder", subKey: "Admin.Shell.actOrderSub", icon: ShoppingCart, perm: "orders.manage" },
+  { id: "reserve", href: "/admin/reservations", titleKey: "Admin.Shell.actReserve", subKey: "Admin.Shell.actReserveSub", icon: BookmarkCheck, perm: "orders.manage|counter.manage" },
+  { id: "return", href: "/admin/returns/new", titleKey: "Admin.Shell.actReturn", subKey: "Admin.Shell.actReturnSub", icon: RotateCcw, perm: "orders.manage|counter.manage" },
+  { id: "count", href: "/admin/stocktakes", titleKey: "Admin.Shell.actCount", subKey: "Admin.Shell.actCountSub", icon: ClipboardCheck, perm: "stock.manage" },
+  { id: "reorder", href: "/admin/inventory/reorder", titleKey: "Admin.Shell.actReorder", subKey: "Admin.Shell.actReorderSub", icon: ListOrdered, perm: "stock.adjust" },
 ];
 
-/** Owners see every action; anyone else only actions whose screen their role may open. */
-export function visibleQuickActions(userRole: string | null): QuickAction[] {
-  if (userRole === "admin") return quickActions;
-  return quickActions.filter((a) => !a.adminOnly && isStaffAllowedAdminPath(a.href));
+/** #541: an action shows when its own key allows it and its screen may open (same keys as the routes). */
+export function visibleQuickActions(access: AdminAccess): QuickAction[] {
+  return quickActions.filter((a) => canSee(access, a) && canOpen(access, a.href));
 }
 
 export interface MobileTab {
+  moduleKey: ModuleKey;
   href: string;
   labelKey: string;
   icon: LucideIcon;
 }
 
+/** An employee's bar, in order of preference; the first three modules they see fill it (#541). */
+const TEAM_BAR_ORDER: readonly ModuleKey[] = ["till", "orders", "money", "today", "stock", "products", "customers", "storefront", "team"];
+
 /**
- * The two tabs either side of "+" on the phone bar (the last slot is "More"). The owner starts the
- * day on Today and keeps Money close; a seller's day is the till and the cash box.
+ * The module keys on the phone bar either side of "+" (the last slot is "More"). The owner starts the
+ * day on Today and keeps Money close; a seller's day is the till and the cash box; any other role gets its
+ * first visible modules.
  */
-export function mobileTabs(userRole: string | null): [MobileTab, MobileTab, MobileTab] {
-  const orders: MobileTab = { href: "/admin/orders", labelKey: "Admin.Nav.orders", icon: ShoppingCart };
-  if (userRole === "admin") {
-    return [
-      { href: "/admin", labelKey: "Admin.Nav.dashboard", icon: LayoutDashboard },
-      orders,
-      { href: "/admin/money", labelKey: "Admin.Nav.money", icon: Landmark },
-    ];
-  }
-  return [
-    { href: "/admin/counter", labelKey: "Admin.Nav.counter", icon: ScanLine },
-    orders,
-    { href: "/admin/cash", labelKey: "Admin.Shell.tabCash", icon: Wallet },
-  ];
+export function mobileTabKeys(access: AdminAccess): ModuleKey[] {
+  if (isOwner(access)) return ["today", "orders", "money"];
+  const visible = new Set(visibleModules(access).map((m) => m.key));
+  return TEAM_BAR_ORDER.filter((key) => visible.has(key)).slice(0, 3);
+}
+
+/** The bar's tabs, read from the module map; Money without money.view (the cash box only) keeps its "Cash" label. */
+export function mobileTabs(access: AdminAccess): MobileTab[] {
+  const modules = visibleModules(access);
+  return mobileTabKeys(access).flatMap((key) => {
+    const module = modules.find((m) => m.key === key);
+    if (!module) return [];
+    const labelKey = key === "money" && !hasPermission(access, "money.view") ? "Admin.Shell.tabCash" : module.labelKey;
+    return [{ moduleKey: key, href: moduleHref(module), labelKey, icon: module.icon }];
+  });
 }

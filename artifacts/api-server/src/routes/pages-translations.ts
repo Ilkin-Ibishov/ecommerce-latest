@@ -1,17 +1,19 @@
 import sanitizeHtml from "sanitize-html";
 import { UpsertPageTranslationBody } from "@workspace/api-zod";
 import type { Database } from "@workspace/supabase-types";
-import { requireAdmin } from "../middlewares/requireAdmin";
+import { requireTeam, guard } from "../middlewares/requireTeam";
 import { writeAudit } from "../lib/audit";
 import { router, SUPPORTED_LOCALES, SANITIZE_CONFIG, type Locale } from "./pages-shared";
 import { param } from "../lib/param";
+import { reportRequestError } from "../lib/observability";
+import { zodErrorText } from "../lib/zod-error";
 
 /**
  * PUT /api/admin/pages/:id/translations/:locale
  * Admin-only — upsert a page translation for the given locale.
  * Validates title, content size, meta_title, meta_description.
  */
-router.put("/admin/pages/:id/translations/:locale", requireAdmin, async (req, res): Promise<void> => {
+router.put("/admin/pages/:id/translations/:locale", requireTeam, guard("PUT /admin/pages/:id/translations/:locale"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
   const rawId = param(req, "id");
@@ -39,7 +41,7 @@ router.put("/admin/pages/:id/translations/:locale", requireAdmin, async (req, re
 
   const parsed = UpsertPageTranslationBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
   // Title and meta lengths are checked by the schema; the byte limit below stays here.
@@ -75,6 +77,7 @@ router.put("/admin/pages/:id/translations/:locale", requireAdmin, async (req, re
 
   if (upsertError) {
     req.log.error({ error: upsertError }, "Failed to upsert page translation");
+    reportRequestError(req, upsertError, "Failed to save translation");
     res.status(500).json({ error: "Failed to save translation" });
     return;
   }

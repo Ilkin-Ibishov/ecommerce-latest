@@ -1,11 +1,11 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { storeDb } from "../../lib/store-db";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { logger } from "../../lib/logger";
 import { sendDbError } from "../../lib/db-error";
 import { fetchAllPaged } from "../../lib/pagination";
+import { reportRequestError } from "../../lib/observability";
 
 const router = Router();
 
@@ -63,6 +63,7 @@ type ReorderSuggestionRow = z.infer<typeof reorderSuggestionRowSchema>;
 
 const availabilityRowSchema = z.object({
   product_id: z.string().uuid(),
+  price: z.coerce.number().optional(),
   on_hand: z.coerce.number(),
   reserved_quantity: z.coerce.number(),
   available_quantity: z.coerce.number().nullable(),
@@ -89,6 +90,7 @@ function parseSignals<T>(req: Request, res: Response, schema: z.ZodType<T>, data
   const parsed = schema.safeParse(data ?? []);
   if (!parsed.success) {
     (req.log || logger).error({ issues: parsed.error.issues }, `Failed to parse ${label}`);
+    reportRequestError(req, parsed.error, `Failed to parse ${label}`);
     res.status(500).json({ error: "Failed to parse inventory signals data" });
     return null;
   }
@@ -167,16 +169,16 @@ async function getSignalSettings(req: Request): Promise<SignalSettings> {
 }
 
 // GET /admin/inventory/signals/summary — Dashboard counts
-router.get("/admin/inventory/signals/summary", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/inventory/signals/summary", requireTeam, guard("GET /admin/inventory/signals/summary"), async (req: Request, res: Response): Promise<void> => {
   const admin = storeDb(req);
-  const isAdmin = req.userRole === "admin";
+  const seesReorder = can(req, "stock.adjust"); // #538 §9.2: the reorder count needs stock.adjust
   const client = getSignalsClient(admin);
   const settings = await getSignalSettings(req);
 
   const [lowRes, deadRes, reorderRes] = await Promise.all([
     client.rpc("get_low_stock_signals", { p_search: null, p_status: null }),
     client.rpc("get_dead_stock_signals", { p_days: settings.deadStockDays }),
-    isAdmin
+    seesReorder
       ? client.rpc("get_reorder_suggestions", {
           p_window_days: settings.reorderWindowDays,
           p_target_days: settings.reorderTargetDays,
@@ -196,7 +198,7 @@ router.get("/admin/inventory/signals/summary", requireStaffOrAdmin, async (req: 
   if (!deadRows) return;
 
   let reorderRows: ReorderSuggestionRow[] | null = null;
-  if (isAdmin) {
+  if (seesReorder) {
     reorderRows = parseSignals(req, res, z.array(reorderSuggestionRowSchema), reorderRes.data, "reorder suggestions");
     if (!reorderRows) return;
   }
@@ -210,7 +212,7 @@ router.get("/admin/inventory/signals/summary", requireStaffOrAdmin, async (req: 
 });
 
 // GET /admin/inventory/signals/low-stock — Low & out of stock list
-router.get("/admin/inventory/signals/low-stock", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/inventory/signals/low-stock", requireTeam, guard("GET /admin/inventory/signals/low-stock"), async (req: Request, res: Response): Promise<void> => {
   const admin = storeDb(req);
   const search = typeof req.query.search === "string" ? req.query.search : null;
   const status = typeof req.query.status === "string" && ["out", "low"].includes(req.query.status) ? req.query.status : null;
@@ -227,12 +229,12 @@ router.get("/admin/inventory/signals/low-stock", requireStaffOrAdmin, async (req
   res.json({ variants: rows, count: rows.length });
 });
 
-// GET /admin/inventory/signals/dead-stock — Dead stock list (cost stripped for staff)
-router.get("/admin/inventory/signals/dead-stock", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+// GET /admin/inventory/signals/dead-stock — Dead stock list (cost stripped without money.view)
+router.get("/admin/inventory/signals/dead-stock", requireTeam, guard("GET /admin/inventory/signals/dead-stock"), async (req: Request, res: Response): Promise<void> => {
   const admin = storeDb(req);
   const settings = await getSignalSettings(req);
   const days = parseQueryPositiveInt(req.query.days) ?? settings.deadStockDays;
-  const isAdmin = req.userRole === "admin";
+  const seesCost = can(req, "money.view"); // #538 §9.2: capital tied up is cost
 
   let variantIds: string[] | null = null;
   if (req.query.variant_ids !== undefined) {
@@ -254,7 +256,7 @@ router.get("/admin/inventory/signals/dead-stock", requireStaffOrAdmin, async (re
   const rawRows = parseSignals(req, res, z.array(deadStockRowSchema), data, "dead stock signals");
   if (!rawRows) return;
 
-  if (isAdmin) {
+  if (seesCost) {
     const totalCapital = rawRows.reduce((sum, r) => sum + Number(r.capital_tied_up || 0), 0);
     res.json({
       days,
@@ -271,7 +273,7 @@ router.get("/admin/inventory/signals/dead-stock", requireStaffOrAdmin, async (re
 });
 
 // GET /admin/inventory/signals/reorder — Reorder suggestions (owner-only)
-router.get("/admin/inventory/signals/reorder", requireAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/inventory/signals/reorder", requireTeam, guard("GET /admin/inventory/signals/reorder"), async (req: Request, res: Response): Promise<void> => {
   const admin = storeDb(req);
   const settings = await getSignalSettings(req);
   const windowDays = parseQueryPositiveInt(req.query.windowDays) ?? settings.reorderWindowDays;
@@ -295,12 +297,12 @@ router.get("/admin/inventory/signals/reorder", requireAdmin, async (req: Request
 });
 
 // GET /admin/inventory/availability — Aggregate variant availability for inventory overview
-router.get("/admin/inventory/availability", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/inventory/availability", requireTeam, guard("GET /admin/inventory/availability"), async (req: Request, res: Response): Promise<void> => {
   const admin = storeDb(req);
   const { data, error } = await fetchAllPaged<Record<string, unknown>>(async (from, to) =>
     await admin
       .from("product_variant_availability")
-      .select("product_id, on_hand, reserved_quantity, available_quantity, deficit_quantity")
+      .select("product_id, price, on_hand, reserved_quantity, available_quantity, deficit_quantity")
       .order("product_id", { ascending: true })
       .order("variant_id", { ascending: true })
       .range(from, to),

@@ -40,7 +40,9 @@ export default function StocktakesPage() {
   const { t } = useI18n();
   const [, setLocation] = useLocation();
   const rawSearch = useSearch();
-  const { isAdmin } = useAdminRole();
+  const { can } = useAdminRole();
+  // #541: posting, reviewing, deleting and opening counts need stock.adjust; counting stock.manage.
+  const adjusts = can("stock.adjust");
   const { confirm, dialogProps } = useConfirm();
 
   const [actionError, setActionError] = useState<string | null>(null);
@@ -107,7 +109,7 @@ export default function StocktakesPage() {
       <AdminPageHeader
         title={t("Admin.Stocktakes.title")}
         subtitle={t("Admin.Stocktakes.subtitle")}
-        actions={
+        actions={can("stock.manage") && (
           <button
             type="button"
             onClick={() => setModalOpen(true)}
@@ -116,7 +118,7 @@ export default function StocktakesPage() {
             <Plus size={18} />
             {t("Admin.Stocktakes.newCount")}
           </button>
-        }
+        )}
       />
 
       {actionError && (
@@ -211,7 +213,7 @@ export default function StocktakesPage() {
                     {formatDate(st.posting_date || st.created_at)}
                   </td>
                   <td className="px-5 py-4 text-right space-x-2">
-                    {st.status === "draft" && (
+                    {st.status === "draft" && can("stock.manage") && (
                       <Link
                         href={`/admin/stocktakes/${st.id}/count`}
                         className={dButtonVariants()}
@@ -219,7 +221,7 @@ export default function StocktakesPage() {
                         {t("Admin.Stocktakes.countAction")}
                       </Link>
                     )}
-                    {isAdmin && (
+                    {adjusts && (
                       <Link
                         href={`/admin/stocktakes/${st.id}/review`}
                         className={cn(dButtonVariants({ variant: "outline" }))}
@@ -229,7 +231,7 @@ export default function StocktakesPage() {
                           : t("Admin.Stocktakes.viewReport")}
                       </Link>
                     )}
-                    {isAdmin && st.status === "draft" && (
+                    {adjusts && st.status === "draft" && (
                       <button
                         type="button"
                         onClick={() => handleDiscardDraft(st)}
@@ -256,7 +258,7 @@ export default function StocktakesPage() {
 
       <NewStocktakeModal
         open={modalOpen}
-        isAdmin={isAdmin}
+        canOpeningCount={adjusts}
         onClose={() => setModalOpen(false)}
         onCreated={(id) => {
           setModalOpen(false);

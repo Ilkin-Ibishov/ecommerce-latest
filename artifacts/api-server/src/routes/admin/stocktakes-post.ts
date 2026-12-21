@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { sendStockItemsError } from "../../lib/stock-item-errors";
@@ -17,7 +17,7 @@ import {
 } from "./stocktakes-shared";
 
 // ─── 8. Set Opening Costs (Owner-Only) ────────────────────────────────────────
-router.post("/admin/stocktakes/:id/opening-costs", requireAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/stocktakes/:id/opening-costs", requireTeam, guard("POST /admin/stocktakes/:id/opening-costs"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const id = paramId(req.params.id);
   const parsed = openingCostsSchema.safeParse(req.body);
@@ -121,7 +121,7 @@ router.post("/admin/stocktakes/:id/opening-costs", requireAdmin, async (req: Req
 });
 
 // ─── 9. Atomically Post Stocktake (Owner-Only) ───────────────────────────────
-router.post("/admin/stocktakes/:id/post", requireAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/stocktakes/:id/post", requireTeam, guard("POST /admin/stocktakes/:id/post"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
   const id = paramId(req.params.id);
@@ -158,7 +158,7 @@ router.post("/admin/stocktakes/:id/post", requireAdmin, async (req: Request, res
 });
 
 // ─── 10. Items a full count would set to 0 (Owner-Only, S4) ─────────────────
-router.get("/admin/stocktakes/:id/uncounted", requireAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/stocktakes/:id/uncounted", requireTeam, guard("GET /admin/stocktakes/:id/uncounted"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const id = paramId(req.params.id);
   const rpcClient = admin as unknown as PostStocktakeRpcClient;

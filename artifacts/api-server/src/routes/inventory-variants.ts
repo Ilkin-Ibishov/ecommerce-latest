@@ -2,13 +2,17 @@ import type { Request, Response } from "express";
 import { CreateVariantBody } from "@workspace/api-zod";
 import { writeAudit } from "../lib/audit";
 import { parsePaginationQuery } from "../lib/pagination";
-import { router, requireStaffOrAdmin } from "./inventory-shared";
+import { router, requireTeam, guard } from "./inventory-shared";
+import { can } from "../middlewares/requireTeam";
 import { param } from "../lib/param";
 import { sendDbError } from "../lib/db-error";
+import { detectBarcodeSource } from "../lib/barcode-lookup";
+import { sendBarcodeConflictIfDuplicate } from "./admin/products-shared";
 import { setOpeningCost } from "../lib/inventory/variant-cost";
+import { zodErrorText } from "../lib/zod-error";
 
 // ─── 2. Variant Movement History (Deliverables §7 item 6 / F4 unit_cost secrecy) ──
-router.get("/admin/variants/:id/movements", requireStaffOrAdmin, async (req: Request, res: Response) => {
+router.get("/admin/variants/:id/movements", requireTeam, guard("GET /admin/variants/:id/movements"), async (req: Request, res: Response) => {
   const parsed = parsePaginationQuery({ limit: "25", ...req.query });
   if (!parsed.ok) {
     res.status(400).json({ error: parsed.error });
@@ -17,10 +21,10 @@ router.get("/admin/variants/:id/movements", requireStaffOrAdmin, async (req: Req
   const { limit, offset } = parsed.data;
 
   const admin = req.admin!;
-  const userRole = req.userRole;
+  const seesCost = can(req, "money.view"); // #538 §9.2: cost columns need money.view
   const variantId = param(req, "id");
 
-  const selectCols = userRole === "admin" ? `id, variant_id, quantity_delta, reason, reference_type, reference_id,
+  const selectCols = seesCost ? `id, variant_id, quantity_delta, reason, reference_type, reference_id,
       note, posting_date, transaction_id, correlation_id, created_at,
       users(id, full_name, role),
       stock_movement_costs(unit_cost, total_cost)` : `id, variant_id, quantity_delta, reason, reference_type, reference_id,
@@ -38,9 +42,8 @@ router.get("/admin/variants/:id/movements", requireStaffOrAdmin, async (req: Req
 
   if (error) return sendDbError(req, res, error);
 
-  const isStaff = userRole === "staff";
   const sanitized = (movements ?? []).map((m: any) => {
-    if (isStaff) {
+    if (!seesCost) {
       const { stock_movement_costs, unit_cost, ...safeRow } = m;
       return safeRow;
     }
@@ -54,12 +57,12 @@ router.get("/admin/variants/:id/movements", requireStaffOrAdmin, async (req: Req
 });
 
 // ─── 3. Variant Management for Product ────────────────────────
-router.get("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Request, res: Response) => {
+router.get("/admin/products/:id/variants", requireTeam, guard("GET /admin/products/:id/variants"), async (req: Request, res: Response) => {
   const admin = req.admin!;
-  const userRole = req.userRole;
+  const seesCost = can(req, "money.view"); // #538 §9.2: cost columns need money.view
   const productId = param(req, "id");
 
-  const selectCols = userRole === "admin"
+  const selectCols = seesCost
     ? `
       id, product_id, sku, price, on_hand, unit_of_measure, track_stock, low_stock_threshold, is_default, sort_order,
       variant_barcodes (id, barcode, source, is_primary, pack_quantity, pack_unit),
@@ -82,7 +85,7 @@ router.get("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Requ
 
   const mapped = (variants ?? []).map((v: any) => {
     const primary = (v.variant_barcodes ?? []).find((b: any) => b.is_primary) ?? v.variant_barcodes?.[0];
-    const costPrice = userRole === "admin"
+    const costPrice = seesCost
       ? (Array.isArray(v.variant_costs) ? v.variant_costs[0]?.cost_price : v.variant_costs?.cost_price) ?? 0
       : undefined;
 
@@ -90,29 +93,29 @@ router.get("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Requ
       ...v,
       barcode: primary?.barcode ?? null,
       barcodes: v.variant_barcodes ?? [],
-      ...(userRole === "admin" ? { cost_price: costPrice } : {}),
+      ...(seesCost ? { cost_price: costPrice } : {}),
     };
   });
 
   return res.json({ variants: mapped });
 });
 
-// Create a variant (CAT-008: admin-only; prevents staff setting prices or posting opening_balance stock)
-router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+// Create a variant. The body carries the list price and the opening cost, so it needs products.manage and money.view
+// (#538 §4.3: price → products.manage, cost → products.manage + money.view; CAT-008 kept sellers out).
+router.post("/admin/products/:id/variants", requireTeam, guard("POST /admin/products/:id/variants"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
-  const userRole = req.userRole;
   const productId = param(req, "id");
 
-  if (userRole !== "admin") {
-    res.status(403).json({ error: "Only administrators can create product variants" });
+  if (!(can(req, "products.manage") && can(req, "money.view"))) {
+    res.status(403).json({ error: "missing_permission" });
     return;
   }
 
-  // Validated after the role check so staff still get 403, whatever they send.
+  // Validated after the permission check so a refused caller gets 403, whatever they send.
   const parsed = CreateVariantBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
   const body = parsed.data;
@@ -157,16 +160,18 @@ router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Req
 
   // Attach barcode to variant_barcodes table (F3 / A3)
   if (barcode && String(barcode).trim()) {
+    const cleanBarcode = String(barcode).trim();
     const { error: bcErr } = await admin.from("variant_barcodes").insert({
       variant_id: variant.id,
-      barcode: String(barcode).trim(),
-      source: "manufacturer",
+      barcode: cleanBarcode,
+      source: detectBarcodeSource(cleanBarcode),
       is_primary: true,
       pack_quantity: typeof pack_quantity === "number" && pack_quantity > 0 ? pack_quantity : 1,
       pack_unit: pack_unit ? String(pack_unit).trim() : (unit_of_measure || "pcs"),
     });
     if (bcErr) {
       await cleanupVariant();
+      if (sendBarcodeConflictIfDuplicate(res, bcErr)) return;
       sendDbError(req, res, bcErr);
       return;
     }

@@ -1,7 +1,8 @@
 import type { DbHandle } from "./store-db";
 import type { Database } from "@workspace/supabase-types";
-import { itemsForRole, markUnread, type NeedsYouKey, type RawInboxEvent } from "./inbox";
+import { markUnread, type NeedsYouKey, type RawInboxEvent } from "./inbox";
 import { fetchTillCorrectionEvents } from "./inbox-till-corrections";
+import { fetchSelfDeliveryEvents } from "./inbox-self-delivery";
 
 /**
  * Data-fetching queries for admin inbox counts and events.
@@ -23,9 +24,9 @@ function check(error: { message: string } | null): void {
 
 export async function fetchNeedsYouCounts(
   admin: DbHandle,
-  role: string | null | undefined
+  keys: readonly NeedsYouKey[]
 ): Promise<Record<NeedsYouKey, number>> {
-  const allowed = new Set(itemsForRole(role));
+  const allowed = new Set(keys);
   const result: Record<NeedsYouKey, number> = {
     counter_needs_owner: 0,
     orders_pending: 0,
@@ -104,7 +105,7 @@ export async function fetchAdminEvents(
 ): Promise<{ events: RawInboxEvent[]; seenAt: string | null }> {
   const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
 
-  const [ordersRes, voidsRes, salesRes, stocktakesRes, markerRes, tillCorrections] = await Promise.all([
+  const [ordersRes, voidsRes, salesRes, stocktakesRes, markerRes, tillCorrections, selfDelivery] = await Promise.all([
     admin.from("orders").select("id, created_at, customer_name").gte("created_at", fourteenDaysAgo).order("created_at", { ascending: false }).limit(50),
     admin.from("counter_sales").select("id, sale_number, voided_at, voided_by, void_reason").eq("status", "voided").gte("voided_at", fourteenDaysAgo).order("voided_at", { ascending: false }).limit(50),
     // A held sale is not "posted"; lines carry the per-line flags, so one query sees both kinds.
@@ -112,6 +113,7 @@ export async function fetchAdminEvents(
     admin.from("stocktakes").select("id, stocktake_number, title, posted_at, posted_by").eq("status", "posted").gte("posted_at", fourteenDaysAgo).order("posted_at", { ascending: false }).limit(50),
     admin.from("admin_inbox_seen").select("seen_at").eq("user_id", userId).maybeSingle(),
     fetchTillCorrectionEvents(admin, fourteenDaysAgo),
+    fetchSelfDeliveryEvents(admin, fourteenDaysAgo),
   ]);
 
   for (const r of [ordersRes, voidsRes, salesRes, stocktakesRes, markerRes]) check(r.error);
@@ -124,7 +126,7 @@ export async function fetchAdminEvents(
     .filter((x) => x.m.total_mismatch || x.price || x.res)
     .slice(0, 50);
 
-  const rawEvents: RawInboxEvent[] = [...tillCorrections];
+  const rawEvents: RawInboxEvent[] = [...tillCorrections, ...selfDelivery];
 
   for (const o of ordersRes.data ?? []) {
     rawEvents.push({

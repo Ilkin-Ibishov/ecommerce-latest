@@ -30,7 +30,8 @@ const ENTRY_TITLE: Record<DebtEntry["kind"], string> = {
 
 // A customer's repayments, write-offs and reversals (S6 AC 15, audit M1). The owner can undo a repayment or write-off
 // typed by mistake, once, with a reason: a reversal row puts the amount back on the balance.
-export function DebtEntryList({ entries, isOwner, onDone }: { entries: DebtEntry[]; isOwner: boolean; onDone: () => void }) {
+// #541: POST /admin/counter/debt-entries/:id/reverse needs money.out.
+export function DebtEntryList({ entries, canReverse, onDone }: { entries: DebtEntry[]; canReverse: boolean; onDone: () => void }) {
   const { t } = useI18n();
   const [target, setTarget] = useState<string | null>(null);
   const [reason, setReason] = useState("");
@@ -66,7 +67,7 @@ export function DebtEntryList({ entries, isOwner, onDone }: { entries: DebtEntry
             </span>
             <span className={e.kind === "reversal" ? "tabular font-semibold text-ink" : "tabular font-semibold text-success"}>{e.kind === "reversal" ? "+" : "−"}{Number(e.amount).toFixed(2)} AZN</span>
             <span className="w-full text-[13px] text-muted-foreground sm:w-auto">{formatDateTime(e.created_at)} · {e.actor?.full_name ?? ""}</span>
-            {isOwner && e.kind !== "reversal" && e.kind !== "return" && !reversed.has(e.id) && target !== e.id && (
+            {canReverse && e.kind !== "reversal" && e.kind !== "return" && !reversed.has(e.id) && target !== e.id && (
               <button type="button" className="d-press inline-flex min-h-11 items-center rounded-[10px] px-2 text-sm font-medium text-destructive hover:bg-destructive/10 disabled:opacity-50 md:min-h-9" disabled={busy} onClick={() => { setTarget(e.id); setReason(""); }}>
                 {t("Admin.Counter.reversalAction")}
               </button>

@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { Check, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { WRITE_OFF_REASONS, isCostRequired, readStockError } from "@/lib/stock-items-error";
+import { toast } from "@/hooks/use-toast";
 import { checkQuickStock } from "./stock-cell-checks";
+import { OrdersLeftShortText, ordersLeftShortByProduct } from "@/components/admin/order-desk/OrdersLeftShort";
 
 import { TONE_TEXT, stockTone } from "@/lib/design/tones";
 const REASONS = [
@@ -28,6 +30,10 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
   const [costMissing, setCostMissing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // #441: lowering stock below what open orders hold names those orders; saving the same value again confirms.
+  const [leftShort, setLeftShort] = useState<{ value: string; orders: string[] } | null>(null);
+  // Bumped by cancel and by every edit (number or reason), so a save whose order check returns after either does nothing.
+  const attempt = useRef(0);
 
   if (readOnly) {
     return (
@@ -65,6 +71,19 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
       setEditing(false);
       return;
     }
+    // The check reads the on hand the database holds now, since the list may show an older figure.
+    if (leftShort?.value !== value) {
+      const mine = ++attempt.current;
+      setSaving(true);
+      const orders = await ordersLeftShortByProduct(productId, check.body.stock);
+      setSaving(false);
+      if (attempt.current !== mine) return;
+      if (orders.length > 0) {
+        setError(null);
+        setLeftShort({ value, orders });
+        return;
+      }
+    }
 
     setSaving(true);
     setError(null);
@@ -88,6 +107,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
       setSaving(false);
       setEditing(false);
       onSaved(productId, actualStock);
+      toast({ title: t("Admin.StockCell.saved").replace("{count}", String(actualStock)) });
     } catch (err: unknown) {
       setSaving(false);
       setError(err instanceof Error && err.message ? err.message : t("Admin.StockCell.saveFailed"));
@@ -95,7 +115,9 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
   };
 
   const cancel = () => {
+    attempt.current += 1;
     setValue(String(initialStock));
+    setLeftShort(null);
     setError(null);
     setCostMissing(false);
     setEditing(false);
@@ -112,7 +134,10 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
             type="number"
             min={0}
             value={value}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => {
+              attempt.current += 1;
+              setValue(e.target.value);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -144,7 +169,10 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
         </div>
         <select
           value={reason}
-          onChange={(e) => setReason(e.target.value)}
+          onChange={(e) => {
+            attempt.current += 1;
+            setReason(e.target.value);
+          }}
           className="text-xs px-1.5 py-0.5 rounded border border-border bg-background text-foreground focus:outline-none max-w-[130px]"
         >
           {REASONS.map((r) => (
@@ -156,7 +184,10 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
         {reason === "damage_write_off" && (
           <select
             value={writeOffReason}
-            onChange={(e) => setWriteOffReason(e.target.value)}
+            onChange={(e) => {
+              attempt.current += 1;
+              setWriteOffReason(e.target.value);
+            }}
             aria-label={t("Admin.WriteOffReasons.label")}
             required
             className="text-xs px-1.5 py-0.5 rounded border border-border bg-background text-foreground focus:outline-none max-w-[130px]"
@@ -168,6 +199,12 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
               </option>
             ))}
           </select>
+        )}
+        {leftShort?.value === value && (
+          <div role="status" className="text-[10px] text-warning max-w-[180px] text-right">
+            <OrdersLeftShortText orderIds={leftShort.orders} />
+            <p>{t("Admin.OrderDesk.saveAgainToConfirm")}</p>
+          </div>
         )}
         {error && (
           <span role="alert" className="text-[10px] text-destructive max-w-[180px] text-right">
@@ -190,6 +227,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
         setReason("manual_adjustment");
         setWriteOffReason("");
         setCostMissing(false);
+        setLeftShort(null);
         setEditing(true);
       }}
       title={t("Admin.StockCell.editTitle")}

@@ -27,7 +27,6 @@ Contents (grep a heading to jump):
   - F9. Store life (§7)
   - F10. Staff access (§1)
   - F11. Bundle sale (§11)
-- 3. Build order this implies
 
 ## 1. Data map
 
@@ -79,7 +78,7 @@ Every store table has `store_id` and row-level security (§1). Money is `numeric
 | `customer_debt_limits` | One customer's own limit (phone, amount); changes go to `audit_log` (§5) | new |
 | `order_items.product_price_snapshot`, `counter_sale_lines` prices, `stock_movement_costs.unit_cost` | Prices and unit cost kept on each sale; reports and refunds read only these (§2) | exists, keep |
 | `store_settings.allow_above_list_price`, `max_above_list_pct` | Owner allows selling above the standard price, optional maximum | change |
-| `products.kind`, `is_service`, `returnable`, `service_cost`; `bundle_lines` keyed by the bundle product | Bundles as products, service parts (§11, `bundles.md`) | change |
+| `products.kind`, `is_service`, `returnable`, `service_cost`; `bundle_lines` keyed by the bundle product | Bundles as products, service parts (§11, `docs/archive/design-notes/bundles.md`) | change |
 | `sale_line_parts` | Frozen parts of a sold box: variant, qty, list price, share, unit cost | new |
 | `assembly_batches`, `assembly_batch_reservations`; movement reasons `assembly_consume`, `assembly_produce`, `assembly_break` | Box preparing batches: planned, confirmed, lost, ready by, who; reserved parts (§11) | new |
 | `returns`, `return_lines` | Returns from counter or online, reason per line, refund method (§5) | new (board 42) |
@@ -113,7 +112,7 @@ the admin button and its `audit_log` entry come after v1.
    "no answer" in the daily list; the owner cancels by hand. A phone or WhatsApp order a seller enters starts here.
 3. Before a courier is assigned the order may change (items, address, method); a higher total needs a new phone yes.
    A missing item: swap or remove with the customer's yes, or cancel.
-4. Seller assigns a courier: `courier_assigned`. From here no edits, only cancel and place again.
+4. Seller assigns a courier: `ready_for_dispatch` (was `courier_assigned`, #493). From here no edits, only cancel and place again.
 5. Courier starts the trip: `shipped`. At the door: `delivered`, `refused_at_delivery`, or delivered with refused
    lines. Refused lines and refused orders go back to stock; damaged ones are written off.
 6. Cash orders join the courier's hand-over (F6).
@@ -184,8 +183,3 @@ the admin button and its `audit_log` entry come after v1.
 3. A box sells, reserves and counts like a single item. On sale: freeze the box cost, parts, list prices and the
    one-box split in `sale_line_parts`.
 4. Whole box back unopened or refused whole: box stock. Partial return or refusal: parts at their shares, to part stock.
-
-## 3. Build order this implies
-
-Roles and approvals first (they gate F2, F3 and F7), then delivery methods (#259) and order edits (F1), then returns,
-cash close and expenses together (F3, F7, they share the cash movement list), then courier cash (F6). Bundles as products (F11) come after returns, since refunds depend on the frozen split.

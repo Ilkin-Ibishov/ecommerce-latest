@@ -1,11 +1,13 @@
-import { apiFetch } from "@/lib/api-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { selectUserRole } from "@/lib/queries/admin-reads";
 import { apiUrl } from "@/lib/api";
 import { adminFetch, ADMIN_UNAUTHORIZED_EVENT } from "@/lib/admin-fetch";
+import { setSentryUser } from "@/lib/sentry";
 import { toast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n/context";
+import { NO_ACCESS, legacyAccess, sameAccess, type AdminAccess } from "@/lib/admin-access";
+import { loadAdminAccess } from "./load-admin-access";
 
 export type AuthStatus = "checking" | "authed" | "unauthenticated" | "not_staff" | "courier" | "error";
 
@@ -16,95 +18,140 @@ export function useAdminSession() {
   const [authStatus, setAuthStatus] = useState<AuthStatus>("checking");
   const [userRole, setUserRole] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
-  const [bootstrapAvailable, setBootstrapAvailable] = useState(false);
+  // #541: what the menu, tabs and buttons follow (GET /admin/me, or users.role against an old API).
+  const [access, setAccess] = useState<AdminAccess>(NO_ACCESS);
+  const accessRefreshRef = useRef<Promise<void> | null>(null);
+  const bootstrapAvailable = false;
   const [inboxCount, setInboxCount] = useState<number>(0);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const authed = authStatus === "authed";
   const checkSeqRef = useRef(0);
+  const verifyInFlightRef = useRef<Promise<void> | null>(null);
 
-  const fetchBootstrapStatus = useCallback(async () => {
-    try {
-      const res = await apiFetch("/bootstrap/status");
-      if (res.ok) {
-        const json = await res.json();
-        setBootstrapAvailable(json?.available === true);
-      }
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  const verifySession = useCallback(async () => {
+  const verifySession = useCallback(() => {
+    if (verifyInFlightRef.current) return verifyInFlightRef.current;
     const seq = ++checkSeqRef.current;
     const supabase = createClient();
-    try {
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-      if (seq !== checkSeqRef.current) return;
+    const run = (async () => {
+      try {
+        const {
+          data: { user },
+          error: userError,
+        } = await supabase.auth.getUser();
+        if (seq !== checkSeqRef.current) return;
 
-      if (userError) {
-        // Distinguish missing/expired session from transient network/auth failures.
-        const msg = userError.message?.toLowerCase() ?? "";
-        const isSessionMissing =
-          userError.status === 401 ||
-          userError.status === 403 ||
-          msg.includes("session") ||
-          msg.includes("jwt") ||
-          msg.includes("token");
-        if (isSessionMissing) {
+        if (userError) {
+          // Distinguish missing/expired session from transient network/auth failures.
+          const msg = userError.message?.toLowerCase() ?? "";
+          const isSessionMissing =
+            userError.status === 401 ||
+            userError.status === 403 ||
+            msg.includes("session") ||
+            msg.includes("jwt") ||
+            msg.includes("token");
+          if (isSessionMissing) {
+            setUserRole(null);
+            setUserId(null);
+            setSentryUser(null);
+            setAuthStatus("unauthenticated");
+            return;
+          }
           setUserRole(null);
           setUserId(null);
-          setAuthStatus("unauthenticated");
-          await fetchBootstrapStatus();
+          setSentryUser(null);
+          setAuthStatus("error");
           return;
         }
+
+        if (!user) {
+          setUserRole(null);
+          setUserId(null);
+          setSentryUser(null);
+          setAuthStatus("unauthenticated");
+          return;
+        }
+
+        const { data, error: roleError } = await selectUserRole(supabase, user.id);
+        if (seq !== checkSeqRef.current) return;
+
+        if (roleError && roleError.code !== "PGRST116") {
+          setUserRole(null);
+          setUserId(null);
+          setAuthStatus("error");
+          return;
+        }
+
+        setSentryUser(user.id ?? null);
+        if (data?.role === "admin" || data?.role === "staff") {
+          const loaded = await loadAdminAccess(data.role);
+          if (seq !== checkSeqRef.current) return;
+          setUserRole(data.role);
+          setUserId(user.id ?? null);
+          if (loaded.kind === "not_team") {
+            setAccess(NO_ACCESS);
+            setAuthStatus("not_staff");
+          } else {
+            // An unreachable or failing /admin/me must not lock the panel (it did not depend on the API before): the
+            // legacy view from users.role stands until a refresh on focus or navigation reads the real keys. The API
+            // still checks every request.
+            const next = loaded.kind === "ok" ? loaded.access : legacyAccess(data.role);
+            setAccess((prev) => (sameAccess(prev, next) ? prev : next));
+            setSessionExpired(false);
+            setAuthStatus("authed");
+          }
+        } else if (data?.role === "courier") {
+          // Couriers sign in but have no admin screens yet (S10 adds their deliveries).
+          setUserRole(data.role);
+          setUserId(user.id ?? null);
+          setAuthStatus("courier");
+        } else {
+          setUserRole(data?.role ?? null);
+          setUserId(user.id ?? null);
+          setAuthStatus("not_staff");
+        }
+      } catch {
+        if (seq !== checkSeqRef.current) return;
         setUserRole(null);
         setUserId(null);
         setAuthStatus("error");
-        return;
+      } finally {
+        verifyInFlightRef.current = null;
       }
+    })();
+    verifyInFlightRef.current = run;
+    return run;
+  }, []);
 
-      if (!user) {
-        setUserRole(null);
-        setUserId(null);
-        setAuthStatus("unauthenticated");
-        await fetchBootstrapStatus();
-        return;
-      }
+  /**
+   * #541 (§9.5): read GET /admin/me again, so a changed store role changes the menu without a new sign-in. A failed
+   * read keeps the current access; a 403 (no longer on the team) re-checks the whole session.
+   */
+  const refreshAccess = useCallback(() => {
+    if (!authed || (userRole !== "admin" && userRole !== "staff")) return Promise.resolve();
+    if (accessRefreshRef.current) return accessRefreshRef.current;
+    const seq = checkSeqRef.current;
+    const run = loadAdminAccess(userRole)
+      .then((loaded) => {
+        if (seq !== checkSeqRef.current) return;
+        if (loaded.kind === "ok") setAccess((prev) => (sameAccess(prev, loaded.access) ? prev : loaded.access));
+        else if (loaded.kind === "not_team") void verifySession();
+      })
+      .finally(() => { accessRefreshRef.current = null; });
+    accessRefreshRef.current = run;
+    return run;
+  }, [authed, userRole, verifySession]);
 
-      const { data, error: roleError } = await selectUserRole(supabase, user.id);
-      if (seq !== checkSeqRef.current) return;
-
-      if (roleError && roleError.code !== "PGRST116") {
-        setUserRole(null);
-        setUserId(null);
-        setAuthStatus("error");
-        return;
-      }
-
-      if (data?.role === "admin" || data?.role === "staff") {
-        setUserRole(data.role);
-        setUserId(user.id ?? null);
-        setAuthStatus("authed");
-      } else if (data?.role === "courier") {
-        // Couriers sign in but have no admin screens yet (S10 adds their deliveries).
-        setUserRole(data.role);
-        setUserId(user.id ?? null);
-        setAuthStatus("courier");
-      } else {
-        setUserRole(data?.role ?? null);
-        setUserId(user.id ?? null);
-        setAuthStatus("not_staff");
-        await fetchBootstrapStatus();
-      }
-    } catch {
-      if (seq !== checkSeqRef.current) return;
-      setUserRole(null);
-      setUserId(null);
-      setAuthStatus("error");
-    }
-  }, [fetchBootstrapStatus]);
+  useEffect(() => {
+    if (!authed) return;
+    const onFocus = () => void refreshAccess();
+    const onVisible = () => { if (document.visibilityState === "visible") void refreshAccess(); };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [authed, refreshAccess]);
 
   const refreshInboxCount = useCallback(async () => {
     if (!authed) return;
@@ -149,9 +196,10 @@ export function useAdminSession() {
       if (event === "SIGNED_OUT" || !session) {
         checkSeqRef.current += 1;
         setUserRole(null);
+        setAccess(NO_ACCESS);
+        setSentryUser(null);
         setAuthStatus("unauthenticated");
         setInboxCount(0);
-        void fetchBootstrapStatus();
       } else if (
         event === "SIGNED_IN" ||
         event === "TOKEN_REFRESHED" ||
@@ -164,8 +212,11 @@ export function useAdminSession() {
     const handleUnauthorized = () => {
       checkSeqRef.current += 1;
       setUserRole(null);
+      setAccess(NO_ACCESS);
+      setSentryUser(null);
       setAuthStatus("unauthenticated");
       setInboxCount(0);
+      setSessionExpired(true);
       toast({
         title: tRef.current("Admin.Common.error"),
         description: tRef.current("Admin.Counter.sessionExpired"),
@@ -178,7 +229,7 @@ export function useAdminSession() {
       subscription.unsubscribe();
       window.removeEventListener(ADMIN_UNAUTHORIZED_EVENT, handleUnauthorized);
     };
-  }, [verifySession, fetchBootstrapStatus]);
+  }, [verifySession]);
 
   const handleSignOut = async (redirectTo: string | null = "/az") => {
     const supabase = createClient();
@@ -187,8 +238,10 @@ export function useAdminSession() {
     } catch {
       // Even if signOut fails (e.g. network error), reset local UI state and leave admin.
     } finally {
+      setSentryUser(null);
       checkSeqRef.current += 1;
       setUserRole(null);
+      setAccess(NO_ACCESS);
       setAuthStatus("unauthenticated");
       setInboxCount(0);
       if (redirectTo) {
@@ -197,5 +250,8 @@ export function useAdminSession() {
     }
   };
 
-  return { authStatus, setAuthStatus, userRole, userId, bootstrapAvailable, inboxCount, authed, verifySession, handleSignOut };
+  return {
+    authStatus, setAuthStatus, userRole, userId, access, bootstrapAvailable, inboxCount, authed, sessionExpired,
+    verifySession, refreshAccess, handleSignOut,
+  };
 }

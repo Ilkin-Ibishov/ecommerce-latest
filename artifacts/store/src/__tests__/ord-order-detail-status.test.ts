@@ -3,23 +3,20 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import OrderDetailPage from "@/pages/admin/OrderDetailPage";
+import { jsonResponse } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({
   adminFetchSpy: vi.fn(),
   orderRow: null as Record<string, unknown> | null,
+  cancellation: null as Record<string, unknown> | null,
 }));
 
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
-vi.mock("wouter", () => ({
-  Link: ({ children, href }: { children: React.ReactNode; href: string }) =>
-    React.createElement("a", { href }, children),
-}));
+vi.mock("@/lib/i18n/context");
+vi.mock("wouter");
 // S9: the page shows the owner's panels to the owner, and reads calls, transfers and marks.
-vi.mock("@/lib/hooks/useAdminRole", () => ({
-  useAdminRole: () => ({ role: "admin", userId: "u-owner", isAdmin: true, isStaff: false, loading: false }),
-}));
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor("admin", { userId: "u-owner" }) }; });
 vi.mock("@/lib/queries/order-desk", () => ({
   getOrderCalls: async () => [],
   getOrderTransfers: async () => [],
@@ -31,19 +28,17 @@ vi.mock("@/lib/supabase/client", () => ({
       select: () => ({
         eq: () => ({
           single: async () => ({ data: mocks.orderRow, error: null }),
+          maybeSingle: async () => ({ data: mocks.cancellation, error: null }),
         }),
       }),
     }),
   }),
 }));
 
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.orderRow = null;
+  mocks.cancellation = null;
 });
 
 afterEach(() => {
@@ -101,7 +96,26 @@ describe("ORD-003: OrderDetailPage status transition select", () => {
     fireEvent.change(select, { target: { value: "cancelled" } });
     expect(screen.getByText(/Admin\.OrderDetail\.cancelReleaseWarning/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Admin.OrderDetail.saveStatus" }));
+    // #497 (BR-16): a cancel waits for its reason, which goes with the request.
+    const save = screen.getByRole("button", { name: "Admin.OrderDetail.saveStatus" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Admin.OrderDetail.cancelReasonLabel"), { target: { value: " Duplicate order " } });
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
     await waitFor(() => expect(screen.getByText("invalid_status_transition")).toBeTruthy());
+    const call = mocks.adminFetchSpy.mock.calls.find(([url]) => String(url).includes("/status"));
+    expect(JSON.parse(String((call?.[1] as RequestInit).body))).toEqual({ status: "cancelled", cancel_reason: "Duplicate order" });
+  });
+
+  it("#497: shows the owner why and by whom a cancelled order was cancelled", async () => {
+    mocks.orderRow = {
+      id: "ord-cancel1", status: "cancelled", customer_name: "Aysel", customer_phone: "+994501112233",
+      delivery_address: "Baku", subtotal_azn: 50, discount_azn: 0, delivery_fee_azn: 5, total_azn: 55,
+      created_at: new Date().toISOString(), order_items: [],
+    };
+    mocks.cancellation = { reason: "Customer refused on the phone", cancelled_by_role: "owner" };
+    mocks.adminFetchSpy.mockImplementation(async () => jsonResponse([]));
+    render(React.createElement(OrderDetailPage, { id: "ord-cancel1" }));
+    expect(await screen.findByText(/Admin\.OrderDetail\.cancelledWhy/)).toBeTruthy();
   });
 });

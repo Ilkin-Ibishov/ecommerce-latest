@@ -3,8 +3,13 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useI18n } from "@/lib/i18n/context";
+import { unitLabel } from "@/lib/unit-label";
 import { VariantMovementHistoryModal } from "./VariantMovementHistoryModal";
-import { Plus, History, Layers, AlertCircle, Pencil } from "lucide-react";
+import { BarcodeScannerDialog } from "./BarcodeScannerDialog";
+import { BarcodeLabelPrintDialog, type PrintableLabelItem } from "./BarcodeLabelPrintDialog";
+import { BarcodeInputButtons } from "./BarcodeInputButtons";
+import { fetchBarcodeLabels } from "@/lib/barcode-api";
+import { Plus, History, Layers, AlertCircle, Pencil, Printer } from "lucide-react";
 
 interface VariantItem {
   id: string;
@@ -22,17 +27,17 @@ interface VariantItem {
 
 export function ProductVariantManager({
   productId,
-  userRole,
+  onDefaultVariantBarcodeChange,
 }: {
   productId: string;
-  userRole?: string;
+  onDefaultVariantBarcodeChange?: (barcode: string) => void;
 }) {
   const { t } = useI18n();
-  const { role: sessionRole, loading: roleLoading } = useAdminRole();
-  // Fail closed when userRole prop is omitted until the session role confirms "admin"
-  const effectiveRole = userRole ?? sessionRole ?? "staff";
-  const isAdmin = effectiveRole === "admin";
-  const showStaffNotice = effectiveRole === "staff" && (userRole !== undefined || !roleLoading);
+  const { allows, loading: roleLoading } = useAdminRole();
+  // #541: the add and edit forms send the list price and the cost, so they need products.manage + money.view (the
+  // POST and PATCH variant routes refuse or strip them otherwise). Fail closed while the session loads.
+  const editsVariants = !roleLoading && allows("products.manage+money.view");
+  const showStaffNotice = !roleLoading && !editsVariants;
 
   const [variants, setVariants] = useState<VariantItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,7 +49,7 @@ export function ProductVariantManager({
   const [barcode, setBarcode] = useState("");
   const [price, setPrice] = useState(0);
   const [initialQty, setInitialQty] = useState(0);
-  const [uom, setUom] = useState("pcs");
+  const [uom, setUom] = useState("");
   const [costPrice, setCostPrice] = useState("");
   const [costIsFree, setCostIsFree] = useState(false);
   const [trackStock, setTrackStock] = useState(true);
@@ -63,6 +68,8 @@ export function ProductVariantManager({
   const [editLowThreshold, setEditLowThreshold] = useState("");
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const [scanTarget, setScanTarget] = useState<"add" | "edit" | null>(null);
+  const [printItems, setPrintItems] = useState<PrintableLabelItem[] | null>(null);
 
   const fetchVariants = async () => {
     try {
@@ -77,7 +84,7 @@ export function ProductVariantManager({
 
   useEffect(() => {
     fetchVariants();
-  }, [productId, effectiveRole]);
+  }, [productId, editsVariants]);
 
   const startEdit = (v: VariantItem) => {
     setEditingId(v.id);
@@ -93,7 +100,7 @@ export function ProductVariantManager({
 
   const handleSaveEdit = async (e: React.FormEvent, variant: VariantItem) => {
     e.preventDefault();
-    if (!isAdmin) return;
+    if (!editsVariants) return;
     setEditSaving(true);
     setEditError(null);
     try {
@@ -117,9 +124,15 @@ export function ProductVariantManager({
       });
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
+        if (res.status === 409 && json.code === "variant_barcodes_store_barcode_key") {
+          throw new Error(t("Admin.Barcode.duplicateBarcode"));
+        }
         throw new Error(json.error || t("Admin.Variants.updateFailed"));
       }
       setEditingId(null);
+      if (variant.is_default) {
+        onDefaultVariantBarcodeChange?.(editBarcode.trim());
+      }
       await fetchVariants();
     } catch (err: unknown) {
       setEditError(err instanceof Error ? err.message : t("Admin.Variants.updateFailed"));
@@ -130,7 +143,7 @@ export function ProductVariantManager({
 
   const handleCreateVariant = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isAdmin) return;
+    if (!editsVariants) return;
     setSaving(true);
     setError(null);
     try {
@@ -151,6 +164,9 @@ export function ProductVariantManager({
       });
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
+        if (res.status === 409 && json.code === "variant_barcodes_store_barcode_key") {
+          throw new Error(t("Admin.Barcode.duplicateBarcode"));
+        }
         throw new Error(json.error || t("Admin.Variants.createFailed"));
       }
       setShowAddForm(false);
@@ -174,18 +190,32 @@ export function ProductVariantManager({
             <p className="text-xs text-muted-foreground">{t("Admin.Variants.subtitle")}</p>
           </div>
         </div>
-        {isAdmin && (
-          <button
-            type="button"
-            onClick={() => setShowAddForm(!showAddForm)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-brand text-sm hover:bg-primary/20 transition"
-          >
-            <Plus size={14} /> {showAddForm ? t("Admin.Common.cancel") : t("Admin.Variants.add")}
-          </button>
+        {editsVariants && (
+          <div className="flex items-center gap-2">
+            {variants.length > 0 && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const items = await fetchBarcodeLabels([productId]).catch(() => null);
+                  if (items) setPrintItems(items);
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition"
+              >
+                <Printer size={14} /> {t("Admin.Barcode.printLabel")}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowAddForm(!showAddForm)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-brand text-sm hover:bg-primary/20 transition"
+            >
+              <Plus size={14} /> {showAddForm ? t("Admin.Common.cancel") : t("Admin.Variants.add")}
+            </button>
+          </div>
         )}
       </div>
 
-      {isAdmin && showAddForm && (
+      {editsVariants && showAddForm && (
         <form onSubmit={handleCreateVariant} className="p-4 rounded-lg border border-border bg-muted/20 space-y-3">
           <h3 className="text-sm font-semibold">{t("Admin.Variants.newDetails")}</h3>
           {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
@@ -196,7 +226,10 @@ export function ProductVariantManager({
             </div>
             <div>
               <label htmlFor="variant-barcode" className="text-xs text-muted-foreground">{t("Admin.Variants.barcodeScan")}</label>
-              <input id="variant-barcode" name="barcode" value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder={t("Admin.Variants.barcodePlaceholder")} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
+              <div className="flex gap-1">
+                <input id="variant-barcode" name="barcode" value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder={t("Admin.Variants.barcodePlaceholder")} className="min-w-0 flex-1 px-2.5 py-1.5 text-sm rounded border border-border bg-background font-mono" />
+                <BarcodeInputButtons onScanClick={() => setScanTarget("add")} onGenerated={setBarcode} />
+              </div>
             </div>
             <div>
               <label htmlFor="variant-price" className="text-xs text-muted-foreground">{t("Admin.Variants.priceAzn")}</label>
@@ -208,7 +241,7 @@ export function ProductVariantManager({
             </div>
             <div>
               <label htmlFor="variant-uom" className="text-xs text-muted-foreground">{t("Admin.Variants.uom")}</label>
-              <input id="variant-uom" name="unit_of_measure" value={uom} onChange={(e) => setUom(e.target.value)} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
+              <input id="variant-uom" name="unit_of_measure" placeholder={t("Admin.Variants.unitPcs")} value={uom} onChange={(e) => setUom(e.target.value)} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
             </div>
             <div>
               <label htmlFor="variant-cost-price" className="text-xs text-muted-foreground">{t("Admin.Variants.costAdmin")}</label>
@@ -252,7 +285,7 @@ export function ProductVariantManager({
                       {v.barcode && <span className="text-xs text-muted-foreground font-mono">[{v.barcode}]</span>}
                     </div>
                     <span className="text-xs text-muted-foreground">
-                      {Number(v.price).toFixed(2)} AZN • {v.unit_of_measure}
+                      {Number(v.price).toFixed(2)} AZN • {unitLabel(t, v.unit_of_measure)}
                       {v.track_stock === false ? ` • ${t("Admin.Variants.untracked")}` : v.low_stock_threshold != null ? ` • ${t("Admin.Variants.threshold").replace("{value}", String(v.low_stock_threshold))}` : ""}
                     </span>
                   </div>
@@ -263,7 +296,7 @@ export function ProductVariantManager({
                       {t("Admin.Variants.onHand").replace("{count}", String(v.on_hand))}
                     </span>
                   </div>
-                  {isAdmin && (
+                  {editsVariants && (
                     <button
                       type="button"
                       onClick={() => editingId === v.id ? setEditingId(null) : startEdit(v)}
@@ -283,7 +316,7 @@ export function ProductVariantManager({
                 </div>
               </div>
 
-              {isAdmin && editingId === v.id && (
+              {editsVariants && editingId === v.id && (
                 <form onSubmit={(e) => handleSaveEdit(e, v)} className="pt-3 border-t border-border/60 space-y-3">
                   {editError && <p role="alert" className="text-xs text-destructive">{editError}</p>}
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -293,7 +326,10 @@ export function ProductVariantManager({
                     </div>
                     <div>
                       <label htmlFor={`edit-barcode-${v.id}`} className="text-xs text-muted-foreground">{t("Admin.Variants.barcode")}</label>
-                      <input id={`edit-barcode-${v.id}`} value={editBarcode} onChange={(e) => setEditBarcode(e.target.value)} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
+                      <div className="flex gap-1">
+                        <input id={`edit-barcode-${v.id}`} value={editBarcode} onChange={(e) => setEditBarcode(e.target.value)} className="min-w-0 flex-1 px-2.5 py-1.5 text-sm rounded border border-border bg-background font-mono" />
+                        <BarcodeInputButtons onScanClick={() => setScanTarget("edit")} onGenerated={setEditBarcode} />
+                      </div>
                     </div>
                     <div>
                       <label htmlFor={`edit-price-${v.id}`} className="text-xs text-muted-foreground">{t("Admin.Variants.priceAzn")}</label>
@@ -347,6 +383,27 @@ export function ProductVariantManager({
           onClose={() => setActiveHistoryVariant(null)}
         />
       )}
+
+      <BarcodeScannerDialog
+        open={scanTarget !== null}
+        onOpenChange={(open) => { if (!open) setScanTarget(null); }}
+        onDetected={(code) => {
+          if (scanTarget === "add") setBarcode(code);
+          else if (scanTarget === "edit") setEditBarcode(code);
+        }}
+      />
+
+      <BarcodeLabelPrintDialog
+        open={printItems !== null}
+        onOpenChange={(open) => { if (!open) setPrintItems(null); }}
+        items={printItems ?? []}
+        onBarcodeGenerated={(variantId, code) => {
+          if (variants.find((v) => v.id === variantId)?.is_default) {
+            onDefaultVariantBarcodeChange?.(code);
+          }
+          void fetchVariants();
+        }}
+      />
     </div>
   );
 }

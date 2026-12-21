@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import type { Session, User } from "@supabase/supabase-js";
 import { getControlPlaneClient } from "./client";
 import { platformFetch } from "./fetch";
+import { setSentryUser } from "@/lib/sentry";
 
 interface PlatformAuthState {
   user: User | null;
@@ -41,26 +42,16 @@ export function PlatformAuthProvider({ children }: { children: ReactNode }) {
     client.auth.getSession().then(async ({ data: { session: s } }) => {
       setSession(s);
       setUser(s?.user ?? null);
+      setSentryUser(s?.user?.id ?? null);
 
-      // If we have a Supabase session, ensure server-side session exists
+      // If we have a Supabase session, verify whether a server-side session is already active
       if (s?.access_token) {
         try {
-          const res = await platformFetch("/platform/auth/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-          });
-          // 200 = new session created, or we could get 403 if already has active session
-          // Either way, if user is in platform_admins, proceed
-          if (res.ok) {
+          const probe = await platformFetch("/platform/stores?page=1&pageSize=1");
+          if (probe.ok || probe.status !== 403) {
             setServerSessionReady(true);
-          } else {
-            // Check if the user already has a valid session by probing a platform endpoint
-            const probe = await platformFetch("/platform/stores?page=1&pageSize=1");
-            if (probe.ok || probe.status !== 403) {
-              setServerSessionReady(true);
-            }
-            // If 403, server session is not valid — user stays on login
           }
+          // If 403, server session is missing, expired, or awaiting MFA — stay on login
         } catch {
           // Network error — assume not ready
         }
@@ -73,6 +64,7 @@ export function PlatformAuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = client.auth.onAuthStateChange((_event, s) => {
       setSession(s);
       setUser(s?.user ?? null);
+      setSentryUser(s?.user?.id ?? null);
       if (!s) {
         setServerSessionReady(false);
       }
@@ -90,6 +82,7 @@ export function PlatformAuthProvider({ children }: { children: ReactNode }) {
     }
     const client = getControlPlaneClient();
     await client.auth.signOut();
+    setSentryUser(null);
     setUser(null);
     setSession(null);
     setServerSessionReady(false);

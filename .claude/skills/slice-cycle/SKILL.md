@@ -18,6 +18,7 @@ owner gates to the pipeline in `docs/agent-workflow.md`; it does not replace it.
 | QA | agent `qa` | test plan, red tests, evidence |
 | Builder | a sub-agent (`docs/decisions.md` names the models) | code and the notes file |
 | Auditor | agent `auditor` | adversarial review of the diff, money, stock, SQL and auth slices |
+| Money reviewer | agent `money-reviewer` | the stock, cost and money hunks of a money or stock slice |
 
 Backend and frontend are one builder by default. Split them only after G2, when the contract is fixed.
 

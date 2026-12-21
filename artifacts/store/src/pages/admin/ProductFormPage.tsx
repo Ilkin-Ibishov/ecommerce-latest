@@ -1,15 +1,25 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { AdminApiError, adminJson } from "@/lib/admin-fetch";
 import { ProductImagePanel } from "@/components/admin/ProductImagePanel";
 import { ProductVariantManager } from "@/components/admin/ProductVariantManager";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { getStoreId } from "@/lib/store-context";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges";
 import { useI18n } from "@/lib/i18n/context";
-import { FORM_COPY, SLUG_REGEX, defaultTranslations } from "./product-form/constants";
+import { slugFromTitle } from "@/lib/slug";
+import { FORM_COPY, MAX_PRICE, SLUG_REGEX, defaultTranslations } from "./product-form/constants";
 import type { FormFieldErrors, ImageItem, SpecRow } from "./product-form/constants";
+import {
+  clearProductDraft,
+  draftStorageKey,
+  emptyProductDraft,
+  readProductDraft,
+  writeProductDraft,
+  type ProductDraft,
+} from "./product-form/product-draft";
 import { PricePanel } from "./product-form/PricePanel";
 import { IdentityPanel } from "./product-form/IdentityPanel";
 import { SaveBar } from "./product-form/SaveBar";
@@ -19,18 +29,27 @@ import { Notice } from "@/components/ui/notice";
 import { Panel } from "@/components/ui/panel";
 import { TranslationsSection, SpecsSection, CategoriesSection } from "./product-form/FormSections";
 import { NewProductImages } from "./product-form/NewProductImages";
+import { ProductBarcodePanel } from "./product-form/ProductBarcodePanel";
 import { useBrandSuggestions } from "./product-form/useBrandSuggestions";
 import { useProductLoader } from "./product-form/useProductLoader";
 
 import { dButtonVariants } from "@/components/ui/button";
 export default function ProductFormPage({ productId }: { productId?: string }) {
   const { t, locale } = useI18n();
-  const { role: adminRole } = useAdminRole();
+  const { userId: adminUserId, can } = useAdminRole();
+  // #541: the form opens with products.view; saving, images and barcodes need products.manage.
+  const canManage = can("products.manage");
+  const storeId = getStoreId();
+  const [draftRestored, setDraftRestored] = useState(false);
+  const restoredForRef = useRef<string | null>(null);
   const copy = FORM_COPY[locale as keyof typeof FORM_COPY] ?? FORM_COPY.en;
   const formIdPrefix = useId();
   const [, navigate] = useLocation();
   const [activeLang, setActiveLang] = useState("az");
   const [sku, setSku] = useState("");
+  const [barcode, setBarcode] = useState("");
+  const [barcodeSource, setBarcodeSource] = useState<"manufacturer" | "internal">("manufacturer");
+  const [initialBarcode, setInitialBarcode] = useState("");
   const [slug, setSlug] = useState("");
   const [priceInput, setPriceInput] = useState("");
   const [originalPriceInput, setOriginalPriceInput] = useState("");
@@ -52,12 +71,14 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   const [fieldErrors, setFieldErrors] = useState<FormFieldErrors>({});
   const [loadingProduct, setLoadingProduct] = useState(!!productId);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [initialSnapshot, setInitialSnapshot] = useState<string | null>(() =>
     productId
       ? null
       : JSON.stringify({
           sku: "",
+          barcode: "",
           slug: "",
           priceInput: "",
           originalPriceInput: "",
@@ -78,6 +99,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
 
   const currentSnapshot = JSON.stringify({
     sku,
+    barcode,
     slug,
     priceInput,
     originalPriceInput,
@@ -103,10 +125,67 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
 
   const brandSuggestions = useBrandSuggestions();
   useProductLoader(productId, retryCount, {
-    setAllCategories, setLoadError, setLoadingProduct, setSku, setSlug, setPriceInput,
+    setAllCategories, setLoadError, setNotFound, setLoadingProduct, setSku, setBarcode, setBarcodeSource, setInitialBarcode, setSlug, setPriceInput,
     setOriginalPriceInput, setBrand, setStock, setSortOrder, setIsFeatured, setIsOnSale,
     setIsDeal, setTranslations, setImages, setCategoryIds, setSpecs, setInitialSnapshot,
   });
+
+  const applyDraft = (draft: ProductDraft) => {
+    setSku(draft.sku);
+    setBarcode(draft.barcode ?? "");
+    setBarcodeSource(draft.barcodeSource === "internal" ? "internal" : "manufacturer");
+    setSlug(draft.slug);
+    setPriceInput(draft.priceInput);
+    setOriginalPriceInput(draft.originalPriceInput);
+    setBrand(draft.brand);
+    setStock(draft.stock);
+    setCostInput(draft.costInput);
+    setCostIsFree(draft.costIsFree);
+    setSortOrder(draft.sortOrder);
+    setIsFeatured(draft.isFeatured);
+    setIsOnSale(draft.isOnSale);
+    setIsDeal(draft.isDeal);
+    setTranslations(draft.translations);
+    setImages(draft.images);
+    setCategoryIds(draft.categoryIds);
+    setSpecs(draft.specs);
+  };
+
+  useEffect(() => {
+    if (productId || !adminUserId) return;
+    const key = draftStorageKey(storeId, adminUserId);
+    if (restoredForRef.current === key) return;
+    restoredForRef.current = key;
+    const saved = readProductDraft(storeId, adminUserId);
+    if (saved) {
+      applyDraft(saved);
+      setDraftRestored(true);
+    }
+  }, [productId, storeId, adminUserId]);
+
+  useEffect(() => {
+    if (productId || !adminUserId) return;
+    const key = draftStorageKey(storeId, adminUserId);
+    if (restoredForRef.current !== key) return;
+    writeProductDraft(storeId, adminUserId, {
+      sku,
+      ...(barcode.trim() ? { barcode, barcodeSource } : {}),
+      slug, priceInput, originalPriceInput, brand, stock, costInput, costIsFree,
+      sortOrder, isFeatured, isOnSale, isDeal, translations, images, categoryIds, specs,
+    });
+  }, [
+    productId, storeId, adminUserId,
+    sku, barcode, barcodeSource, slug, priceInput, originalPriceInput, brand, stock, costInput, costIsFree,
+    sortOrder, isFeatured, isOnSale, isDeal, translations, images, categoryIds, specs,
+  ]);
+
+  const handleDiscardDraft = () => {
+    if (adminUserId) clearProductDraft(storeId, adminUserId);
+    applyDraft(emptyProductDraft());
+    setFieldErrors({});
+    setError("");
+    setDraftRestored(false);
+  };
 
   const clearFieldError = (key: keyof FormFieldErrors) => setFieldErrors((fe) => ({ ...fe, [key]: undefined }));
 
@@ -120,7 +199,10 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     setSpecs((prev) => prev.map((s, idx) => idx === i ? { ...s, [field]: val } : s));
 
   const handleSave = async () => {
-    const trimmedSlug = slug.trim();
+    // A new product with no address gets one from its name; an existing product's address is never made up.
+    const typedSlug = slug.trim();
+    const firstTitle = translations.find((tr) => tr.lang_code === "az" && tr.title.trim())?.title ?? translations.find((tr) => tr.title.trim())?.title ?? "";
+    const trimmedSlug = typedSlug || (productId ? "" : slugFromTitle(firstTitle));
     const trimmedPrice = priceInput.trim();
     const trimmedOrig = originalPriceInput.trim();
     const parsedPrice = Number(trimmedPrice);
@@ -128,18 +210,21 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     const parsedOrig = hasOrig ? Number(trimmedOrig) : null;
 
     const nextErrors: FormFieldErrors = {};
-    if (!trimmedSlug || !SLUG_REGEX.test(trimmedSlug)) {
-      nextErrors.slug = copy.invalidSlug;
-    }
-    if (!trimmedPrice || !Number.isFinite(parsedPrice) || parsedPrice <= 0 || parsedPrice > 9999999) {
+    if (!trimmedSlug) nextErrors.slug = t("Admin.ProductForm.slugRequired");
+    else if (!SLUG_REGEX.test(trimmedSlug)) nextErrors.slug = copy.invalidSlug;
+    const maxText = `${MAX_PRICE.toLocaleString("en").replace(/,/g, " ")} AZN`;
+    if (!trimmedPrice || !Number.isFinite(parsedPrice) || parsedPrice <= 0) {
       nextErrors.price = t("Admin.ProductForm.invalidPrice");
+    } else if (parsedPrice > MAX_PRICE) {
+      nextErrors.price = t("Admin.ProductForm.priceTooHigh").replace("{max}", maxText);
     }
     if (hasOrig) {
-      if (
+      if (parsedOrig !== null && Number.isFinite(parsedOrig) && parsedOrig > MAX_PRICE) {
+        nextErrors.originalPrice = t("Admin.ProductForm.originalPriceTooHigh").replace("{max}", maxText);
+      } else if (
         parsedOrig === null ||
         !Number.isFinite(parsedOrig) ||
         parsedOrig <= 0 ||
-        parsedOrig > 9999999 ||
         (!nextErrors.price && parsedOrig <= parsedPrice)
       ) {
         nextErrors.originalPrice = copy.invalidOriginalPrice;
@@ -169,11 +254,15 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       return;
     }
 
+    if (trimmedSlug !== typedSlug) setSlug(trimmedSlug); // show the made-up address, so a "taken" answer says what to change
     setFieldErrors({});
     setSaving(true);
     setError("");
     const body: Record<string, unknown> = {
       sku: sku.trim() || null,
+      ...(!productId || barcode !== initialBarcode
+        ? { barcode: barcode.trim() || null, barcode_source: barcodeSource }
+        : {}),
       slug: trimmedSlug,
       price: parsedPrice,
       sort_order: sortOrder,
@@ -191,6 +280,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       const url = productId ? apiUrl(`/admin/products/${productId}`) : apiUrl("/admin/products");
       const method = productId ? "PATCH" : "POST";
       await adminJson<{ id?: string; success?: boolean }>(url, { method, body: JSON.stringify(body) });
+      if (!productId && adminUserId) clearProductDraft(storeId, adminUserId);
       navigate("/admin/products");
     } catch (err: unknown) {
       const apiCode = err instanceof AdminApiError ? err.code : undefined;
@@ -204,6 +294,12 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       ) {
         setFieldErrors({ sku: copy.duplicateSku });
         setError(copy.duplicateSku);
+      } else if (
+        apiCode === "variant_barcodes_store_barcode_key" ||
+        /uq_variant_barcodes_store_barcode|barcode is already assigned/i.test(rawMessage)
+      ) {
+        setFieldErrors({ barcode: copy.duplicateBarcode });
+        setError(copy.duplicateBarcode);
       } else if (/duplicate key|violates|constraint|^conflict$/i.test(rawMessage)) {
         setError(copy.saveConflict);
       } else {
@@ -214,6 +310,16 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   };
 
   if (loadingProduct) return <ProductFormSkeleton />;
+
+  if (notFound) return (
+    <div className="max-w-3xl space-y-4">
+      <AdminPageHeader
+        title={t("Admin.ProductForm.notFound")}
+        back={{ href: "/admin/products", label: t("Admin.ProductForm.backToProducts") }}
+      />
+      <p className="text-muted-foreground">{t("Admin.ProductForm.notFoundHint")}</p>
+    </div>
+  );
 
   if (loadError) return (
     <div className="max-w-3xl space-y-6">
@@ -229,7 +335,6 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
         }
       >
         <p className="font-medium">{t("Admin.ProductForm.loadError")}</p>
-        <p className="text-muted-foreground">{loadError}</p>
       </Notice>
     </div>
   );
@@ -240,24 +345,92 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <SaveBar
+      {canManage && <SaveBar
         title={pageTitle}
         dirty={dirty}
         saving={saving}
         onSave={handleSave}
         backHref="/admin/products"
         backLabel={t("Admin.ProductForm.backToProducts")}
-      />
+      />}
       <AdminPageHeader
-        className="lg:hidden"
+        className={canManage ? "lg:hidden" : undefined}
         title={pageTitle}
         back={{ href: "/admin/products", label: t("Admin.ProductForm.backToProducts") }}
       />
 
+      {draftRestored && !productId && (
+        <Notice
+          tone="info"
+          action={
+            <button
+              type="button"
+              onClick={handleDiscardDraft}
+              className={dButtonVariants({ variant: "outline", size: "sm" })}
+            >
+              {t("Admin.ProductForm.discardDraft")}
+            </button>
+          }
+        >
+          {t("Admin.ProductForm.draftRestored")}
+        </Notice>
+      )}
       {error && <Notice tone="danger">{error}</Notice>}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)] lg:gap-8 xl:gap-10">
         <div className="min-w-0 space-y-6">
+          <ProductBarcodePanel
+            productId={productId}
+            barcode={barcode}
+            barcodeSource={barcodeSource}
+            error={fieldErrors.barcode}
+            productTitle={translations.find((tr) => tr.lang_code === locale)?.title.trim() || translations.find((tr) => tr.title.trim())?.title || ""}
+            productPrice={Number(priceInput) || 0}
+            productSku={sku}
+            hasUserEdits={Boolean(
+              translations.some((tr) => tr.title.trim() || tr.description.trim()) ||
+              brand.trim() || priceInput.trim() || images.length > 0 || sku.trim()
+            )}
+            onBarcodeChange={(val, src) => {
+              setBarcode(val);
+              if (src) setBarcodeSource(src);
+              clearFieldError("barcode");
+            }}
+            onCatalogMatch={(existingId, kind) => {
+              if (adminUserId) clearProductDraft(storeId, adminUserId);
+              navigate(kind === "bundle" ? `/admin/gift-boxes/${existingId}` : `/admin/products/${existingId}/edit`);
+            }}
+            onExternalPrefill={(match) => {
+              if (match.title) {
+                setTranslations((prev) => {
+                  const hasAnyTitle = prev.some((tr) => tr.title.trim());
+                  if (hasAnyTitle) return prev;
+                  return prev.map((tr) => (tr.lang_code === activeLang || tr.lang_code === "az" ? { ...tr, title: match.title } : tr));
+                });
+                if (!slug.trim()) {
+                  const autoSlug = slugFromTitle(match.title);
+                  if (autoSlug) setSlug(autoSlug);
+                }
+              }
+              if (match.brand && !brand.trim()) {
+                setBrand(match.brand);
+              }
+              if (match.images.length > 0) {
+                setImages((prev) => {
+                  const seen = new Set(prev.map((i) => i.url));
+                  const next = [...prev];
+                  for (const url of match.images) {
+                    if (next.length >= 6) break;
+                    if (!seen.has(url)) {
+                      seen.add(url);
+                      next.push({ url, alt_text: match.title || "" });
+                    }
+                  }
+                  return next;
+                });
+              }
+            }}
+          />
           {productId ? (
             <Panel title={t("Admin.ProductForm.images")}>
               <ProductImagePanel productId={productId} />
@@ -274,7 +447,13 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
 
           {productId && (
             <div className="overflow-hidden rounded-2xl border border-border bg-card">
-              <ProductVariantManager productId={productId} userRole={adminRole ?? undefined} />
+              <ProductVariantManager
+                productId={productId}
+                onDefaultVariantBarcodeChange={(nextCode) => {
+                  setBarcode(nextCode);
+                  setInitialBarcode(nextCode);
+                }}
+              />
             </div>
           )}
 

@@ -25,7 +25,9 @@ interface HandoverResult {
 // for the owner. A resend keeps its key, so a lost answer never records the hand-over twice.
 export default function CourierHandoverPage() {
   const { t } = useI18n();
-  const { isAdmin: isOwner } = useAdminRole();
+  const { can } = useAdminRole();
+  // #541: the shortfall, debt and extra notes are money details (money.view); saving needs counter.manage.
+  const seesMoney = can("money.view");
   const [couriers, setCouriers] = useState<Courier[]>([]);
   const [courier, setCourier] = useState("");
   const [orders, setOrders] = useState<SettleOrder[]>([]);
@@ -72,7 +74,7 @@ export default function CourierHandoverPage() {
     setTick((n) => n + 1);
     const saved = r.status === "waiting_owner" ? t("Admin.Cash.handoverWaits") : t("Admin.Cash.handoverSaved");
     const azn = (n: number) => `${n.toFixed(2)} AZN`;
-    const notes = isOwner ? [
+    const notes = seesMoney ? [
       r.shortfall > 0 ? t("Admin.Cash.handoverShortfall").replace("{amount}", azn(r.shortfall)) : "",
       (r.debt_paid ?? 0) > 0 ? t("Admin.Cash.handoverDebtPaid").replace("{amount}", azn(r.debt_paid ?? 0)) : "",
       (r.extra_amount ?? 0) > 0 ? t("Admin.Cash.handoverExtra").replace("{amount}", azn(r.extra_amount ?? 0)) : "",
@@ -87,7 +89,7 @@ export default function CourierHandoverPage() {
         title={t("Admin.Cash.courierTitle")}
         subtitle={t("Admin.Cash.courierSubtitle")}
       />
-      <div className="max-w-md">
+      <div className="w-full min-w-0 max-w-md">
       <Field label={t("Admin.Cash.courierLabel")} hint={couriers.length === 0 ? t("Admin.Cash.emptyCouriers") : undefined}>
         <NativeSelect value={courier} onChange={(e) => { setCourier(e.target.value); setMessage(null); setReceipt(null); }}>
           <option value="">{t("Admin.Cash.choosePerson")}</option>
@@ -96,7 +98,7 @@ export default function CourierHandoverPage() {
       </Field>
       </div>
       {courier && <CourierOrdersTable rows={orders} loading={loading} selection={selection} onChange={setSelection} />}
-      {courier && orders.length > 0 && (
+      {courier && orders.length > 0 && can("counter.manage") && (
         <section className="d-rise space-y-4 rounded-2xl bg-muted p-4 md:max-w-xl md:p-6">
           <p className="flex flex-col gap-1 text-sm text-muted-foreground">
             {t("Admin.Cash.expectedCash")}

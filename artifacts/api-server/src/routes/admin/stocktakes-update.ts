@@ -1,12 +1,11 @@
 import type { Request, Response } from "express";
-import { requireAdmin } from "../../middlewares/requireAdmin";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { router, updateStocktakeSchema, postingDateProbe, paramId } from "./stocktakes-shared";
 
 // ─── 4. Update Header (S4: nobody types a posting date) ─────────────────────
-router.patch("/admin/stocktakes/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.patch("/admin/stocktakes/:id", requireTeam, guard("PATCH /admin/stocktakes/:id"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const id = paramId(req.params.id);
   if (postingDateProbe.safeParse(req.body).data === true) {
@@ -76,7 +75,7 @@ router.patch("/admin/stocktakes/:id", requireStaffOrAdmin, async (req: Request, 
 });
 
 // ─── 5. Discard Draft Stocktake ───────────────────────────────────────────────
-router.delete("/admin/stocktakes/:id", requireAdmin, async (req: Request, res: Response): Promise<void> => {
+router.delete("/admin/stocktakes/:id", requireTeam, guard("DELETE /admin/stocktakes/:id"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
   const id = paramId(req.params.id);

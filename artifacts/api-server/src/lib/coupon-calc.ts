@@ -6,7 +6,7 @@ export interface Coupon {
 
 export type DiscountResult =
   | { ok: true; discount_amount: number }
-  | { ok: false; error: string };
+  | { ok: false; error: string; code: "coupon_min_order"; min_order_amount: number };
 
 /**
  * `discountable` is the part of the subtotal a coupon may cut: gift box lines are left out (rules §11), while the
@@ -21,6 +21,8 @@ export function calculateDiscount(
     return {
       ok: false,
       error: `Minimum order amount of ${coupon.min_order_amount} AZN required`,
+      code: "coupon_min_order",
+      min_order_amount: coupon.min_order_amount,
     };
   }
 

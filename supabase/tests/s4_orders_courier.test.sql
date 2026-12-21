@@ -1,4 +1,4 @@
--- Slice S4 WP1 (docs/archive/tasks/s4-stock-flows.md AC 6-9): units "with the courier" after a cancel at courier_assigned,
+-- Slice S4 WP1 (docs/archive/tasks/s4-stock-flows.md AC 6-9): units "with the courier" after a cancel at ready_for_dispatch,
 -- a refusal at delivery or refused lines; receiving them back, marking them not returned and waiving what is owed.
 -- Variant ids use the prefix 00000000-0000-4000-8000-000000042. Every row is rolled back.
 begin;
@@ -10,8 +10,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000042a02', 's4c-seller@example.invalid'),
   ('00000000-0000-4000-8000-000000042a03', 's4c-buyer@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000000042a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000000042a02';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000000042a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-000000042a02';
 set local session_replication_role = origin;
 update public.site_settings set allow_negative_stock = false where store_id = '00000000-0000-4000-8000-000000000001';
 insert into public.stores (id, slug) values ('00000000-0000-4000-8000-000000042e00', 'pgtap-s4-courier-b');
@@ -54,11 +54,11 @@ create function pg_temp.events(p_order uuid, p_kind text) returns integer langua
 select has_table('public', 'order_courier_events', 'courier events are recorded');
 select has_view('public', 'order_courier_balances', 'each line has a courier balance');
 
--- AC6: a cancel at courier_assigned and a refusal at delivery write no movement; every unit is with the courier.
+-- AC6: a cancel at ready_for_dispatch and a refusal at delivery write no movement; every unit is with the courier.
 select pg_temp.place('00000000-0000-4000-8000-000000042c06', '[{"v":"00000000-0000-4000-8000-000000042b06","q":2,"t":20},
   {"v":"00000000-0000-4000-8000-000000042b10","q":1,"t":3}]');
-select pg_temp.walk('00000000-0000-4000-8000-000000042c06', array['phone_verified', 'courier_assigned']);
-select lives_ok($$select pg_temp.status('00000000-0000-4000-8000-000000042c06', 'cancelled')$$, 'AC6 cancel at courier_assigned');
+select pg_temp.walk('00000000-0000-4000-8000-000000042c06', array['phone_verified', 'ready_for_dispatch']);
+select lives_ok($$select pg_temp.status('00000000-0000-4000-8000-000000042c06', 'cancelled')$$, 'AC6 cancel at ready_for_dispatch');
 select is(pg_temp.moves('00000000-0000-4000-8000-000000042c06'), 1, 'AC6 only the assignment movement exists');
 select is(pg_temp.events('00000000-0000-4000-8000-000000042c06', 'out'), 2, 'AC6 both units are with the courier');
 select is((select count(*)::int from public.order_courier_events where item_id =
@@ -66,7 +66,7 @@ select is((select count(*)::int from public.order_courier_events where item_id =
 select is((pg_temp.bal('00000000-0000-4000-8000-000000042c06', '00000000-0000-4000-8000-000000042b06')).outstanding_quantity, 2,
   'AC6 the balance shows 2 outstanding');
 select pg_temp.place('00000000-0000-4000-8000-000000042c07', '[{"v":"00000000-0000-4000-8000-000000042b06","q":1,"t":10}]');
-select pg_temp.walk('00000000-0000-4000-8000-000000042c07', array['phone_verified', 'courier_assigned', 'shipped']);
+select pg_temp.walk('00000000-0000-4000-8000-000000042c07', array['phone_verified', 'ready_for_dispatch', 'shipped']);
 select lives_ok($$select pg_temp.status('00000000-0000-4000-8000-000000042c07', 'refused_at_delivery')$$, 'AC6 refused at delivery');
 select is(array[pg_temp.moves('00000000-0000-4000-8000-000000042c07'), pg_temp.events('00000000-0000-4000-8000-000000042c07', 'out')],
   array[1, 1], 'AC6 no movement at the refusal, one unit with the courier');
@@ -95,7 +95,7 @@ select throws_ok($$select public.receive_courier_units(pg_temp.item('00000000-00
 -- AC8: delivered with refused lines; those units are with the courier and nothing moves until they are received.
 select pg_temp.place('00000000-0000-4000-8000-000000042c08', '[{"v":"00000000-0000-4000-8000-000000042b07","q":3,"t":30},
   {"v":"00000000-0000-4000-8000-000000042b10","q":1,"t":3}]');
-select pg_temp.walk('00000000-0000-4000-8000-000000042c08', array['phone_verified', 'courier_assigned']);
+select pg_temp.walk('00000000-0000-4000-8000-000000042c08', array['phone_verified', 'ready_for_dispatch']);
 select throws_ok($$select pg_temp.status('00000000-0000-4000-8000-000000042c08', 'shipped', jsonb_build_array(jsonb_build_object(
   'item_id', pg_temp.item('00000000-0000-4000-8000-000000042c08', '00000000-0000-4000-8000-000000042b07'), 'quantity', 1)))$$,
   'ST071', null, 'AC8 refused lines only go with delivered');
@@ -124,10 +124,10 @@ select is(array[pg_temp.events('00000000-0000-4000-8000-000000042c08', 'out'), p
 
 -- AC9: not returned owes round(line_total x units / quantity, 2); the owner waives it with a note.
 select pg_temp.place('00000000-0000-4000-8000-000000042c09', '[{"v":"00000000-0000-4000-8000-000000042b08","q":3,"t":10}]');
-select pg_temp.walk('00000000-0000-4000-8000-000000042c09', array['phone_verified', 'courier_assigned', 'cancelled']);
+select pg_temp.walk('00000000-0000-4000-8000-000000042c09', array['phone_verified', 'ready_for_dispatch', 'cancelled']);
 create temp table s4c_item as select pg_temp.item('00000000-0000-4000-8000-000000042c09', '00000000-0000-4000-8000-000000042b08') id;
 select throws_ok($$select public.mark_courier_units_not_returned((select id from s4c_item), 1, '00000000-0000-4000-8000-000000042a02')$$,
-  'ST076', null, 'AC9 a seller cannot mark units not returned');
+  'RB001', null, 'AC9 a seller cannot mark units not returned');
 select lives_ok($$select public.mark_courier_units_not_returned((select id from s4c_item), 1, '00000000-0000-4000-8000-000000042a01')$$,
   'AC9 the owner marks 1 unit not returned');
 select is((select amount from public.order_courier_events where item_id = (select id from s4c_item) and kind = 'not_returned'),
@@ -141,7 +141,7 @@ select throws_ok($$select public.waive_courier_owed((select id from s4c_item), n
 select throws_ok($$select public.waive_courier_owed((select id from s4c_item), '   ', '00000000-0000-4000-8000-000000042a01')$$,
   'ST073', null, 'AC9 a blank note is no note');
 select throws_ok($$select public.waive_courier_owed((select id from s4c_item), 'paid', '00000000-0000-4000-8000-000000042a02')$$,
-  'ST076', null, 'AC9 a seller cannot waive');
+  'RB001', null, 'AC9 a seller cannot waive');
 select lives_ok($$select public.waive_courier_owed((select id from s4c_item), 'Courier paid it', '00000000-0000-4000-8000-000000042a01')$$,
   'AC9 the owner waives with a note');
 select is((select row(owed_amount, waived_amount)::text from public.order_courier_balances where item_id = (select id from s4c_item)),

@@ -16,8 +16,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-00000000f001', 'fz-owner@example.invalid'),
   ('00000000-0000-4000-8000-00000000f002', 'fz-seller@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-00000000f001';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-00000000f002';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-00000000f001';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-00000000f002';
 set local session_replication_role = origin;
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-00000000f100', 'fz-product', 20);
 create temp table fz_model (variant_id uuid primary key, qty numeric);
@@ -139,7 +139,7 @@ begin
               when 'reverse' then perform public.reverse_goods_receipt(v_x.id, v_owner, 'fuzz');
               when 'cancel' then perform public.set_order_status(v_x.id, 'cancelled', v_owner);
               when 'assign' then perform public.set_order_status(v_x.id, 'phone_verified', v_owner);
-                perform public.set_order_status(v_x.id, 'courier_assigned', v_owner);
+                perform public.set_order_status(v_x.id, 'ready_for_dispatch', v_owner);
               when 'courier_receive' then perform public.receive_courier_units(v_x.id, v_k, v_owner);
               when 'not_returned' then perform public.mark_courier_units_not_returned(v_x.id, v_k, v_owner);
               else perform public.fulfil_reservation(v_x.id, v_owner, 0);
@@ -175,7 +175,10 @@ begin
           v_ok := v_mq - pg_temp.held(v_v) >= v_q;  -- whatever the flag (AC 2)
           begin
             if v_op = 'order' then
-              perform public.place_order(v_id, v_owner, 'FZ', '000', 'x', v_q * 20, 0, v_q * 20,
+              -- #440 caps pending orders at 3 per user; give each fuzzed order its own buyer row.
+              insert into auth.users (id, email)
+              values (v_id, 'fz-buyer-' || v_id::text || '@example.invalid');
+              perform public.place_order(v_id, v_id, 'FZ', '000', 'x', v_q * 20, 0, v_q * 20,
                 jsonb_build_array(jsonb_build_object('product_id', v_prod, 'variant_id', v_v, 'quantity', v_q,
                   'product_price_snapshot', 20, 'product_title_snapshot', 'FZ', 'variant_title_snapshot', null,
                   'sku_snapshot', null, 'line_total', v_q * 20)), null, 0, null);

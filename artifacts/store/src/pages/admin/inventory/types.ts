@@ -19,6 +19,7 @@ export interface InventoryProduct {
   slug: string;
   sku: string | null;
   price: number;
+  retailValue: number;
   stock: number;
   on_hand: number;
   variant_count: number;

@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, screen, cleanup, waitFor } from "@testing-library/react";
 import { ProductVariantManager } from "@/components/admin/ProductVariantManager";
+import { jsonResponse } from "@/__tests__/helpers/http";
 
 vi.mock("@/lib/i18n/context", async () => {
   // The admin UI runs in English by default: render the real English dictionary.
@@ -25,20 +26,11 @@ vi.mock("@/lib/admin-fetch", () => ({
   adminFetch: mocks.adminFetchSpy,
 }));
 
-vi.mock("@/lib/hooks/useAdminRole", () => ({
-  useAdminRole: () => mocks.roleState,
-}));
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor(mocks.roleState.role, { loading: mocks.roleState.loading }) }; });
 
 vi.mock("@/components/admin/VariantMovementHistoryModal", () => ({
   VariantMovementHistoryModal: () => null,
 }));
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
 
 beforeEach(() => {
   vi.clearAllMocks();

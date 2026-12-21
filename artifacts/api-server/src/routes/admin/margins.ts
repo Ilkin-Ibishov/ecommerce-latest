@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { storeDb } from "../../lib/store-db";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
@@ -21,8 +21,25 @@ function resolveMarginBound(raw: string, isEndBound: boolean): string | null {
   return new Date(parsed).toISOString();
 }
 
-// GET /admin/reports/margins and /admin/margins (Owner-Only)
-router.get(["/admin/reports/margins", "/admin/margins"], requireAdmin, async (req: Request, res: Response) => {
+/** #495: null when it cannot be read, so the screen says so instead of showing nothing. */
+async function readDeliveryServiceCost(req: Request, admin: ReturnType<typeof storeDb>, start: string, end: string): Promise<number | null> {
+  try {
+    const { data, error } = await admin.rpc("delivery_service_cost", { p_start_date: start, p_end_date: end });
+    if (error) {
+      req.log?.error({ err: error }, "Failed to read the delivery service cost");
+      return null;
+    }
+    const n = Number(data ?? 0);
+    return Number.isFinite(n) ? Number(n.toFixed(2)) : null;
+  } catch (err) {
+    req.log?.error({ err }, "Failed to read the delivery service cost");
+    return null;
+  }
+}
+
+// GET /admin/reports/margins and /admin/margins (money.view, #538): one handler, declared once per path so each path
+// has its own registry entry.
+async function margins(req: Request, res: Response) {
   const admin = storeDb(req);
   const rawStartDate = typeof req.query.startDate === "string" ? req.query.startDate : (typeof req.query.from === "string" ? req.query.from : null);
   const rawEndDate = typeof req.query.endDate === "string" ? req.query.endDate : (typeof req.query.to === "string" ? req.query.to : null);
@@ -53,6 +70,10 @@ router.get(["/admin/reports/margins", "/admin/margins"], requireAdmin, async (re
     sendDbError(req, res, error);
     return;
   }
+
+  // #495: what the shop paid Bolt, Wolt or the post in the period. It is the whole store's, so a report narrowed to one
+  // category leaves it out. A report without it still answers.
+  const deliveryServiceCost = categoryId ? undefined : await readDeliveryServiceCost(req, admin, startDate, endDate);
 
   const variants = (rows ?? []).map((r: any) => ({
     variant_id: r.variant_id,
@@ -131,6 +152,7 @@ router.get(["/admin/reports/margins", "/admin/margins"], requireAdmin, async (re
     total_units_sold: totalUnits,
     total_unpriced_units: totalUnpricedUnits,
     unpriced_units_out: totalUnpricedUnits,
+    ...(deliveryServiceCost !== undefined ? { total_delivery_service_cost: deliveryServiceCost } : {}),
     variants,
     categories,
     best_contributors: bestContributors,
@@ -166,6 +188,9 @@ router.get(["/admin/reports/margins", "/admin/margins"], requireAdmin, async (re
       unpriced_units_out: totalUnpricedUnits,
     },
   });
-});
+}
+
+router.get("/admin/reports/margins", requireTeam, guard("GET /admin/reports/margins"), margins);
+router.get("/admin/margins", requireTeam, guard("GET /admin/margins"), margins);
 
 export default router;

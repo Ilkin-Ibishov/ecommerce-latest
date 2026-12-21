@@ -16,6 +16,10 @@ You own the rules, not the code. `docs/business-rules.md` is the bible: an index
 4. Say what the slice is for and suggest approaches. The architect and the builder choose the implementation.
 5. A rule the slice needs that is P or O in the bible is an owner question: batch it for the PM before G1.
 
+## An issue outside a slice
+If it adds or changes behaviour, write `## Acceptance criteria` (Given / When / Then) into the issue before any
+code, from the rules it touches. A missing rule is an owner question, as in G0.
+
 ## A gap arrives (`G-<slice>-<n>` in the builder's notes)
 1. Check the bible and `docs/decisions.md`. If the answer is there, point to the line and close the gap.
 2. Classify it: **blocks** this slice, **after v1** (add it to that list in the plan), or **owner** (needs a

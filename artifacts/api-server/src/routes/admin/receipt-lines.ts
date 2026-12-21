@@ -1,23 +1,29 @@
 import { AddGoodsReceiptLineBody, UpdateGoodsReceiptLineBody } from "@workspace/api-zod";
 import { Router, type Request, type Response } from "express";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { z } from "zod";
+import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
 // Bodies come from the OpenAPI spec (generated into @workspace/api-zod).
-const addReceiptLineSchema = AddGoodsReceiptLineBody;
-const updateReceiptLineSchema = UpdateGoodsReceiptLineBody;
+// Orval emits zod.number() for integer fields, so enforce whole units explicitly for v1 (#408).
+export const addReceiptLineSchema = AddGoodsReceiptLineBody.extend({
+  quantity: z.number().int().finite().min(1).max(999999),
+});
+export const updateReceiptLineSchema = UpdateGoodsReceiptLineBody.extend({
+  quantity: z.number().int().finite().min(1).max(999999).optional(),
+});
 
 function paramId(raw: string | string[] | undefined): string {
   return Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");
 }
 
 // ─── Add Line to Draft Receipt ───────────────────────────────────────────────
-router.post("/admin/receipts/:id/lines", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/receipts/:id/lines", requireTeam, guard("POST /admin/receipts/:id/lines"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
-  const userRole = req.userRole!;
+  const seesCost = can(req, "money.view"); // #538 §9.2: costs need money.view
   const receiptId = paramId(req.params.id);
   const parsed = addReceiptLineSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -97,12 +103,12 @@ router.post("/admin/receipts/:id/lines", requireStaffOrAdmin, async (req: Reques
 
   res.status(201).json({
     ...line,
-    ...(userRole === "admin" ? { unit_cost: unit_cost ?? null } : {}),
+    ...(seesCost ? { unit_cost: unit_cost ?? null } : {}),
   });
 });
 
 // ─── Update Draft Line ───────────────────────────────────────────────────────
-router.patch("/admin/receipts/:id/lines/:lineId", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.patch("/admin/receipts/:id/lines/:lineId", requireTeam, guard("PATCH /admin/receipts/:id/lines/:lineId"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const receiptId = paramId(req.params.id);
   const lineId = paramId(req.params.lineId);
@@ -204,7 +210,7 @@ router.patch("/admin/receipts/:id/lines/:lineId", requireStaffOrAdmin, async (re
 });
 
 // ─── Delete Draft Line ───────────────────────────────────────────────────────
-router.delete("/admin/receipts/:id/lines/:lineId", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.delete("/admin/receipts/:id/lines/:lineId", requireTeam, guard("DELETE /admin/receipts/:id/lines/:lineId"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const receiptId = paramId(req.params.id);
   const lineId = paramId(req.params.lineId);

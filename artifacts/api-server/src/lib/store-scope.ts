@@ -1,12 +1,14 @@
 import { isProductionRuntime } from "./runtime-env";
+import { DEFAULT_STORE_ID } from "@workspace/common";
 // Store tables made after T1 that routes read and write through storeDb() (S6 till payments, S7 cash box lists,
-// S10 delivery methods, S13 gift boxes, S11 returns). Each has store_id, RLS and a store_isolation policy in its own
+// S10 delivery methods, S13 gift boxes, S11 returns, #501 address book, #496 delivery attempts, #497 cancellations, #536 staff invites, #537 store roles). Each has store_id, RLS and a store_isolation policy in its own
 // migration.
 export const STORE_SCOPED_TABLES_AFTER_T1: readonly string[] = [
   "assembly_batches", "assembly_breaks", "assembly_confirms", "assembly_losses", "bundle_parts",
   "cash_closes", "cash_movements", "counter_customers", "counter_debt_entries", "counter_settings", "courier_handovers",
-  "customer_returns", "delivery_method_cities", "delivery_methods",
-  "sale_line_parts",
+  "customer_addresses", "customer_returns", "delivery_method_cities", "delivery_methods", "order_address_changes",
+  "order_cancellations", "order_delivery_attempts", "order_failed_cancels", "order_transfers",
+  "sale_line_parts", "staff_invites", "store_role_permissions", "store_roles",
 ];
 // Tables that carry store_id (T1 migration 20261206130100_t1_add_store_id_columns.sql), plus the ones above.
 // storeDb() refuses any table not listed here. tests/unit/store-scope-list.test.ts keeps this list
@@ -69,7 +71,7 @@ export const STORE_SCOPED_TABLES: readonly string[] = [
 ];
 
 /** The first store (T1 backfill id). Non-production fallback and the only store RPCs without p_store_id may serve. */
-export const FIRST_STORE_ID = "00000000-0000-4000-8000-000000000001";
+export const FIRST_STORE_ID = DEFAULT_STORE_ID;
 
 /**
  * The request's store id. storeContext always sets it in production. Outside production a request that
@@ -84,5 +86,5 @@ export function storeIdOf(req: { store?: { id: string } }): string {
 /** Views with no store_id column. storeDb allows select only; callers filter by ids read from store-scoped rows. */
 export const ID_KEYED_VIEW_NAMES: readonly string[] = ["product_variant_public_availability", "product_variant_availability"];
 
-/** Views that expose a store_id column: storeDb filters them like tables. reservations_view needs the DB thread's store_id column; order_courier_balances is S4, order_marks S9. */
-export const STORE_SCOPED_VIEW_NAMES: readonly string[] = ["reservations_view", "order_courier_balances", "order_marks"];
+/** Views that expose a store_id column: storeDb filters them like tables. reservations_view needs the DB thread's store_id column; order_courier_balances is S4, order_marks S9, order_aged_holds #440. */
+export const STORE_SCOPED_VIEW_NAMES: readonly string[] = ["reservations_view", "order_courier_balances", "order_marks", "order_aged_holds"];

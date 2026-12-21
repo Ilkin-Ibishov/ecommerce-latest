@@ -1,18 +1,25 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
-import { ScanLine, X } from "lucide-react";
+import { Camera, Plus, ScanLine, X } from "lucide-react";
+import { LookupItemList } from "./LookupItemList";
 import type { LookupItem } from "./types";
 import { useI18n } from "@/lib/i18n/context";
+import { BarcodeScannerDialog } from "@/components/admin/BarcodeScannerDialog";
+import { dButtonVariants } from "@/components/ui/button";
 
 // One box for the scanner, a typed barcode and a typed name (M3 spec §7). A scanner is a
 // keyboard that types fast and presses Enter, so the box keeps focus after every action.
-export function LookupBox({ onResults, onBusyChange, disabled, resetSignal }: {
+// Typing alone lists matches under the box (a phone keyboard may have no Enter); only a tap
+// on a match, or Enter, hands anything to the page.
+export function LookupBox({ onResults, onBusyChange, disabled, resetSignal, canCreateProduct }: {
   onResults: (items: LookupItem[]) => void;
   // Told whether any lookup is in flight, so the till can hold Complete until a scan lands.
   onBusyChange?: (busy: boolean) => void;
   disabled?: boolean;
   resetSignal?: string | number;
+  canCreateProduct?: boolean;
 }) {
   const { t } = useI18n();
   const [text, setText] = useState("");
@@ -20,19 +27,30 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal }: {
   const [inFlight, setInFlight] = useState(0);
   const busy = inFlight > 0;
   // A failed request (401/429/500, network) is not "no such product": keep the two apart.
-  const [miss, setMiss] = useState<"Admin.Counter.notFound" | "Admin.Counter.lookupFailed" | null>(null);
+  const [miss, setMiss] = useState<{ key: "Admin.Counter.notFound" | "Admin.Counter.lookupFailed"; query: string; fromCamera: boolean; typing?: true } | null>(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const [suggestions, setSuggestions] = useState<LookupItem[]>([]);
+  const suggestTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const suggestSeq = useRef(0); // an answer to an older text is dropped
+
+  const cancelSuggest = () => {
+    clearTimeout(suggestTimer.current);
+    suggestSeq.current++;
+    setSuggestions([]);
+  };
+  useEffect(() => () => clearTimeout(suggestTimer.current), []);
 
   useEffect(() => {
-    if (disabled || busy) return;
+    if (disabled || busy || scannerOpen) return;
     const active = document.activeElement;
     if (!active || active === document.body || active === input.current) input.current?.focus();
-  }, [disabled, busy]);
+  }, [disabled, busy, scannerOpen]);
 
   useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
 
   useEffect(() => {
-    if (disabled) return;
+    if (disabled || scannerOpen) return;
     const returnFocus = () => {
       setTimeout(() => {
         const active = document.activeElement;
@@ -41,42 +59,81 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal }: {
     };
     document.addEventListener("focusout", returnFocus);
     return () => document.removeEventListener("focusout", returnFocus);
-  }, [disabled]);
+  }, [disabled, scannerOpen]);
 
   useEffect(() => {
     if (resetSignal !== undefined) {
       setText("");
       setMiss(null);
-      if (!disabled) input.current?.focus();
+      cancelSuggest();
+      if (!disabled && !scannerOpen) input.current?.focus();
     }
-  }, [resetSignal, disabled]);
+  }, [resetSignal, disabled, scannerOpen]);
 
-  const submit = async () => {
-    const q = text.trim();
+  const suggest = (rawQuery: string) => {
+    clearTimeout(suggestTimer.current);
+    const seq = ++suggestSeq.current;
+    const q = rawQuery.trim();
+    if (q.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    suggestTimer.current = setTimeout(async () => {
+      let items: LookupItem[] | null = null;
+      try {
+        const res = await adminFetch(apiUrl(`/admin/counter/lookup?q=${encodeURIComponent(q)}`));
+        if (res.ok) items = (await res.json()).items;
+      } catch {
+        // items stays null: shown as a failed lookup below
+      }
+      if (seq !== suggestSeq.current) return;
+      setSuggestions(items ?? []);
+      if (!items?.length) setMiss({ key: items ? "Admin.Counter.notFound" : "Admin.Counter.lookupFailed", query: q, fromCamera: false, typing: true });
+    }, 350);
+  };
+
+  const pickSuggestion = (item: LookupItem) => {
+    handleClear();
+    onResults([item]);
+  };
+
+  const runLookup = async (rawQuery: string, fromCamera = false) => {
+    const q = rawQuery.trim();
     if (!q) return;
+    cancelSuggest();
     setInFlight((n) => n + 1);
     setMiss(null);
     try {
       const res = await adminFetch(apiUrl(`/admin/counter/lookup?q=${encodeURIComponent(q)}`));
       if (!res.ok) {
-        setMiss("Admin.Counter.lookupFailed"); // keep the text so the cashier can retry
+        setMiss({ key: "Admin.Counter.lookupFailed", query: q, fromCamera }); // keep the text so the cashier can retry
+        if (fromCamera) setScannerOpen(false);
         return;
       }
       const data = await res.json();
+      cancelSuggest();
       if (data.items.length === 0) {
-        setMiss("Admin.Counter.notFound"); // keep the text so the cashier can correct it
+        setText(q);
+        setMiss({ key: "Admin.Counter.notFound", query: q, fromCamera }); // keep the text so the cashier can correct or create it
+        if (fromCamera) setScannerOpen(false);
       } else {
         setText("");
         onResults(data.items);
       }
     } catch {
-      setMiss("Admin.Counter.lookupFailed");
+      setMiss({ key: "Admin.Counter.lookupFailed", query: q, fromCamera });
+      if (fromCamera) setScannerOpen(false);
     } finally {
       setInFlight((n) => n - 1);
     }
   };
 
+  const submit = async () => {
+    await runLookup(text, false);
+  };
+
   const handleClear = () => {
+    cancelSuggest();
     setText("");
     setMiss(null);
     input.current?.focus();
@@ -84,13 +141,13 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal }: {
 
   return (
     <div>
-      <div className="flex min-h-14 items-center gap-3 rounded-[12px] border-2 border-transparent bg-muted px-4 transition-colors duration-[220ms] focus-within:border-primary focus-within:bg-background">
+      <div className="flex min-h-14 items-center gap-2 rounded-[12px] border-2 border-transparent bg-muted px-3 transition-colors duration-[220ms] focus-within:border-primary focus-within:bg-background sm:px-4">
         <ScanLine className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
         <input
           ref={input}
           value={text}
           disabled={disabled}
-          onChange={(e) => { setText(e.target.value); setMiss(null); }}
+          onChange={(e) => { setText(e.target.value); setMiss(null); suggest(e.target.value); }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -102,12 +159,13 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal }: {
           }}
           onBlur={(e) => {
             const next = e.relatedTarget;
-            if (disabled || next instanceof HTMLInputElement || next instanceof HTMLTextAreaElement || next instanceof HTMLSelectElement) return;
+            if (disabled || scannerOpen || next instanceof HTMLInputElement || next instanceof HTMLTextAreaElement || next instanceof HTMLSelectElement) return;
             setTimeout(() => input.current?.focus(), 0);
           }}
+          enterKeyHint="search"
           placeholder={t("Admin.Counter.lookupPlaceholder")}
           aria-label={t("Admin.Counter.lookupAriaLabel")}
-          className="w-full bg-transparent py-3 text-base text-ink outline-none placeholder:text-muted-foreground md:text-lg"
+          className="min-w-0 flex-1 bg-transparent py-3 text-base text-ink outline-none placeholder:text-muted-foreground md:text-lg"
           autoComplete="off"
         />
         {text && !disabled && (
@@ -120,8 +178,54 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal }: {
             <X className="h-4 w-4" />
           </button>
         )}
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => setScannerOpen(true)}
+          className={dButtonVariants({ variant: "outline", size: "sm" })}
+          aria-label={t("Admin.Barcode.scanButton")}
+        >
+          <Camera className="h-4 w-4" aria-hidden />
+          <span className="hidden sm:inline">{t("Admin.Barcode.scanButton")}</span>
+        </button>
       </div>
-      {miss && <p role="status" className="d-fade mt-1.5 text-sm text-destructive">{t(miss)}</p>}
+      {/* Hidden while an Enter lookup is in flight: its answer adds the product, so a tap too would add it twice. */}
+      {!disabled && !busy && suggestions.length > 0 && (
+        // preventDefault keeps focus in the box, so a phone's keyboard does not close and reopen on a tap.
+        <div
+          role="region"
+          aria-label={t("Admin.Counter.lookupAriaLabel")}
+          onMouseDown={(e) => e.preventDefault()}
+          className="d-fade mt-2 max-h-80 overflow-y-auto overscroll-contain rounded-[12px] border border-border bg-card p-2"
+        >
+          <LookupItemList items={suggestions} onPick={pickSuggestion} />
+        </div>
+      )}
+      {miss && (
+        <div role="status" className="d-fade mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-destructive">
+          <span>
+            {t(miss.key)}
+            {miss.key === "Admin.Counter.notFound" && miss.query ? ` (${miss.query})` : ""}
+          </span>
+          {miss.key === "Admin.Counter.notFound" && canCreateProduct && miss.query && !miss.typing && (miss.fromCamera || (!/\s/.test(miss.query) && miss.query.length >= 4)) && (
+            <Link
+              href={`/admin/products/new?barcode=${encodeURIComponent(miss.query)}`}
+              className={dButtonVariants({ variant: "outline", size: "sm" })}
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden />
+              {t("Admin.Barcode.createWithBarcode")}
+            </Link>
+          )}
+        </div>
+      )}
+      <BarcodeScannerDialog
+        open={scannerOpen}
+        onOpenChange={setScannerOpen}
+        allowContinuous
+        onDetected={(code) => {
+          void runLookup(code, true);
+        }}
+      />
     </div>
   );
 }

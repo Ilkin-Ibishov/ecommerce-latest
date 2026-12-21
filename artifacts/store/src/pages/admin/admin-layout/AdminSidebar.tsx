@@ -1,3 +1,4 @@
+import { isOwner, type AdminAccess } from "@/lib/admin-access";
 import { ArrowUpRight, LogOut, X } from "lucide-react";
 import { MotionConfig } from "framer-motion";
 import { LocaleSwitcher } from "@/components/admin/LocaleSwitcher";
@@ -8,8 +9,8 @@ import { BrandMark } from "./BrandMark";
 import { SidebarNav } from "./SidebarNav";
 
 /**
- * One element, two looks. Tablet and desktop: the sticky 248 px sidebar (shop, bell, grouped
- * menu, shop link, language, sign out; search sits in the top bar). Phone: the "More" sheet that slides up from the
+ * One element, two looks. Tablet and desktop: the sticky 248 px sidebar (shop, module
+ * menu, Settings, shop link, language, sign out; search sits in the top bar). Phone: the "More" sheet that slides up from the
  * bottom bar, with the same menu as white cards on a grey page.
  */
 export function AdminSidebar({
@@ -20,9 +21,8 @@ export function AdminSidebar({
   setSidebarOpen,
   storeName,
   logoUrl,
-  userRole,
+  access,
   location,
-  inboxCount,
   adminLocale,
   setAdminLocale,
   onSignOut,
@@ -34,15 +34,15 @@ export function AdminSidebar({
   setSidebarOpen: (open: boolean) => void;
   storeName: string;
   logoUrl?: string | null;
-  userRole: string | null;
+  access: AdminAccess;
   location: string;
-  inboxCount: number;
   adminLocale: string;
   setAdminLocale: (locale: string) => void;
   onSignOut: () => void;
 }) {
   const { t } = useI18n();
-  const roleLabel = userRole === "admin" ? t("Admin.Shell.roleOwner") : t("Admin.Shell.roleStaff");
+  // #541: an employee sees their store role's name (Satıcı, Kassir, …).
+  const roleLabel = isOwner(access) ? t("Admin.Shell.roleOwner") : access.storeRole?.name || t("Admin.Shell.roleStaff");
   const storeHref = `/${adminLocale}`;
   return (
     <aside
@@ -52,10 +52,11 @@ export function AdminSidebar({
       aria-modal={isMobile && sidebarOpen ? true : undefined}
       aria-label={isMobile && sidebarOpen ? t("Admin.Layout.adminPanel") : undefined}
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 flex max-h-[92dvh] flex-col rounded-t-2xl bg-muted",
-        "transition-transform duration-(--d-change) ease-d motion-reduce:transition-none",
-        sidebarOpen ? "translate-y-0 shadow-xl" : "translate-y-full",
-        "md:sticky md:top-0 md:inset-auto md:z-auto md:h-dvh md:max-h-none md:w-56 md:shrink-0 md:translate-y-0 md:rounded-none md:border-r md:border-border md:bg-card md:shadow-none lg:w-[248px]",
+        "flex flex-col",
+        "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-40 max-md:max-h-[92dvh] max-md:rounded-t-2xl max-md:bg-muted",
+        "max-md:transition-transform max-md:duration-(--d-change) max-md:ease-d max-md:motion-reduce:transition-none",
+        sidebarOpen ? "max-md:translate-y-0 max-md:shadow-xl" : "max-md:translate-y-full",
+        "md:sticky md:top-0 md:h-dvh md:w-56 md:shrink-0 md:border-r md:border-border md:bg-card lg:w-[248px]",
       )}
     >
       <MotionConfig reducedMotion="user">
@@ -91,8 +92,8 @@ export function AdminSidebar({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 md:px-3 md:py-1">
-          <SidebarNav userRole={userRole} location={location} inboxCount={inboxCount} />
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 md:px-3 md:py-1 md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden">
+          <SidebarNav access={access} location={location} />
         </div>
 
         {/* Footer: shop link, language, who is signed in */}

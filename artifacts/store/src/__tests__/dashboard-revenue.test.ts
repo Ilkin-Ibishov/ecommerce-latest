@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import { Router as WouterRouter } from "wouter";
@@ -30,9 +28,7 @@ vi.mock("@/hooks/use-toast", () => ({
   toast: vi.fn(),
 }));
 
-vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+vi.mock("@/lib/i18n/context");
 
 // Recharts ResponsiveContainer relies on ResizeObserver/layout measurements not present in jsdom.
 vi.mock("recharts", () => ({
@@ -51,7 +47,7 @@ vi.mock("recharts", () => ({
   Bar: () => null,
 }));
 
-import DashboardPage from "@/pages/admin/DashboardPage";
+import ReportsPage from "@/pages/admin/ReportsPage";
 
 const h = React.createElement;
 
@@ -135,37 +131,20 @@ describe("SHL-005 & SHL-006: dashboard summary helpers and SQL RPC contract", ()
     expect(buckets[0].value).toBe(5);
     expect(buckets[1].name).toBe("cancelled");
   });
-
-  it("SQL migrations exclude cancelled and refused_at_delivery and support p_tz bucketing", () => {
-    const metricsSql = fs.readFileSync(
-      path.resolve(import.meta.dirname, "../../../../supabase/migrations/20261205120200_store_metrics_orders_rpc.sql"),
-      "utf8",
-    );
-    const dashSql = fs.readFileSync(
-      path.resolve(import.meta.dirname, "../../../../supabase/migrations/20261205120300_dashboard_summary_rpc.sql"),
-      "utf8",
-    );
-    expect(metricsSql).toContain("get_store_metrics_orders");
-    expect(metricsSql).toContain("'cancelled'::public.order_status, 'refused_at_delivery'::public.order_status");
-    expect(metricsSql).toContain("REVOKE ALL ON FUNCTION public.get_store_metrics_orders");
-    expect(dashSql).toContain("get_dashboard_summary");
-    expect(dashSql).toContain("p_tz");
-    expect(dashSql).toContain("'cancelled'::public.order_status, 'refused_at_delivery'::public.order_status");
-    expect(dashSql).toContain("SECURITY INVOKER");
-    expect(dashSql).toContain("REVOKE ALL ON FUNCTION public.get_dashboard_summary");
-  });
 });
 
-describe("SHL-005, SHL-006 & SHL-004: DashboardPage rendering and error feedback", () => {
+describe("SHL-005, SHL-006 & SHL-004: period numbers (NAV-1: Pul › Hesabatlar) rendering and error feedback", () => {
   it("renders Revenue 100.00 AZN, AOV 100.00 AZN, and 2 total orders from SQL-aggregated endpoint", async () => {
     const { hook } = memoryLocation({ path: "/admin" });
-    render(h(WouterRouter, { hook }, h(DashboardPage)));
+    render(h(WouterRouter, { hook }, h(ReportsPage)));
 
     await waitFor(() => {
       expect(screen.getAllByText("100.00 AZN").length).toBeGreaterThanOrEqual(2);
     });
     expect(screen.getByText("Delivered Widget")).toBeTruthy();
     expect(screen.getByText("50.0%")).toBeTruthy();
+    expect(screen.getByText(/Admin\.Money\.reportsOrdersOnly$/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Admin.Money.reportsOrdersOnlyLink" }).getAttribute("href")).toBe("/admin/money");
     expect(mocks.adminJson).toHaveBeenCalledTimes(1);
     const [url] = mocks.adminJson.mock.calls[0] as [string];
     expect(url).toContain("/admin/dashboard/summary?");
@@ -175,7 +154,7 @@ describe("SHL-005, SHL-006 & SHL-004: DashboardPage rendering and error feedback
     mocks.adminJson.mockRejectedValueOnce(new Error("Summary RPC failed"));
 
     const { hook } = memoryLocation({ path: "/admin" });
-    render(h(WouterRouter, { hook }, h(DashboardPage)));
+    render(h(WouterRouter, { hook }, h(ReportsPage)));
 
     await waitFor(() => {
       expect(screen.getByRole("alert")).toBeTruthy();

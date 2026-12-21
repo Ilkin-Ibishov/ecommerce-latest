@@ -1,21 +1,12 @@
-import { apiFetch } from "@/lib/api-client";
-import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { Phone, MapPin, Mail, Instagram, Facebook, Send, Clock } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
-import { resolveNavPages } from "@/lib/nav-pages";
+import { useNavPages } from "@/lib/queries/useNavPages";
 import { cn } from "@/lib/utils";
 import { FooterColumn } from "./footer/FooterColumn";
 
 import { D_CONTAINER } from "@/lib/design/d-classes";
-interface FooterPage {
-  id: string;
-  slug: string;
-  title: string;
-  show_in_footer: boolean;
-  sort_order: number;
-}
 
 const LINK = "d-link inline-block py-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:text-foreground";
 const SOCIAL =
@@ -26,41 +17,11 @@ const SOCIAL =
 export default function StorefrontFooter({ locale }: { locale: string }) {
   const { t } = useI18n();
   const { settings, getStoreName, getWorkingHours, getFooterText } = useSettings();
-  const [footerPages, setFooterPages] = useState<FooterPage[]>([]);
+  const { footerPages } = useNavPages(locale);
 
   const storeName = getStoreName(locale);
   const workingHours = getWorkingHours(locale);
   const footerText = getFooterText(locale);
-
-  // Fetch footer pages (published pages with show_in_footer = true)
-  useEffect(() => {
-    apiFetch(`/pages?locale=${locale}`)
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then(async (pages: FooterPage[]) => {
-        const filtered = pages
-          .filter((p) => p.show_in_footer)
-          .sort((a, b) => a.sort_order - b.sort_order);
-        const needsFallback = filtered.some((p) => !p.title?.trim());
-        let fallbackPages: FooterPage[] = [];
-        if (needsFallback) {
-          const fallbackLocale = locale === "az" ? "en" : "az";
-          try {
-            const fbRes = await apiFetch(`/pages?locale=${fallbackLocale}`);
-            if (fbRes.ok) fallbackPages = await fbRes.json();
-          } catch {
-            // ignore fallback fetch failure
-          }
-        }
-        setFooterPages(resolveNavPages(filtered, fallbackPages));
-      })
-      .catch(() => {
-        // Silently fail — footer pages are non-critical
-        setFooterPages([]);
-      });
-  }, [locale]);
 
   // Contact fields — only render if non-null, non-empty
   const phone = settings.contact?.phone || "";
@@ -85,7 +46,7 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
           {/* Brand column */}
           <div className="flex flex-col gap-3 pb-2 md:pb-0">
             {logoUrl ? (
-              <img src={logoUrl} alt={storeName} className="h-10 w-auto self-start object-contain" />
+              <img src={logoUrl} alt={storeName} width={160} height={40} className="h-10 w-auto max-w-[160px] self-start object-contain" />
             ) : (
               <p className="flex items-center gap-2.5 text-[22px] font-semibold tracking-[-0.03em] text-foreground">
                 <span aria-hidden="true" className="h-3 w-3 rounded-full bg-primary" />

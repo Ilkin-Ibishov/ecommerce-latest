@@ -32,20 +32,33 @@ export function parsePaginationQuery(query: Record<string, unknown>):
 }
 
 /**
- * Escape SQL LIKE/ILIKE wildcards (`\`, `%`, `_`) so user search input
- * matches literally instead of acting as a wildcard.
+ * Parse an optional positive integer query parameter (e.g. `days`, `hours`),
+ * returning `defaultValue` when omitted/empty or an error message when invalid.
  */
-export function escapeIlike(value: string): string {
-  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+export function parsePositiveIntParam(
+  raw: unknown,
+  defaultValue: number,
+  name: string,
+  opts?: { max?: number },
+): { ok: true; value: number } | { ok: false; error: string } {
+  if (raw === undefined || raw === "") {
+    return { ok: true, value: defaultValue };
+  }
+  if (Array.isArray(raw) || typeof raw !== "string" || !/^[1-9]\d*$/.test(raw.trim())) {
+    return { ok: false, error: `${name} must be a positive integer` };
+  }
+  const value = Number.parseInt(raw.trim(), 10);
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    return { ok: false, error: `${name} must be a positive integer` };
+  }
+  if (opts?.max !== undefined && value > opts.max) {
+    return { ok: false, error: `${name} must be <= ${opts.max}` };
+  }
+  return { ok: true, value };
 }
 
-/**
- * Quote a value for PostgREST `.or(...)` filter strings so commas,
- * parentheses, quotes, and dots in user input cannot break filter syntax.
- */
-export function quotePostgrestValue(value: string): string {
-  return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
-}
+/** ILIKE escaping and PostgREST quoting live in @workspace/common; re-exported so route imports stay put. */
+export { escapeIlike, quotePostgrestValue } from "@workspace/common";
 
 /**
  * Page through a Supabase query in chunks (default 1000, matching PostgREST

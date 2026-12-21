@@ -41,7 +41,7 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
   const [breadcrumbSegments, setBreadcrumbSegments] = useState<BreadcrumbSegment[]>([]);
 
   const categoryName = category
-    ? getTranslatedField(category.category_translations, locale, "name", category.slug)
+    ? getTranslatedField(category.category_translations, locale, "title", category.slug)
     : undefined;
   useDocumentHead({
     title: categoryName ? `${categoryName} — ${storeName}` : storeName,

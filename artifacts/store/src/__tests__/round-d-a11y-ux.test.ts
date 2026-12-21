@@ -14,9 +14,7 @@ const mocks = vi.hoisted(() => ({
   setLocation: vi.fn(),
 }));
 
-vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k, locale: "en" }),
-}));
+vi.mock("@/lib/i18n/context");
 
 vi.mock("@/lib/admin-fetch", () => ({
   adminJson: mocks.adminJson,

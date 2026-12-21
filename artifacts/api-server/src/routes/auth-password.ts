@@ -3,7 +3,7 @@ import { PasswordLoginBody } from "@workspace/api-zod";
 
 import { normalizePhone, validateAzPhone } from "../lib/otp";
 import { resolveRequestStore } from "../lib/request-store";
-import { accountKeys, findStoreUser, issueSession } from "../lib/auth-session";
+import { accountKeys, findStoreUserDetailed, issueSessionDetailed } from "../lib/auth-session";
 import { dummyVerify, hashPassword, needsRehash, PASSWORD_MAX, verifyPassword } from "../lib/password";
 import {
   loginBlockedUntil,
@@ -14,6 +14,7 @@ import {
 } from "../lib/auth-security";
 import { authRateLimit, authPhoneRateLimit } from "../middlewares/rateLimits";
 import { ipBlockGuard } from "../middlewares/ip-block";
+import { reportRequestError } from "../lib/observability";
 
 /**
  * Phone and password sign-in (design note password-sign-in.md §2). A wrong phone, a wrong password and an
@@ -48,7 +49,13 @@ router.post("/auth/password/login", authRateLimit, authPhoneRateLimit, ipBlockGu
       return;
     }
 
-    const user = await findStoreUser(storeId, phone);
+    const { user, error: userErr } = await findStoreUserDetailed(storeId, phone);
+    if (userErr) {
+      req.log.error({ err: userErr }, "Failed to look up store user");
+      reportRequestError(req, userErr, "Sign-in failed");
+      res.status(500).json({ error: "Sign-in failed" });
+      return;
+    }
     const stored = user ? await passwordHashFor(storeId, user.id) : null;
     const ok = stored !== null && password.length <= PASSWORD_MAX && (await verifyPassword(password, stored));
     if (stored === null) await dummyVerify(password);
@@ -71,16 +78,20 @@ router.post("/auth/password/login", authRateLimit, authPhoneRateLimit, ipBlockGu
         req.log.warn({ err }, "password rehash failed"));
     }
 
-    const session = await issueSession(req.log, user.id, accountKeys(storeId, phone).email);
-    if (!session) {
+    req.authUser = { id: user.id };
+    const sessionOutcome = await issueSessionDetailed(req.log, user.id, accountKeys(storeId, phone).email);
+    if (!sessionOutcome.ok) {
+      reportRequestError(req, sessionOutcome.error, "Session creation failed");
       res.status(500).json({ error: "Session creation failed" });
       return;
     }
+    const session = sessionOutcome.tokens;
     await recordAuthEvent(req.log, storeId, "password_login_ok", { userId: user.id, ip: req.ip });
     req.log.info({ event: "password_login", store_id: storeId, ok: true }, "password_login");
     res.json({ success: true, isNew: false, has_password: true, ...session });
   } catch (err) {
     req.log.error({ err }, "password sign-in failed");
+    reportRequestError(req, err, "Sign-in failed");
     res.status(500).json({ error: "Sign-in failed" });
   }
 });

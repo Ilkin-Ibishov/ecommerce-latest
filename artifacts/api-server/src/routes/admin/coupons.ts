@@ -1,12 +1,13 @@
 import { Router } from "express";
 import type { z } from "zod";
 import type { Database } from "@workspace/supabase-types";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { validate } from "../../middlewares/validate";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { escapeIlike, parsePaginationQuery, quotePostgrestValue } from "../../lib/pagination";
 import { CreateCouponSchema, UpdateCouponSchema } from "./schemas";
+import { dateOnlyToBakuEndOfDayIso } from "@workspace/common";
 
 const router = Router();
 
@@ -23,10 +24,7 @@ export function normalizeCouponExpiresAt(value: string | null | undefined): stri
   if (value === undefined || value === null) return value;
   const trimmed = value.trim();
   if (!trimmed) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    return new Date(`${trimmed}T23:59:59.999+04:00`).toISOString();
-  }
-  return trimmed;
+  return dateOnlyToBakuEndOfDayIso(trimmed) ?? trimmed;
 }
 
 function validateCouponDates(
@@ -182,7 +180,7 @@ export function buildCouponPatchPayload(body: UpdateCouponInput): CouponUpdate {
 // Literal GET registered before any `/admin/coupons/:id` param route so `:id`
 // never shadows the bare path (SEC-003: admin list now served via service role,
 // not the dropped anon public-read policy).
-router.get("/admin/coupons", requireAdmin, async (req, res): Promise<void> => {
+router.get("/admin/coupons", requireTeam, guard("GET /admin/coupons"), async (req, res): Promise<void> => {
   const parsed = parsePaginationQuery(req.query);
   if (!parsed.ok) {
     res.status(400).json({ error: parsed.error });
@@ -211,7 +209,8 @@ router.get("/admin/coupons", requireAdmin, async (req, res): Promise<void> => {
 
 router.post(
   "/admin/coupons",
-  requireAdmin,
+  requireTeam,
+  guard("POST /admin/coupons"),
   validate(ValidatedCreateCouponSchema),
   async (req, res): Promise<void> => {
     const admin = req.admin!;
@@ -259,7 +258,8 @@ router.post(
 
 router.patch(
   "/admin/coupons/:id",
-  requireAdmin,
+  requireTeam,
+  guard("PATCH /admin/coupons/:id"),
   validate(ValidatedUpdateCouponSchema),
   async (req, res): Promise<void> => {
     const admin = req.admin!;
@@ -304,7 +304,7 @@ router.patch(
   },
 );
 
-router.delete("/admin/coupons/:id", requireAdmin, async (req, res): Promise<void> => {
+router.delete("/admin/coupons/:id", requireTeam, guard("DELETE /admin/coupons/:id"), async (req, res): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
   const rawId = normalizeId(req.params.id);

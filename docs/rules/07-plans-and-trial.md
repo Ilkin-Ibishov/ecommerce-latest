@@ -1,10 +1,10 @@
 # §7. Plans and trial
 
-D decided · B built · P proposed (needs the owner's yes) · O open. `[delegated …]` = Claude decided for the owner;
-counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
+Status letters and sources: `docs/business-rules.md`.
 
+- D The public landing shows the plans without prices; prices are quoted per shop (trial and WhatsApp quote buttons) [Ilkin 2026-12-21].
 - D Plans 19 / 49 / 99 AZN per month [PR 165]. B Trial, plan choice, manual billing, limits, pause and own domain
-  are built (S15, `docs/design-notes/s15-plans-and-trial.md`): admin plan page, own-domain section, getting started
+  are built (S15, `docs/archive/design-notes/s15-plans-and-trial.md`): admin plan page, own-domain section, getting started
   checklist, paused banner and storefront closed page (#260, #232).
 - D When the 14-day trial ends without a chosen plan, the store pauses (the storefront stops taking orders) and the
   admin asks the owner to choose a plan to continue [owner 2026-12-10].

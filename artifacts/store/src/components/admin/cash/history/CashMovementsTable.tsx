@@ -1,3 +1,4 @@
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Button } from "@/components/ui/button";
 import { Money } from "@/components/ui/money";
 import { Notice } from "@/components/ui/notice";
@@ -26,6 +27,7 @@ const KIND_KEYS = {
 // Cash put in or taken out (S7 AC 9-12): a wrong one is never edited, the owner reverses it once with a reason.
 export function CashMovementsTable() {
   const { t } = useI18n();
+  const { can } = useAdminRole(); // #541: reversing a cash movement needs money.out
   const { rows, loading, error, reload } = useCashList<MovementRow>("/admin/cash/movements");
   const { busy, message, run } = useCashAction();
   const { ask, dialog } = useReasonDialog();
@@ -46,7 +48,7 @@ export function CashMovementsTable() {
     { key: "reason", header: t("Admin.Cash.colReason"), cell: (r) => r.reason },
     {
       key: "actions", header: t("Admin.Cash.colActions"),
-      cell: (r) => r.kind === "reversal" || reversed.has(r.id) ? "—" : (
+      cell: (r) => r.kind === "reversal" || reversed.has(r.id) || !can("money.out") ? "—" : (
         <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => reverse(r.id)}>{t("Admin.Cash.reverse")}</Button>
       ),
     },

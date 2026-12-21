@@ -1,4 +1,5 @@
 import type { DashboardKpis, RecentOrder, SignalsSummary } from "@/components/admin/dashboard/dashboard-summary";
+import { AGED_HOLD_HOURS_DEFAULT, agedOrderHoldsHref } from "@/lib/queries/order-aged-holds";
 import type { LowStockSignalVariant } from "./types";
 
 export type QueueTone = "urgent" | "warn" | "calm";
@@ -15,6 +16,11 @@ export interface QueueItem {
 
 const MAX_ORDER_ROWS = 3;
 
+/** Products low on stock: the signals summary when loaded, else the length of the loaded list. */
+export function lowStockCount(signals: SignalsSummary | null, lowStockSignals: LowStockSignalVariant[]): number {
+  return signals?.low_stock_count ?? lowStockSignals.length;
+}
+
 /**
  * Builds "Waiting for you" from data the Today screen already loads: orders still waiting to be
  * confirmed (from the recent orders list and the period's pending count) and the stock signals.
@@ -26,6 +32,7 @@ export function buildQueue(
   recentOrders: RecentOrder[],
   signals: SignalsSummary | null,
   lowStockSignals: LowStockSignalVariant[],
+  agedOrderHoldsCount = 0,
 ): QueueItem[] {
   const items: QueueItem[] = [];
   const pending = recentOrders.filter((o) => o.status === "pending");
@@ -53,7 +60,17 @@ export function buildQueue(
       actionKey: "Admin.Shell.todaySeeList",
     });
   }
-  const low = signals ? signals.low_stock_count : lowStockSignals.length;
+  if (agedOrderHoldsCount > 0) {
+    items.push({
+      id: "aged-order-holds",
+      tone: "warn",
+      title: t("Admin.Shell.todayAgedHolds").replace("{count}", String(agedOrderHoldsCount)).replace("{hours}", AGED_HOLD_HOURS_DEFAULT),
+      meta: t("Admin.Shell.todayAgedHoldsMeta"),
+      href: agedOrderHoldsHref(),
+      actionKey: "Admin.Shell.todaySeeList",
+    });
+  }
+  const low = lowStockCount(signals, lowStockSignals);
   if (low > 0) {
     const out = signals?.out_of_stock_count ?? lowStockSignals.filter((s) => s.status === "out" || s.available_quantity <= 0).length;
     items.push({

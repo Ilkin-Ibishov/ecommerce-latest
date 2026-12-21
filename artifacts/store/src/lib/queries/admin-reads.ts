@@ -8,7 +8,8 @@ import type { createClient } from "@/lib/supabase/client";
 type Client = ReturnType<typeof createClient>;
 
 export function selectAdminBanners(supabase: Client) {
-  return (supabase as any).from("banners").select("*").order("sort_order");
+  const q = (supabase as any).from("banners").select("*").order("sort_order");
+  return typeof q?.order === "function" ? q.order("id", { ascending: true }) : q;
 }
 
 export async function selectAuditLog(
@@ -17,7 +18,8 @@ export async function selectAuditLog(
 ) {
   let query = supabase.from("audit_log")
     .select("*, users(full_name)", { count: "exact" })
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
   if (opts.action) query = query.eq("action", opts.action);
   if (opts.fromIso) query = query.gte("created_at", opts.fromIso);
   if (opts.toIso) query = query.lte("created_at", opts.toIso);
@@ -58,9 +60,14 @@ export function selectAdminOrder(supabase: Client, id: string) {
     .single();
 }
 
+/** #497: why and by whom an order was cancelled; only the owner reads it (RLS). */
+export function selectOrderCancellation(supabase: Client, orderId: string) {
+  return supabase.from("order_cancellations").select("reason, cancelled_by_role").eq("order_id", orderId).maybeSingle();
+}
+
 export function selectProductForEdit(supabase: Client, id: string) {
   return (supabase as any).from("products")
-    .select("*, product_translations(*), product_images(*), product_categories(category_id), product_variants(on_hand)")
+    .select("*, product_translations(*), product_images(*), product_categories(category_id), product_variants(id, on_hand, is_default, variant_barcodes(barcode, source, is_primary))")
     .eq("id", id).single();
 }
 
@@ -83,4 +90,13 @@ export async function selectInventoryProductsPage(supabase: Client, offset: numb
 
 export function selectUserRole(supabase: Client, userId: string) {
   return supabase.from("users").select("role").eq("id", userId).single();
+}
+
+/** #504: an order's address changes, newest first (staff and owner read them through RLS). */
+export function selectOrderAddressChanges(supabase: Client, orderId: string) {
+  return supabase
+    .from("order_address_changes")
+    .select("id, kind, reason, old_value, new_value, changed_at")
+    .eq("order_id", orderId)
+    .order("changed_at", { ascending: false });
 }

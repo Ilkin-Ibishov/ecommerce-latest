@@ -27,6 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 // "till": the owner's till limits (S6), saved on their own like the WhatsApp section.
+// Team accounts and roles (#404) moved to the Team module (/admin/team, #542); settings links there.
 type Tab = SettingsTab | "till";
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -262,11 +263,13 @@ export default function AdminSettingsPage() {
     { value: "delivery", label: t("Admin.Settings.tabDelivery"), hint: t("Admin.StockUi.settings.hintDelivery") },
     { value: "till", label: t("Admin.Settings.tabTill"), hint: t("Admin.StockUi.settings.hintTill") },
   ];
+  const links = [{ href: "/admin/team", label: t("Admin.Settings.tabStaff"), hint: t("Admin.StockUi.settings.hintStaff") }];
 
   return (
     <SettingsShell<Tab>
       containerRef={formRef}
       sections={sections}
+      links={links}
       active={activeTab}
       onSelect={setActiveTab}
       dirty={dirty}

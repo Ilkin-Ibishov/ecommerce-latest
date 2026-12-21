@@ -1,6 +1,7 @@
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useEffect, useState, useCallback } from "react";
 import { Link, useSearch, useLocation } from "wouter";
-import { Plus, FileSpreadsheet } from "lucide-react";
+import { FileSpreadsheet } from "lucide-react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
@@ -12,12 +13,15 @@ import { Pagination } from "@/components/admin/Pagination";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { BulkPriceModal } from "@/components/admin/BulkPriceModal";
 import { BulkBar } from "@/components/admin/BulkBar";
+import { BarcodeLabelPrintDialog, type PrintableLabelItem } from "@/components/admin/BarcodeLabelPrintDialog";
+import { fetchBarcodeLabels } from "@/lib/barcode-api";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { Notice } from "@/components/ui/notice";
 import { ListSkeleton } from "@/components/admin/stock-ui/ListSkeleton";
+import { deleteErrorText } from "./products/delete-errors";
 import { ProductRow, type ProductListItem } from "./products/ProductRow";
 
 import { dButtonVariants } from "@/components/ui/button";
@@ -28,6 +32,9 @@ type FlagFilter = "" | "featured" | "sale" | "deal" | "low_stock" | "out_of_stoc
 // ── Main page ──────────────────────────────────────────────────────────────
 export default function AdminProductsPage() {
   const { t, locale } = useI18n();
+  // #541: the list needs products.view; every change products.manage; the inline stock stock.adjust.
+  const { can } = useAdminRole();
+  const canManage = can("products.manage");
   const search = useSearch();
   const [, navigate] = useLocation();
   const params = new URLSearchParams(search);
@@ -45,6 +52,7 @@ export default function AdminProductsPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkPriceOpen, setBulkPriceOpen] = useState(false);
+  const [labelPrintItems, setLabelPrintItems] = useState<PrintableLabelItem[] | null>(null);
 
   // ConfirmDialog state (task 5.5)
   const [confirmState, setConfirmState] = useState<{ open: boolean; title: string; message: string; onConfirm: () => void }>({
@@ -188,25 +196,22 @@ export default function AdminProductsPage() {
           }
 
           if (!res.ok || failedList.length > 0) {
-            setActionError(
-              data.error ??
-                (failedList.length > 0
-                  ? `${failedList.length} product(s) could not be deleted: ${failedList[0].error}`
-                  : `Failed to delete products (${res.status})`),
-            );
+            setActionError(deleteErrorText(t, data));
           }
-        } catch (err) {
-          setActionError(err instanceof Error ? err.message : t("Admin.Common.networkError"));
+        } catch {
+          setActionError(t("Admin.Common.networkError"));
         }
       },
     });
   };
 
   const handleDelete = (id: string) => {
+    const row = products.find((x) => x.id === id) as ProductListItem | undefined;
+    const name = row ? getTranslatedField(row.product_translations, locale, "title", t("Admin.Products.untitled")) : "";
     setConfirmState({
       open: true,
       title: t("Admin.Products.deleteTitle"),
-      message: t("Admin.Products.deleteMessage"),
+      message: t("Admin.Products.deleteMessage").replace("{title}", name).replace("{stock}", String(row?.on_hand ?? 0)),
       onConfirm: async () => {
         setConfirmState((s) => ({ ...s, open: false }));
         setActionError(null);
@@ -214,7 +219,7 @@ export default function AdminProductsPage() {
           const res = await adminFetch(apiUrl(`/admin/products/${id}`), { method: "DELETE" });
           if (!res.ok) {
             const data = await res.json().catch(() => ({}));
-            setActionError(data.error ?? `Failed to delete product (${res.status})`);
+            setActionError(deleteErrorText(t, data));
             return;
           }
           setProducts((prev) => prev.filter((p) => p.id !== id));
@@ -225,8 +230,8 @@ export default function AdminProductsPage() {
             next.delete(id);
             return next;
           });
-        } catch (err) {
-          setActionError(err instanceof Error ? err.message : t("Admin.Common.networkError"));
+        } catch {
+          setActionError(t("Admin.Common.networkError"));
         }
       },
     });
@@ -293,16 +298,13 @@ export default function AdminProductsPage() {
             {searchQuery && ` ${t("Admin.Products.matchingSearch").replace("{query}", searchQuery)}`}
           </>
         }
-        actions={
+        actions={canManage && (
           <>
             <Link href="/admin/products/import" className={dButtonVariants({ variant: "outline" })}>
               <FileSpreadsheet aria-hidden="true" /> {t("Admin.ProductImport.importButton")}
             </Link>
-            <Link href="/admin/products/new" className={dButtonVariants()}>
-              <Plus aria-hidden="true" /> {t("Admin.Products.newProduct")}
-            </Link>
           </>
-        }
+        )}
       />
 
       <div className="space-y-3">
@@ -325,13 +327,20 @@ export default function AdminProductsPage() {
         </div>
       </div>
 
-      <BulkBar
+      {canManage && <BulkBar
         count={selected.size}
         onFlag={handleBulkFlag}
         onDelete={handleBulkDelete}
         onBulkPrice={() => setBulkPriceOpen(true)}
+        onPrintLabels={async () => {
+          try {
+            setLabelPrintItems(await fetchBarcodeLabels(Array.from(selected)));
+          } catch (err) {
+            setActionError(err instanceof Error ? err.message : t("Admin.Common.error"));
+          }
+        }}
         onClear={() => setSelected(new Set())}
-      />
+      />}
 
       {loadError && (
         <Notice tone="danger" action={<button type="button" onClick={load} className={dButtonVariants({ variant: "outline" })}>{t("Admin.Common.retry")}</button>}>
@@ -375,7 +384,7 @@ export default function AdminProductsPage() {
                 message={
                   searchQuery || flagFilter || categoryFilter
                     ? t("Admin.Products.emptyFiltered")
-                    : <span>{t("Admin.Products.emptyState")} <Link href="/admin/products/new" className="text-foreground underline-offset-2 hover:underline">{t("Admin.Products.emptyAction")}</Link></span>
+                    : <span>{t("Admin.Products.emptyState")} {canManage && <Link href="/admin/products/new" className="text-foreground underline-offset-2 hover:underline">{t("Admin.Products.emptyAction")}</Link>}</span>
                 }
               />
             ) : products.map((p: ProductListItem, i: number) => (
@@ -385,6 +394,8 @@ export default function AdminProductsPage() {
                 index={i}
                 selected={selected.has(p.id)}
                 editHref={editHref(p.id, p.kind)}
+                canManage={canManage}
+                canSetStock={can("stock.adjust")}
                 onToggle={() => toggleSelect(p.id)}
                 onDuplicate={() => handleDuplicate(p.id, p.kind)}
                 onDelete={() => handleDelete(p.id)}
@@ -421,6 +432,12 @@ export default function AdminProductsPage() {
         cancelLabel={t("Admin.Common.cancel")}
         onConfirm={confirmState.onConfirm}
         onCancel={() => setConfirmState((s) => ({ ...s, open: false }))}
+      />
+
+      <BarcodeLabelPrintDialog
+        open={labelPrintItems !== null}
+        onOpenChange={(open) => { if (!open) setLabelPrintItems(null); }}
+        items={labelPrintItems ?? []}
       />
     </div>
   );

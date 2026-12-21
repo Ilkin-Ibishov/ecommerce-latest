@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { selectCategoryOptions, selectProductForEdit, selectProductSpecs } from "@/lib/queries/admin-reads";
+import { isNoRowError, readErrorText } from "@/lib/supabase/read-error";
 import { LANGS, defaultTranslations } from "./constants";
 import type { ImageItem, SpecRow } from "./constants";
 
@@ -8,8 +9,13 @@ import type { ImageItem, SpecRow } from "./constants";
 export interface ProductLoaderSetters {
   setAllCategories: (v: any[]) => void;
   setLoadError: (v: string | null) => void;
+  /** No product with this id in the store (deleted, a wrong link or another store's id). */
+  setNotFound: (v: boolean) => void;
   setLoadingProduct: (v: boolean) => void;
   setSku: (v: string) => void;
+  setBarcode: (v: string) => void;
+  setBarcodeSource: (v: "manufacturer" | "internal") => void;
+  setInitialBarcode: (v: string) => void;
   setSlug: (v: string) => void;
   setPriceInput: (v: string) => void;
   setOriginalPriceInput: (v: string) => void;
@@ -56,7 +62,8 @@ export function useProductLoader(productId: string | undefined, retryCount: numb
           selectProductSpecs(supabase, productId),
         ]);
         if (productRes.error) {
-          s.setLoadError(productRes.error.message || "Unknown error loading product");
+          if (isNoRowError(productRes.error)) s.setNotFound(true);
+          else s.setLoadError(readErrorText(productRes.error, "load_failed"));
           s.setLoadingProduct(false);
           return;
         }
@@ -77,6 +84,13 @@ export function useProductLoader(productId: string | undefined, retryCount: numb
           : [];
         if (data) {
           const variants = Array.isArray(data.product_variants) ? data.product_variants : [];
+          const defaultVar = variants.find((v: { is_default?: boolean }) => v.is_default) ?? variants[0];
+          const varBarcodes: Array<{ barcode?: string; source?: string; is_primary?: boolean }> =
+            Array.isArray(defaultVar?.variant_barcodes) ? defaultVar.variant_barcodes : [];
+          const primaryBc = varBarcodes.find((b) => b.is_primary) ?? varBarcodes[0];
+          const loadedBarcode = primaryBc?.barcode ?? "";
+          const loadedBarcodeSource: "manufacturer" | "internal" =
+            primaryBc?.source === "internal" ? "internal" : "manufacturer";
           const totalOnHand = variants.reduce(
             (sum: number, v: { on_hand?: number | string | null }) => sum + Number(v.on_hand ?? 0),
             0,
@@ -91,6 +105,9 @@ export function useProductLoader(productId: string | undefined, retryCount: numb
           const loadedSortOrder = data.sort_order ?? 0;
           const loadedBrand = data.brand ?? "";
           s.setSku(loadedSku);
+          s.setBarcode(loadedBarcode);
+          s.setBarcodeSource(loadedBarcodeSource);
+          s.setInitialBarcode(loadedBarcode);
           s.setSlug(loadedSlug);
           s.setPriceInput(loadedPrice);
           s.setStock(totalOnHand);
@@ -105,6 +122,7 @@ export function useProductLoader(productId: string | undefined, retryCount: numb
           s.setInitialSnapshot(
             JSON.stringify({
               sku: loadedSku,
+              barcode: loadedBarcode,
               slug: loadedSlug,
               priceInput: loadedPrice,
               originalPriceInput: loadedOrig,

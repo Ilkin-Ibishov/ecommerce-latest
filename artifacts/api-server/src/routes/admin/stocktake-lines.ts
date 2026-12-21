@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { AddStocktakeLineBody, UpdateStocktakeLineBody } from "@workspace/api-zod";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 
@@ -15,13 +15,14 @@ interface RawVariantLookupRow {
   } | null;
 }
 
+// Orval emits zod.number() for integer fields, so enforce whole units explicitly for v1 (#408).
 export const addStocktakeLineSchema = AddStocktakeLineBody.extend({
   variant_id: z.string().uuid(),
-  counted_quantity: z.number().finite().min(0),
+  counted_quantity: z.number().int().finite().min(0),
 });
 
 export const updateStocktakeLineSchema = UpdateStocktakeLineBody.extend({
-  counted_quantity: z.number().finite().min(0),
+  counted_quantity: z.number().int().finite().min(0),
 });
 
 function paramId(raw: string | string[] | undefined): string {
@@ -34,7 +35,7 @@ function pickProductTitle(variant: RawVariantLookupRow): string | null {
 }
 
 // ─── 1. Scan / Add Line to Draft Stocktake ────────────────────────────────────
-router.post("/admin/stocktakes/:id/lines", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/stocktakes/:id/lines", requireTeam, guard("POST /admin/stocktakes/:id/lines"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
   const stocktakeId = paramId(req.params.id);
@@ -127,10 +128,10 @@ router.post("/admin/stocktakes/:id/lines", requireStaffOrAdmin, async (req: Requ
 });
 
 // ─── 2. Update Line (Typo Fix Workflow - R1) ─────────────────────────────────
-router.patch("/admin/stocktakes/:id/lines/:lineId", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.patch("/admin/stocktakes/:id/lines/:lineId", requireTeam, guard("PATCH /admin/stocktakes/:id/lines/:lineId"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
-  const userRole = req.userRole!;
+  const editsAll = can(req, "stock.adjust"); // #538 §4.3: stock.manage edits its own count lines only
   const stocktakeId = paramId(req.params.id);
   const lineId = paramId(req.params.lineId);
   const parsed = updateStocktakeLineSchema.safeParse(req.body);
@@ -174,8 +175,8 @@ router.patch("/admin/stocktakes/:id/lines/:lineId", requireStaffOrAdmin, async (
     return;
   }
 
-  if (userRole === "staff" && existingLine.counter_id !== user.id) {
-    res.status(403).json({ error: "Forbidden: staff can only edit their own count lines" });
+  if (!editsAll && existingLine.counter_id !== user.id) {
+    res.status(403).json({ error: "missing_permission" });
     return;
   }
 
@@ -220,10 +221,10 @@ router.patch("/admin/stocktakes/:id/lines/:lineId", requireStaffOrAdmin, async (
 });
 
 // ─── 3. Remove Line (Recount Workflow - R1) ──────────────────────────────────
-router.delete("/admin/stocktakes/:id/lines/:lineId", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.delete("/admin/stocktakes/:id/lines/:lineId", requireTeam, guard("DELETE /admin/stocktakes/:id/lines/:lineId"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
-  const userRole = req.userRole!;
+  const editsAll = can(req, "stock.adjust"); // #538 §4.3: stock.manage edits its own count lines only
   const stocktakeId = paramId(req.params.id);
   const lineId = paramId(req.params.lineId);
 
@@ -260,8 +261,8 @@ router.delete("/admin/stocktakes/:id/lines/:lineId", requireStaffOrAdmin, async 
     return;
   }
 
-  if (userRole === "staff" && existingLine.counter_id !== user.id) {
-    res.status(403).json({ error: "Forbidden: staff can only delete their own count lines" });
+  if (!editsAll && existingLine.counter_id !== user.id) {
+    res.status(403).json({ error: "missing_permission" });
     return;
   }
 
