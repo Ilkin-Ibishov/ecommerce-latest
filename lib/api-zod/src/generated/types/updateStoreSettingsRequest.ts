@@ -27,9 +27,9 @@ export interface UpdateStoreSettingsRequest {
   /** #493. Orders pass through preparing between phone_verified and ready_for_dispatch. Off when unset. */
   delivery_preparing_step?: UpdateStoreSettingsRequestDeliveryPreparingStep;
   /**
-   * #496. Failed delivery attempts after which only the owner sends an order out again. 3 when unset.
-   * @pattern ^[1-9][0-9]?$
-   */
+     * #496. Failed delivery attempts after which only the owner sends an order out again. 3 when unset.
+     * @pattern ^[1-9][0-9]?$
+     */
   delivery_max_attempts?: string;
   /** #496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset. */
   delivery_failed_owner_whatsapp?: UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp;

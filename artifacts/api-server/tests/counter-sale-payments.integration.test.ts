@@ -40,7 +40,10 @@ const post = (s: ReturnType<typeof sale>, hash = "h-" + s.id) =>
   db.rpc("post_counter_sale", { p_sale: s, p_payload_hash: hash, p_session_user: actor });
 
 beforeAll(async () => {
-  const { data } = await db.from("users").select("id").limit(1).single();
+  // #539: the database checks the actor's permissions now, so the sales are rung up by the store's first owner (the
+  // seeded one), not by any user, whose role another test may change meanwhile.
+  const { data } = await db.from("users").select("id").eq("role", "admin")
+    .order("created_at", { ascending: true }).limit(1).single();
   actor = data!.id;
 });
 

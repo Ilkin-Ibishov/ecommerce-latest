@@ -6,7 +6,14 @@ import { formatMoney } from "./format";
 
 import { dButtonVariants } from "@/components/ui/button";
 interface Props {
-  isAdmin: boolean;
+  /** #541: total value is cost (money.view). */
+  seesValue: boolean;
+  /** GET /admin/inventory/signals/reorder: stock.adjust. */
+  canReorder: boolean;
+  /** GET /admin/reservations: orders.view|counter.view. */
+  canSeeHolds: boolean;
+  /** POST /admin/reservations: orders.manage|counter.manage. */
+  canHold: boolean;
   showTotals: boolean;
   productCount: number;
   totalValue: number;
@@ -14,12 +21,12 @@ interface Props {
 }
 
 /** Inventory title, a plain count/value line and the screen's actions (deposit is the main one). */
-export function InventoryHeader({ isAdmin, showTotals, productCount, totalValue, onNewDeposit }: Props) {
+export function InventoryHeader({ seesValue, canReorder, canSeeHolds, canHold, showTotals, productCount, totalValue, onNewDeposit }: Props) {
   const { t } = useI18n();
   const subtitle = showTotals ? (
     <>
       {t("Admin.Products.productCount").replace("{count}", String(productCount))}
-      {isAdmin && (
+      {seesValue && (
         <>
           {" · "}
           {t("Admin.Inventory.totalValue")}{" "}
@@ -36,24 +43,28 @@ export function InventoryHeader({ isAdmin, showTotals, productCount, totalValue,
       subtitle={subtitle}
       actions={
         <>
-          {isAdmin && (
+          {canReorder && (
             <Link href="/admin/inventory/reorder" className={dButtonVariants({ variant: "outline" })}>
               <RotateCcw aria-hidden="true" />
               {t("Admin.Inventory.viewReorder")}
             </Link>
           )}
-          <Link href="/admin/reservations" className={dButtonVariants({ variant: "outline" })}>
-            <BookmarkCheck aria-hidden="true" />
-            {t("Admin.Inventory.depositsHolds")}
-          </Link>
+          {canSeeHolds && (
+            <Link href="/admin/reservations" className={dButtonVariants({ variant: "outline" })}>
+              <BookmarkCheck aria-hidden="true" />
+              {t("Admin.Inventory.depositsHolds")}
+            </Link>
+          )}
           <Link href="/admin/stocktakes" className={dButtonVariants({ variant: "outline" })}>
             <ClipboardCheck aria-hidden="true" />
             {t("Admin.Inventory.physicalStocktake")}
           </Link>
-          <button type="button" onClick={onNewDeposit} className={dButtonVariants()}>
-            <Plus aria-hidden="true" />
-            {t("Admin.Inventory.newDeposit")}
-          </button>
+          {canHold && (
+            <button type="button" onClick={onNewDeposit} className={dButtonVariants()}>
+              <Plus aria-hidden="true" />
+              {t("Admin.Inventory.newDeposit")}
+            </button>
+          )}
         </>
       }
     />

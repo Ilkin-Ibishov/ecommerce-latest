@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { CreateManualOrderBody } from "@workspace/api-zod";
 import type { Json } from "@workspace/supabase-types";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { quoteOrder, type OrderDb, type OrderItemInput, type QuotedOrderItem } from "../../services/order-quote";
 import { priceLines } from "../../services/order-lines-price";
 import { shortLines } from "../../services/order-short-lines";
@@ -72,7 +72,7 @@ async function sendShort(db: OrderDb, res: Response, wanted: OrderItemInput[]): 
   res.status(409).json({ error: "insufficient_available_stock", code: "ST014", items });
 }
 
-router.post("/admin/orders/manual", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/orders/manual", requireTeam, guard("POST /admin/orders/manual"), async (req: Request, res: Response): Promise<void> => {
   const idem = readIdempotencyKey(req);
   if (!idem.ok) {
     res.status(idem.status).json(idem.body);

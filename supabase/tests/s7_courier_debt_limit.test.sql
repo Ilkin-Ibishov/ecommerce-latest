@@ -10,8 +10,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000e8a03', 's7l-courier1@example.invalid'),
   ('00000000-0000-4000-8000-0000000e8a04', 's7l-courier2@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000e8a01';
-update public.users set role = 'courier'
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-0000000e8a01';
+update public.users set role = 'courier', store_role_id = null
 where id in ('00000000-0000-4000-8000-0000000e8a03', '00000000-0000-4000-8000-0000000e8a04');
 set local session_replication_role = origin;
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-0000000e8b00', 'pgtap-s7-limit', 10);

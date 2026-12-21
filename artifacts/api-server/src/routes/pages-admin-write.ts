@@ -2,7 +2,7 @@ import type { z } from "zod";
 import type { Database, Json } from "@workspace/supabase-types";
 import { UpdatePageBody } from "@workspace/api-zod";
 import { validate } from "../middlewares/validate";
-import { requireAdmin } from "../middlewares/requireAdmin";
+import { requireTeam, guard } from "../middlewares/requireTeam";
 import { writeAudit } from "../lib/audit";
 import { router } from "./pages-shared";
 import { param } from "../lib/param";
@@ -13,7 +13,7 @@ import { reportRequestError } from "../lib/observability";
  * Admin-only — update page metadata (published, sort_order, show_in_header, show_in_footer, slug).
  * Updates updated_at via DB trigger.
  */
-router.patch("/admin/pages/:id", requireAdmin, validate(UpdatePageBody), async (req, res): Promise<void> => {
+router.patch("/admin/pages/:id", requireTeam, guard("PATCH /admin/pages/:id"), validate(UpdatePageBody), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
   const body = req.validatedBody as z.infer<typeof UpdatePageBody>;
@@ -119,7 +119,7 @@ router.patch("/admin/pages/:id", requireAdmin, validate(UpdatePageBody), async (
  * DELETE /api/admin/pages/:id
  * Admin-only — delete a page. Rejects deletion of system pages (is_system = true).
  */
-router.delete("/admin/pages/:id", requireAdmin, async (req, res): Promise<void> => {
+router.delete("/admin/pages/:id", requireTeam, guard("DELETE /admin/pages/:id"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
   const rawId = param(req, "id");

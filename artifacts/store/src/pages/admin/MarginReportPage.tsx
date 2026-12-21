@@ -150,7 +150,9 @@ export default function MarginReportPage() {
   const { t, locale } = useI18n();
   const tRef = useRef(t);
   tRef.current = t;
-  const { isAdmin, loading: roleLoading } = useAdminRole();
+  const { can, loading: roleLoading } = useAdminRole();
+  // #541: GET /admin/reports/margins needs money.view.
+  const allowed = can("money.view");
 
   const [from, setFrom] = useState(() =>
     formatShopDateInput(new Date(Date.now() - 30 * 86_400_000)),
@@ -177,7 +179,7 @@ export default function MarginReportPage() {
 
   const runFetch = useCallback(
     async (targetFrom: string, targetTo: string, targetCategoryId: string) => {
-      if (!isAdmin) return;
+      if (!allowed) return;
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
@@ -211,17 +213,17 @@ export default function MarginReportPage() {
         }
       }
     },
-    [isAdmin],
+    [allowed],
   );
 
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!allowed) return;
     const current = latestFiltersRef.current;
     void runFetch(current.from, current.to, current.categoryId);
     return () => {
       abortRef.current?.abort();
     };
-  }, [isAdmin, runFetch]);
+  }, [allowed, runFetch]);
 
   const handleApply = (e: React.FormEvent) => {
     e.preventDefault();
@@ -237,7 +239,7 @@ export default function MarginReportPage() {
     return <div className="text-center py-12 text-sm text-muted-foreground">{t("Admin.Common.loading")}</div>;
   }
 
-  if (!isAdmin) {
+  if (!allowed) {
     return (
       <div className="max-w-md mx-auto my-12 p-6 rounded-2xl border border-border bg-card text-center space-y-3">
         <ShieldAlert size={36} className="text-destructive mx-auto" />

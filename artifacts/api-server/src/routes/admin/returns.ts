@@ -9,7 +9,7 @@ import {
   PreviewCustomerReturnBody,
   RejectCustomerReturnBody,
 } from "@workspace/api-zod";
-import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { readIdempotencyKey } from "../../lib/idempotency";
@@ -54,7 +54,7 @@ function validBody(body: ReturnBody): boolean {
   return !!body.order_id && body.lines.every((l) => !!l.order_item_id && Number.isInteger(l.quantity));
 }
 
-router.get("/admin/returns/source", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/returns/source", requireTeam, guard("GET /admin/returns/source"), async (req: Request, res: Response): Promise<void> => {
   const parsed = GetCustomerReturnSourceQueryParams.safeParse(req.query);
   const q = parsed.success ? parsed.data : undefined;
   if (!q || (q.sale_number === undefined) === (q.order_id === undefined)) {
@@ -73,7 +73,7 @@ router.get("/admin/returns/source", requireStaffOrAdmin, async (req: Request, re
   res.json(data);
 });
 
-router.post("/admin/returns/preview", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/returns/preview", requireTeam, guard("POST /admin/returns/preview"), async (req: Request, res: Response): Promise<void> => {
   const parsed = PreviewCustomerReturnBody.safeParse(req.body);
   if (!parsed.success || !validBody(parsed.data)) {
     res.status(400).json({ error: "invalid_input" });
@@ -90,7 +90,7 @@ router.post("/admin/returns/preview", requireStaffOrAdmin, async (req: Request, 
   res.json(data);
 });
 
-router.post("/admin/returns", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/returns", requireTeam, guard("POST /admin/returns"), async (req: Request, res: Response): Promise<void> => {
   const idem = readIdempotencyKey(req);
   if (!idem.ok) {
     res.status(idem.status).json(idem.body);
@@ -133,7 +133,7 @@ router.post("/admin/returns", requireStaffOrAdmin, async (req: Request, res: Res
   res.status(201).json(ret);
 });
 
-router.get("/admin/returns", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/returns", requireTeam, guard("GET /admin/returns"), async (req: Request, res: Response): Promise<void> => {
   const parsed = ListCustomerReturnsQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_input" });
@@ -146,8 +146,8 @@ router.get("/admin/returns", requireStaffOrAdmin, async (req: Request, res: Resp
     .order("id", { ascending: false })
     .limit(200);
   if (parsed.data.status) query = query.eq("status", parsed.data.status);
-  // A seller sees the returns they recorded (rules §1).
-  if (req.userRole !== "admin") query = query.eq("created_by", req.user!.id);
+  // Without refunds.approve a caller sees the returns they recorded (rules §1, #538 §4.3).
+  if (!can(req, "refunds.approve")) query = query.eq("created_by", req.user!.id);
   const { data, error } = await query;
   if (error) {
     sendDbError(req, res, error, { logMessage: "Failed to list returns" });
@@ -161,7 +161,7 @@ router.get("/admin/returns", requireStaffOrAdmin, async (req: Request, res: Resp
   );
 });
 
-router.get("/admin/returns/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/returns/:id", requireTeam, guard("GET /admin/returns/:id"), async (req: Request, res: Response): Promise<void> => {
   const id = param(req, "id");
   if (!UUID_RE.test(id)) {
     res.status(404).json({ error: "not_found" });
@@ -173,7 +173,7 @@ router.get("/admin/returns/:id", requireStaffOrAdmin, async (req: Request, res: 
     return;
   }
   const ret = data as Record<string, unknown> | null;
-  if (!ret || (req.userRole !== "admin" && ret.created_by !== req.user!.id)) {
+  if (!ret || (!can(req, "refunds.approve") && ret.created_by !== req.user!.id)) {
     res.status(404).json({ error: "not_found" });
     return;
   }
@@ -190,7 +190,7 @@ router.get("/admin/returns/:id", requireStaffOrAdmin, async (req: Request, res: 
 });
 
 // #349 (rules §5): an exchange where no money goes out needs no approval. The database checks the new sale.
-router.post("/admin/returns/:id/exchange", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/returns/:id/exchange", requireTeam, guard("POST /admin/returns/:id/exchange"), async (req: Request, res: Response): Promise<void> => {
   const id = param(req, "id");
   const parsed = ExchangeCustomerReturnBody.safeParse(req.body);
   if (!parsed.success || !Number.isInteger(parsed.data.sale_number)) {
@@ -258,7 +258,7 @@ async function decide(req: Request, res: Response, reject: boolean): Promise<voi
   res.json(data);
 }
 
-router.post("/admin/returns/:id/approve", requireStaffOrAdmin, ownerOnly, (req, res) => decide(req, res, false));
-router.post("/admin/returns/:id/reject", requireStaffOrAdmin, ownerOnly, (req, res) => decide(req, res, true));
+router.post("/admin/returns/:id/approve", requireTeam, guard("POST /admin/returns/:id/approve"), (req, res) => decide(req, res, false));
+router.post("/admin/returns/:id/reject", requireTeam, guard("POST /admin/returns/:id/reject"), (req, res) => decide(req, res, true));
 
 export default router;

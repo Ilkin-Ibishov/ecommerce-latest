@@ -28,7 +28,7 @@ vi.mock("@/lib/admin-fetch", async (importOriginal) => ({
 }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/lib/i18n/context");
-vi.mock("@/lib/hooks/useAdminRole", () => ({ useAdminRole: () => mocks.roleState }));
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor(mocks.roleState.role, { loading: mocks.roleState.loading }) }; });
 vi.mock("@/components/admin/ProductImagePanel", () => ({ ProductImagePanel: () => null }));
 vi.mock("@/components/admin/CreateDepositModal", () => ({ CreateDepositModal: () => null }));
 vi.mock("@/components/admin/CategoryFilter", () => ({ CategoryFilter: () => null }));

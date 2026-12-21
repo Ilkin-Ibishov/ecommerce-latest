@@ -15,7 +15,9 @@ import { draftBody, draftFromDetail, giftBoxError, money, type GiftBoxDetail, ty
 // make, open batches, and the owner's edit, plan and break actions.
 export default function GiftBoxPage({ id }: { id: string }) {
   const { t } = useI18n();
-  const { isAdmin: isOwner } = useAdminRole();
+  const { can } = useAdminRole();
+  // #541: cost needs money.view; editing a box products.manage; planning and breaking stock.adjust.
+  const seesCost = can("money.view");
   const { confirm, dialogProps } = useConfirm();
   const [box, setBox] = useState<GiftBoxDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -63,13 +65,13 @@ export default function GiftBoxPage({ id }: { id: string }) {
         subtitle={
           <>
             {[box.sku, box.barcode, `${money(box.price)} AZN`, t("Admin.GiftBoxes.onHand").replace("{n}", String(box.on_hand))].filter(Boolean).join(" · ")}
-            {isOwner && box.avg_cost != null && (
+            {seesCost && box.avg_cost != null && (
               <span className="block">{t("Admin.GiftBoxes.avgCost").replace("{n}", money(box.avg_cost))}</span>
             )}
           </>
         }
         actions={
-          isOwner && !draft && (
+          can("products.manage") && !draft && (
             <button type="button" onClick={() => { setError(null); setDraft(draftFromDetail(box)); }}
               className="rounded-lg bg-muted px-3 py-2 text-sm">{t("Admin.GiftBoxes.edit")}</button>
           )
@@ -89,7 +91,7 @@ export default function GiftBoxPage({ id }: { id: string }) {
               <span>{p.title}{p.sku ? ` (${p.sku})` : ""} × {p.quantity}</span>
               <span className="text-muted-foreground">
                 {money(p.price)} AZN{p.available != null ? ` · ${p.available}` : ""}
-                {isOwner && p.avg_cost != null ? ` · ${t("Admin.GiftBoxes.avgCost").replace("{n}", money(p.avg_cost))}` : ""}
+                {seesCost && p.avg_cost != null ? ` · ${t("Admin.GiftBoxes.avgCost").replace("{n}", money(p.avg_cost))}` : ""}
               </span>
             </li>
           ))}
@@ -101,10 +103,10 @@ export default function GiftBoxPage({ id }: { id: string }) {
         {box.max_boxes != null && <p className="text-sm">{t("Admin.GiftBoxes.maxBoxes").replace("{n}", String(box.max_boxes))}</p>}
       </section>
 
-      {isOwner && <OwnerBoxTools box={box} ask={ask} done={load} />}
+      {can("stock.adjust") && <OwnerBoxTools box={box} ask={ask} done={load} />}
 
       {box.batches.map((b) => (
-        <BatchCard key={b.id} batch={b} parts={box.parts} isOwner={isOwner} ask={ask} done={load} />
+        <BatchCard key={b.id} batch={b} parts={box.parts} canConfirm={can("stock.manage")} canClose={can("stock.adjust")} ask={ask} done={load} />
       ))}
 
       <ConfirmDialog {...dialogProps} confirmLabel={t("Admin.Common.confirm")} cancelLabel={t("Admin.Common.cancel")} />

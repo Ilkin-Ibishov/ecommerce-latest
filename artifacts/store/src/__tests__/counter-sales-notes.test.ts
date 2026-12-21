@@ -11,7 +11,7 @@ vi.mock("wouter", () => ({
   useLocation: () => ["/admin/counter/sales", vi.fn()],
   useSearch: () => "",
 }));
-vi.mock("@/lib/hooks/useAdminRole", () => ({ useAdminRole: () => ({ isAdmin: mocks.isAdmin }) }));
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor(mocks.isAdmin ? "admin" : "staff") }; });
 vi.mock("@/lib/i18n/context", async () => {
   const az = (await import("@/lib/i18n/messages/az")).default as unknown as Record<string, unknown>;
   const t = (key: string) =>

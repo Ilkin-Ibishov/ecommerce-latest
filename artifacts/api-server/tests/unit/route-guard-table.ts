@@ -1,5 +1,8 @@
-// The route guard table for tests/admin-route-guards.test.ts (S2). One row per guarded route, as "METHOD path".
-// "owner": owner only. "seller": owner and sellers. Keep in step with roles-and-permissions.md §2.
+// The pre-F2 role guard table (S2), frozen as it was at the base of #538 (commit c708e88, from the router walk of
+// tests/admin-route-guards.test.ts at that time). One row per guarded route, as "METHOD path" (an array path is
+// written joined by ","). "owner": owner only. "seller": owner and sellers (today's staff).
+// Do not edit it: tests/unit/rbac-seller-parity.test.ts (T2) checks that a Seller gets the same answer as a staff
+// member got here on every route. New routes go into ROUTE_PERMISSIONS only (src/lib/route-permissions.ts).
 export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   // admin/banners.ts
   "GET /admin/banners": "owner",
@@ -261,6 +264,7 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "PATCH /admin/users/:id/role": "owner",
   // admin/user-passwords.ts
   "POST /admin/users/:id/reset-password": "owner",
+  "POST /admin/users/:id/resend-invite": "owner",
   // admin/whatsapp-settings.ts
   "DELETE /admin/settings/whatsapp": "owner",
   "GET /admin/settings/whatsapp": "owner",

@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { ReassignCourierOrdersBody } from "@workspace/api-zod";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
 import { param } from "../../lib/param";
 
@@ -9,7 +9,7 @@ import { param } from "../../lib/param";
 // the owner, with a reason. The database checks each move and writes it to the audit log on the order.
 const router = Router();
 
-router.get("/admin/couriers/:id/orders", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/couriers/:id/orders", requireTeam, guard("GET /admin/couriers/:id/orders"), async (req: Request, res: Response): Promise<void> => {
   const { data, error } = await req.admin!
     .from("orders")
     .select("id, status, customer_name, city, delivery_address, total_azn, created_at")
@@ -27,7 +27,7 @@ router.get("/admin/couriers/:id/orders", requireStaffOrAdmin, async (req: Reques
   res.json((data ?? []).map((o) => ({ ...o, total_azn: Number(o.total_azn) })));
 });
 
-router.post("/admin/couriers/:id/reassign", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/couriers/:id/reassign", requireTeam, guard("POST /admin/couriers/:id/reassign"), async (req: Request, res: Response): Promise<void> => {
   const parsed = ReassignCourierOrdersBody.safeParse(req.body ?? {});
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_input" });

@@ -9,7 +9,10 @@ const mocks = vi.hoisted(() => ({
   writeAuditSpy: vi.fn(),
 }));
 
-vi.mock("../../src/lib/supabase", () => ({
+vi.mock("../../src/lib/supabase", async () => {
+  // #538: requireTeam reads the role and keys with one get_team_access call (helpers/team-mock).
+  const { teamAccess } = await import("./helpers/team-mock");
+  return {
   getSupabase: () => ({ auth: { getUser: async () => ({ data: { user: { id: "admin-1" } }, error: null }) } }),
   getAdminSupabase: () => ({
     from: (table: string) => {
@@ -22,9 +25,11 @@ vi.mock("../../src/lib/supabase", () => ({
       return (mocks.mockAdmin as { from: (t: string) => unknown }).from(table);
     },
     rpc: (fn: string, params: Record<string, unknown>) =>
-      (mocks.mockAdmin as { rpc: (f: string, p: Record<string, unknown>) => unknown }).rpc(fn, params),
+      (fn === "get_team_access" ? { maybeSingle: async () => teamAccess("admin") } : ((fn: string, params: Record<string, unknown>) =>
+      (mocks.mockAdmin as { rpc: (f: string, p: Record<string, unknown>) => unknown }).rpc(fn, params))(fn, params)),
   }),
-}));
+};
+});
 vi.mock("../../src/lib/audit", () => ({ writeAudit: mocks.writeAuditSpy }));
 vi.mock("../../src/lib/rpc", () => ({ setProductStockSafe: vi.fn() }));
 vi.mock("../../src/lib/quota", () => ({ enforceQuota: () => (_req: unknown, _res: unknown, next: () => void) => next() }));

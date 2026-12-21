@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   supabaseFromSpy: vi.fn(),
 }));
 
+// #541: these screens follow permissions; the tests render them as the owner.
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor("admin") }; });
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ from: mocks.supabaseFromSpy }) }));
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy, adminJson: mocks.adminJsonSpy }));
 vi.mock("@/lib/i18n/context");

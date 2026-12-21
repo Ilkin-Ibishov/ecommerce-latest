@@ -10,8 +10,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000042a02', 's4c-seller@example.invalid'),
   ('00000000-0000-4000-8000-000000042a03', 's4c-buyer@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000000042a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000000042a02';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000000042a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-000000042a02';
 set local session_replication_role = origin;
 update public.site_settings set allow_negative_stock = false where store_id = '00000000-0000-4000-8000-000000000001';
 insert into public.stores (id, slug) values ('00000000-0000-4000-8000-000000042e00', 'pgtap-s4-courier-b');
@@ -127,7 +127,7 @@ select pg_temp.place('00000000-0000-4000-8000-000000042c09', '[{"v":"00000000-00
 select pg_temp.walk('00000000-0000-4000-8000-000000042c09', array['phone_verified', 'ready_for_dispatch', 'cancelled']);
 create temp table s4c_item as select pg_temp.item('00000000-0000-4000-8000-000000042c09', '00000000-0000-4000-8000-000000042b08') id;
 select throws_ok($$select public.mark_courier_units_not_returned((select id from s4c_item), 1, '00000000-0000-4000-8000-000000042a02')$$,
-  'ST076', null, 'AC9 a seller cannot mark units not returned');
+  'RB001', null, 'AC9 a seller cannot mark units not returned');
 select lives_ok($$select public.mark_courier_units_not_returned((select id from s4c_item), 1, '00000000-0000-4000-8000-000000042a01')$$,
   'AC9 the owner marks 1 unit not returned');
 select is((select amount from public.order_courier_events where item_id = (select id from s4c_item) and kind = 'not_returned'),
@@ -141,7 +141,7 @@ select throws_ok($$select public.waive_courier_owed((select id from s4c_item), n
 select throws_ok($$select public.waive_courier_owed((select id from s4c_item), '   ', '00000000-0000-4000-8000-000000042a01')$$,
   'ST073', null, 'AC9 a blank note is no note');
 select throws_ok($$select public.waive_courier_owed((select id from s4c_item), 'paid', '00000000-0000-4000-8000-000000042a02')$$,
-  'ST076', null, 'AC9 a seller cannot waive');
+  'RB001', null, 'AC9 a seller cannot waive');
 select lives_ok($$select public.waive_courier_owed((select id from s4c_item), 'Courier paid it', '00000000-0000-4000-8000-000000042a01')$$,
   'AC9 the owner waives with a note');
 select is((select row(owed_amount, waived_amount)::text from public.order_courier_balances where item_id = (select id from s4c_item)),

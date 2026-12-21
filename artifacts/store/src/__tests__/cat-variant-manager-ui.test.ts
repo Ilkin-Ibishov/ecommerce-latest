@@ -26,9 +26,7 @@ vi.mock("@/lib/admin-fetch", () => ({
   adminFetch: mocks.adminFetchSpy,
 }));
 
-vi.mock("@/lib/hooks/useAdminRole", () => ({
-  useAdminRole: () => mocks.roleState,
-}));
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor(mocks.roleState.role, { loading: mocks.roleState.loading }) }; });
 
 vi.mock("@/components/admin/VariantMovementHistoryModal", () => ({
   VariantMovementHistoryModal: () => null,

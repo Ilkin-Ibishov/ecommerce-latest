@@ -224,8 +224,9 @@ export default function AdminOrdersPage() {
   const fromDate = params.get("from") ?? "";
   const toDate = params.get("to") ?? "";
   const q = params.get("q") ?? "";
-  // S9: sellers see the list and take orders; export stays the owner's.
-  const { isAdmin } = useAdminRole();
+  // S9: sellers see the list and take orders; export stays the owner's (GET /admin/orders/export: OWNER, §4.4).
+  // #541: moving a courier's orders needs orders.manage (POST /admin/couriers/:id/reassign).
+  const { isOwner, can } = useAdminRole();
   const exporter = useOrdersExport({ status, q, fromIso: toStartOfDayIso(fromDate), toIso: toEndOfDayIso(toDate) });
   // #498: move a courier's orders to someone else in one step.
   const [reassignOpen, setReassignOpen] = useState(false);
@@ -252,14 +253,16 @@ export default function AdminOrdersPage() {
         subtitle={t("Admin.SellUi.ordersSubtitle")}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" aria-expanded={reassignOpen} onClick={() => setReassignOpen((v) => !v)}>
-              {t("Admin.Delivery.reassignOpen")}
-            </Button>
-            {isAdmin && !isAgedHolds && exporter.button}
+            {can("orders.manage") && (
+              <Button type="button" variant="outline" aria-expanded={reassignOpen} onClick={() => setReassignOpen((v) => !v)}>
+                {t("Admin.Delivery.reassignOpen")}
+              </Button>
+            )}
+            {isOwner && !isAgedHolds && exporter.button}
           </div>
         }
       />
-      {reassignOpen && <CourierReassignPanel />}
+      {reassignOpen && can("orders.manage") && <CourierReassignPanel />}
       {exporter.error}
       <ChipLinks items={tabs} active={activeTab} ariaLabel={t("Admin.Orders.columnStatus")} />
       {/* Remount on status/view change so the bound fetcher refetches. */}

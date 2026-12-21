@@ -13,8 +13,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000005000a04', 'k500-buyer2@example.invalid'),
   ('00000000-0000-4000-8000-000005000a05', 'k500-buyer3@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000005000a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000005000a02';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000005000a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-000005000a02';
 set local session_replication_role = origin;
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-000005000b00', 'pgtap-k500', 10);
 insert into public.product_variants (id, product_id, sku, price, is_default, track_stock)

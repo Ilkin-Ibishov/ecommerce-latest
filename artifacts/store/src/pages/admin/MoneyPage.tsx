@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import { Spinner } from "@/components/ui/spinner";
 import { useI18n } from "@/lib/i18n/context";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -21,6 +22,8 @@ import { lastDays, monthSoFar, type BankState, type MoneyActivity, type MoneySum
 // "Pul" (S8, docs/archive/tasks/s8-money-page.md): the owner's profit for a period, expenses, and the bank account.
 export default function MoneyPage() {
   const { t } = useI18n();
+  // #541: expenses follow POST /admin/expenses (counter.manage|money.out); any date and source need money.out.
+  const { can, allows } = useAdminRole();
   const [draft, setDraft] = useState(monthSoFar);
   const [period, setPeriod] = useState(draft);
   const [summary, setSummary] = useState<MoneySummary | null>(null);
@@ -96,7 +99,7 @@ export default function MoneyPage() {
         </div>
         <div className="min-w-0 space-y-5">
           <CashNowCard refresh={summary} />
-          <ExpenseForm people={people} owner onSaved={load} />
+          {allows("counter.manage|money.out") && <ExpenseForm people={people} owner={can("money.out")} onSaved={load} />}
         </div>
       </div>
       {activity && <ExpenseList rows={activity.expenses} onChanged={load} />}

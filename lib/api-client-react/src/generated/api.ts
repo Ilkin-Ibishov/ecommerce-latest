@@ -37,10 +37,15 @@ import type {
   AdminBarcodeLookupResponse,
   AdminCommentList,
   AdminProductList,
+  AdminSession,
   AgedOrderHoldsResponse,
   ApproveCashClose200,
+  AssignCarrierRequest,
+  AssignCarrierResult,
   AssignCourierRequest,
   AssignCourierResult,
+  AssignStoreRoleRequest,
+  AssignStoreRoleResult,
   BankCheckRequest,
   BankMovementRequest,
   BankPayoutRequest,
@@ -97,8 +102,10 @@ import type {
   CourierDebtWriteOffRequest,
   CourierHandoverRequest,
   CourierList,
+  CourierMovableOrder,
   CourierNoteRequest,
   CourierOrderList,
+  CourierPinRequest,
   CourierStatusRequest,
   CourierUnitBalance,
   CourierUnitList,
@@ -117,6 +124,7 @@ import type {
   CreateSignup201,
   CreateSignupRequest,
   CreateStocktakeRequest,
+  CreateStoreRoleRequest,
   CreateUserRequest,
   CreateVariant201,
   CreateVariantRequest,
@@ -128,6 +136,8 @@ import type {
   DamageAssemblyPart409,
   DamageAssemblyPartRequest,
   DeleteBundle200,
+  DeliveryAttemptResult,
+  DeliveryAttemptsResponse,
   DeliveryCityList,
   DeliveryMethod,
   DeliveryMethodInput,
@@ -138,6 +148,8 @@ import type {
   ExchangeCustomerReturnRequest,
   ExpenseRequest,
   ExportOrdersCsvParams,
+  FailedCancelRequest,
+  FailedCancelResult,
   FulfilReservationRequest,
   GetBankState200,
   GetCashBox200,
@@ -173,10 +185,12 @@ import type {
   GoodsReceiptLineUpdateInput,
   GoodsReceiptList,
   GoodsReceiptReverseInput,
+  HandoffRequest,
   HealthStatus,
   IdResponse,
   InboxResponse,
   InventorySignalsSummary,
+  InviteRateLimited,
   ListAdminAgedOrderHoldsParams,
   ListAdminCommentsParams,
   ListAdminProductsParams,
@@ -242,6 +256,7 @@ import type {
   OrderTransfer,
   OrderTransferRequest,
   PasswordLoginRequest,
+  PermissionCatalogEntry,
   PlanAssemblyBatch201,
   PlanAssemblyBatch409,
   PlanAssemblyBatchRequest,
@@ -249,6 +264,7 @@ import type {
   PostCounterSaleRequest,
   PostPendingCounterSale200,
   PostStocktakeRequest,
+  PreparingStepState,
   ProductImportRequest,
   ProductImportResult,
   ProductPricesRequest,
@@ -258,6 +274,8 @@ import type {
   PurgeStore200,
   PurgeStoreRequest,
   ReasonRequest,
+  ReassignCourierOrdersRequest,
+  ReassignCourierOrdersResult,
   RecordBankCheck200,
   RecordBankMovement200,
   RecordBankPayout200,
@@ -266,11 +284,14 @@ import type {
   RecordCounterRepayment200,
   RecordCounterWriteOff200,
   RecordCourierHandover200,
+  RecordDeliveryAttemptRequest,
   RecordExpense200,
   RecordReservationPaymentRequest,
+  RedeliverRequest,
   RejectCustomerReturnRequest,
   ReleaseReservationRequest,
   RemoveOwnDomain200,
+  RenameTeamMemberRequest,
   ReopenCourierHandover200,
   ReorderBrandsRequest,
   ReorderProductImages200,
@@ -284,13 +305,18 @@ import type {
   ReverseCounterDebtEntry201,
   ReverseExpense200,
   ReviewEligibility,
+  RoleTemplate,
+  SaveStoreRoleRequest,
   SearchProductImages200,
   SearchProductImagesRequest,
+  SelfDeliveredRequest,
+  SelfDeliveryState,
   SendWhatsappSettingsTest200,
   SetBankSettings200,
   SetCounterCustomerLimit200,
   SetOpeningCostsRequest,
   SignupOtpRequest,
+  StaffInviteResult,
   StartBank200,
   StartCashBox200,
   StockItemsError,
@@ -301,11 +327,16 @@ import type {
   StocktakeUncountedResponse,
   StocktakeVarianceReport,
   StoreByHost,
+  StoreRole,
+  StoreRoleCreated,
+  StoreRoleRefusal,
+  StoreRoleSaveResult,
   SuccessResponse,
   Supplier,
   SupplierInput,
   SupplierList,
   SupplierPatch,
+  TeamMemberRenamed,
   UpdateBundle200,
   UpdateCommentRequest,
   UpdateCounterSettings200,
@@ -347,7 +378,7 @@ import type {
   WhatsappStatus,
   WhatsappTestRequest,
   WithdrawCounterSale200,
-  WriteOffCourierDebt200,
+  WriteOffCourierDebt200
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -9754,6 +9785,84 @@ export const useDeleteComment = <TError = ErrorType<ErrorResponse>,
       return useMutation(getDeleteCommentMutationOptions(options));
     }
 
+export const getGetPreparingStepUrl = () => {
+
+
+
+
+  return `/api/admin/preparing-step`
+}
+
+/**
+ * #493. Owner and sellers. On when the store setting delivery_preparing_step is true.
+ * @summary Whether the store uses the preparing step
+ */
+export const getPreparingStep = async ( options?: RequestInit): Promise<PreparingStepState> => {
+
+  return customFetch<PreparingStepState>(getGetPreparingStepUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPreparingStepQueryKey = () => {
+    return [
+    `/api/admin/preparing-step`
+    ] as const;
+    }
+
+
+export const getGetPreparingStepQueryOptions = <TData = Awaited<ReturnType<typeof getPreparingStep>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPreparingStep>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPreparingStepQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPreparingStep>>> = ({ signal }) => getPreparingStep({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPreparingStep>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPreparingStepQueryResult = NonNullable<Awaited<ReturnType<typeof getPreparingStep>>>
+export type GetPreparingStepQueryError = ErrorType<void>
+
+
+/**
+ * @summary Whether the store uses the preparing step
+ */
+
+export function useGetPreparingStep<TData = Awaited<ReturnType<typeof getPreparingStep>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPreparingStep>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPreparingStepQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
 export const getGetStoreSettingsUrl = () => {
 
 
@@ -11233,6 +11342,534 @@ export function useGetOnboardingChecklist<TData = Awaited<ReturnType<typeof getO
 
 
 
+export const getGetAdminSessionUrl = () => {
+
+
+
+
+  return `/api/admin/me`
+}
+
+/**
+ * #538 (rbac-v1.md §13.1). The owner gets every key; an employee the keys of their store role. Read on every request, so a changed role shows on the next call. features.role_editor reflects RBAC_ROLE_EDITOR (§14.3).
+ * @summary The signed-in team member's role, store role and permission keys
+ */
+export const getAdminSession = async ( options?: RequestInit): Promise<AdminSession> => {
+
+  return customFetch<AdminSession>(getGetAdminSessionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminSessionQueryKey = () => {
+    return [
+    `/api/admin/me`
+    ] as const;
+    }
+
+
+export const getGetAdminSessionQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSession>>, TError = ErrorType<void | ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminSessionQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminSession>>> = ({ signal }) => getAdminSession({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSession>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminSessionQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSession>>>
+export type GetAdminSessionQueryError = ErrorType<void | ErrorResponse>
+
+
+/**
+ * @summary The signed-in team member's role, store role and permission keys
+ */
+
+export function useGetAdminSession<TData = Awaited<ReturnType<typeof getAdminSession>>, TError = ErrorType<void | ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminSessionQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListPermissionCatalogUrl = () => {
+
+
+
+
+  return `/api/admin/permissions`
+}
+
+/**
+ * #542 (rbac-v1.md §13.2, §4). Every key with its module, kind, the key it requires and its label key, in catalog order. Needs employees.view.
+ * @summary The permission catalog (24 keys) for the role editor
+ */
+export const listPermissionCatalog = async ( options?: RequestInit): Promise<PermissionCatalogEntry[]> => {
+
+  return customFetch<PermissionCatalogEntry[]>(getListPermissionCatalogUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPermissionCatalogQueryKey = () => {
+    return [
+    `/api/admin/permissions`
+    ] as const;
+    }
+
+
+export const getListPermissionCatalogQueryOptions = <TData = Awaited<ReturnType<typeof listPermissionCatalog>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPermissionCatalog>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPermissionCatalogQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPermissionCatalog>>> = ({ signal }) => listPermissionCatalog({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPermissionCatalog>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListPermissionCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof listPermissionCatalog>>>
+export type ListPermissionCatalogQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary The permission catalog (24 keys) for the role editor
+ */
+
+export function useListPermissionCatalog<TData = Awaited<ReturnType<typeof listPermissionCatalog>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPermissionCatalog>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListPermissionCatalogQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListRoleTemplatesUrl = () => {
+
+
+
+
+  return `/api/admin/role-templates`
+}
+
+/**
+ * #542 (rbac-v1.md §13.2, §5.1). Templates are global and read-only; a store role is a copy (S12). Needs employees.view.
+ * @summary The read-only role templates with their permission keys
+ */
+export const listRoleTemplates = async ( options?: RequestInit): Promise<RoleTemplate[]> => {
+
+  return customFetch<RoleTemplate[]>(getListRoleTemplatesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRoleTemplatesQueryKey = () => {
+    return [
+    `/api/admin/role-templates`
+    ] as const;
+    }
+
+
+export const getListRoleTemplatesQueryOptions = <TData = Awaited<ReturnType<typeof listRoleTemplates>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRoleTemplates>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRoleTemplatesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRoleTemplates>>> = ({ signal }) => listRoleTemplates({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRoleTemplates>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListRoleTemplatesQueryResult = NonNullable<Awaited<ReturnType<typeof listRoleTemplates>>>
+export type ListRoleTemplatesQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary The read-only role templates with their permission keys
+ */
+
+export function useListRoleTemplates<TData = Awaited<ReturnType<typeof listRoleTemplates>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listRoleTemplates>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListRoleTemplatesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListStoreRolesUrl = () => {
+
+
+
+
+  return `/api/admin/roles`
+}
+
+/**
+ * #542 (rbac-v1.md §13.2, §14.3). Needs employees.view. The default role comes first. When the role editor is off for the store (RBAC_ROLE_EDITOR) only the default role is listed, so the role picker offers only it.
+ * @summary The store's roles with their keys and members
+ */
+export const listStoreRoles = async ( options?: RequestInit): Promise<StoreRole[]> => {
+
+  return customFetch<StoreRole[]>(getListStoreRolesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListStoreRolesQueryKey = () => {
+    return [
+    `/api/admin/roles`
+    ] as const;
+    }
+
+
+export const getListStoreRolesQueryOptions = <TData = Awaited<ReturnType<typeof listStoreRoles>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listStoreRoles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListStoreRolesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listStoreRoles>>> = ({ signal }) => listStoreRoles({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listStoreRoles>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListStoreRolesQueryResult = NonNullable<Awaited<ReturnType<typeof listStoreRoles>>>
+export type ListStoreRolesQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary The store's roles with their keys and members
+ */
+
+export function useListStoreRoles<TData = Awaited<ReturnType<typeof listStoreRoles>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listStoreRoles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListStoreRolesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateStoreRoleUrl = () => {
+
+
+
+
+  return `/api/admin/roles`
+}
+
+/**
+ * #542 (rbac-v1.md §13.2, §8.1; S3, S16, S27). Owner only, and only when the role editor is on for the store. Give exactly one of template_key and source_role_id. A store has at most 20 roles. Audited in the database (create_store_role).
+ * @summary Create a store role from a template or from another role
+ */
+export const createStoreRole = async (createStoreRoleRequest: CreateStoreRoleRequest, options?: RequestInit): Promise<StoreRoleCreated> => {
+
+  return customFetch<StoreRoleCreated>(getCreateStoreRoleUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createStoreRoleRequest,)
+  }
+);}
+
+
+
+
+export const getCreateStoreRoleMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createStoreRole>>, TError,{data: BodyType<CreateStoreRoleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createStoreRole>>, TError,{data: BodyType<CreateStoreRoleRequest>}, TContext> => {
+
+const mutationKey = ['createStoreRole'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createStoreRole>>, {data: BodyType<CreateStoreRoleRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createStoreRole(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateStoreRoleMutationResult = NonNullable<Awaited<ReturnType<typeof createStoreRole>>>
+    export type CreateStoreRoleMutationBody = BodyType<CreateStoreRoleRequest>
+    export type CreateStoreRoleMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Create a store role from a template or from another role
+ */
+export const useCreateStoreRole = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createStoreRole>>, TError,{data: BodyType<CreateStoreRoleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createStoreRole>>,
+        TError,
+        {data: BodyType<CreateStoreRoleRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateStoreRoleMutationOptions(options));
+    }
+
+export const getSaveStoreRoleUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/roles/${id}`
+}
+
+/**
+ * #542 (rbac-v1.md §13.2, §8.1; S20, S45). Owner only, role editor on. The key set must be closed: every key's required key is in the set; the server never adds one. The answer lists the keys added and removed and how many members the role has, for the confirmation of S20. Audited in the database (update_store_role).
+ * @summary Save a store role's name, description and permission keys
+ */
+export const saveStoreRole = async (id: string,
+    saveStoreRoleRequest: SaveStoreRoleRequest, options?: RequestInit): Promise<StoreRoleSaveResult> => {
+
+  return customFetch<StoreRoleSaveResult>(getSaveStoreRoleUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      saveStoreRoleRequest,)
+  }
+);}
+
+
+
+
+export const getSaveStoreRoleMutationOptions = <TError = ErrorType<ErrorResponse | StoreRoleRefusal>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveStoreRole>>, TError,{id: string;data: BodyType<SaveStoreRoleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveStoreRole>>, TError,{id: string;data: BodyType<SaveStoreRoleRequest>}, TContext> => {
+
+const mutationKey = ['saveStoreRole'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveStoreRole>>, {id: string;data: BodyType<SaveStoreRoleRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  saveStoreRole(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveStoreRoleMutationResult = NonNullable<Awaited<ReturnType<typeof saveStoreRole>>>
+    export type SaveStoreRoleMutationBody = BodyType<SaveStoreRoleRequest>
+    export type SaveStoreRoleMutationError = ErrorType<ErrorResponse | StoreRoleRefusal>
+
+    /**
+ * @summary Save a store role's name, description and permission keys
+ */
+export const useSaveStoreRole = <TError = ErrorType<ErrorResponse | StoreRoleRefusal>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveStoreRole>>, TError,{id: string;data: BodyType<SaveStoreRoleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof saveStoreRole>>,
+        TError,
+        {id: string;data: BodyType<SaveStoreRoleRequest>},
+        TContext
+      > => {
+      return useMutation(getSaveStoreRoleMutationOptions(options));
+    }
+
+export const getDeleteStoreRoleUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/roles/${id}`
+}
+
+/**
+ * #542 (rbac-v1.md §13.2, §8.1; S15, S33). Owner only, role editor on. The default role and a role with members stay (the refusal names the members). The database keeps the deleted role's name and keys in audit_log (delete_store_role).
+ * @summary Delete a store role that has no members
+ */
+export const deleteStoreRole = async (id: string, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteStoreRoleUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteStoreRoleMutationOptions = <TError = ErrorType<ErrorResponse | StoreRoleRefusal>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteStoreRole>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteStoreRole>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteStoreRole'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteStoreRole>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteStoreRole(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteStoreRoleMutationResult = NonNullable<Awaited<ReturnType<typeof deleteStoreRole>>>
+
+    export type DeleteStoreRoleMutationError = ErrorType<ErrorResponse | StoreRoleRefusal>
+
+    /**
+ * @summary Delete a store role that has no members
+ */
+export const useDeleteStoreRole = <TError = ErrorType<ErrorResponse | StoreRoleRefusal>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteStoreRole>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteStoreRole>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteStoreRoleMutationOptions(options));
+    }
+
 export const getListInboxUrl = (params?: ListInboxParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -11249,7 +11886,7 @@ export const getListInboxUrl = (params?: ListInboxParams,) => {
 }
 
 /**
- * Items depend on role (owner or staff). Staff get events null. Validated server-side (lib/inbox.ts).
+ * needs_you items depend on the caller's permissions (rbac-v1.md §10.3); the events feed is the owner's only, everyone else gets events null. Validated server-side (lib/inbox.ts).
  * @summary Inbox items for the signed-in staff member
  */
 export const listInbox = async (params?: ListInboxParams, options?: RequestInit): Promise<InboxResponse> => {
@@ -13088,6 +13725,7 @@ export const getListUsersUrl = (params?: ListUsersParams,) => {
 }
 
 /**
+ * role=customer needs customers.view; role=team, staff, courier or admin needs employees.view; no role needs both (rbac-v1.md §13.3). Each row carries the seller's store role.
  * @summary List users with order counts
  */
 export const listUsers = async (params?: ListUsersParams, options?: RequestInit): Promise<UserList> => {
@@ -13165,7 +13803,7 @@ export const getCreateStaffUserUrl = () => {
 }
 
 /**
- * Creates the account if the phone is new, or promotes the existing customer. Returns 201 for a new account and 200 with promoted true for an existing one. The owner role is never given here; a store has one owner.
+ * Creates the account if the phone is new, or promotes the existing customer. Returns 201 for a new account and 200 with promoted true for an existing one. The owner role is never given here; a store has one owner. Needs employees.manage; a seller gets store_role_id, or the store's default role when it is absent (rbac-v1.md §13.3, §11).
  * @summary Add a seller or courier by phone
  */
 export const createStaffUser = async (createUserRequest: CreateUserRequest, options?: RequestInit): Promise<UserCreateResult> => {
@@ -13299,6 +13937,77 @@ export const useResetStaffPassword = <TError = ErrorType<ErrorResponse | void>,
       return useMutation(getResetStaffPasswordMutationOptions(options));
     }
 
+export const getResendStaffInviteUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/users/${id}/resend-invite`
+}
+
+/**
+ * Needs employees.manage (#542, rbac-v1.md §13.3, S14); a holder who is not the owner acts within the subset rule of §11.2 (checked in the database). At most one invite per member every 10 minutes and five a Baku business day, counting the invite sent on add. The result is kept for the team list and audited (resend_invite).
+ * @summary Send a seller or courier the WhatsApp invite again
+ */
+export const resendStaffInvite = async (id: string, options?: RequestInit): Promise<StaffInviteResult> => {
+
+  return customFetch<StaffInviteResult>(getResendStaffInviteUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getResendStaffInviteMutationOptions = <TError = ErrorType<ErrorResponse | InviteRateLimited>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendStaffInvite>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resendStaffInvite>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['resendStaffInvite'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resendStaffInvite>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  resendStaffInvite(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResendStaffInviteMutationResult = NonNullable<Awaited<ReturnType<typeof resendStaffInvite>>>
+
+    export type ResendStaffInviteMutationError = ErrorType<ErrorResponse | InviteRateLimited>
+
+    /**
+ * @summary Send a seller or courier the WhatsApp invite again
+ */
+export const useResendStaffInvite = <TError = ErrorType<ErrorResponse | InviteRateLimited>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendStaffInvite>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof resendStaffInvite>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getResendStaffInviteMutationOptions(options));
+    }
+
 export const getUpdateUserRoleUrl = (id: string,) => {
 
 
@@ -13308,6 +14017,7 @@ export const getUpdateUserRoleUrl = (id: string,) => {
 }
 
 /**
+ * Needs employees.manage (rbac-v1.md §13.3, §11). A seller gets store_role_id, or keeps their store role (the default role when they had none). Removing an employee, or a change to or from courier, ends their sessions.
  * @summary Change a user's role
  */
 export const updateUserRole = async (id: string,
@@ -13369,6 +14079,152 @@ export const useUpdateUserRole = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getUpdateUserRoleMutationOptions(options));
+    }
+
+export const getAssignStoreRoleUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/users/${id}/store-role`
+}
+
+/**
+ * #542 (rbac-v1.md §13.3, §8.1, §11). Needs employees.manage; a holder who is not the owner acts within the subset rule of §11.2, checked in the database (assign_store_role). Seller to seller only. Sessions are not ended; the new keys apply on the next request (§9.6). Audited in the database (assign_store_role).
+ * @summary Give a seller another store role
+ */
+export const assignStoreRole = async (id: string,
+    assignStoreRoleRequest: AssignStoreRoleRequest, options?: RequestInit): Promise<AssignStoreRoleResult> => {
+
+  return customFetch<AssignStoreRoleResult>(getAssignStoreRoleUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      assignStoreRoleRequest,)
+  }
+);}
+
+
+
+
+export const getAssignStoreRoleMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignStoreRole>>, TError,{id: string;data: BodyType<AssignStoreRoleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof assignStoreRole>>, TError,{id: string;data: BodyType<AssignStoreRoleRequest>}, TContext> => {
+
+const mutationKey = ['assignStoreRole'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof assignStoreRole>>, {id: string;data: BodyType<AssignStoreRoleRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  assignStoreRole(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AssignStoreRoleMutationResult = NonNullable<Awaited<ReturnType<typeof assignStoreRole>>>
+    export type AssignStoreRoleMutationBody = BodyType<AssignStoreRoleRequest>
+    export type AssignStoreRoleMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Give a seller another store role
+ */
+export const useAssignStoreRole = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignStoreRole>>, TError,{id: string;data: BodyType<AssignStoreRoleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof assignStoreRole>>,
+        TError,
+        {id: string;data: BodyType<AssignStoreRoleRequest>},
+        TContext
+      > => {
+      return useMutation(getAssignStoreRoleMutationOptions(options));
+    }
+
+export const getRenameTeamMemberUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/users/${id}`
+}
+
+/**
+ * #542 (rbac-v1.md §13.3, S24). Needs employees.manage; a holder who is not the owner acts within the subset rule of §11.2 (checked in the database). The phone is not editable. Audited (rename_team_member).
+ * @summary Rename a seller or courier
+ */
+export const renameTeamMember = async (id: string,
+    renameTeamMemberRequest: RenameTeamMemberRequest, options?: RequestInit): Promise<TeamMemberRenamed> => {
+
+  return customFetch<TeamMemberRenamed>(getRenameTeamMemberUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      renameTeamMemberRequest,)
+  }
+);}
+
+
+
+
+export const getRenameTeamMemberMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof renameTeamMember>>, TError,{id: string;data: BodyType<RenameTeamMemberRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof renameTeamMember>>, TError,{id: string;data: BodyType<RenameTeamMemberRequest>}, TContext> => {
+
+const mutationKey = ['renameTeamMember'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof renameTeamMember>>, {id: string;data: BodyType<RenameTeamMemberRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  renameTeamMember(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RenameTeamMemberMutationResult = NonNullable<Awaited<ReturnType<typeof renameTeamMember>>>
+    export type RenameTeamMemberMutationBody = BodyType<RenameTeamMemberRequest>
+    export type RenameTeamMemberMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Rename a seller or courier
+ */
+export const useRenameTeamMember = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof renameTeamMember>>, TError,{id: string;data: BodyType<RenameTeamMemberRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof renameTeamMember>>,
+        TError,
+        {id: string;data: BodyType<RenameTeamMemberRequest>},
+        TContext
+      > => {
+      return useMutation(getRenameTeamMemberMutationOptions(options));
     }
 
 export const getListAdminProductsUrl = (params?: ListAdminProductsParams,) => {
@@ -16737,6 +17593,751 @@ export const useAssignOrderCourier = <TError = ErrorType<ErrorResponse | void | 
       return useMutation(getAssignOrderCourierMutationOptions(options));
     }
 
+export const getAssignOrderCarrierUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/carrier`
+}
+
+/**
+ * #494. Owner and sellers. A courier, or the owner or a seller while self-delivery is on. A phone_verified or preparing order moves to ready_for_dispatch with its stock steps; a ready_for_dispatch or delivery_failed order changes carrier.
+ * @summary Choose who carries an own-courier order
+ */
+export const assignOrderCarrier = async (id: string,
+    assignCarrierRequest: AssignCarrierRequest, options?: RequestInit): Promise<AssignCarrierResult> => {
+
+  return customFetch<AssignCarrierResult>(getAssignOrderCarrierUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      assignCarrierRequest,)
+  }
+);}
+
+
+
+
+export const getAssignOrderCarrierMutationOptions = <TError = ErrorType<ErrorResponse | void | OrderStatusConflict>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignOrderCarrier>>, TError,{id: string;data: BodyType<AssignCarrierRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof assignOrderCarrier>>, TError,{id: string;data: BodyType<AssignCarrierRequest>}, TContext> => {
+
+const mutationKey = ['assignOrderCarrier'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof assignOrderCarrier>>, {id: string;data: BodyType<AssignCarrierRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  assignOrderCarrier(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AssignOrderCarrierMutationResult = NonNullable<Awaited<ReturnType<typeof assignOrderCarrier>>>
+    export type AssignOrderCarrierMutationBody = BodyType<AssignCarrierRequest>
+    export type AssignOrderCarrierMutationError = ErrorType<ErrorResponse | void | OrderStatusConflict>
+
+    /**
+ * @summary Choose who carries an own-courier order
+ */
+export const useAssignOrderCarrier = <TError = ErrorType<ErrorResponse | void | OrderStatusConflict>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignOrderCarrier>>, TError,{id: string;data: BodyType<AssignCarrierRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof assignOrderCarrier>>,
+        TError,
+        {id: string;data: BodyType<AssignCarrierRequest>},
+        TContext
+      > => {
+      return useMutation(getAssignOrderCarrierMutationOptions(options));
+    }
+
+export const getSetOrderSelfDeliveredUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/self-delivered`
+}
+
+/**
+ * #494. Owner and sellers. A shipped own-courier order carried by the owner or a seller becomes delivered; what the customer still owed goes into the cash box (cash) or card money.
+ * @summary Hand over an order the owner or a seller carried
+ */
+export const setOrderSelfDelivered = async (id: string,
+    selfDeliveredRequest: SelfDeliveredRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getSetOrderSelfDeliveredUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      selfDeliveredRequest,)
+  }
+);}
+
+
+
+
+export const getSetOrderSelfDeliveredMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOrderSelfDelivered>>, TError,{id: string;data: BodyType<SelfDeliveredRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setOrderSelfDelivered>>, TError,{id: string;data: BodyType<SelfDeliveredRequest>}, TContext> => {
+
+const mutationKey = ['setOrderSelfDelivered'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setOrderSelfDelivered>>, {id: string;data: BodyType<SelfDeliveredRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setOrderSelfDelivered(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetOrderSelfDeliveredMutationResult = NonNullable<Awaited<ReturnType<typeof setOrderSelfDelivered>>>
+    export type SetOrderSelfDeliveredMutationBody = BodyType<SelfDeliveredRequest>
+    export type SetOrderSelfDeliveredMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Hand over an order the owner or a seller carried
+ */
+export const useSetOrderSelfDelivered = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOrderSelfDelivered>>, TError,{id: string;data: BodyType<SelfDeliveredRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setOrderSelfDelivered>>,
+        TError,
+        {id: string;data: BodyType<SelfDeliveredRequest>},
+        TContext
+      > => {
+      return useMutation(getSetOrderSelfDeliveredMutationOptions(options));
+    }
+
+export const getHandOrderToCarrierUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/handoff`
+}
+
+/**
+ * #495. Owner and sellers. Records the service (the method's default when none is named), the tracking number (required for post) and what the shop paid, and moves the order to shipped. Only a prepaid service or post order.
+ * @summary Hand a service or post order to its carrier
+ */
+export const handOrderToCarrier = async (id: string,
+    handoffRequest: HandoffRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getHandOrderToCarrierUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      handoffRequest,)
+  }
+);}
+
+
+
+
+export const getHandOrderToCarrierMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof handOrderToCarrier>>, TError,{id: string;data: BodyType<HandoffRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof handOrderToCarrier>>, TError,{id: string;data: BodyType<HandoffRequest>}, TContext> => {
+
+const mutationKey = ['handOrderToCarrier'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof handOrderToCarrier>>, {id: string;data: BodyType<HandoffRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  handOrderToCarrier(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type HandOrderToCarrierMutationResult = NonNullable<Awaited<ReturnType<typeof handOrderToCarrier>>>
+    export type HandOrderToCarrierMutationBody = BodyType<HandoffRequest>
+    export type HandOrderToCarrierMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Hand a service or post order to its carrier
+ */
+export const useHandOrderToCarrier = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof handOrderToCarrier>>, TError,{id: string;data: BodyType<HandoffRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof handOrderToCarrier>>,
+        TError,
+        {id: string;data: BodyType<HandoffRequest>},
+        TContext
+      > => {
+      return useMutation(getHandOrderToCarrierMutationOptions(options));
+    }
+
+export const getListDeliveryAttemptsUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/attempts`
+}
+
+/**
+ * #496. Owner and sellers. The attempts in order, the store's limit of attempts and, once the owner cancelled a failed order, who caused it (the refund amounts only for the owner).
+ * @summary The failed delivery attempts of an order
+ */
+export const listDeliveryAttempts = async (id: string, options?: RequestInit): Promise<DeliveryAttemptsResponse> => {
+
+  return customFetch<DeliveryAttemptsResponse>(getListDeliveryAttemptsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDeliveryAttemptsQueryKey = (id: string,) => {
+    return [
+    `/api/admin/orders/${id}/attempts`
+    ] as const;
+    }
+
+
+export const getListDeliveryAttemptsQueryOptions = <TData = Awaited<ReturnType<typeof listDeliveryAttempts>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeliveryAttempts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDeliveryAttemptsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDeliveryAttempts>>> = ({ signal }) => listDeliveryAttempts(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDeliveryAttempts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListDeliveryAttemptsQueryResult = NonNullable<Awaited<ReturnType<typeof listDeliveryAttempts>>>
+export type ListDeliveryAttemptsQueryError = ErrorType<void>
+
+
+/**
+ * @summary The failed delivery attempts of an order
+ */
+
+export function useListDeliveryAttempts<TData = Awaited<ReturnType<typeof listDeliveryAttempts>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeliveryAttempts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListDeliveryAttemptsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getRecordDeliveryAttemptUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/attempts`
+}
+
+/**
+ * #496. Owner and sellers. The order must be on its way; it moves to delivery_failed and the owner hears of it by WhatsApp unless the store setting delivery_failed_owner_whatsapp is false.
+ * @summary Record a failed delivery attempt
+ */
+export const recordDeliveryAttempt = async (id: string,
+    recordDeliveryAttemptRequest: RecordDeliveryAttemptRequest, options?: RequestInit): Promise<DeliveryAttemptResult> => {
+
+  return customFetch<DeliveryAttemptResult>(getRecordDeliveryAttemptUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      recordDeliveryAttemptRequest,)
+  }
+);}
+
+
+
+
+export const getRecordDeliveryAttemptMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordDeliveryAttempt>>, TError,{id: string;data: BodyType<RecordDeliveryAttemptRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordDeliveryAttempt>>, TError,{id: string;data: BodyType<RecordDeliveryAttemptRequest>}, TContext> => {
+
+const mutationKey = ['recordDeliveryAttempt'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordDeliveryAttempt>>, {id: string;data: BodyType<RecordDeliveryAttemptRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  recordDeliveryAttempt(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordDeliveryAttemptMutationResult = NonNullable<Awaited<ReturnType<typeof recordDeliveryAttempt>>>
+    export type RecordDeliveryAttemptMutationBody = BodyType<RecordDeliveryAttemptRequest>
+    export type RecordDeliveryAttemptMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Record a failed delivery attempt
+ */
+export const useRecordDeliveryAttempt = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordDeliveryAttempt>>, TError,{id: string;data: BodyType<RecordDeliveryAttemptRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof recordDeliveryAttempt>>,
+        TError,
+        {id: string;data: BodyType<RecordDeliveryAttemptRequest>},
+        TContext
+      > => {
+      return useMutation(getRecordDeliveryAttemptMutationOptions(options));
+    }
+
+export const getRedeliverOrderUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/redeliver`
+}
+
+/**
+ * #496. Owner and sellers; after the store's limit of attempts (delivery_max_attempts, 3 when unset) only the owner. The order goes back to ready_for_dispatch; a service or post order needs a new hand-over.
+ * @summary Send a failed order out again
+ */
+export const redeliverOrder = async (id: string,
+    redeliverRequest: RedeliverRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getRedeliverOrderUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      redeliverRequest,)
+  }
+);}
+
+
+
+
+export const getRedeliverOrderMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeliverOrder>>, TError,{id: string;data: BodyType<RedeliverRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof redeliverOrder>>, TError,{id: string;data: BodyType<RedeliverRequest>}, TContext> => {
+
+const mutationKey = ['redeliverOrder'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof redeliverOrder>>, {id: string;data: BodyType<RedeliverRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  redeliverOrder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RedeliverOrderMutationResult = NonNullable<Awaited<ReturnType<typeof redeliverOrder>>>
+    export type RedeliverOrderMutationBody = BodyType<RedeliverRequest>
+    export type RedeliverOrderMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Send a failed order out again
+ */
+export const useRedeliverOrder = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof redeliverOrder>>, TError,{id: string;data: BodyType<RedeliverRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof redeliverOrder>>,
+        TError,
+        {id: string;data: BodyType<RedeliverRequest>},
+        TContext
+      > => {
+      return useMutation(getRedeliverOrderMutationOptions(options));
+    }
+
+export const getCancelFailedDeliveryUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/failed-cancel`
+}
+
+/**
+ * #496 (Q-11). Owner only. The customer's fault keeps the delivery fee out of a transfer already paid; the shop's fault refunds all of it. Returns what is owed back; the transfer itself is recorded on the money page.
+ * @summary Cancel a failed order and say who caused it
+ */
+export const cancelFailedDelivery = async (id: string,
+    failedCancelRequest: FailedCancelRequest, options?: RequestInit): Promise<FailedCancelResult> => {
+
+  return customFetch<FailedCancelResult>(getCancelFailedDeliveryUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      failedCancelRequest,)
+  }
+);}
+
+
+
+
+export const getCancelFailedDeliveryMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelFailedDelivery>>, TError,{id: string;data: BodyType<FailedCancelRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelFailedDelivery>>, TError,{id: string;data: BodyType<FailedCancelRequest>}, TContext> => {
+
+const mutationKey = ['cancelFailedDelivery'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelFailedDelivery>>, {id: string;data: BodyType<FailedCancelRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  cancelFailedDelivery(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelFailedDeliveryMutationResult = NonNullable<Awaited<ReturnType<typeof cancelFailedDelivery>>>
+    export type CancelFailedDeliveryMutationBody = BodyType<FailedCancelRequest>
+    export type CancelFailedDeliveryMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Cancel a failed order and say who caused it
+ */
+export const useCancelFailedDelivery = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelFailedDelivery>>, TError,{id: string;data: BodyType<FailedCancelRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof cancelFailedDelivery>>,
+        TError,
+        {id: string;data: BodyType<FailedCancelRequest>},
+        TContext
+      > => {
+      return useMutation(getCancelFailedDeliveryMutationOptions(options));
+    }
+
+export const getListCourierMovableOrdersUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/couriers/${id}/orders`
+}
+
+/**
+ * #498. Owner and sellers. The person's ready_for_dispatch and shipped orders, oldest first.
+ * @summary The orders a courier carries that can be moved
+ */
+export const listCourierMovableOrders = async (id: string, options?: RequestInit): Promise<CourierMovableOrder[]> => {
+
+  return customFetch<CourierMovableOrder[]>(getListCourierMovableOrdersUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCourierMovableOrdersQueryKey = (id: string,) => {
+    return [
+    `/api/admin/couriers/${id}/orders`
+    ] as const;
+    }
+
+
+export const getListCourierMovableOrdersQueryOptions = <TData = Awaited<ReturnType<typeof listCourierMovableOrders>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCourierMovableOrders>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCourierMovableOrdersQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCourierMovableOrders>>> = ({ signal }) => listCourierMovableOrders(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCourierMovableOrders>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCourierMovableOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof listCourierMovableOrders>>>
+export type ListCourierMovableOrdersQueryError = ErrorType<void>
+
+
+/**
+ * @summary The orders a courier carries that can be moved
+ */
+
+export function useListCourierMovableOrders<TData = Awaited<ReturnType<typeof listCourierMovableOrders>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCourierMovableOrders>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCourierMovableOrdersQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getReassignCourierOrdersUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/couriers/${id}/reassign`
+}
+
+/**
+ * #498. Owner and sellers. With no list, every ready_for_dispatch order the person carries; with a list, those orders. An order on its way moves only by the owner, with a reason. Each move goes to the order's audit log.
+ * @summary Move a courier's orders to someone else in one step
+ */
+export const reassignCourierOrders = async (id: string,
+    reassignCourierOrdersRequest: ReassignCourierOrdersRequest, options?: RequestInit): Promise<ReassignCourierOrdersResult> => {
+
+  return customFetch<ReassignCourierOrdersResult>(getReassignCourierOrdersUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      reassignCourierOrdersRequest,)
+  }
+);}
+
+
+
+
+export const getReassignCourierOrdersMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reassignCourierOrders>>, TError,{id: string;data: BodyType<ReassignCourierOrdersRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reassignCourierOrders>>, TError,{id: string;data: BodyType<ReassignCourierOrdersRequest>}, TContext> => {
+
+const mutationKey = ['reassignCourierOrders'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reassignCourierOrders>>, {id: string;data: BodyType<ReassignCourierOrdersRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reassignCourierOrders(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReassignCourierOrdersMutationResult = NonNullable<Awaited<ReturnType<typeof reassignCourierOrders>>>
+    export type ReassignCourierOrdersMutationBody = BodyType<ReassignCourierOrdersRequest>
+    export type ReassignCourierOrdersMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Move a courier's orders to someone else in one step
+ */
+export const useReassignCourierOrders = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reassignCourierOrders>>, TError,{id: string;data: BodyType<ReassignCourierOrdersRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reassignCourierOrders>>,
+        TError,
+        {id: string;data: BodyType<ReassignCourierOrdersRequest>},
+        TContext
+      > => {
+      return useMutation(getReassignCourierOrdersMutationOptions(options));
+    }
+
+export const getGetSelfDeliveryUrl = () => {
+
+
+
+
+  return `/api/admin/self-delivery`
+}
+
+/**
+ * #494. Owner and sellers. On unless the owner turned the store setting delivery_self_delivery off.
+ * @summary Whether the owner and sellers may carry orders
+ */
+export const getSelfDelivery = async ( options?: RequestInit): Promise<SelfDeliveryState> => {
+
+  return customFetch<SelfDeliveryState>(getGetSelfDeliveryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSelfDeliveryQueryKey = () => {
+    return [
+    `/api/admin/self-delivery`
+    ] as const;
+    }
+
+
+export const getGetSelfDeliveryQueryOptions = <TData = Awaited<ReturnType<typeof getSelfDelivery>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSelfDelivery>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSelfDeliveryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSelfDelivery>>> = ({ signal }) => getSelfDelivery({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSelfDelivery>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSelfDeliveryQueryResult = NonNullable<Awaited<ReturnType<typeof getSelfDelivery>>>
+export type GetSelfDeliveryQueryError = ErrorType<void>
+
+
+/**
+ * @summary Whether the owner and sellers may carry orders
+ */
+
+export function useGetSelfDelivery<TData = Awaited<ReturnType<typeof getSelfDelivery>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSelfDelivery>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSelfDeliveryQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
 export const getListCourierOrdersUrl = () => {
 
 
@@ -16888,6 +18489,79 @@ export const useSetCourierOrderStatus = <TError = ErrorType<ErrorResponse | void
       return useMutation(getSetCourierOrderStatusMutationOptions(options));
     }
 
+export const getRecordCourierDeliveryAttemptUrl = (id: string,) => {
+
+
+
+
+  return `/api/courier/orders/${id}/attempts`
+}
+
+/**
+ * #496. Couriers only, on an order on its way that is theirs. Same body and result as the owner's route.
+ * @summary The courier records a failed delivery attempt
+ */
+export const recordCourierDeliveryAttempt = async (id: string,
+    recordDeliveryAttemptRequest: RecordDeliveryAttemptRequest, options?: RequestInit): Promise<DeliveryAttemptResult> => {
+
+  return customFetch<DeliveryAttemptResult>(getRecordCourierDeliveryAttemptUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      recordDeliveryAttemptRequest,)
+  }
+);}
+
+
+
+
+export const getRecordCourierDeliveryAttemptMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCourierDeliveryAttempt>>, TError,{id: string;data: BodyType<RecordDeliveryAttemptRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordCourierDeliveryAttempt>>, TError,{id: string;data: BodyType<RecordDeliveryAttemptRequest>}, TContext> => {
+
+const mutationKey = ['recordCourierDeliveryAttempt'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordCourierDeliveryAttempt>>, {id: string;data: BodyType<RecordDeliveryAttemptRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  recordCourierDeliveryAttempt(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordCourierDeliveryAttemptMutationResult = NonNullable<Awaited<ReturnType<typeof recordCourierDeliveryAttempt>>>
+    export type RecordCourierDeliveryAttemptMutationBody = BodyType<RecordDeliveryAttemptRequest>
+    export type RecordCourierDeliveryAttemptMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary The courier records a failed delivery attempt
+ */
+export const useRecordCourierDeliveryAttempt = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCourierDeliveryAttempt>>, TError,{id: string;data: BodyType<RecordDeliveryAttemptRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof recordCourierDeliveryAttempt>>,
+        TError,
+        {id: string;data: BodyType<RecordDeliveryAttemptRequest>},
+        TContext
+      > => {
+      return useMutation(getRecordCourierDeliveryAttemptMutationOptions(options));
+    }
+
 export const getSetCourierOrderNoteUrl = (id: string,) => {
 
 
@@ -16959,6 +18633,79 @@ export const useSetCourierOrderNote = <TError = ErrorType<ErrorResponse | void>,
         TContext
       > => {
       return useMutation(getSetCourierOrderNoteMutationOptions(options));
+    }
+
+export const getFixCourierOrderPinUrl = (id: string,) => {
+
+
+
+
+  return `/api/courier/orders/${id}/pin`
+}
+
+/**
+ * #504. Couriers only, on open orders assigned to them. The pin's source becomes courier_fix and the old pin stays in the order's address history.
+ * @summary The courier marks the pin wrong and saves where they stand
+ */
+export const fixCourierOrderPin = async (id: string,
+    courierPinRequest: CourierPinRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getFixCourierOrderPinUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      courierPinRequest,)
+  }
+);}
+
+
+
+
+export const getFixCourierOrderPinMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fixCourierOrderPin>>, TError,{id: string;data: BodyType<CourierPinRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof fixCourierOrderPin>>, TError,{id: string;data: BodyType<CourierPinRequest>}, TContext> => {
+
+const mutationKey = ['fixCourierOrderPin'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof fixCourierOrderPin>>, {id: string;data: BodyType<CourierPinRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  fixCourierOrderPin(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FixCourierOrderPinMutationResult = NonNullable<Awaited<ReturnType<typeof fixCourierOrderPin>>>
+    export type FixCourierOrderPinMutationBody = BodyType<CourierPinRequest>
+    export type FixCourierOrderPinMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary The courier marks the pin wrong and saves where they stand
+ */
+export const useFixCourierOrderPin = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof fixCourierOrderPin>>, TError,{id: string;data: BodyType<CourierPinRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof fixCourierOrderPin>>,
+        TError,
+        {id: string;data: BodyType<CourierPinRequest>},
+        TContext
+      > => {
+      return useMutation(getFixCourierOrderPinMutationOptions(options));
     }
 
 export const getListCustomerReturnsUrl = (params?: ListCustomerReturnsParams,) => {

@@ -1,3 +1,4 @@
+import { isOwner, type AdminAccess } from "@/lib/admin-access";
 import { ArrowUpRight, LogOut, X } from "lucide-react";
 import { MotionConfig } from "framer-motion";
 import { LocaleSwitcher } from "@/components/admin/LocaleSwitcher";
@@ -20,7 +21,7 @@ export function AdminSidebar({
   setSidebarOpen,
   storeName,
   logoUrl,
-  userRole,
+  access,
   location,
   adminLocale,
   setAdminLocale,
@@ -33,14 +34,15 @@ export function AdminSidebar({
   setSidebarOpen: (open: boolean) => void;
   storeName: string;
   logoUrl?: string | null;
-  userRole: string | null;
+  access: AdminAccess;
   location: string;
   adminLocale: string;
   setAdminLocale: (locale: string) => void;
   onSignOut: () => void;
 }) {
   const { t } = useI18n();
-  const roleLabel = userRole === "admin" ? t("Admin.Shell.roleOwner") : t("Admin.Shell.roleStaff");
+  // #541: an employee sees their store role's name (Satıcı, Kassir, …).
+  const roleLabel = isOwner(access) ? t("Admin.Shell.roleOwner") : access.storeRole?.name || t("Admin.Shell.roleStaff");
   const storeHref = `/${adminLocale}`;
   return (
     <aside
@@ -91,7 +93,7 @@ export function AdminSidebar({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 md:px-3 md:py-1 md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden">
-          <SidebarNav userRole={userRole} location={location} />
+          <SidebarNav access={access} location={location} />
         </div>
 
         {/* Footer: shop link, language, who is signed in */}

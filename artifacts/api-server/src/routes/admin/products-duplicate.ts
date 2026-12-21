@@ -1,5 +1,5 @@
 import { productsRouter as router } from "./products-router";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { enforceQuota } from "../../middlewares/enforceQuota";
 import { writeAudit } from "../../lib/audit";
 import { callAdminRpc, isStErrorCode, sendDbError } from "../../lib/db-error";
@@ -7,7 +7,7 @@ import { sendProductDbError } from "./products-shared";
 import { param } from "../../lib/param";
 
 // Task 10 — Duplicate product
-router.post("/admin/products/:id/duplicate", requireAdmin, enforceQuota("products"), async (req, res): Promise<void> => {
+router.post("/admin/products/:id/duplicate", requireTeam, guard("POST /admin/products/:id/duplicate"), enforceQuota("products"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = param(req, "id");
   const admin = ctx.admin;

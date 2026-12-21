@@ -1,0 +1,96 @@
+import { describe, it, expect, afterEach } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+
+// #543 (RBAC spec §9.1, S44): no new role-name check in API routes or new migrations, except the allowlist.
+const checker = path.resolve(import.meta.dirname, "../../../../scripts/audit/check-invariants.mjs");
+const ID = "no-role-name-checks";
+const ROUTE = "artifacts/api-server/src/routes/admin/fixture.ts";
+const INBOX = "artifacts/api-server/src/routes/admin/inbox.ts";
+const NEW_MIGRATION = "supabase/migrations/20261230090000_fixture.sql";
+
+let dir = "";
+function run(files: Record<string, string>) {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "inv-role-names-"));
+  for (const [rel, code] of Object.entries(files)) {
+    const full = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    fs.writeFileSync(full, code);
+  }
+  return spawnSync(process.execPath, [checker, "--root", dir], { encoding: "utf8" });
+}
+const fn = (name: string, body: string) =>
+  `CREATE OR REPLACE FUNCTION public.${name}(p_actor uuid)\n RETURNS void\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\nDECLARE v_role text;\nBEGIN\n${body}\nEND;\n$function$;\n`;
+
+afterEach(() => {
+  if (dir && fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+function expectFail(r: ReturnType<typeof run>, where: string) {
+  expect(r.status).toBe(1);
+  expect(r.stdout).toMatch(new RegExp(`FAIL\\s+${ID}\\s+1 total, 1 new`));
+  expect(r.stdout).toContain(where);
+}
+function expectOk(r: ReturnType<typeof run>) {
+  expect(r.stdout).toMatch(new RegExp(`ok\\s+${ID}\\s+0 total`));
+}
+
+describe("no-role-name-checks: API routes", () => {
+  it.each([
+    ['req.userRole === "staff"', 'if (req.userRole === "staff") return;'],
+    ['req.userRole !== "admin" outside the allowlist', 'if (req.userRole !== "admin") { res.status(403).end(); return; }'],
+    ['"staff" === req.userRole', 'const seller = "staff" === req.userRole;'],
+    ["loose userRole == 'courier'", "const c = req.userRole == 'courier';"],
+  ])("fails on %s", (_name, code) => {
+    expectFail(run({ [ROUTE]: `export function h(req: any, res: any) {\n  ${code}\n}\n` }), "fixture.ts:2");
+  });
+
+  it("fails on a seller check even in an allowlisted file", () => {
+    expectFail(run({ [INBOX]: `const owner = req.userRole === "admin";\nconst seller = req.userRole === "staff";\n` }), "inbox.ts:2");
+  });
+
+  it("passes the allowlisted owner-only check, permission checks and plain reads of the role", () => {
+    expectOk(run({
+      [INBOX]: `const owner = req.userRole === "admin";\n`,
+      [ROUTE]: `// req.userRole === "staff" in a comment\nif (!can(req, "orders.view")) return;\nres.json({ role: req.userRole });\n`,
+    }));
+  });
+
+  it("ignores code outside artifacts/api-server/src/routes", () => {
+    expectOk(run({ "artifacts/api-server/src/middlewares/x.ts": 'return req.userRole === "admin";\n' }));
+  });
+});
+
+describe("no-role-name-checks: new migrations", () => {
+  it.each([
+    ["an actor role check in a function", fn("cancel_fixture", "  IF v_role <> 'admin' THEN RAISE EXCEPTION 'no'; END IF;")],
+    ["role IN ('admin', 'staff') in a function", fn("list_fixture", "  PERFORM 1 FROM public.users u WHERE u.role IN ('admin', 'staff');")],
+    ["ARRAY['admin','staff'] in a policy", "CREATE POLICY p ON public.orders FOR SELECT TO authenticated\n  USING ((SELECT role FROM public.users WHERE id = auth.uid()) = ANY (ARRAY['admin','staff']));\n"],
+    ["u.role = 'staff' outside a function", "UPDATE public.users u SET full_name = 'x'\n WHERE u.role = 'staff';\n"],
+  ])("fails on %s", (_name, sql) => {
+    const r = run({ [NEW_MIGRATION]: sql });
+    expect(r.status).toBe(1);
+    expect(r.stdout).toMatch(new RegExp(`FAIL\\s+${ID}\\s+1 total, 1 new`));
+    expect(r.stdout).toContain("20261230090000_fixture.sql");
+  });
+
+  it("passes the allowlist: eligibility, set_user_role, owner-only functions", () => {
+    expectOk(run({
+      [NEW_MIGRATION]:
+        fn("plan_assembly_batch", "  PERFORM 1 FROM public.users u WHERE u.id = p_actor AND u.role IN ('admin', 'staff');") +
+        fn("set_user_role", "  IF v_role = 'admin' THEN RAISE EXCEPTION 'owner'; END IF;") +
+        fn("rbac_require_owner", "  IF v_role IS DISTINCT FROM 'admin' THEN RAISE EXCEPTION 'owner only'; END IF;"),
+    }));
+  });
+
+  it("passes permission checks, comments, courier eligibility and migrations before the cutoff", () => {
+    expectOk(run({
+      [NEW_MIGRATION]:
+        "-- before: u.role = 'admin'\n" +
+        fn("cancel_fixture", "  PERFORM public.require_permission(p_actor, ARRAY['orders.cancel']);\n  IF v_role = 'courier' THEN RETURN; END IF;"),
+      "supabase/migrations/20261221110500_old.sql": fn("cancel_fixture", "  IF v_role <> 'admin' THEN RETURN; END IF;"),
+    }));
+  });
+});

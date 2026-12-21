@@ -36,7 +36,9 @@ function matches(node: CategoryNode, q: string, locale: string): boolean {
 
 export default function AdminCategoriesPage() {
   const { t, locale } = useI18n();
-  const { isAdmin } = useAdminRole();
+  const { can } = useAdminRole();
+  // #541: DELETE /admin/categories/:id and image upload (POST /admin/upload) need products.manage.
+  const managesProducts = can("products.manage");
   const untitled = t("Admin.Products.untitled");
   const rawSearch = useSearch();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -115,7 +117,7 @@ export default function AdminCategoriesPage() {
 
   const handlers: RowHandlers = {
     canReorder: !searching.current,
-    canDelete: isAdmin,
+    canDelete: managesProducts,
     onMove: async (node, siblings, dir) => {
       // The RPC needs every sibling, so a main category's order uses the whole list, not this page.
       const list = node.parent_id ? siblings : allRoots.current;
@@ -205,7 +207,7 @@ export default function AdminCategoriesPage() {
           setForm={setForm}
           editing={editing !== null}
           parentName={parentName}
-          canUpload={isAdmin}
+          canUpload={managesProducts}
           error={formError}
           saving={saving}
           onSave={handleSave}

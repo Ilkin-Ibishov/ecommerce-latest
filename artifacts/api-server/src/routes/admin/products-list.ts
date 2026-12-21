@@ -1,5 +1,5 @@
 import { productsRouter as router } from "./products-router";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { mapDbError, sendDbError } from "../../lib/db-error";
 import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagination";
 import { reportRequestError } from "../../lib/observability";
@@ -103,7 +103,7 @@ function getPrimaryTitle(row: AdminProductListItem): string {
   );
 }
 
-router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
+router.get("/admin/products", requireTeam, guard("GET /admin/products"), async (req, res): Promise<void> => {
   const admin = req.admin!;
   const rawPage = typeof req.query.page === "string" ? parseInt(req.query.page, 10) : 1;
   const rawPageSize = typeof req.query.pageSize === "string" ? parseInt(req.query.pageSize, 10) : 25;

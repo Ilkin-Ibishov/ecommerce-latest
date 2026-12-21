@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { HandOrderToCarrierBody } from "@workspace/api-zod";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { queueNotification } from "../../lib/notifications";
@@ -10,7 +10,7 @@ import { param } from "../../lib/param";
 // database checks the service name, the tracking number for post and that the order is paid in full by transfer.
 const router = Router();
 
-router.post("/admin/orders/:id/handoff", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/orders/:id/handoff", requireTeam, guard("POST /admin/orders/:id/handoff"), async (req: Request, res: Response): Promise<void> => {
   const parsed = HandOrderToCarrierBody.safeParse(req.body ?? {});
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_input" });

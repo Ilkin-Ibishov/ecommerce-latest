@@ -1,5 +1,5 @@
 import { LookupProductImagesByBarcodeBody, SearchProductImagesBody } from "@workspace/api-zod";
-import { requireAdmin } from "../middlewares/requireAdmin";
+import { requireTeam, guard } from "../middlewares/requireTeam";
 import { searchImages, isSearchCooldownActive } from "../lib/image-search";
 import { validateBarcode, lookupBarcode } from "../lib/barcode-lookup";
 import { checkDailyLimit, incrementDailyCount } from "../lib/rate-limiter";
@@ -15,7 +15,7 @@ import { zodErrorText } from "../lib/zod-error";
  * Search for candidate images via Google Images scraping.
  * Body: { query: string }
  */
-router.post("/admin/products/:id/images/search", requireAdmin, async (req, res): Promise<void> => {
+router.post("/admin/products/:id/images/search", requireTeam, guard("POST /admin/products/:id/images/search"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
   const productId = paramStr(req.params.id);
@@ -53,7 +53,7 @@ router.post("/admin/products/:id/images/search", requireAdmin, async (req, res):
  * Look up product images via barcode (EAN/UPC).
  * Body: { barcode: string }
  */
-router.post("/admin/products/:id/images/barcode", requireAdmin, async (req, res): Promise<void> => {
+router.post("/admin/products/:id/images/barcode", requireTeam, guard("POST /admin/products/:id/images/barcode"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
   const productId = paramStr(req.params.id);

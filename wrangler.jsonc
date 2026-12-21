@@ -40,14 +40,14 @@
   },
   "vars": {
     "PLATFORM_DOMAIN": "satio.website",
-    "API_ORIGIN": "https://api-production-2c05c05d.up.railway.app"
+    "API_ORIGIN": "https://api-production-df0115cb.up.railway.app"
   },
   "env": {
     "test": {
       "name": "satio-storefront-test",
       "vars": {
         "PLATFORM_DOMAIN": "test.satio.website",
-        "API_ORIGIN": "https://api-production-2c05c05d.up.railway.app"
+        "API_ORIGIN": "https://api-test-66760bc6.up.railway.app"
       }
     }
   }

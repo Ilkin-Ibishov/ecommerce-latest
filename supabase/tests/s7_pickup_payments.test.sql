@@ -10,9 +10,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000e9a03', 's7p-seller@example.invalid'),
   ('00000000-0000-4000-8000-0000000e9a04', 's7p-courier@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000e9a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000e9a03';
-update public.users set role = 'courier' where id = '00000000-0000-4000-8000-0000000e9a04';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-0000000e9a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-0000000e9a03';
+update public.users set role = 'courier', store_role_id = null where id = '00000000-0000-4000-8000-0000000e9a04';
 set local session_replication_role = origin;
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-0000000e9b00', 'pgtap-s7-pickup', 10);
 insert into public.product_variants (id, product_id, sku, price, is_default, track_stock)
@@ -52,7 +52,7 @@ select throws_ok($$select pg_temp.st(pg_temp.o('01'), 'delivered')$$, 'ST147', n
   'the plain status step cannot hand over a pickup order with money to collect');
 select throws_ok($$select * from public.set_pickup_order_delivered(pg_temp.o('01'), 'cheque', pg_temp.u('03'))$$, 'ST146',
   null, 'the customer pays cash or card');
-select throws_ok($$select * from public.set_pickup_order_delivered(pg_temp.o('01'), 'cash', pg_temp.u('04'))$$, 'ST120',
+select throws_ok($$select * from public.set_pickup_order_delivered(pg_temp.o('01'), 'cash', pg_temp.u('04'))$$, 'RB001',
   null, 'a courier does not hand over a pickup order');
 select is((select new_status from public.set_pickup_order_delivered(pg_temp.o('01'), 'cash', pg_temp.u('03'))), 'delivered',
   'the seller hands it over paid in cash');

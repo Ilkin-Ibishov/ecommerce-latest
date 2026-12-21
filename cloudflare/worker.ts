@@ -21,7 +21,7 @@ export interface WorkerEnv {
 
 const DEFAULT_PLATFORM_DOMAIN = "satio.website";
 const DEFAULT_LEGACY_DOMAINS = "";
-const DEFAULT_API_ORIGIN = "https://api-production-2c05c05d.up.railway.app";
+const DEFAULT_API_ORIGIN = "https://api-production-df0115cb.up.railway.app";
 const STORE_HOME_PATHS = new Set(["/", "/az", "/ru", "/en"]);
 const BOOTSTRAP_TIMEOUT_MS = 800;
 

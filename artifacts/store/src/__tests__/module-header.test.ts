@@ -9,6 +9,7 @@ import { ModuleHeader } from "@/pages/admin/admin-layout/ModuleHeader";
 import { headerRoute } from "@/pages/admin/admin-layout/module-chrome";
 import { ModuleChromeContext } from "@/components/admin/module-chrome-context";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { legacyAccess } from "@/lib/admin-access";
 
 const counts = vi.hoisted(() => ({ value: {} as Record<string, number> }));
 vi.mock("@/pages/admin/admin-layout/useNeedsYouCounts", () => ({ useNeedsYouCounts: () => counts.value }));
@@ -18,8 +19,8 @@ afterEach(() => {
   counts.value = {};
 });
 
-function renderHeader(path: string, role = "admin") {
-  const route = headerRoute(path, role);
+function renderHeader(path: string, role: "admin" | "staff" = "admin") {
+  const route = headerRoute(path, legacyAccess(role));
   if (!route) throw new Error("no module header for " + path);
   const { hook } = memoryLocation({ path, static: true });
   render(

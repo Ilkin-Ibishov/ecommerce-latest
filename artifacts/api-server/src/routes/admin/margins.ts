@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { storeDb } from "../../lib/store-db";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
@@ -37,8 +37,9 @@ async function readDeliveryServiceCost(req: Request, admin: ReturnType<typeof st
   }
 }
 
-// GET /admin/reports/margins and /admin/margins (Owner-Only)
-router.get(["/admin/reports/margins", "/admin/margins"], requireAdmin, async (req: Request, res: Response) => {
+// GET /admin/reports/margins and /admin/margins (money.view, #538): one handler, declared once per path so each path
+// has its own registry entry.
+async function margins(req: Request, res: Response) {
   const admin = storeDb(req);
   const rawStartDate = typeof req.query.startDate === "string" ? req.query.startDate : (typeof req.query.from === "string" ? req.query.from : null);
   const rawEndDate = typeof req.query.endDate === "string" ? req.query.endDate : (typeof req.query.to === "string" ? req.query.to : null);
@@ -187,6 +188,9 @@ router.get(["/admin/reports/margins", "/admin/margins"], requireAdmin, async (re
       unpriced_units_out: totalUnpricedUnits,
     },
   });
-});
+}
+
+router.get("/admin/reports/margins", requireTeam, guard("GET /admin/reports/margins"), margins);
+router.get("/admin/margins", requireTeam, guard("GET /admin/margins"), margins);
 
 export default router;

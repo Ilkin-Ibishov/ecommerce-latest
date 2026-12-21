@@ -4,6 +4,8 @@ import React from "react";
 import { render, fireEvent, screen, cleanup, waitFor } from "@testing-library/react";
 import BannersPage from "@/pages/admin/BannersPage";
 
+// #541: these screens follow permissions; the tests render them as the owner.
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor("admin") }; });
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
     from: () => ({

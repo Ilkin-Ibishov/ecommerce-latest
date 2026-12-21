@@ -8,13 +8,13 @@
 
 export interface CourierPinRequest {
   /**
-   * @minimum 38.3
-   * @maximum 41.95
-   */
+     * @minimum 38.3
+     * @maximum 41.95
+     */
   lat: number;
   /**
-   * @minimum 44.7
-   * @maximum 50.9
-   */
+     * @minimum 44.7
+     * @maximum 50.9
+     */
   lng: number;
 }

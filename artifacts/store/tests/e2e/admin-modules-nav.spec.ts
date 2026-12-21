@@ -21,8 +21,8 @@ test.describe("Owner", () => {
     const links = sidebar(page).getByRole("link");
     await expect(links.first()).toBeVisible({ timeout: 30000 });
     const names = (await links.allTextContents()).map((n) => n.trim());
-    const order = ["Today", "Counter", "Orders", "Products", "Inventory", "Money", "Customers", "Storefront", "Settings"];
-    expect(order.map((o) => names.findIndex((n) => n.startsWith(o)))).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    const order = ["Today", "Counter", "Orders", "Products", "Inventory", "Money", "Customers", "Storefront", "Team", "Settings"];
+    expect(order.map((o) => names.findIndex((n) => n.startsWith(o)))).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(names.some((n) => n.startsWith("Notifications"))).toBe(false);
     await expect(sidebar(page).getByRole("link", { name: "Today" })).toHaveAttribute("aria-current", "page");
   });

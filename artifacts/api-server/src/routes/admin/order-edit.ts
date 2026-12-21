@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { EditOrderBody } from "@workspace/api-zod";
 import type { Json } from "@workspace/supabase-types";
 import { orderTotal } from "@workspace/order-pricing";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { boxLinesTotal, couponDiscount, priceLines, storeFee } from "../../services/order-lines-price";
 import { writeAudit } from "../../lib/audit";
 import { isStErrorCode, sendDbError } from "../../lib/db-error";
@@ -28,7 +28,7 @@ const cents = (n: number) => Math.round(n * 100);
 
 type Line = Record<string, unknown> & { line_total: number };
 
-router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.patch("/admin/orders/:id", requireTeam, guard("PATCH /admin/orders/:id"), async (req: Request, res: Response): Promise<void> => {
   const parsed = EditOrderBody.safeParse(req.body);
   const body = parsed.success ? parsed.data : null;
   const badLine = body?.items?.some((l) => !Number.isInteger(l.quantity) || (!l.item_id && !l.product_id));

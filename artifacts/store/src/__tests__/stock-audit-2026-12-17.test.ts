@@ -12,6 +12,12 @@ vi.mock("@/lib/admin-fetch", async () => {
   return { adminFetch: mocks.adminFetch, adminJson: mocks.adminJson, AdminApiError: ApiError };
 });
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
+// #441: lowering stock first reads the order hold queue; here no order holds anything.
+vi.mock("@/lib/supabase/client", () => {
+  const empty = Promise.resolve({ data: [], error: null });
+  const builder = { select: () => builder, eq: () => empty, in: () => empty };
+  return { createClient: () => ({ from: () => builder }) };
+});
 vi.mock("@/hooks/use-toast", () => ({ toast: mocks.toast }));
 vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "az" }) }));
 vi.mock("wouter", () => ({
@@ -45,7 +51,7 @@ describe("inventory list total", () => {
       reserved_quantity: 0, available_quantity: 125, deficit_quantity: 0, variant_count: 2, retailValue: 10525,
     } as unknown as InventoryProduct;
     const { container } = render(h(InventoryTable, {
-      loading: false, isAdmin: true, filter: "all", search: "", categoryFilter: null, urlPage: 1, sortKey: null,
+      loading: false, seesValue: true, canSetStock: true, canOpenProduct: true, filter: "all", search: "", categoryFilter: null, urlPage: 1, sortKey: null,
       sortDir: "asc", onSort: vi.fn(), sortedProducts: [box], deadInfoMap: new Map(), totalDeadCapital: null,
       isOutOfStockProduct: () => false, isLowStockProduct: () => false, setProducts: vi.fn(),
     }));
@@ -70,7 +76,7 @@ describe("finding an item by name or SKU", () => {
   it("asks before adding a receipt line for a single name match", async () => {
     mocks.adminJson.mockRejectedValueOnce(new ApiError("Barcode not found", 404)).mockResolvedValueOnce(lookup([ITEM]));
     const onAddLine = vi.fn().mockResolvedValue(undefined);
-    render(h(ReceiptScannerBar, { isAdmin: true, onAddLine }));
+    render(h(ReceiptScannerBar, { seesCost: true, onAddLine }));
     const input = screen.getByPlaceholderText("Admin.Receipts.scanBarcode");
     fireEvent.change(input, { target: { value: "maket" } });
     fireEvent.submit(input.closest("form")!);

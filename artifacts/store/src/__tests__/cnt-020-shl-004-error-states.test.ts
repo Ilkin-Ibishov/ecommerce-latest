@@ -11,6 +11,8 @@ const mocks = vi.hoisted(() => ({
   confirmOpts: null as null | { onConfirm: () => Promise<void> },
 }));
 
+// #541: these screens follow permissions; the tests render them as the owner.
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor("admin") }; });
 vi.mock("wouter", () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => React.createElement("a", { href }, children),
   useLocation: () => ["/admin/users", vi.fn()],
@@ -110,7 +112,7 @@ describe("CNT-020 & SHL-004: load errors, loading state, and mutation failure fe
     );
     mocks.adminJsonSpy.mockRejectedValueOnce(new Error("Cannot release"));
 
-    render(React.createElement(AgedReservationsList, { isOwner: true }));
+    render(React.createElement(AgedReservationsList, { canRelease: true }));
     await screen.findByText("RES-1");
     fireEvent.click(screen.getByRole("button", { name: "Admin.Reservations.release" }));
     fireEvent.click(screen.getByRole("button", { name: "Admin.Common.confirm" }));

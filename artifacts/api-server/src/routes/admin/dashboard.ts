@@ -1,6 +1,6 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { z } from "zod";
-import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { reportRequestError } from "../../lib/observability";
 
 const router: IRouter = Router();
@@ -157,7 +157,8 @@ export function buildDashboardSummaryResponse(raw: DashboardRpcPayload) {
 // GET /admin/dashboard/summary — SQL-aggregated dashboard KPIs & charts (SHL-005, SHL-006)
 router.get(
   "/admin/dashboard/summary",
-  requireAdmin,
+  requireTeam,
+  guard("GET /admin/dashboard/summary"),
   async (req: Request, res: Response): Promise<void> => {
     const queryParsed = summaryQuerySchema.safeParse(req.query);
     if (!queryParsed.success) {

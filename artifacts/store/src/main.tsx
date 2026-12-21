@@ -2,24 +2,15 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
 import {
+  handleVitePreloadError,
   initSentry,
   isReactErrorHandled,
-  markReactErrorHandled,
   reportReactError,
-  tryChunkReloadOnce,
   tryHandleChunkError,
 } from "@/lib/sentry";
 
 if (typeof window !== "undefined") {
-  window.addEventListener("vite:preloadError", (event) => {
-    const payload = (event as unknown as { payload?: unknown }).payload ?? new Error("Vite preload error");
-    if (tryChunkReloadOnce()) {
-      markReactErrorHandled(payload);
-      event.preventDefault();
-    } else {
-      reportReactError(payload);
-    }
-  });
+  window.addEventListener("vite:preloadError", handleVitePreloadError);
 }
 
 void initSentry();

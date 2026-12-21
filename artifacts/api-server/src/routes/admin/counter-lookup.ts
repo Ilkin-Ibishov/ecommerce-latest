@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { CounterLookupQueryParams } from "@workspace/api-zod";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
 
 // Counter screen reads: one box for scanner, typed barcode and typed name (M3 spec §7),
@@ -11,7 +11,7 @@ const MAX_RESULTS = 20;
 // LIKE wildcards in what the cashier typed must match literally.
 const likePattern = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
-router.get("/admin/counter/lookup", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/counter/lookup", requireTeam, guard("GET /admin/counter/lookup"), async (req: Request, res: Response): Promise<void> => {
   const parsed = CounterLookupQueryParams.safeParse(req.query);
   if (!parsed.success) {
     res.status(400).json({ error: "q is required" });
@@ -114,7 +114,7 @@ router.get("/admin/counter/lookup", requireStaffOrAdmin, async (req: Request, re
   res.json({ matched_by: matchedBy, items });
 });
 
-router.get("/admin/counter/bundles", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/counter/bundles", requireTeam, guard("GET /admin/counter/bundles"), async (req: Request, res: Response): Promise<void> => {
   const { data, error } = await req.admin!
     .from("bundles")
     .select("id, name, bundle_price, bundle_lines ( variant_id, quantity, product_variants ( sku, price, on_hand, track_stock, products ( product_translations ( lang_code, title ) ) ) )")

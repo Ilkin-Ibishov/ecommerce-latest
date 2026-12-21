@@ -1,8 +1,7 @@
 import { CreateSupplierBody, UpdateSupplierBody } from "@workspace/api-zod";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { requireAdmin } from "../../middlewares/requireAdmin";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { escapeIlike, parsePaginationQuery, quotePostgrestValue } from "../../lib/pagination";
@@ -24,7 +23,7 @@ function paramId(raw: string | string[] | undefined): string {
 }
 
 // GET /admin/suppliers
-router.get("/admin/suppliers", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/suppliers", requireTeam, guard("GET /admin/suppliers"), async (req: Request, res: Response): Promise<void> => {
   const parsed = parsePaginationQuery(req.query);
   if (!parsed.ok) {
     res.status(400).json({ error: parsed.error });
@@ -57,7 +56,7 @@ router.get("/admin/suppliers", requireStaffOrAdmin, async (req: Request, res: Re
 });
 
 // GET /admin/suppliers/:id
-router.get("/admin/suppliers/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/suppliers/:id", requireTeam, guard("GET /admin/suppliers/:id"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const id = paramId(req.params.id);
   const { data, error } = await admin
@@ -78,7 +77,7 @@ router.get("/admin/suppliers/:id", requireStaffOrAdmin, async (req: Request, res
 });
 
 // POST /admin/suppliers
-router.post("/admin/suppliers", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/suppliers", requireTeam, guard("POST /admin/suppliers"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
   const parsed = createSupplierSchema.safeParse(req.body);
@@ -118,7 +117,7 @@ router.post("/admin/suppliers", requireStaffOrAdmin, async (req: Request, res: R
 });
 
 // PATCH /admin/suppliers/:id
-router.patch("/admin/suppliers/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.patch("/admin/suppliers/:id", requireTeam, guard("PATCH /admin/suppliers/:id"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
   const id = paramId(req.params.id);
@@ -170,7 +169,7 @@ router.patch("/admin/suppliers/:id", requireStaffOrAdmin, async (req: Request, r
 });
 
 // DELETE /admin/suppliers/:id (Admin only)
-router.delete("/admin/suppliers/:id", requireAdmin, async (req: Request, res: Response): Promise<void> => {
+router.delete("/admin/suppliers/:id", requireTeam, guard("DELETE /admin/suppliers/:id"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
   const id = paramId(req.params.id);

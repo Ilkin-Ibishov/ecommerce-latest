@@ -5,9 +5,13 @@ const mocks = vi.hoisted(() => ({
   mockAdmin: null as unknown,
 }));
 
-vi.mock("../../src/lib/supabase", () => ({
+vi.mock("../../src/lib/supabase", async () => {
+  // #538: requireTeam reads the role and keys with one get_team_access call (helpers/team-mock).
+  const { teamAccess } = await import("./helpers/team-mock");
+  return {
   getSupabase: () => ({ auth: { getUser: async () => ({ data: { user: { id: "admin-1" } }, error: null }) } }),
   getAdminSupabase: () => ({
+    rpc: (fn: string) => (fn === "get_team_access" ? { maybeSingle: async () => teamAccess("admin") } : undefined),
     from: (table: string) => {
       if (table === "users") {
         const q: Record<string, unknown> = { single: async () => ({ data: { role: "admin" }, error: null }), maybeSingle: async () => ({ data: { role: "admin" }, error: null }) };
@@ -17,7 +21,8 @@ vi.mock("../../src/lib/supabase", () => ({
       return scopeStoreFilter((mocks.mockAdmin as { from: (t: string) => unknown }).from(table));
     },
   }),
-}));
+};
+});
 vi.mock("../../src/lib/audit", () => ({ writeAudit: vi.fn() }));
 
 import inventoryRouter from "../../src/routes/inventory";

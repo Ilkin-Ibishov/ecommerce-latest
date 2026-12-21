@@ -55,6 +55,10 @@ export default {
           if (/^CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.current_store_id\s*\(\s*\)/i.test(e.fn[0]) &&
             norm.startsWith("select case r.role when 'store_api' then public.jwt_store_id()") &&
             norm.includes("(select u.store_id from public.users u where u.id = auth.uid())")) continue;
+          // #537 RBAC: RLS policies call has_my_permission(text) as the signed-in caller (rbac-v1.md §7); it can only
+          // ask about auth.uid(). Exempt only the exact public signature and body.
+          if (/^CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.has_my_permission\s*\(\s*p_permission\s+text\s*\)/i.test(e.fn[0]) &&
+            norm === "select public.has_permission((select auth.uid()), p_permission)") continue;
           // private.public_variant_availability() backs the security_invoker view
           // product_variant_public_availability. Anon must execute it; it returns only
           // variant_id, product_id and available_quantity. Exempt that exact name and schema.
@@ -63,6 +67,11 @@ export default {
           // categories cannot read categories again (42P17), so the anon storefront needs EXECUTE. It returns
           // one boolean for one category id. Exempt that exact name and schema.
           if (/^private\.category_is_visible$/i.test(qname)) continue;
+          // #566: private.order_hold_queue_rows() backs the security_invoker view order_hold_queue, which staff screens
+          // read for the "orders left without stock" warning. It returns rows only to holders of stock.view,
+          // counter.view or orders.view (or the server roles), in the caller's store, and never a customer, price or
+          // order content. authenticated must execute it. Exempt that exact name and schema.
+          if (/^private\.order_hold_queue_rows$/i.test(qname)) continue;
           if (!/SECURITY\s+DEFINER/i.test(pre + post) || /^trigger$/i.test(returns)) continue;
           definers.set(name, r);
           if (!roles.has(name)) roles.set(name, new Set(['public', 'anon', 'authenticated']));

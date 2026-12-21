@@ -20,12 +20,13 @@ interface NewReceiptPayload {
 
 interface NewReceiptModalProps {
   open: boolean;
-  isAdmin: boolean;
+  /** #541: additional costs need money.view. */
+  seesCost: boolean;
   onClose: () => void;
   onCreated: (receiptId: string) => void;
 }
 
-export function NewReceiptModal({ open, isAdmin, onClose, onCreated }: NewReceiptModalProps) {
+export function NewReceiptModal({ open, seesCost, onClose, onCreated }: NewReceiptModalProps) {
   const { t } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -105,7 +106,7 @@ export function NewReceiptModal({ open, isAdmin, onClose, onCreated }: NewReceip
       note: note.trim() || undefined,
     };
 
-    if (isAdmin && additionalCosts.trim() !== "") {
+    if (seesCost && additionalCosts.trim() !== "") {
       const parsedCost = Number(additionalCosts);
       if (!Number.isFinite(parsedCost) || parsedCost < 0) {
         setError(t("Admin.Receipts.costsNonNegative"));
@@ -215,7 +216,7 @@ export function NewReceiptModal({ open, isAdmin, onClose, onCreated }: NewReceip
             </div>
           </div>
 
-          {isAdmin && (
+          {seesCost && (
             <div>
               <label htmlFor={additionalCostsFieldId} className="block text-xs font-medium text-muted-foreground mb-1">
                 {t("Admin.Receipts.additionalCosts")} ({t("Admin.Receipts.currency")})

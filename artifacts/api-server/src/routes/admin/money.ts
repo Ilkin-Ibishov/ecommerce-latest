@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { RecordExpenseBody, ReverseExpenseBody } from "@workspace/api-zod";
-import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { idParam, runCashRpc } from "./cash-shared";
 
 // S8 money page (docs/archive/tasks/s8-money-page.md): the owner's profit summary, the period's lists and expenses. The
@@ -26,19 +26,19 @@ function periodOf(req: Request, res: Response): { p_from: string; p_to: string }
   return { p_from: from, p_to: to };
 }
 
-router.get("/admin/money/summary", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/money/summary", requireTeam, guard("GET /admin/money/summary"), async (req: Request, res: Response): Promise<void> => {
   const period = periodOf(req, res);
   if (!period) return;
   await runCashRpc(req, res, "money_summary", period, null);
 });
 
-router.get("/admin/money/activity", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/money/activity", requireTeam, guard("GET /admin/money/activity"), async (req: Request, res: Response): Promise<void> => {
   const period = periodOf(req, res);
   if (!period) return;
   await runCashRpc(req, res, "money_activity", period, null);
 });
 
-router.post("/admin/expenses", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/expenses", requireTeam, guard("POST /admin/expenses"), async (req: Request, res: Response): Promise<void> => {
   const parsed = RecordExpenseBody.safeParse(req.body);
   const spentOn = parsed.success ? dayOf(parsed.data.spent_on) : null;
   if (!parsed.success || !spentOn || parsed.data.note.trim() === "") {
@@ -52,7 +52,7 @@ router.post("/admin/expenses", requireStaffOrAdmin, async (req: Request, res: Re
   }, { action: "record_expense", entityType: "expense", details: { category, amount, paid_from, spent_on: spentOn } }, 201);
 });
 
-router.post("/admin/expenses/:id/reverse", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/expenses/:id/reverse", requireTeam, guard("POST /admin/expenses/:id/reverse"), async (req: Request, res: Response): Promise<void> => {
   const id = idParam(req, res);
   if (!id) return;
   const parsed = ReverseExpenseBody.safeParse(req.body);

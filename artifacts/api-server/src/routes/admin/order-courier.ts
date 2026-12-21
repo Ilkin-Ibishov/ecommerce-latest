@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { AssignOrderCourierBody } from "@workspace/api-zod";
-import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { shortOnHandItems } from "../../lib/order-stock-errors";
@@ -15,7 +15,7 @@ const router = Router();
 
 const OPEN = ["ready_for_dispatch", "shipped", "delivery_failed"] as const;
 
-router.get("/admin/couriers", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/couriers", requireTeam, guard("GET /admin/couriers"), async (req: Request, res: Response): Promise<void> => {
   const db = req.admin!;
   const { data: couriers, error } = await db.from("users").select("id, full_name, phone").eq("role", "courier").order("full_name");
   if (error) {
@@ -35,7 +35,7 @@ router.get("/admin/couriers", requireStaffOrAdmin, async (req: Request, res: Res
   res.json((couriers ?? []).map((c) => ({ id: c.id, name: c.full_name, phone: c.phone, open_orders: counts.get(c.id) ?? 0 })));
 });
 
-router.post("/admin/orders/:id/courier", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/orders/:id/courier", requireTeam, guard("POST /admin/orders/:id/courier"), async (req: Request, res: Response): Promise<void> => {
   const parsed = AssignOrderCourierBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_input" });

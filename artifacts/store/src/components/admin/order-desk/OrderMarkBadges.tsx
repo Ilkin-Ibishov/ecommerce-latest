@@ -23,14 +23,16 @@ export function useOrderMarks(orderIds: string[]): Map<string, OrderMarkRow> {
 
 const BADGE = "inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold";
 
-/** Small badges for an order: where it came from, no answer, confirm again, paid by transfer, to collect. */
+/** Small badges for an order: where it came from, no stock (#441), no answer, confirm again, paid, to collect. */
 export function OrderMarkBadges({ mark }: { mark: OrderMarkRow | undefined }) {
   const { t } = useI18n();
   if (!mark) return null;
   const toCollect = Number(mark.to_collect ?? 0);
   const paid = Number(mark.paid_by_transfer ?? 0) > 0;
+  const short = Number(mark.short_units ?? 0);
   return (
     <>
+      {short > 0 && <span className={`${BADGE} bg-destructive/10 text-destructive`}>{t("Admin.OrderDesk.markShort").replace("{count}", String(short))}</span>}
       {mark.source === "phone" && <span className={`${BADGE} bg-secondary text-muted-foreground`}>{t("Admin.OrderDesk.markPhone")}</span>}
       {mark.source === "whatsapp" && <span className={`${BADGE} bg-secondary text-muted-foreground`}>{t("Admin.OrderDesk.markWhatsapp")}</span>}
       {mark.no_answer && <span className={`${BADGE} bg-warning/10 text-warning`}>{t("Admin.OrderDesk.markNoAnswer")}</span>}

@@ -24,15 +24,14 @@ function chain(table: string) {
 
 const db = { rpc: (...a: unknown[]) => mocks.rpcSpy(...a), from: (t: string) => chain(t), storeId: "store-1" };
 
-vi.mock("../../src/middlewares/requireStaffOrAdmin", () => ({
-  requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's session mock (helpers/team-mock).
+vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
+  .teamMock(await importOriginal(), (await import("./helpers/session-stub")).session));
+vi.mock("./helpers/session-stub", () => ({
+  session: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
     req.user = { id: "seller-1" };
     req.admin = db;
     req.userRole = mocks.role.value;
-    next();
-  },
-  ownerOnly: (req: Record<string, unknown>, res: { status: (c: number) => { json: (b: unknown) => void } }, next: () => void) => {
-    if (req.userRole !== "admin") { res.status(403).json({ error: "Forbidden: owner only" }); return; }
     next();
   },
 }));

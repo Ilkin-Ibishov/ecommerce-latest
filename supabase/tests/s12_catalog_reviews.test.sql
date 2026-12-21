@@ -11,7 +11,7 @@ insert into auth.users (id, email, raw_app_meta_data) values
   ('00000000-0000-4000-8000-0000000012a2', 's12-other@example.invalid', '{}'::jsonb),
   ('00000000-0000-4000-8000-0000000012a3', 's12-staff@example.invalid', '{}'::jsonb);
 set local session_replication_role = replica;
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000012a3';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-0000000012a3';
 set local session_replication_role = origin;
 
 insert into public.categories (id, slug, parent_id, store_id) values

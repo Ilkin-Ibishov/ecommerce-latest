@@ -4,14 +4,20 @@ import inventoryRouter from "../../src/routes/inventory";
 
 const mocks = vi.hoisted(() => ({
   role: "staff" as "admin" | "staff",
+  // #538: an employee's keys (undefined: the template of the role, helpers/team-mock).
+  permissions: undefined as string[] | undefined,
   userId: "user-1",
   mockAdmin: null as unknown,
   writeAuditSpy: vi.fn(),
 }));
 
-vi.mock("../../src/lib/supabase", () => ({
+vi.mock("../../src/lib/supabase", async () => {
+  // #538: requireTeam reads the role and keys with one get_team_access call (helpers/team-mock).
+  const { teamAccess } = await import("./helpers/team-mock");
+  return {
   getSupabase: () => ({ auth: { getUser: async () => ({ data: { user: { id: mocks.userId } } }) } }),
   getAdminSupabase: () => ({
+    rpc: (fn: string) => (fn === "get_team_access" ? { maybeSingle: async () => teamAccess(mocks.role, mocks.permissions as never) } : undefined),
     from: (table: string) => {
       if (table === "users") {
         // chainable: the store scope adds .eq("store_id", ...)
@@ -22,7 +28,8 @@ vi.mock("../../src/lib/supabase", () => ({
       return scopeStoreFilter((mocks.mockAdmin as { from: (t: string) => unknown }).from(table));
     },
   }),
-}));
+};
+});
 vi.mock("../../src/lib/audit", () => ({ writeAudit: mocks.writeAuditSpy }));
 
 interface RouteLayer {
@@ -47,7 +54,10 @@ async function invokePatchVariant(params: Record<string, string>, body: unknown)
   return { status, body: respBody };
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.permissions = undefined;
+});
 
 describe("CAT-008 API: PATCH /admin/variants/:id role guards and 404 check", () => {
   it("staff token cannot change is_default (403)", async () => {
@@ -94,5 +104,39 @@ describe("CAT-008 API: PATCH /admin/variants/:id role guards and 404 check", () 
     const res = await invokePatchVariant({ id: "var-missing" }, { cost_price: 10 });
     expect(res.status).toBe(404);
     expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe("#538 §4.3: the variant edit by permission", () => {
+  const writes = () => {
+    const updates: unknown[] = [];
+    mocks.mockAdmin = {
+      from: (table: string) => {
+        if (table === "product_variants") {
+          return { update: (p: unknown) => { updates.push(p); return { eq: () => ({ select: async () => ({ data: [{ id: "var-1" }], error: null }) }) }; } };
+        }
+        throw new Error(`Unexpected table: ${table}`);
+      },
+    };
+    return updates;
+  };
+
+  it("products.manage changes the price; a cost correction also needs money.view", async () => {
+    mocks.role = "staff";
+    mocks.permissions = ["products.view", "products.manage"];
+    const updates = writes();
+    expect((await invokePatchVariant({ id: "var-1" }, { price: 30 })).status).toBe(200);
+    expect(updates).toEqual([{ price: 30 }]);
+    const cost = await invokePatchVariant({ id: "var-1" }, { cost_price: 10 });
+    expect(cost.status).toBe(403);
+    expect(cost.body).toEqual({ error: "missing_permission" });
+  });
+
+  it("stock.manage alone (a Seller) edits non-price fields but not the price", async () => {
+    mocks.role = "staff";
+    const updates = writes();
+    expect((await invokePatchVariant({ id: "var-1" }, { sku: "SKU-1" })).status).toBe(200);
+    expect(updates).toEqual([{ sku: "SKU-1" }]);
+    expect((await invokePatchVariant({ id: "var-1" }, { price: 30 })).body).toEqual({ error: "missing_permission" });
   });
 });

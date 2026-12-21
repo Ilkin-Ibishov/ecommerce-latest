@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { BreakGiftBoxesBody, ConfirmAssemblyBody, DamageAssemblyPartBody, PlanAssemblyBatchBody } from "@workspace/api-zod";
-import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { callAdminRpc, isStErrorCode, sendDbError } from "../../lib/db-error";
 import { param } from "../../lib/param";
@@ -41,7 +41,7 @@ function answer(req: Request, res: Response, result: Rpc, action: string, entity
   res.status(status).json(result.data ?? {});
 }
 
-router.post("/admin/gift-boxes/:id/batches", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/gift-boxes/:id/batches", requireTeam, guard("POST /admin/gift-boxes/:id/batches"), async (req: Request, res: Response): Promise<void> => {
   const parsed = PlanAssemblyBatchBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_input" });
@@ -56,7 +56,7 @@ router.post("/admin/gift-boxes/:id/batches", requireStaffOrAdmin, ownerOnly, asy
   answer(req, res, result, "plan_assembly_batch", id, b, 201);
 });
 
-router.post("/admin/assembly-batches/:id/confirm", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/assembly-batches/:id/confirm", requireTeam, guard("POST /admin/assembly-batches/:id/confirm"), async (req: Request, res: Response): Promise<void> => {
   const parsed = ConfirmAssemblyBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_input" });
@@ -66,8 +66,8 @@ router.post("/admin/assembly-batches/:id/confirm", requireStaffOrAdmin, async (r
   const result = await callAdminRpc(req.admin!, "confirm_assembly", {
     p_batch_id: id, p_boxes: parsed.data.boxes, p_idempotency_key: parsed.data.idempotency_key, p_actor_id: req.user!.id,
   });
-  // A seller never sees cost (rules §5): the confirm answer drops it.
-  if (!result.error && req.userRole !== "admin" && result.data && typeof result.data === "object") {
+  // Cost needs money.view (rules §5, #538 §9.2): otherwise the confirm answer drops it.
+  if (!result.error && !can(req, "money.view") && result.data && typeof result.data === "object") {
     const rest = { ...(result.data as Record<string, unknown>) };
     delete rest.unit_cost;
     result.data = rest;
@@ -75,7 +75,7 @@ router.post("/admin/assembly-batches/:id/confirm", requireStaffOrAdmin, async (r
   answer(req, res, result, "confirm_assembly", id, parsed.data);
 });
 
-router.post("/admin/assembly-batches/:id/damage", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/assembly-batches/:id/damage", requireTeam, guard("POST /admin/assembly-batches/:id/damage"), async (req: Request, res: Response): Promise<void> => {
   const parsed = DamageAssemblyPartBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_input" });
@@ -90,14 +90,14 @@ router.post("/admin/assembly-batches/:id/damage", requireStaffOrAdmin, async (re
 });
 
 for (const [path, cancel] of [["close", false], ["cancel", true]] as const) {
-  router.post(`/admin/assembly-batches/:id/${path}`, requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+  router.post(`/admin/assembly-batches/:id/${path}`, requireTeam, guard(`POST /admin/assembly-batches/:id/${path}`), async (req: Request, res: Response): Promise<void> => {
     const id = param(req, "id");
     const result = await callAdminRpc(req.admin!, "end_assembly_batch", { p_batch_id: id, p_cancel: cancel, p_actor_id: req.user!.id });
     answer(req, res, result, cancel ? "cancel_assembly_batch" : "close_assembly_batch", id, {});
   });
 }
 
-router.post("/admin/gift-boxes/:id/break", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/gift-boxes/:id/break", requireTeam, guard("POST /admin/gift-boxes/:id/break"), async (req: Request, res: Response): Promise<void> => {
   const parsed = BreakGiftBoxesBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_input" });

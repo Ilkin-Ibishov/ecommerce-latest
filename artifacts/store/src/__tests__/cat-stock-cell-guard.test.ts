@@ -9,6 +9,12 @@ const mocks = vi.hoisted(() => ({
   adminFetchSpy: vi.fn(),
 }));
 
+// #441: a quick stock edit first reads the order hold queue; here no order holds anything.
+vi.mock("@/lib/supabase/client", () => {
+  const empty = Promise.resolve({ data: [], error: null });
+  const builder = { select: () => builder, eq: () => empty, in: () => empty };
+  return { createClient: () => ({ from: () => builder }) };
+});
 vi.mock("@/lib/admin-fetch", () => ({
   adminFetch: mocks.adminFetchSpy,
 }));

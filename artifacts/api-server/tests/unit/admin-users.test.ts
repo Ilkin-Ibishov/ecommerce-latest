@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import type { Request, Response, NextFunction } from "express";
 import { randomUUID } from "node:crypto";
+import type { Permission } from "@workspace/common";
 
 interface MockUser {
   id: string;
@@ -28,9 +29,12 @@ const h = vi.hoisted(() => {
     rpcCalls: [] as RpcCall[],
     // Set to an id: createUser fails as "already registered" and the phone lookup finds this auth user.
     existingAuthUserId: null as string | null,
-    // Set to make set_user_role fail with this error (a race the route's own checks cannot see).
+    // Set to make change_team_member fail with this error (a race the route's own checks cannot see).
     forceRpcError: null as { code: string; message: string } | null,
+    // #538: a "staff" caller's keys (undefined: the Seller keys, helpers/team-mock).
+    permissions: undefined as string[] | undefined,
   };
+  const revoke = vi.fn(async () => true);
 
   function reset() {
     state.authRole = "admin";
@@ -40,6 +44,8 @@ const h = vi.hoisted(() => {
     state.rpcCalls.length = 0;
     state.existingAuthUserId = null;
     state.forceRpcError = null;
+    state.permissions = undefined;
+    revoke.mockClear();
     state.users.set(ACTOR_ID, {
       id: ACTOR_ID,
       phone: "+994509990001",
@@ -49,24 +55,49 @@ const h = vi.hoisted(() => {
     });
   }
 
-  return { state, reset, ACTOR_ID };
+  return { state, reset, ACTOR_ID, revoke };
 });
 const ACTOR_ID = h.ACTOR_ID;
 
+// #538: the routes moved to requireTeam + guard(); requireTeam runs this file's requireAdmin mock (helpers/team-mock).
+vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
+  .teamMock(await importOriginal(), (await import("../../src/middlewares/requireAdmin")).requireAdmin));
+vi.mock("../../src/lib/auth-security", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/lib/auth-security")>()),
+  revokeSessions: h.revoke,
+}));
+// #536: team rows carry sign-in and invite state; none here.
+vi.mock("../../src/lib/team-activation", () => ({
+  loadTeamActivation: async () => ({ byUser: new Map(), error: null }),
+}));
 vi.mock("../../src/middlewares/requireAdmin", () => ({
   requireAdmin: (req: Request, res: Response, next: NextFunction): void => {
-    if (h.state.authRole !== "admin") {
-      res.status(403).json({ error: "Forbidden" });
+    // #538: through requireTeam a seller now signs in too; guard() and the handler decide by permission.
+    if (h.state.authRole !== "admin" && h.state.authRole !== "staff") {
+      res.status(403).json({ error: "forbidden" });
       return;
+    }
+    if (h.state.authRole === "staff") {
+      req.userRole = "staff";
+      if (h.state.permissions) req.permissions = new Set(h.state.permissions as Permission[]);
     }
     req.user = { id: h.state.actingUserId };
     req.admin = {
       from: (table: string) => {
+        if (table === "orders") {
+          // GET /admin/users counts orders per user (fetchAllPaged): none here.
+          const orders: Record<string, unknown> = {};
+          for (const k of ["select", "in", "order"]) orders[k] = () => orders;
+          orders.range = () => Promise.resolve({ data: [], error: null });
+          return orders;
+        }
         if (table !== "users") return {};
         return {
           select: (_cols?: string, opts?: { count?: string }) => {
             let roleFilter: string | undefined;
             let phoneInFilter: string[] | undefined;
+            let roleInFilter: string[] | undefined;
+            let rangeFilter: [number, number] | undefined;
             let idEqFilter: string | undefined;
 
             const builder = {
@@ -77,19 +108,15 @@ vi.mock("../../src/middlewares/requireAdmin", () => ({
               },
               in: (col: string, vals: string[]) => {
                 if (col === "phone") phoneInFilter = vals;
+                if (col === "role") roleInFilter = vals;
                 return builder;
               },
               or: (_expr: string) => builder,
               order: (_col: string, _opts?: unknown) => builder,
+              // The list query filters after range() (role, search), so range keeps the chain and `then` answers.
               range: (start: number, end: number) => {
-                let filtered = Array.from(h.state.users.values());
-                if (roleFilter) filtered = filtered.filter((u) => u.role === roleFilter);
-                const sliced = filtered.slice(start, end + 1);
-                return Promise.resolve({
-                  data: sliced,
-                  count: opts?.count === "exact" ? filtered.length : sliced.length,
-                  error: null,
-                });
+                rangeFilter = [start, end];
+                return builder;
               },
               maybeSingle: () => {
                 let u: MockUser | undefined;
@@ -109,7 +136,9 @@ vi.mock("../../src/middlewares/requireAdmin", () => ({
                 if (roleFilter) {
                   filtered = filtered.filter((u) => u.role === roleFilter);
                 }
-                resolve({ data: filtered, count: filtered.length, error: null });
+                if (roleInFilter) filtered = filtered.filter((u) => roleInFilter!.includes(u.role));
+                const sliced = rangeFilter ? filtered.slice(rangeFilter[0], rangeFilter[1] + 1) : filtered;
+                resolve({ data: sliced, count: opts?.count === "exact" ? filtered.length : sliced.length, error: null });
               },
             };
             return builder;
@@ -164,7 +193,8 @@ vi.mock("../../src/middlewares/requireAdmin", () => ({
       },
       rpc: (fn: string, args: Record<string, unknown>) => {
         h.state.rpcCalls.push({ fn, args });
-        if (fn === "set_user_role") {
+        // #538: the routes call change_team_member, which checks §11 and then calls set_user_role.
+        if (fn === "change_team_member") {
           if (h.state.forceRpcError) return Promise.resolve({ data: null, error: h.state.forceRpcError });
           const targetId = args.p_user as string;
           const targetRole = args.p_role as MockUser["role"];
@@ -321,13 +351,13 @@ describe("Admin Users & Staff Management API", () => {
       const body = (await res.json()) as { error: string };
       expect(body.error).toBe("not_found");
 
-      const rpcSetRole = h.state.rpcCalls.filter((c) => c.fn === "set_user_role");
+      const rpcSetRole = h.state.rpcCalls.filter((c) => c.fn === "change_team_member");
       expect(rpcSetRole).toHaveLength(0);
     });
   });
 
   describe("Staff provisioning and role updates", () => {
-    it("creates a new staff user via auth.admin.createUser and set_user_role", async () => {
+    it("creates a new staff user via auth.admin.createUser and change_team_member", async () => {
       const res = await fetch(`${baseUrl}/admin/users`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -344,7 +374,7 @@ describe("Admin Users & Staff Management API", () => {
       expect(h.state.authCreated[0].email).toMatch(/^994501112233\..+@phoneauth\.internal$/);
       expect(h.state.authCreated[0].app_metadata?.store_id).toBeTruthy();
 
-      const setRoleCall = h.state.rpcCalls.find((c) => c.fn === "set_user_role");
+      const setRoleCall = h.state.rpcCalls.find((c) => c.fn === "change_team_member");
       expect(setRoleCall).toBeDefined();
       expect(setRoleCall?.args.p_role).toBe("staff");
       expect(setRoleCall?.args.p_actor).toBe(ACTOR_ID);
@@ -371,7 +401,7 @@ describe("Admin Users & Staff Management API", () => {
       expect(body.user.role).toBe("staff");
 
       expect(h.state.authCreated).toHaveLength(0);
-      const setRoleCall = h.state.rpcCalls.find((c) => c.fn === "set_user_role");
+      const setRoleCall = h.state.rpcCalls.find((c) => c.fn === "change_team_member");
       expect(setRoleCall?.args.p_user).toBe(custId);
       expect(setRoleCall?.args.p_role).toBe("staff");
     });
@@ -414,7 +444,7 @@ describe("Admin Users & Staff Management API", () => {
       expect(res.status).toBe(409);
       expect(((await res.json()) as { error: string }).error).toBe("already_staff");
       expect(h.state.users.get(otherAdmin)?.role).toBe("admin");
-      expect(h.state.rpcCalls.some((c) => c.fn === "set_user_role")).toBe(false);
+      expect(h.state.rpcCalls.some((c) => c.fn === "change_team_member")).toBe(false);
     });
 
     it("refuses self-demotion when the caller id is sent in upper case", async () => {
@@ -480,7 +510,7 @@ describe("Admin Users & Staff Management API", () => {
       expect(body.old_role).toBe("staff");
       expect(body.new_role).toBe("staff");
 
-      const setRoleCall = h.state.rpcCalls.find((c) => c.fn === "set_user_role");
+      const setRoleCall = h.state.rpcCalls.find((c) => c.fn === "change_team_member");
       expect(setRoleCall).toBeUndefined();
     });
   });
@@ -495,7 +525,7 @@ describe("Admin Users & Staff Management API", () => {
       });
       expect(res.status).toBe(201);
       expect(((await res.json()) as { user: MockUser }).user.role).toBe("courier");
-      expect(h.state.rpcCalls.find((c) => c.fn === "set_user_role")?.args.p_role).toBe("courier");
+      expect(h.state.rpcCalls.find((c) => c.fn === "change_team_member")?.args.p_role).toBe("courier");
     });
 
     it("refuses to add an owner by phone", async () => {
@@ -506,7 +536,7 @@ describe("Admin Users & Staff Management API", () => {
       });
       expect(res.status).toBe(400);
       expect(h.state.authCreated).toHaveLength(0);
-      expect(h.state.rpcCalls.some((c) => c.fn === "set_user_role")).toBe(false);
+      expect(h.state.rpcCalls.some((c) => c.fn === "change_team_member")).toBe(false);
     });
 
     it("treats an existing courier as already staff", async () => {
@@ -544,7 +574,7 @@ describe("Admin Users & Staff Management API", () => {
       });
       expect(res.status).toBe(400);
       expect(h.state.users.get(staffId)?.role).toBe("staff");
-      expect(h.state.rpcCalls.some((c) => c.fn === "set_user_role")).toBe(false);
+      expect(h.state.rpcCalls.some((c) => c.fn === "change_team_member")).toBe(false);
     });
 
     it("maps the database's owner guards to stable errors", async () => {
@@ -566,6 +596,94 @@ describe("Admin Users & Staff Management API", () => {
       res = await patch();
       expect(res.status).toBe(409);
       expect(((await res.json()) as { error: string }).error).toBe("store_has_owner");
+    });
+  });
+
+  // #538 (rbac-v1.md §13.3): permissions on the team routes, change_team_member, store roles, sessions.
+  describe("team members by permission (#538)", () => {
+    const get = (q: string) => fetch(`${baseUrl}/admin/users${q}`);
+
+    it("lists customers with customers.view and team rows with employees.view; no role needs both", async () => {
+      h.state.authRole = "staff";
+      h.state.permissions = ["employees.view"];
+      expect((await get("?role=team")).status).toBe(200);
+      const refused = await get("?role=customer");
+      expect(refused.status).toBe(403);
+      expect(((await refused.json()) as { error: string }).error).toBe("missing_permission");
+      expect((await get("")).status).toBe(403);
+      h.state.permissions = ["customers.view"];
+      expect((await get("?role=customer")).status).toBe(200);
+      expect((await get("?role=staff")).status).toBe(403);
+      h.state.permissions = ["customers.view", "employees.view"];
+      expect((await get("")).status).toBe(200);
+    });
+
+    it("refuses a Seller every team route (no employees.* or customers.view)", async () => {
+      h.state.authRole = "staff";
+      expect((await get("?role=customer")).status).toBe(403);
+      expect((await get("?role=team")).status).toBe(403);
+    });
+
+    it("adds store_role to every row (null without one)", async () => {
+      const res = await get("?role=team");
+      const body = (await res.json()) as { users: Array<{ id: string; store_role: unknown }> };
+      expect(body.users.length).toBeGreaterThan(0);
+      expect(body.users.every((u) => u.store_role === null)).toBe(true);
+    });
+
+    it("lets a holder of employees.manage add a seller, with the chosen store role or the default (null)", async () => {
+      h.state.authRole = "staff";
+      h.state.permissions = ["employees.view", "employees.manage", "stock.view"];
+      const roleId = randomUUID();
+      const res = await fetch(`${baseUrl}/admin/users`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: "+994 50 444 55 66", role: "staff", store_role_id: roleId }),
+      });
+      expect(res.status).toBe(201);
+      const call = h.state.rpcCalls.find((c) => c.fn === "change_team_member");
+      expect(call?.args).toMatchObject({ p_actor: ACTOR_ID, p_role: "staff", p_store_role_id: roleId });
+      expect(((await res.json()) as { user: { store_role: unknown } }).user.store_role).toBeNull();
+
+      h.state.rpcCalls.length = 0;
+      await fetch(`${baseUrl}/admin/users`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: "+994 50 444 55 67", role: "courier" }),
+      });
+      expect(h.state.rpcCalls.find((c) => c.fn === "change_team_member")?.args.p_store_role_id).toBeNull();
+    });
+
+    it("passes the §11 refusals of change_team_member through as their stable errors", async () => {
+      const staffId = randomUUID();
+      h.state.users.set(staffId, { id: staffId, phone: "+994502223350", full_name: "Seller", role: "staff" });
+      h.state.forceRpcError = { code: "RB023", message: "The employee has permissions you do not" };
+      const res = await fetch(`${baseUrl}/admin/users/${staffId}/role`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: "courier" }),
+      });
+      expect(res.status).toBe(403);
+      expect(((await res.json()) as { error: string }).error).toBe("target_stronger_than_actor");
+    });
+
+    it("ends sessions on removal and on a change to or from courier, not on staff to staff", async () => {
+      const staffId = randomUUID();
+      h.state.users.set(staffId, { id: staffId, phone: "+994502223351", full_name: "Seller", role: "staff" });
+      const patch = (body: Record<string, unknown>) => fetch(`${baseUrl}/admin/users/${staffId}/role`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      expect((await patch({ role: "staff", store_role_id: randomUUID() })).status).toBe(200);
+      expect(h.state.rpcCalls.some((c) => c.fn === "change_team_member")).toBe(true);
+      expect(h.revoke).not.toHaveBeenCalled();
+      expect((await patch({ role: "courier" })).status).toBe(200);
+      expect(h.revoke).toHaveBeenCalledTimes(1);
+      expect((await patch({ role: "staff" })).status).toBe(200);
+      expect(h.revoke).toHaveBeenCalledTimes(2);
+      expect((await patch({ role: "customer" })).status).toBe(200);
+      expect(h.revoke).toHaveBeenCalledTimes(3);
     });
   });
 });

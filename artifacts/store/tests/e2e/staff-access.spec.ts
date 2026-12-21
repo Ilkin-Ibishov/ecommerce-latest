@@ -38,7 +38,9 @@ test.describe("Staff Access Controls", () => {
 
   test("shows Orders but not Users or Settings in navigation", async ({ page }) => {
     const nav = sidebar(page);
-    await expect(nav.getByRole("link", { name: "Customers" })).not.toBeVisible();
+    // BA-1 (rbac-v1): the Seller holds reviews.moderate, so the Customers module shows with its Reviews tab only;
+    // the customer list (customers.view) stays closed.
+    await expect(nav.getByRole("link", { name: "Customers" })).toHaveAttribute("href", "/admin/comments", { timeout: 10000 });
     // S9: sellers open orders to type phone orders, log calls, mark transfers and edit before a courier.
     await expect(nav.getByRole("link", { name: "Orders" })).toBeVisible({ timeout: 10000 });
     await expect(nav.getByRole("link", { name: "Settings" })).not.toBeVisible();

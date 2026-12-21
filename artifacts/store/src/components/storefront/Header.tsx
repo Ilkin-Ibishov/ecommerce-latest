@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
+import { lazyPage as lazy } from "@/lib/lazy-page";
 import { Link, useLocation } from "wouter";
 import { Search, Menu, Heart } from "lucide-react";
 import MobileBottomNav from "./MobileBottomNav";

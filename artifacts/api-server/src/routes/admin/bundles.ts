@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { CreateBundleBody, UpdateBundleBody } from "@workspace/api-zod";
-import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
+import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { callAdminRpc, isStErrorCode, sendDbError } from "../../lib/db-error";
 import { escapeIlike, parsePaginationQuery } from "../../lib/pagination";
@@ -40,7 +40,7 @@ const wholeUnits = (lines: Lines) => lines.every((l) => Number.isInteger(l.quant
 const hasDuplicateVariants = (lines: Lines) =>
   new Set(lines.map((l) => l.variant_id)).size !== lines.length;
 
-router.get("/admin/bundles", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.get("/admin/bundles", requireTeam, guard("GET /admin/bundles"), async (req: Request, res: Response): Promise<void> => {
   const parsed = parsePaginationQuery(req.query);
   if (!parsed.ok) {
     res.status(400).json({ error: parsed.error });
@@ -64,7 +64,7 @@ router.get("/admin/bundles", requireStaffOrAdmin, ownerOnly, async (req: Request
   res.json({ items: data ?? [], total: count ?? 0 });
 });
 
-router.post("/admin/bundles", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/bundles", requireTeam, guard("POST /admin/bundles"), async (req: Request, res: Response): Promise<void> => {
   const parsed = CreateBundleBody.safeParse(req.body);
   if (!parsed.success || !wholeUnits(parsed.data.lines) || hasDuplicateVariants(parsed.data.lines)) {
     res.status(400).json({ error: "Invalid bundle" });
@@ -92,7 +92,7 @@ router.post("/admin/bundles", requireStaffOrAdmin, ownerOnly, async (req: Reques
   res.status(201).json({ id: bundleId });
 });
 
-router.put("/admin/bundles/:id", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.put("/admin/bundles/:id", requireTeam, guard("PUT /admin/bundles/:id"), async (req: Request, res: Response): Promise<void> => {
   const parsed = UpdateBundleBody.safeParse(req.body);
   if (!parsed.success || !wholeUnits(parsed.data.lines) || hasDuplicateVariants(parsed.data.lines)) {
     res.status(400).json({ error: "Invalid bundle" });
@@ -126,7 +126,7 @@ router.put("/admin/bundles/:id", requireStaffOrAdmin, ownerOnly, async (req: Req
 });
 
 // Deactivate rather than delete: past sales reference the bundle.
-router.delete("/admin/bundles/:id", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+router.delete("/admin/bundles/:id", requireTeam, guard("DELETE /admin/bundles/:id"), async (req: Request, res: Response): Promise<void> => {
   const id = param(req, "id");
   const { data, error } = await req.admin!.from("bundles")
     .update({ is_active: false, updated_at: new Date().toISOString() }).eq("id", id).select("id");

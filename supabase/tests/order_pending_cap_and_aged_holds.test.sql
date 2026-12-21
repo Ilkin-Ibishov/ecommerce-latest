@@ -12,7 +12,7 @@ insert into auth.users (id, email, raw_app_meta_data) values
   ('00000000-0000-4000-8000-0000000044a4', '440-storeb@example.invalid', '{"store_id":"00000000-0000-4000-8000-00000000440e"}'::jsonb);
 
 set local session_replication_role = replica;
-update public.users set role = 'admin', phone = '+994500004401' where id = '00000000-0000-4000-8000-0000000044a1';
+update public.users set role = 'admin', store_role_id = null, phone = '+994500004401' where id = '00000000-0000-4000-8000-0000000044a1';
 update public.users set phone = '+994500004402' where id = '00000000-0000-4000-8000-0000000044a2';
 update public.users set phone = '+994500004403' where id = '00000000-0000-4000-8000-0000000044a3';
 update public.users set phone = '+994500004404' where id = '00000000-0000-4000-8000-0000000044a4';

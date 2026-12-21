@@ -11,9 +11,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000e6a02', 's6-seller@example.invalid'),
   ('00000000-0000-4000-8000-0000000e6a03', 's6-customer@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000e6a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000e6a02';
-update public.users set role = 'customer' where id = '00000000-0000-4000-8000-0000000e6a03';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-0000000e6a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-0000000e6a02';
+update public.users set role = 'customer', store_role_id = null where id = '00000000-0000-4000-8000-0000000e6a03';
 set local session_replication_role = origin;
 
 -- Variants v1..v3 at price 10, cost 5, 1000 in stock.
@@ -158,9 +158,9 @@ select throws_ok($$select public.record_counter_debt_entry(pg_temp.c(1), 'repaym
 select is((public.record_counter_debt_entry(pg_temp.c(1), 'repayment', 30, 'card_to_card', null, pg_temp.seller()))
   ->>'balance', '80.00', 'AC 12: a seller''s repayment of 30 leaves 80');
 select throws_ok($$select public.record_counter_debt_entry(pg_temp.c(1), 'write_off', 10, null, 'lost',
-  pg_temp.seller())$$, 'ST089', null, 'AC 12: a seller may not write debt off');
+  pg_temp.seller())$$, 'RB001', null, 'AC 12: a seller may not write debt off');
 select throws_ok($$select public.record_counter_debt_entry(pg_temp.c(1), 'repayment', 10, 'cash', null,
-  '00000000-0000-4000-8000-0000000e6a03')$$, 'ST089', null, 'AC 12: a customer account may not record a repayment');
+  '00000000-0000-4000-8000-0000000e6a03')$$, 'RB001', null, 'AC 12: a customer account may not record a repayment');
 select throws_ok($$select public.record_counter_debt_entry(pg_temp.c(1), 'write_off', 10, null, null,
   pg_temp.owner())$$, 'ST090', null, 'AC 12: a write-off needs a reason');
 select is((public.record_counter_debt_entry(pg_temp.c(1), 'write_off', 10, null, 'Köçüb getdi', pg_temp.owner()))
@@ -234,7 +234,7 @@ create function pg_temp.c3_repayment() returns uuid language sql as $$
   select id from public.counter_debt_entries where customer_id = pg_temp.c(3) and kind = 'repayment' $$;
 select is(pg_temp.balance(3), 100.00::numeric, 'M1: Cavid owes 100 after the 300 repayment');
 select throws_ok($$select public.reverse_counter_debt_entry(pg_temp.c3_repayment(), 'typo', pg_temp.seller())$$,
-  'ST089', null, 'M1: a seller may not reverse a debt entry');
+  'RB001', null, 'M1: a seller may not reverse a debt entry');
 select throws_ok($$select public.reverse_counter_debt_entry(pg_temp.c3_repayment(), ' ', pg_temp.owner())$$,
   'ST090', null, 'M1: a reversal needs a reason');
 select is((public.reverse_counter_debt_entry(pg_temp.c3_repayment(), 'typed 300 for 30', pg_temp.owner()))->>'balance',

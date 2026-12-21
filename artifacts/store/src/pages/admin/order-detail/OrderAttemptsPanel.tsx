@@ -22,7 +22,11 @@ export function OrderAttemptsPanel({ order, onChanged }: {
   onChanged: () => void;
 }) {
   const { t } = useI18n();
-  const { isAdmin } = useAdminRole();
+  const { can } = useAdminRole();
+  // #541 (§4.3): attempts and redelivery need orders.manage; past the attempt limit and the failed-order cancel
+  // need orders.cancel; the kept fee and refund are money (money.view, as GET …/attempts strips them).
+  const manages = can("orders.manage");
+  const overrides = can("orders.cancel");
   const enabled = !order.is_pickup && SHOWN.has(order.status);
   const { data, loadFailed, reload, busy, error, post } = useDeliveryAttempts(order.id, order.status, enabled, onChanged);
   const [recording, setRecording] = useState(false);
@@ -75,12 +79,12 @@ export function OrderAttemptsPanel({ order, onChanged }: {
         </ol>
       )}
 
-      {order.status === "shipped" && (recording
+      {order.status === "shipped" && manages && (recording
         ? <DeliveryAttemptForm idPrefix={`attempt-${order.id}`} busy={busy} onClose={() => setRecording(false)}
             onSubmit={(body) => void post("attempts", body).then((ok) => ok && setRecording(false))} />
         : <Button type="button" variant="outline" className="no-print" disabled={busy} onClick={() => setRecording(true)}>{t("Admin.Delivery.notDelivered")}</Button>)}
 
-      {order.status === "delivery_failed" && (
+      {order.status === "delivery_failed" && manages && (
         <form className="flex flex-wrap items-end gap-3 no-print" onSubmit={(e) => {
           e.preventDefault();
           void post("redeliver", nextDate ? { next_delivery_date: nextDate } : {}).then((ok) => ok && setNextDate(""));
@@ -88,14 +92,14 @@ export function OrderAttemptsPanel({ order, onChanged }: {
           <Field label={t("Admin.Delivery.attemptNextDate")} hint={t("Admin.Delivery.redeliverHint")} className="min-w-48 flex-1">
             <Input type="date" min={min} max={max} value={nextDate} disabled={busy} onChange={(e) => setNextDate(e.target.value)} />
           </Field>
-          <Button type="submit" disabled={busy || (limitReached && !isAdmin)}>{t("Admin.Delivery.redeliver")}</Button>
-          {limitReached && !isAdmin && (
+          <Button type="submit" disabled={busy || (limitReached && !overrides)}>{t("Admin.Delivery.redeliver")}</Button>
+          {limitReached && !overrides && (
             <p className="basis-full text-sm text-muted-foreground">{t("Admin.Delivery.ownerOnlyAfter").replace("{max}", String(data.max_attempts))}</p>
           )}
         </form>
       )}
 
-      {order.status === "delivery_failed" && isAdmin && (
+      {order.status === "delivery_failed" && overrides && (
         <form className="space-y-3 border-t border-border pt-4 no-print" onSubmit={(e) => {
           e.preventDefault();
           if (!fault || !window.confirm(t("Admin.Delivery.failedCancelConfirm"))) return;
@@ -121,8 +125,8 @@ export function OrderAttemptsPanel({ order, onChanged }: {
       {cancel && (
         <Notice tone="info">
           {t("Admin.Delivery.failedCancelled").replace("{fault}", t(cancel.fault === "customer" ? "Admin.Delivery.faultCustomer" : "Admin.Delivery.faultShop"))}
-          {isAdmin && cancel.kept_fee !== undefined && cancel.kept_fee > 0 && <> {t("Admin.Delivery.keptFee").replace("{amount}", money(cancel.kept_fee))}</>}
-          {isAdmin && cancel.refund_due !== undefined && cancel.refund_due > 0 && <> {t("Admin.Delivery.refundDue").replace("{amount}", money(cancel.refund_due))}</>}
+          {can("money.view") && cancel.kept_fee !== undefined && cancel.kept_fee > 0 && <> {t("Admin.Delivery.keptFee").replace("{amount}", money(cancel.kept_fee))}</>}
+          {can("money.view") && cancel.refund_due !== undefined && cancel.refund_due > 0 && <> {t("Admin.Delivery.refundDue").replace("{amount}", money(cancel.refund_due))}</>}
         </Notice>
       )}
       {error && <Notice tone="danger">{error}</Notice>}

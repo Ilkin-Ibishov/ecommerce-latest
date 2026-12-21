@@ -1,7 +1,7 @@
 -- purge_store_data: removes one suspended store completely, leaves every other store untouched, refuses unsafe targets.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(13);
 
 insert into public.stores (id, slug, status) values
   ('00000000-0000-4000-8000-0000000000c1', 'pgtap-purge-gone', 'suspended'),
@@ -17,6 +17,19 @@ insert into public.store_settings (store_id, key, value) values
 insert into public.store_domains (store_id, hostname, is_primary) values
   ('00000000-0000-4000-8000-0000000000c1', 'gone.pgtap.invalid', true),
   ('00000000-0000-4000-8000-0000000000c2', 'keep.pgtap.invalid', true);
+
+-- #537 (rbac-v1.md §6.6, §15.3 item 6; O8): a store with roles and a seller who holds one purges cleanly.
+insert into auth.users (id, email, raw_app_meta_data) values
+  ('00000000-0000-4000-8000-0000000000d1', 'purge-seller@example.invalid', '{"store_id":"00000000-0000-4000-8000-0000000000c1"}');
+insert into public.store_roles (id, store_id, name, is_default) values
+  ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000c1', 'Satıcı', true);
+insert into public.store_role_permissions (store_id, role_id, permission_key) values
+  ('00000000-0000-4000-8000-0000000000c1', '00000000-0000-4000-8000-0000000000e1', 'stock.view');
+update public.users set store_id = '00000000-0000-4000-8000-0000000000c1', role = 'staff',
+  store_role_id = '00000000-0000-4000-8000-0000000000e1'
+where id = '00000000-0000-4000-8000-0000000000d1' and store_id <> '00000000-0000-4000-8000-0000000000c1';
+update public.users set role = 'staff', store_role_id = '00000000-0000-4000-8000-0000000000e1'
+where id = '00000000-0000-4000-8000-0000000000d1';
 
 -- Ledger rows cannot be inserted or deleted by the guards; plant one for each store with guards off, as the purge itself does.
 set local session_replication_role = replica;
@@ -38,6 +51,10 @@ select is((select (public.purge_store_data('00000000-0000-4000-8000-0000000000c1
 select is((select count(*)::int from public.suppliers where store_id = '00000000-0000-4000-8000-0000000000c1'), 0, 'purged store: suppliers gone');
 select is((select count(*)::int from public.stock_movements where store_id = '00000000-0000-4000-8000-0000000000c1'), 0, 'purged store: ledger rows gone');
 select is((select count(*)::int from public.store_domains where store_id = '00000000-0000-4000-8000-0000000000c1'), 0, 'purged store: hostname freed');
+select is((select count(*)::int from public.store_roles where store_id = '00000000-0000-4000-8000-0000000000c1'), 0,
+  'purged store: roles gone (#537)');
+select is((select count(*)::int from public.users where store_id = '00000000-0000-4000-8000-0000000000c1'), 0,
+  'purged store: the seller who held a role is gone too');
 select is((select status from public.stores where id = '00000000-0000-4000-8000-0000000000c1'), 'archived', 'purged store stays as an archived tombstone');
 
 select is(
