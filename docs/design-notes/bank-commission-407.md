@@ -147,10 +147,12 @@ suggestion (exact, closest, none). E2E: till sale with installment + cash and it
 **One feature branch** (Ilkin, 2026-12-21): every #407 PR, this note included, targets `feat/bank-commission-407`
 (cut from `main` 6262227). Only the finished branch merges into `main`, in one PR that closes #407. While it lives,
 `main` is merged into it after each merge to `main` (never a rebase), so the final PR has no surprise conflicts.
-CI (`test.yml`, `schema-replay.yml`) runs only on PRs into `main`, and `host-migrate.yml` only on a push to `main`:
-the PRs into the feature branch get CI only by a manual `workflow_dispatch` run on their head, and the migrations
-reach the test database only after the final merge. Database tests then run locally against a local or branch
-database.
+CI (`test.yml`, `schema-replay.yml`) runs only on PRs into `main`, and `host-migrate.yml` only on a push to `main`,
+so the migrations reach the test database only after the final merge. Checks, a middle way (Ilkin, 2026-12-21):
+every PR into the branch runs `pnpm run typecheck`, `pnpm test:unit` and `pnpm run audit:invariants` locally and lists
+the results in its description; the PRs that change the database or money code (2, 4, 5, 6) also get one manual
+`test.yml` run (`workflow_dispatch` on their head), because `api-integration` needs Supabase and cannot pass locally;
+the final branch → `main` PR runs the full CI.
 
 Order of the PRs into that branch, each one complete on its own:
 
