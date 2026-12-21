@@ -48,6 +48,7 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+          github-token: ${{ github.token }}
 
       - name: Dump schema and data
         run: |
@@ -126,6 +127,7 @@ jobs:
         if: steps.check.outputs.ready == 'true'
         with:
           version: latest
+          github-token: ${{ github.token }}
 
       - name: Dump production schema and data
         if: steps.check.outputs.ready == 'true'
