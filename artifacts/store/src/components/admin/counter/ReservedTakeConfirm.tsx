@@ -13,7 +13,7 @@ export function ReservedTakeConfirm({ takes, confirmed, disabled, onConfirmedCha
   onConfirmedChange: (confirmed: boolean) => void;
 }) {
   const { t } = useI18n();
-  const leftShort = useOrdersLeftShort(takes.map((r) => ({ variant_id: r.variant_id, holdUnitsTaken: r.units })));
+  const { orders: leftShort } = useOrdersLeftShort(takes.map((r) => ({ variant_id: r.variant_id, delta: -r.quantity })));
   if (takes.length === 0) return null;
   const items = takes.map((r) => `${r.title} (${r.units})`).join(", ");
   return (

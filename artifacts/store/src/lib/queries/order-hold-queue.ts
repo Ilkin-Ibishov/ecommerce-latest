@@ -12,10 +12,10 @@ export type HoldQueueRow = Pick<QueueView, "variant_id" | "order_id" | "quantity
 const COLUMNS = "variant_id, order_id, quantity, held_before, on_hand";
 
 /**
- * A planned change of one variant's on hand: `delta` (a write-off, a stocktake line), or `holdUnitsTaken`, the
- * reserved units a till sale takes after the free ones (its on hand drops to what the holds keep minus these).
+ * A planned change of one variant's on hand: `delta` against the on hand the view reads now (a stocktake line,
+ * a till sale), or `target`, the on hand a save sets (the product list's quick edit, which may show an old figure).
  */
-export type OnHandChange = { variant_id: string; delta?: number; holdUnitsTaken?: number };
+export type OnHandChange = { variant_id: string; delta?: number; target?: number };
 
 export async function getHoldQueue(
   client: SupabaseClient<Database>,
@@ -38,8 +38,6 @@ const shortOf = (quantity: number, heldBefore: number, onHand: number) =>
 /** Orders that the changes leave with more units short than now, oldest first. Other variants keep their on hand. */
 export function ordersLeftShort(rows: HoldQueueRow[], changes: OnHandChange[]): string[] {
   const byVariant = new Map(changes.map((c) => [c.variant_id, c]));
-  const reserved = new Map<string, number>();
-  for (const r of rows) reserved.set(r.variant_id, (reserved.get(r.variant_id) ?? 0) + Number(r.quantity));
 
   const sorted = [...rows].sort((a, b) => Number(a.held_before ?? 0) - Number(b.held_before ?? 0));
   const before = new Map<string, number>();
@@ -51,10 +49,8 @@ export function ordersLeftShort(rows: HoldQueueRow[], changes: OnHandChange[]): 
     const onHand = Number(r.on_hand);
     const change = byVariant.get(r.variant_id);
     let onHandAfter = onHand;
-    if (change?.delta !== undefined) onHandAfter = onHand + change.delta;
-    else if (change?.holdUnitsTaken !== undefined) {
-      onHandAfter = Math.min(onHand, reserved.get(r.variant_id) ?? 0) - change.holdUnitsTaken;
-    }
+    if (change?.target !== undefined) onHandAfter = change.target;
+    else if (change?.delta !== undefined) onHandAfter = onHand + change.delta;
     before.set(r.order_id, (before.get(r.order_id) ?? 0) + shortOf(quantity, heldBefore, onHand));
     after.set(r.order_id, (after.get(r.order_id) ?? 0) + shortOf(quantity, heldBefore, onHandAfter));
   }

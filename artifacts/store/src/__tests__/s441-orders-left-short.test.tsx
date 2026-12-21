@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   adminFetch: vi.fn(),
   queueRows: [] as unknown[],
   queueFilter: vi.fn(),
+  slowNext: null as Promise<{ data: unknown[]; error: null }> | null,
 }));
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetch }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
@@ -26,7 +27,9 @@ vi.mock("@/lib/i18n/context", () => ({
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
     from: (table: string) => {
-      const result = Promise.resolve({ data: table === "order_hold_queue" ? mocks.queueRows : [], error: null });
+      const slow = mocks.slowNext;
+      mocks.slowNext = null;
+      const result = slow ?? Promise.resolve({ data: table === "order_hold_queue" ? mocks.queueRows : [], error: null });
       const builder = {
         select: () => builder,
         eq: (col: string, val: unknown) => { mocks.queueFilter(col, val); return result; },
@@ -52,6 +55,7 @@ const queue = (onHand = 5): HoldQueueRow[] => [
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.queueRows = queue();
+  mocks.slowNext = null;
 });
 afterEach(() => cleanup());
 
@@ -78,9 +82,10 @@ describe("#441 ordersLeftShort (oldest order keeps its units)", () => {
     expect(ordersLeftShort(rows, [{ variant_id: "v2", delta: -1 }])).toEqual([ORDER_NEW]);
   });
 
-  it("a till sale taking reserved units leaves on hand at what the holds keep minus those units", () => {
-    // On hand 7, holds 5: the sale takes the 2 free units and 1 reserved unit, so on hand drops to 4.
-    expect(ordersLeftShort(queue(7), [{ variant_id: "v1", holdUnitsTaken: 1 }])).toEqual([ORDER_NEW]);
+  it("a save that sets on hand uses the database's on hand, not the figure the list showed", () => {
+    // The list showed 5 but a receipt brought on hand to 9; setting 4 still leaves the newer order short 1.
+    expect(ordersLeftShort(queue(9), [{ variant_id: "v1", target: 4 }])).toEqual([ORDER_NEW]);
+    expect(ordersLeftShort(queue(9), [{ variant_id: "v1", target: 6 }])).toEqual([]);
   });
 
   it("other variants keep their on hand, and the label is the order list's short number", () => {
@@ -130,9 +135,10 @@ describe("#441 order marks", () => {
 
 describe("#441 the till names the orders a sale with reserved units leaves short", () => {
   it("names the newest order when the sale takes one reserved unit", async () => {
+    // On hand 7, holds 5: a cart of 3 takes the 2 free units and 1 reserved unit.
     mocks.queueRows = queue(7);
     render(
-      <ReservedTakeConfirm takes={[{ variant_id: "v1", title: "Shirt", units: 1 }]} confirmed={false} disabled={false} onConfirmedChange={() => {}} />,
+      <ReservedTakeConfirm takes={[{ variant_id: "v1", title: "Shirt", units: 1, quantity: 3 }]} confirmed={false} disabled={false} onConfirmedChange={() => {}} />,
     );
     const names = await screen.findByTestId("orders-left-short");
     expect(names.textContent).toContain("#BBBBBBBB");
@@ -163,6 +169,32 @@ describe("#441 the quick stock edit names the orders a write-off leaves short", 
     fireEvent.click(screen.getByTitle(/Admin\.StockCell\.saveTitle/));
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith("p-1", 4));
     expect(mocks.adminFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("checks against the database's on hand when the list shows an old figure", async () => {
+    // The list shows 5, a receipt since brought on hand to 9 and orders hold 5; setting 6 above the list figure
+    // leaves nobody short, setting 4 below it leaves the newer order short.
+    mocks.queueRows = queue(9);
+    openEditor(5);
+    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "4" } });
+    fireEvent.click(screen.getByTitle(/Admin\.StockCell\.saveTitle/));
+    expect((await screen.findByTestId("orders-left-short")).textContent).toContain("#BBBBBBBB");
+    expect(mocks.adminFetch).not.toHaveBeenCalled();
+  });
+
+  it("does not save when the user cancels while the orders are being checked", async () => {
+    let answer: (v: { data: unknown[]; error: null }) => void = () => {};
+    mocks.queueRows = [];
+    const slow = new Promise<{ data: unknown[]; error: null }>((resolve) => { answer = resolve; });
+    mocks.slowNext = slow;
+    const onSaved = openEditor();
+    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "4" } });
+    fireEvent.click(screen.getByTitle(/Admin\.StockCell\.saveTitle/));
+    fireEvent.keyDown(screen.getByRole("spinbutton"), { key: "Escape" });
+    answer({ data: [], error: null });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(mocks.adminFetch).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
   });
 
   it("saves at once when no order is left short", async () => {

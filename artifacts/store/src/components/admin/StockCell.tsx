@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
@@ -32,6 +32,8 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
   const [error, setError] = useState<string | null>(null);
   // #441: lowering stock below what open orders hold names those orders; saving the same value again confirms.
   const [leftShort, setLeftShort] = useState<{ value: string; orders: string[] } | null>(null);
+  // Bumped by cancel and by every edit, so a save whose order check returns after either does nothing.
+  const attempt = useRef(0);
 
   if (readOnly) {
     return (
@@ -69,8 +71,13 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
       setEditing(false);
       return;
     }
-    if (check.body.stock < initialStock && leftShort?.value !== value) {
-      const orders = await ordersLeftShortByProduct(productId, check.body.stock - initialStock);
+    // The check reads the on hand the database holds now, since the list may show an older figure.
+    if (leftShort?.value !== value) {
+      const mine = ++attempt.current;
+      setSaving(true);
+      const orders = await ordersLeftShortByProduct(productId, check.body.stock);
+      setSaving(false);
+      if (attempt.current !== mine) return;
       if (orders.length > 0) {
         setError(null);
         setLeftShort({ value, orders });
@@ -108,6 +115,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
   };
 
   const cancel = () => {
+    attempt.current += 1;
     setValue(String(initialStock));
     setLeftShort(null);
     setError(null);
@@ -126,7 +134,10 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
             type="number"
             min={0}
             value={value}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => {
+              attempt.current += 1;
+              setValue(e.target.value);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();

@@ -6,10 +6,11 @@ import { getHoldQueue, ordersLeftShort, shortOrderLabel, type OnHandChange } fro
 const QUEUE_WAIT_MS = 4000;
 
 /**
- * The open orders that taking a single-variant product's on hand down by `delta` leaves without stock. A read that
- * fails or takes longer than 4 s gives no list, so the save is never held up by the warning.
+ * #441: the open orders that setting a single-variant product's on hand to `target` leaves without stock, against
+ * the on hand the database holds now (the product list may show an older figure). A read that fails or takes longer
+ * than 4 s gives no list, so the save is never held up by the warning.
  */
-export async function ordersLeftShortByProduct(productId: string, delta: number): Promise<string[]> {
+export async function ordersLeftShortByProduct(productId: string, target: number): Promise<string[]> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const timeout = new Promise<never>((_, reject) => {
@@ -17,7 +18,7 @@ export async function ordersLeftShortByProduct(productId: string, delta: number)
     });
     const rows = await Promise.race([getHoldQueue(createClient(), { productId }), timeout]);
     const variants = [...new Set(rows.map((r) => r.variant_id))];
-    return ordersLeftShort(rows, variants.map((variant_id) => ({ variant_id, delta })));
+    return ordersLeftShort(rows, variants.map((variant_id) => ({ variant_id, target })));
   } catch {
     return [];
   } finally {
@@ -25,41 +26,45 @@ export async function ordersLeftShortByProduct(productId: string, delta: number)
   }
 }
 
+export type OrdersLeftShortState = { orders: string[]; status: "idle" | "loading" | "ready" | "failed" };
+
 /**
- * #441: the open orders that a planned stock change (a stocktake posting, a till sale taking reserved units) leaves
- * without stock, oldest first. A failed read gives no list: the warning helps, it never blocks the change.
+ * #441: the open orders that a planned stock drop (a stocktake posting, a till sale) leaves without stock, oldest
+ * first. While a new change is being checked the old list is cleared, and a failed read says so (`failed`): the
+ * warning helps, it never blocks the change.
  */
-export function useOrdersLeftShort(changes: OnHandChange[]): string[] {
-  const [orders, setOrders] = useState<string[]>([]);
+export function useOrdersLeftShort(changes: OnHandChange[]): OrdersLeftShortState {
+  const [state, setState] = useState<OrdersLeftShortState>({ orders: [], status: "idle" });
   const key = changes
-    .filter((c) => (c.delta ?? 0) < 0 || (c.holdUnitsTaken ?? 0) > 0)
-    .map((c) => `${c.variant_id}:${c.delta ?? ""}:${c.holdUnitsTaken ?? ""}`)
+    .filter((c) => (c.delta ?? 0) < 0)
+    .map((c) => `${c.variant_id}:${c.delta}`)
     .sort()
     .join("|");
   useEffect(() => {
     let live = true;
     const wanted: OnHandChange[] = key
       ? key.split("|").map((part) => {
-          const [variant_id, delta, taken] = part.split(":");
-          return { variant_id, delta: delta ? Number(delta) : undefined, holdUnitsTaken: taken ? Number(taken) : undefined };
+          const [variant_id, delta] = part.split(":");
+          return { variant_id, delta: Number(delta) };
         })
       : [];
     if (wanted.length === 0) {
-      setOrders([]);
+      setState({ orders: [], status: "idle" });
       return;
     }
+    setState({ orders: [], status: "loading" });
     Promise.resolve()
       .then(() => getHoldQueue(createClient(), { variantIds: wanted.map((c) => c.variant_id) }))
-      .then((rows) => live && setOrders(ordersLeftShort(rows, wanted)))
-      .catch(() => live && setOrders([]));
+      .then((rows) => live && setState({ orders: ordersLeftShort(rows, wanted), status: "ready" }))
+      .catch(() => live && setState({ orders: [], status: "failed" }));
     return () => {
       live = false;
     };
   }, [key]);
-  return orders;
+  return state;
 }
 
-/** "After this change these orders are short: #1A2B3C4D, #5E6F7A8B." Nothing when no order is left short. */
+/** "After this, stock will not fully cover these orders: #1A2B3C4D, #5E6F7A8B." Nothing when none is left short. */
 export function OrdersLeftShortText({ orderIds, className, id }: { orderIds: string[]; className?: string; id?: string }) {
   const { t } = useI18n();
   if (orderIds.length === 0) return null;

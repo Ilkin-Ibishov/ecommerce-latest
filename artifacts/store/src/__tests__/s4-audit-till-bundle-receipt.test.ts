@@ -31,7 +31,7 @@ describe("S4 audit finding 2: a bundle at the till and reserved units", () => {
     const lines = bundleCartLines(bundle([
       { variant_id: "vA", quantity: 1, title: "A", price: 10, on_hand: 1, track_stock: true, available: 0 },
     ]), key);
-    expect(reservedTakes(lines)).toEqual([{ variant_id: "vA", title: "A", units: 1 }]);
+    expect(reservedTakes(lines)).toEqual([{ variant_id: "vA", title: "A", units: 1, quantity: 1 }]);
   });
 
   it("asks nothing when the bundle leaves reserved units alone, or for an item that tracks no stock", () => {

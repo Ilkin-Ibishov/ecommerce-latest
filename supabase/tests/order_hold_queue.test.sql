@@ -3,7 +3,7 @@
 -- Variant ids use the prefix 00000000-0000-4000-8000-000000441. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(21);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000441a01', 'hq-owner@example.invalid'),
@@ -57,6 +57,17 @@ select has_column('public', 'order_marks', 'short_units', 'order_marks carries s
 -- V1 on hand 5: order A (older) holds 3, order B (newer) holds 2. Both are covered.
 select pg_temp.place('00000000-0000-4000-8000-000000441c0a', '00000000-0000-4000-8000-000000441b01', 3, now() - interval '2 hours');
 select pg_temp.place('00000000-0000-4000-8000-000000441c0b', '00000000-0000-4000-8000-000000441b01', 2, now() - interval '1 hour');
+-- The holds' own times say the opposite of the orders' times, as when order A was edited after B was placed and
+-- its holds were taken again: the queue still follows the orders.
+set local session_replication_role = replica;
+update public.reservations r set created_at = now() + interval '1 hour' from public.order_items oi
+where oi.id = r.order_item_id and oi.order_id = '00000000-0000-4000-8000-000000441c0a';
+update public.reservations r set created_at = now() - interval '5 hours' from public.order_items oi
+where oi.id = r.order_item_id and oi.order_id = '00000000-0000-4000-8000-000000441c0b';
+set local session_replication_role = origin;
+select is((select q.held_before from public.order_hold_queue q
+  where q.order_id = '00000000-0000-4000-8000-000000441c0a'), 0::numeric,
+  'an older order whose holds were taken again later keeps its place at the front');
 select is(pg_temp.short('00000000-0000-4000-8000-000000441c0a'), 0, 'order A is covered');
 select is(pg_temp.short('00000000-0000-4000-8000-000000441c0b'), 0, 'order B is covered');
 select is((select q.held_before from public.order_hold_queue q

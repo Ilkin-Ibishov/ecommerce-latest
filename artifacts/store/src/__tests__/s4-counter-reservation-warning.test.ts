@@ -59,7 +59,7 @@ function Panel({ lines, onComplete }: { lines: CartLine[]; onComplete: () => voi
 
 describe("S4 AC13: a till sale that takes reserved units", () => {
   it("counts the reserved units the cart takes", () => {
-    expect(reservedTakes([line({ quantity: 2 })])).toEqual([{ variant_id: "v1", title: "Shirt", units: 1 }]);
+    expect(reservedTakes([line({ quantity: 2 })])).toEqual([{ variant_id: "v1", title: "Shirt", units: 1, quantity: 2 }]);
     expect(reservedTakes([line({ quantity: 1 })])).toEqual([]);
     expect(reservedTakes([line({ quantity: 3 })])[0].units).toBe(2);
     expect(reservedTakes([line({ quantity: 5, reserved_quantity: 0, available: 3 })])).toEqual([]);
