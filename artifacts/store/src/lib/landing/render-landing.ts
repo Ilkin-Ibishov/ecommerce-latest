@@ -2,6 +2,7 @@ import { COPY, type LandingLocale, type LandingCopy } from "./copy.ts";
 
 export interface PlatformPlan {
   id: string;
+  /** Kept for the API price check (plan-state.test); the landing never shows it. */
   price: number;
   points: number;
   products: number;
@@ -17,6 +18,8 @@ export interface PlatformConfig {
   apiBase: string;
   trialDays: number;
   currency: string;
+  /** WhatsApp number for price quotes, e.g. +994501234567. Empty: the quote button is left out. */
+  contactWhatsapp?: string;
   plans: PlatformPlan[];
 }
 
@@ -59,7 +62,7 @@ section{padding:56px 0}.alt{background:#F7F5F0}h2{font-size:clamp(24px,6vw,36px)
 .c h3{margin:0 0 6px;font-size:18px}.c p{margin:0;color:#475569}.ic{width:44px;height:44px;border-radius:12px;background:#E6F2F0;color:#0F766E;display:grid;place-items:center;margin-bottom:14px;}
 .st{counter-reset:s}.st .c{position:relative;padding-left:70px}.st .c:before{counter-increment:s;content:counter(s);position:absolute;left:20px;top:20px;width:36px;height:36px;border-radius:50%;background:#0F766E;color:#fff;display:grid;place-items:center;font-weight:800}
 .pl{position:relative}.pl.f{border:2px solid #0F766E;box-shadow:0 20px 40px -20px rgba(15,118,110,.45)}.tag{position:absolute;top:-13px;left:20px;background:#F2A20C;color:#14201E;font-size:12px;font-weight:700;padding:4px 12px;border-radius:99px}
-.p{font-size:38px;font-weight:800;letter-spacing:-.03em;margin:8px 0}.p small{font-size:15px;font-weight:500;color:#64748b}
+.pl{display:flex;flex-direction:column}.pf{margin:2px 0 0}.pa{display:grid;gap:8px;margin-top:auto;padding-top:18px}.btn.ol{background:#fff;color:#0F766E;border:1.5px solid #0F766E;box-shadow:none}.pn{margin:-16px 0 18px;color:#475569;max-width:60ch}
 .pl ul{list-style:none;padding:0;margin:14px 0 0}.pl li{padding:6px 0 6px 26px;position:relative;color:#334155}.pl li:before{content:"";position:absolute;left:0;top:13px;width:14px;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316a34a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") no-repeat center/contain}
 .trial{display:inline-block;background:#dcfce7;color:#166534;font-weight:700;font-size:14px;padding:6px 14px;border-radius:99px;margin:0 0 28px}
 details{background:#fff;border:1px solid #e2e8f0;border-radius:14px;margin-bottom:10px}summary{cursor:pointer;font-weight:700;padding:16px 18px;min-height:52px;list-style:none;display:flex;justify-content:space-between;gap:12px}
@@ -142,13 +145,22 @@ export function renderLanding(locale: LandingLocale, cfg: PlatformConfig): strin
       : `<a class="btn ${cls}" aria-disabled="true" href="#start">${esc(text)}</a>`;
   };
   const title = esc(c.title(cfg.brand));
+  // Plans show no price (owner 2026-12-21, like kassaprogrami.az): a trial button and, when a number is set, a WhatsApp quote button.
+  const wa = (cfg.contactWhatsapp ?? "").replace(/\D/g, "");
+  const planActions = (name: string): string => {
+    const tryBtn = cfg.signupOpen ? `<a class="btn sm" href="${esc(cfg.signupPath)}">${esc(c.planTry)}</a>` : "";
+    const quoteBtn = wa
+      ? `<a class="btn sm ol" href="${esc(`https://wa.me/${wa}?text=${encodeURIComponent(c.quoteMessage(cfg.brand, name))}`)}" target="_blank" rel="noopener">${esc(c.planQuote)}</a>`
+      : "";
+    return tryBtn || quoteBtn ? `<div class="pa">${tryBtn}${quoteBtn}</div>` : "";
+  };
   const plans = cfg.plans
-    .map(
-      (p) => `<div class="c pl${p.featured ? " f" : ""}">${p.featured ? `<span class="tag">${esc(c.popular)}</span>` : ""}<h3>${esc(c.planNames[p.id] ?? p.id)}</h3>
-<div class="p">${p.price} ${esc(cfg.currency)} <small>/ ${esc(c.perMonth)}</small></div>
-<p>${esc(c.yearly(p.price * 10, cfg.currency))}</p>
-<ul>${c.limits(p).map((l) => `<li>${esc(l)}</li>`).join("")}<li>${esc(c.noCommission)}</li></ul></div>`,
-    )
+    .map((p) => {
+      const name = c.planNames[p.id] ?? p.id;
+      return `<div class="c pl${p.featured ? " f" : ""}">${p.featured ? `<span class="tag">${esc(c.popular)}</span>` : ""}<h3>${esc(name)}</h3>
+<p class="pf">${esc(c.planFor[p.id] ?? "")}</p>
+<ul>${c.limits(p).map((l) => `<li>${esc(l)}</li>`).join("")}<li>${esc(c.noCommission)}</li></ul>${planActions(name)}</div>`;
+    })
     .join("\n");
   const phone = `<div><div class="ph"><div class="fr a"><img src="/landing/img/counter-${locale}.jpg" width="750" height="1624" alt="${esc(c.mock.order)}"></div><div class="fr b"><img src="/landing/img/dashboard-${locale}.jpg" width="750" height="1624" alt="${esc(c.mock.shop)}"></div></div></div>`;
   return `<!DOCTYPE html>
@@ -163,7 +175,7 @@ export function renderLanding(locale: LandingLocale, cfg: PlatformConfig): strin
 <main><div class="hero"><div class="w"><div><span class="badge">${esc(c.badge)}</span><h1>${esc(c.tagline)}</h1><p>${esc(c.description)}</p>${btn("wh")}</div>${phone}</div></div>
 <section><div class="w"><h2>${esc(c.featuresTitle)}</h2><div class="g">${c.features(cfg.domain).map((f, i) => `<div class="c"><div class="ic">${ICONS[i % ICONS.length]}</div><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p></div>`).join("")}</div></div></section>
 <section class="alt"><div class="w"><h2>${esc(c.stepsTitle)}</h2><div class="g st">${c.steps(cfg.domain).map((s) => `<div class="c"><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div>`).join("")}</div></div></section>
-<section id="pricing"><div class="w"><h2>${esc(c.pricingTitle)}</h2><span class="trial">${esc(c.trial(cfg.trialDays))}</span><div class="g">${plans}</div></div></section>
+<section id="pricing"><div class="w"><h2>${esc(c.pricingTitle)}</h2><p class="pn">${esc(c.priceNote)}</p><span class="trial">${esc(c.trial(cfg.trialDays))}</span><div class="g">${plans}</div></div></section>
 <section class="alt"><div class="w"><h2>${esc(c.faqTitle)}</h2>${c.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("")}</div></section>
 <section id="start"><div class="w"><div class="cta"><h2>${esc(c.closing)}</h2><p>${esc(cfg.signupOpen ? c.startOpen : c.startClosed)}</p>${cfg.signupOpen ? signupForm(c, cfg, locale) : btn("wh")}</div></div></section></main>
 <footer><div class="w">© ${esc(cfg.brand)}. ${esc(c.footer)} <a href="${esc(legalPath(locale, "terms"))}">${esc(c.footerTerms)}</a> · <a href="${esc(legalPath(locale, "privacy"))}">${esc(c.footerPrivacy)}</a></div></footer></body></html>`;

@@ -27,12 +27,18 @@ export interface LandingCopy {
   featuresTitle: string;
   features: (domain: string) => ReadonlyArray<{ title: string; text: string }>;
   pricingTitle: string;
-  perMonth: string;
+  /** One line under the plans title: prices are quoted per shop, none is shown. */
+  priceNote: string;
   trial: (days: number) => string;
   planNames: Record<string, string>;
   /** products 0 means unlimited. */
   limits: (p: { points: number; products: number; staff: number }) => string[];
-  yearly: (amount: number, currency: string) => string;
+  /** Who each plan suits, shown where the price used to be. */
+  planFor: Record<string, string>;
+  planTry: string;
+  planQuote: string;
+  /** Pre-filled WhatsApp text for the quote button. */
+  quoteMessage: (brand: string, plan: string) => string;
   noCommission: string;
   faqTitle: string;
   faq: ReadonlyArray<{ q: string; a: string }>;
@@ -55,7 +61,7 @@ export const COPY: Record<LandingLocale, LandingCopy> = {
     tagline: "Onlayn mağaza, kassa və anbar — bir yerdə. Öz brendinizlə.",
     badge: "Azərbaycan mağazaları üçün",
     popular: "Ən çox seçilən",
-    navPricing: "Qiymətlər",
+    navPricing: "Paketlər",
     navCta: "Başla",
     navCtaClosed: "Tezliklə",
     stepsTitle: "3 addımda start",
@@ -77,12 +83,15 @@ export const COPY: Record<LandingLocale, LandingCopy> = {
       { title: "Öz saytınız", text: `adiniz.${d} linki dərhal verilir, sonra öz domeninizi qoşa bilərsiniz.` },
       { title: "Telefonda idarəetmə", text: "Məhsul, sifariş və hesabatlar telefondan rahat idarə olunur." },
     ],
-    pricingTitle: "Qiymətlər",
-    perMonth: "ay",
+    pricingTitle: "Paketlər",
+    priceNote: "Qiymət mağazanızın ölçüsünə görə fərdi hesablanır. Gizli ödəniş yoxdur.",
     trial: (d) => `${d} gün pulsuz sınaq`,
     planNames: { start: "Start", business: "Biznes", pro: "Pro" },
     limits: (p) => [`${p.points} satış nöqtəsi`, p.products ? `${p.products} məhsula qədər` : "Limitsiz məhsul", `${p.staff} işçi hesabı`],
-    yearly: (a, cur) => `İllik ödənişdə ${a} ${cur} (2 ay pulsuz)`,
+    planFor: { start: "Yeni açılan kiçik mağaza üçün", business: "Böyüyən mağaza üçün", pro: "Böyük kataloq və komanda üçün" },
+    planTry: "Pulsuz sına",
+    planQuote: "Qiymət təklifi al",
+    quoteMessage: (brand, plan) => `Salam! ${brand} ${plan} paketinin qiymətini öyrənmək istəyirəm.`,
     noCommission: "Satışlardan komissiya tutulmur",
     faqTitle: "Tez-tez verilən suallar",
     faq: [
@@ -120,7 +129,7 @@ export const COPY: Record<LandingLocale, LandingCopy> = {
     tagline: "Интернет-магазин, касса и склад в одном месте. Под вашим брендом.",
     badge: "Для магазинов Азербайджана",
     popular: "Самый популярный",
-    navPricing: "Цены",
+    navPricing: "Тарифы",
     navCta: "Начать",
     navCtaClosed: "Скоро",
     stepsTitle: "Старт за 3 шага",
@@ -142,8 +151,8 @@ export const COPY: Record<LandingLocale, LandingCopy> = {
       { title: "Свой сайт", text: `Ссылка вашеимя.${d} выдаётся сразу, позже можно подключить свой домен.` },
       { title: "Управление с телефона", text: "Товары, заказы и отчёты удобно вести с телефона." },
     ],
-    pricingTitle: "Цены",
-    perMonth: "мес",
+    pricingTitle: "Тарифы",
+    priceNote: "Цена рассчитывается индивидуально под размер вашего магазина. Без скрытых платежей.",
     trial: (d) => `${ruPlural(d, "день", "дня", "дней")} бесплатно`,
     planNames: { start: "Старт", business: "Бизнес", pro: "Про" },
     limits: (p) => [
@@ -151,7 +160,10 @@ export const COPY: Record<LandingLocale, LandingCopy> = {
       p.products ? `до ${p.products} товаров` : "Без лимита товаров",
       ruPlural(p.staff, "аккаунт сотрудника", "аккаунта сотрудников", "аккаунтов сотрудников"),
     ],
-    yearly: (a, cur) => `При оплате за год ${a} ${cur} (2 месяца бесплатно)`,
+    planFor: { start: "Для небольшого нового магазина", business: "Для растущего магазина", pro: "Для большого каталога и команды" },
+    planTry: "Попробовать бесплатно",
+    planQuote: "Узнать цену",
+    quoteMessage: (brand, plan) => `Здравствуйте! Хочу узнать цену тарифа ${brand} «${plan}».`,
     noCommission: "Без комиссии с продаж",
     faqTitle: "Частые вопросы",
     faq: [
