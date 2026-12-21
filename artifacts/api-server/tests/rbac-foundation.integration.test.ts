@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
-import { DEFAULT_STORE_ID, serviceClient } from "./helpers/store.js";
+import { serviceClient } from "./helpers/store.js";
+import { createTestStore, type TestStore } from "./helpers/test-store.js";
 
 /**
  * #537 F1 (docs/design-notes/rbac-v1.md §6, §8, §15.1 T4, T7, T8, §15.2) against the real database and the current
@@ -11,10 +12,13 @@ import { DEFAULT_STORE_ID, serviceClient } from "./helpers/store.js";
  * - T8: the old API's add and role change give a seller the store's default role, and removal clears it.
  * - T7/T4: a store's roles are invisible to another store, and a role id of another store is refused.
  * - Two parallel creates at 19 roles: only one succeeds (advisory lock); parallel first sellers share one default.
+ * Runs in a store of its own (helpers/test-store.ts): §15.2 fills the store to 19 roles, which in the shared first
+ * store raced the other RBAC files' role writes into the 20-role cap (RB010).
  */
 const ORIGIN = `http://localhost:${process.env.PORT || "5000"}`;
 const BASE = `${ORIGIN}/api`;
-const db = serviceClient();
+let store: TestStore;
+let db: TestStore["db"];
 const made: string[] = [];
 let owner: AuthSession;
 const run = randomUUID().slice(0, 8);
@@ -24,16 +28,18 @@ const dbB = serviceClient(storeB);
 const call = (method: string, path: string, body?: unknown) =>
   fetch(`${BASE}${path}`, {
     method,
-    headers: { Authorization: `Bearer ${owner.accessToken}`, "Content-Type": "application/json" },
+    headers: { ...store.headers, Authorization: `Bearer ${owner.accessToken}`, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 const roleOf = async (id: string) =>
   (await db.from("users").select("role, store_role_id").eq("id", id).single()).data as { role: string; store_role_id: string | null };
 const defaultRole = async () =>
-  (await db.from("store_roles").select("id, name").eq("is_default", true).single()).data as { id: string; name: string };
+  (await db.from("store_roles").select("id, name").eq("store_id", store.id).eq("is_default", true).single()).data as { id: string; name: string };
 
 beforeAll(async () => {
-  owner = await loginTestUser(ORIGIN, generatePhone());
+  store = await createTestStore("rbac-f");
+  db = store.db;
+  owner = await loginTestUser(ORIGIN, generatePhone(), store.headers);
   made.push(owner.userId);
   expect((await db.from("users").update({ role: "admin" }).eq("id", owner.userId)).error).toBeNull();
   expect((await db.from("stores").insert({ id: storeB, slug: `rbac-b-${run}`, status: "active" })).error).toBeNull();
@@ -45,6 +51,7 @@ afterAll(async () => {
     await cleanupTestUser(id);
   }
   await dbB.from("stores").delete().eq("id", storeB);
+  await store.remove();
 });
 
 describe("T8: the old API keeps every seller in a role", () => {
@@ -76,7 +83,7 @@ describe("T7/T4: roles stay in their store", () => {
     expect(seen.status).toBe(200);
     expect(await seen.json()).toEqual([]);
 
-    const seller = await loginTestUser(ORIGIN, generatePhone());
+    const seller = await loginTestUser(ORIGIN, generatePhone(), store.headers);
     made.push(seller.userId);
     const res = await db.rpc("set_user_role", { p_actor: owner.userId, p_user: seller.userId, p_role: "staff", p_store_role_id: roleB!.id });
     expect(res.error?.code).toBe("RB021");
@@ -97,7 +104,7 @@ describe("T7/T4: roles stay in their store", () => {
 
 describe("§15.2 concurrency", () => {
   it("two parallel creates at 19 roles: one succeeds", async () => {
-    const count = (await db.from("store_roles").select("id", { count: "exact", head: true }).eq("store_id", DEFAULT_STORE_ID)).count ?? 0;
+    const count = (await db.from("store_roles").select("id", { count: "exact", head: true }).eq("store_id", store.id)).count ?? 0;
     const fill = Array.from({ length: Math.max(0, 19 - count) }, (_, i) => i);
     const ids: string[] = [];
     for (const i of fill) {
