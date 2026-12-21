@@ -30,7 +30,7 @@ const call = (who: AuthSession, method: string, path: string) =>
 
 async function newRole(template: string): Promise<string> {
   const r = await db.rpc("create_store_role", {
-    p_actor: owner.userId, p_name: `${template}-${run}`, p_description: "", p_template_key: template,
+    p_actor: owner.userId, p_name: `${template}-${run}-${roles.length + 1}`, p_description: "", p_template_key: template,
     p_source_role_id: null as unknown as string,
   });
   expect(r.error).toBeNull();
@@ -124,7 +124,7 @@ describe("T6: a removed key applies on the next request", () => {
     await useRole(roleId);
     expect((await call(member, "GET", "/admin/suppliers")).status).toBe(200);
     const saved = await db.rpc("save_store_role", {
-      p_actor: owner.userId, p_role_id: roleId, p_name: `stockkeeper-${run}`, p_description: "", p_permissions: ["coupons.view"],
+      p_actor: owner.userId, p_role_id: roleId, p_name: `stockkeeper-${run}-t6`, p_description: "", p_permissions: ["coupons.view"],
     });
     expect(saved.error).toBeNull();
     const res = await call(member, "GET", "/admin/suppliers");

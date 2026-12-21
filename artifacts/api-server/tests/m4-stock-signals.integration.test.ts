@@ -265,6 +265,8 @@ describe("Phase M4 Stock Signals Integration Tests", () => {
   });
 
   it("4. one real sale plus two fully voided ones: has_enough_data is false", async () => {
+    // #539: a void needs refunds.approve, which the Seller does not hold; the owner voids here.
+    await setRole("admin");
     const varId = await createVariant(db, { track: true, onHand: 10, actor: actorId });
 
     // Sale 1: real active sale
