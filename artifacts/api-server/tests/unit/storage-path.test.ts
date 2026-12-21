@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ownedStoragePath } from "../../src/lib/storage-path";
+import { ownedStoragePath, ownedR2Path, parseOwnedStorageObject } from "../../src/lib/storage-path";
 import { DEFAULT_STORE_ID } from "../helpers/store.js";
 
 const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -26,5 +26,48 @@ describe("ownedStoragePath", () => {
   it("returns null for foreign URLs and other buckets", () => {
     expect(ownedStoragePath("https://evil.example/a.png", "site-assets", A)).toBeNull();
     expect(ownedStoragePath(`https://x/storage/v1/object/public/other/${A}/1.png`, "site-assets", A)).toBeNull();
+  });
+});
+
+const R2_BASE = "https://media.satio.website";
+
+describe("ownedR2Path", () => {
+  it("returns key when URL matches R2 base and store prefix", () => {
+    expect(ownedR2Path(`${R2_BASE}/${A}/products/1.webp`, R2_BASE, A)).toBe(`${A}/products/1.webp`);
+  });
+
+  it("refuses another store, lookalike prefix, and unprefixed first-store paths", () => {
+    expect(ownedR2Path(`${R2_BASE}/${B}/products/1.webp`, R2_BASE, A)).toBeNull();
+    expect(ownedR2Path(`${R2_BASE}/${A}-copy/products/1.webp`, R2_BASE, A)).toBeNull();
+    expect(ownedR2Path(`${R2_BASE}/logos/1.png`, R2_BASE, FIRST)).toBeNull();
+  });
+
+  it("refuses traversal, backslash, and foreign origins", () => {
+    expect(ownedR2Path(`${R2_BASE}/${A}/../${B}/1.png`, R2_BASE, A)).toBeNull();
+    expect(ownedR2Path(`${R2_BASE}/${A}/%2e%2e/${B}/1.png`, R2_BASE, A)).toBeNull();
+    expect(ownedR2Path(`${R2_BASE}/${A}\\1.png`, R2_BASE, A)).toBeNull();
+    expect(ownedR2Path(`https://evil.example/${A}/1.png`, R2_BASE, A)).toBeNull();
+  });
+});
+
+describe("parseOwnedStorageObject", () => {
+  it("identifies R2 and both Supabase buckets for the owning store", () => {
+    expect(parseOwnedStorageObject(`${R2_BASE}/${A}/logos/1.png`, A, R2_BASE)).toEqual({
+      provider: "r2",
+      key: `${A}/logos/1.png`,
+    });
+    expect(parseOwnedStorageObject(`${base}${A}/logos/1.png`, A, R2_BASE)).toEqual({
+      provider: "supabase",
+      bucket: "site-assets",
+      path: `${A}/logos/1.png`,
+    });
+    expect(
+      parseOwnedStorageObject(`https://x.supabase.co/storage/v1/object/public/product-images/${A}/1.png`, A, R2_BASE),
+    ).toEqual({
+      provider: "supabase",
+      bucket: "product-images",
+      path: `${A}/1.png`,
+    });
+    expect(parseOwnedStorageObject(`https://external.example.com/${A}/1.png`, A, R2_BASE)).toBeNull();
   });
 });
