@@ -7,7 +7,7 @@ select plan(11);
 insert into public.stores (id, slug) values ('00000000-0000-4000-8000-0000000000b3', 'pgtap-iso-b');
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000000f1', 'iso-admin-a@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000000f1';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-0000000000f1';
 set local session_replication_role = origin;
 
 insert into public.categories (id, slug, store_id) values

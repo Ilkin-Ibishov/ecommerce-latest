@@ -98,6 +98,8 @@ export const EXPORT_TABLES: ReadonlyArray<readonly [string, readonly string[]]> 
   ["stocktake_opening_costs", ["stocktake_id", "variant_id"]],
   ["stocktake_resolutions", ["stocktake_id", "variant_id"]],
   ["stocktakes", ["id"]],
+  ["store_role_permissions", ["role_id", "permission_key"]],
+  ["store_roles", ["id"]],
   ["store_settings", ["store_id", "key"]],
   ["suppliers", ["id"]],
   ["users", ["id"]],

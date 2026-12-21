@@ -16,8 +16,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-00000000f001', 'fz-owner@example.invalid'),
   ('00000000-0000-4000-8000-00000000f002', 'fz-seller@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-00000000f001';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-00000000f002';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-00000000f001';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-00000000f002';
 set local session_replication_role = origin;
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-00000000f100', 'fz-product', 20);
 create temp table fz_model (variant_id uuid primary key, qty numeric);

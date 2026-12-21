@@ -11,8 +11,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000494a04', 'sd-courier@example.invalid'),
   ('00000000-0000-4000-8000-000000494a05', 'sd-buyer2@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000000494a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000000494a02';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000000494a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-000000494a02';
 set local session_replication_role = origin;
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-000000494b00', 'pgtap-494-self', 10);
 insert into public.product_variants (id, product_id, sku, price, is_default, track_stock)
@@ -109,7 +109,7 @@ select throws_ok($$select pg_temp.st(pg_temp.o('03'), 'shipped')$$, 'DL023', nul
 -- 4. The owner turns self-delivery off; a courier joins.
 insert into public.store_settings (key, value) values ('delivery_self_delivery', 'false');
 set local session_replication_role = replica;
-update public.users set role = 'courier' where id = pg_temp.u('04');
+update public.users set role = 'courier', store_role_id = null where id = pg_temp.u('04');
 set local session_replication_role = origin;
 delete from public.store_settings where key = 'delivery_self_delivery';
 select ok(not public.self_delivery_enabled(public.default_store_id()), 'unset, self-delivery is off in a store with a courier (Q-10)');
@@ -146,7 +146,7 @@ select is((select count(*)::int from pg_temp.settle_ids('04') i where i = pg_tem
 
 -- 6. E-09: the store's only courier leaves while an own-courier order waits; self-delivery turns back on.
 select pg_temp.st(pg_temp.o('05'), 'ready_for_dispatch');
-update public.users set role = 'staff' where id = pg_temp.u('04');
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = pg_temp.u('04');
 select is((select value from public.store_settings where key = 'delivery_self_delivery'), 'true',
   'the last courier leaving with orders waiting turns self-delivery back on');
 select is(pg_temp.carrier(pg_temp.o('03')), row('ready_for_dispatch', null::uuid, null::uuid)::text,
@@ -157,7 +157,7 @@ select is((select count(*)::int from public.audit_log where action = 'self_deliv
 -- 7. E-08: a seller who leaves with an order on the way sends it back to ready_for_dispatch with nobody carrying it.
 select public.assign_order_carrier(pg_temp.o('06'), pg_temp.u('02'), pg_temp.u('01'));
 select pg_temp.st(pg_temp.o('06'), 'shipped');
-update public.users set role = 'customer' where id = pg_temp.u('02');
+update public.users set role = 'customer', store_role_id = null where id = pg_temp.u('02');
 select is(pg_temp.carrier(pg_temp.o('06')), row('ready_for_dispatch', null::uuid, null::uuid)::text,
   'E-08: the order on the way goes back to ready_for_dispatch and nobody carries it');
 select is((select count(*)::int from public.order_status_history where order_id = pg_temp.o('06')
@@ -166,7 +166,7 @@ select is((select carrier_user_id from public.orders where id = pg_temp.o('01'))
   'a delivered order keeps who carried it');
 
 -- 8. A courier written straight to courier_id becomes the carrier.
-update public.users set role = 'courier' where id = pg_temp.u('04');
+update public.users set role = 'courier', store_role_id = null where id = pg_temp.u('04');
 update public.orders set courier_id = pg_temp.u('04') where id = pg_temp.o('05');
 select is(pg_temp.carrier(pg_temp.o('05')), row('ready_for_dispatch', pg_temp.u('04'), pg_temp.u('04'))::text,
   'trg_orders_carrier_sync keeps the courier as the carrier');

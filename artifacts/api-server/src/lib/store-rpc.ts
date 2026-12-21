@@ -13,6 +13,16 @@ const STORE_AWARE: Record<string, boolean> = {
   set_product_stock_safe: true,
   set_order_delivery_fee: true,
   set_user_role: true,
+  // #537 (rbac-v1.md §7, §8): every RBAC function reads and writes only default_store_id() (the request's store) and
+  // calls assert_row_in_store on the user ids it is given.
+  has_permission: true,
+  get_team_access: true,
+  require_permission: true,
+  create_store_role: true,
+  save_store_role: true,
+  delete_store_role: true,
+  assign_store_role: true,
+  change_team_member: true,
   fulfil_reservation: true,
   post_counter_sale: true,
   post_pending_counter_sale: true,

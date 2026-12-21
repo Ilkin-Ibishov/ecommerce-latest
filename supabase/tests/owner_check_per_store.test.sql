@@ -12,7 +12,7 @@ insert into auth.users (id, email, raw_app_meta_data) values
   ('00000000-0000-4000-8000-0000000309c2', 'second-c-309@example.invalid', '{"store_id":"00000000-0000-4000-8000-0000000309c0"}'),
   ('00000000-0000-4000-8000-0000000309d1', 'owner-d-309@example.invalid', '{"store_id":"00000000-0000-4000-8000-0000000309d0"}');
 set local session_replication_role = replica;
-update public.users set role = 'admin'
+update public.users set role = 'admin', store_role_id = null
 where id in ('00000000-0000-4000-8000-0000000309c1', '00000000-0000-4000-8000-0000000309d1');
 set local session_replication_role = origin;
 
@@ -23,7 +23,7 @@ select is(
 );
 
 select throws_ok(
-  $$update public.users set role = 'customer' where id = '00000000-0000-4000-8000-0000000309c1'$$,
+  $$update public.users set role = 'customer', store_role_id = null where id = '00000000-0000-4000-8000-0000000309c1'$$,
   'ST040', null, 'store C''s only owner cannot lose the role while store D has an owner'
 );
 
@@ -39,10 +39,10 @@ select is(
 
 -- An older store holding two admins may drop to one.
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000309c2';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-0000000309c2';
 set local session_replication_role = origin;
 select lives_ok(
-  $$update public.users set role = 'customer' where id = '00000000-0000-4000-8000-0000000309c2'$$,
+  $$update public.users set role = 'customer', store_role_id = null where id = '00000000-0000-4000-8000-0000000309c2'$$,
   'a store with two admins can drop to one'
 );
 

@@ -11,9 +11,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000116a03', 's11-buyer@example.invalid'),
   ('00000000-0000-4000-8000-000000116a04', 's11-courier@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000000116a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000000116a02';
-update public.users set role = 'courier' where id = '00000000-0000-4000-8000-000000116a04';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000000116a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-000000116a02';
+update public.users set role = 'courier', store_role_id = null where id = '00000000-0000-4000-8000-000000116a04';
 set local session_replication_role = origin;
 
 -- v1 tracked (price 10, cost 5, 100 in stock), v2 a service (not tracked), v3 tracked (price 15, cost 8, 50).

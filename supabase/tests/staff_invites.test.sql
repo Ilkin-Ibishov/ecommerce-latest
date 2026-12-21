@@ -9,7 +9,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000005360a01', 'k536-seller@example.invalid'),
   ('00000000-0000-4000-8000-000005360a02', 'k536-customer@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000005360a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-000005360a01';
 set local session_replication_role = origin;
 
 select has_table('public', 'staff_invites', 'the invite table exists');

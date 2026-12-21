@@ -11,9 +11,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000e6a02', 's6-seller@example.invalid'),
   ('00000000-0000-4000-8000-0000000e6a03', 's6-customer@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000e6a01';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000e6a02';
-update public.users set role = 'customer' where id = '00000000-0000-4000-8000-0000000e6a03';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-0000000e6a01';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-0000000e6a02';
+update public.users set role = 'customer', store_role_id = null where id = '00000000-0000-4000-8000-0000000e6a03';
 set local session_replication_role = origin;
 
 -- Variants v1..v3 at price 10, cost 5, 1000 in stock.

@@ -11,7 +11,7 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-00000cf00a02', 'cr-buyer@example.invalid'),
   ('00000000-0000-4000-8000-00000cf00a03', 'cr-courier@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-00000cf00a01';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-00000cf00a01';
 set local session_replication_role = origin;
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-00000cf00b00', 'pgtap-cr', 10);
 insert into public.product_variants (id, product_id, sku, price, is_default, track_stock)
@@ -43,7 +43,7 @@ select lives_ok($$select pg_temp.st(pg_temp.o('01'), 'ready_for_dispatch')$$, 'a
 select lives_ok($$select pg_temp.st(pg_temp.o('01'), 'shipped')$$, 'and send it out without one');
 
 set local session_replication_role = replica;
-update public.users set role = 'courier' where id = '00000000-0000-4000-8000-00000cf00a03';
+update public.users set role = 'courier', store_role_id = null where id = '00000000-0000-4000-8000-00000cf00a03';
 set local session_replication_role = origin;
 
 select lives_ok($$select pg_temp.st(pg_temp.o('02'), 'ready_for_dispatch')$$,

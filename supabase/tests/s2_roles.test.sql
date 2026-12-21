@@ -21,8 +21,8 @@ insert into public.product_variants (id, product_id, sku, price, is_default, sto
 
 -- Fixtures only: skip triggers (role guards, posted-document guards, stock writers).
 set local session_replication_role = replica;
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000052a1';
-update public.users set role = 'courier' where id = '00000000-0000-4000-8000-0000000052a2';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-0000000052a1';
+update public.users set role = 'courier', store_role_id = null where id = '00000000-0000-4000-8000-0000000052a2';
 insert into public.variant_costs (variant_id, store_id, cost_price) values
   ('00000000-0000-4000-8000-0000000052c2', '00000000-0000-4000-8000-000000000001', 4.00)
   on conflict (variant_id) do update set cost_price = excluded.cost_price;

@@ -9,8 +9,8 @@ insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000134901', 'x349-owner@example.invalid'),
   ('00000000-0000-4000-8000-000000134902', 'x349-seller@example.invalid');
 set local session_replication_role = replica;
-update public.users set role = 'admin' where id = '00000000-0000-4000-8000-000000134901';
-update public.users set role = 'staff' where id = '00000000-0000-4000-8000-000000134902';
+update public.users set role = 'admin', store_role_id = null where id = '00000000-0000-4000-8000-000000134901';
+update public.users set role = 'staff', store_role_id = public.ensure_default_store_role(store_id) where id = '00000000-0000-4000-8000-000000134902';
 set local session_replication_role = origin;
 
 -- v1 tracked (price 10, cost 5, 100 in stock), v3 tracked (price 15, cost 8, 50).

@@ -3,7 +3,8 @@ BEGIN;
 
 SELECT plan(14);
 
--- 1. Every ordinary/partitioned public table except stores has store_id uuid NOT NULL
+-- 1. Every ordinary/partitioned public table except stores has store_id uuid NOT NULL. The RBAC catalog
+--    (permissions, role_templates, role_template_permissions; #537, rbac-v1.md §6.1) is global and read-only on purpose.
 SELECT is_empty(
   $$
   SELECT c.relname
@@ -12,6 +13,7 @@ SELECT is_empty(
   WHERE n.nspname = 'public'
     AND c.relkind IN ('r', 'p')
     AND c.relname <> 'stores'
+    AND c.relname NOT IN ('permissions', 'role_templates', 'role_template_permissions')
     AND NOT EXISTS (
       SELECT 1
       FROM pg_attribute a
@@ -34,6 +36,7 @@ SELECT is_empty(
   WHERE n.nspname = 'public'
     AND c.relkind IN ('r', 'p')
     AND c.relname <> 'stores'
+    AND c.relname NOT IN ('permissions', 'role_templates', 'role_template_permissions')
     AND NOT EXISTS (
       SELECT 1
       FROM pg_trigger t
@@ -59,6 +62,8 @@ SELECT is_empty(
     AND src_ns.nspname = 'public'
     AND ref_ns.nspname = 'public'
     AND ref.relname <> 'stores'
+    AND ref.relname NOT IN ('permissions', 'role_templates')
+    AND src.relname <> 'role_template_permissions'
     AND NOT EXISTS (
       SELECT 1
       FROM unnest(con.conkey) WITH ORDINALITY AS k(attnum, ord)
