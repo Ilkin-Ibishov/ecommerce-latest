@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { WRITE_OFF_REASONS, isCostRequired, readStockError } from "@/lib/stock-items-error";
 import { toast } from "@/hooks/use-toast";
 import { checkQuickStock } from "./stock-cell-checks";
+import { OrdersLeftShortText, ordersLeftShortByProduct } from "@/components/admin/order-desk/OrdersLeftShort";
 
 import { TONE_TEXT, stockTone } from "@/lib/design/tones";
 const REASONS = [
@@ -29,6 +30,8 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
   const [costMissing, setCostMissing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // #441: lowering stock below what open orders hold names those orders; saving the same value again confirms.
+  const [leftShort, setLeftShort] = useState<{ value: string; orders: string[] } | null>(null);
 
   if (readOnly) {
     return (
@@ -66,6 +69,14 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
       setEditing(false);
       return;
     }
+    if (check.body.stock < initialStock && leftShort?.value !== value) {
+      const orders = await ordersLeftShortByProduct(productId, check.body.stock - initialStock);
+      if (orders.length > 0) {
+        setError(null);
+        setLeftShort({ value, orders });
+        return;
+      }
+    }
 
     setSaving(true);
     setError(null);
@@ -98,6 +109,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
 
   const cancel = () => {
     setValue(String(initialStock));
+    setLeftShort(null);
     setError(null);
     setCostMissing(false);
     setEditing(false);
@@ -171,6 +183,12 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
             ))}
           </select>
         )}
+        {leftShort?.value === value && (
+          <div role="status" className="text-[10px] text-warning max-w-[180px] text-right">
+            <OrdersLeftShortText orderIds={leftShort.orders} />
+            <p>{t("Admin.OrderDesk.saveAgainToConfirm")}</p>
+          </div>
+        )}
         {error && (
           <span role="alert" className="text-[10px] text-destructive max-w-[180px] text-right">
             {error}{" "}
@@ -192,6 +210,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
         setReason("manual_adjustment");
         setWriteOffReason("");
         setCostMissing(false);
+        setLeftShort(null);
         setEditing(true);
       }}
       title={t("Admin.StockCell.editTitle")}

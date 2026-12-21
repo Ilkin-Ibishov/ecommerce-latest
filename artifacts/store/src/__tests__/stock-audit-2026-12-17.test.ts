@@ -12,6 +12,12 @@ vi.mock("@/lib/admin-fetch", async () => {
   return { adminFetch: mocks.adminFetch, adminJson: mocks.adminJson, AdminApiError: ApiError };
 });
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
+// #441: lowering stock first reads the order hold queue; here no order holds anything.
+vi.mock("@/lib/supabase/client", () => {
+  const empty = Promise.resolve({ data: [], error: null });
+  const builder = { select: () => builder, eq: () => empty, in: () => empty };
+  return { createClient: () => ({ from: () => builder }) };
+});
 vi.mock("@/hooks/use-toast", () => ({ toast: mocks.toast }));
 vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "az" }) }));
 vi.mock("wouter", () => ({

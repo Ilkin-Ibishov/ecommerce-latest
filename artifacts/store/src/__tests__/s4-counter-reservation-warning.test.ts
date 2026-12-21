@@ -6,6 +6,12 @@ import React, { useState } from "react";
 import { render, fireEvent, screen, cleanup, waitFor } from "@testing-library/react";
 
 vi.mock("@/lib/i18n/context");
+// #441: a till sale taking reserved units reads the order hold queue; here no order holds anything.
+vi.mock("@/lib/supabase/client", () => {
+  const empty = Promise.resolve({ data: [], error: null });
+  const builder = { select: () => builder, eq: () => empty, in: () => empty };
+  return { createClient: () => ({ from: () => builder }) };
+});
 const adminJson = vi.fn();
 vi.mock("@/lib/admin-fetch", async () => {
   const actual = await vi.importActual<typeof import("@/lib/admin-fetch")>("@/lib/admin-fetch");
