@@ -12,6 +12,7 @@ const sentryMocks = vi.hoisted(() => ({
   setUser: vi.fn(),
   addBreadcrumb: vi.fn(),
   browserTracingIntegration: vi.fn(() => ({ name: "BrowserTracing" })),
+  replayIntegration: vi.fn(() => ({ name: "Replay" })),
 }));
 
 vi.mock("@sentry/react", () => sentryMocks);
