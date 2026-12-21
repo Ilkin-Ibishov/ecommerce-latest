@@ -21,6 +21,7 @@
     "@workspace/counter-pricing": "workspace:*",
     "@workspace/order-pricing": "workspace:*",
     "@workspace/supabase-types": "workspace:*",
+    "aws4fetch": "^1.0.20",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
