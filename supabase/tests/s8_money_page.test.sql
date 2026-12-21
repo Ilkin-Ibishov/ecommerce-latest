@@ -43,11 +43,11 @@ create function pg_temp.sell(p_id uuid, p_q int, p_payments jsonb) returns jsonb
     'h-' || p_id, pg_temp.owner()) $$;
 
 -- AC 14: who may see the money page.
-select throws_ok($$select public.bank_state(pg_temp.seller())$$, 'ST170', null, 'AC 14: a seller sees no bank');
-select throws_ok($$select public.bank_state(pg_temp.courier())$$, 'ST170', null, 'AC 14: a courier sees no bank');
-select throws_ok($$select public.money_summary(pg_temp.today(), pg_temp.today(), pg_temp.seller())$$, 'ST170', null,
+select throws_ok($$select public.bank_state(pg_temp.seller())$$, 'RB001', null, 'AC 14: a seller sees no bank');
+select throws_ok($$select public.bank_state(pg_temp.courier())$$, 'RB001', null, 'AC 14: a courier sees no bank');
+select throws_ok($$select public.money_summary(pg_temp.today(), pg_temp.today(), pg_temp.seller())$$, 'RB001', null,
   'AC 14: a seller sees no profit');
-select throws_ok($$select public.money_activity(pg_temp.today(), pg_temp.today(), pg_temp.seller())$$, 'ST170', null,
+select throws_ok($$select public.money_activity(pg_temp.today(), pg_temp.today(), pg_temp.seller())$$, 'RB001', null,
   'AC 14: a seller sees no expense list');
 
 -- AC 1-3: expenses.
@@ -58,7 +58,7 @@ select is(pg_temp.sell('00000000-0000-4000-8000-0000000f8d01', 2, '[{"method":"c
   'posted', 'a cash sale');
 select is(pg_temp.cash(), 120.00, 'expected cash after the cash sale');
 select throws_ok($$select public.record_expense('rent', 15, 'cash', pg_temp.today(), 'x', pg_temp.seller(), null,
-  pg_temp.courier())$$, 'ST170', null, 'AC 2: a courier records no expense');
+  pg_temp.courier())$$, 'RB001', null, 'AC 2: a courier records no expense');
 select throws_ok($$select public.record_expense('rent', 15, 'bank', pg_temp.today(), 'x', null, null,
   pg_temp.seller())$$, 'ST170', null, 'AC 2: a seller records no bank expense');
 select throws_ok($$select public.record_expense('rent', 15, 'cash', pg_temp.today() - 1, 'x', pg_temp.seller(), null,
@@ -85,7 +85,7 @@ select throws_ok($$select public.record_expense('transport', 16, 'cash', pg_temp
   '00000000-0000-4000-8000-0000000f8e01', pg_temp.seller())$$, 'ST171', null, 'AC 3: a key used for another expense');
 select is(pg_temp.cash(), 105.00, 'AC 3: the resent request changed nothing');
 select throws_ok($$select public.reverse_expense((pg_temp.k('e1') ->> 'id')::uuid, 'wrong', pg_temp.seller())$$,
-  'ST170', null, 'AC 3: a seller cannot reverse an expense');
+  'RB001', null, 'AC 3: a seller cannot reverse an expense');
 select throws_ok($$select public.reverse_expense((pg_temp.k('e1') ->> 'id')::uuid, ' ', pg_temp.owner())$$,
   'ST172', null, 'AC 3: a reversal needs a reason');
 select lives_ok($$select public.reverse_expense((pg_temp.k('e1') ->> 'id')::uuid, 'typed twice', pg_temp.owner())$$,
@@ -100,13 +100,13 @@ select throws_ok($$select public.record_expense('rent', 48, 'bank', pg_temp.toda
 
 -- AC 4-5: start the bank, the commission rate.
 select is((pg_temp.bank('started'))::boolean, false, 'AC 4: a new store has no bank');
-select throws_ok($$select public.start_bank(1000, pg_temp.seller())$$, 'ST170', null, 'AC 4: a seller cannot start it');
+select throws_ok($$select public.start_bank(1000, pg_temp.seller())$$, 'RB001', null, 'AC 4: a seller cannot start it');
 select throws_ok($$select public.start_bank(-1, pg_temp.owner())$$, 'ST173', null, 'AC 4: the start is 0 or more');
 select lives_ok($$select public.start_bank(1000, pg_temp.owner())$$, 'AC 4: the owner starts the bank');
 select throws_ok($$select public.start_bank(1000, pg_temp.owner())$$, 'ST173', null, 'AC 4: the bank starts once');
 select throws_ok($$select public.set_bank_commission(10.01, pg_temp.owner())$$, 'ST177', null,
   'AC 5: the rate is at most 10%');
-select throws_ok($$select public.set_bank_commission(2, pg_temp.seller())$$, 'ST170', null,
+select throws_ok($$select public.set_bank_commission(2, pg_temp.seller())$$, 'RB002', null,
   'AC 5: only the owner sets the rate');
 select lives_ok($$select public.set_bank_commission(2, pg_temp.owner())$$, 'AC 5: the owner sets 2%');
 

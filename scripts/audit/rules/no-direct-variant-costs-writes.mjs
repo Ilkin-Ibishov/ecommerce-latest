@@ -11,6 +11,8 @@ export default {
       /^artifacts\/api-server\/src\/routes\/admin\/products\.ts$/,
       /^artifacts\/api-server\/src\/routes\/admin\/receipts\.ts$/,
       /^supabase\/migrations\//,
+      // A rollback re-creates an earlier migration's function verbatim (#539: correct_variant_cost), so it is migration code.
+      /^supabase\/rollbacks\/[0-9]+_[a-z0-9_]+\.down\.sql$/,
       /^scripts\/audit\//,
     ];
     const pat = /(from\(['"]variant_costs['"]\)\s*\.(insert|update|upsert|delete))|(insert\s+into\s+[\w."]*variant_costs|update\s+[\w."]*variant_costs)/i;

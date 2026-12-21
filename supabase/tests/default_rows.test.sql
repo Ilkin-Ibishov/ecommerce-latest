@@ -62,6 +62,8 @@ select public.set_opening_cost(pv.id, 1) from public.product_variants pv where p
 insert into public.stock_movements (variant_id, quantity_delta, reason, actor_id) values
   ('00000000-0000-4000-8000-0000000000d2', 5, 'opening_balance', '00000000-0000-4000-8000-0000000000d0');
 
+-- #539: a counter sale needs counter.manage, so the cashier is a seller (the store's default role).
+select public.set_user_role('00000000-0000-4000-8000-0000000000d0', '00000000-0000-4000-8000-0000000000d0', 'staff');
 set local role service_role;
 select is(
   (

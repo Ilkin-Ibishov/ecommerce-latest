@@ -71,7 +71,7 @@ select throws_ok($$select public.change_order_address('00000000-0000-4000-8000-0
   'OR012', null, 'an unknown order is not found');
 select throws_ok($$select public.change_order_address(pg_temp.o('01'), pg_temp.u('02'), '{"lat":48.85,"lng":2.35}')$$, '23514', null,
   'a pin abroad is refused');
-select throws_ok($$select public.change_order_address(pg_temp.o('01'), pg_temp.u('05'), '{"delivery_address":"X"}')$$, 'OR015', null,
+select throws_ok($$select public.change_order_address(pg_temp.o('01'), pg_temp.u('05'), '{"delivery_address":"X"}')$$, 'RB001', null,
   'a customer cannot use it');
 
 -- After dispatch: the owner only, with a reason.
