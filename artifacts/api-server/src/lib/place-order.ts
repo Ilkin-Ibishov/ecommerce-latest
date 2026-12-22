@@ -2,6 +2,7 @@ import type { Json } from "@workspace/supabase-types";
 import type { DbHandle } from "./store-db";
 import { isDuplicateOf } from "./idempotency";
 import { normalizePhone, validateAzPhone } from "./otp";
+import { scheduleArg, type DeliveryTimeInput } from "./delivery-time";
 import { addressArg, type AddressBookChoice, type AddressDetails, type DeliveryLocationInput } from "./address-details";
 
 export interface PlaceOrderInput {
@@ -25,7 +26,9 @@ export interface PlaceOrderInput {
   /** Priced lines: product_id, variant_id, quantity and the *_snapshot / line_total columns. */
   items: Record<string, unknown>[];
   /** S10: city and method on a store with delivery methods (place_order_with_delivery); null keeps place_order. */
-  delivery?: { city: string; methodId: string } | null;
+  delivery?: { city: string | null; methodId: string } | null;
+  /** #508: when the customer wants the order; only a store with delivery methods asks. */
+  deliveryTime?: DeliveryTimeInput | null;
 }
 
 export type PlaceOrderResult =
@@ -54,6 +57,10 @@ function mapError(err: RpcError): PlaceOrderResult | null {
   if (err.code === "DL001" || err.code === "DL002" || err.code === "DL003") {
     return { ok: false, status: 400, body: { error: "delivery_method_unavailable", code: err.code } };
   }
+  // #508: the chosen day or hours are not possible (any more). The customer stays on the page and picks again.
+  if (err.code === "OR020") return { ok: false, status: 400, body: { error: "delivery_date_too_far", code: "OR020" } };
+  if (err.code === "OR021") return { ok: false, status: 409, body: { error: "delivery_date_unavailable", code: "OR021" } };
+  if (err.code === "OR022") return { ok: false, status: 409, body: { error: "delivery_slot_full", code: "OR022" } };
   // F-07 (#440): per-user pending online order cap (3).
   if (err.code === "OR014" || msg.includes("OR014") || msg.includes("Too many pending orders")) {
     return { ok: false, status: 429, body: { error: "too_many_pending_orders", code: "OR014" } };
@@ -110,7 +117,7 @@ export async function placeOrder(db: DbHandle, input: PlaceOrderInput): Promise<
       : null, input.location ?? null),
   };
   const { error } = input.delivery
-    ? await db.rpc("place_order_with_delivery", { ...args, p_city: input.delivery.city, p_method: input.delivery.methodId })
+    ? await db.rpc("place_order_with_delivery", { ...args, p_city: input.delivery.city, p_method: input.delivery.methodId, p_schedule: scheduleArg(input.deliveryTime) })
     : await db.rpc("place_order", args);
   if (!error) return { ok: true };
   const err = error as RpcError;

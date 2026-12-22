@@ -33,6 +33,16 @@ it("takes optional address details of at most 100 characters each (#500)", () =>
   expect(OrderBodySchema.safeParse({ ...base, address_details: { landmark: "a".repeat(101) } }).success).toBe(false);
 });
 
+it("takes an optional time answer, and no address for a pickup (#508)", () => {
+  const slot_id = UUID;
+  expect(OrderBodySchema.safeParse({ ...base, delivery_address: undefined }).success).toBe(true);
+  expect(OrderBodySchema.safeParse({ ...base, delivery_time: { choice: "asap" } }).success).toBe(true);
+  expect(OrderBodySchema.safeParse({ ...base, delivery_time: { choice: "date", date: "2026-12-31", slot_id } }).success).toBe(true);
+  expect(OrderBodySchema.safeParse({ ...base, delivery_time: { choice: "later" } }).success).toBe(false);
+  expect(OrderBodySchema.safeParse({ ...base, delivery_time: { choice: "date", date: "31.12.2026" } }).success).toBe(false);
+  expect(OrderBodySchema.safeParse({ ...base, delivery_time: { choice: "date", date: "2026-12-31", slot_id: "x" } }).success).toBe(false);
+});
+
 it("takes an optional map pin inside Azerbaijan (#502)", () => {
   const pin = { lat: 40.4093, lng: 49.8671, source: "autocomplete", place_id: "ChIJ" };
   expect(OrderBodySchema.safeParse({ ...base, delivery_location: pin }).success).toBe(true);

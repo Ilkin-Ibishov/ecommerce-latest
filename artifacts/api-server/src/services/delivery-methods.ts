@@ -74,6 +74,26 @@ export async function loadDeliveryMethod(db: DbHandle, id: string): Promise<Deli
   return data ? toRow(data as unknown as RawMethod) : null;
 }
 
+/** #506: the dates each switched-on method promises an order placed now; null for a method without days. */
+export async function loadDeliveryWindows(db: DbHandle): Promise<Map<string, { promised_from: string | null; promised_to: string | null }>> {
+  const { data, error } = await db.rpc("delivery_method_windows");
+  if (error) throw error;
+  return new Map((data ?? []).map((w) => [w.method_id, { promised_from: w.promised_from ?? null, promised_to: w.promised_to ?? null }]));
+}
+
+export interface DeliveryDay {
+  date: string;
+  /** null when the store has no hours of this kind; a full slot is listed but cannot be chosen. */
+  slots: { id: string; start: string; end: string; full: boolean }[] | null;
+}
+
+/** #508: the days a customer can choose for a method, up to 30 days ahead. Empty for an unknown or switched-off one. */
+export async function loadDeliveryDays(db: DbHandle, methodId: string): Promise<DeliveryDay[]> {
+  const { data, error } = await db.rpc("delivery_day_options", { p_method: methodId });
+  if (error) throw error;
+  return (data ?? []).map((d) => ({ date: d.day, slots: d.slots as unknown as DeliveryDay["slots"] }));
+}
+
 export function reaches(method: DeliveryMethodRow, city: string): boolean {
   return method.reach_all || method.cities.includes(city);
 }
@@ -81,7 +101,7 @@ export function reaches(method: DeliveryMethodRow, city: string): boolean {
 export type DeliveryChoice =
   /** The store has no method at all: the old fee rule (site settings) still applies. */
   | { kind: "legacy" }
-  | { kind: "ok"; fee: number; method: DeliveryMethodRow; city: string }
+  | { kind: "ok"; fee: number; method: DeliveryMethodRow; city: string | null }
   | { kind: "refused"; status: number; body: { error: string; code?: string } };
 
 const refused = (status: number, error: string, code?: string): DeliveryChoice => ({
@@ -92,7 +112,7 @@ const refused = (status: number, error: string, code?: string): DeliveryChoice =
 
 /**
  * Checks a city and method against the store's methods and answers the fee for these goods (after discount).
- * A store with methods but none switched on takes no orders (DL005).
+ * A store with methods but none switched on takes no orders (DL005). Pickup needs no city (#508).
  */
 export function chooseDelivery(
   methods: DeliveryMethodRow[],
@@ -102,10 +122,11 @@ export function chooseDelivery(
 ): DeliveryChoice {
   if (methods.length === 0) return { kind: "legacy" };
   if (!methods.some((m) => m.is_active)) return refused(409, "no_delivery_method", "DL005");
-  if (!city || !methodId) return refused(400, "delivery_required");
+  if (!methodId) return refused(400, "delivery_required");
   const method = methods.find((m) => m.id === methodId && m.is_active);
   if (!method) return refused(400, "delivery_method_unavailable", "DL002");
-  if (!reaches(method, city)) return refused(400, "delivery_method_unavailable", "DL003");
-  return { kind: "ok", fee: methodDeliveryFee(method, goodsAfterDiscount), method, city };
+  if (!city && !method.is_pickup) return refused(400, "delivery_required");
+  if (city && !reaches(method, city)) return refused(400, "delivery_method_unavailable", "DL003");
+  return { kind: "ok", fee: methodDeliveryFee(method, goodsAfterDiscount), method, city: city || null };
 }
 
