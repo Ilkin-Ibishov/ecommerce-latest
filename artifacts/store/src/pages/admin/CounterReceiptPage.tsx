@@ -67,6 +67,7 @@ export default function CounterReceiptPage() {
           inBox: t("Admin.GiftBoxes.inBox"),
           productFallback: "",
           discountLabel: t("Admin.Counter.discountLabel"),
+          lineDiscountLabel: t("Admin.Counter.lineDiscount"),
           totalLabel: t("Admin.Counter.totalUpper"),
           depositLabel: t("Admin.Counter.receiptDepositLabel"),
           paidNowLabel: t("Admin.Counter.receiptPaidNowLabel"),
