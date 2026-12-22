@@ -2,7 +2,7 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "reac
 import { Link } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
-import { Camera, Plus, ScanLine, X } from "lucide-react";
+import { Camera, Loader2, Plus, ScanLine, X } from "lucide-react";
 import { LookupItemList } from "./LookupItemList";
 import type { LookupItem } from "./types";
 import { useI18n } from "@/lib/i18n/context";
@@ -51,12 +51,16 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
   const box = useRef<HTMLDivElement>(null);
   const lastReset = useRef(resetSignal);
   const [suggestions, setSuggestions] = useState<LookupItem[]>([]);
+  // From the second typed letter until the answer to the newest text: the list below still belongs to the older text.
+  const [typing, setTyping] = useState(false);
+  const searching = typing || busy;
   const suggestTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const suggestSeq = useRef(0); // an answer to an older text is dropped
 
   const cancelSuggest = () => {
     clearTimeout(suggestTimer.current);
     suggestSeq.current++;
+    setTyping(false);
     setSuggestions([]);
   };
   useEffect(() => () => clearTimeout(suggestTimer.current), []);
@@ -116,6 +120,7 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
     clearTimeout(suggestTimer.current);
     const seq = ++suggestSeq.current;
     const q = rawQuery.trim();
+    setTyping(q.length >= 2);
     if (q.length < 2) {
       setSuggestions([]);
       return;
@@ -129,9 +134,10 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
         // items stays null: shown as a failed lookup below
       }
       if (seq !== suggestSeq.current) return;
+      setTyping(false);
       setSuggestions(items ?? []);
       if (!items?.length) setMiss({ key: items ? "Admin.Counter.notFound" : "Admin.Counter.lookupFailed", query: q, fromCamera: false, typing: true });
-    }, 350);
+    }, 200);
   };
 
   const pickSuggestion = (item: LookupItem) => {
@@ -204,7 +210,9 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
   return (
     <div ref={box} className="scroll-mt-20">
       <div className="flex min-h-14 items-center gap-2 rounded-[12px] border-2 border-transparent bg-muted px-3 transition-colors duration-[220ms] focus-within:border-primary focus-within:bg-background sm:px-4">
-        <ScanLine className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+        {searching
+          ? <Loader2 className="h-5 w-5 shrink-0 animate-spin text-muted-foreground" aria-hidden />
+          : <ScanLine className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />}
         <input
           ref={input}
           value={text}
@@ -251,6 +259,12 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
           <span className="hidden sm:inline">{t("Admin.Barcode.scanButton")}</span>
         </button>
       </div>
+      {/* With an older list on the screen the words are for a screen reader only, so the list does not jump. */}
+      {searching && (
+        <p role="status" className={typing && !busy && suggestions.length > 0 ? "sr-only" : "mt-2 text-sm text-muted-foreground"}>
+          {t("Admin.Counter.searching")}
+        </p>
+      )}
       {/* Hidden while an Enter lookup is in flight: its answer adds the product, so a tap too would add it twice. */}
       {!disabled && !busy && suggestions.length > 0 && (
         // preventDefault keeps focus in the box, so a phone's keyboard does not close and reopen on a tap.
@@ -260,7 +274,10 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
           onMouseDown={(e) => e.preventDefault()}
           className="d-fade mt-2 max-h-80 overflow-y-auto overscroll-contain rounded-[12px] border border-border bg-card p-2"
         >
-          <LookupItemList items={suggestions} onPick={pickSuggestion} />
+          {/* The older text's matches stay in view, but a tap must not add what the cashier no longer looks for. */}
+          <div inert={typing} className={typing ? "opacity-50" : undefined}>
+            <LookupItemList items={suggestions} onPick={pickSuggestion} />
+          </div>
         </div>
       )}
       {miss && (

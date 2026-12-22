@@ -1411,6 +1411,50 @@ export const CounterLookupResponse = zod.object({
 
 
 /**
+ * Changes nothing. Exactly one of q and product_id.
+ * @summary The same search with the text in the body, so the browser's permission request is not repeated for every text
+ */
+export const counterLookupByBodyBodyQMax = 100;
+
+
+
+export const CounterLookupByBodyBody = zod.object({
+  "q": zod.string().min(1).max(counterLookupByBodyBodyQMax).optional(),
+  "product_id": zod.string().uuid().optional()
+})
+
+export const CounterLookupByBodyResponse = zod.object({
+  "matched_by": zod.enum(['barcode', 'search', 'product']),
+  "items": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "product_id": zod.string().uuid().describe('The variant\'s product; a manual order (S9) sends it with the variant.'),
+  "sku": zod.string().nullable(),
+  "title": zod.string(),
+  "image": zod.string().nullable(),
+  "options": zod.array(zod.object({
+  "name": zod.string(),
+  "value": zod.string()
+})),
+  "price": zod.number(),
+  "on_hand": zod.number(),
+  "available": zod.number().nullable().describe('On hand less active reservations, never below 0; null for an item that tracks no stock.'),
+  "reserved_quantity": zod.number().describe('Units held by active reservations; the till warns before a sale takes them (rule §3).'),
+  "pack_quantity": zod.number(),
+  "reservations": zod.array(zod.object({
+  "variant_id": zod.string().uuid().optional(),
+  "reservation_number": zod.string(),
+  "customer_name": zod.string(),
+  "quantity": zod.number()
+})),
+  "box_parts": zod.array(zod.object({
+  "title": zod.string(),
+  "quantity": zod.number()
+})).nullish().describe('A gift box\'s parts (S13), listed under the till line and on the receipt without prices; null for any other item.')
+}))
+})
+
+
+/**
  * @summary The till's favourites, in the order they were added (#578)
  */
 export const ListCounterFavoritesResponse = zod.object({

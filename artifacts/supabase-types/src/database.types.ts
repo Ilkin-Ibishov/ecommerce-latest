@@ -7493,6 +7493,10 @@ export type Database = {
         Returns: Json;
       };
       delivery_max_attempts: { Args: { p_store_id: string }; Returns: number };
+      counter_lookup: {
+        Args: { p_product_id?: string; p_query?: string };
+        Returns: Json;
+      };
       reassign_courier_orders: {
         Args: {
           p_actor: string;

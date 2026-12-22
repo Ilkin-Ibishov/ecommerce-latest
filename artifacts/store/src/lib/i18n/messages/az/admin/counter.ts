@@ -27,6 +27,7 @@ export default {
     bundleInvalid: "Paket etibarsızdır və ya aktiv deyil. Səbəti yeniləyin.",
     bundleAvailable: "{n} mövcud",
     lookupPlaceholder: "Barkodu oxudun və ya adı yazın",
+    searching: "Axtarılır…",
     lookupAriaLabel: "Barkod və ya məhsul adı",
     clearSearch: "Axtarışı təmizlə",
     notFound: "Tapılmadı",
