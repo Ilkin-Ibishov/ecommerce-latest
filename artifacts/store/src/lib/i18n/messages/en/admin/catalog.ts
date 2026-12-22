@@ -49,6 +49,11 @@ const part = {
     unitPcs: "pcs",
   },
   ProductImages: {
+    sourceSearch: "Search",
+    sourceBarcode: "Barcode",
+    sourcePaste: "Link",
+    sourceUpload: "Upload",
+    primary: "Primary",
     tabSearch: "Search",
     tabBarcode: "Barcode",
     tabPaste: "Paste",

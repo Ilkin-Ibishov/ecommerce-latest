@@ -52,7 +52,7 @@ export const MODULES: readonly NavModule[] = [
   { key: "till", labelKey: "Admin.Nav.counter", icon: ScanLine,
     action: { labelKey: "Admin.Nav.actionNewSale", href: "/admin/counter", perm: "counter.manage" }, tabs: [
       { href: "/admin/counter", labelKey: "Admin.Nav.tabSell", perm: "counter.view" },
-      { href: "/admin/counter/sales", labelKey: "Admin.Counter.salesLink", perm: "counter.view" },
+      { href: "/admin/counter/sales", labelKey: "Admin.Counter.salesLink", perm: "counter.view", also: ["/admin/counter/receipt"] },
     ] },
   { key: "orders", labelKey: "Admin.Nav.orders", icon: ShoppingCart, badge: "orders_pending",
     action: { labelKey: "Admin.OrderDesk.newOrder", href: "/admin/orders/new", perm: "orders.manage" }, tabs: [

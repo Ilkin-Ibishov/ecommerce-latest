@@ -221,7 +221,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                     priceTouchedRef.current = false;
                     setAgreedPrice("");
                   }}
-                  className="px-2 py-1 rounded border border-border hover:bg-muted text-muted-foreground shrink-0"
+                  className="max-md:min-h-11 px-2 py-1 rounded border border-border hover:bg-muted text-muted-foreground shrink-0"
                 >
                   {t("Admin.Reservations.change")}
                 </button>
@@ -245,7 +245,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                   autoCorrect="off"
                   autoCapitalize="none"
                   spellCheck={false}
-                  className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
+                  className="w-full px-2.5 py-1.5 rounded border border-border bg-background max-md:min-h-11 max-md:text-base"
                 />
                 {searching && (
                   <p role="status" className="text-[11px] text-muted-foreground">
@@ -271,7 +271,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                         <button
                           type="button"
                           onClick={() => handleSelectVariant(item)}
-                          className="w-full text-left px-2.5 py-1.5 hover:bg-muted/60 flex items-center justify-between gap-2"
+                          className="max-md:min-h-11 w-full text-left px-2.5 py-1.5 hover:bg-muted/60 flex items-center justify-between gap-2"
                         >
                           <span className="truncate">
                             {item.title}
@@ -302,7 +302,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder={t("Admin.Reservations.fullName")}
-                className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
+                className="w-full px-2.5 py-1.5 rounded border border-border bg-background max-md:min-h-11 max-md:text-base"
                 required
               />
             </div>
@@ -318,7 +318,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
                 placeholder="+994..."
-                className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
+                className="w-full px-2.5 py-1.5 rounded border border-border bg-background max-md:min-h-11 max-md:text-base"
                 required
               />
             </div>
@@ -336,7 +336,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                 step="1"
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
+                className="w-full px-2.5 py-1.5 rounded border border-border bg-background max-md:min-h-11 max-md:text-base"
                 required
               />
             </div>
@@ -355,7 +355,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                   priceTouchedRef.current = true;
                   setAgreedPrice(e.target.value);
                 }}
-                className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
+                className="w-full px-2.5 py-1.5 rounded border border-border bg-background max-md:min-h-11 max-md:text-base"
                 required
               />
             </div>
@@ -372,7 +372,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                 value={paidAmount}
                 onChange={(e) => setPaidAmount(e.target.value)}
                 placeholder="0.00"
-                className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
+                className="w-full px-2.5 py-1.5 rounded border border-border bg-background max-md:min-h-11 max-md:text-base"
               />
             </div>
           </div>
@@ -388,7 +388,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                 type="datetime-local"
                 value={expiresAt}
                 onChange={(e) => setExpiresAt(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
+                className="w-full px-2.5 py-1.5 rounded border border-border bg-background max-md:min-h-11 max-md:text-base"
               />
             </div>
             <div>
@@ -402,7 +402,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={t("Admin.Reservations.notePlaceholder")}
-                className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
+                className="w-full px-2.5 py-1.5 rounded border border-border bg-background max-md:min-h-11 max-md:text-base"
               />
             </div>
           </div>
@@ -411,14 +411,14 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="px-3 py-1.5 rounded border border-border hover:bg-muted text-muted-foreground disabled:opacity-50"
+              className="max-md:min-h-11 px-3 py-1.5 rounded border border-border hover:bg-muted text-muted-foreground disabled:opacity-50"
             >
               {t("Admin.Common.cancel")}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-1.5 rounded bg-primary text-primary-foreground hover:bg-primary/90 font-semibold disabled:opacity-50"
+              className="max-md:min-h-11 px-4 py-1.5 rounded bg-primary text-primary-foreground hover:bg-primary/90 font-semibold disabled:opacity-50"
             >
               {saving ? t("Admin.Reservations.creating") : t("Admin.Reservations.create")}
             </button>

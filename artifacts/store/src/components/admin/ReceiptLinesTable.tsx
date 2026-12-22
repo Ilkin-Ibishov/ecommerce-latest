@@ -136,7 +136,7 @@ export function ReceiptLinesTable({
       )}
 
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="admin-cards w-full text-left text-sm">
           <thead className="bg-muted/40 border-b border-border text-xs text-muted-foreground">
             <tr>
               <th className="px-4 py-3">{t("Admin.Receipts.item")}</th>
@@ -169,8 +169,8 @@ export function ReceiptLinesTable({
                     missingCost ? "bg-amber-500/5 hover:bg-amber-500/10" : "hover:bg-muted/30"
                   }`}
                 >
-                  <td className="px-4 py-3 font-medium text-foreground">
-                    <div className="flex items-center gap-2">
+                  <td data-label="" className="px-4 py-3 font-medium text-foreground">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span>{title}</span>
                       {missingCost && (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-amber-500/15 text-amber-700 dark:text-amber-300">
@@ -180,8 +180,8 @@ export function ReceiptLinesTable({
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground text-xs font-mono">{sku}</td>
-                  <td className="px-4 py-3 text-right font-medium">
+                  <td data-label={t("Admin.Receipts.variant")} className="px-4 py-3 text-muted-foreground text-xs font-mono">{sku}</td>
+                  <td data-label={t("Admin.Receipts.quantity")} className="px-4 py-3 text-right font-medium">
                     {isDraft && onUpdateLine ? (
                       <div className="inline-flex items-center justify-end gap-1.5">
                         <input
@@ -203,19 +203,19 @@ export function ReceiptLinesTable({
                               void commitQuantity(line);
                             }
                           }}
-                          className="w-20 px-2 py-1 text-right text-xs font-mono bg-background border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+                          className="w-20 px-2 py-1 text-right text-xs font-mono max-md:min-h-10 max-md:text-base bg-background border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
                         />
                         <span className="text-xs text-muted-foreground font-normal">{uom}</span>
                       </div>
                     ) : (
-                      <>
+                      <span>
                         {line.quantity}{" "}
                         <span className="text-xs text-muted-foreground font-normal">{uom}</span>
-                      </>
+                      </span>
                     )}
                   </td>
                   {!seesCost && isDraft && (
-                    <td className="px-4 py-3 text-right font-mono text-xs">
+                    <td data-label={t("Admin.Receipts.invoiceCost")} className="px-4 py-3 text-right font-mono text-xs">
                       {onUpdateLine && (
                         <div className="inline-flex items-center justify-end gap-1">
                           {/* Write-only: a seller never reads a cost back, not even whether one is saved (S2). */}
@@ -240,7 +240,7 @@ export function ReceiptLinesTable({
                                 void commitUnitCost(line);
                               }
                             }}
-                            className={`w-32 px-2 py-1 text-right text-xs font-mono bg-background border rounded focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 ${
+                            className={`w-32 px-2 py-1 text-right text-xs font-mono max-md:min-h-10 max-md:text-base bg-background border rounded focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 ${
                               missingCost ? "border-amber-500" : "border-border"
                             }`}
                           />
@@ -251,7 +251,7 @@ export function ReceiptLinesTable({
                   )}
                   {seesCost && (
                     <>
-                      <td className="px-4 py-3 text-right font-mono text-xs">
+                      <td data-label={t("Admin.Receipts.unitCost")} className="px-4 py-3 text-right font-mono text-xs">
                         {isDraft && onUpdateLine ? (
                           <div className="inline-flex items-center justify-end gap-1">
                             <input
@@ -275,7 +275,7 @@ export function ReceiptLinesTable({
                                   void commitUnitCost(line);
                                 }
                               }}
-                              className={`w-24 px-2 py-1 text-right text-xs font-mono bg-background border rounded focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 ${
+                              className={`w-24 px-2 py-1 text-right text-xs font-mono max-md:min-h-10 max-md:text-base bg-background border rounded focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 ${
                                 missingCost ? "border-amber-500" : "border-border"
                               }`}
                             />
@@ -287,18 +287,18 @@ export function ReceiptLinesTable({
                           "—"
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right tabular font-medium text-xs">
+                      <td data-label={t("Admin.Receipts.totalCost")} className="px-4 py-3 text-right tabular font-medium text-xs">
                         {line.total_cost != null ? `${Number(line.total_cost).toFixed(2)} AZN` : "—"}
                       </td>
                     </>
                   )}
                   {isDraft && (
-                    <td className="px-4 py-3 text-right">
+                    <td data-label="" className="px-4 py-3 text-right">
                       <button
                         type="button"
                         onClick={() => void onDeleteLine(line.id)}
                         disabled={isSaving}
-                        className="p-1 rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition disabled:opacity-50"
+                        className="inline-flex items-center justify-center p-1 max-md:min-w-10 rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition disabled:opacity-50"
                         title={t("Admin.Common.delete")}
                         aria-label={`${t("Admin.Common.delete")} ${title}`}
                       >

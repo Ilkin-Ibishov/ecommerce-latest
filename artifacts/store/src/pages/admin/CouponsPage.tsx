@@ -6,6 +6,7 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
+import { useRevealOnOpen } from "@/lib/hooks/useRevealOnOpen";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { Pagination } from "@/components/admin/Pagination";
 import { SearchInput } from "@/components/admin/SearchInput";
@@ -77,6 +78,7 @@ export default function AdminCouponsPage() {
   const canManage = useAdminRole().can("coupons.manage");
   const rawSearch = useSearch();
   const [showForm, setShowForm] = useState(false);
+  const formReveal = useRevealOnOpen<HTMLFormElement>();
   const [editing, setEditing] = useState<Coupon | null>(null);
   const [form, setForm] = useState<typeof EMPTY>(EMPTY);
   const [saving, setSaving] = useState(false);
@@ -122,12 +124,13 @@ export default function AdminCouponsPage() {
     pageSize: PAGE_SIZE,
   });
 
-  const openNew = () => { setEditing(null); setForm(EMPTY); setError(null); setShowForm(true); };
+  const openNew = () => { setEditing(null); setForm(EMPTY); setError(null); setShowForm(true); formReveal.reveal(); };
   const openEdit = (c: Coupon) => {
     setEditing(c);
     setError(null);
     setForm({ code: c.code, description: c.description ?? "", discount_type: c.discount_type, discount_value: c.discount_value, min_order_amount: c.min_order_amount, max_uses: c.max_uses, is_active: c.is_active, expires_at: c.expires_at ? c.expires_at.split("T")[0] : null });
     setShowForm(true);
+    formReveal.reveal();
   };
 
   const handleSave = async () => {
@@ -254,9 +257,11 @@ export default function AdminCouponsPage() {
             aria-pressed={c.is_active}
             onClick={() => toggleActive(c)}
             disabled={!canManage}
-            className={`px-2 py-0.5 rounded-full text-xs font-medium transition ${c.is_active && !expired ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}
+            className="inline-flex items-center"
           >
-            {expired ? t("Admin.Coupons.statusExpired") : c.is_active ? t("Admin.Coupons.statusActive") : t("Admin.Coupons.statusInactive")}
+            <span className={`px-2 py-0.5 rounded-full text-xs font-medium transition ${c.is_active && !expired ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}>
+              {expired ? t("Admin.Coupons.statusExpired") : c.is_active ? t("Admin.Coupons.statusActive") : t("Admin.Coupons.statusInactive")}
+            </span>
           </button>
         );
       },
@@ -293,12 +298,13 @@ export default function AdminCouponsPage() {
 
       {showForm && (
         <form
+          ref={formReveal.ref}
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
             void handleSave();
           }}
-          className="rounded-2xl border border-border bg-card p-5 space-y-4"
+          className="scroll-mt-20 rounded-2xl border border-border bg-card p-5 space-y-4"
         >
           <div className="flex items-center justify-between">
             <h3 className="font-semibold">{editing ? t("Admin.Coupons.editCoupon") : t("Admin.Coupons.newCoupon")}</h3>
