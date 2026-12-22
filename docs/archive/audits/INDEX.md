@@ -4,7 +4,7 @@
 
 Reviews and agent notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-97 files. The subject column is the file's own first sentence, so a
+99 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -64,6 +64,8 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`m4-qa-blackbox-results.md`](m4-qa-blackbox-results.md) | M4 Stock Signals: Müstəqil Black-Box QA Yoxlama və Defekt Hesabatı | M4 fazası çərçivəsində tətbiq olunmuş bütün ehtiyat siqnalları — **Az qalan ehtiyat (Low Stock)**, **Bitmiş ehtiyat (Out of Stock)**, **Satılmayan mallar və don | 18 KB |
 | [`m4-stock-signals-test-plan.md`](m4-stock-signals-test-plan.md) | M4 Stock Signals: Hərtərəfli Black-Box QA Test Planı və Test Keysləri | Bu sənəd M4 fazasında tətbiq olunan bütün funksionallıqların, riyazi düsturların, təhlükəsizlik/RBAC qaydalarının və istifadəçi təcrübəsinin (UX) hərtərəfli və | 14 KB |
 | [`m4b-store-notifications-notes.md`](m4b-store-notifications-notes.md) | M4b Store Notifications Build Round 1 Audit Notes | Branch `agent/m4b-fix-1`, one commit per item. | 12 KB |
+| [`nav-1-admin-modules-notes.md`](nav-1-admin-modules-notes.md) | NAV-1 build notes | Built 2026-12-18 by parallel Sonnet and Haiku sub-agents, each branch audited and merged by the orchestrator, then two clean-up rounds (DRY/SOLID, test audit). | 1 KB |
+| [`nav-1-admin-modules-qa.md`](nav-1-admin-modules-qa.md) | NAV-1 test plan | Spec: `docs/tasks/nav-1-admin-modules.md`. | 1 KB |
 | [`order-admin-notes-notes.md`](order-admin-notes-notes.md) | Order admin notes: review notes | Branch `fix/order-admin-notes`, stacked on `phase/reproducible-database` (PR #51). | 9 KB |
 | [`p-design-system-base-notes.md`](p-design-system-base-notes.md) | Slice P design system base: builder notes | Spec `docs/archive/tasks/p-design-system-base.md`, design note `docs/archive/design-notes/p-design-system-base.md`, QA plan `docs/archive/audits/p-design-system-base-qa.md`. | 2 KB |
 | [`p-design-system-base-qa.md`](p-design-system-base-qa.md) | Slice P design system base: QA plan and evidence | Spec: `docs/archive/tasks/p-design-system-base.md`. | 2 KB |

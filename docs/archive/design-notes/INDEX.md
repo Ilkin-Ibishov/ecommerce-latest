@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-64 files. The subject column is the file's own first sentence, so a
+65 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -34,6 +34,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`m4b-store-notifications.md`](m4b-store-notifications.md) | M4b design note — Notifications: the admin's inbox | Every name below was read in the file cited. | 17 KB |
 | [`multi-tenancy-t2.md`](multi-tenancy-t2.md) | Design note: multi-tenancy T2, database isolation | Basis: `docs/archive/design-notes/shared-multi-tenancy-t0.md` (spike passed, GO on `store_api`), `docs/archive/tasks/shared-multi-tenancy.md` §4. | 9 KB |
 | [`multi-tenancy-t4-t5.md`](multi-tenancy-t4-t5.md) | Design note: multi-tenancy T4/T5 (runtime branding, per-host SEO, provisioning, control plane) | These parts do not need DB or API isolation (T2/T3) to be built, but **activation of a second real store does** (§3 gate). | 13 KB |
+| [`nav-1-admin-modules.md`](nav-1-admin-modules.md) | NAV-1: admin menu by module, a calmer "Bu gün" | table, tiles and labels live there). | 4 KB |
 | [`observability.md`](observability.md) | Observability: Sentry and structured logging (epic #133) | API (Railway): `SENTRY_DSN`, optional `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`. | 2 KB |
 | [`order-admin-notes.md`](order-admin-notes.md) | Design note: order admin notes that are saved and stay private | phase: a bug fix that needs one new table. | 5 KB |
 | [`p-design-system-base.md`](p-design-system-base.md) | Design note: slice P, design system base | Spec: `docs/archive/tasks/p-design-system-base.md`. | 3 KB |
