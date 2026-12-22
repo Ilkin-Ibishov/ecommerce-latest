@@ -11,6 +11,6 @@ For isolated bug fixes or test fixes without a spec in `docs/tasks/`:
 2. Follow scoped rules once:
    - UI (`artifacts/store/`): `t()` keys in `az`/`en`/`ru` (`locale-key-add`), `src/components/ui/`, `modern-web-guidance` search first.
    - API (`artifacts/api-server/`): Express 5 rules, `@workspace/api-zod` `.safeParse()`, `sendDbError` / `sendInternalError`.
-   - DB (`supabase/`): `db-migration-safe`.
+   - DB (`supabase/`): `supabase/AGENTS.md` (loads by itself there; identifiers via subagent `schema-verifier`).
 3. Iterate with targeted tests: `pnpm exec vitest --run --pool=threads --maxWorkers=2 <test-file>`.
 4. Run `pnpm run preflight` before pushing, and match PR review scope to `docs/agent-workflow.md` (§ Roles on a PR).
