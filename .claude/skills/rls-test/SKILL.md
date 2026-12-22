@@ -1,6 +1,6 @@
 ---
 name: rls-test
-description: "Template for a test that proves row level security on a table really holds: a positive control, a refusal for anon and for another store, and a check that the test goes red with RLS off. Use when adding a table, a policy, a grant or a view, or when a review asks whether RLS is tested."
+description: "Template for a test proving a table's RLS holds: a positive control, refusals for anon and another store, and red with RLS off. Use when adding a table, policy, grant or view."
 ---
 
 # Testing RLS so that it can fail

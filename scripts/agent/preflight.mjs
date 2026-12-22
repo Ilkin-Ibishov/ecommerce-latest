@@ -13,6 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runQuiet } from './run-quiet.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const args = process.argv.slice(2);
@@ -21,13 +22,12 @@ const BASE = baseIdx > -1 && args[baseIdx + 1] ? args[baseIdx + 1] : 'origin/mai
 const FULL_TESTS = args.includes('--full-tests');
 const SKIP_TYPECHECK = args.includes('--skip-typecheck');
 
-function run(cmd, cmdArgs, label) {
+// Long-output checks go through run-quiet.mjs: one line when green, the failure part when red.
+function runLogged(name, cmd, cmdArgs, label) {
   console.log(`\n==> ${label}`);
-  if (process.platform === 'win32' && cmd !== 'node') {
-    execFileSync('cmd.exe', ['/d', '/s', '/c', cmd, ...cmdArgs], { cwd: ROOT, stdio: 'inherit' });
-    return;
-  }
-  execFileSync(cmd === 'node' ? process.execPath : cmd, cmdArgs, { cwd: ROOT, stdio: 'inherit' });
+  if (runQuiet(name, cmd, cmdArgs)) return;
+  console.error(`\nPreflight failed at: ${label}.`);
+  process.exit(1);
 }
 
 function capture(cmd, cmdArgs) {
@@ -76,12 +76,12 @@ function checkMigrationOrderAndSnapshot(changed) {
 const changed = getChangedFiles();
 console.log(`Preflight against ${BASE}: ${changed.length} changed file(s).`);
 
-run('node', ['scripts/audit/check-invariants.mjs'], 'Invariants');
+runLogged('invariants', 'node', ['scripts/audit/check-invariants.mjs'], 'Invariants');
 
 const hasDocs = changed.some((f) => f.endsWith('.md') || f.startsWith('docs/'));
 if (hasDocs) {
-  run('node', ['scripts/docs/build-index.mjs', '--check'], 'Docs index check');
-  run('node', ['scripts/docs/check-size.mjs'], 'Docs size budget');
+  runLogged('docs-index', 'node', ['scripts/docs/build-index.mjs', '--check'], 'Docs index check');
+  runLogged('docs-size', 'node', ['scripts/docs/check-size.mjs'], 'Docs size budget');
 }
 
 checkMigrationOrderAndSnapshot(changed);
@@ -94,7 +94,7 @@ if (hasRoutes && !hasOpenApi) {
 
 const hasCode = changed.some((f) => /^(artifacts|lib|scripts)\/.*\.(ts|tsx|js|mjs|cjs)$/.test(f));
 if (hasCode && !SKIP_TYPECHECK) {
-  run('pnpm', ['run', 'typecheck'], 'Typecheck');
+  runLogged('typecheck', 'pnpm', ['run', 'typecheck'], 'Typecheck');
 }
 
 const changedUnitTests = changed.filter(
@@ -105,9 +105,10 @@ const changedUnitTests = changed.filter(
 );
 
 if (FULL_TESTS) {
-  run('pnpm', ['test:unit'], 'Full offline unit suite');
+  runLogged('test-unit', 'pnpm', ['test:unit'], 'Full offline unit suite');
 } else if (changedUnitTests.length) {
-  run(
+  runLogged(
+    'test-unit-changed',
     'pnpm',
     [
       'exec',
@@ -124,7 +125,7 @@ if (FULL_TESTS) {
     `Targeted offline unit tests (${changedUnitTests.length})`
   );
 } else {
-  console.log('\nNo changed *.test.ts(x) files detected; run `pnpm test:unit` once before final PR merge.');
+  console.log('\nNo changed *.test.ts(x) files detected; run `pnpm run verify` once before final PR merge.');
 }
 
 console.log('\nPreflight passed.');
