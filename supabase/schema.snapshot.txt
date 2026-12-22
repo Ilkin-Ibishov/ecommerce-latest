@@ -360,6 +360,9 @@ column | counter_sale_line_costs.store_id | uuid not null default public.default
 column | counter_sale_line_costs.unit_cost | numeric(12,4)
 column | counter_sale_lines.bundle_id | uuid
 column | counter_sale_lines.charged_unit_price | numeric(10,2) not null
+column | counter_sale_lines.discount_type | text
+column | counter_sale_lines.discount_value | numeric(10,2)
+column | counter_sale_lines.line_discount | numeric(12,2) not null default 0
 column | counter_sale_lines.line_no | integer not null
 column | counter_sale_lines.list_unit_price | numeric(10,2) not null
 column | counter_sale_lines.net_line_total | numeric(12,2) not null
@@ -1376,6 +1379,7 @@ constraint | counter_sale_line_costs.counter_sale_line_costs_pkey | PRIMARY KEY 
 constraint | counter_sale_line_costs.counter_sale_line_costs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | counter_sale_line_costs.counter_sale_line_costs_store_id_sale_id_line_no_fkey | FOREIGN KEY (store_id, sale_id, line_no) REFERENCES public.counter_sale_lines(store_id, sale_id, line_no) ON DELETE CASCADE
 constraint | counter_sale_line_costs.counter_sale_line_costs_unit_cost_check | CHECK ((unit_cost >= (0)::numeric))
+constraint | counter_sale_lines.chk_counter_sale_lines_discount | CHECK ((((discount_type IS NULL) AND (discount_value IS NULL) AND (line_discount = (0)::numeric)) OR ((discount_type IS NOT NULL) AND (discount_type = ANY (ARRAY['percent'::text, 'amount'::text])) AND (discount_value IS NOT NULL) AND (discount_value > (0)::numeric) AND ((discount_type = 'amount'::text) OR (discount_value <= (100)::numeric)) AND (line_discount >= (0)::numeric) AND (line_discount <= (charged_unit_price * (quantity)::numeric)) AND ((discount_type = 'percent'::text) OR (line_discount = discount_value)))))
 constraint | counter_sale_lines.counter_sale_lines_bundle_id_fkey | FOREIGN KEY (store_id, bundle_id) REFERENCES public.bundles(store_id, id) ON DELETE RESTRICT
 constraint | counter_sale_lines.counter_sale_lines_charged_unit_price_check | CHECK ((charged_unit_price >= (0)::numeric))
 constraint | counter_sale_lines.counter_sale_lines_line_no_check | CHECK ((line_no > 0))
@@ -8383,6 +8387,53 @@ BEGIN
       RAISE EXCEPTION 'A till correction must be above on hand and at most the cart quantity' USING ERRCODE = 'ST077';
     END IF;
   END IF;
+  -- Line discounts: the till sends what was typed (discount_type, discount_value); the amount is worked out here, from
+  -- the whole line, rounded half up to 1 qəpik. A line without one gets 0. ST096: not a usable discount.
+  IF EXISTS (
+    SELECT 1 FROM jsonb_array_elements(p_sale->'lines') l
+    WHERE (l->>'discount_type' IS NOT NULL OR l->>'discount_value' IS NOT NULL)
+      AND NOT COALESCE(CASE
+        WHEN jsonb_typeof(l->'discount_value') IS DISTINCT FROM 'number' THEN false
+        WHEN (l->>'discount_value')::numeric <= 0
+          OR (l->>'discount_value')::numeric <> round((l->>'discount_value')::numeric, 2) THEN false
+        WHEN l->>'discount_type' = 'percent' THEN (l->>'discount_value')::numeric <= 100
+        WHEN l->>'discount_type' = 'amount' THEN
+          (l->>'discount_value')::numeric <= (l->>'charged_unit_price')::numeric * (l->>'quantity')::integer
+      END, false)
+  ) THEN
+    RAISE EXCEPTION 'A line discount is a percent up to 100 or an amount up to the line, with at most two decimals'
+      USING ERRCODE = 'ST096';
+  END IF;
+  -- Rules §5: a gift box takes no discount on top, whoever sells it.
+  IF EXISTS (
+    SELECT 1 FROM jsonb_array_elements(p_sale->'lines') l
+    JOIN public.product_variants pv ON pv.id = (l->>'variant_id')::uuid
+    JOIN public.products p ON p.id = pv.product_id AND p.kind = 'bundle'
+    WHERE l->>'discount_type' IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'A gift box takes no line discount' USING ERRCODE = 'ST097';
+  END IF;
+  p_sale := jsonb_set(p_sale, '{lines}', (
+    SELECT jsonb_agg(l || jsonb_build_object('line_discount', CASE l->>'discount_type'
+        WHEN 'percent' THEN round((l->>'charged_unit_price')::numeric * (l->>'quantity')::integer
+                                  * (l->>'discount_value')::numeric / 100, 2)
+        WHEN 'amount' THEN (l->>'discount_value')::numeric
+        ELSE 0 END) ORDER BY o)
+    FROM jsonb_array_elements(p_sale->'lines') WITH ORDINALITY AS e(l, o)));
+  -- With a line discount in the sale, prices less every discount must give the net lines and the total. Otherwise a
+  -- net total lower than the discounts it names would pass the seller's limit unseen.
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(p_sale->'lines') l WHERE l->>'discount_type' IS NOT NULL)
+     AND (EXISTS (
+            SELECT 1 FROM jsonb_to_recordset(p_sale->'lines') AS l(
+              quantity integer, charged_unit_price numeric, line_discount numeric, net_line_total numeric)
+            WHERE l.net_line_total > l.quantity * l.charged_unit_price - l.line_discount)
+          OR (SELECT sum(l.quantity * l.charged_unit_price - l.line_discount)
+              FROM jsonb_to_recordset(p_sale->'lines') AS l(
+                quantity integer, charged_unit_price numeric, line_discount numeric))
+             - COALESCE((p_sale->>'bundle_discount')::numeric, 0) - COALESCE((p_sale->>'owner_discount')::numeric, 0)
+             <> v_total) THEN
+    RAISE EXCEPTION 'Prices less discounts do not give the sale total %', v_total USING ERRCODE = 'ST023';
+  END IF;
   IF EXISTS (SELECT 1 FROM jsonb_array_elements(p_sale->'lines') l WHERE (l->>'net_line_total')::numeric < 0)
      OR (SELECT sum((l->>'net_line_total')::numeric) FROM jsonb_array_elements(p_sale->'lines') l) <> v_total THEN
     RAISE EXCEPTION 'Line totals do not sum to the sale total %', v_total USING ERRCODE = 'ST023';
@@ -8425,8 +8476,9 @@ BEGIN
   v_override := public.has_permission(p_session_user, 'discounts.override');
   v_settings := public.counter_settings_effective(v_store);
   v_has_zero := v_total <= 0 OR EXISTS (
-    SELECT 1 FROM jsonb_to_recordset(p_sale->'lines') AS l(charged_unit_price numeric)
-    WHERE l.charged_unit_price <= 0
+    SELECT 1 FROM jsonb_to_recordset(p_sale->'lines') AS l(
+      quantity integer, charged_unit_price numeric, line_discount numeric)
+    WHERE l.quantity * l.charged_unit_price - l.line_discount <= 0
   );
   IF v_has_zero THEN
     IF NOT v_override THEN
@@ -8452,10 +8504,11 @@ BEGIN
       RAISE EXCEPTION 'A seller may not sell above the standard price beyond the store''s setting' USING ERRCODE = 'ST083';
     END IF;
     SELECT sum(l.quantity * pv.price),
-           sum(l.quantity * GREATEST(pv.price - l.charged_unit_price, 0)),
+           sum(l.quantity * GREATEST(pv.price - l.charged_unit_price, 0) + l.line_discount),
            sum(l.quantity * COALESCE(vc.avg_cost, vc.cost_price, 0))
     INTO v_list_total, v_cuts, v_cost
-    FROM jsonb_to_recordset(p_sale->'lines') AS l(variant_id uuid, quantity integer, charged_unit_price numeric)
+    FROM jsonb_to_recordset(p_sale->'lines') AS l(
+      variant_id uuid, quantity integer, charged_unit_price numeric, line_discount numeric)
     JOIN public.product_variants pv ON pv.id = l.variant_id
     LEFT JOIN public.variant_costs vc ON vc.variant_id = l.variant_id;
     v_cuts := v_cuts + COALESCE((p_sale->>'owner_discount')::numeric, 0);
@@ -8513,16 +8566,17 @@ BEGIN
   ORDER BY e->>'method';
   INSERT INTO public.counter_sale_lines (
     sale_id, line_no, variant_id, quantity, list_unit_price, charged_unit_price, bundle_id,
-    net_line_total, price_mismatch, reservation_override
+    net_line_total, price_mismatch, reservation_override, discount_type, discount_value, line_discount
   )
   SELECT
     v_id, l.line_no, l.variant_id, l.quantity, pv.price, l.charged_unit_price, l.bundle_id,
     l.net_line_total,
     l.charged_unit_price <> pv.price,
-    COALESCE(r.reserved, 0) > 0 AND pv.on_hand - COALESCE(r.reserved, 0) - s.sale_qty < 0
+    COALESCE(r.reserved, 0) > 0 AND pv.on_hand - COALESCE(r.reserved, 0) - s.sale_qty < 0,
+    l.discount_type, l.discount_value, l.line_discount
   FROM jsonb_to_recordset(p_sale->'lines') AS l(
     line_no integer, variant_id uuid, quantity integer, charged_unit_price numeric,
-    bundle_id uuid, net_line_total numeric)
+    bundle_id uuid, net_line_total numeric, discount_type text, discount_value numeric, line_discount numeric)
   JOIN public.product_variants pv ON pv.id = l.variant_id
   JOIN (
     SELECT (x->>'variant_id')::uuid AS variant_id, sum((x->>'quantity')::integer) AS sale_qty
