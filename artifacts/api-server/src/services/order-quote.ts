@@ -16,7 +16,7 @@ export interface OrderQuoteInput {
   couponCode?: string | null;
   displayedTotal: unknown;
   displayedDeliveryFee?: unknown;
-  /** S10: the city and method chosen; required once the store has delivery methods. */
+  /** S10: the city and method chosen; required once the store has delivery methods (pickup needs no city, #508). */
   city?: string | null;
   deliveryMethodId?: string | null;
 }
@@ -41,7 +41,7 @@ export interface OrderQuote {
   couponId: string | null;
   items: QuotedOrderItem[];
   /** S10: set when the store has delivery methods; the order is placed with this city and method. */
-  delivery: { city: string; methodId: string } | null;
+  delivery: { city: string | null; methodId: string; methodName: string; isPickup: boolean } | null;
 }
 
 export type OrderQuoteResult =
@@ -168,7 +168,9 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
     });
     deliveryFee = quote !== null ? quote.fee : null;
   }
-  const delivery = choice.kind === "ok" ? { city: choice.city, methodId: choice.method.id } : null;
+  const delivery = choice.kind === "ok"
+    ? { city: choice.city, methodId: choice.method.id, methodName: choice.method.name, isPickup: choice.method.is_pickup }
+    : null;
   const totalAzn = deliveryFee !== null ? orderTotal(subtotal, discountAmount, deliveryFee) : netGoods;
 
   // Verify displayed_total (and optional displayed_delivery_fee) before mutating stock

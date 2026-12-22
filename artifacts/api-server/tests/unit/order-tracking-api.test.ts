@@ -231,6 +231,10 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
         discount_azn: 5,
         created_at: "2024-01-15T10:30:00Z",
         user_id: userId,
+        delivery_method_name: "Kuryer",
+        promised_from: "2024-01-16",
+        promised_to: "2024-01-17",
+        delivery_time_choice: "asap",
       };
 
       const itemsData = [
@@ -320,6 +324,11 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
       expect(body.total_azn).toBe(75.5);
       expect(body.discount_azn).toBe(5);
       expect(body.created_at).toBe("2024-01-15T10:30:00Z");
+      // #506, #508: how and when
+      expect(body).toMatchObject({
+        delivery_method_name: "Kuryer", promised_from: "2024-01-16", promised_to: "2024-01-17",
+        delivery_time_choice: "asap", delivery_slot_start: null, delivery_slot_end: null,
+      });
 
       // Verify order_items array with computed line_total
       expect(body.order_items).toHaveLength(2);

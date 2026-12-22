@@ -9,6 +9,7 @@ import { shortOnHandItems } from "../lib/order-stock-errors";
 import { queueNotification } from "../lib/notifications";
 import { param } from "../lib/param";
 import { addressDetailsOf } from "../lib/address-details";
+import { scheduleOf } from "../lib/delivery-time";
 import { recordDeliveryAttempt } from "../lib/delivery-attempts";
 
 // S10 (rules §1, roles-and-permissions §4): the courier's own deliveries. Open ones (ready, shipped, failed) and
@@ -27,7 +28,7 @@ router.get("/courier/orders", platformStatus("admin_read"), requireCourier, asyn
   const since = new Date(Date.now() - DAY_MS).toISOString();
   const { data: orders, error } = await db
     .from("orders")
-    .select("id, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, delivery_lat, delivery_lng, address_changed_at, city, delivery_method_name, notes, courier_note, total_azn, created_at, updated_at, order_items(id, product_title_snapshot, variant_title_snapshot, quantity)")
+    .select("id, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, delivery_lat, delivery_lng, address_changed_at, city, delivery_method_name, promised_from, promised_to, delivery_time_choice, delivery_slot_start, delivery_slot_end, next_delivery_date, notes, courier_note, total_azn, created_at, updated_at, order_items(id, product_title_snapshot, variant_title_snapshot, quantity)")
     .eq("courier_id", req.user!.id)
     .or(`status.in.(${OPEN.join(",")}),and(status.in.(${DONE.join(",")}),updated_at.gte."${since}")`)
     .order("created_at", { ascending: true })
@@ -64,6 +65,9 @@ router.get("/courier/orders", platformStatus("admin_read"), requireCourier, asyn
       address_changed_at: open ? o.address_changed_at : null,
       city: o.city,
       delivery_method_name: o.delivery_method_name,
+      // #506, #508: when the customer expects it; next_delivery_date is the new day after a failed attempt (#496).
+      ...scheduleOf(o),
+      next_delivery_date: o.next_delivery_date ?? null,
       notes: o.notes,
       courier_note: o.courier_note,
       total,

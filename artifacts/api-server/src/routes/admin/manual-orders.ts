@@ -13,6 +13,7 @@ import { isStErrorCode, sendDbError } from "../../lib/db-error";
 import type { DbHandle } from "../../lib/store-db";
 import { storeIdOf } from "../../lib/store-scope";
 import { addressArg } from "../../lib/address-details";
+import { isDeliveryTimeOk, scheduleArg } from "../../lib/delivery-time";
 
 // S9 (rules §4, design note s9-manual-orders §3): staff type a phone or WhatsApp order. Priced like checkout with the
 // current list prices and the store's fee rule or the chosen delivery method (S10) (no coupon), placed by place_manual_order in one transaction that holds
@@ -79,7 +80,7 @@ router.post("/admin/orders/manual", requireTeam, guard("POST /admin/orders/manua
     return;
   }
   const parsed = CreateManualOrderBody.safeParse(req.body);
-  if (!parsed.success || parsed.data.items.some((i) => !Number.isInteger(i.quantity))) {
+  if (!parsed.success || parsed.data.items.some((i) => !Number.isInteger(i.quantity)) || !isDeliveryTimeOk(parsed.data.delivery_time)) {
     res.status(400).json({ error: "invalid_input" });
     return;
   }
@@ -122,8 +123,14 @@ router.post("/admin/orders/manual", requireTeam, guard("POST /admin/orders/manua
   const deliveryFee = quoted.quote.deliveryFee;
   const total = (cents(subtotal) + cents(deliveryFee ?? 0)) / 100;
 
-  const customerId = await customerByPhone(db, body.customer_phone);
   const delivery = quoted.quote.delivery;
+  // #508: as at checkout, pickup needs no address; the order then carries the method's name in its place.
+  const address = body.delivery_address?.trim() || (delivery?.isPickup ? delivery.methodName : "");
+  if (!address) {
+    res.status(400).json({ error: "address_required" });
+    return;
+  }
+  const customerId = await customerByPhone(db, body.customer_phone);
   const args = {
     p_order_id: orderId,
     p_actor: actorId,
@@ -131,7 +138,7 @@ router.post("/admin/orders/manual", requireTeam, guard("POST /admin/orders/manua
     p_user_id: customerId ?? undefined,
     p_customer_name: body.customer_name.trim(),
     p_customer_phone: body.customer_phone.trim(),
-    p_delivery_address: body.delivery_address.trim(),
+    p_delivery_address: address,
     p_notes: body.notes?.trim() || undefined,
     p_subtotal: subtotal,
     p_delivery_fee: deliveryFee ?? undefined,
@@ -141,7 +148,7 @@ router.post("/admin/orders/manual", requireTeam, guard("POST /admin/orders/manua
   };
   // S10: on a store with delivery methods the order also takes its city and method (the database prices the fee again).
   const { error } = delivery
-    ? await db.rpc("place_manual_order_with_delivery", { ...args, p_city: delivery.city, p_method: delivery.methodId })
+    ? await db.rpc("place_manual_order_with_delivery", { ...args, p_city: delivery.city, p_method: delivery.methodId, p_schedule: scheduleArg(body.delivery_time) })
     : await db.rpc("place_manual_order", args);
   if (error) {
     if (idem.key && isDuplicateOf(error, "orders_pkey")) {

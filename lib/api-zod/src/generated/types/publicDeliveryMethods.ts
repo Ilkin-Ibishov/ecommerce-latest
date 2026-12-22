@@ -5,10 +5,10 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { DeliveryMethod } from './deliveryMethod';
+import type { PublicDeliveryMethod } from './publicDeliveryMethod';
 
 export interface PublicDeliveryMethods {
   /** False when the store has set up no delivery method; checkout then keeps the old fee rule. */
   has_methods: boolean;
-  methods: DeliveryMethod[];
+  methods: PublicDeliveryMethod[];
 }

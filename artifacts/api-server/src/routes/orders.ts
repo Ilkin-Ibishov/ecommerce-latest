@@ -14,6 +14,7 @@ import { idForAttempt, readIdempotencyKey } from "../lib/idempotency";
 import { findOrderReplay } from "../lib/order-replay";
 import { sendDbError } from "../lib/db-error";
 import { addressDetailsOf } from "../lib/address-details";
+import { isDeliveryTimeOk, loadOrderSchedule, scheduleOf } from "../lib/delivery-time";
 
 const router = Router();
 
@@ -43,7 +44,12 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     displayed_delivery_fee,
     city,
     delivery_method_id,
+    delivery_time,
   } = req.validatedBody as z.infer<typeof OrderBodySchema>;
+  if (!isDeliveryTimeOk(delivery_time)) {
+    res.status(400).json({ error: "invalid_input" });
+    return;
+  }
 
   const admin = storeDb(req);
   // F-07 (#440): fail fast before quoting if the account lacks a verified users.phone.
@@ -67,6 +73,13 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     return;
   }
   const { subtotal, discount: discountAmount, deliveryFee, netGoods, total: totalAzn, couponId, items: orderItems, delivery } = quoted.quote;
+  // #508: pickup needs no address; the order then carries the method's name where an address would be.
+  const isPickup = delivery?.isPickup === true;
+  const deliveryAddress = delivery_address?.trim() || (isPickup ? delivery!.methodName : "");
+  if (!deliveryAddress) {
+    res.status(400).json({ error: "address_required" });
+    return;
+  }
 
   // A retried attempt (same Idempotency-Key) gets the first attempt's order back instead of a second order (AR-13).
   const orderId = idem.key
@@ -92,10 +105,10 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
       userId: user.id,
       customerName: customer_name,
       customerPhone: verifiedPhone,
-      deliveryAddress: delivery_address,
-      addressDetails: address_details,
-      addressBook: { customerAddressId: customer_address_id ?? null, save: save_address ?? false, label: address_label ?? null },
-      location: delivery_location ?? null,
+      deliveryAddress,
+      addressDetails: isPickup ? null : address_details,
+      addressBook: isPickup ? null : { customerAddressId: customer_address_id ?? null, save: save_address ?? false, label: address_label ?? null },
+      location: isPickup ? null : delivery_location ?? null,
       notes: notes ?? null,
       subtotal,
       discount: discountAmount,
@@ -104,6 +117,7 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
       couponId,
       items: orderItems,
       delivery,
+      deliveryTime: delivery_time ?? null,
     },
   );
   if (!placed.ok) {
@@ -142,6 +156,8 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     total: totalAzn,
     delivery_fee: deliveryFee,
     customer_phone: verifiedPhone,
+    // #506: the dates the order was saved with, so the page shows those and not its own guess.
+    ...(await loadOrderSchedule(admin, order.id)),
   });
   return;
 });
@@ -168,7 +184,7 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
   // Fetch order — support full UUID or the short ID (first 8 hex digits) that the shop's links carry
   let orderQuery = admin
     .from("orders")
-    .select("id, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, total_azn, discount_azn, subtotal_azn, delivery_fee_azn, created_at, user_id, is_pickup")
+    .select("id, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, total_azn, discount_azn, subtotal_azn, delivery_fee_azn, created_at, user_id, is_pickup, delivery_method_name, promised_from, promised_to, delivery_time_choice, delivery_slot_start, delivery_slot_end")
     .eq("user_id", user.id);
 
   if (ORDER_UUID_RE.test(id)) {
@@ -238,6 +254,9 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
     created_at: order.created_at,
     // #493: the tracking page shows a pickup order without a shipped step.
     is_pickup: order.is_pickup === true,
+    // #506, #508: how and when the customer gets the order.
+    delivery_method_name: order.delivery_method_name ?? null,
+    ...scheduleOf(order),
     order_items,
     status_history: history ?? [],
   });
