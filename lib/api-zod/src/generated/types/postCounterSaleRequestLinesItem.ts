@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { PostCounterSaleRequestLinesItemDiscountType } from './postCounterSaleRequestLinesItemDiscountType';
 
 export type PostCounterSaleRequestLinesItem = {
   variant_id: string;
@@ -23,4 +24,11 @@ export type PostCounterSaleRequestLinesItem = {
      * @maximum 10000
      */
   counted_quantity?: number;
+  /** The line's own discount: percent is of the whole line, amount is AZN off the whole line. Send it with discount_value. Not for a gift box (409 box_no_line_discount). */
+  discount_type?: PostCounterSaleRequestLinesItemDiscountType;
+  /**
+     * Up to 100 for a percent, up to the line for an amount, at most two decimals (400 invalid_line_discount).
+     * @minimum 0.01
+     */
+  discount_value?: number;
 };

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { allocate, priceCounterSale, type BundleDefinition, type PricingLine } from "@workspace/counter-pricing";
+import { allocate, lineDiscountQ, priceCounterSale, type BundleDefinition, type LineDiscount, type PricingLine } from "@workspace/counter-pricing";
 
 const line = (line_no: number, variant_id: string, quantity: number, price: number, bundle_id?: string): PricingLine =>
   ({ line_no, variant_id, quantity, charged_unit_price: price, bundle_id });
@@ -83,5 +83,57 @@ describe("counter pricing", () => {
         r.lines.forEach((l) => expect(l.net_line_total).toBeGreaterThanOrEqual(0));
       },
     ));
+  });
+
+  describe("a line's own discount", () => {
+    const off = (l: PricingLine, type: LineDiscount["type"], value: number): PricingLine => ({ ...l, discount: { type, value } });
+
+    it("comes before the sale discount, which is spread over what is left", () => {
+      const r = priceCounterSale([line(1, "vase", 1, 100), off(line(2, "candle", 3, 10), "percent", 10)], [], 7);
+      expect(r.lines.map((l) => l.line_discount)).toEqual([0, 3]);
+      expect(r.lines.map((l) => l.net_line_total)).toEqual([94.49, 25.51]);
+      expect(r).toMatchObject({ owner_discount: 7, total_amount: 120 });
+    });
+
+    it("rounds a percent half up, once for the whole line", () => {
+      const net = (qty: number, price: number, percent: number) =>
+        priceCounterSale([off(line(1, "A", qty, price), "percent", percent)], [], 0).lines[0];
+      expect(net(3, 3.33, 12.5)).toMatchObject({ line_discount: 1.25, net_line_total: 8.74 });
+      expect(net(1, 0.9, 5)).toMatchObject({ line_discount: 0.05, net_line_total: 0.85 });
+      expect(net(1, 0.1, 1)).toMatchObject({ line_discount: 0, net_line_total: 0.1 });
+      expect(net(4, 10, 10)).toMatchObject({ line_discount: 4, net_line_total: 36 });
+    });
+
+    it("takes AZN off the line once, and never more than the line", () => {
+      expect(priceCounterSale([off(line(1, "A", 3, 10), "amount", 10)], [], 0).total_amount).toBe(20);
+      expect(lineDiscountQ(2000, { type: "amount", value: 25 })).toBe(2000);
+      expect(lineDiscountQ(2000, null)).toBe(0);
+    });
+
+    it("a gift box still takes no share of the sale discount beside a discounted line", () => {
+      const giftBox = { ...line(1, "box", 1, 65), no_sale_discount: true };
+      const r = priceCounterSale([giftBox, off(line(2, "candle", 3, 10), "amount", 5)], [], 5);
+      expect(r.lines.map((l) => l.net_line_total)).toEqual([65, 20]);
+    });
+
+    it("any cart: prices less every discount are the total, and no line is negative", () => {
+      const discount = fc.option(fc.oneof(
+        fc.record({ type: fc.constant("percent" as const), value: fc.integer({ min: 1, max: 10_000 }).map((n) => n / 100) }),
+        fc.record({ type: fc.constant("amount" as const), value: fc.integer({ min: 1, max: 300_000 }).map((n) => n / 100) }),
+      ));
+      fc.assert(fc.property(
+        fc.array(fc.record({ qty: fc.integer({ min: 1, max: 9 }), price: fc.integer({ min: 0, max: 50_000 }), discount }), { minLength: 1, maxLength: 15 }),
+        fc.integer({ min: 0, max: 100_000 }),
+        (cart, ownerQ) => {
+          const lines = cart.map((c, i) => ({ ...line(i + 1, `V${i}`, c.qty, c.price / 100), discount: c.discount }));
+          const r = priceCounterSale(lines, [], ownerQ / 100);
+          const gross = cart.reduce((s, c) => s + c.qty * c.price, 0);
+          const own = r.lines.reduce((s, l) => s + q(l.line_discount), 0);
+          expect(gross - own - q(r.owner_discount)).toBe(q(r.total_amount));
+          expect(r.lines.reduce((s, l) => s + q(l.net_line_total), 0)).toBe(q(r.total_amount));
+          r.lines.forEach((l) => expect(l.net_line_total).toBeGreaterThanOrEqual(0));
+        },
+      ));
+    });
   });
 });
