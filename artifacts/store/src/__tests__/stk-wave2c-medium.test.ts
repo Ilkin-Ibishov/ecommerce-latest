@@ -130,13 +130,14 @@ describe("STK-013 & STK-014: Stocktake counting locks, recount safety, and blind
   });
 });
 
-describe("STK-016: ReceiptScannerBar resets cost & quantity and guards picker double-click", () => {
-  it("resets unitCost and quantity after scan add and deduplicates rapid picker clicks", async () => {
-    const onAddLine = vi.fn().mockImplementation(() => new Promise((r) => setTimeout(r, 20)));
-    mocks.scanBarcode
-      .mockResolvedValueOnce([{ variant: { id: "v-1", sku: "S1", pack_quantity: 1, price: 10, on_hand: 5 }, product: { title: "Item 1" } }])
-      .mockResolvedValueOnce([{ variant: { id: "v-2", sku: "S2", pack_quantity: 1, price: 15, on_hand: 4 }, product: { title: "Item 2A" } }, { variant: { id: "v-3", sku: "S3", pack_quantity: 1, price: 20, on_hand: 2 }, product: { title: "Item 2B" } }]);
-    render(h(ReceiptScannerBar, { seesCost: true, onAddLine }));
+describe("STK-016: ReceiptScannerBar resets cost & quantity and guards a double click on a match", () => {
+  it("resets unitCost and quantity after scan add and deduplicates rapid clicks on a match", async () => {
+    const onAddLine = vi.fn().mockImplementation(() => new Promise((r) => setTimeout(() => r(true), 20)));
+    const found = (id: string, title: string) => ({ variant_id: id, sku: id, title, image: null, options: [], price: 10, on_hand: 5, pack_quantity: 1 });
+    mocks.adminJson
+      .mockResolvedValueOnce({ matched_by: "barcode", items: [found("v-1", "Item 1")] })
+      .mockResolvedValueOnce({ matched_by: "search", items: [found("v-2", "Item 2A"), found("v-3", "Item 2B")] });
+    render(h(ReceiptScannerBar, { seesCost: true, canLookup: true, nextSortOrder: 1, onAddLine, onRefresh: async () => {}, onPendingChange: vi.fn() }));
     const barcodeInput = screen.getByPlaceholderText("Admin.Receipts.scanBarcode") as HTMLInputElement;
     const qtyInput = screen.getByTitle("Admin.Receipts.quantity") as HTMLInputElement;
     const costInput = screen.getByPlaceholderText("Admin.Receipts.unitCost") as HTMLInputElement;
@@ -144,7 +145,7 @@ describe("STK-016: ReceiptScannerBar resets cost & quantity and guards picker do
     fireEvent.change(qtyInput, { target: { value: "5" } });
     fireEvent.change(costInput, { target: { value: "12.50" } });
     fireEvent.submit(barcodeInput.closest("form")!);
-    await waitFor(() => expect(onAddLine).toHaveBeenCalledWith("v-1", 5, 12.5));
+    await waitFor(() => expect(onAddLine).toHaveBeenCalledWith("v-1", 5, 12.5, 1));
     await waitFor(() => { expect(qtyInput.value).toBe("1"); expect(costInput.value).toBe(""); expect(barcodeInput.value).toBe(""); });
     fireEvent.change(barcodeInput, { target: { value: "222" } });
     fireEvent.submit(barcodeInput.closest("form")!);
@@ -152,8 +153,8 @@ describe("STK-016: ReceiptScannerBar resets cost & quantity and guards picker do
     fireEvent.click(pickBtn);
     fireEvent.click(pickBtn);
     await waitFor(() => expect(onAddLine).toHaveBeenCalledTimes(2));
-    expect(onAddLine).toHaveBeenLastCalledWith("v-2", 1, undefined);
-    // #355: let the pending add finish (the picker closes after it) before the test environment is torn down.
-    await waitFor(() => expect(screen.queryByText("Item 2A")).toBeNull());
+    expect(onAddLine).toHaveBeenLastCalledWith("v-2", 1, undefined, 2);
+    // #355: let the pending add finish before the test environment is torn down.
+    await waitFor(() => expect(screen.queryByText("Admin.Receipts.adding")).toBeNull());
   });
 });

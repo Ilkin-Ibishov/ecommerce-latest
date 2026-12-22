@@ -74,16 +74,17 @@ describe("finding an item by name or SKU", () => {
   });
 
   it("asks before adding a receipt line for a single name match", async () => {
-    mocks.adminJson.mockRejectedValueOnce(new ApiError("Barcode not found", 404)).mockResolvedValueOnce(lookup([ITEM]));
-    const onAddLine = vi.fn().mockResolvedValue(undefined);
-    render(h(ReceiptScannerBar, { seesCost: true, onAddLine }));
+    mocks.adminJson.mockResolvedValueOnce(lookup([ITEM]));
+    const onAddLine = vi.fn().mockResolvedValue(true);
+    render(h(ReceiptScannerBar, { seesCost: true, canLookup: true, nextSortOrder: 1, onAddLine, onRefresh: async () => {}, onPendingChange: vi.fn() }));
     const input = screen.getByPlaceholderText("Admin.Receipts.scanBarcode");
     fireEvent.change(input, { target: { value: "maket" } });
     fireEvent.submit(input.closest("form")!);
-    const pick = await screen.findByRole("button", { name: "Admin.Common.select" });
+    const pick = await screen.findByRole("option");
     expect(onAddLine).not.toHaveBeenCalled();
     fireEvent.click(pick);
-    await waitFor(() => expect(onAddLine).toHaveBeenCalledWith("v-1", 1, undefined));
+    await waitFor(() => expect(onAddLine).toHaveBeenCalledWith("v-1", 1, undefined, 1));
+    await waitFor(() => expect(screen.queryByText("Admin.Receipts.adding")).toBeNull());
   });
 
   it("keeps the system quantity out of the picker while counting", async () => {

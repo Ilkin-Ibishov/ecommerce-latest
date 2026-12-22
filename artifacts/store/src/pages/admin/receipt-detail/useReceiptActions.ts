@@ -35,20 +35,17 @@ export function useReceiptActions({
   const [reverseReason, setReverseReason] = useState("");
   const [reverseError, setReverseError] = useState<string | null>(null);
 
-  const handleAddLine = async (variantId: string, quantity: number, unitCost?: number) => {
-    if (!receiptId || lineBusy) return;
-    setLineBusy(true);
-    setErrorMsg(null);
+  /** False when the line was not saved: the entry bar keeps it on the screen and reads the receipt again itself. */
+  const handleAddLine = async (variantId: string, quantity: number, unitCost: number | undefined, sortOrder: number): Promise<boolean> => {
+    if (!receiptId) return false;
     try {
       await adminJson<Record<string, unknown>>(apiUrl(`/admin/receipts/${receiptId}/lines`), {
         method: "POST",
-        body: JSON.stringify({ variant_id: variantId, quantity, unit_cost: unitCost }),
+        body: JSON.stringify({ variant_id: variantId, quantity, unit_cost: unitCost, sort_order: sortOrder }),
       });
-      await fetchReceipt();
-    } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));
-    } finally {
-      setLineBusy(false);
+      return true;
+    } catch {
+      return false;
     }
   };
 
@@ -170,7 +167,6 @@ export function useReceiptActions({
   };
 
   return {
-    lineBusy,
     reverseOpen,
     setReverseOpen,
     reverseReason,
