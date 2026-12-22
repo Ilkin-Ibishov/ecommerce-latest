@@ -54,7 +54,6 @@ const part = {
     returnToStore: "Вернуться на витрину",
     adminAccessRequired: "Вход для сотрудников",
     signInDescription: "Чтобы управлять магазином, войдите по номеру телефона.",
-    loading: "Загрузка…",
     notAvailable: "Этот раздел только для владельца",
     notAvailableDescription: "У вас нет доступа к этой странице.",
     openMenu: "Открыть меню",
