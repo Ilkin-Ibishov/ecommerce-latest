@@ -1365,6 +1365,9 @@ export type Database = {
         Row: {
           bundle_id: string | null;
           charged_unit_price: number;
+          discount_type: string | null;
+          discount_value: number | null;
+          line_discount: number;
           line_no: number;
           list_unit_price: number;
           net_line_total: number;
@@ -1380,6 +1383,9 @@ export type Database = {
         Insert: {
           bundle_id?: string | null;
           charged_unit_price: number;
+          discount_type?: string | null;
+          discount_value?: number | null;
+          line_discount?: number;
           line_no: number;
           list_unit_price: number;
           net_line_total: number;
@@ -1394,6 +1400,9 @@ export type Database = {
         Update: {
           bundle_id?: string | null;
           charged_unit_price?: number;
+          discount_type?: string | null;
+          discount_value?: number | null;
+          line_discount?: number;
           line_no?: number;
           list_unit_price?: number;
           net_line_total?: number;
