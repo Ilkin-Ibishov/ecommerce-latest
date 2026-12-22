@@ -82,6 +82,10 @@ Status letters and sources: `docs/business-rules.md`.
   A cancel also keeps the units that active holds (online orders, deposits) need: it is refused, naming the items,
   if on hand would drop below what is held [delegated 2026-12-14, S4]. A receipt line may cost 0: it copies the
   supplier's document (a free sample on the invoice), so no "pulsuz" tick is asked there [delegated 2026-12-14, S4].
+- D On a draft receipt the same product at the same cost grows its line; at another cost it makes its own line. A scan
+  with no cost joins the line with no cost, or the product's only line. A seller's typed cost always makes its own line:
+  joining would tell them the cost already on it. A cost above the sale price is a warning, never a refusal, and the last
+  purchase cost shows only with `money.view` [Ilkin 2026-12-22, goods receipt audit].
 - D Cost is computed once, when a movement is posted, and never rewritten: the weighted average is kept at 4
   decimals and shown at 2. Each sale line keeps the average at the moment it was rung up, in an owner-only record
   beside the line [delegated 2026-12-13, S3]. A till sale held for the owner because stock was short takes the

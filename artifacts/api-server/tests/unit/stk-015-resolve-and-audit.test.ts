@@ -167,12 +167,12 @@ describe("STK-015: server-side stocktake resolution quantities and audit logging
         }
         if (table === "goods_receipt_lines") {
           return {
-            insert: () => ({ select: () => ({ single: async () => ({ data: { id: "grl-1", variant_id: V1, quantity: 3 }, error: null }) }) }),
             delete: () => ({ eq: () => ({ eq: () => ({ select: async () => ({ data: [{ id: "grl-1" }], error: null }) }) }) }),
           };
         }
         throw new Error(`Unexpected table: ${table}`);
       },
+      rpc: async () => ({ data: { id: "grl-1", variant_id: V1, quantity: 3, previous_quantity: null, repeated: false }, error: null }),
     };
 
     expect((await invoke(stocktakesRouter, "post", "/admin/stocktakes", { body: { title: "Count" }, admin: db })).status).toBe(201);

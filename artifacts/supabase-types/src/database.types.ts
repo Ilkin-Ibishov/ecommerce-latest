@@ -2601,6 +2601,7 @@ export type Database = {
       goods_receipt_lines: {
         Row: {
           created_at: string;
+          entry_ids: string[];
           id: string;
           quantity: number;
           receipt_id: string;
@@ -2611,6 +2612,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          entry_ids?: string[];
           id?: string;
           quantity: number;
           receipt_id: string;
@@ -2620,6 +2622,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          entry_ids?: string[];
           id?: string;
           quantity?: number;
           receipt_id?: string;
@@ -7496,6 +7499,33 @@ export type Database = {
       counter_lookup: {
         Args: { p_product_id?: string; p_query?: string };
         Returns: Json;
+      };
+      add_goods_receipt_line: {
+        Args: {
+          p_entry_id?: string;
+          p_match_cost?: boolean;
+          p_quantity: number;
+          p_receipt_id: string;
+          p_sort_order?: number;
+          p_unit_cost?: number;
+          p_variant_id: string;
+        };
+        Returns: Json;
+      };
+      last_purchase_costs: {
+        Args: { p_variant_ids: string[] };
+        Returns: {
+          posted_at: string;
+          unit_cost: number;
+          variant_id: string;
+        }[];
+      };
+      receipt_landed_costs: {
+        Args: { p_receipt_id: string };
+        Returns: {
+          landed_unit_cost: number;
+          line_id: string;
+        }[];
       };
       reassign_courier_orders: {
         Args: {

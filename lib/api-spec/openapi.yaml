@@ -472,13 +472,25 @@ paths:
               $ref: "#/components/schemas/GoodsReceiptLineInput"
       responses:
         "201":
-          description: Line added
+          description: Line added, or the line this entry joined
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/GoodsReceiptLine"
+                $ref: "#/components/schemas/GoodsReceiptLineAdded"
         "400":
           description: Error adding line
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Receipt not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The receipt is no longer a draft
           content:
             application/json:
               schema:
@@ -12895,6 +12907,20 @@ components:
         total_cost:
           type: number
           nullable: true
+        sale_price:
+          type: number
+          description: The variant's sale price.
+        last_unit_cost:
+          type: number
+          nullable: true
+          description: Invoice cost on the newest confirmed receipt of this variant. Draft receipts, money.view only.
+        last_cost_at:
+          type: string
+          nullable: true
+        landed_unit_cost:
+          type: number
+          nullable: true
+          description: Unit cost with its share of the extra costs. Confirmed and reversed receipts, money.view only.
         created_at:
           type: string
       required:
@@ -12904,6 +12930,22 @@ components:
         - quantity
         - sort_order
         - created_at
+
+    GoodsReceiptLineAdded:
+      allOf:
+        - $ref: "#/components/schemas/GoodsReceiptLine"
+        - type: object
+          properties:
+            previous_quantity:
+              type: number
+              nullable: true
+              description: The line's quantity before this entry joined it. Null when the entry made a new line.
+            repeated:
+              type: boolean
+              description: This entry was already on the receipt and changed nothing.
+          required:
+            - previous_quantity
+            - repeated
 
     GoodsReceiptLineInput:
       type: object
@@ -12924,6 +12966,12 @@ components:
           type: integer
           minimum: -99999
           maximum: 99999
+        entry_id:
+          type: string
+          format: uuid
+          description: >-
+            One id per scan or typed line, the same on a retry. With it the entry can join a line of the same variant
+            and cost; without it every call makes a line.
       required:
         - variant_id
         - quantity
@@ -12971,6 +13019,13 @@ components:
         transaction_id:
           type: string
           nullable: true
+        posted_at:
+          type: string
+          nullable: true
+        posted_by_name:
+          type: string
+          nullable: true
+          description: Who confirmed the receipt.
         additional_costs:
           type: number
           nullable: true
