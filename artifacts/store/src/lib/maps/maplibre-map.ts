@@ -47,7 +47,7 @@ export function loadMapLibre(): Promise<MapLibreApi> {
       import("maplibre-gl"),
     ])
       .then(([, mod]) => {
-        const api = (mod.default ?? mod) as unknown as MapLibreApi;
+        const api = mod as unknown as MapLibreApi;
         if (!api?.Map || !api?.Marker) throw new Error("MapLibre failed to initialize");
         return api;
       })
