@@ -16,7 +16,7 @@ export function BarcodeInputButtons({
         type="button"
         onClick={onScanClick}
         aria-label={t("Admin.Barcode.scanButton")}
-        className="px-2 rounded border border-border bg-background hover:bg-muted"
+        className="inline-flex items-center justify-center px-2 max-md:min-w-10 rounded border border-border bg-background hover:bg-muted"
       >
         <Camera size={14} />
       </button>
@@ -28,7 +28,7 @@ export function BarcodeInputButtons({
         }}
         aria-label={t("Admin.Barcode.generateCode")}
         title={t("Admin.Barcode.generateCode")}
-        className="px-2 rounded border border-border bg-background hover:bg-muted"
+        className="inline-flex items-center justify-center px-2 max-md:min-w-10 rounded border border-border bg-background hover:bg-muted"
       >
         <Sparkles size={14} />
       </button>

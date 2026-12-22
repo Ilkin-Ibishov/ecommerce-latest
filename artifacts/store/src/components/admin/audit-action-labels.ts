@@ -1,6 +1,7 @@
 import type { MessageKey } from "@/lib/i18n/messages";
 
 export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
+  add_counter_favorite: "Admin.Audit.actions.add_counter_favorite",
   add_delivery_preset: "Admin.Audit.actions.add_delivery_preset",
   add_goods_receipt_line: "Admin.Audit.actions.add_goods_receipt_line",
   add_stocktake_line: "Admin.Audit.actions.add_stocktake_line",
@@ -9,6 +10,7 @@ export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
   approve_cash_close: "Admin.Audit.actions.approve_cash_close",
   approve_customer_return: "Admin.Audit.actions.approve_customer_return",
   assign_order_carrier: "Admin.Audit.actions.assign_order_carrier",
+  remove_counter_favorite: "Admin.Audit.actions.remove_counter_favorite",
   resend_invite: "Admin.Audit.actions.resend_invite",
   rename_team_member: "Admin.Audit.actions.rename_team_member",
   // #542: written by the role functions in the database (create_store_role, save_store_role, delete_store_role,

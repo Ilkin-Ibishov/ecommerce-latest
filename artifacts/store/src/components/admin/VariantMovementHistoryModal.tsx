@@ -86,7 +86,7 @@ export function VariantMovementHistoryModal({
         </DialogHeader>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5">
           {loading ? (
             <div className="text-sm text-muted-foreground py-8 text-center flex items-center justify-center gap-2">
               <Clock className="animate-spin" size={16} /> {t("Admin.Variants.loadingTrail")}
@@ -104,26 +104,26 @@ export function VariantMovementHistoryModal({
                 const actorName = m.users?.full_name || m.users?.role || t("Admin.Variants.system");
 
                 return (
-                  <div key={m.id} className="flex items-center justify-between p-3 rounded-lg border border-border bg-background/50 hover:bg-muted/30 transition text-sm">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${isPositive ? "bg-emerald-500/10 text-emerald-500" : "bg-destructive/10 text-destructive"}`}>
+                  <div key={m.id} className="flex items-center justify-between gap-3 p-3 rounded-lg border border-border bg-background/50 hover:bg-muted/30 transition text-sm">
+                    <div className="flex min-w-0 items-start gap-3 sm:items-center">
+                      <div className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center ${isPositive ? "bg-emerald-500/10 text-emerald-500" : "bg-destructive/10 text-destructive"}`}>
                         {isPositive ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className="font-medium text-foreground">{reasonLabel}</span>
                           <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
                             {t("Admin.Variants.by").replace("{name}", actorName)}
                           </span>
                         </div>
-                        <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
-                          <span>{formattedDate}</span>
-                          {m.note && <span>• {m.note}</span>}
-                          {m.reference_id && <span>• {t("Admin.Variants.ref").replace("{id}", m.reference_id)}</span>}
+                        <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">
+                          <span className="whitespace-nowrap">{formattedDate}</span>
+                          {m.note && <span className="break-words">• {m.note}</span>}
+                          {m.reference_id && <span className="break-all">• {t("Admin.Variants.ref").replace("{id}", m.reference_id)}</span>}
                         </div>
                       </div>
                     </div>
-                    <div className="text-right">
+                    <div className="shrink-0 text-right">
                       <span className={`font-semibold font-mono text-base ${isPositive ? "text-emerald-500" : "text-destructive"}`}>
                         {isPositive ? `+${m.quantity_delta}` : m.quantity_delta}
                       </span>

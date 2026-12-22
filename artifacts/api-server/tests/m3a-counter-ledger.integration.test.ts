@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterEach } from "vitest";
 import { randomUUID } from "node:crypto";
 import { createStockedVariant } from "./helpers/stocked-variant.js";
-import { anonClient, serviceClient } from "./helpers/store.js";
+import { DEFAULT_STORE_ID, anonClient, serviceClient } from "./helpers/store.js";
 
 /**
  * M3a counter functions against the live ledger (migrations 20261111120000-120700).
@@ -35,7 +35,9 @@ const movements = async (saleId: string) =>
 
 beforeAll(async () => {
   // S6: the owner rings these sales up; a seller's sale under the list price would wait for approval.
-  const { data } = await db.from("users").select("id").eq("role", "admin").limit(1).single();
+  // The first store's oldest admin (the standing one): other files make and delete admins while this one runs.
+  const { data } = await db.from("users").select("id").eq("role", "admin").eq("store_id", DEFAULT_STORE_ID)
+    .order("created_at", { ascending: true }).limit(1).single();
   actor = data!.id;
 });
 

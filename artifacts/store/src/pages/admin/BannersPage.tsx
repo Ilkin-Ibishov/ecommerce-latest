@@ -252,8 +252,8 @@ export default function BannersPage() {
       ) : (
         <div className="space-y-3">
           {banners.map((b) => (
-            <div key={b.id} className={`bg-card border rounded-xl overflow-hidden flex gap-0 ${b.active ? "border-border" : "border-border/50 opacity-60"}`}>
-              <div className="w-32 h-24 shrink-0 bg-muted overflow-hidden">
+            <div key={b.id} className={`bg-card border rounded-xl overflow-hidden flex flex-wrap gap-0 sm:flex-nowrap ${b.active ? "border-border" : "border-border/50 opacity-60"}`}>
+              <div className="h-24 w-24 shrink-0 bg-muted overflow-hidden sm:w-32">
                 {b.image_url ? (
                   <img src={b.image_url} alt={b.title} className="w-full h-full object-cover" />
                 ) : (
@@ -263,28 +263,28 @@ export default function BannersPage() {
                 )}
               </div>
               <div className="flex-1 px-4 py-3 min-w-0">
-                <p className="font-semibold text-sm truncate">{b.title}</p>
-                {b.subtitle && <p className="text-xs text-muted-foreground truncate mt-0.5">{b.subtitle}</p>}
-                <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
-                  <span>{t("Admin.Banners.sort")} {b.sort_order}</span>
-                  {b.cta_text && <span>{t("Admin.Banners.cta")} "{b.cta_text}"</span>}
-                  {b.cta_url && <span className="truncate max-w-[160px]">→ {b.cta_url}</span>}
+                <p className="font-semibold text-sm line-clamp-2 sm:line-clamp-1">{b.title}</p>
+                {b.subtitle && <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5 sm:line-clamp-1">{b.subtitle}</p>}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1.5 text-xs text-muted-foreground sm:flex-nowrap">
+                  <span className="whitespace-nowrap">{t("Admin.Banners.sort")} {b.sort_order}</span>
+                  {b.cta_text && <span className="max-w-full truncate">{t("Admin.Banners.cta")} "{b.cta_text}"</span>}
+                  {b.cta_url && <span className="truncate max-w-full sm:max-w-[160px]">→ {b.cta_url}</span>}
                 </div>
               </div>
-              {canManage && <div className="flex items-center gap-1 px-3 shrink-0">
+              {canManage && <div className="flex shrink-0 items-center gap-1 px-3 max-sm:w-full max-sm:justify-end max-sm:border-t max-sm:border-border max-sm:py-1">
                 <button type="button" onClick={() => toggleActive(b)} title={b.active ? t("Admin.Banners.deactivate") : t("Admin.Banners.activate")}
                   aria-label={b.active ? t("Admin.Banners.deactivate") : t("Admin.Banners.activate")}
-                  className="p-2 rounded-lg text-muted-foreground hover:bg-muted transition">
+                  className="inline-flex items-center justify-center p-2 max-md:min-w-10 rounded-lg text-muted-foreground hover:bg-muted transition">
                   {b.active ? <Eye size={15} aria-hidden="true" /> : <EyeOff size={15} aria-hidden="true" />}
                 </button>
                 <button type="button" onClick={() => openEdit(b)}
                   aria-label={t("Admin.Common.edit")}
-                  className="p-2 rounded-lg text-muted-foreground hover:bg-muted transition">
+                  className="inline-flex items-center justify-center p-2 max-md:min-w-10 rounded-lg text-muted-foreground hover:bg-muted transition">
                   <Pencil size={15} aria-hidden="true" />
                 </button>
                 <button type="button" onClick={() => handleDelete(b.id)} disabled={deleting === b.id}
                   aria-label={t("Admin.Common.delete")}
-                  className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition disabled:opacity-50">
+                  className="inline-flex items-center justify-center p-2 max-md:min-w-10 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition disabled:opacity-50">
                   <Trash2 size={15} aria-hidden="true" />
                 </button>
               </div>}

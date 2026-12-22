@@ -301,9 +301,8 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   // product-images-manage.ts
   "DELETE /admin/products/:id/images/:imageId": "owner",
   "PATCH /admin/products/:id/images/reorder": "owner",
-  // product-images-search.ts
+  // product-images-barcode.ts
   "POST /admin/products/:id/images/barcode": "owner",
-  "POST /admin/products/:id/images/search": "owner",
   // product-images-upload.ts
   "POST /admin/products/:id/images/upload": "owner",
   // site-settings.ts

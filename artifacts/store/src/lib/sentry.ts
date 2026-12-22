@@ -153,9 +153,16 @@ export async function initSentry(): Promise<void> {
     environment: (import.meta.env.VITE_SENTRY_ENVIRONMENT as string | undefined) ?? import.meta.env.MODE,
     release: import.meta.env.VITE_SENTRY_RELEASE as string | undefined,
     tracesSampleRate: Number(import.meta.env.VITE_SENTRY_TRACES_SAMPLE_RATE ?? "0.05"),
+    replaysSessionSampleRate: 0,
+    replaysOnErrorSampleRate: Number(import.meta.env.VITE_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE ?? "1"),
     tracePropagationTargets: ["localhost", /^\//, ...(apiOrigin ? [apiOrigin] : [])],
     integrations: [
       Sentry.browserTracingIntegration(),
+      Sentry.replayIntegration({
+        maskAllText: true,
+        blockAllMedia: true,
+        maskAllInputs: true,
+      }),
     ],
     beforeSend(event) {
       if (isNoiseDuringChunkReload(event)) return null;

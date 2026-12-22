@@ -84,7 +84,7 @@ export function VarianceTable({
         )}
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="admin-cards w-full text-left text-sm">
           <thead className="bg-muted/50 text-xs font-semibold text-muted-foreground border-b border-border uppercase">
             <tr>
               <th className="px-4 py-3">{t("Admin.Stocktakes.colProduct")}</th>
@@ -115,20 +115,22 @@ export function VarianceTable({
                   key={it.variant_id}
                   className={missingCost ? "bg-warning/10 hover:bg-warning/10" : "hover:bg-muted/20"}
                 >
-                  <td className="px-4 py-3">
-                    <div className="font-semibold text-foreground">{titleOf(it)}</div>
-                    <div className="text-xs font-mono text-muted-foreground flex items-center gap-2">
-                      <span>{it.sku || t("Admin.Stocktakes.noSku")}</span>
-                      {it.has_interleaved_movements && (
-                        <span className="text-[10px] bg-warning/10 text-warning px-1.5 py-0.5 rounded font-sans">
-                          ⚠️ {t("Admin.Stocktakes.tradeDuringCount").replace("{from}", formatLocalTime(it.interleaved_window?.start)).replace("{to}", formatLocalTime(it.interleaved_window?.end))}
-                        </span>
-                      )}
+                  <td data-label="" className="px-4 py-3">
+                    <div>
+                      <div className="font-semibold text-foreground">{titleOf(it)}</div>
+                      <div className="text-xs font-mono text-muted-foreground flex flex-wrap items-center gap-x-2">
+                        <span>{it.sku || t("Admin.Stocktakes.noSku")}</span>
+                        {it.has_interleaved_movements && (
+                          <span className="text-[10px] bg-warning/10 text-warning px-1.5 py-0.5 rounded font-sans">
+                            ⚠️ {t("Admin.Stocktakes.tradeDuringCount").replace("{from}", formatLocalTime(it.interleaved_window?.start)).replace("{to}", formatLocalTime(it.interleaved_window?.end))}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3 font-semibold text-foreground">{it.counted_quantity}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{it.snapshot_on_hand}</td>
-                  <td className="px-4 py-3 font-bold">
+                  <td data-label={t("Admin.Stocktakes.colCounted")} className="px-4 py-3 font-semibold text-foreground">{it.counted_quantity}</td>
+                  <td data-label={t("Admin.Stocktakes.colSnapshot")} className="px-4 py-3 text-muted-foreground">{it.snapshot_on_hand}</td>
+                  <td data-label={t("Admin.Stocktakes.colVariance")} className="px-4 py-3 font-bold">
                     <span
                       className={
                         it.variance_quantity < 0
@@ -141,7 +143,7 @@ export function VarianceTable({
                       {it.variance_quantity > 0 ? `+${it.variance_quantity}` : it.variance_quantity}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground font-mono">
+                  <td data-label={t("Admin.Receipts.unitCost")} className="px-4 py-3 text-muted-foreground font-mono">
                     {isOpeningDraft ? (
                       <OpeningCostCell
                         item={it}
@@ -158,7 +160,7 @@ export function VarianceTable({
                       `${it.unit_cost.toFixed(2)} AZN`
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono font-bold">
+                  <td data-label={t("Admin.Stocktakes.colValue")} className="px-4 py-3 text-right font-mono font-bold">
                     <span
                       className={
                         it.variance_value < 0

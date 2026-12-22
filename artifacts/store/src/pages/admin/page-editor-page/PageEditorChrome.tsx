@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { ArrowLeft, Save, Loader2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
 import type { PageData } from "./helpers";
 
 export function PageEditorLoading() {
@@ -81,7 +82,11 @@ export function PageEditorHeader({
         type="button"
         onClick={onSave}
         disabled={saving}
-        className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition disabled:opacity-50"
+        className={cn(
+          "flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition disabled:opacity-50",
+          // Phone: the one Save button floats above the bottom nav, because the page text can be many screens long.
+          "max-md:fixed max-md:inset-x-4 max-md:bottom-[calc(var(--admin-bottom-nav-h,0px)+0.75rem)] max-md:z-20 max-md:min-h-11 max-md:justify-center max-md:shadow-lg max-md:disabled:bg-muted max-md:disabled:text-muted-foreground max-md:disabled:opacity-100",
+        )}
       >
         {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
         {saving ? t("Admin.Common.saving") : t("Admin.Common.save")}

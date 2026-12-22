@@ -187,6 +187,8 @@ const part = {
       create_counter_customer: "Добавлен покупатель кассы",
       set_counter_customer_limit: "Изменён лимит долга покупателя",
       update_counter_settings: "Изменены правила кассы",
+      add_counter_favorite: "Добавлено в избранное кассы",
+      remove_counter_favorite: "Убрано из избранного кассы",
       withdraw_counter_sale: "Продавец отозвал продажу",
       counter_debt_repayment: "Записано погашение долга",
       counter_debt_write_off: "Долг списан",

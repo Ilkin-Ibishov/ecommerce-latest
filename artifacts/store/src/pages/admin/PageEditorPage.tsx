@@ -265,7 +265,7 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
   const currentTranslation = translations[activeLocale];
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 max-w-4xl max-md:pb-14">
       <PageEditorHeader page={page} saving={saving} onSave={handleSave} />
 
       {/* Slug (new pages only) */}

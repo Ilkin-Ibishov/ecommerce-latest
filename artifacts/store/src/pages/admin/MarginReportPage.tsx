@@ -348,7 +348,7 @@ export default function MarginReportPage() {
                 <h3 className="font-semibold text-sm text-foreground">{t("Admin.Nav.categories")}</h3>
                 <span className="text-xs text-muted-foreground">{report.categories.length}</span>
               </div>
-              <div className="overflow-x-auto">
+              <div className="admin-scroll-x overflow-x-auto">
                 <table className="w-full min-w-[540px] text-left text-xs">
                   <thead className="border-b border-border text-muted-foreground">
                     <tr>

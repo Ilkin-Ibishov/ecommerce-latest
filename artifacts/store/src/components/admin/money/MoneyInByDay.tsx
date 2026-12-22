@@ -11,21 +11,21 @@ export function MoneyInByDay({ days }: { days: MoneyInDay[] }) {
   const methods = (Object.keys(MONEY_IN_KEYS) as (keyof typeof MONEY_IN_KEYS)[])
     .filter((m) => days.some((d) => d.by_method[m]));
   return (
-    <div tabIndex={0} role="region" aria-labelledby="money-by-day-caption" className="overflow-x-auto rounded-2xl border border-border bg-card p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:p-6">
+    <div tabIndex={0} role="region" aria-labelledby="money-by-day-caption" className="admin-scroll-x overflow-x-auto rounded-2xl border border-border bg-card p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:p-6">
       <table className="w-full text-sm">
         <caption id="money-by-day-caption" className="pb-3 text-left text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Money.moneyByDayTitle")}</caption>
         <thead>
           <tr className="border-b border-border text-left text-xs font-medium text-muted-foreground">
-            <th scope="col" className="py-2 font-medium">{t("Admin.Money.dayLabel")}</th>
-            {methods.map((m) => <th key={m} scope="col" className="py-2 text-right font-medium">{t(MONEY_IN_KEYS[m])}</th>)}
+            <th scope="col" className="whitespace-nowrap py-2 pr-3 font-medium">{t("Admin.Money.dayLabel")}</th>
+            {methods.map((m) => <th key={m} scope="col" className="whitespace-nowrap py-2 pl-4 text-right font-medium">{t(MONEY_IN_KEYS[m])}</th>)}
           </tr>
         </thead>
         <tbody>
           {days.map((d) => (
             <tr key={d.day} className="border-b border-border last:border-0">
-              <th scope="row" className="py-2.5 font-normal text-text-2">{formatDate(d.day)}</th>
+              <th scope="row" className="whitespace-nowrap py-2.5 pr-3 font-normal text-text-2">{formatDate(d.day)}</th>
               {methods.map((m) => (
-                <td key={m} className="text-right text-ink">{d.by_method[m] ? <Money value={d.by_method[m] ?? 0} /> : "—"}</td>
+                <td key={m} className="whitespace-nowrap pl-4 text-right text-ink">{d.by_method[m] ? <Money value={d.by_method[m] ?? 0} /> : "—"}</td>
               ))}
             </tr>
           ))}

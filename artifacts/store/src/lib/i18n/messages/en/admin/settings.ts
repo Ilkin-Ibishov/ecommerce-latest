@@ -187,6 +187,8 @@ const part = {
       create_counter_customer: "Till customer added",
       set_counter_customer_limit: "Customer debt limit changed",
       update_counter_settings: "Till rules changed",
+      add_counter_favorite: "Till favourite added",
+      remove_counter_favorite: "Till favourite removed",
       withdraw_counter_sale: "Seller withdrew a sale",
       counter_debt_repayment: "Debt repayment recorded",
       counter_debt_write_off: "Debt written off",

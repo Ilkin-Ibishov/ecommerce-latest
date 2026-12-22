@@ -21,7 +21,7 @@ export function ChipLinks({ items, active, ariaLabel, className }: ChipLinksProp
 
   return (
     <nav aria-label={ariaLabel} className={cn("-mx-4 md:mx-0", className)}>
-      <div ref={rowRef} className="flex gap-2 overflow-x-auto px-4 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div ref={rowRef} className="flex gap-2 overflow-x-auto scroll-px-4 px-4 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map((item) => {
           const selected = item.key === active
           const cls = cn(

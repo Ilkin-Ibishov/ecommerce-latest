@@ -110,8 +110,8 @@ export function AgedReservationsList({ canRelease }: { canRelease: boolean }) {
 
       {error && <div role="alert" className="p-3 text-xs rounded bg-destructive/10 text-destructive">{error}</div>}
 
-      <div className="border border-border rounded-xl bg-card overflow-hidden">
-        <table className="w-full text-xs">
+      <div className="border border-border rounded-xl bg-card overflow-x-auto">
+        <table className="admin-cards w-full text-xs">
           <thead>
             <tr className="border-b border-border bg-muted/40 text-muted-foreground text-left">
               <th className="px-3 py-2">{t("Admin.Reservations.colHold")}</th>
@@ -133,25 +133,29 @@ export function AgedReservationsList({ canRelease }: { canRelease: boolean }) {
               const days = r.days_old ?? Math.floor((Date.now() - new Date(r.created_at).getTime()) / (1000 * 60 * 60 * 24));
               return (
                 <tr key={r.id} className="border-b border-border/50 hover:bg-muted/20">
-                  <td className="px-3 py-2 font-mono font-medium">{r.reservation_number}</td>
-                  <td className="px-3 py-2">
-                    <p className="font-semibold">{r.customer_name}</p>
-                    <a href={`tel:${r.customer_phone}`} className="text-muted-foreground hover:underline">{r.customer_phone}</a>
+                  <td data-label={t("Admin.Reservations.colHold")} className="px-3 py-2 font-mono font-medium">{r.reservation_number}</td>
+                  <td data-label={t("Admin.Reservations.colCustomer")} className="px-3 py-2">
+                    <div>
+                      <p className="font-semibold">{r.customer_name}</p>
+                      <a href={`tel:${r.customer_phone}`} className="text-muted-foreground hover:underline">{r.customer_phone}</a>
+                    </div>
                   </td>
-                  <td className="px-3 py-2">
-                    <p className="line-clamp-1">{r.product_title ?? r.variant_sku ?? t("Admin.Reservations.variantFallback")}</p>
-                    <span className="text-[10px] text-muted-foreground font-mono">{t("Admin.Reservations.units").replace("{count}", String(r.quantity))}</span>
+                  <td data-label={t("Admin.Reservations.colItem")} className="px-3 py-2">
+                    <div>
+                      <p className="line-clamp-2 md:line-clamp-1">{r.product_title ?? r.variant_sku ?? t("Admin.Reservations.variantFallback")}</p>
+                      <span className="text-[10px] text-muted-foreground font-mono">{t("Admin.Reservations.units").replace("{count}", String(r.quantity))}</span>
+                    </div>
                   </td>
-                  <td className="px-3 py-2 text-right font-medium">{Number(r.agreed_price).toFixed(2)} AZN</td>
-                  <td className="px-3 py-2 text-right text-green-600 font-medium">{Number(r.paid_amount).toFixed(2)} AZN</td>
-                  <td className="px-3 py-2 text-center">
+                  <td data-label={t("Admin.Reservations.colAgreed")} className="px-3 py-2 text-right font-medium">{Number(r.agreed_price).toFixed(2)} AZN</td>
+                  <td data-label={t("Admin.Reservations.colPaid")} className="px-3 py-2 text-right text-green-600 font-medium">{Number(r.paid_amount).toFixed(2)} AZN</td>
+                  <td data-label={t("Admin.Reservations.colEffective")} className="px-3 py-2 text-center">
                     <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                       r.effective_status === "expired" ? "bg-red-500/10 text-red-600" : "bg-amber-500/10 text-amber-600"
                     }`}>
                       {["active", "fulfilled", "expired", "released"].includes(r.effective_status) ? t(`Admin.Reservations.status_${r.effective_status}`) : r.effective_status}
                     </span>
                   </td>
-                  <td className="px-3 py-2 text-center">
+                  <td data-label={t("Admin.Reservations.colAge")} className="px-3 py-2 text-center">
                     <span className="font-bold text-amber-600">{t("Admin.Reservations.daysShort").replace("{count}", String(days))}</span>
                   </td>
                   {canRelease && (
@@ -164,7 +168,7 @@ export function AgedReservationsList({ canRelease }: { canRelease: boolean }) {
                             placeholder={t("Admin.Reservations.releaseReasonPlaceholder")}
                             value={releaseReason}
                             onChange={(e) => setReleaseReason(e.target.value)}
-                            className="px-2 py-0.5 rounded border border-border bg-background w-36"
+                            className="px-2 py-0.5 rounded border border-border bg-background w-36 max-md:min-h-10 max-md:w-full max-md:text-base"
                           />
                           <div className="flex gap-1">
                             <button

@@ -91,7 +91,8 @@ app.use(
 app.use(nameRequestSpan);
 
 // Proxy browser Sentry envelopes before JSON parsing and storeContext so ad-blockers cannot drop them.
-app.post("/api/sentry-tunnel", express.raw({ type: "*/*", limit: "512kb" }), sentryTunnelHandler);
+// 2mb accommodates error-triggered Session Replay segment envelopes without opening a large DoS surface.
+app.post("/api/sentry-tunnel", express.raw({ type: "*/*", limit: "2mb" }), sentryTunnelHandler);
 
 // SEC-012 / CNT-021: Explicit JSON body size limit
 app.use(jsonBodyLimit);

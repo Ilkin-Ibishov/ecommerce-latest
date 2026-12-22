@@ -7,7 +7,7 @@ import { Money } from "@/components/ui/money";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MoneySummary } from "@/components/admin/money/money-api";
 
-const TILE = "bg-background px-4 first:pl-0 md:px-5";
+const TILE = "bg-background px-4 max-sm:px-0 first:pl-0 md:px-5";
 
 export type SalesChange = { dir: "up" | "down" | "flat"; pct: number };
 

@@ -56,6 +56,16 @@ Status letters and sources: `docs/business-rules.md`.
   at their next checkout is left for later.
 - D The free-delivery threshold is set per delivery method, not per store [owner 2026-12-10]. The courier fee is
   never a fixed amount: the owner sets each method's fee in settings [Ilkin 2026-12-13].
+- D Every online, phone and WhatsApp order of a store with delivery methods says how the customer gets it (pickup or
+  delivery) and when: "as soon as possible" or a day up to today + 30. Pickup follows the same rules and asks for no
+  city or address. The store sets a cutoff (15:00 when unset, the same for pickup and delivery), working weekdays (all
+  seven when unset), closed days and optional hours (slots), each for pickup or for delivery, with an optional number of
+  orders per day; "as soon as possible" takes no slot. All days are Asia/Baku. The promise is the first working day from
+  today, or from tomorrow at or after the cutoff, plus the method's days counted in working days; it is stored on the
+  order and later edits of the method or settings never move it. A method without days promises nothing. Stock is held at
+  placement; an order due more than 2 days ahead is not listed as an aged hold. A chosen day the store closes later is
+  flagged on the order [Ilkin 2026-12-22, #506, #508]. The database part is built; the API and the screens follow.
+  Details: `docs/design-notes/delivery-v2-phase-3.md`.
 - D Payment is on delivery (cash or card to the courier), or paid in advance by card-to-card transfer ("kartdan
   karta"). When the transfer shows on the receiving card, staff mark the order "paid, transfer" and type the amount;
   the courier then collects nothing, or only the unpaid rest. "Paid, transfer" is a payment mark on the order, not a

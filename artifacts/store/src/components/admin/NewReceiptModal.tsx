@@ -54,7 +54,8 @@ export function NewReceiptModal({ open, seesCost, onClose, onCreated }: NewRecei
         const list = Array.isArray(res) ? res : (res?.items ?? []);
         const active = list.filter((s) => s.is_active);
         setSuppliers(active);
-        setSupplierId((prev) => prev || (active[0]?.id ?? ""));
+        // Only a single supplier is picked for the user: with more, a wrong first one went unnoticed.
+        setSupplierId((prev) => prev || (active.length === 1 ? active[0].id : ""));
       })
       .catch((err: unknown) => {
         if (!activeRequest) return;

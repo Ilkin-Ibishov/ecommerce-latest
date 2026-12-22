@@ -2108,6 +2108,17 @@ export type PostCounterSaleRequestPaymentsItem = {
   amount: number;
 };
 
+/**
+ * The line's own discount: percent is of the whole line, amount is AZN off the whole line. Send it with discount_value. Not for a gift box (409 box_no_line_discount).
+ */
+export type PostCounterSaleRequestLinesItemDiscountType = typeof PostCounterSaleRequestLinesItemDiscountType[keyof typeof PostCounterSaleRequestLinesItemDiscountType];
+
+
+export const PostCounterSaleRequestLinesItemDiscountType = {
+  percent: 'percent',
+  amount: 'amount',
+} as const;
+
 export type PostCounterSaleRequestLinesItem = {
   variant_id: string;
   /**
@@ -2125,6 +2136,13 @@ export type PostCounterSaleRequestLinesItem = {
      * @maximum 10000
      */
   counted_quantity?: number;
+  /** The line's own discount: percent is of the whole line, amount is AZN off the whole line. Send it with discount_value. Not for a gift box (409 box_no_line_discount). */
+  discount_type?: PostCounterSaleRequestLinesItemDiscountType;
+  /**
+     * Up to 100 for a percent, up to the line for an amount, at most two decimals (400 invalid_line_discount).
+     * @minimum 0.01
+     */
+  discount_value?: number;
 };
 
 export interface PostCounterSaleRequest {
@@ -2193,17 +2211,43 @@ export interface CounterLookupItem {
   box_parts?: CounterLookupItemBoxPartsItem[] | null;
 }
 
+export interface CounterLookupRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  q?: string;
+  product_id?: string;
+}
+
 export type CounterLookupResultMatchedBy = typeof CounterLookupResultMatchedBy[keyof typeof CounterLookupResultMatchedBy];
 
 
 export const CounterLookupResultMatchedBy = {
   barcode: 'barcode',
   search: 'search',
+  product: 'product',
 } as const;
 
 export interface CounterLookupResult {
   matched_by: CounterLookupResultMatchedBy;
   items: CounterLookupItem[];
+}
+
+export interface CounterFavoriteRequest {
+  product_id: string;
+}
+
+export interface CounterFavorite {
+  product_id: string;
+  title: string;
+  /** The lowest price of the product's variants; the product's own price when it has none. */
+  price_min: number;
+  price_max: number;
+}
+
+export interface CounterFavorites {
+  items: CounterFavorite[];
 }
 
 export type InboxEventKind = typeof InboxEventKind[keyof typeof InboxEventKind];
@@ -3717,15 +3761,6 @@ export interface ReorderProductImagesRequest {
   image_ids: string[];
 }
 
-export interface SearchProductImagesRequest {
-  /**
-     * @minLength 2
-     * @maxLength 200
-     * @pattern \S.*\S
-     */
-  query: string;
-}
-
 export interface BarcodeImageLookupRequest {
   /**
      * @minLength 8
@@ -4306,7 +4341,8 @@ export type CounterLookupParams = {
  * @minLength 1
  * @maxLength 100
  */
-q: string;
+q?: string;
+product_id?: string;
 };
 
 export type ListCounterBundles200Item = { [key: string]: unknown };
@@ -4917,8 +4953,6 @@ export type UpsertPageTranslation200 = { [key: string]: unknown };
 export type AddProductImage201 = { [key: string]: unknown };
 
 export type ReorderProductImages200 = { [key: string]: unknown };
-
-export type SearchProductImages200 = { [key: string]: unknown };
 
 export type LookupProductImagesByBarcode200 = { [key: string]: unknown };
 

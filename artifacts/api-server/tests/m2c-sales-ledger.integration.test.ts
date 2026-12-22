@@ -37,7 +37,9 @@ async function costRowFor(reference: string, reason: string) {
 }
 
 beforeAll(async () => {
-  const { data: user, error: userErr } = await db.from("users").select("id").limit(1).single();
+  // The oldest user (a standing one): other files make and delete users while this one runs.
+  const { data: user, error: userErr } = await db.from("users").select("id").eq("store_id", DEFAULT_STORE_ID)
+    .order("created_at", { ascending: true }).limit(1).single();
   if (userErr || !user) throw new Error(`No user to act as: ${userErr?.message}`);
   actorId = user.id;
 

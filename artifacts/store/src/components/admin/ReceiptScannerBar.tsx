@@ -107,7 +107,7 @@ export function ReceiptScannerBar({ seesCost, disabled, onAddLine }: ReceiptScan
         </div>
 
         {/* A seller types the invoice cost too, but never reads it back (S3). */}
-        <div className="w-32">
+        <div className="min-w-40 flex-1 sm:w-40 sm:flex-none">
           <input
             type="number"
             step="0.01"
