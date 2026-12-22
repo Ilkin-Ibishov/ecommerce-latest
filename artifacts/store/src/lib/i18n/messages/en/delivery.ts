@@ -67,6 +67,25 @@ const part = {
     saveFailed: "The address could not be saved.",
     loadFailed: "The addresses could not be loaded.",
   },
+  // #506, #508: pickup or delivery, and when.
+  DeliveryTime: {
+    howLegend: "How will you get your order?",
+    pickup: "I will pick it up",
+    delivery: "Deliver it to me",
+    howRequired: "Choose pickup or delivery.",
+    whenLegend: "When do you want it?",
+    asap: "As soon as possible",
+    pickDay: "Pick a day",
+    dayLabel: "Day",
+    whenRequired: "Choose when you want the order.",
+    dayRequired: "Choose a day.",
+    loadFailed: "Could not load the days.",
+    dayUnavailable: "The day you chose is no longer possible. Choose another day.",
+    how: "Method",
+    when: "When",
+    scheduledFor: "For {day}",
+    payAtPickup: "You will pay {amount} AZN when you pick up the order at the store.",
+  },
 } satisfies Partial<MessageSchema>;
 
 export default part;

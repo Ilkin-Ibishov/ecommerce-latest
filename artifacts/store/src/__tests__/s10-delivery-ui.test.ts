@@ -111,6 +111,17 @@ describe("S10 courier delivery card", () => {
     confirm.mockRestore();
   });
 
+  it("says when the customer expects the order, or the new day after a failed attempt (#508, #496)", () => {
+    const promised = { ...order, delivery_time_choice: "date", promised_from: "2026-12-24", promised_to: "2026-12-24" };
+    const card = (o: CourierOrder) => h(CourierDeliveryCard, { order: o, statusLabel: (st: string) => st, act: vi.fn() });
+    const { container, rerender } = render(card(promised));
+    expect(container.textContent).toContain("DeliveryTime.when: Thursday 24 December");
+    rerender(card({ ...promised, next_delivery_date: "2026-12-28" }));
+    expect(container.textContent).toContain("DeliveryTime.when: Monday 28 December");
+    rerender(card(order));
+    expect(container.textContent).not.toContain("DeliveryTime.when");
+  });
+
   it("shows call and WhatsApp action links instead of the raw phone number", () => {
     render(h(CourierDeliveryCard, { order, statusLabel: (st: string) => st, act: vi.fn() }));
     expect(screen.queryByText("+994501112233")).toBeNull();

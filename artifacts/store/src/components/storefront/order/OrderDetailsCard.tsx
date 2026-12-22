@@ -1,10 +1,13 @@
 import { useI18n } from "@/lib/i18n/context";
 import { formatAddressDetails } from "@/lib/address-details";
+import { orderTimeText, type OrderSchedule } from "@/lib/delivery-time";
 
-interface TrackedOrder {
+interface TrackedOrder extends OrderSchedule {
   customer_name: string;
   delivery_address: string;
   address_details?: Partial<Record<"building" | "entrance" | "floor" | "apartment" | "landmark", string | null>> | null;
+  /** S10: null on a store without delivery methods. */
+  delivery_method_name?: string | null;
   total_azn: number;
   discount_azn: number;
   delivery_fee_azn?: number | null;
@@ -20,7 +23,8 @@ const azn = (amount: number) => `${amount.toFixed(2)} AZN`;
 
 /** "In this order" card on the tracking page: who and where, then the lines and the totals. */
 export function OrderDetailsCard({ order, feeKnown }: { order: TrackedOrder; feeKnown: boolean }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const when = orderTimeText(order, locale, t);
   const fee = Number(order.delivery_fee_azn);
 
   return (
@@ -41,6 +45,14 @@ export function OrderDetailsCard({ order, feeKnown }: { order: TrackedOrder; fee
             <span className="mt-0.5 block text-[13px] text-muted-foreground">{formatAddressDetails(order.address_details, t)}</span>
           )}
         </dd>
+        {order.delivery_method_name && (<>
+          <dt className="mt-2 text-muted-foreground sm:mt-0">{t("DeliveryTime.how")}</dt>
+          <dd className="text-ink">{order.delivery_method_name}</dd>
+        </>)}
+        {when && (<>
+          <dt className="mt-2 text-muted-foreground sm:mt-0">{t("DeliveryTime.when")}</dt>
+          <dd className="text-ink">{when}</dd>
+        </>)}
       </dl>
 
       <div className="flex flex-col">

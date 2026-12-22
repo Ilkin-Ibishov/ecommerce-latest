@@ -14,7 +14,11 @@ import { useI18n } from "@/lib/i18n/context";
 import { toastCouponApplied } from "@/hooks/use-toast";
 import CheckoutSteps from "@/components/storefront/CheckoutSteps";
 import { DeliveryPicker } from "@/components/delivery/DeliveryPicker";
-import { useDeliveryOptions, feeOf } from "@/lib/delivery";
+import { DeliveryKindPicker } from "@/components/delivery/DeliveryKindPicker";
+import { DeliveryTimePicker } from "@/components/delivery/DeliveryTimePicker";
+import { feeOf } from "@/lib/delivery";
+import { formatDeliveryWindow, orderTimeText, type OrderSchedule } from "@/lib/delivery-time";
+import { useCheckoutDelivery } from "@/components/storefront/checkout/useCheckoutDelivery";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -59,6 +63,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const [placedPhone, setPlacedPhone] = useState("");
   const [placedItems, setPlacedItems] = useState<CartItem[]>([]);
   const [orderId, setOrderId] = useState("");
+  const [placedSchedule, setPlacedSchedule] = useState<OrderSchedule>({});
   const [error, setError] = useState("");
   // One Idempotency-Key per order attempt, kept until the server answers, so a retry after a timeout or a
   // double tap cannot place a second order (stock audit AR-13).
@@ -74,10 +79,9 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const [details, setDetails] = useState<AddressDetails>(draft.details);
   const [pin, setPin] = useState<DeliveryPin | null>(draft.pin);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  // S10: the city and delivery method, once the store has set up methods (otherwise its old fee rule applies).
-  const [city, setCity] = useState(draft.city);
-  const [methodId, setMethodId] = useState(draft.methodId);
-  const delivery = useDeliveryOptions(city);
+  // S10, #508: pickup or delivery, the city and method, and when (a store without methods keeps its old fee rule).
+  const deliveryForm = useCheckoutDelivery(draft);
+  const { city, setCity, methodId, setMethodId, isPickup, options: delivery, method: chosenMethod, way, time } = deliveryForm;
   // #588: a customer who is not signed in confirms the number with a WhatsApp code, and that places the order.
   const refusePhone = useCallback(() => setFieldErrors((e) => ({ ...e, customer_phone: t("PasswordLogin.invalidPhone") })), [t]);
   const code = useCheckoutCode(refusePhone);
@@ -85,8 +89,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   // Persist the draft so a language switch or a reload does not lose data. Not after the order: the profile of someone
   // who signed in with it (#588) arrives late and would write the finished draft back.
   useEffect(() => {
-    if (!placed) saveCheckoutDraft({ form, city, methodId, details, pin });
-  }, [placed, form, city, methodId, details, pin]);
+    if (!placed) saveCheckoutDraft({ form, ...deliveryForm.draft, details, pin });
+  }, [placed, form, deliveryForm.draft.way, city, methodId, time, details, pin]);
 
   useEffect(() => {
     supabase.auth.getUser()
@@ -186,8 +190,6 @@ export default function CheckoutPage({ locale }: { locale: string }) {
 
   const discountAmount = coupon?.discount_amount ?? 0;
   const goodsAmt = goodsTotal(subtotal, discountAmount);
-  const chosenMethod = delivery.hasMethods ? delivery.methods.find((m) => m.id === methodId) ?? null : null;
-  const isPickup = Boolean(chosenMethod?.is_pickup);
   const deliveryQuote = delivery.hasMethods
     ? (chosenMethod ? feeOf(chosenMethod, goodsAmt) : null)
     : quoteDelivery(subtotal, {
@@ -225,9 +227,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     } else if (!phoneLocked && !isValidPhone(formatPhone(effectivePhone))) {
       errors.customer_phone = t("Checkout.invalidPhone");
     }
-    if (!isPickup && !form.delivery_address.trim()) errors.delivery_address = t("Checkout.fieldRequired");
-    if (delivery.hasMethods && !city) errors.city = t("Delivery.cityRequired");
-    if (delivery.hasMethods && city && !chosenMethod) errors.delivery_method = t("Delivery.methodRequired");
+    if (deliveryForm.asksAddress && !form.delivery_address.trim()) errors.delivery_address = t("Checkout.fieldRequired");
+    for (const [field, key] of Object.entries(deliveryForm.missing())) errors[field] = t(key);
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -289,7 +290,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           coupon_code: coupon ? couponCode : undefined,
           displayed_total: goodsAmt,
           displayed_delivery_fee: deliveryQuote !== null ? deliveryQuote.fee : undefined,
-          ...(chosenMethod ? { city, delivery_method_id: chosenMethod.id } : {}),
+          ...deliveryForm.body(),
         }),
       });
       // The server answered: a 5xx may still be retried with the same key, anything else starts a new attempt.
@@ -308,15 +309,9 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           setError(t("Checkout.totalChanged").replace("{amount}", Number(data.total).toFixed(2)));
           return;
         }
-        const deliveryError: Record<string, string> = {
-          delivery_method_unavailable: "Delivery.methodUnavailable",
-          delivery_required: "Delivery.methodRequired",
-          no_delivery_method: "Delivery.noMethods",
-          unknown_city: "Delivery.cityRequired",
-        };
-        if (typeof data.error === "string" && deliveryError[data.error]) {
-          setMethodId("");
-          setError(t(deliveryError[data.error]));
+        const deliveryProblem = deliveryForm.refusal(data.error);
+        if (deliveryProblem) {
+          setError(t(deliveryProblem));
           return;
         }
         if (res.status === 429 || data.error === "too_many_pending_orders") {
@@ -332,6 +327,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       }
       setOrderId(data.orderId);
       setPlacedTotal(data.total ?? total);
+      setPlacedSchedule(data);
       setPlacedFee(data.delivery_fee ?? null);
       setPlacedPhone(typeof data.customer_phone === "string" && data.customer_phone ? data.customer_phone : effectivePhone);
       setPlacedItems(items.map((item) => ({ ...item })));
@@ -352,6 +348,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       total={placedTotal}
       fee={placedFee}
       items={placedItems}
+      isPickup={isPickup}
+      when={orderTimeText(placedSchedule, locale, t)}
     />
   );
 
@@ -430,7 +428,12 @@ export default function CheckoutPage({ locale }: { locale: string }) {
             </CheckoutSection>
 
             <CheckoutSection step={2} title={t("StoreBuy.checkout.deliveryTitle")}>
-              <DeliveryPicker
+              {deliveryForm.asksWay && (
+                <DeliveryKindPicker value={way} error={fieldErrors.delivery_way}
+                  onChange={(w) => { deliveryForm.setWay(w); setFieldErrors((e) => ({ ...e, delivery_way: "", city: "", delivery_method: "", delivery_address: "" })); }} />
+              )}
+              {way !== "" && !deliveryForm.onlyPickup && <DeliveryPicker
+                withoutCity={isPickup}
                 options={delivery}
                 city={city}
                 methodId={methodId}
@@ -439,13 +442,14 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                 onMethodChange={(m) => { setMethodId(m); setFieldErrors((e) => ({ ...e, delivery_method: "", delivery_address: "" })); }}
                 cityError={fieldErrors.city}
                 methodError={fieldErrors.delivery_method}
-              />
-              {isPickup ? (
+              />}
+              {isPickup && (
                 <Notice tone="info" role={undefined} className="d-rise rounded-xl px-4 py-3.5 leading-relaxed">
                   <span className="font-medium text-ink">{t("Delivery.pickup")}</span>
                   {settings.contact?.address?.trim() ? ` · ${settings.contact.address.trim()}` : null}
                 </Notice>
-              ) : (
+              )}
+              {deliveryForm.asksAddress && (
                 <>
                 <SavedAddressPicker addresses={addressBook.addresses} value={addressBook.savedId} onChange={addressBook.pick} />
                 <Field id="checkout-address" label={t("Checkout.addressLabel")} required error={fieldErrors.delivery_address}>
@@ -455,12 +459,12 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                 </Field>
                 </>
               )}
-              {!isPickup && (
+              {deliveryForm.asksAddress && (
                 <MapPinPicker idPrefix="checkout" value={pin} onChange={(p) => { setPin(p); addressBook.detach(); }}
                   onAddressSuggested={(text) => setForm((f) => (f.delivery_address.trim() ? f : { ...f, delivery_address: text.slice(0, 250) }))} />
               )}
-              {!isPickup && <AddressDetailsFields idPrefix="checkout" size="touch" value={details} onChange={(d) => { setDetails(d); addressBook.detach(); }} />}
-              {!isPickup && authKnown && !addressBook.savedId && (
+              {deliveryForm.asksAddress && <AddressDetailsFields idPrefix="checkout" size="touch" value={details} onChange={(d) => { setDetails(d); addressBook.detach(); }} />}
+              {deliveryForm.asksAddress && authKnown && !addressBook.savedId && (
                 <div className="flex flex-col gap-2">
                   <Checkbox label={t("AddressBook.saveThis")} checked={addressBook.saveNew} onChange={(e) => addressBook.setSaveNew(e.target.checked)} />
                   {user && addressBook.saveNew && (
@@ -470,6 +474,11 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                     </Field>
                   )}
                 </div>
+              )}
+              {chosenMethod && (
+                <DeliveryTimePicker value={time} days={deliveryForm.days} error={fieldErrors.delivery_time}
+                  asapWindow={formatDeliveryWindow(chosenMethod.promised_from, chosenMethod.promised_to, locale)}
+                  onChange={(v) => { deliveryForm.setTime(v); clearError("delivery_time"); }} />
               )}
             </CheckoutSection>
 

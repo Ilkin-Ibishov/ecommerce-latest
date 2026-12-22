@@ -65,4 +65,23 @@ export default {
     saveFailed: "Ünvanı saxlamaq alınmadı.",
     loadFailed: "Ünvanları yükləmək alınmadı.",
   },
+  // #506, #508: pickup or delivery, and when.
+  DeliveryTime: {
+    howLegend: "Sifarişi necə alacaqsınız?",
+    pickup: "Mağazadan götürəcəyəm",
+    delivery: "Çatdırılsın",
+    howRequired: "Mağazadan götürmə və ya çatdırılma seçin.",
+    whenLegend: "Nə vaxt istəyirsiniz?",
+    asap: "Mümkün qədər tez",
+    pickDay: "Günü seçim",
+    dayLabel: "Gün",
+    whenRequired: "Nə vaxt istədiyinizi seçin.",
+    dayRequired: "Günü seçin.",
+    loadFailed: "Günləri yükləmək alınmadı.",
+    dayUnavailable: "Seçdiyiniz gün artıq mümkün deyil. Başqa gün seçin.",
+    how: "Təhvil üsulu",
+    when: "Nə vaxt",
+    scheduledFor: "{day} üçün",
+    payAtPickup: "Sifarişi mağazadan götürəndə {amount} AZN ödəyəcəksiniz.",
+  },
 };
