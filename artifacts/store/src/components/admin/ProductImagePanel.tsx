@@ -1,10 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Search, Barcode, Link, Upload, AlertCircle } from "lucide-react";
+import { Barcode, Link, Upload, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { ImageGrid, type ProductImage } from "./ImageGrid";
-import { ImageSearchTab } from "./ImageSearchTab";
 import { ImageBarcodeTab } from "./ImageBarcodeTab";
 import { ImagePasteTab } from "./ImagePasteTab";
 import { ImageUploadTab } from "./ImageUploadTab";
@@ -14,12 +13,11 @@ export interface ProductImagePanelProps {
   productId: string;
 }
 
-type TabId = "search" | "barcode" | "paste" | "upload";
+type TabId = "barcode" | "paste" | "upload";
 
 const MAX_IMAGES = 5;
 
-const TABS: { id: TabId; labelKey: string; icon: typeof Search }[] = [
-  { id: "search", labelKey: "Admin.ProductImages.tabSearch", icon: Search },
+const TABS: { id: TabId; labelKey: string; icon: typeof Barcode }[] = [
   { id: "barcode", labelKey: "Admin.ProductImages.tabBarcode", icon: Barcode },
   { id: "paste", labelKey: "Admin.ProductImages.tabPaste", icon: Link },
   { id: "upload", labelKey: "Admin.ProductImages.tabUpload", icon: Upload },
@@ -31,7 +29,7 @@ const TABS: { id: TabId; labelKey: string; icon: typeof Search }[] = [
  * - Fetches current images on mount
  * - Displays image count and remaining slots (e.g., "3/5 images")
  * - Renders ImageGrid for existing images with reorder/delete
- * - Tab navigation: Search, Barcode, Paste, Upload
+ * - Tab navigation: Barcode, Paste, Upload
  * - Disables all image-adding controls when product has 5 images
  * - Wires tab results to POST endpoint, then refreshes
  */
@@ -43,7 +41,7 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<TabId>("search");
+  const [activeTab, setActiveTab] = useState<TabId>("barcode");
 
   const imageCount = images.length;
   const remainingSlots = Math.max(0, MAX_IMAGES - imageCount);
@@ -73,17 +71,17 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
   }, [fetchImages]);
 
   /**
-   * Called by Search and Barcode tabs when the admin selects images.
+   * Called by the Barcode tab when the admin selects images.
    * Posts each URL sequentially then refreshes the list.
    */
-  async function handleImagesSelected(urls: string[], source: "search" | "barcode") {
+  async function handleImagesSelected(urls: string[]) {
     setActionError(null);
     const errors: string[] = [];
     for (const url of urls) {
       try {
         const res = await adminFetch(apiUrl(`/admin/products/${productId}/images`), {
           method: "POST",
-          body: JSON.stringify({ url, source }),
+          body: JSON.stringify({ url, source: "barcode" }),
         });
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
@@ -225,20 +223,12 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
       {/* Active tab content */}
       {!isAtMax && (
         <div>
-          {activeTab === "search" && (
-            <ImageSearchTab
-              productId={productId}
-              existingUrls={existingUrls}
-              remainingSlots={remainingSlots}
-              onImagesSelected={(urls) => handleImagesSelected(urls, "search")}
-            />
-          )}
           {activeTab === "barcode" && (
             <ImageBarcodeTab
               productId={productId}
               existingUrls={existingUrls}
               remainingSlots={remainingSlots}
-              onImagesSelected={(urls) => handleImagesSelected(urls, "barcode")}
+              onImagesSelected={handleImagesSelected}
             />
           )}
           {activeTab === "paste" && (
