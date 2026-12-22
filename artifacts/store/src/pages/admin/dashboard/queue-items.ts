@@ -8,6 +8,8 @@ export interface QueueItem {
   id: string;
   tone: QueueTone;
   title: string;
+  /** Shown after the title and never cut, however long the title is. */
+  amount?: string;
   meta: string;
   href: string;
   actionKey: string;
@@ -41,7 +43,8 @@ export function buildQueue(
     items.push({
       id: `order-${o.id}`,
       tone: "urgent",
-      title: `#${String(o.id).slice(0, 8).toUpperCase()} · ${name} · ${Number(o.total_azn).toFixed(2)} AZN`,
+      title: `#${String(o.id).slice(0, 8).toUpperCase()} · ${name}`,
+      amount: `${Number(o.total_azn).toFixed(2)} AZN`,
       meta: t("Admin.Shell.todayPendingMeta"),
       href: `/admin/orders/${o.id}`,
       actionKey: "Admin.Shell.todayOpen",

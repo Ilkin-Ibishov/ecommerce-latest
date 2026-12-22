@@ -49,6 +49,11 @@ const part = {
     unitPcs: "шт.",
   },
   ProductImages: {
+    sourceSearch: "Поиск",
+    sourceBarcode: "Штрихкод",
+    sourcePaste: "Ссылка",
+    sourceUpload: "Загрузка",
+    primary: "Главное",
     tabSearch: "Поиск",
     tabBarcode: "Штрихкод",
     tabPaste: "Вставить",

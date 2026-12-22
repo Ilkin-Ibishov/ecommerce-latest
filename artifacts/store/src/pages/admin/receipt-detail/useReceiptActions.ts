@@ -95,7 +95,7 @@ export function useReceiptActions({
     if (!receiptId) return;
     confirm({
       title: t("Admin.Common.delete"),
-      message: `Discard draft ${receipt?.receipt_number ?? ""}? This cannot be undone.`,
+      message: t("Admin.Receipts.discardMessage").replace("{number}", receipt?.receipt_number ?? ""),
       destructive: true,
       onConfirm: async () => {
         setActionLoading(true);

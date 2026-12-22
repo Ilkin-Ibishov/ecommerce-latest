@@ -8,6 +8,7 @@ import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
+import { useRevealOnOpen } from "@/lib/hooks/useRevealOnOpen";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Pagination } from "@/components/admin/Pagination";
 import { SearchInput } from "@/components/admin/SearchInput";
@@ -44,6 +45,7 @@ export default function AdminCategoriesPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const formReveal = useRevealOnOpen<HTMLDivElement>();
   const [editing, setEditing] = useState<CategoryNode | null>(null);
   const [form, setForm] = useState<CategoryFormState>(EMPTY_CATEGORY_FORM);
   const [saving, setSaving] = useState(false);
@@ -89,6 +91,7 @@ export default function AdminCategoriesPage() {
       : { ...EMPTY_CATEGORY_FORM, parent_id: parentId });
     setFormError(null);
     setShowForm(true);
+    formReveal.reveal();
   };
 
   const handleSave = async () => {
@@ -201,18 +204,20 @@ export default function AdminCategoriesPage() {
       )}
 
       {showForm && (
-        <CategoryForm
-          key={editing?.id ?? (form.parent_id ? `sub-${form.parent_id}` : "new")}
-          form={form}
-          setForm={setForm}
-          editing={editing !== null}
-          parentName={parentName}
-          canUpload={managesProducts}
-          error={formError}
-          saving={saving}
-          onSave={handleSave}
-          onClose={() => { setShowForm(false); setFormError(null); }}
-        />
+        <div ref={formReveal.ref} className="scroll-mt-20">
+          <CategoryForm
+            key={editing?.id ?? (form.parent_id ? `sub-${form.parent_id}` : "new")}
+            form={form}
+            setForm={setForm}
+            editing={editing !== null}
+            parentName={parentName}
+            canUpload={managesProducts}
+            error={formError}
+            saving={saving}
+            onSave={handleSave}
+            onClose={() => { setShowForm(false); setFormError(null); }}
+          />
+        </div>
       )}
 
       {(!loadError || categories.length > 0) && (
