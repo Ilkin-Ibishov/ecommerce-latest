@@ -32,6 +32,7 @@ export default {
     mapPinSet: "Yer xəritədə qeyd olunub",
     mapTitle: "Çatdırılma yeri xəritədə",
     mapSearchPlaceholder: "Ünvanı axtarın",
+    mapSearchAttribution: "Powered by Geoapify",
     mapHint: "Kuryerin dəqiq tapması üçün pini evin üstünə çəkin.",
     mapLoading: "Xəritə açılır…",
     mapFailed: "Xəritə açılmadı. Ünvanı mətnlə yazmağınız kifayətdir.",

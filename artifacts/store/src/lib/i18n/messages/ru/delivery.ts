@@ -34,6 +34,7 @@ const part = {
     mapPinSet: "Место отмечено на карте",
     mapTitle: "Место доставки на карте",
     mapSearchPlaceholder: "Найдите адрес",
+    mapSearchAttribution: "Powered by Geoapify",
     mapHint: "Перетащите метку на дом, чтобы курьер нашёл его точно.",
     mapLoading: "Карта открывается…",
     mapFailed: "Карта не открылась. Достаточно написать адрес.",
