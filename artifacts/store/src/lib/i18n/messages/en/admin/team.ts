@@ -47,6 +47,7 @@ const part = {
     courierNotSees: "Till, Orders, Stock, Money and every other section",
     nothing: "nothing",
     seesAll: "sees everything",
+    seesOnlyTabs: "{module}: only {tabs}",
     none: "none",
     noCost: "Profit and cost are hidden",
     rolesIntroOwner: "Each employee gets one role. A role is a copy of a ready template: pick the template, then change its permissions as you like.",

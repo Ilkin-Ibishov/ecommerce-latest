@@ -11359,6 +11359,17 @@ components:
                   The seller's count "I counted, there are N" for an item short of on hand (rule §3). N must be above
                   on hand and at most the cart's quantity of the item, once per item, and the item must have no
                   active reservation (409 till_correction_invalid / till_correction_reserved).
+              discount_type:
+                type: string
+                enum: [percent, amount]
+                description: >-
+                  The line's own discount: percent is of the whole line, amount is AZN off the whole line. Send it with
+                  discount_value. Not for a gift box (409 box_no_line_discount).
+              discount_value:
+                type: number
+                minimum: 0.01
+                description: >-
+                  Up to 100 for a percent, up to the line for an amount, at most two decimals (400 invalid_line_discount).
             required: [variant_id, quantity, charged_unit_price]
       required: [id, sold_at, displayed_total, lines]
     CounterLookupItem:

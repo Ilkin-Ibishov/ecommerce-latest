@@ -1512,6 +1512,8 @@ export const postCounterSaleBodyLinesItemChargedUnitPriceMin = 0;
 
 export const postCounterSaleBodyLinesItemCountedQuantityMax = 10000;
 
+export const postCounterSaleBodyLinesItemDiscountValueMin = 0.01;
+
 export const postCounterSaleBodyLinesMax = 200;
 
 
@@ -1533,7 +1535,9 @@ export const PostCounterSaleBody = zod.object({
   "quantity": zod.number().min(1).max(postCounterSaleBodyLinesItemQuantityMax),
   "charged_unit_price": zod.number().min(postCounterSaleBodyLinesItemChargedUnitPriceMin),
   "bundle_id": zod.string().uuid().nullish().describe('Old till bundles are gone (S13 gift boxes); a line with a bundle_id is refused (400 old_bundle).'),
-  "counted_quantity": zod.number().min(1).max(postCounterSaleBodyLinesItemCountedQuantityMax).optional().describe('The seller\'s count \"I counted, there are N\" for an item short of on hand (rule §3). N must be above on hand and at most the cart\'s quantity of the item, once per item, and the item must have no active reservation (409 till_correction_invalid \/ till_correction_reserved).')
+  "counted_quantity": zod.number().min(1).max(postCounterSaleBodyLinesItemCountedQuantityMax).optional().describe('The seller\'s count \"I counted, there are N\" for an item short of on hand (rule §3). N must be above on hand and at most the cart\'s quantity of the item, once per item, and the item must have no active reservation (409 till_correction_invalid \/ till_correction_reserved).'),
+  "discount_type": zod.enum(['percent', 'amount']).optional().describe('The line\'s own discount: percent is of the whole line, amount is AZN off the whole line. Send it with discount_value. Not for a gift box (409 box_no_line_discount).'),
+  "discount_value": zod.number().min(postCounterSaleBodyLinesItemDiscountValueMin).optional().describe('Up to 100 for a percent, up to the line for an amount, at most two decimals (400 invalid_line_discount).')
 })).min(1).max(postCounterSaleBodyLinesMax)
 })
 

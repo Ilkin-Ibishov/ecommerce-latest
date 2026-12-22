@@ -47,6 +47,7 @@ export default {
     courierNotSees: "Kassa, Sifarişlər, Anbar, Pul və bütün digər bölmələr",
     nothing: "heç nə",
     seesAll: "hamısını görür",
+    seesOnlyTabs: "{module}: yalnız {tabs}",
     none: "yoxdur",
     noCost: "Qazanc və maya dəyəri görünmür",
     rolesIntroOwner: "Hər işçiyə bir rol verilir. Rol hazır şablonun kopyasıdır: şablonu seçirsiniz, icazələri istədiyiniz kimi dəyişirsiniz.",

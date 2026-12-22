@@ -389,6 +389,7 @@ export * from './planLimits';
 export * from './postCounterSale201';
 export * from './postCounterSaleRequest';
 export * from './postCounterSaleRequestLinesItem';
+export * from './postCounterSaleRequestLinesItemDiscountType';
 export * from './postCounterSaleRequestPaymentMethod';
 export * from './postCounterSaleRequestPaymentsItem';
 export * from './postCounterSaleRequestPaymentsItemMethod';

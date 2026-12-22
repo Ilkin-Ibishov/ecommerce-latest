@@ -6,6 +6,12 @@
  * Amounts in and out are AZN numbers; all arithmetic is in whole qəpik.
  */
 
+/** A cart line's own discount (rules §5): a percent of the whole line, or AZN off the whole line. */
+export interface LineDiscount {
+  type: "percent" | "amount";
+  value: number; // above 0, at most two decimals; a percent is at most 100
+}
+
 export interface PricingLine {
   line_no: number;
   variant_id: string;
@@ -14,6 +20,7 @@ export interface PricingLine {
   bundle_id?: string | null;
   /** S13: a gift box line; the sale discount is spread over the other lines only. */
   no_sale_discount?: boolean;
+  discount?: LineDiscount | null;
 }
 
 export interface BundleDefinition {
@@ -23,6 +30,8 @@ export interface BundleDefinition {
 }
 
 export interface PricedLine extends PricingLine {
+  /** AZN off the whole line by its own discount; the sale discount is not in it. */
+  line_discount: number;
   net_line_total: number;
 }
 
@@ -54,8 +63,15 @@ export function allocate(amount: number, bases: number[]): number[] {
   return shares;
 }
 
+/** A line's own discount in qəpik: a percent is rounded half up on the whole line; never more than the line. */
+export function lineDiscountQ(grossQ: number, d: LineDiscount | null | undefined): number {
+  if (!d) return 0;
+  const off = d.type === "percent" ? Math.floor((grossQ * toQ(d.value) + 5000) / 10000) : toQ(d.value);
+  return Math.min(Math.max(0, off), grossQ);
+}
+
 /**
- * Prices a cart. `ownerDiscount` must already be 0 for a staff session.
+ * Prices a cart: each line's own discount first, then the sale discount over what is left. `ownerDiscount` must already be 0 for a staff session.
  * Throws if a line is tagged with an unknown bundle or a variant its bundle does not contain.
  */
 export function priceCounterSale(
@@ -64,7 +80,8 @@ export function priceCounterSale(
   ownerDiscount: number,
 ): PricedSale {
   const gross = lines.map((l) => toQ(l.charged_unit_price) * l.quantity);
-  const net1 = [...gross];
+  const own = lines.map((l, i) => lineDiscountQ(gross[i], l.discount));
+  const net1 = gross.map((g, i) => g - own[i]);
   let bundleDiscount = 0;
 
   // Stage 1: each bundle's discount, over that bundle's tagged lines.
@@ -99,7 +116,7 @@ export function priceCounterSale(
   const net = net1.map((n, i) => n - ownerShares[i]);
 
   return {
-    lines: lines.map((l, i) => ({ ...l, net_line_total: toAzn(net[i]) })),
+    lines: lines.map((l, i) => ({ ...l, line_discount: toAzn(own[i]), net_line_total: toAzn(net[i]) })),
     bundle_discount: toAzn(bundleDiscount),
     owner_discount: toAzn(owner),
     total_amount: toAzn(net.reduce((a, b) => a + b, 0)),
