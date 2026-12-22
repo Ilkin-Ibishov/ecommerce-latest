@@ -13,6 +13,9 @@ export interface ReceiptDetailResponse {
   total_quantity: number;
   total_cost?: number | null;
   additional_costs?: number | null;
+  /** Who confirmed the receipt and when; absent on a draft and from an older API. */
+  posted_by_name?: string | null;
+  posted_at?: string | null;
   lines: ReceiptLineItem[];
   created_at: string;
   updated_at: string;

@@ -12,9 +12,11 @@ import { ReceiptLinesTable, type ReceiptLineItem } from "@/components/admin/Rece
 import { ReceiptCostSummary } from "@/components/admin/ReceiptCostSummary";
 import type { ReceiptDetailResponse } from "./receipt-detail/types";
 import { ReceiptHeaderCard } from "./receipt-detail/ReceiptHeaderCard";
+import { ConfirmReceiptDialog } from "./receipt-detail/ConfirmReceiptDialog";
 import { ReverseReceiptDialog } from "./receipt-detail/ReverseReceiptDialog";
 import { useReceiptActions } from "./receipt-detail/useReceiptActions";
 import { useReceiptHeaderEdit } from "./receipt-detail/useReceiptHeaderEdit";
+import { useReceiptReview } from "./receipt-detail/useReceiptReview";
 
 export type { ReceiptDetailResponse } from "./receipt-detail/types";
 
@@ -39,26 +41,30 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
   const readSeq = useRef(0); // an answer to an older read is dropped
   const shownId = useRef<string | undefined>(undefined);
 
-  const fetchReceipt = useCallback(async () => {
-    if (!receiptId) return;
+  /** Null when the read failed or a newer one took over. */
+  const fetchReceipt = useCallback(async (): Promise<ReceiptDetailResponse | null> => {
+    if (!receiptId) return null;
     const mine = ++readSeq.current;
     try {
       setLoading(true);
       setErrorMsg(null);
       const data = await adminJson<ReceiptDetailResponse>(apiUrl(`/admin/receipts/${receiptId}`));
-      if (mine !== readSeq.current) return;
+      if (mine !== readSeq.current) return null;
       shownId.current = receiptId;
-      setReceipt(data);
-      setLines(Array.isArray(data?.lines) ? data.lines : []);
+      const now = { ...data, lines: Array.isArray(data?.lines) ? data.lines : [] };
+      setReceipt(now);
+      setLines(now.lines);
       setRefreshFailed(false);
+      return now;
     } catch (err: unknown) {
-      if (mine !== readSeq.current) return;
+      if (mine !== readSeq.current) return null;
       if (shownId.current === receiptId) {
         setRefreshFailed(true);
-        return;
+        return null;
       }
       setReceipt(null);
       setErrorMsg(err instanceof Error ? err.message : "Failed to load receipt");
+      return null;
     } finally {
       if (mine === readSeq.current) setLoading(false);
     }
@@ -74,10 +80,11 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
   const {
     reverseOpen, setReverseOpen, reverseReason, setReverseReason,
     reverseError, setReverseError, handleAddLine, handleUpdateLine, handleDeleteLine,
-    handleDiscardDraft, handlePost, handleReverse, submitReverse,
+    handleDiscardDraft, postReceipt, typedCosts, waitForUpdates, handleReverse, submitReverse,
   } = useReceiptActions({
-    receiptId, receipt, lines, fetchReceipt, actionLoading, setActionLoading, setErrorMsg, confirm,
+    receiptId, receipt, lines, seesCost, fetchReceipt, actionLoading, setActionLoading, setErrorMsg, confirm,
   });
+  const { checking, review, openReview, closeReview, onUnfinishedChange } = useReceiptReview({ seesCost, fetchReceipt, waitForUpdates });
 
   // Refetches after a line edit keep the page mounted, so focus and drafts survive.
   if (loading && !receipt) {
@@ -130,6 +137,8 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
   // A seller confirms a receipt too (S3) but reads no cost; a missing one is refused at posting (ST060).
   const missingCostCount = seesCost ? lines.filter((l) => l.unit_cost == null).length : 0;
 
+  const hasExtraCosts = (receipt.additional_costs ?? 0) > 0;
+
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       <div className="flex items-center justify-between gap-4">
@@ -153,8 +162,8 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
           {isDraft && (
             <button
               type="button"
-              onClick={handlePost}
-              disabled={actionLoading || lines.length === 0 || missingCostCount > 0 || linesOnTheWay > 0 || refreshFailed}
+              onClick={() => void openReview()}
+              disabled={actionLoading || checking || lines.length === 0 || missingCostCount > 0 || linesOnTheWay > 0 || refreshFailed}
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition"
             >
               <CheckCircle2 size={16} /> {t("Admin.Receipts.post")}
@@ -226,6 +235,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
             onAddLine={handleAddLine}
             onRefresh={fetchReceipt}
             onPendingChange={setLinesOnTheWay}
+            onUnfinishedChange={onUnfinishedChange}
           />
         </div>
       )}
@@ -234,11 +244,13 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
         lines={lines}
         isDraft={isDraft}
         seesCost={seesCost}
+        showLanded={hasExtraCosts && lines.some((l) => l.landed_unit_cost != null)}
+        typedCosts={typedCosts}
         onDeleteLine={handleDeleteLine}
         onUpdateLine={handleUpdateLine}
       />
 
-      {seesCost && lines.length > 0 && (
+      {seesCost && (lines.length > 0 || hasExtraCosts) && (
         <ReceiptCostSummary lines={lines} additionalCosts={receipt.additional_costs} />
       )}
 
@@ -247,6 +259,22 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
         confirmLabel={t("Admin.Common.confirm")}
         cancelLabel={t("Admin.Common.cancel")}
       />
+
+      {review && isDraft && (
+        <ConfirmReceiptDialog
+          receipt={receipt}
+          lines={lines}
+          seesCost={seesCost}
+          typedCosts={typedCosts}
+          unfinished={review}
+          waiting={linesOnTheWay > 0}
+          onConfirm={() => {
+            closeReview();
+            void postReceipt();
+          }}
+          onCancel={closeReview}
+        />
+      )}
 
       <ReverseReceiptDialog
         open={reverseOpen}

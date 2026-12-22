@@ -19,6 +19,15 @@ export function receiptApi() {
   const codes: Record<string, unknown> = { [CODES.tower]: TOWER, [CODES.candle]: CANDLE };
   const state = {
     saved: [] as SavedLine[],
+    /** The id sent with each entry, a failed one included. */
+    entryIds: [] as string[],
+    /** Answers as the API that joins lines: the same product grows its line. Off: as the API before it. */
+    joins: false,
+    /** Extra fields of the lines, by variant, as the newer API sends them. */
+    lineFields: {} as Record<string, Record<string, unknown>>,
+    /** Holds a saved cost or quantity until it is released. */
+    holdUpdate: null as Promise<void> | null,
+    failUpdate: false,
     calls: [] as string[],
     failSave: false,
     failRead: false,
@@ -46,9 +55,29 @@ export function receiptApi() {
       return [{ variant: { ...hit, id: hit.variant_id }, product: { id: hit.product_id, title: hit.title, slug: "", image_url: null } }];
     }
     if (pathname === "/api/admin/receipts/r-1/lines") {
+      const { entry_id, ...line } = JSON.parse(String(init?.body)) as SavedLine & { entry_id: string };
+      state.entryIds.push(entry_id);
       if (state.failSave) throw new Error("offline");
-      state.saved.push(JSON.parse(String(init?.body)) as SavedLine);
-      return {};
+      const same = state.joins ? state.saved.findIndex((l) => l.variant_id === line.variant_id) : -1;
+      if (same >= 0) {
+        const before = state.saved[same]!.quantity;
+        state.saved[same]!.quantity += line.quantity;
+        return { id: `l-${same}`, quantity: before + line.quantity, previous_quantity: before, unit_cost: state.saved[same]!.unit_cost ?? null };
+      }
+      state.saved.push(line);
+      return state.joins ? { id: `l-${state.saved.length - 1}`, quantity: line.quantity, previous_quantity: null } : { id: `l-${state.saved.length - 1}` };
+    }
+    const updated = /^\/api\/admin\/receipts\/r-1\/lines\/l-(\d+)$/.exec(pathname);
+    if (updated) {
+      if (state.holdUpdate) await state.holdUpdate;
+      if (state.failUpdate) throw new Error("offline");
+      if (init?.method === "DELETE") state.saved.splice(Number(updated[1]), 1);
+      else Object.assign(state.saved[Number(updated[1])]!, JSON.parse(String(init?.body)));
+      return { success: true };
+    }
+    if (pathname === "/api/admin/receipts/r-1/post") {
+      Object.assign(state.receipt, { status: "posted", posted_at: "2026-12-22T16:15:00Z", posted_by_name: "Nigar" });
+      return { success: true };
     }
     if (pathname === "/api/admin/suppliers") {
       if (state.suppliers instanceof Error) throw state.suppliers;
@@ -65,6 +94,7 @@ export function receiptApi() {
         lines: state.saved.map((l, i) => ({
           id: `l-${i}`, variant_id: l.variant_id, sku: l.variant_id, product_title: `Line ${l.variant_id}`, quantity: l.quantity,
           sort_order: l.sort_order, unit_cost: l.unit_cost ?? null, total_cost: null,
+          ...state.lineFields[l.variant_id],
         })),
       };
     }

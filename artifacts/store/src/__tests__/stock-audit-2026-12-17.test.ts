@@ -75,7 +75,7 @@ describe("finding an item by name or SKU", () => {
 
   it("asks before adding a receipt line for a single name match", async () => {
     mocks.adminJson.mockResolvedValueOnce(lookup([ITEM]));
-    const onAddLine = vi.fn().mockResolvedValue(true);
+    const onAddLine = vi.fn().mockResolvedValue({});
     render(h(ReceiptScannerBar, { seesCost: true, canLookup: true, nextSortOrder: 1, onAddLine, onRefresh: async () => {}, onPendingChange: vi.fn() }));
     const input = screen.getByPlaceholderText("Admin.Receipts.scanBarcode");
     fireEvent.change(input, { target: { value: "maket" } });
@@ -83,7 +83,7 @@ describe("finding an item by name or SKU", () => {
     const pick = await screen.findByRole("option");
     expect(onAddLine).not.toHaveBeenCalled();
     fireEvent.click(pick);
-    await waitFor(() => expect(onAddLine).toHaveBeenCalledWith("v-1", 1, undefined, 1));
+    await waitFor(() => expect(onAddLine).toHaveBeenCalledWith("v-1", 1, undefined, 1, expect.any(String)));
     await waitFor(() => expect(screen.queryByText("Admin.Receipts.adding")).toBeNull());
   });
 

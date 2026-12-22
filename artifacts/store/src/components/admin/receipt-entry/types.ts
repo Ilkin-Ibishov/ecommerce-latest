@@ -21,12 +21,30 @@ export const productFromScan = ({ variant, product }: ScanMatch): EntryProduct =
 /** A line on its way to the receipt: a chosen product, or a scanned code that is still to be looked up. */
 export interface LineEntry {
   key: number;
+  /** Made once and sent again on a retry, so that a line saved before its answer was lost does not grow twice. */
+  entryId: string;
   /** The product's title, or the code as it was scanned. */
   name: string;
   product: EntryProduct | null;
   quantity: number;
   unitCost: number | undefined;
   sortOrder: number;
+}
+
+/** The answer to a saved line. An older API sends no previous_quantity; the cost comes only with money.view. */
+export interface SavedLine {
+  id?: string;
+  quantity?: number;
+  unit_cost?: number | null;
+  previous_quantity?: number | null;
+}
+
+/** An entry that joined a line already on the receipt. */
+export interface GrownLine {
+  name: string;
+  from: number;
+  to: number;
+  unitCost: number | null;
 }
 
 export interface FailedEntry extends LineEntry {
