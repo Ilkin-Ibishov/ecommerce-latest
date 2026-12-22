@@ -39,6 +39,7 @@ export default {
     mapOutside: "Bu yer Azərbaycandan kənardadır. Başqa yer seçin.",
     mapLocationDenied: "Yerinizi almaq alınmadı. Pini xəritədə özünüz qoyun.",
     mapMyLocation: "Mənim yerim",
+    mapLocating: "Yerinizi tapırıq…",
     mapClear: "Pini sil",
     mapDone: "Hazır",
   },

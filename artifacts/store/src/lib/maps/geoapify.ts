@@ -43,6 +43,23 @@ function formatAddress(item: GeoapifyResult): string {
   return [text(item.address_line1), text(item.address_line2)].filter(Boolean).join(", ");
 }
 
+async function fetchGeoapifyResults(
+  endpoint: "autocomplete" | "reverse",
+  params: URLSearchParams,
+  options: { fetchImpl?: typeof fetch; signal?: AbortSignal },
+): Promise<GeoapifyResult[]> {
+  try {
+    const res = await (options.fetchImpl ?? fetch)(`${GEOAPIFY_BASE}/${endpoint}?${params.toString()}`, {
+      signal: options.signal,
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as GeoapifyResponse;
+    return Array.isArray(data.results) ? data.results : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Autocomplete Azerbaijan addresses via Geoapify. Returns [] when unconfigured or on failure. */
 export async function searchPlaces(options: {
   query: string;
@@ -66,30 +83,20 @@ export async function searchPlaces(options: {
     apiKey,
   });
 
-  try {
-    const res = await (options.fetchImpl ?? fetch)(`${GEOAPIFY_BASE}/autocomplete?${params.toString()}`, {
-      signal: options.signal,
-    });
-    if (!res.ok) return [];
-    const data = (await res.json()) as GeoapifyResponse;
-    if (!Array.isArray(data.results)) return [];
-
-    const suggestions: PlaceSuggestion[] = [];
-    for (const item of data.results) {
-      if (typeof item.lat !== "number" || typeof item.lon !== "number") continue;
-      if (!Number.isFinite(item.lat) || !Number.isFinite(item.lon)) continue;
-      const point = { lat: roundCoord(item.lat), lng: roundCoord(item.lon) };
-      if (!isInAzerbaijan(point)) continue;
-      const address = formatAddress(item);
-      if (!address) continue;
-      const placeId = text(item.place_id) || `${point.lat},${point.lng}`;
-      suggestions.push({ placeId, label: address, address, lat: point.lat, lng: point.lng });
-      if (suggestions.length >= 5) break;
-    }
-    return suggestions;
-  } catch {
-    return [];
+  const results = await fetchGeoapifyResults("autocomplete", params, options);
+  const suggestions: PlaceSuggestion[] = [];
+  for (const item of results) {
+    if (typeof item.lat !== "number" || typeof item.lon !== "number") continue;
+    if (!Number.isFinite(item.lat) || !Number.isFinite(item.lon)) continue;
+    const point = { lat: roundCoord(item.lat), lng: roundCoord(item.lon) };
+    if (!isInAzerbaijan(point)) continue;
+    const address = formatAddress(item);
+    if (!address) continue;
+    const placeId = text(item.place_id) || `${point.lat},${point.lng}`;
+    suggestions.push({ placeId, label: address, address, lat: point.lat, lng: point.lng });
+    if (suggestions.length >= 5) break;
   }
+  return suggestions;
 }
 
 /** Reverse-geocode coordinates in Azerbaijan via Geoapify. Returns null when unconfigured or on failure. */
@@ -111,17 +118,8 @@ export async function reverseGeocode(options: {
     apiKey,
   });
 
-  try {
-    const res = await (options.fetchImpl ?? fetch)(`${GEOAPIFY_BASE}/reverse?${params.toString()}`, {
-      signal: options.signal,
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as GeoapifyResponse;
-    const first = Array.isArray(data.results) ? data.results[0] : undefined;
-    if (!first) return null;
-    const address = formatAddress(first);
-    return address || null;
-  } catch {
-    return null;
-  }
+  const [first] = await fetchGeoapifyResults("reverse", params, options);
+  if (!first) return null;
+  const address = formatAddress(first);
+  return address || null;
 }

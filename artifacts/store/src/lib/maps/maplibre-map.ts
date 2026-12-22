@@ -10,7 +10,8 @@ export interface LibreLngLat {
 
 export interface LibreMap {
   on(event: "click", handler: (e: { lngLat: LibreLngLat }) => void): void;
-  on(event: "error", handler: () => void): void;
+  on(event: "error", handler: (e?: { error?: unknown }) => void): void;
+  addControl(control: unknown, position?: "top-left" | "top-right" | "bottom-left" | "bottom-right"): void;
   flyTo(options: { center: [number, number]; zoom?: number }): void;
   setZoom(zoom: number): void;
   remove(): void;

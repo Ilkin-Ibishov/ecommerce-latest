@@ -12,7 +12,9 @@ const state = vi.hoisted(() => ({
   searchPlaces: vi.fn(),
   reverseGeocode: vi.fn(),
   click: null as null | ((e: { lngLat: { lat: number; lng: number } }) => void),
+  error: null as null | (() => void),
   dragend: null as null | (() => void),
+  controls: 0,
   markerPos: { lat: 40.4, lng: 49.8 },
   centers: [] as [number, number][],
   zooms: [] as number[],
@@ -39,9 +41,11 @@ function fakeMapLibre() {
         state.centers.push(options.center);
         state.zooms.push(options.zoom);
       }
-      on(event: string, fn: (e: { lngLat: { lat: number; lng: number } }) => void) {
-        if (event === "click") state.click = fn;
+      on(event: string, fn: (e?: { lngLat: { lat: number; lng: number } }) => void) {
+        if (event === "click") state.click = fn as typeof state.click;
+        if (event === "error") state.error = fn as typeof state.error;
       }
+      addControl() { state.controls++; }
       flyTo() {}
       setZoom(z: number) { state.setZooms.push(z); }
       remove() {}
@@ -77,7 +81,9 @@ afterEach(() => {
   state.searchPlaces.mockReset();
   state.reverseGeocode.mockReset();
   state.click = null;
+  state.error = null;
   state.dragend = null;
+  state.controls = 0;
   state.centers = [];
   state.zooms = [];
   state.setZooms = [];
@@ -121,6 +127,7 @@ describe("MapPinPicker", () => {
     fireEvent.click(screen.getByText("Delivery.mapMyLocation"));
     expect(onChange).toHaveBeenCalledWith({ lat: 40.4093, lng: 49.8671, source: "pin" });
     await waitFor(() => expect(state.zooms).toEqual([17]));
+    expect(state.controls).toBe(1);
     await waitFor(() => expect(onAddressSuggested).toHaveBeenCalledWith("Nizami küçəsi 3, Bakı"));
   });
 
@@ -142,18 +149,26 @@ describe("MapPinPicker", () => {
     await waitFor(() => expect(state.click).not.toBeNull());
     expect(screen.queryByPlaceholderText("Delivery.mapSearchPlaceholder")).toBeNull();
     expect(state.centers[0]).toEqual([46.3606, 40.6828]);
+    expect(state.controls).toBe(1);
     act(() => state.click!({ lngLat: { lat: 40.68, lng: 46.36 } }));
     expect(onChange).toHaveBeenCalledWith({ lat: 40.68, lng: 46.36, source: "pin" });
   });
 
-  it("falls back to the text address when the map fails to load", async () => {
-    state.load.mockRejectedValue(new Error("blocked"));
+  it("falls back to the text address when MapLibre fails to load or emits a runtime error", async () => {
+    state.load.mockRejectedValueOnce(new Error("blocked"));
     render(h(MapPinPicker, { idPrefix: "t", value: null, onChange: () => {} }));
     fireEvent.click(screen.getByText("Delivery.mapOpen"));
     await waitFor(() => expect(screen.getByText("Delivery.mapFailed")).toBeTruthy());
+    fireEvent.click(screen.getByText("Delivery.mapDone"));
+
+    state.load.mockResolvedValueOnce(fakeMapLibre());
+    fireEvent.click(screen.getByText("Delivery.mapOpen"));
+    await waitFor(() => expect(state.error).not.toBeNull());
+    act(() => state.error!());
+    await waitFor(() => expect(screen.getByText("Delivery.mapFailed")).toBeTruthy());
   });
 
-  it("a picked Geoapify suggestion sets an autocomplete pin, offers address text, and shows attribution", async () => {
+  it("supports keyboard selection and Escape dismissal in Geoapify autocomplete", async () => {
     state.searchKey = "geo-key";
     state.load.mockResolvedValue(fakeMapLibre());
     state.searchPlaces.mockResolvedValue([
@@ -165,9 +180,16 @@ describe("MapPinPicker", () => {
     fireEvent.click(screen.getByText("Delivery.mapOpen"));
     const search = await screen.findByPlaceholderText("Delivery.mapSearchPlaceholder");
     expect(screen.getByText("Delivery.mapSearchAttribution")).toBeTruthy();
+
     fireEvent.change(search, { target: { value: "Nizami" } });
-    const option = await screen.findByText("Nizami küçəsi 3, Bakı", {}, { timeout: 2000 });
-    fireEvent.click(option);
+    await screen.findByText("Nizami küçəsi 3, Bakı", {}, { timeout: 2000 });
+    fireEvent.keyDown(search, { key: "Escape" });
+    expect(screen.queryByRole("listbox")).toBeNull();
+
+    fireEvent.change(search, { target: { value: "Nizami 3" } });
+    await screen.findByText("Nizami küçəsi 3, Bakı", {}, { timeout: 2000 });
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    fireEvent.keyDown(search, { key: "Enter" });
     expect(onChange).toHaveBeenCalledWith({ lat: 40.4093, lng: 49.8671, source: "autocomplete", placeId: "p1" });
     expect(onAddressSuggested).toHaveBeenCalledWith("Nizami küçəsi 3, Bakı");
   });

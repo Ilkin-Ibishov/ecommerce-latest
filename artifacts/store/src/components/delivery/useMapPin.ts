@@ -6,7 +6,7 @@ export type MapStatus = "idle" | "loading" | "ready" | "failed";
 
 /**
  * #595: the MapLibre GL JS map behind MapPinPicker. Loads lazily only once `open` is true, keeps one draggable marker
- * on the pin, and enforces Azerbaijan's bounding box on click and drag.
+ * on the pin, adds zoom controls, handles style/tile errors, and enforces Azerbaijan's bounding box on click and drag.
  */
 export function useMapPin(options: {
   open: boolean;
@@ -21,9 +21,34 @@ export function useMapPin(options: {
   const [api, setApi] = useState<MapLibreApi | null>(null);
   const map = useRef<LibreMap | null>(null);
   const marker = useRef<LibreMarker | null>(null);
+  const markerAttached = useRef(false);
+  const mounted = useRef(true);
   const pendingZoom = useRef<number | null>(null);
   const latest = useRef(options);
   latest.current = options;
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  const syncMarker = useCallback((point: { lat: number; lng: number } | null) => {
+    const m = map.current;
+    const mk = marker.current;
+    if (!m || !mk) return;
+    if (!point) {
+      if (markerAttached.current) {
+        mk.remove();
+        markerAttached.current = false;
+      }
+      return;
+    }
+    mk.setLngLat([point.lng, point.lat]);
+    if (!markerAttached.current) {
+      mk.addTo(m);
+      markerAttached.current = true;
+    }
+  }, []);
 
   // Load lazily on open. Closing after a failure lets the next open retry.
   useEffect(() => {
@@ -31,8 +56,8 @@ export function useMapPin(options: {
     if (!open || status !== "idle") return;
     setStatus("loading");
     loadMapLibre().then(
-      (loaded) => { setApi(loaded); setStatus("ready"); },
-      () => setStatus("failed"),
+      (loaded) => { if (mounted.current) { setApi(loaded); setStatus("ready"); } },
+      () => { if (mounted.current) setStatus("failed"); },
     );
   }, [open, status]);
 
@@ -51,17 +76,12 @@ export function useMapPin(options: {
       zoom: initialZoom,
       attributionControl: { compact: true },
     });
+    m.addControl(new api.NavigationControl({ showCompass: false }), "top-right");
 
     const mk = new api.Marker({ draggable: true });
-    let markerAttached = false;
-    const syncMarker = (point: { lat: number; lng: number } | null) => {
-      if (!point) {
-        if (markerAttached) { mk.remove(); markerAttached = false; }
-        return;
-      }
-      mk.setLngLat([point.lng, point.lat]);
-      if (!markerAttached) { mk.addTo(m); markerAttached = true; }
-    };
+    map.current = m;
+    marker.current = mk;
+    markerAttached.current = false;
 
     if (pin) syncMarker(start);
 
@@ -76,33 +96,32 @@ export function useMapPin(options: {
     };
 
     m.on("click", (e) => { place(e.lngLat.lat, e.lngLat.lng); });
+    m.on("error", () => { setStatus("failed"); });
     mk.on("dragend", () => {
       const p = mk.getLngLat();
       place(p.lat, p.lng);
     });
 
-    map.current = m;
-    marker.current = mk;
     return () => {
-      if (markerAttached) mk.remove();
+      syncMarker(null);
       m.remove();
       map.current = null;
       marker.current = null;
     };
-  }, [api, open, container]);
+  }, [api, open, container, syncMarker]);
 
   // Follow external value changes (search suggestion, device location, or clear).
   useEffect(() => {
     if (!map.current || !marker.current) return;
     if (!value) {
-      marker.current.remove();
+      syncMarker(null);
       return;
     }
-    marker.current.setLngLat([value.lng, value.lat]).addTo(map.current);
+    syncMarker(value);
     const zoom = pendingZoom.current ?? undefined;
     pendingZoom.current = null;
     map.current.flyTo({ center: [value.lng, value.lat], ...(zoom ? { zoom } : {}) });
-  }, [value, status]);
+  }, [value, status, syncMarker]);
 
   // Recenter when city changes while open and no pin is placed yet.
   useEffect(() => {

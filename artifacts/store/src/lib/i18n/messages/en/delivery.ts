@@ -41,6 +41,7 @@ const part = {
     mapOutside: "This place is outside Azerbaijan. Choose another one.",
     mapLocationDenied: "Your location could not be read. Place the pin on the map yourself.",
     mapMyLocation: "My location",
+    mapLocating: "Finding your location…",
     mapClear: "Remove the pin",
     mapDone: "Done",
   },
