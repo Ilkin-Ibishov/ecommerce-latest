@@ -309,8 +309,6 @@ import type {
   ReviewEligibility,
   RoleTemplate,
   SaveStoreRoleRequest,
-  SearchProductImages200,
-  SearchProductImagesRequest,
   SelfDeliveredRequest,
   SelfDeliveryState,
   SendWhatsappSettingsTest200,
@@ -16256,78 +16254,6 @@ export const useReorderProductImages = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getReorderProductImagesMutationOptions(options));
-    }
-
-export const getSearchProductImagesUrl = (id: string,) => {
-
-
-
-
-  return `/api/admin/products/${id}/images/search`
-}
-
-/**
- * @summary Search the web for product images
- */
-export const searchProductImages = async (id: string,
-    searchProductImagesRequest: SearchProductImagesRequest, options?: RequestInit): Promise<SearchProductImages200> => {
-
-  return customFetch<SearchProductImages200>(getSearchProductImagesUrl(id),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      searchProductImagesRequest,)
-  }
-);}
-
-
-
-
-export const getSearchProductImagesMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof searchProductImages>>, TError,{id: string;data: BodyType<SearchProductImagesRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof searchProductImages>>, TError,{id: string;data: BodyType<SearchProductImagesRequest>}, TContext> => {
-
-const mutationKey = ['searchProductImages'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof searchProductImages>>, {id: string;data: BodyType<SearchProductImagesRequest>}> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  searchProductImages(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type SearchProductImagesMutationResult = NonNullable<Awaited<ReturnType<typeof searchProductImages>>>
-    export type SearchProductImagesMutationBody = BodyType<SearchProductImagesRequest>
-    export type SearchProductImagesMutationError = ErrorType<ErrorResponse>
-
-    /**
- * @summary Search the web for product images
- */
-export const useSearchProductImages = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof searchProductImages>>, TError,{id: string;data: BodyType<SearchProductImagesRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
-        Awaited<ReturnType<typeof searchProductImages>>,
-        TError,
-        {id: string;data: BodyType<SearchProductImagesRequest>},
-        TContext
-      > => {
-      return useMutation(getSearchProductImagesMutationOptions(options));
     }
 
 export const getLookupProductImagesByBarcodeUrl = (id: string,) => {

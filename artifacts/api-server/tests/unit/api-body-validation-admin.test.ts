@@ -111,8 +111,6 @@ const cases: Array<[string, string, string, unknown]> = [
   ["image from a data URI", "POST", `/admin/products/${ID}/images`, { url: "data:image/png;base64,AAAA" }],
   ["image with an unknown source", "POST", `/admin/products/${ID}/images`, { url: "https://example.com/a.jpg", source: "ftp" }],
   ["image reorder with 6 ids", "PATCH", `/admin/products/${ID}/images/reorder`, { image_ids: Array.from({ length: 6 }, () => ID) }],
-  ["image search with a 1-character query", "POST", `/admin/products/${ID}/images/search`, { query: "a" }],
-  ["image search with a 201-character query", "POST", `/admin/products/${ID}/images/search`, { query: "q".repeat(201) }],
   ["barcode lookup with letters", "POST", `/admin/products/${ID}/images/barcode`, { barcode: "12345abc" }],
   ["custom domain with a non-UUID store", "POST", "/platform/store-domains", { store_id: "1", hostname: "shop.example.com" }],
   ["custom domain with a 254-character host", "POST", "/platform/store-domains", { store_id: ID, hostname: "h".repeat(254) }],

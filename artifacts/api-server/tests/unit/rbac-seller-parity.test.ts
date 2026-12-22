@@ -64,7 +64,7 @@ describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
   });
 
   it("compares every route of the old table and every route of the registry", () => {
-    expect(OLD).toHaveLength(233);
+    expect(OLD).toHaveLength(232); // 233 until the web image search route was removed (2026-12-22)
     const compared = new Set(OLD.map((r) => r.key));
     expect(Object.keys(ROUTE_PERMISSIONS).filter((k) => !compared.has(k)).sort()).toEqual(Object.keys(NEW_ROUTES).sort());
     expect(OLD.filter((r) => ROUTE_PERMISSIONS[r.key] === undefined).map((r) => r.key)).toEqual([]);

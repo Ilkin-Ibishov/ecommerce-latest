@@ -462,8 +462,6 @@ export * from './reviewEligibility';
 export * from './reviewEligibilityStatus';
 export * from './roleTemplate';
 export * from './saveStoreRoleRequest';
-export * from './searchProductImages200';
-export * from './searchProductImagesRequest';
 export * from './searchQueryParameter';
 export * from './selfDeliveredRequest';
 export * from './selfDeliveredRequestMethod';

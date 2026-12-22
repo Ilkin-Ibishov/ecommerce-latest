@@ -4981,27 +4981,6 @@ export const ReorderProductImagesResponse = zod.record(zod.string(), zod.unknown
 
 
 /**
- * @summary Search the web for product images
- */
-export const SearchProductImagesParams = zod.object({
-  "id": zod.coerce.string()
-})
-
-export const searchProductImagesBodyQueryMin = 2;
-export const searchProductImagesBodyQueryMax = 200;
-
-
-export const searchProductImagesBodyQueryRegExp = new RegExp('\\S.\*\\S');
-
-
-export const SearchProductImagesBody = zod.object({
-  "query": zod.string().min(searchProductImagesBodyQueryMin).max(searchProductImagesBodyQueryMax).regex(searchProductImagesBodyQueryRegExp)
-})
-
-export const SearchProductImagesResponse = zod.record(zod.string(), zod.unknown())
-
-
-/**
  * @summary Look up product images by EAN/UPC barcode
  */
 export const LookupProductImagesByBarcodeParams = zod.object({
