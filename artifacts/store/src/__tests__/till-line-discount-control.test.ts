@@ -3,7 +3,7 @@
 // which has to go back to the scan box. What the discount does to the sale is in till-line-discount.test.ts.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
-import { render, fireEvent, waitFor, screen, cleanup, within } from "@testing-library/react";
+import { act, render, fireEvent, waitFor, screen, cleanup, within } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({ adminFetch: vi.fn() }));
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetch, adminJson: vi.fn(), AdminApiError: class extends Error {} }));
@@ -105,5 +105,17 @@ describe("typing a line discount", () => {
     press(within(lineOf("Şam")).getByRole("button", { name: "Endirimi sil" }));
     await focused();
     expect(within(lineOf("Şam")).getByText("10.00")).toBeTruthy();
+  });
+
+  it("stays open after a quick tap, which ends before the scan box takes its focus back", async () => {
+    render(React.createElement(CounterPage));
+    await scan("sam");
+    const scanBox = screen.getByRole("textbox", { name: "Barkod və ya məhsul adı" });
+    await waitFor(() => expect(document.activeElement).toBe(scanBox));
+    const opener = within(lineOf("Şam")).getByRole("button", { name: "Endirim" });
+    opener.focus();
+    fireEvent.click(opener);
+    await act(() => new Promise((resolve) => { setTimeout(resolve, 20); }));
+    expect(document.activeElement).toBe(field("Şam"));
   });
 });
