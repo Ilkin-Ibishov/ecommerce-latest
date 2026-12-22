@@ -2211,6 +2211,15 @@ export interface CounterLookupItem {
   box_parts?: CounterLookupItemBoxPartsItem[] | null;
 }
 
+export interface CounterLookupRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  q?: string;
+  product_id?: string;
+}
+
 export type CounterLookupResultMatchedBy = typeof CounterLookupResultMatchedBy[keyof typeof CounterLookupResultMatchedBy];
 
 

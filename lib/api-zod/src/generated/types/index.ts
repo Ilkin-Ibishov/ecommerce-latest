@@ -119,6 +119,7 @@ export * from './counterLookupItemBoxPartsItem';
 export * from './counterLookupItemOptionsItem';
 export * from './counterLookupItemReservationsItem';
 export * from './counterLookupParams';
+export * from './counterLookupRequest';
 export * from './counterLookupResult';
 export * from './counterLookupResultMatchedBy';
 export * from './counterRepaymentRequest';

@@ -1394,6 +1394,34 @@ paths:
           description: Unauthorized
         "403":
           description: Forbidden
+    post:
+      operationId: counterLookupByBody
+      tags: [counter]
+      summary: The same search with the text in the body, so the browser's permission request is not repeated for every text
+      description: Changes nothing. Exactly one of q and product_id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CounterLookupRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CounterLookupResult"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
   /admin/counter/favorites:
     get:
       operationId: listCounterFavorites
@@ -11441,6 +11469,16 @@ components:
                 type: integer
             required: [title, quantity]
       required: [variant_id, product_id, sku, title, image, options, price, on_hand, available, reserved_quantity, pack_quantity, reservations]
+    CounterLookupRequest:
+      type: object
+      properties:
+        q:
+          type: string
+          minLength: 1
+          maxLength: 100
+        product_id:
+          type: string
+          format: uuid
     CounterLookupResult:
       type: object
       properties:
