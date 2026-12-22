@@ -314,6 +314,8 @@ export const ListGoodsReceiptsResponse = zod.object({
   "note": zod.string().nullish(),
   "status": zod.enum(['draft', 'posted', 'reversed']),
   "transaction_id": zod.string().nullish(),
+  "posted_at": zod.string().nullish(),
+  "posted_by_name": zod.string().nullish().describe('Who confirmed the receipt.'),
   "additional_costs": zod.number().nullish(),
   "total_quantity": zod.number().optional(),
   "total_cost": zod.number().nullish(),
@@ -327,6 +329,10 @@ export const ListGoodsReceiptsResponse = zod.object({
   "sort_order": zod.number(),
   "unit_cost": zod.number().nullish(),
   "total_cost": zod.number().nullish(),
+  "sale_price": zod.number().optional().describe('The variant\'s sale price.'),
+  "last_unit_cost": zod.number().nullish().describe('Invoice cost on the newest confirmed receipt of this variant. Draft receipts, money.view only.'),
+  "last_cost_at": zod.string().nullish(),
+  "landed_unit_cost": zod.number().nullish().describe('Unit cost with its share of the extra costs. Confirmed and reversed receipts, money.view only.'),
   "created_at": zod.string()
 })).optional(),
   "created_at": zod.string(),
@@ -369,6 +375,8 @@ export const GetGoodsReceiptResponse = zod.object({
   "note": zod.string().nullish(),
   "status": zod.enum(['draft', 'posted', 'reversed']),
   "transaction_id": zod.string().nullish(),
+  "posted_at": zod.string().nullish(),
+  "posted_by_name": zod.string().nullish().describe('Who confirmed the receipt.'),
   "additional_costs": zod.number().nullish(),
   "total_quantity": zod.number().optional(),
   "total_cost": zod.number().nullish(),
@@ -382,6 +390,10 @@ export const GetGoodsReceiptResponse = zod.object({
   "sort_order": zod.number(),
   "unit_cost": zod.number().nullish(),
   "total_cost": zod.number().nullish(),
+  "sale_price": zod.number().optional().describe('The variant\'s sale price.'),
+  "last_unit_cost": zod.number().nullish().describe('Invoice cost on the newest confirmed receipt of this variant. Draft receipts, money.view only.'),
+  "last_cost_at": zod.string().nullish(),
+  "landed_unit_cost": zod.number().nullish().describe('Unit cost with its share of the extra costs. Confirmed and reversed receipts, money.view only.'),
   "created_at": zod.string()
 })).optional(),
   "created_at": zod.string(),
@@ -418,6 +430,8 @@ export const UpdateGoodsReceiptResponse = zod.object({
   "note": zod.string().nullish(),
   "status": zod.enum(['draft', 'posted', 'reversed']),
   "transaction_id": zod.string().nullish(),
+  "posted_at": zod.string().nullish(),
+  "posted_by_name": zod.string().nullish().describe('Who confirmed the receipt.'),
   "additional_costs": zod.number().nullish(),
   "total_quantity": zod.number().optional(),
   "total_cost": zod.number().nullish(),
@@ -431,6 +445,10 @@ export const UpdateGoodsReceiptResponse = zod.object({
   "sort_order": zod.number(),
   "unit_cost": zod.number().nullish(),
   "total_cost": zod.number().nullish(),
+  "sale_price": zod.number().optional().describe('The variant\'s sale price.'),
+  "last_unit_cost": zod.number().nullish().describe('Invoice cost on the newest confirmed receipt of this variant. Draft receipts, money.view only.'),
+  "last_cost_at": zod.string().nullish(),
+  "landed_unit_cost": zod.number().nullish().describe('Unit cost with its share of the extra costs. Confirmed and reversed receipts, money.view only.'),
   "created_at": zod.string()
 })).optional(),
   "created_at": zod.string(),
@@ -471,7 +489,8 @@ export const AddGoodsReceiptLineBody = zod.object({
   "variant_id": zod.string().uuid(),
   "quantity": zod.number().min(1).max(addGoodsReceiptLineBodyQuantityMax),
   "unit_cost": zod.number().min(addGoodsReceiptLineBodyUnitCostMin).max(addGoodsReceiptLineBodyUnitCostMax).nullish(),
-  "sort_order": zod.number().min(addGoodsReceiptLineBodySortOrderMin).max(addGoodsReceiptLineBodySortOrderMax).optional()
+  "sort_order": zod.number().min(addGoodsReceiptLineBodySortOrderMin).max(addGoodsReceiptLineBodySortOrderMax).optional(),
+  "entry_id": zod.string().uuid().optional().describe('One id per scan or typed line, the same on a retry. With it the entry can join a line of the same variant and cost; without it every call makes a line.')
 })
 
 
@@ -509,6 +528,10 @@ export const UpdateGoodsReceiptLineResponse = zod.object({
   "sort_order": zod.number(),
   "unit_cost": zod.number().nullish(),
   "total_cost": zod.number().nullish(),
+  "sale_price": zod.number().optional().describe('The variant\'s sale price.'),
+  "last_unit_cost": zod.number().nullish().describe('Invoice cost on the newest confirmed receipt of this variant. Draft receipts, money.view only.'),
+  "last_cost_at": zod.string().nullish(),
+  "landed_unit_cost": zod.number().nullish().describe('Unit cost with its share of the extra costs. Confirmed and reversed receipts, money.view only.'),
   "created_at": zod.string()
 })
 

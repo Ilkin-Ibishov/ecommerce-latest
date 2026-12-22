@@ -184,6 +184,7 @@ import type {
   GoodsReceipt,
   GoodsReceiptInput,
   GoodsReceiptLine,
+  GoodsReceiptLineAdded,
   GoodsReceiptLineInput,
   GoodsReceiptLineUpdateInput,
   GoodsReceiptList,
@@ -1598,9 +1599,9 @@ export const getAddGoodsReceiptLineUrl = (id: string,) => {
  * @summary Add line to draft goods receipt
  */
 export const addGoodsReceiptLine = async (id: string,
-    goodsReceiptLineInput: GoodsReceiptLineInput, options?: RequestInit): Promise<GoodsReceiptLine> => {
+    goodsReceiptLineInput: GoodsReceiptLineInput, options?: RequestInit): Promise<GoodsReceiptLineAdded> => {
 
-  return customFetch<GoodsReceiptLine>(getAddGoodsReceiptLineUrl(id),
+  return customFetch<GoodsReceiptLineAdded>(getAddGoodsReceiptLineUrl(id),
   {
     ...options,
     method: 'POST',

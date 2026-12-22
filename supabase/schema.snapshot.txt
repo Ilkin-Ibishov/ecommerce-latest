@@ -580,6 +580,7 @@ column | goods_receipt_line_costs.line_id | uuid not null
 column | goods_receipt_line_costs.store_id | uuid not null default public.default_store_id()
 column | goods_receipt_line_costs.unit_cost | numeric(10,2) not null
 column | goods_receipt_lines.created_at | timestamp with time zone not null default now()
+column | goods_receipt_lines.entry_ids | uuid[] not null default '{}'::uuid[]
 column | goods_receipt_lines.id | uuid not null default gen_random_uuid()
 column | goods_receipt_lines.quantity | numeric(12,3) not null
 column | goods_receipt_lines.receipt_id | uuid not null
@@ -2031,6 +2032,77 @@ BEGIN
   INSERT INTO public.delivery_methods (store_id, name, price, free_over, reach_all, is_pickup, kind, position)
   VALUES (v_store, 'Mağazadan götürmə', 0, NULL, true, true, 'pickup', 3);
   RETURN 4;
+END;
+$function$
+
+function | add_goods_receipt_line(p_receipt_id uuid, p_variant_id uuid, p_quantity integer, p_unit_cost numeric, p_sort_order integer, p_entry_id uuid, p_match_cost boolean) | CREATE OR REPLACE FUNCTION public.add_goods_receipt_line(p_receipt_id uuid, p_variant_id uuid, p_quantity integer, p_unit_cost numeric DEFAULT NULL::numeric, p_sort_order integer DEFAULT 0, p_entry_id uuid DEFAULT NULL::uuid, p_match_cost boolean DEFAULT false)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_cost numeric(10,2) := p_unit_cost;
+  v_status text;
+  v_line public.goods_receipt_lines%ROWTYPE;
+  v_before numeric;
+  v_repeated boolean := false;
+BEGIN
+  -- One entry at a time per receipt: two screens cannot both miss the line the other one is making.
+  SELECT r.status INTO v_status FROM public.goods_receipts r
+  WHERE r.store_id = v_store AND r.id = p_receipt_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Receipt not found: %', p_receipt_id USING ERRCODE = 'P0002';
+  END IF;
+  IF v_status <> 'draft' THEN
+    RAISE EXCEPTION 'Receipt % is % and takes no lines', p_receipt_id, v_status USING ERRCODE = 'ST003';
+  END IF;
+
+  IF p_entry_id IS NOT NULL THEN
+    SELECT l.* INTO v_line FROM public.goods_receipt_lines l
+    WHERE l.store_id = v_store AND l.receipt_id = p_receipt_id AND p_entry_id = ANY (l.entry_ids);
+    v_repeated := FOUND;
+  END IF;
+
+  IF NOT v_repeated THEN
+    SELECT l.* INTO v_line
+    FROM public.goods_receipt_lines l
+    LEFT JOIN public.goods_receipt_line_costs c ON c.store_id = v_store AND c.line_id = l.id
+    WHERE p_entry_id IS NOT NULL
+      AND l.store_id = v_store AND l.receipt_id = p_receipt_id AND l.variant_id = p_variant_id
+      AND l.quantity + p_quantity <= 999999
+      AND CASE
+        -- No cost said: the line that has none yet, or the product's only line.
+        WHEN v_cost IS NULL THEN c.unit_cost IS NULL OR (
+          SELECT count(*) FROM public.goods_receipt_lines o
+          WHERE o.store_id = v_store AND o.receipt_id = p_receipt_id AND o.variant_id = p_variant_id) = 1
+        ELSE p_match_cost AND c.unit_cost = v_cost
+      END
+    ORDER BY (c.unit_cost IS NULL) DESC, l.sort_order, l.id
+    LIMIT 1;
+
+    IF FOUND THEN
+      v_before := v_line.quantity;
+      UPDATE public.goods_receipt_lines l
+      SET quantity = l.quantity + p_quantity,
+          entry_ids = l.entry_ids || p_entry_id
+      WHERE l.id = v_line.id RETURNING l.* INTO v_line;
+    ELSE
+      INSERT INTO public.goods_receipt_lines (receipt_id, variant_id, quantity, sort_order, entry_ids)
+      VALUES (p_receipt_id, p_variant_id, p_quantity, p_sort_order,
+              CASE WHEN p_entry_id IS NULL THEN '{}'::uuid[] ELSE ARRAY[p_entry_id] END)
+      RETURNING * INTO v_line;
+      IF v_cost IS NOT NULL THEN
+        INSERT INTO public.goods_receipt_line_costs (line_id, unit_cost) VALUES (v_line.id, v_cost);
+      END IF;
+    END IF;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'id', v_line.id, 'receipt_id', v_line.receipt_id, 'variant_id', v_line.variant_id,
+    'quantity', v_line.quantity, 'sort_order', v_line.sort_order, 'created_at', v_line.created_at,
+    'unit_cost', (SELECT c.unit_cost FROM public.goods_receipt_line_costs c WHERE c.line_id = v_line.id),
+    'previous_quantity', v_before, 'repeated', v_repeated);
 END;
 $function$
 
@@ -7704,6 +7776,20 @@ AS $function$
   ) c
 $function$
 
+function | last_purchase_costs(p_variant_ids uuid[]) | CREATE OR REPLACE FUNCTION public.last_purchase_costs(p_variant_ids uuid[])
+ RETURNS TABLE(variant_id uuid, unit_cost numeric, posted_at timestamp with time zone)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT DISTINCT ON (l.variant_id) l.variant_id, c.unit_cost, COALESCE(r.posted_at, r.posting_date)
+  FROM public.goods_receipt_lines l
+  JOIN public.goods_receipts r ON r.store_id = l.store_id AND r.id = l.receipt_id AND r.status = 'posted'
+  JOIN public.goods_receipt_line_costs c ON c.store_id = l.store_id AND c.line_id = l.id
+  WHERE l.store_id = (SELECT public.default_store_id()) AND l.variant_id = ANY (p_variant_ids)
+  ORDER BY l.variant_id, COALESCE(r.posted_at, r.posting_date) DESC, r.id, l.sort_order DESC, l.id
+$function$
+
 function | lock_courier_line(p_item_id uuid, p_actor_id uuid, p_permission text, OUT order_id uuid, OUT store_id uuid, OUT variant_id uuid, OUT line_quantity integer, OUT line_total numeric, OUT outstanding integer, OUT owed numeric) | CREATE OR REPLACE FUNCTION public.lock_courier_line(p_item_id uuid, p_actor_id uuid, p_permission text, OUT order_id uuid, OUT store_id uuid, OUT variant_id uuid, OUT line_quantity integer, OUT line_total numeric, OUT outstanding integer, OUT owed numeric)
  RETURNS record
  LANGUAGE plpgsql
@@ -9778,6 +9864,20 @@ BEGIN
     END IF;
   END LOOP;
 END;
+$function$
+
+function | receipt_landed_costs(p_receipt_id uuid) | CREATE OR REPLACE FUNCTION public.receipt_landed_costs(p_receipt_id uuid)
+ RETURNS TABLE(line_id uuid, landed_unit_cost numeric)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT l.id, c.unit_cost
+  FROM public.goods_receipt_lines l
+  JOIN public.stock_movements m ON m.store_id = l.store_id AND m.variant_id = l.variant_id
+    AND m.reference_type = 'goods_receipt_line' AND m.reference_id = l.id::text AND m.reason = 'goods_receipt'
+  JOIN public.stock_movement_costs c ON c.store_id = m.store_id AND c.movement_id = m.id
+  WHERE l.store_id = (SELECT public.default_store_id()) AND l.receipt_id = p_receipt_id
 $function$
 
 function | receipt_line_landed_cost(p_line_id uuid) | CREATE OR REPLACE FUNCTION public.receipt_line_landed_cost(p_line_id uuid)
@@ -14548,6 +14648,7 @@ $function$
 grant column | users.default_address | authenticated:UPDATE
 grant column | users.full_name | authenticated:UPDATE
 grant function | add_delivery_preset() | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | add_goods_receipt_line(p_receipt_id uuid, p_variant_id uuid, p_quantity integer, p_unit_cost numeric, p_sort_order integer, p_entry_id uuid, p_match_cost boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | add_store_isolation(p_table regclass, p_append_only boolean) | postgres:EXECUTE
 grant function | admin_delete_category(p_category_id uuid, p_target_category_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_duplicate_product(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -14675,6 +14776,7 @@ grant function | is_delivery_city(p_name text) | anon:EXECUTE, authenticated:EXE
 grant function | is_delivery_working_day(p_store uuid, p_day date) | authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | is_store_admin(p_store_id uuid) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | jwt_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | last_purchase_costs(p_variant_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | lock_courier_line(p_item_id uuid, p_actor_id uuid, p_permission text, OUT order_id uuid, OUT store_id uuid, OUT variant_id uuid, OUT line_quantity integer, OUT line_total numeric, OUT outstanding integer, OUT owed numeric) | postgres:EXECUTE
 grant function | log_order_call(p_order uuid, p_actor uuid, p_outcome text, p_confirm boolean, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | mark_courier_units_not_returned(p_item_id uuid, p_quantity integer, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -14714,6 +14816,7 @@ grant function | rbac_require_owner(p_actor uuid) | postgres:EXECUTE, service_ro
 grant function | reassign_courier_orders(p_from uuid, p_to uuid, p_actor uuid, p_orders uuid[], p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | rebuild_on_hand(p_variant_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | receipt_cancel_average(p_variant_id uuid, p_receipt_tx uuid, OUT avg_cost numeric, OUT basis_qty numeric) | postgres:EXECUTE, service_role:EXECUTE
+grant function | receipt_landed_costs(p_receipt_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | receipt_line_landed_cost(p_line_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | receipt_line_landed_total(p_line_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | receive_courier_units(p_item_id uuid, p_quantity integer, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE

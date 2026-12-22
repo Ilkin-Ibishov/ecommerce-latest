@@ -34,6 +34,10 @@ const STORE_AWARE: Record<string, boolean> = {
   stocktake_uncounted: true,
   get_loss_report: true,
   reverse_goods_receipt: true,
+  // Goods receipt page: each reads and writes only default_store_id() under store_api_scope.
+  add_goods_receipt_line: true,
+  last_purchase_costs: true,
+  receipt_landed_costs: true,
   void_counter_sale: true,
   // S6: record_counter_debt_entry calls assert_row_in_store on the customer first; the two debt readers and the
   // settings reader read only the request's own store (default_store_id()), whatever store id is passed.

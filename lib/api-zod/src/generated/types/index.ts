@@ -257,6 +257,7 @@ export * from './giftBoxRequestPartsItem';
 export * from './goodsReceipt';
 export * from './goodsReceiptInput';
 export * from './goodsReceiptLine';
+export * from './goodsReceiptLineAdded';
 export * from './goodsReceiptLineInput';
 export * from './goodsReceiptLineUpdateInput';
 export * from './goodsReceiptList';

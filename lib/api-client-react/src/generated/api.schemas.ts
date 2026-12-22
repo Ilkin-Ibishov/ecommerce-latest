@@ -2969,8 +2969,22 @@ export interface GoodsReceiptLine {
   sort_order: number;
   unit_cost?: number | null;
   total_cost?: number | null;
+  /** The variant's sale price. */
+  sale_price?: number;
+  /** Invoice cost on the newest confirmed receipt of this variant. Draft receipts, money.view only. */
+  last_unit_cost?: number | null;
+  last_cost_at?: string | null;
+  /** Unit cost with its share of the extra costs. Confirmed and reversed receipts, money.view only. */
+  landed_unit_cost?: number | null;
   created_at: string;
 }
+
+export type GoodsReceiptLineAdded = GoodsReceiptLine & ({
+  /** The line's quantity before this entry joined it. Null when the entry made a new line. */
+  previous_quantity: number | null;
+  /** This entry was already on the receipt and changed nothing. */
+  repeated: boolean;
+});
 
 export interface GoodsReceiptLineInput {
   variant_id: string;
@@ -2989,6 +3003,8 @@ export interface GoodsReceiptLineInput {
      * @maximum 99999
      */
   sort_order?: number;
+  /** One id per scan or typed line, the same on a retry. With it the entry can join a line of the same variant and cost; without it every call makes a line. */
+  entry_id?: string;
 }
 
 export interface GoodsReceiptLineUpdateInput {
@@ -3028,6 +3044,9 @@ export interface GoodsReceipt {
   note?: string | null;
   status: GoodsReceiptStatus;
   transaction_id?: string | null;
+  posted_at?: string | null;
+  /** Who confirmed the receipt. */
+  posted_by_name?: string | null;
   additional_costs?: number | null;
   total_quantity?: number;
   total_cost?: number | null;
