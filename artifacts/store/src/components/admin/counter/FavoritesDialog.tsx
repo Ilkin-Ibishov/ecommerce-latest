@@ -17,7 +17,7 @@ const titleOf = (p: Found) => p.product_translations.find((x) => x.lang_code ===
 /** null: the request failed, which is not "nothing found". */
 async function searchProducts(q: string): Promise<Found[] | null> {
   try {
-    const res = await adminFetch(apiUrl(`/admin/products?pageSize=5&q=${encodeURIComponent(q)}`));
+    const res = await adminFetch(apiUrl(`/admin/products?pageSize=20&q=${encodeURIComponent(q)}`));
     return res.ok ? ((await res.json()) as { products: Found[] }).products : null;
   } catch {
     return null;
@@ -38,6 +38,7 @@ export function FavoritesDialog({ items, onAdd, onRemove, onClose, onClosed }: {
   const [error, setError] = useState<"Admin.Counter.favoritesSaveFailed" | "Admin.Counter.lookupFailed" | null>(null);
   const [saving, setSaving] = useState(false);
   const seq = useRef(0); // an answer to an older text is dropped
+  const search = useRef<HTMLInputElement>(null);
   const full = items.length >= FAVORITES_MAX;
 
   useEffect(() => {
@@ -63,7 +64,11 @@ export function FavoritesDialog({ items, onAdd, onRemove, onClose, onClosed }: {
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent onCloseAutoFocus={(e) => { e.preventDefault(); onClosed(); }}>
+      <DialogContent
+        // Left alone, focus opens on the first remove button, and the Enter of a scan would press it.
+        onOpenAutoFocus={(e) => { e.preventDefault(); (search.current ?? (e.target as HTMLElement)).focus(); }}
+        onCloseAutoFocus={(e) => { e.preventDefault(); onClosed(); }}
+      >
         <DialogHeader className="text-left">
           <DialogTitle>{t("Admin.Counter.favoritesTitle")}</DialogTitle>
           <DialogDescription>{t("Admin.Counter.favoritesHint")}</DialogDescription>
@@ -84,7 +89,7 @@ export function FavoritesDialog({ items, onAdd, onRemove, onClose, onClosed }: {
         )}
         {full ? <Notice tone="info">{t("Admin.Counter.favoritesFull").replace("{max}", String(FAVORITES_MAX))}</Notice> : (
           <div className="space-y-2">
-            <Input type="search" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)}
+            <Input ref={search} type="search" autoComplete="off" value={query} onChange={(e) => setQuery(e.target.value)}
               placeholder={t("Admin.Counter.favoritesFind")} aria-label={t("Admin.Counter.favoritesFind")} />
             {found?.length === 0 && <p role="status" className="py-2 text-sm text-muted-foreground">{t("Admin.Counter.notFound")}</p>}
             <ul>
@@ -94,7 +99,7 @@ export function FavoritesDialog({ items, onAdd, onRemove, onClose, onClosed }: {
                 </li>
               ) : (
                 <li key={p.id}>
-                  <button type="button" disabled={saving} onClick={() => void save(async () => { await onAdd(p.id); setQuery(""); })}
+                  <button type="button" disabled={saving} onClick={() => void save(async () => { await onAdd(p.id); setQuery(""); search.current?.focus(); })}
                     className="flex min-h-12 w-full items-center gap-3 rounded-[10px] text-left text-sm text-ink hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <span className="min-w-0 truncate font-medium">{titleOf(p)}</span>
                     <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{p.sku}</span>

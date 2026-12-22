@@ -23,6 +23,8 @@ export const api = {
   slow: null as Promise<void> | null,
   lookups: [] as string[],
 };
+/** What the signed-in person holds; the test files' useAdminRole mock reads it. */
+export const access = { keys: [] as string[] };
 export const resetApi = (favorites: ProductId[]) => {
   Object.assign(api, { shop: structuredClone(SHOP), favorites, slow: null, lookups: [] });
   api.fails.clear();

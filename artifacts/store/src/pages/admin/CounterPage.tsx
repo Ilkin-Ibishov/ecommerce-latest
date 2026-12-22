@@ -31,7 +31,11 @@ import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 export default function CounterPage() {
   const { t } = useI18n();
   const [lines, setLines] = useState<CartLine[]>([]);
-  const [picker, setPicker] = useState<LookupItem[] | null>(null);
+  // Questions "which variant?" still to be answered, oldest first. A list, because the next tap or scan can be answered
+  // while the first question is open: closing or replacing it would lose a product without a word (#578).
+  const [choices, setChoices] = useState<LookupItem[][]>([]);
+  const picker = choices[0];
+  const closePicker = () => setChoices((cur) => cur.slice(1));
   // A scan still in flight holds Complete. The onResults guard below reads the state of the
   // render the scan was sent from, so it cannot drop a late result: one landing after Complete
   // went into the already-sent cart and was cleared with it on success.
@@ -81,7 +85,6 @@ export default function CounterPage() {
 
   const addItem = (item: LookupItem) => {
     if (pending || showConfirm) return;
-    setPicker(null);
     setOutcome(null);
     setLines((cur) => {
       const existing = cur.find((l) => l.variant_id === item.variant_id && !l.bundle_id);
@@ -121,7 +124,7 @@ export default function CounterPage() {
           onBusyChange={setLookupBusy}
           onResults={(items) => {
             if (pending || showConfirm) return;
-            items.length === 1 ? addItem(items[0]) : setPicker(items);
+            items.length === 1 ? addItem(items[0]) : setChoices((cur) => [...cur, items]);
           }}
         />
         <FavoritesRow items={favorites.items} canEdit={can("products.manage")} disabled={lookupDisabled}
@@ -178,7 +181,7 @@ export default function CounterPage() {
         {allows("orders.manage|counter.manage") && <PickupPanel />}
       </aside>
 
-      {picker && <VariantPicker items={picker} onPick={addItem} onClose={() => setPicker(null)} />}
+      {picker && <VariantPicker items={picker} onPick={(item) => { closePicker(); addItem(item); }} onClose={closePicker} />}
 
       {editingFavorites && favorites.items && (
         <FavoritesDialog items={favorites.items} onAdd={favorites.add} onRemove={favorites.remove}
