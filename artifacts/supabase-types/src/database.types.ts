@@ -1321,6 +1321,40 @@ export type Database = {
           },
         ];
       };
+      counter_favorites: {
+        Row: {
+          created_at: string;
+          product_id: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          product_id: string;
+          store_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          product_id?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "counter_favorites_product_fkey";
+            columns: ["store_id", "product_id"];
+            isOneToOne: true;
+            referencedRelation: "products";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "counter_favorites_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       counter_sale_line_costs: {
         Row: {
           created_at: string;
