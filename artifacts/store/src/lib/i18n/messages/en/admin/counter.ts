@@ -29,6 +29,7 @@ const part = {
     bundleInvalid: "This bundle is invalid or no longer active. Refresh the cart.",
     bundleAvailable: "{n} available",
     lookupPlaceholder: "Scan barcode or type name",
+    searching: "Searching…",
     lookupAriaLabel: "Barcode or product name",
     clearSearch: "Clear search",
     notFound: "Not found",

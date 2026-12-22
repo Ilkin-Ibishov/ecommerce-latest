@@ -29,6 +29,7 @@ const part = {
     bundleInvalid: "Набор недействителен или больше не активен. Обновите корзину.",
     bundleAvailable: "{n} в наличии",
     lookupPlaceholder: "Отсканируйте штрихкод или введите название",
+    searching: "Поиск…",
     lookupAriaLabel: "Штрихкод или название товара",
     clearSearch: "Очистить поиск",
     notFound: "Не найдено",

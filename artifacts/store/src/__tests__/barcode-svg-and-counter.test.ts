@@ -103,8 +103,7 @@ describe("Counter LookupBox camera & unknown barcode CTA", () => {
     const input = screen.getByPlaceholderText("Admin.Counter.lookupPlaceholder");
     fireEvent.change(input, { target: { value: "400638" } });
 
-    const status = await screen.findByRole("status");
-    expect(status.textContent).toContain("Admin.Counter.notFound");
+    await screen.findByText(/Admin\.Counter\.notFound/);
     expect(screen.queryByRole("link", { name: "Admin.Barcode.createWithBarcode" })).toBeNull();
 
     fireEvent.keyDown(input, { key: "Enter" });
@@ -164,7 +163,62 @@ describe("Counter LookupBox camera & unknown barcode CTA", () => {
     mocks.adminFetchSpy.mockResolvedValue({ ok: true, json: async () => ({ matched_by: "search", items: [] }) });
     render(React.createElement(LookupBox, { onResults: vi.fn() }));
     fireEvent.change(screen.getByPlaceholderText("Admin.Counter.lookupPlaceholder"), { target: { value: "zzz" } });
-    expect((await screen.findByRole("status")).textContent).toContain("Admin.Counter.notFound");
+    expect(await screen.findByText(/Admin\.Counter\.notFound/)).toBeTruthy();
+    expect(screen.queryByText("Admin.Counter.searching")).toBeNull();
+  });
+
+  it("says it is searching from the second letter until the answer, also after Enter and after a failure", async () => {
+    let land = (_: unknown) => {};
+    mocks.adminFetchSpy.mockImplementation(() => new Promise((r) => { land = r; }));
+    render(React.createElement(LookupBox, { onResults: vi.fn() }));
+    const input = screen.getByPlaceholderText("Admin.Counter.lookupPlaceholder");
+    fireEvent.change(input, { target: { value: "m" } });
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.change(input, { target: { value: "mu" } });
+    expect(screen.getByRole("status").textContent).toBe("Admin.Counter.searching");
+    await waitFor(() => expect(mocks.adminFetchSpy).toHaveBeenCalledTimes(1));
+    land({ ok: false });
+    await screen.findByText(/Admin\.Counter\.lookupFailed/);
+    expect(screen.queryByText("Admin.Counter.searching")).toBeNull();
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getByRole("status").textContent).toBe("Admin.Counter.searching");
+    land({ ok: true, json: async () => ({ matched_by: "search", items: [mug] }) });
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+  });
+
+  it("keeps the older list in view but out of reach until the newest text is answered", async () => {
+    const answer = (items: unknown[]) => ({ ok: true, json: async () => ({ matched_by: "search", items }) });
+    let land = (_: unknown) => {};
+    mocks.adminFetchSpy.mockResolvedValueOnce(answer([mug])).mockImplementationOnce(() => new Promise((r) => { land = r; }));
+    render(React.createElement(LookupBox, { onResults: vi.fn() }));
+    const input = screen.getByPlaceholderText("Admin.Counter.lookupPlaceholder");
+    fireEvent.change(input, { target: { value: "mug" } });
+    const old = await screen.findByRole("button", { name: /Gift Mug/ });
+    expect(old.closest("[inert]")).toBeNull();
+
+    fireEvent.change(input, { target: { value: "cup" } });
+    expect(old.isConnected).toBe(true);
+    expect(old.closest("[inert]")).not.toBeNull();
+    await waitFor(() => expect(mocks.adminFetchSpy).toHaveBeenCalledTimes(2));
+    land(answer([{ ...mug, variant_id: "v2", title: "Tea Cup" }]));
+    const fresh = await screen.findByRole("button", { name: /Tea Cup/ });
+    expect(fresh.closest("[inert]")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Gift Mug/ })).toBeNull();
+  });
+
+  it("clearing the box ends the search and drops its late answer", async () => {
+    let land = (_: unknown) => {};
+    mocks.adminFetchSpy.mockImplementation(() => new Promise((r) => { land = r; }));
+    render(React.createElement(LookupBox, { onResults: vi.fn() }));
+    const input = screen.getByPlaceholderText("Admin.Counter.lookupPlaceholder");
+    fireEvent.change(input, { target: { value: "mug" } });
+    await waitFor(() => expect(mocks.adminFetchSpy).toHaveBeenCalledTimes(1));
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(screen.queryByRole("status")).toBeNull();
+    land({ ok: true, json: async () => ({ matched_by: "search", items: [mug] }) });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole("button", { name: /Gift Mug/ })).toBeNull();
   });
 
   it("a scan (fast typing and Enter) sends one lookup, adds once and leaves no list behind", async () => {
