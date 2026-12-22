@@ -92,6 +92,7 @@ column | bank_movements.reverses_id | uuid
 column | bank_movements.store_id | uuid not null default public.default_store_id()
 column | bank_payouts.actor_id | uuid not null
 column | bank_payouts.card_amount | numeric(12,2)
+column | bank_payouts.channel_id | uuid
 column | bank_payouts.client_key | uuid
 column | bank_payouts.commission | numeric(12,2)
 column | bank_payouts.created_at | timestamp with time zone not null default now()
@@ -104,6 +105,7 @@ column | bank_payouts.received_amount | numeric(12,2)
 column | bank_payouts.reverses_id | uuid
 column | bank_payouts.store_id | uuid not null default public.default_store_id()
 column | bank_settings.commission_pct | numeric(5,2) not null default 0
+column | bank_settings.installment_default_months | integer
 column | bank_settings.store_id | uuid not null default public.default_store_id()
 column | bank_settings.updated_at | timestamp with time zone not null default now()
 column | bank_settings.updated_by | uuid not null
@@ -197,6 +199,7 @@ column | cash_movements.store_id | uuid not null default public.default_store_id
 column | categories.created_at | timestamp with time zone not null default now()
 column | categories.icon_url | text
 column | categories.id | uuid not null default gen_random_uuid()
+column | categories.installment_max_months | integer
 column | categories.is_active | boolean not null default true
 column | categories.parent_id | uuid
 column | categories.position | integer not null default 0
@@ -343,7 +346,11 @@ column | counter_customers.store_id | uuid not null default public.default_store
 column | counter_customers.updated_at | timestamp with time zone not null default now()
 column | counter_debt_entries.actor_id | uuid not null
 column | counter_debt_entries.amount | numeric(12,2) not null
+column | counter_debt_entries.channel_id | uuid
 column | counter_debt_entries.client_key | uuid
+column | counter_debt_entries.commission_est | numeric(12,2)
+column | counter_debt_entries.commission_fixed | numeric(12,2)
+column | counter_debt_entries.commission_pct | numeric(5,2)
 column | counter_debt_entries.created_at | timestamp with time zone not null default now()
 column | counter_debt_entries.customer_id | uuid not null
 column | counter_debt_entries.id | uuid not null default gen_random_uuid()
@@ -371,7 +378,12 @@ column | counter_sale_lines.sale_id | uuid not null
 column | counter_sale_lines.store_id | uuid not null default public.default_store_id()
 column | counter_sale_lines.variant_id | uuid not null
 column | counter_sale_payments.amount | numeric(12,2) not null
+column | counter_sale_payments.channel_id | uuid
+column | counter_sale_payments.commission_est | numeric(12,2)
+column | counter_sale_payments.commission_fixed | numeric(12,2)
+column | counter_sale_payments.commission_pct | numeric(5,2)
 column | counter_sale_payments.created_at | timestamp with time zone not null default now()
+column | counter_sale_payments.markup_amount | numeric(12,2) not null default 0
 column | counter_sale_payments.method | text not null
 column | counter_sale_payments.sale_id | uuid not null
 column | counter_sale_payments.store_id | uuid not null default public.default_store_id()
@@ -446,6 +458,10 @@ column | courier_debt_writeoffs.store_id | uuid not null default public.default_
 column | courier_handover_orders.active | boolean not null default true
 column | courier_handover_orders.card_amount | numeric(12,2) not null
 column | courier_handover_orders.cash_expected | numeric(12,2) not null
+column | courier_handover_orders.channel_id | uuid
+column | courier_handover_orders.commission_est | numeric(12,2)
+column | courier_handover_orders.commission_fixed | numeric(12,2)
+column | courier_handover_orders.commission_pct | numeric(5,2)
 column | courier_handover_orders.handover_id | uuid not null
 column | courier_handover_orders.method | text not null
 column | courier_handover_orders.order_id | uuid not null
@@ -498,6 +514,8 @@ column | customer_return_lines.return_id | uuid not null
 column | customer_return_lines.store_id | uuid not null default public.default_store_id()
 column | customer_return_lines.variant_id | uuid not null
 column | customer_return_refunds.amount | numeric(12,2) not null
+column | customer_return_refunds.channel_id | uuid
+column | customer_return_refunds.commission_reversed | numeric(12,2) not null default 0
 column | customer_return_refunds.created_at | timestamp with time zone not null default now()
 column | customer_return_refunds.id | uuid not null default gen_random_uuid()
 column | customer_return_refunds.method | text not null
@@ -787,6 +805,25 @@ column | password_login_throttle.failed_count | integer not null default 0
 column | password_login_throttle.phone | text not null
 column | password_login_throttle.store_id | uuid not null
 column | password_login_throttle.updated_at | timestamp with time zone not null default now()
+column | payment_channel_rates.channel_id | uuid not null
+column | payment_channel_rates.created_at | timestamp with time zone not null default now()
+column | payment_channel_rates.created_by | uuid
+column | payment_channel_rates.fixed_fee | numeric(12,2) not null default 0
+column | payment_channel_rates.id | uuid not null default gen_random_uuid()
+column | payment_channel_rates.pct | numeric(5,2) not null
+column | payment_channel_rates.store_id | uuid not null default public.default_store_id()
+column | payment_channels.active | boolean not null default true
+column | payment_channels.bank_name | text not null
+column | payment_channels.created_at | timestamp with time zone not null default now()
+column | payment_channels.created_by | uuid
+column | payment_channels.id | uuid not null default gen_random_uuid()
+column | payment_channels.kind | text not null
+column | payment_channels.label | text not null
+column | payment_channels.markup_pct | numeric(5,2) not null default 0
+column | payment_channels.pos_channel_id | uuid
+column | payment_channels.refund_returns_commission | boolean not null default false
+column | payment_channels.store_id | uuid not null default public.default_store_id()
+column | payment_channels.term_months | integer
 column | payment_methods.active | boolean not null default true
 column | payment_methods.code | text not null
 column | payment_methods.label | text not null
@@ -799,6 +836,10 @@ column | permissions.requires | text
 column | permissions.sort_order | integer not null
 column | pickup_payments.actor_id | uuid not null
 column | pickup_payments.amount | numeric(12,2) not null
+column | pickup_payments.channel_id | uuid
+column | pickup_payments.commission_est | numeric(12,2)
+column | pickup_payments.commission_fixed | numeric(12,2)
+column | pickup_payments.commission_pct | numeric(5,2)
 column | pickup_payments.created_at | timestamp with time zone not null default now()
 column | pickup_payments.id | uuid not null default gen_random_uuid()
 column | pickup_payments.method | text not null
@@ -853,6 +894,7 @@ column | product_variants.updated_at | timestamp with time zone not null default
 column | products.brand | text
 column | products.created_at | timestamp with time zone not null default now()
 column | products.id | uuid not null default gen_random_uuid()
+column | products.installment_max_months | integer
 column | products.is_deal_of_day | boolean not null default false
 column | products.is_featured | boolean not null default false
 column | products.is_on_sale | boolean not null default false
@@ -869,6 +911,10 @@ column | products.store_id | uuid not null default public.default_store_id()
 column | products.updated_at | timestamp with time zone not null default now()
 column | reservation_payments.actor_id | uuid not null
 column | reservation_payments.amount | numeric(12,2) not null
+column | reservation_payments.channel_id | uuid
+column | reservation_payments.commission_est | numeric(12,2)
+column | reservation_payments.commission_fixed | numeric(12,2)
+column | reservation_payments.commission_pct | numeric(5,2)
 column | reservation_payments.created_at | timestamp with time zone not null default now()
 column | reservation_payments.id | uuid not null default gen_random_uuid()
 column | reservation_payments.method | text not null
@@ -1204,14 +1250,17 @@ constraint | bank_movements.bank_movements_store_id_fkey | FOREIGN KEY (store_id
 constraint | bank_movements.bank_movements_store_id_id_key | UNIQUE (store_id, id)
 constraint | bank_movements.chk_bank_movements_reverses | CHECK (((kind = 'reversal'::text) = (reverses_id IS NOT NULL)))
 constraint | bank_payouts.bank_payouts_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | bank_payouts.bank_payouts_channel_fkey | FOREIGN KEY (store_id, channel_id) REFERENCES public.payment_channels(store_id, id) ON DELETE RESTRICT
 constraint | bank_payouts.bank_payouts_kind_check | CHECK ((kind = ANY (ARRAY['payout'::text, 'reversal'::text])))
 constraint | bank_payouts.bank_payouts_pkey | PRIMARY KEY (id)
 constraint | bank_payouts.bank_payouts_reason_check | CHECK (((reason IS NULL) OR (char_length(reason) <= 500)))
 constraint | bank_payouts.bank_payouts_reverses_id_fkey | FOREIGN KEY (store_id, reverses_id) REFERENCES public.bank_payouts(store_id, id) ON DELETE RESTRICT
 constraint | bank_payouts.bank_payouts_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | bank_payouts.bank_payouts_store_id_id_key | UNIQUE (store_id, id)
+constraint | bank_payouts.chk_bank_payouts_channel | CHECK (((kind = 'payout'::text) OR (channel_id IS NULL)))
 constraint | bank_payouts.chk_bank_payouts_shape | CHECK ((((kind = 'payout'::text) AND (cardinality(days) > 0) AND (jsonb_typeof(day_amounts) = 'object'::text) AND (card_amount > (0)::numeric) AND (received_amount >= (0)::numeric) AND (commission = (card_amount - received_amount)) AND (reverses_id IS NULL)) OR ((kind = 'reversal'::text) AND (days IS NULL) AND (day_amounts IS NULL) AND (card_amount IS NULL) AND (received_amount IS NULL) AND (commission IS NULL) AND (reverses_id IS NOT NULL) AND (char_length(TRIM(BOTH FROM reason)) > 0))))
 constraint | bank_settings.bank_settings_commission_pct_check | CHECK (((commission_pct >= (0)::numeric) AND (commission_pct <= (10)::numeric)))
+constraint | bank_settings.bank_settings_installment_default_months_check | CHECK (((installment_default_months IS NULL) OR ((installment_default_months >= 1) AND (installment_default_months <= 36))))
 constraint | bank_settings.bank_settings_pkey | PRIMARY KEY (store_id)
 constraint | bank_settings.bank_settings_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | bank_settings.bank_settings_updated_by_fkey | FOREIGN KEY (store_id, updated_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
@@ -1283,6 +1332,7 @@ constraint | cash_movements.cash_movements_store_id_id_key | UNIQUE (store_id, i
 constraint | cash_movements.chk_cash_movements_person | CHECK (((kind = 'reversal'::text) OR (person_id IS NOT NULL)))
 constraint | cash_movements.chk_cash_movements_reservation | CHECK (((reservation_id IS NULL) OR (kind = 'deposit_refund'::text)))
 constraint | cash_movements.chk_cash_movements_reverses | CHECK (((kind = 'reversal'::text) = (reverses_id IS NOT NULL)))
+constraint | categories.categories_installment_max_months_check | CHECK (((installment_max_months IS NULL) OR ((installment_max_months >= 0) AND (installment_max_months <= 36))))
 constraint | categories.categories_parent_id_fkey | FOREIGN KEY (store_id, parent_id) REFERENCES public.categories(store_id, id) ON DELETE SET NULL (parent_id)
 constraint | categories.categories_pkey | PRIMARY KEY (id)
 constraint | categories.categories_position_check | CHECK (("position" >= 0))
@@ -1359,12 +1409,14 @@ constraint | counter_customers.counter_customers_pkey | PRIMARY KEY (id)
 constraint | counter_customers.counter_customers_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | counter_customers.counter_customers_store_id_id_key | UNIQUE (store_id, id)
 constraint | counter_customers.counter_customers_store_phone_key | UNIQUE (store_id, phone)
+constraint | counter_debt_entries.chk_counter_debt_entries_comm | CHECK (((((kind = 'repayment'::text) AND (method = 'card'::text)) OR ((channel_id IS NULL) AND (commission_pct IS NULL) AND (commission_fixed IS NULL) AND (commission_est IS NULL))) AND (((commission_pct IS NULL) AND (commission_fixed IS NULL) AND (commission_est IS NULL)) OR ((commission_pct IS NOT NULL) AND (commission_fixed IS NOT NULL) AND (commission_est IS NOT NULL))) AND ((commission_pct IS NULL) OR ((commission_pct >= (0)::numeric) AND (commission_pct <= (30)::numeric))) AND ((commission_fixed IS NULL) OR ((commission_fixed >= (0)::numeric) AND (commission_fixed <= (100)::numeric))) AND ((commission_est IS NULL) OR (commission_est >= (0)::numeric))))
 constraint | counter_debt_entries.chk_counter_debt_entries_method | CHECK ((((kind = 'repayment'::text) AND (method = ANY (ARRAY['cash'::text, 'card'::text, 'card_to_card'::text]))) OR ((kind <> 'repayment'::text) AND (method IS NULL))))
 constraint | counter_debt_entries.chk_counter_debt_entries_reason | CHECK (((kind = 'repayment'::text) OR ((reason IS NOT NULL) AND (char_length(TRIM(BOTH FROM reason)) > 0))))
 constraint | counter_debt_entries.chk_counter_debt_entries_return | CHECK (((kind = 'return'::text) = (return_id IS NOT NULL)))
 constraint | counter_debt_entries.chk_counter_debt_entries_reverses | CHECK (((kind = 'reversal'::text) = (reverses_entry_id IS NOT NULL)))
 constraint | counter_debt_entries.counter_debt_entries_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | counter_debt_entries.counter_debt_entries_amount_check | CHECK ((amount > (0)::numeric))
+constraint | counter_debt_entries.counter_debt_entries_channel_fkey | FOREIGN KEY (store_id, channel_id) REFERENCES public.payment_channels(store_id, id) ON DELETE RESTRICT
 constraint | counter_debt_entries.counter_debt_entries_customer_id_fkey | FOREIGN KEY (store_id, customer_id) REFERENCES public.counter_customers(store_id, id) ON DELETE RESTRICT
 constraint | counter_debt_entries.counter_debt_entries_kind_check | CHECK ((kind = ANY (ARRAY['repayment'::text, 'write_off'::text, 'reversal'::text, 'return'::text])))
 constraint | counter_debt_entries.counter_debt_entries_pkey | PRIMARY KEY (id)
@@ -1386,7 +1438,9 @@ constraint | counter_sale_lines.counter_sale_lines_sale_id_fkey | FOREIGN KEY (s
 constraint | counter_sale_lines.counter_sale_lines_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | counter_sale_lines.counter_sale_lines_store_sale_line_key | UNIQUE (store_id, sale_id, line_no)
 constraint | counter_sale_lines.counter_sale_lines_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE RESTRICT
+constraint | counter_sale_payments.chk_counter_sale_payments_comm | CHECK ((((method = ANY (ARRAY['card'::text, 'installment'::text])) OR ((channel_id IS NULL) AND (commission_pct IS NULL) AND (commission_fixed IS NULL) AND (commission_est IS NULL))) AND ((method = 'installment'::text) OR (markup_amount = (0)::numeric)) AND (((commission_pct IS NULL) AND (commission_fixed IS NULL) AND (commission_est IS NULL)) OR ((commission_pct IS NOT NULL) AND (commission_fixed IS NOT NULL) AND (commission_est IS NOT NULL))) AND ((commission_pct IS NULL) OR ((commission_pct >= (0)::numeric) AND (commission_pct <= (30)::numeric))) AND ((commission_fixed IS NULL) OR ((commission_fixed >= (0)::numeric) AND (commission_fixed <= (100)::numeric))) AND ((commission_est IS NULL) OR (commission_est >= (0)::numeric)) AND (markup_amount >= (0)::numeric)))
 constraint | counter_sale_payments.counter_sale_payments_amount_check | CHECK ((amount >= (0)::numeric))
+constraint | counter_sale_payments.counter_sale_payments_channel_fkey | FOREIGN KEY (store_id, channel_id) REFERENCES public.payment_channels(store_id, id) ON DELETE RESTRICT
 constraint | counter_sale_payments.counter_sale_payments_method_fkey | FOREIGN KEY (store_id, method) REFERENCES public.payment_methods(store_id, code)
 constraint | counter_sale_payments.counter_sale_payments_pkey | PRIMARY KEY (sale_id, method)
 constraint | counter_sale_payments.counter_sale_payments_sale_id_fkey | FOREIGN KEY (store_id, sale_id) REFERENCES public.counter_sales(store_id, id) ON DELETE RESTRICT
@@ -1440,9 +1494,11 @@ constraint | courier_debt_writeoffs.courier_debt_writeoffs_courier_id_fkey | FOR
 constraint | courier_debt_writeoffs.courier_debt_writeoffs_pkey | PRIMARY KEY (id)
 constraint | courier_debt_writeoffs.courier_debt_writeoffs_reason_check | CHECK (((char_length(TRIM(BOTH FROM reason)) > 0) AND (char_length(reason) <= 500)))
 constraint | courier_debt_writeoffs.courier_debt_writeoffs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | courier_handover_orders.chk_courier_handover_orders_comm | CHECK ((((method = 'card'::text) OR ((channel_id IS NULL) AND (commission_pct IS NULL) AND (commission_fixed IS NULL) AND (commission_est IS NULL))) AND (((commission_pct IS NULL) AND (commission_fixed IS NULL) AND (commission_est IS NULL)) OR ((commission_pct IS NOT NULL) AND (commission_fixed IS NOT NULL) AND (commission_est IS NOT NULL))) AND ((commission_pct IS NULL) OR ((commission_pct >= (0)::numeric) AND (commission_pct <= (30)::numeric))) AND ((commission_fixed IS NULL) OR ((commission_fixed >= (0)::numeric) AND (commission_fixed <= (100)::numeric))) AND ((commission_est IS NULL) OR (commission_est >= (0)::numeric))))
 constraint | courier_handover_orders.chk_courier_handover_orders_method | CHECK ((((method = 'cash'::text) AND (card_amount = (0)::numeric)) OR ((method = 'card'::text) AND (cash_expected = (0)::numeric))))
 constraint | courier_handover_orders.courier_handover_orders_card_amount_check | CHECK ((card_amount >= (0)::numeric))
 constraint | courier_handover_orders.courier_handover_orders_cash_expected_check | CHECK ((cash_expected >= (0)::numeric))
+constraint | courier_handover_orders.courier_handover_orders_channel_fkey | FOREIGN KEY (store_id, channel_id) REFERENCES public.payment_channels(store_id, id) ON DELETE RESTRICT
 constraint | courier_handover_orders.courier_handover_orders_handover_id_fkey | FOREIGN KEY (store_id, handover_id) REFERENCES public.courier_handovers(store_id, id) ON DELETE RESTRICT
 constraint | courier_handover_orders.courier_handover_orders_method_check | CHECK ((method = ANY (ARRAY['cash'::text, 'card'::text])))
 constraint | courier_handover_orders.courier_handover_orders_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE RESTRICT
@@ -1490,8 +1546,10 @@ constraint | customer_return_lines.customer_return_lines_refund_amount_check | C
 constraint | customer_return_lines.customer_return_lines_return_id_fkey | FOREIGN KEY (store_id, return_id) REFERENCES public.customer_returns(store_id, id) ON DELETE RESTRICT
 constraint | customer_return_lines.customer_return_lines_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | customer_return_lines.customer_return_lines_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE RESTRICT
+constraint | customer_return_refunds.chk_customer_return_refunds_comm | CHECK ((((method = ANY (ARRAY['card'::text, 'installment'::text])) OR ((channel_id IS NULL) AND (commission_reversed = (0)::numeric))) AND (commission_reversed >= (0)::numeric)))
 constraint | customer_return_refunds.customer_return_refunds_amount_check | CHECK ((amount > (0)::numeric))
-constraint | customer_return_refunds.customer_return_refunds_method_check | CHECK ((method = ANY (ARRAY['cash'::text, 'card'::text, 'card_to_card'::text, 'debt'::text])))
+constraint | customer_return_refunds.customer_return_refunds_channel_fkey | FOREIGN KEY (store_id, channel_id) REFERENCES public.payment_channels(store_id, id) ON DELETE RESTRICT
+constraint | customer_return_refunds.customer_return_refunds_method_check | CHECK ((method = ANY (ARRAY['cash'::text, 'card'::text, 'card_to_card'::text, 'debt'::text, 'installment'::text])))
 constraint | customer_return_refunds.customer_return_refunds_method_key | UNIQUE (return_id, method)
 constraint | customer_return_refunds.customer_return_refunds_pkey | PRIMARY KEY (id)
 constraint | customer_return_refunds.customer_return_refunds_return_id_fkey | FOREIGN KEY (store_id, return_id) REFERENCES public.customer_returns(store_id, id) ON DELETE RESTRICT
@@ -1711,14 +1769,33 @@ constraint | pages.valid_slug | CHECK (((slug)::text ~ '^[a-z0-9]+(?:-[a-z0-9]+)
 constraint | password_login_throttle.password_login_throttle_failed_count_check | CHECK ((failed_count >= 0))
 constraint | password_login_throttle.password_login_throttle_pkey | PRIMARY KEY (store_id, phone)
 constraint | password_login_throttle.password_login_throttle_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE
+constraint | payment_channel_rates.payment_channel_rates_channel_fkey | FOREIGN KEY (store_id, channel_id) REFERENCES public.payment_channels(store_id, id) ON DELETE RESTRICT
+constraint | payment_channel_rates.payment_channel_rates_created_by_fkey | FOREIGN KEY (store_id, created_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | payment_channel_rates.payment_channel_rates_fixed_fee_check | CHECK (((fixed_fee >= (0)::numeric) AND (fixed_fee <= (100)::numeric)))
+constraint | payment_channel_rates.payment_channel_rates_pct_check | CHECK (((pct >= (0)::numeric) AND (pct <= (30)::numeric)))
+constraint | payment_channel_rates.payment_channel_rates_pkey | PRIMARY KEY (id)
+constraint | payment_channel_rates.payment_channel_rates_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | payment_channels.chk_payment_channels_kind | CHECK ((((kind = 'pos'::text) AND (term_months IS NULL) AND (pos_channel_id IS NULL) AND (markup_pct = (0)::numeric)) OR ((kind = 'installment'::text) AND ((term_months >= 1) AND (term_months <= 36)) AND (pos_channel_id IS NOT NULL) AND (NOT refund_returns_commission) AND (markup_pct >= (0)::numeric) AND (markup_pct <= (50)::numeric))))
+constraint | payment_channels.payment_channels_bank_name_check | CHECK (((char_length(btrim(bank_name)) >= 1) AND (char_length(btrim(bank_name)) <= 80)))
+constraint | payment_channels.payment_channels_created_by_fkey | FOREIGN KEY (store_id, created_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | payment_channels.payment_channels_kind_check | CHECK ((kind = ANY (ARRAY['pos'::text, 'installment'::text])))
+constraint | payment_channels.payment_channels_label_check | CHECK (((char_length(btrim(label)) >= 1) AND (char_length(btrim(label)) <= 80)))
+constraint | payment_channels.payment_channels_pkey | PRIMARY KEY (id)
+constraint | payment_channels.payment_channels_pos_channel_fkey | FOREIGN KEY (store_id, pos_channel_id) REFERENCES public.payment_channels(store_id, id) DEFERRABLE INITIALLY DEFERRED
+constraint | payment_channels.payment_channels_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | payment_channels.payment_channels_store_id_id_key | UNIQUE (store_id, id)
+constraint | payment_channels.payment_channels_term_months_check | CHECK (((term_months IS NULL) OR ((term_months >= 1) AND (term_months <= 36))))
+constraint | payment_channels.payment_channels_unique_plan | UNIQUE (store_id, pos_channel_id, label, term_months)
 constraint | payment_methods.payment_methods_pkey | PRIMARY KEY (store_id, code)
 constraint | payment_methods.payment_methods_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | permissions.chk_permissions_key | CHECK ((key ~ '^[a-z_]+\.[a-z_]+$'::text))
 constraint | permissions.chk_permissions_kind | CHECK ((kind = ANY (ARRAY['view'::text, 'manage'::text, 'sensitive'::text])))
 constraint | permissions.permissions_pkey | PRIMARY KEY (key)
 constraint | permissions.permissions_requires_fkey | FOREIGN KEY (requires) REFERENCES public.permissions(key)
+constraint | pickup_payments.chk_pickup_payments_comm | CHECK ((((method = 'card'::text) OR ((channel_id IS NULL) AND (commission_pct IS NULL) AND (commission_fixed IS NULL) AND (commission_est IS NULL))) AND (((commission_pct IS NULL) AND (commission_fixed IS NULL) AND (commission_est IS NULL)) OR ((commission_pct IS NOT NULL) AND (commission_fixed IS NOT NULL) AND (commission_est IS NOT NULL))) AND ((commission_pct IS NULL) OR ((commission_pct >= (0)::numeric) AND (commission_pct <= (30)::numeric))) AND ((commission_fixed IS NULL) OR ((commission_fixed >= (0)::numeric) AND (commission_fixed <= (100)::numeric))) AND ((commission_est IS NULL) OR (commission_est >= (0)::numeric))))
 constraint | pickup_payments.pickup_payments_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | pickup_payments.pickup_payments_amount_check | CHECK ((amount > (0)::numeric))
+constraint | pickup_payments.pickup_payments_channel_fkey | FOREIGN KEY (store_id, channel_id) REFERENCES public.payment_channels(store_id, id) ON DELETE RESTRICT
 constraint | pickup_payments.pickup_payments_method_check | CHECK ((method = ANY (ARRAY['cash'::text, 'card'::text])))
 constraint | pickup_payments.pickup_payments_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE RESTRICT
 constraint | pickup_payments.pickup_payments_order_id_key | UNIQUE (store_id, order_id)
@@ -1758,6 +1835,7 @@ constraint | product_variants.product_variants_store_id_fkey | FOREIGN KEY (stor
 constraint | product_variants.product_variants_store_id_id_key | UNIQUE (store_id, id)
 constraint | product_variants.product_variants_store_sku_key | UNIQUE (store_id, sku)
 constraint | products.chk_products_kind | CHECK ((kind = ANY (ARRAY['single'::text, 'bundle'::text])))
+constraint | products.products_installment_max_months_check | CHECK (((installment_max_months IS NULL) OR ((installment_max_months >= 0) AND (installment_max_months <= 36))))
 constraint | products.products_original_price_check | CHECK (((original_price IS NULL) OR (original_price >= (0)::numeric)))
 constraint | products.products_pkey | PRIMARY KEY (id)
 constraint | products.products_price_check | CHECK ((price >= (0)::numeric))
@@ -1766,8 +1844,10 @@ constraint | products.products_store_id_fkey | FOREIGN KEY (store_id) REFERENCES
 constraint | products.products_store_id_id_key | UNIQUE (store_id, id)
 constraint | products.products_store_sku_key | UNIQUE (store_id, sku)
 constraint | products.products_store_slug_key | UNIQUE (store_id, slug)
+constraint | reservation_payments.chk_reservation_payments_comm | CHECK ((((method = 'card'::text) OR ((channel_id IS NULL) AND (commission_pct IS NULL) AND (commission_fixed IS NULL) AND (commission_est IS NULL))) AND (((commission_pct IS NULL) AND (commission_fixed IS NULL) AND (commission_est IS NULL)) OR ((commission_pct IS NOT NULL) AND (commission_fixed IS NOT NULL) AND (commission_est IS NOT NULL))) AND ((commission_pct IS NULL) OR ((commission_pct >= (0)::numeric) AND (commission_pct <= (30)::numeric))) AND ((commission_fixed IS NULL) OR ((commission_fixed >= (0)::numeric) AND (commission_fixed <= (100)::numeric))) AND ((commission_est IS NULL) OR (commission_est >= (0)::numeric))))
 constraint | reservation_payments.reservation_payments_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | reservation_payments.reservation_payments_amount_check | CHECK ((amount > (0)::numeric))
+constraint | reservation_payments.reservation_payments_channel_fkey | FOREIGN KEY (store_id, channel_id) REFERENCES public.payment_channels(store_id, id) ON DELETE RESTRICT
 constraint | reservation_payments.reservation_payments_method_check | CHECK ((method = ANY (ARRAY['cash'::text, 'card'::text, 'card_to_card'::text])))
 constraint | reservation_payments.reservation_payments_pkey | PRIMARY KEY (id)
 constraint | reservation_payments.reservation_payments_reservation_id_fkey | FOREIGN KEY (store_id, reservation_id) REFERENCES public.reservations(store_id, id) ON DELETE RESTRICT
@@ -3251,24 +3331,41 @@ BEGIN
     v_sum := v_sum + v_delta;
   END LOOP;
   -- A day is received when payouts took all of its card money; what is left (card money recorded after its payout)
-  -- is in transit again. Each day's estimate is rounded on its own and the total is their sum.
+  -- is in transit again. Stored payment estimates are used when present; NULL means a channel has no rate set.
   SELECT COALESCE(jsonb_agg(jsonb_build_object('day', d.business_date, 'card_total', d.total,
       'by_source', d.by_source, 'received_card', d.received, 'remaining', greatest(d.total - d.received, 0),
       'paid', d.total - d.received <= 0,
-      'estimated_commission', CASE WHEN d.total - d.received > 0 THEN round((d.total - d.received) * v_rate / 100, 2) END)
+      'estimated_commission', CASE
+        WHEN d.total - d.received <= 0 THEN NULL
+        WHEN d.has_missing_rate OR d.est_comm IS NULL THEN NULL
+        WHEN d.received = 0 THEN GREATEST(d.est_comm, 0)
+        ELSE round(GREATEST(d.est_comm, 0) * (d.total - d.received) / NULLIF(d.total, 0), 2)
+      END)
       ORDER BY d.business_date DESC), '[]'::jsonb),
     COALESCE(sum(d.total - d.received) FILTER (WHERE d.total - d.received > 0), 0),
-    COALESCE(sum(round((d.total - d.received) * v_rate / 100, 2)) FILTER (WHERE d.total - d.received > 0), 0)
+    COALESCE(sum(CASE
+      WHEN d.total - d.received <= 0 THEN 0
+      WHEN d.est_comm IS NULL THEN 0
+      WHEN d.received = 0 THEN GREATEST(d.est_comm, 0)
+      ELSE round(GREATEST(d.est_comm, 0) * (d.total - d.received) / NULLIF(d.total, 0), 2)
+    END), 0)
     INTO v_days, v_transit, v_transit_comm
   FROM (
-    -- One row per card day, with what it is made of (till, courier, pickup, deposit, debt repayment).
     SELECT g.business_date, sum(g.total) AS total, jsonb_object_agg(g.source, g.total) AS by_source,
+      sum(g.est_comm) AS est_comm,
+      bool_or(g.has_missing_rate) AS has_missing_rate,
       COALESCE((SELECT sum(pd.card_amount) FROM public.bank_payout_days(p_store_id) pd
                 WHERE pd.business_date = g.business_date), 0) AS received
     FROM (
-      SELECT i.business_date, i.source, sum(i.amount) AS total
+      SELECT i.business_date, i.source, sum(i.amount) AS total,
+        bool_or(i.channel_id IS NOT NULL AND i.commission_est IS NULL AND i.source <> 'return_refund') AS has_missing_rate,
+        sum(CASE
+          WHEN i.channel_id IS NOT NULL THEN i.commission_est
+          WHEN i.source <> 'return_refund' THEN round(i.amount * v_rate / 100, 2)
+          ELSE 0
+        END) AS est_comm
       FROM public.bank_money_items(p_store_id) i
-      WHERE i.method = 'card' AND i.business_date >= public.money_day(v_start.created_at) - 5
+      WHERE i.method IN ('card', 'installment') AND i.business_date >= public.money_day(v_start.created_at) - 5
       GROUP BY i.business_date, i.source
     ) g
     GROUP BY g.business_date
@@ -3302,43 +3399,72 @@ AS $function$
 $function$
 
 function | bank_money_items(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.bank_money_items(p_store_id uuid)
- RETURNS TABLE(source text, method text, business_date date, amount numeric)
+ RETURNS TABLE(source text, method text, business_date date, amount numeric, channel_id uuid, pos_channel_id uuid, stream text, commission_est numeric)
  LANGUAGE sql
  STABLE
  SET search_path TO ''
 AS $function$
-  SELECT 'till'::text, p.method, public.money_day(s.sold_at), p.amount
+  SELECT 'till'::text, p.method, public.money_day(s.sold_at), p.amount,
+    p.channel_id,
+    COALESCE(pc.pos_channel_id, p.channel_id),
+    CASE
+      WHEN p.method = 'card_to_card' THEN NULL
+      WHEN pc.kind = 'installment' THEN 'installment:' || p.channel_id::text
+      ELSE 'card'
+    END,
+    p.commission_est
   FROM public.counter_sale_payments p
   JOIN public.counter_sales s ON s.id = p.sale_id
-  WHERE p.store_id = p_store_id AND s.status = 'posted' AND p.method IN ('card', 'card_to_card') AND p.amount > 0
+  LEFT JOIN public.payment_channels pc ON pc.id = p.channel_id
+  WHERE p.store_id = p_store_id AND s.status = 'posted'
+    AND p.method IN ('card', 'installment', 'card_to_card') AND p.amount > 0
   UNION ALL
   SELECT 'courier'::text, 'card'::text,
-    public.money_day(COALESCE(public.order_delivered_at(ho.order_id), h.accepted_at)), ho.card_amount
+    public.money_day(COALESCE(public.order_delivered_at(ho.order_id), h.accepted_at)), ho.card_amount,
+    ho.channel_id, ho.channel_id, 'card'::text, ho.commission_est
   FROM public.courier_handover_orders ho
   JOIN public.courier_handovers h ON h.id = ho.handover_id
   WHERE ho.store_id = p_store_id AND ho.active AND h.status <> 'reopened' AND ho.method = 'card'
     AND ho.card_amount > 0
   UNION ALL
-  SELECT 'deposit'::text, r.method, public.money_day(r.created_at), r.amount
+  SELECT 'deposit'::text, r.method, public.money_day(r.created_at), r.amount,
+    r.channel_id, r.channel_id,
+    CASE WHEN r.method = 'card' THEN 'card'::text END,
+    r.commission_est
   FROM public.reservation_payments r
   WHERE r.store_id = p_store_id AND r.method IN ('card', 'card_to_card')
   UNION ALL
-  SELECT 'debt_repayment'::text, e.method, public.money_day(e.created_at), e.amount
+  SELECT 'debt_repayment'::text, e.method, public.money_day(e.created_at), e.amount,
+    e.channel_id, e.channel_id,
+    CASE WHEN e.method = 'card' THEN 'card'::text END,
+    e.commission_est
   FROM public.counter_debt_entries e
   WHERE e.store_id = p_store_id AND e.kind = 'repayment' AND e.method IN ('card', 'card_to_card')
     AND NOT EXISTS (SELECT 1 FROM public.counter_debt_entries x WHERE x.reverses_entry_id = e.id)
   UNION ALL
-  SELECT 'pickup'::text, 'card'::text, public.money_day(pp.created_at), pp.amount
+  SELECT 'pickup'::text, 'card'::text, public.money_day(pp.created_at), pp.amount,
+    pp.channel_id, pp.channel_id, 'card'::text, pp.commission_est
   FROM public.pickup_payments pp
   WHERE pp.store_id = p_store_id AND pp.method = 'card'
   UNION ALL
-  -- S11: card and kartdan karta given back on a posted return, negative, on the day it was posted.
-  SELECT 'return_refund'::text, rf.method, public.money_day(r.posted_at), -rf.amount
+  -- S11: card, installment and kartdan karta given back on a posted return, negative, on the day posted.
+  SELECT 'return_refund'::text, rf.method, public.money_day(r.posted_at), -rf.amount,
+    rf.channel_id,
+    COALESCE(pc.pos_channel_id, rf.channel_id),
+    CASE
+      WHEN rf.method = 'card_to_card' THEN NULL
+      WHEN pc.kind = 'installment' THEN 'installment:' || rf.channel_id::text
+      ELSE 'card'
+    END,
+    CASE WHEN rf.method IN ('card', 'installment') THEN -rf.commission_reversed ELSE 0 END
   FROM public.customer_return_refunds rf
   JOIN public.customer_returns r ON r.id = rf.return_id
-  WHERE rf.store_id = p_store_id AND r.status = 'posted' AND rf.method IN ('card', 'card_to_card')
+  LEFT JOIN public.payment_channels pc ON pc.id = rf.channel_id
+  WHERE rf.store_id = p_store_id AND r.status = 'posted'
+    AND rf.method IN ('card', 'installment', 'card_to_card')
   UNION ALL
-  SELECT 'order_transfer'::text, 'card_to_card'::text, public.money_day(t.created_at), t.amount
+  SELECT 'order_transfer'::text, 'card_to_card'::text, public.money_day(t.created_at), t.amount,
+    NULL::uuid, NULL::uuid, NULL::text, 0::numeric
   FROM public.order_transfers t
   WHERE t.store_id = p_store_id AND t.voided_at IS NULL
 $function$
@@ -7334,6 +7460,31 @@ BEGIN
 END;
 $function$
 
+function | installment_limit_months(p_variant_id uuid) | CREATE OR REPLACE FUNCTION public.installment_limit_months(p_variant_id uuid)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE(
+    p.installment_max_months,
+    (
+      SELECT min(c.installment_max_months)
+      FROM public.product_categories pc
+      JOIN public.categories c ON c.id = pc.category_id AND c.store_id = p.store_id
+      WHERE pc.product_id = p.id AND c.installment_max_months IS NOT NULL
+    ),
+    (
+      SELECT bs.installment_default_months
+      FROM public.bank_settings bs
+      WHERE bs.store_id = p.store_id
+    )
+  )
+  FROM public.product_variants pv
+  JOIN public.products p ON p.id = pv.product_id AND p.store_id = pv.store_id
+  WHERE pv.id = p_variant_id
+$function$
+
 function | is_admin() | CREATE OR REPLACE FUNCTION public.is_admin()
  RETURNS boolean
  LANGUAGE sql
@@ -7654,17 +7805,31 @@ BEGIN
     GROUP BY x.category
   ) t;
 
-  -- Commission is a cost of the day the card money was taken: a payout's commission is split over the days it covers;
-  -- card money not received yet (or from before the bank was started) is estimated at the rate, day by day.
+  -- Commission is a cost of the day the card/installment money was taken: a payout's commission is split over the
+  -- days it covers; money not received yet uses the stored payment estimate (less commission_reversed on refunds).
   SELECT COALESCE(sum(pd.commission), 0) INTO v_comm_actual FROM public.bank_payout_days(v_store) pd
   WHERE pd.business_date BETWEEN p_from AND p_to;
-  SELECT COALESCE(sum(round(greatest(c.total - c.received, 0) * v_rate / 100, 2)), 0) INTO v_comm_est
+  SELECT COALESCE(sum(
+    CASE
+      WHEN c.received = 0 THEN c.est_comm
+      WHEN c.total - c.received <= 0 THEN 0
+      ELSE round(c.est_comm * (c.total - c.received) / NULLIF(c.total, 0), 2)
+    END
+  ), 0) INTO v_comm_est
   FROM (
-    SELECT i.business_date, sum(i.amount) AS total,
+    SELECT i.business_date,
+      sum(i.amount) AS total,
+      COALESCE(sum(
+        CASE
+          WHEN i.channel_id IS NOT NULL THEN i.commission_est
+          WHEN i.source <> 'return_refund' THEN round(i.amount * v_rate / 100, 2)
+          ELSE 0
+        END
+      ), 0) AS est_comm,
       COALESCE((SELECT sum(pd.card_amount) FROM public.bank_payout_days(v_store) pd
                 WHERE pd.business_date = i.business_date), 0) AS received
     FROM public.bank_money_items(v_store) i
-    WHERE i.method = 'card' AND i.business_date BETWEEN p_from AND p_to
+    WHERE i.method IN ('card', 'installment') AND i.business_date BETWEEN p_from AND p_to
     GROUP BY i.business_date
   ) c;
 
@@ -7978,6 +8143,19 @@ BEGIN
   END IF;
   RETURN v_until;
 END;
+$function$
+
+function | payment_channel_rate(p_channel_id uuid) | CREATE OR REPLACE FUNCTION public.payment_channel_rate(p_channel_id uuid)
+ RETURNS TABLE(pct numeric, fixed_fee numeric)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT r.pct, r.fixed_fee
+  FROM public.payment_channel_rates r
+  WHERE r.channel_id = p_channel_id
+  ORDER BY r.created_at DESC, r.id DESC
+  LIMIT 1
 $function$
 
 function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb) | CREATE OR REPLACE FUNCTION public.place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid DEFAULT NULL::uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_address jsonb DEFAULT NULL::jsonb)
@@ -13409,6 +13587,70 @@ BEGIN
 END;
 $function$
 
+function | trg_payment_channel_rates_validate() | CREATE OR REPLACE FUNCTION public.trg_payment_channel_rates_validate()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_kind text;
+BEGIN
+  SELECT c.kind INTO v_kind
+  FROM public.payment_channels c
+  WHERE c.store_id = NEW.store_id AND c.id = NEW.channel_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Payment channel not found in this store' USING ERRCODE = 'ST208';
+  END IF;
+  IF v_kind = 'pos' AND NEW.pct > 10 THEN
+    RAISE EXCEPTION 'POS terminal commission rate must be from 0 to 10' USING ERRCODE = 'ST177';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
+function | trg_payment_channels_cascade_inactive() | CREATE OR REPLACE FUNCTION public.trg_payment_channels_cascade_inactive()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF OLD.active AND NOT NEW.active AND NEW.kind = 'pos' THEN
+    UPDATE public.payment_channels
+    SET active = false
+    WHERE store_id = NEW.store_id AND pos_channel_id = NEW.id AND active;
+  END IF;
+  RETURN NULL;
+END;
+$function$
+
+function | trg_payment_channels_validate() | CREATE OR REPLACE FUNCTION public.trg_payment_channels_validate()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_pos_kind text;
+  v_pos_active boolean;
+BEGIN
+  IF TG_OP = 'UPDATE' AND NEW.kind IS DISTINCT FROM OLD.kind THEN
+    RAISE EXCEPTION 'Payment channel kind cannot change' USING ERRCODE = 'ST208';
+  END IF;
+  IF NEW.kind = 'installment' THEN
+    SELECT c.kind, c.active INTO v_pos_kind, v_pos_active
+    FROM public.payment_channels c
+    WHERE c.store_id = NEW.store_id AND c.id = NEW.pos_channel_id
+    FOR SHARE;
+    IF NOT FOUND OR v_pos_kind <> 'pos' THEN
+      RAISE EXCEPTION 'Installment plan must link to a POS terminal in this store' USING ERRCODE = 'ST208';
+    END IF;
+    IF NEW.active AND NOT v_pos_active THEN
+      RAISE EXCEPTION 'Installment plan cannot be active while its POS terminal is inactive' USING ERRCODE = 'ST208';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | trg_pickup_payments_append_only() | CREATE OR REPLACE FUNCTION public.trg_pickup_payments_append_only()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -14271,6 +14513,7 @@ grant function | has_my_permission(p_permission text) | authenticated:EXECUTE, p
 grant function | has_permission(p_user uuid, p_permission text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | header_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | increment_stock(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | installment_limit_months(p_variant_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | is_admin() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE
 grant function | is_delivery_city(p_name text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | is_store_admin(p_store_id uuid) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -14293,6 +14536,7 @@ grant function | orders_compute_total() | anon:EXECUTE, authenticated:EXECUTE, p
 grant function | otp_ip_gate(p_store_id uuid, p_ip text, p_max integer) | postgres:EXECUTE, service_role:EXECUTE
 grant function | password_login_blocked_until(p_store_id uuid, p_phone text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | password_login_record(p_store_id uuid, p_phone text, p_ok boolean) | postgres:EXECUTE, service_role:EXECUTE
+grant function | payment_channel_rate(p_channel_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | place_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -14416,6 +14660,9 @@ grant function | trg_order_failed_cancels_append_only() | postgres:EXECUTE, serv
 grant function | trg_order_item_parts() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_transfers_guard() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_orders_carrier_sync() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_payment_channel_rates_validate() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_payment_channels_cascade_inactive() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_payment_channels_validate() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_pickup_payments_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_product_kind_immutable() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_reservation_box_price_check() | postgres:EXECUTE, service_role:EXECUTE
@@ -14528,6 +14775,8 @@ grant relation | otp_send_log | postgres:DELETE, postgres:INSERT, postgres:MAINT
 grant relation | page_translations | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | pages | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | password_login_throttle | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
+grant relation | payment_channel_rates | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | payment_channels | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | payment_methods | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | permissions | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:SELECT, store_api:SELECT
 grant relation | pickup_payments | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
@@ -14631,6 +14880,7 @@ index | bank_movements.uq_bank_movements_reverses | CREATE UNIQUE INDEX uq_bank_
 index | bank_payouts.bank_payouts_pkey | CREATE UNIQUE INDEX bank_payouts_pkey ON public.bank_payouts USING btree (id)
 index | bank_payouts.bank_payouts_store_id_id_key | CREATE UNIQUE INDEX bank_payouts_store_id_id_key ON public.bank_payouts USING btree (store_id, id)
 index | bank_payouts.idx_bank_payouts_actor | CREATE INDEX idx_bank_payouts_actor ON public.bank_payouts USING btree (store_id, actor_id)
+index | bank_payouts.idx_bank_payouts_channel | CREATE INDEX idx_bank_payouts_channel ON public.bank_payouts USING btree (store_id, channel_id) WHERE (channel_id IS NOT NULL)
 index | bank_payouts.idx_bank_payouts_store_created | CREATE INDEX idx_bank_payouts_store_created ON public.bank_payouts USING btree (store_id, created_at)
 index | bank_payouts.uq_bank_payouts_client_key | CREATE UNIQUE INDEX uq_bank_payouts_client_key ON public.bank_payouts USING btree (store_id, client_key)
 index | bank_payouts.uq_bank_payouts_reverses | CREATE UNIQUE INDEX uq_bank_payouts_reverses ON public.bank_payouts USING btree (reverses_id)
@@ -14713,6 +14963,7 @@ index | counter_customers.idx_counter_customers_store_name | CREATE INDEX idx_co
 index | counter_debt_entries.counter_debt_entries_pkey | CREATE UNIQUE INDEX counter_debt_entries_pkey ON public.counter_debt_entries USING btree (id)
 index | counter_debt_entries.counter_debt_entries_store_id_id_key | CREATE UNIQUE INDEX counter_debt_entries_store_id_id_key ON public.counter_debt_entries USING btree (store_id, id)
 index | counter_debt_entries.idx_counter_debt_entries_actor | CREATE INDEX idx_counter_debt_entries_actor ON public.counter_debt_entries USING btree (store_id, actor_id)
+index | counter_debt_entries.idx_counter_debt_entries_channel | CREATE INDEX idx_counter_debt_entries_channel ON public.counter_debt_entries USING btree (store_id, channel_id) WHERE (channel_id IS NOT NULL)
 index | counter_debt_entries.idx_counter_debt_entries_customer | CREATE INDEX idx_counter_debt_entries_customer ON public.counter_debt_entries USING btree (customer_id, created_at)
 index | counter_debt_entries.idx_counter_debt_entries_return | CREATE INDEX idx_counter_debt_entries_return ON public.counter_debt_entries USING btree (store_id, return_id) WHERE (return_id IS NOT NULL)
 index | counter_debt_entries.idx_counter_debt_entries_store_created | CREATE INDEX idx_counter_debt_entries_store_created ON public.counter_debt_entries USING btree (store_id, created_at)
@@ -14724,6 +14975,7 @@ index | counter_sale_lines.counter_sale_lines_pkey | CREATE UNIQUE INDEX counter
 index | counter_sale_lines.counter_sale_lines_store_sale_line_key | CREATE UNIQUE INDEX counter_sale_lines_store_sale_line_key ON public.counter_sale_lines USING btree (store_id, sale_id, line_no)
 index | counter_sale_lines.idx_counter_sale_lines_variant | CREATE INDEX idx_counter_sale_lines_variant ON public.counter_sale_lines USING btree (variant_id)
 index | counter_sale_payments.counter_sale_payments_pkey | CREATE UNIQUE INDEX counter_sale_payments_pkey ON public.counter_sale_payments USING btree (sale_id, method)
+index | counter_sale_payments.idx_counter_sale_payments_channel | CREATE INDEX idx_counter_sale_payments_channel ON public.counter_sale_payments USING btree (store_id, channel_id) WHERE (channel_id IS NOT NULL)
 index | counter_sales.counter_sales_pkey | CREATE UNIQUE INDEX counter_sales_pkey ON public.counter_sales USING btree (id)
 index | counter_sales.counter_sales_store_id_id_key | CREATE UNIQUE INDEX counter_sales_store_id_id_key ON public.counter_sales USING btree (store_id, id)
 index | counter_sales.counter_sales_store_sale_number_key | CREATE UNIQUE INDEX counter_sales_store_sale_number_key ON public.counter_sales USING btree (store_id, sale_number)
@@ -14741,6 +14993,7 @@ index | courier_debt_writeoffs.courier_debt_writeoffs_pkey | CREATE UNIQUE INDEX
 index | courier_debt_writeoffs.idx_courier_debt_writeoffs_actor | CREATE INDEX idx_courier_debt_writeoffs_actor ON public.courier_debt_writeoffs USING btree (store_id, actor_id)
 index | courier_debt_writeoffs.idx_courier_debt_writeoffs_courier | CREATE INDEX idx_courier_debt_writeoffs_courier ON public.courier_debt_writeoffs USING btree (store_id, courier_id)
 index | courier_handover_orders.courier_handover_orders_pkey | CREATE UNIQUE INDEX courier_handover_orders_pkey ON public.courier_handover_orders USING btree (handover_id, order_id)
+index | courier_handover_orders.idx_courier_handover_orders_channel | CREATE INDEX idx_courier_handover_orders_channel ON public.courier_handover_orders USING btree (store_id, channel_id) WHERE (channel_id IS NOT NULL)
 index | courier_handover_orders.idx_courier_handover_orders_order | CREATE INDEX idx_courier_handover_orders_order ON public.courier_handover_orders USING btree (store_id, order_id)
 index | courier_handover_orders.uq_courier_handover_orders_active | CREATE UNIQUE INDEX uq_courier_handover_orders_active ON public.courier_handover_orders USING btree (store_id, order_id) WHERE active
 index | courier_handovers.courier_handovers_pkey | CREATE UNIQUE INDEX courier_handovers_pkey ON public.courier_handovers USING btree (id)
@@ -14762,6 +15015,7 @@ index | customer_return_lines.idx_customer_return_lines_store_return | CREATE IN
 index | customer_return_lines.idx_customer_return_lines_variant | CREATE INDEX idx_customer_return_lines_variant ON public.customer_return_lines USING btree (store_id, variant_id)
 index | customer_return_refunds.customer_return_refunds_method_key | CREATE UNIQUE INDEX customer_return_refunds_method_key ON public.customer_return_refunds USING btree (return_id, method)
 index | customer_return_refunds.customer_return_refunds_pkey | CREATE UNIQUE INDEX customer_return_refunds_pkey ON public.customer_return_refunds USING btree (id)
+index | customer_return_refunds.idx_customer_return_refunds_channel | CREATE INDEX idx_customer_return_refunds_channel ON public.customer_return_refunds USING btree (store_id, channel_id) WHERE (channel_id IS NOT NULL)
 index | customer_return_refunds.idx_customer_return_refunds_store_created | CREATE INDEX idx_customer_return_refunds_store_created ON public.customer_return_refunds USING btree (store_id, created_at)
 index | customer_return_refunds.idx_customer_return_refunds_store_return | CREATE INDEX idx_customer_return_refunds_store_return ON public.customer_return_refunds USING btree (store_id, return_id)
 index | customer_returns.customer_returns_exchange_sale_key | CREATE UNIQUE INDEX customer_returns_exchange_sale_key ON public.customer_returns USING btree (exchange_sale_id)
@@ -14864,9 +15118,21 @@ index | pages.pages_pkey | CREATE UNIQUE INDEX pages_pkey ON public.pages USING 
 index | pages.pages_store_id_id_key | CREATE UNIQUE INDEX pages_store_id_id_key ON public.pages USING btree (store_id, id)
 index | pages.pages_store_slug_key | CREATE UNIQUE INDEX pages_store_slug_key ON public.pages USING btree (store_id, slug)
 index | password_login_throttle.password_login_throttle_pkey | CREATE UNIQUE INDEX password_login_throttle_pkey ON public.password_login_throttle USING btree (store_id, phone)
+index | payment_channel_rates.idx_payment_channel_rates_channel_created | CREATE INDEX idx_payment_channel_rates_channel_created ON public.payment_channel_rates USING btree (channel_id, created_at DESC, id DESC)
+index | payment_channel_rates.idx_payment_channel_rates_created_by | CREATE INDEX idx_payment_channel_rates_created_by ON public.payment_channel_rates USING btree (store_id, created_by) WHERE (created_by IS NOT NULL)
+index | payment_channel_rates.idx_payment_channel_rates_store_created | CREATE INDEX idx_payment_channel_rates_store_created ON public.payment_channel_rates USING btree (store_id, created_at)
+index | payment_channel_rates.payment_channel_rates_pkey | CREATE UNIQUE INDEX payment_channel_rates_pkey ON public.payment_channel_rates USING btree (id)
+index | payment_channels.idx_payment_channels_created_by | CREATE INDEX idx_payment_channels_created_by ON public.payment_channels USING btree (store_id, created_by) WHERE (created_by IS NOT NULL)
+index | payment_channels.idx_payment_channels_pos | CREATE INDEX idx_payment_channels_pos ON public.payment_channels USING btree (store_id, pos_channel_id) WHERE (pos_channel_id IS NOT NULL)
+index | payment_channels.idx_payment_channels_store_active | CREATE INDEX idx_payment_channels_store_active ON public.payment_channels USING btree (store_id, kind, active)
+index | payment_channels.payment_channels_pkey | CREATE UNIQUE INDEX payment_channels_pkey ON public.payment_channels USING btree (id)
+index | payment_channels.payment_channels_store_id_id_key | CREATE UNIQUE INDEX payment_channels_store_id_id_key ON public.payment_channels USING btree (store_id, id)
+index | payment_channels.payment_channels_unique_plan | CREATE UNIQUE INDEX payment_channels_unique_plan ON public.payment_channels USING btree (store_id, pos_channel_id, label, term_months)
+index | payment_channels.uq_payment_channels_pos_label | CREATE UNIQUE INDEX uq_payment_channels_pos_label ON public.payment_channels USING btree (store_id, lower(btrim(label))) WHERE ((kind = 'pos'::text) AND active)
 index | payment_methods.payment_methods_pkey | CREATE UNIQUE INDEX payment_methods_pkey ON public.payment_methods USING btree (store_id, code)
 index | permissions.permissions_pkey | CREATE UNIQUE INDEX permissions_pkey ON public.permissions USING btree (key)
 index | pickup_payments.idx_pickup_payments_actor | CREATE INDEX idx_pickup_payments_actor ON public.pickup_payments USING btree (store_id, actor_id)
+index | pickup_payments.idx_pickup_payments_channel | CREATE INDEX idx_pickup_payments_channel ON public.pickup_payments USING btree (store_id, channel_id) WHERE (channel_id IS NOT NULL)
 index | pickup_payments.pickup_payments_order_id_key | CREATE UNIQUE INDEX pickup_payments_order_id_key ON public.pickup_payments USING btree (store_id, order_id)
 index | pickup_payments.pickup_payments_pkey | CREATE UNIQUE INDEX pickup_payments_pkey ON public.pickup_payments USING btree (id)
 index | product_categories.product_categories_one_per_product | CREATE UNIQUE INDEX product_categories_one_per_product ON public.product_categories USING btree (store_id, product_id)
@@ -14899,6 +15165,7 @@ index | products.products_store_id_id_key | CREATE UNIQUE INDEX products_store_i
 index | products.products_store_sku_key | CREATE UNIQUE INDEX products_store_sku_key ON public.products USING btree (store_id, sku)
 index | products.products_store_slug_key | CREATE UNIQUE INDEX products_store_slug_key ON public.products USING btree (store_id, slug)
 index | reservation_payments.idx_reservation_payments_actor | CREATE INDEX idx_reservation_payments_actor ON public.reservation_payments USING btree (store_id, actor_id)
+index | reservation_payments.idx_reservation_payments_channel | CREATE INDEX idx_reservation_payments_channel ON public.reservation_payments USING btree (store_id, channel_id) WHERE (channel_id IS NOT NULL)
 index | reservation_payments.idx_reservation_payments_reservation | CREATE INDEX idx_reservation_payments_reservation ON public.reservation_payments USING btree (reservation_id)
 index | reservation_payments.idx_reservation_payments_store_created | CREATE INDEX idx_reservation_payments_store_created ON public.reservation_payments USING btree (store_id, created_at)
 index | reservation_payments.reservation_payments_pkey | CREATE UNIQUE INDEX reservation_payments_pkey ON public.reservation_payments USING btree (id)
@@ -15218,6 +15485,12 @@ policy | public.pages.Pages: admin read | PERMISSIVE | SELECT | public | using (
 policy | public.pages.Pages: public read published | PERMISSIVE | SELECT | public | using (published = true)
 policy | public.pages.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.pages.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.payment_channel_rates.payment_channel_rates: owner read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.payment_channel_rates.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.payment_channel_rates.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.payment_channels.payment_channels: owner read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.payment_channels.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.payment_channels.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.payment_methods.PaymentMethods: authenticated read | PERMISSIVE | SELECT | authenticated | using true
 policy | public.payment_methods.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.payment_methods.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
@@ -15447,6 +15720,8 @@ table | otp_send_log | rls=true forced=false replica=d
 table | page_translations | rls=true forced=false replica=d
 table | pages | rls=true forced=false replica=d
 table | password_login_throttle | rls=true forced=false replica=d
+table | payment_channel_rates | rls=true forced=false replica=d
+table | payment_channels | rls=true forced=false replica=d
 table | payment_methods | rls=true forced=false replica=d
 table | permissions | rls=true forced=false replica=d
 table | pickup_payments | rls=true forced=false replica=d
@@ -15692,6 +15967,14 @@ trigger | public.pages.trg_pages_store_api_guard | CREATE TRIGGER trg_pages_stor
 trigger | public.pages.trg_pages_updated_at | CREATE TRIGGER trg_pages_updated_at BEFORE UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.password_login_throttle.trg_password_login_throttle_guard_store_id | CREATE TRIGGER trg_password_login_throttle_guard_store_id BEFORE UPDATE ON public.password_login_throttle FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.password_login_throttle.trg_password_login_throttle_store_api_guard | CREATE TRIGGER trg_password_login_throttle_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.password_login_throttle FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.payment_channel_rates.trg_payment_channel_rates_append_only | CREATE TRIGGER trg_payment_channel_rates_append_only BEFORE DELETE OR UPDATE ON public.payment_channel_rates FOR EACH ROW EXECUTE FUNCTION public.trg_s8_money_append_only() enabled=O
+trigger | public.payment_channel_rates.trg_payment_channel_rates_guard_store_id | CREATE TRIGGER trg_payment_channel_rates_guard_store_id BEFORE UPDATE ON public.payment_channel_rates FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.payment_channel_rates.trg_payment_channel_rates_store_api_guard | CREATE TRIGGER trg_payment_channel_rates_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.payment_channel_rates FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.payment_channel_rates.trg_payment_channel_rates_validate | CREATE TRIGGER trg_payment_channel_rates_validate BEFORE INSERT ON public.payment_channel_rates FOR EACH ROW EXECUTE FUNCTION public.trg_payment_channel_rates_validate() enabled=O
+trigger | public.payment_channels.trg_payment_channels_cascade_inactive | CREATE TRIGGER trg_payment_channels_cascade_inactive AFTER UPDATE OF active ON public.payment_channels FOR EACH ROW EXECUTE FUNCTION public.trg_payment_channels_cascade_inactive() enabled=O
+trigger | public.payment_channels.trg_payment_channels_guard_store_id | CREATE TRIGGER trg_payment_channels_guard_store_id BEFORE UPDATE ON public.payment_channels FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.payment_channels.trg_payment_channels_store_api_guard | CREATE TRIGGER trg_payment_channels_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.payment_channels FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.payment_channels.trg_payment_channels_validate | CREATE TRIGGER trg_payment_channels_validate BEFORE INSERT OR UPDATE ON public.payment_channels FOR EACH ROW EXECUTE FUNCTION public.trg_payment_channels_validate() enabled=O
 trigger | public.payment_methods.trg_payment_methods_guard_store_id | CREATE TRIGGER trg_payment_methods_guard_store_id BEFORE UPDATE ON public.payment_methods FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.payment_methods.trg_payment_methods_store_api_guard | CREATE TRIGGER trg_payment_methods_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.payment_methods FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.pickup_payments.trg_pickup_payments_append_only | CREATE TRIGGER trg_pickup_payments_append_only BEFORE DELETE OR UPDATE ON public.pickup_payments FOR EACH ROW EXECUTE FUNCTION public.trg_pickup_payments_append_only() enabled=O

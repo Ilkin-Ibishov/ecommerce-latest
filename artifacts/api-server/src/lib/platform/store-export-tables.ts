@@ -75,6 +75,8 @@ export const EXPORT_TABLES: ReadonlyArray<readonly [string, readonly string[]]> 
   ["otp_send_log", ["id"]],
   ["page_translations", ["id"]],
   ["pages", ["id"]],
+  ["payment_channel_rates", ["id"]],
+  ["payment_channels", ["id"]],
   ["payment_methods", ["store_id", "code"]],
   ["pickup_payments", ["id"]],
   ["product_categories", ["product_id", "category_id"]],

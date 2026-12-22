@@ -54,6 +54,7 @@ export const DEFAULT_PAYMENT_METHODS = [
   { code: "card", label: "Card" },
   { code: "card_to_card", label: "Kartdan karta" },
   { code: "debt", label: "Borc" },
+  { code: "installment", label: "Taksit" },
   { code: "bank_transfer", label: "Bank Transfer" },
 ] as const;
 
