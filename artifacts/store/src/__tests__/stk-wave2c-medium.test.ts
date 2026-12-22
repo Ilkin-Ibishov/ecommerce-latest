@@ -132,7 +132,7 @@ describe("STK-013 & STK-014: Stocktake counting locks, recount safety, and blind
 
 describe("STK-016: ReceiptScannerBar resets cost & quantity and guards a double click on a match", () => {
   it("resets unitCost and quantity after scan add and deduplicates rapid clicks on a match", async () => {
-    const onAddLine = vi.fn().mockImplementation(() => new Promise((r) => setTimeout(() => r(true), 20)));
+    const onAddLine = vi.fn().mockImplementation(() => new Promise((r) => setTimeout(() => r({}), 20)));
     const found = (id: string, title: string) => ({ variant_id: id, sku: id, title, image: null, options: [], price: 10, on_hand: 5, pack_quantity: 1 });
     mocks.adminJson
       .mockResolvedValueOnce({ matched_by: "barcode", items: [found("v-1", "Item 1")] })
@@ -145,7 +145,7 @@ describe("STK-016: ReceiptScannerBar resets cost & quantity and guards a double 
     fireEvent.change(qtyInput, { target: { value: "5" } });
     fireEvent.change(costInput, { target: { value: "12.50" } });
     fireEvent.submit(barcodeInput.closest("form")!);
-    await waitFor(() => expect(onAddLine).toHaveBeenCalledWith("v-1", 5, 12.5, 1));
+    await waitFor(() => expect(onAddLine).toHaveBeenCalledWith("v-1", 5, 12.5, 1, expect.any(String)));
     await waitFor(() => { expect(qtyInput.value).toBe("1"); expect(costInput.value).toBe(""); expect(barcodeInput.value).toBe(""); });
     fireEvent.change(barcodeInput, { target: { value: "222" } });
     fireEvent.submit(barcodeInput.closest("form")!);
@@ -153,7 +153,7 @@ describe("STK-016: ReceiptScannerBar resets cost & quantity and guards a double 
     fireEvent.click(pickBtn);
     fireEvent.click(pickBtn);
     await waitFor(() => expect(onAddLine).toHaveBeenCalledTimes(2));
-    expect(onAddLine).toHaveBeenLastCalledWith("v-2", 1, undefined, 2);
+    expect(onAddLine).toHaveBeenLastCalledWith("v-2", 1, undefined, 2, expect.any(String));
     // #355: let the pending add finish before the test environment is torn down.
     await waitFor(() => expect(screen.queryByText("Admin.Receipts.adding")).toBeNull());
   });

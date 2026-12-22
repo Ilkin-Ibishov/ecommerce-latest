@@ -5,16 +5,19 @@ import { toScanMatches } from "@/lib/barcode-scan";
 import { answerAction } from "@/lib/receipt-entry";
 import { createEntryQueue } from "@/lib/receipt-entry-queue";
 import { lookupProducts, type LookupAnswer } from "./useReceiptLookup";
-import { productFromScan, type EntryProduct, type FailedEntry, type LineEntry } from "./types";
+import { productFromScan, type EntryProduct, type FailedEntry, type GrownLine, type LineEntry, type SavedLine } from "./types";
 
-export type AddLine = (variantId: string, quantity: number, unitCost: number | undefined, sortOrder: number) => Promise<boolean>;
+/** Null when the line was not saved. */
+export type AddLine = (
+  variantId: string, quantity: number, unitCost: number | undefined, sortOrder: number, entryId: string,
+) => Promise<SavedLine | null>;
 
 interface Params {
   canLookup: boolean;
   /** Where the next line stands on the receipt. */
   nextSortOrder: number;
   onAddLine: AddLine;
-  onRefresh: () => Promise<void>;
+  onRefresh: () => Promise<unknown>;
   onPendingChange: (count: number) => void;
 }
 
@@ -35,6 +38,8 @@ export function useReceiptEntries(params: Params) {
   useEffect(() => { latest.current = params; });
   const [pending, setPending] = useState(0);
   const [failed, setFailed] = useState<FailedEntry[]>([]);
+  /** The last saved line, when it joined one that was there. */
+  const [grown, setGrown] = useState<GrownLine | null>(null);
   const lastKey = useRef(0);
   const lastSortOrder = useRef(-1);
 
@@ -52,12 +57,17 @@ export function useReceiptEntries(params: Params) {
         product = action.item;
       }
       const quantity = entry.quantity * (product.pack_quantity || 1);
-      return (await latest.current.onAddLine(product.variant_id, quantity, entry.unitCost, entry.sortOrder)) || fail("failed");
+      const saved = await latest.current.onAddLine(product.variant_id, quantity, entry.unitCost, entry.sortOrder, entry.entryId);
+      if (!saved) return fail("failed");
+      setGrown(saved.previous_quantity == null || saved.quantity == null ? null : {
+        name: product.title, from: saved.previous_quantity, to: saved.quantity, unitCost: saved.unit_cost ?? null,
+      });
+      return true;
     } catch {
       return fail("failed");
     }
   };
-  const [queue] = useState(() => createEntryQueue<LineEntry>(run, () => latest.current.onRefresh(), (count) => {
+  const [queue] = useState(() => createEntryQueue<LineEntry>(run, async () => { await latest.current.onRefresh(); }, (count) => {
     setPending(count);
     latest.current.onPendingChange(count);
   }));
@@ -66,7 +76,7 @@ export function useReceiptEntries(params: Params) {
     lastSortOrder.current = Math.max(latest.current.nextSortOrder, lastSortOrder.current + 1);
     const product = typeof what === "string" ? null : what;
     queue.push({
-      key: ++lastKey.current, name: typeof what === "string" ? what : what.title, product, quantity, unitCost,
+      key: ++lastKey.current, entryId: crypto.randomUUID(), name: typeof what === "string" ? what : what.title, product, quantity, unitCost,
       sortOrder: lastSortOrder.current,
     });
   }, [queue]);
@@ -77,5 +87,7 @@ export function useReceiptEntries(params: Params) {
     queue.push(entry);
   }, [queue]);
 
-  return { pending, failed, add, remove, retry };
+  const forgetGrown = useCallback(() => setGrown(null), []);
+
+  return { pending, failed, grown, add, remove, retry, forgetGrown };
 }

@@ -1,7 +1,9 @@
-import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Barcode, Loader2, Plus } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAzn } from "@/lib/format-money";
 import { enterAction } from "@/lib/receipt-entry";
+import type { Unfinished } from "@/lib/receipt-review";
 import { ReceiptEntryStatus } from "./receipt-entry/ReceiptEntryStatus";
 import { ReceiptLookupList, optionId } from "./receipt-entry/ReceiptLookupList";
 import { useReceiptEntries, type AddLine } from "./receipt-entry/useReceiptEntries";
@@ -17,12 +19,14 @@ interface ReceiptScannerBarProps {
   disabled?: boolean;
   /** Where the next line stands on the receipt. */
   nextSortOrder: number;
-  /** Saves one line; false when it was not saved. */
+  /** Saves one line; null when it was not saved. */
   onAddLine: AddLine;
   /** Reads the receipt again after lines were saved. */
-  onRefresh: () => Promise<void>;
+  onRefresh: () => Promise<unknown>;
   /** Lines still on their way. */
   onPendingChange: (count: number) => void;
+  /** What the bar still holds and the receipt does not: the confirm question names it. Must be stable. */
+  onUnfinishedChange?: (unfinished: Unfinished) => void;
 }
 
 const FIELD = "w-full px-3 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary";
@@ -36,7 +40,7 @@ const keepsKeyboardClosed = () =>
  * Entry of receipt lines from the keyboard or a barcode scanner. The box never locks: a scanner is a keyboard that
  * types fast and presses Enter, and the next code can come before the last line is saved.
  */
-export function ReceiptScannerBar({ seesCost, canLookup, disabled, nextSortOrder, onAddLine, onRefresh, onPendingChange }: ReceiptScannerBarProps) {
+export function ReceiptScannerBar({ seesCost, canLookup, disabled, nextSortOrder, onAddLine, onRefresh, onPendingChange, onUnfinishedChange }: ReceiptScannerBarProps) {
   const { t } = useI18n();
   const listId = useId();
   const [text, setText] = useState("");
@@ -48,10 +52,14 @@ export function ReceiptScannerBar({ seesCost, canLookup, disabled, nextSortOrder
 
   const { list, searching, miss } = lookup;
   const stale = list !== null && list.forText !== text.trim();
+  const { grown } = entries;
+  const failedCount = entries.failed.length;
+  useEffect(() => onUnfinishedChange?.({ text: text.trim(), failed: failedCount }), [onUnfinishedChange, text, failedCount]);
 
   const changeText = (value: string) => {
     setText(value);
     lookup.type(value);
+    if (grown) entries.forgetGrown();
   };
 
   const send = (what: EntryProduct | string) => {
@@ -99,6 +107,11 @@ export function ReceiptScannerBar({ seesCost, canLookup, disabled, nextSortOrder
     setUnitCost(entry.unitCost === undefined ? "" : String(entry.unitCost));
     input.current?.focus({ preventScroll: true });
     void lookup.ask(entry.name);
+  };
+
+  const remove = (entry: FailedEntry) => {
+    entries.remove(entry);
+    if (!keepsKeyboardClosed()) input.current?.focus({ preventScroll: true });
   };
 
   const costLabel = t(seesCost ? "Admin.Receipts.unitCost" : "Admin.Receipts.invoiceCost");
@@ -182,6 +195,12 @@ export function ReceiptScannerBar({ seesCost, canLookup, disabled, nextSortOrder
       <div role="status" className="text-xs text-muted-foreground">
         {status && <p className={searching && !list ? undefined : "sr-only"}>{status}</p>}
         {entries.pending > 0 && <p>{t("Admin.Receipts.adding").replace("{count}", String(entries.pending))}</p>}
+        {grown && (
+          <p className="text-foreground">
+            {t("Admin.Receipts.lineGrew").replace("{from}", String(grown.from)).replace("{to}", String(grown.to)).replace("{name}", () => grown.name)}
+            {grown.unitCost !== null && ` · ${formatAzn(grown.unitCost)}`}
+          </p>
+        )}
         {miss && (
           <p className="text-destructive">
             {miss.kind === "failed" ? t("Admin.Receipts.lookupFailed") : t("Admin.Receipts.barcodeNotFound").replace("{code}", () => miss.text)}
@@ -189,7 +208,7 @@ export function ReceiptScannerBar({ seesCost, canLookup, disabled, nextSortOrder
         )}
       </div>
 
-      <ReceiptEntryStatus failed={entries.failed} onRetry={entries.retry} onChoose={choose} onRemove={entries.remove} />
+      <ReceiptEntryStatus failed={entries.failed} onRetry={entries.retry} onChoose={choose} onRemove={remove} />
     </div>
   );
 }

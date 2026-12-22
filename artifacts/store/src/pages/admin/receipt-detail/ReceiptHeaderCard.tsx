@@ -3,7 +3,7 @@ import { Edit2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import type { ReceiptDetailResponse } from "./types";
 import type { ReceiptHeaderEdit } from "./useReceiptHeaderEdit";
-import { formatDate } from "@/lib/format-date";
+import { formatDate, formatDateTime } from "@/lib/format-date";
 import { cn } from "@/lib/utils";
 
 import { dButtonVariants } from "@/components/ui/button";
@@ -185,6 +185,13 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, canEdit, seesCos
               {formatDate(receipt.posting_date)}
             </span>
           </div>
+          {receipt.posted_at && (
+            <div>
+              <span className="text-xs text-muted-foreground block">{t("Admin.Receipts.postedBy")}</span>
+              {receipt.posted_by_name && <span className="font-medium text-foreground block">{receipt.posted_by_name}</span>}
+              <span className="font-mono text-xs text-foreground">{formatDateTime(receipt.posted_at)}</span>
+            </div>
+          )}
           {receipt.reference_note && (
             <div>
               <span className="text-xs text-muted-foreground block">{t("Admin.Receipts.reference")}</span>
