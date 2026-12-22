@@ -50,6 +50,10 @@ const NEW_ROUTES: Record<string, string> = {
   "DELETE /admin/roles/:id": "OWNER",
   "PUT /admin/users/:id/store-role": "employees.manage",
   "PATCH /admin/users/:id": "employees.manage",
+  // #578 the till's favourites: a Seller sees them, whoever manages products edits them.
+  "GET /admin/counter/favorites": "counter.view",
+  "POST /admin/counter/favorites": "products.manage",
+  "DELETE /admin/counter/favorites/:productId": "products.manage",
 };
 
 describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
@@ -66,12 +70,12 @@ describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
     expect(OLD.filter((r) => ROUTE_PERMISSIONS[r.key] === undefined).map((r) => r.key)).toEqual([]);
   });
 
-  it("opens none of the routes added after the table to a Seller, except the session (#542)", () => {
+  it("opens none of the routes added after the table to a Seller, except the session (#542) and the till's favourites (#578)", () => {
     expect(Object.entries(NEW_ROUTES).map(([k]) => `${k}: ${ROUTE_PERMISSIONS[k]}`)).toEqual(
       Object.entries(NEW_ROUTES).map(([k, e]) => `${k}: ${e === "§13.1 session, TEAM" ? "TEAM" : e}`),
     );
     const opened = Object.keys(NEW_ROUTES).filter((k) => permits(ROUTE_PERMISSIONS[k], holder(SELLER)));
-    expect(opened).toEqual(["GET /admin/me"]);
+    expect(opened).toEqual(["GET /admin/me", "GET /admin/counter/favorites"]);
   });
 
   it("loses no route a staff member could call (0 losses)", () => {

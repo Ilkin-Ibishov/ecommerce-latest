@@ -32,6 +32,10 @@ export const MONEY_ROUTES: Record<string, string> = {
   "POST /admin/counter/customers/:id/write-offs": "money.out",
   "POST /admin/counter/debt-entries/:id/reverse": "money.out",
   "GET /admin/counter/debts": "counter.view",
+  // admin/counter-favorites.ts (#578)
+  "GET /admin/counter/favorites": "counter.view",
+  "POST /admin/counter/favorites": "products.manage",
+  "DELETE /admin/counter/favorites/:productId": "products.manage",
   // admin/counter-lookup.ts
   "GET /admin/counter/lookup": "counter.view",
   "GET /admin/counter/bundles": "counter.view",

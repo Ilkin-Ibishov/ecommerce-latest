@@ -86,6 +86,8 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST093: { status: 403, error: "zero_sale_not_allowed" },
   ST094: { status: 409, error: "zero_sale_disabled" },
   ST095: { status: 400, error: "zero_sale_note_required" },
+  // #578 the till's favourites.
+  ST098: { status: 409, error: "favorites_full" },
   // S13 gift boxes.
   ST130: { status: 400, error: "invalid_gift_box" },
   ST131: { status: 409, error: "gift_box_parts_locked" },
