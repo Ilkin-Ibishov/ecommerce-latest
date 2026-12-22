@@ -6,7 +6,10 @@ import React from "react";
 import { act, render, fireEvent, waitFor, screen, cleanup, within } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({ adminFetch: vi.fn() }));
-vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetch, adminJson: vi.fn(), AdminApiError: class extends Error {} }));
+vi.mock("@/lib/admin-fetch", async () => {
+  const { adminJsonOver } = await import("./helpers/http");
+  return { adminFetch: mocks.adminFetch, adminJson: adminJsonOver(mocks.adminFetch), AdminApiError: class extends Error {} };
+});
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/lib/api-client", () => ({ apiFetch: vi.fn(async () => new Response("{}", { status: 500 })), ApiError: class extends Error {} }));
 vi.mock("wouter", () => ({

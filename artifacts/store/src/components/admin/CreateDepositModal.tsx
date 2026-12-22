@@ -1,23 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { DepositMethodPicker, type DepositMethod } from "@/components/admin/cash/DepositMethodPicker";
+import type { CounterLookupItem } from "@workspace/api-client-react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
+import { useProductLookup } from "@/lib/hooks/useProductLookup";
 import { useI18n } from "@/lib/i18n/context";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-
-export interface LookupVariantItem {
-  variant_id: string;
-  sku: string | null;
-  title: string;
-  price: number;
-  available: number | null;
-}
-
-interface CounterLookupPayload {
-  matched_by?: string;
-  items?: LookupVariantItem[];
-  error?: string;
-}
 
 interface Props {
   open: boolean;
@@ -28,10 +16,8 @@ interface Props {
 export function CreateDepositModal({ open, onClose, onCreated }: Props) {
   const { t } = useI18n();
   const [searchQuery, setSearchQuery] = useState("");
-  const [results, setResults] = useState<LookupVariantItem[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [lookupError, setLookupError] = useState<string | null>(null);
-  const [selectedVariant, setSelectedVariant] = useState<LookupVariantItem | null>(null);
+  const { items: results, searching, miss, type: searchFor, clear: clearSearch } = useProductLookup();
+  const [selectedVariant, setSelectedVariant] = useState<CounterLookupItem | null>(null);
 
   const [quantity, setQuantity] = useState("1");
   const [customerName, setCustomerName] = useState("");
@@ -44,15 +30,12 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const requestSeqRef = useRef(0);
   const priceTouchedRef = useRef(false);
 
   const resetForm = () => {
-    requestSeqRef.current += 1;
     priceTouchedRef.current = false;
     setSearchQuery("");
-    setResults([]);
-    setLookupError(null);
+    clearSearch();
     setSelectedVariant(null);
     setQuantity("1");
     setCustomerName("");
@@ -63,62 +46,19 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
     setExpiresAt("");
     setSaving(false);
     setError(null);
-    setSearching(false);
   };
 
   useEffect(() => {
     resetForm();
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const trimmed = searchQuery.trim();
-    if (!trimmed) {
-      setResults([]);
-      setLookupError(null);
-      setSearching(false);
-      return;
-    }
-
-    const seq = ++requestSeqRef.current;
-    const timer = setTimeout(async () => {
-      setSearching(true);
-      setLookupError(null);
-      try {
-        const res = await adminFetch(
-          apiUrl(`/admin/counter/lookup?q=${encodeURIComponent(trimmed)}`),
-        );
-        const payload: CounterLookupPayload = await res.json().catch(() => ({}));
-        if (seq !== requestSeqRef.current) return;
-        if (!res.ok) {
-          setResults([]);
-          setLookupError(payload.error || `${t("Admin.Reservations.variantsFailed")} (${res.status})`);
-          return;
-        }
-        const items = Array.isArray(payload.items) ? payload.items : [];
-        setResults(items);
-      } catch (err: unknown) {
-        if (seq !== requestSeqRef.current) return;
-        setResults([]);
-        setLookupError(err instanceof Error ? err.message : t("Admin.Reservations.variantsFailed"));
-      } finally {
-        if (seq === requestSeqRef.current) {
-          setSearching(false);
-        }
-      }
-    }, 200);
-
-    return () => clearTimeout(timer);
-  }, [open, searchQuery]);
-
-  const handleSelectVariant = (item: LookupVariantItem) => {
+  const handleSelectVariant = (item: CounterLookupItem) => {
     setSelectedVariant(item);
     if (!priceTouchedRef.current) {
       setAgreedPrice(String(item.price));
     }
-    setResults([]);
     setSearchQuery("");
-    setLookupError(null);
+    clearSearch();
     setError(null);
   };
 
@@ -233,12 +173,13 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                   name="variant_search"
                   type="search"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => { setSearchQuery(e.target.value); searchFor(e.target.value); }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
                       if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                      if (results.length === 1) handleSelectVariant(results[0]);
+                      // The matches of an older text are not what the person typed now.
+                      if (results.length === 1 && !searching) handleSelectVariant(results[0]);
                     }
                   }}
                   placeholder={t("Admin.Reservations.itemSearch")}
@@ -252,12 +193,12 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                     {t("Admin.Reservations.searchingVariants")}
                   </p>
                 )}
-                {lookupError && (
+                {miss?.kind === "failed" && (
                   <p role="alert" className="p-2 rounded bg-destructive/10 text-destructive">
-                    {lookupError}
+                    {t("Admin.Reservations.variantsFailed")}
                   </p>
                 )}
-                {!searching && !lookupError && searchQuery.trim() !== "" && results.length === 0 && (
+                {miss?.kind === "notFound" && (
                   <p className="text-[11px] text-muted-foreground">{t("Admin.Reservations.noVariants")}</p>
                 )}
                 {results.length > 0 && (

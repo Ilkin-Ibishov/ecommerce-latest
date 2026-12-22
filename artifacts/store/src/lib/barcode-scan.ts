@@ -1,6 +1,7 @@
-import type { BarcodeScanMatch, CounterLookupResult } from "@workspace/api-client-react";
+import type { BarcodeScanMatch } from "@workspace/api-client-react";
 import { AdminApiError, adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
+import { lookupProducts } from "@/lib/product-lookup";
 
 /** `byName`: found by part of a name or SKU, so the person must confirm it even when it is the only one. */
 export type ScanMatch = BarcodeScanMatch & { byName?: boolean };
@@ -18,8 +19,8 @@ export async function scanBarcode(code: string): Promise<ScanMatch[]> {
   } catch (err) {
     if (!(err instanceof AdminApiError) || err.status !== 404) throw err;
   }
-  const found = await adminJson<CounterLookupResult>(apiUrl(`/admin/counter/lookup?q=${encodeURIComponent(code)}`));
-  return (found?.items ?? []).map((i) => ({
+  const found = await lookupProducts({ q: code });
+  return found.items.map((i) => ({
     byName: true,
     variant: {
       id: i.variant_id, sku: i.sku, pack_quantity: i.pack_quantity, price: i.price, on_hand: i.on_hand,

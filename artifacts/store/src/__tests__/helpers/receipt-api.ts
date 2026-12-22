@@ -42,9 +42,10 @@ export function receiptApi() {
   };
   const adminJson = vi.fn(async (url: string, init?: RequestInit): Promise<unknown> => {
     state.calls.push(`${init?.method ?? "GET"} ${url}`);
-    const { pathname, searchParams } = new URL(url, "http://x");
+    const { pathname } = new URL(url, "http://x");
     if (pathname === "/api/admin/counter/lookup") {
-      const q = searchParams.get("q")!;
+      const { q } = JSON.parse(String(init?.body)) as { q: string };
+      state.calls[state.calls.length - 1] += ` q=${q}`;
       if (state.hold) await state.hold;
       if (codes[q]) return { matched_by: "barcode", items: [codes[q]] };
       return { matched_by: "search", items: names[q] ?? [] };

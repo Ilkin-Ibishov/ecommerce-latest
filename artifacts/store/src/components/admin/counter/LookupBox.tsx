@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { Link } from "wouter";
-import { apiUrl } from "@/lib/api";
-import { adminFetch } from "@/lib/admin-fetch";
+import { useProductLookup } from "@/lib/hooks/useProductLookup";
+import { lookupProducts } from "@/lib/product-lookup";
 import { Camera, Loader2, Plus, ScanLine, X } from "lucide-react";
 import { LookupItemList } from "./LookupItemList";
 import type { LookupItem } from "./types";
@@ -18,11 +18,6 @@ export interface LookupBoxHandle {
   lookupProduct: (productId: string) => void;
   focus: () => void;
 }
-
-// The text travels in the body: the browser asks the API's permission (CORS) once per address, so with the text in the
-// address it would ask again before every search.
-const askLookup = (query: { q: string } | { product_id: string }) =>
-  adminFetch(apiUrl("/admin/counter/lookup"), { method: "POST", body: JSON.stringify(query) });
 
 /**
  * A phone or a tablet: the finger is the main pointer. Pulling focus back to the box there opens the on-screen
@@ -50,25 +45,18 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
   const [inFlight, setInFlight] = useState(0);
   const busy = inFlight > 0;
   // A failed request (401/429/500, network) is not "no such product": keep the two apart.
-  const [miss, setMiss] = useState<{ key: "Admin.Counter.notFound" | "Admin.Counter.lookupFailed"; query: string; fromCamera: boolean; typing?: true } | null>(null);
+  const [miss, setMiss] = useState<{ key: "Admin.Counter.notFound" | "Admin.Counter.lookupFailed"; query: string; fromCamera: boolean; typing?: boolean } | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const lastReset = useRef(resetSignal);
-  const [suggestions, setSuggestions] = useState<LookupItem[]>([]);
-  // From the second typed letter until the answer to the newest text: the list below still belongs to the older text.
-  const [typing, setTyping] = useState(false);
+  // Matches while typing. Until the answer to the newest text the list below still belongs to the older one.
+  const { items: suggestions, searching: typing, miss: typedMiss, type: suggest, clear: cancelSuggest } = useProductLookup();
   const searching = typing || busy;
-  const suggestTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const suggestSeq = useRef(0); // an answer to an older text is dropped
-
-  const cancelSuggest = () => {
-    clearTimeout(suggestTimer.current);
-    suggestSeq.current++;
-    setTyping(false);
-    setSuggestions([]);
-  };
-  useEffect(() => () => clearTimeout(suggestTimer.current), []);
+  const shownMiss = miss ?? (typedMiss && {
+    key: typedMiss.kind === "failed" ? "Admin.Counter.lookupFailed" as const : "Admin.Counter.notFound" as const,
+    query: typedMiss.text, fromCamera: false, typing: true,
+  });
 
   // Takes focus back without moving the page: the seller may be at the payment block far below the box.
   const refocus = () => {
@@ -121,30 +109,6 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
     }
   }, [resetSignal, disabled, scannerOpen]);
 
-  const suggest = (rawQuery: string) => {
-    clearTimeout(suggestTimer.current);
-    const seq = ++suggestSeq.current;
-    const q = rawQuery.trim();
-    setTyping(q.length >= 2);
-    if (q.length < 2) {
-      setSuggestions([]);
-      return;
-    }
-    suggestTimer.current = setTimeout(async () => {
-      let items: LookupItem[] | null = null;
-      try {
-        const res = await askLookup({ q });
-        if (res.ok) items = (await res.json()).items;
-      } catch {
-        // items stays null: shown as a failed lookup below
-      }
-      if (seq !== suggestSeq.current) return;
-      setTyping(false);
-      setSuggestions(items ?? []);
-      if (!items?.length) setMiss({ key: items ? "Admin.Counter.notFound" : "Admin.Counter.lookupFailed", query: q, fromCamera: false, typing: true });
-    }, 200);
-  };
-
   const pickSuggestion = (item: LookupItem) => {
     handleClear();
     onResults([item]);
@@ -157,24 +121,18 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
     setInFlight((n) => n + 1);
     setMiss(null);
     try {
-      const res = await askLookup({ q });
-      if (!res.ok) {
-        setMiss({ key: "Admin.Counter.lookupFailed", query: q, fromCamera }); // keep the text so the cashier can retry
-        if (fromCamera) setScannerOpen(false);
-        return;
-      }
-      const data = await res.json();
+      const { items } = await lookupProducts({ q });
       cancelSuggest();
-      if (data.items.length === 0) {
+      if (items.length === 0) {
         setText(q);
         setMiss({ key: "Admin.Counter.notFound", query: q, fromCamera }); // keep the text so the cashier can correct or create it
         if (fromCamera) setScannerOpen(false);
       } else {
         setText("");
-        onResults(data.items);
+        onResults(items);
       }
     } catch {
-      setMiss({ key: "Admin.Counter.lookupFailed", query: q, fromCamera });
+      setMiss({ key: "Admin.Counter.lookupFailed", query: q, fromCamera }); // keep the text so the cashier can retry
       if (fromCamera) setScannerOpen(false);
     } finally {
       setInFlight((n) => n - 1);
@@ -189,10 +147,9 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
     if (document.activeElement !== input.current) refocus();
     setInFlight((n) => n + 1);
     try {
-      const res = await askLookup({ product_id: productId });
-      const items: LookupItem[] | null = res.ok ? (await res.json()).items : null;
-      if (items?.length) onResults(items);
-      else setMiss({ key: items ? "Admin.Counter.notFound" : "Admin.Counter.lookupFailed", query: "", fromCamera: false });
+      const { items } = await lookupProducts({ product_id: productId });
+      if (items.length) onResults(items);
+      else setMiss({ key: "Admin.Counter.notFound", query: "", fromCamera: false });
     } catch {
       setMiss({ key: "Admin.Counter.lookupFailed", query: "", fromCamera: false });
     } finally {
@@ -285,15 +242,15 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
           </div>
         </div>
       )}
-      {miss && (
+      {shownMiss && (
         <div role="status" className="d-fade mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-destructive">
           <span>
-            {t(miss.key)}
-            {miss.key === "Admin.Counter.notFound" && miss.query ? ` (${miss.query})` : ""}
+            {t(shownMiss.key)}
+            {shownMiss.key === "Admin.Counter.notFound" && shownMiss.query ? ` (${shownMiss.query})` : ""}
           </span>
-          {miss.key === "Admin.Counter.notFound" && canCreateProduct && miss.query && !miss.typing && (miss.fromCamera || (!/\s/.test(miss.query) && miss.query.length >= 4)) && (
+          {shownMiss.key === "Admin.Counter.notFound" && canCreateProduct && shownMiss.query && !shownMiss.typing && (shownMiss.fromCamera || (!/\s/.test(shownMiss.query) && shownMiss.query.length >= 4)) && (
             <Link
-              href={`/admin/products/new?barcode=${encodeURIComponent(miss.query)}`}
+              href={`/admin/products/new?barcode=${encodeURIComponent(shownMiss.query)}`}
               className={dButtonVariants({ variant: "outline", size: "sm" })}
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />
