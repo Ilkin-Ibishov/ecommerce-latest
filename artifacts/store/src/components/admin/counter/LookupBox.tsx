@@ -234,7 +234,8 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
           }}
           onBlur={(e) => {
             if (disabled || scannerOpen || isTextTarget(e.relatedTarget)) return;
-            setTimeout(refocus, 0);
+            // A quick tap ends before this runs, and it may have opened a field: that field keeps the focus.
+            setTimeout(() => { if (!isTextTarget(document.activeElement)) refocus(); }, 0);
           }}
           enterKeyHint="search"
           placeholder={t("Admin.Counter.lookupPlaceholder")}

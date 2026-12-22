@@ -12,9 +12,13 @@ import { OrderBodySchema } from "./admin/schemas";
 import { param } from "../lib/param";
 import { idForAttempt, readIdempotencyKey } from "../lib/idempotency";
 import { findOrderReplay } from "../lib/order-replay";
+import { sendDbError } from "../lib/db-error";
 import { addressDetailsOf } from "../lib/address-details";
 
 const router = Router();
+
+const ORDER_UUID_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const ORDER_SHORT_ID_RE = /^[0-9a-f]{8}$/i;
 
 router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLimit, validate(OrderBodySchema), async (req, res) => {
   const user = { id: req.authUser!.id };
@@ -161,18 +165,29 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
   const admin = storeDb(req);
   const id = param(req, "id");
 
-  // Fetch order — support full UUID (36 chars) or short ID (prefix match)
+  // Fetch order — support full UUID or the short ID (first 8 hex digits) that the shop's links carry
   let orderQuery = admin
     .from("orders")
-    .select("id, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, total_azn, discount_azn, subtotal_azn, delivery_fee_azn, created_at, user_id, is_pickup");
+    .select("id, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, total_azn, discount_azn, subtotal_azn, delivery_fee_azn, created_at, user_id, is_pickup")
+    .eq("user_id", user.id);
 
-  if (id.length === 36) {
+  if (ORDER_UUID_RE.test(id)) {
     orderQuery = orderQuery.eq("id", id);
+  } else if (ORDER_SHORT_ID_RE.test(id)) {
+    // Postgres has no LIKE for uuid, so a prefix is a range.
+    orderQuery = orderQuery
+      .gte("id", `${id}-0000-0000-0000-000000000000`)
+      .lte("id", `${id}-ffff-ffff-ffff-ffffffffffff`);
   } else {
-    orderQuery = orderQuery.like("id", `${id}%`);
+    res.status(404).json({ error: "Not found" });
+    return;
   }
 
-  const { data: order } = await orderQuery.maybeSingle();
+  const { data: order, error: orderError } = await orderQuery.maybeSingle();
+  if (orderError) {
+    sendDbError(req, res, orderError, { logMessage: "Failed to load the order for tracking" });
+    return;
+  }
 
   // Return 404 for both not-found and ownership mismatch (prevent enumeration)
   if (!order || order.user_id !== user.id) {
@@ -181,17 +196,23 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
   }
 
   // Fetch order items
-  const { data: items } = await admin
+  const { data: items, error: itemsError } = await admin
     .from("order_items")
     .select("id, product_id, quantity, product_price_snapshot, product_title_snapshot")
     .eq("order_id", order.id);
 
   // Fetch status history sorted by changed_at ASC
-  const { data: history } = await (admin as any)
+  const { data: history, error: historyError } = await (admin as any)
     .from("order_status_history")
     .select("id, old_status, new_status, changed_at, changed_by")
     .eq("order_id", order.id)
     .order("changed_at", { ascending: true });
+
+  const detailError = itemsError ?? historyError;
+  if (detailError) {
+    sendDbError(req, res, detailError, { logMessage: "Failed to load the order details for tracking" });
+    return;
+  }
 
   // Compute line_total for each item
   const order_items = (items ?? []).map((item: any) => ({

@@ -94,6 +94,7 @@ import type {
   CounterFavoriteRequest,
   CounterFavorites,
   CounterLookupParams,
+  CounterLookupRequest,
   CounterLookupResult,
   CounterRepaymentRequest,
   CounterSettingsRequest,
@@ -309,8 +310,6 @@ import type {
   ReviewEligibility,
   RoleTemplate,
   SaveStoreRoleRequest,
-  SearchProductImages200,
-  SearchProductImagesRequest,
   SelfDeliveredRequest,
   SelfDeliveryState,
   SendWhatsappSettingsTest200,
@@ -3784,6 +3783,78 @@ export function useCounterLookup<TData = Awaited<ReturnType<typeof counterLookup
 
 
 
+
+export const getCounterLookupByBodyUrl = () => {
+
+
+
+
+  return `/api/admin/counter/lookup`
+}
+
+/**
+ * Changes nothing. Exactly one of q and product_id.
+ * @summary The same search with the text in the body, so the browser's permission request is not repeated for every text
+ */
+export const counterLookupByBody = async (counterLookupRequest: CounterLookupRequest, options?: RequestInit): Promise<CounterLookupResult> => {
+
+  return customFetch<CounterLookupResult>(getCounterLookupByBodyUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      counterLookupRequest,)
+  }
+);}
+
+
+
+
+export const getCounterLookupByBodyMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof counterLookupByBody>>, TError,{data: BodyType<CounterLookupRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof counterLookupByBody>>, TError,{data: BodyType<CounterLookupRequest>}, TContext> => {
+
+const mutationKey = ['counterLookupByBody'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof counterLookupByBody>>, {data: BodyType<CounterLookupRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  counterLookupByBody(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CounterLookupByBodyMutationResult = NonNullable<Awaited<ReturnType<typeof counterLookupByBody>>>
+    export type CounterLookupByBodyMutationBody = BodyType<CounterLookupRequest>
+    export type CounterLookupByBodyMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary The same search with the text in the body, so the browser's permission request is not repeated for every text
+ */
+export const useCounterLookupByBody = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof counterLookupByBody>>, TError,{data: BodyType<CounterLookupRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof counterLookupByBody>>,
+        TError,
+        {data: BodyType<CounterLookupRequest>},
+        TContext
+      > => {
+      return useMutation(getCounterLookupByBodyMutationOptions(options));
+    }
 
 export const getListCounterFavoritesUrl = () => {
 
@@ -16256,78 +16327,6 @@ export const useReorderProductImages = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getReorderProductImagesMutationOptions(options));
-    }
-
-export const getSearchProductImagesUrl = (id: string,) => {
-
-
-
-
-  return `/api/admin/products/${id}/images/search`
-}
-
-/**
- * @summary Search the web for product images
- */
-export const searchProductImages = async (id: string,
-    searchProductImagesRequest: SearchProductImagesRequest, options?: RequestInit): Promise<SearchProductImages200> => {
-
-  return customFetch<SearchProductImages200>(getSearchProductImagesUrl(id),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      searchProductImagesRequest,)
-  }
-);}
-
-
-
-
-export const getSearchProductImagesMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof searchProductImages>>, TError,{id: string;data: BodyType<SearchProductImagesRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof searchProductImages>>, TError,{id: string;data: BodyType<SearchProductImagesRequest>}, TContext> => {
-
-const mutationKey = ['searchProductImages'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof searchProductImages>>, {id: string;data: BodyType<SearchProductImagesRequest>}> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  searchProductImages(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type SearchProductImagesMutationResult = NonNullable<Awaited<ReturnType<typeof searchProductImages>>>
-    export type SearchProductImagesMutationBody = BodyType<SearchProductImagesRequest>
-    export type SearchProductImagesMutationError = ErrorType<ErrorResponse>
-
-    /**
- * @summary Search the web for product images
- */
-export const useSearchProductImages = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof searchProductImages>>, TError,{id: string;data: BodyType<SearchProductImagesRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
-        Awaited<ReturnType<typeof searchProductImages>>,
-        TError,
-        {id: string;data: BodyType<SearchProductImagesRequest>},
-        TContext
-      > => {
-      return useMutation(getSearchProductImagesMutationOptions(options));
     }
 
 export const getLookupProductImagesByBarcodeUrl = (id: string,) => {

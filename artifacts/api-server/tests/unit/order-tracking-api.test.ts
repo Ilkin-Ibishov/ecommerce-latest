@@ -73,7 +73,8 @@ function createQueryBuilder(result: { data: unknown; error?: unknown }) {
   const builder: any = {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
-    like: vi.fn().mockReturnThis(),
+    gte: vi.fn().mockReturnThis(),
+    lte: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn().mockResolvedValue(result),
     single: vi.fn().mockResolvedValue(result),
@@ -355,6 +356,7 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
 
       mockGetUserAuth({ id: userId });
 
+      let ordersBuilder: ReturnType<typeof createQueryBuilder> | undefined;
       const mockAdmin = {
         from: vi.fn((table: string) => {
           if (table === "orders") {
@@ -371,6 +373,7 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
                 user_id: userId,
               },
             });
+            ordersBuilder = builder;
             return builder;
           }
           if (table === "order_items") {
@@ -396,10 +399,10 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
       const handler = getProfileOrderHandler();
       await handler(req, res as unknown as Response);
 
-      // Verify the .like() was called for short ID (not .eq())
-      const fromCalls = mockAdmin.from.mock.calls;
-      const ordersCall = fromCalls.find((c: string[]) => c[0] === "orders");
-      expect(ordersCall).toBeDefined();
+      // orders.id is a uuid, which has no LIKE: the prefix must be a range, inside the shopper's own orders
+      expect(ordersBuilder.gte).toHaveBeenCalledWith("id", "deadbeef-0000-0000-0000-000000000000");
+      expect(ordersBuilder.lte).toHaveBeenCalledWith("id", "deadbeef-ffff-ffff-ffff-ffffffffffff");
+      expect(ordersBuilder.eq).toHaveBeenCalledWith("user_id", userId);
 
       // Verify response shape
       const body = res.body as any;
@@ -407,6 +410,29 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
       expect(body.order_items).toEqual([]);
       expect(body.status_history).toEqual([]);
     });
+
+    it.each(["orders", "order_items", "order_status_history"])(
+      "answers 500, not 404 or a partial order, when reading %s fails",
+      async (failingTable) => {
+        const userId = "user-owner-456";
+        mockGetUserAuth({ id: userId });
+        mockedGetAdminSupabase.mockReturnValue({
+          from: vi.fn((table: string) =>
+            table === failingTable
+              ? createQueryBuilder({ data: null, error: { code: "42883", message: "operator does not exist" } })
+              : createQueryBuilder({ data: table === "orders" ? { id: "o1", user_id: userId } : [], error: null }),
+          ),
+        } as unknown as ReturnType<typeof mockedGetAdminSupabase>);
+
+        const req = createReq({ headers: { authorization: "Bearer valid-token" }, params: { id: "deadbeef" } });
+        const res = createRes();
+        await requireUser(req, res as unknown as Response, createNext());
+        await getProfileOrderHandler()(req, res as unknown as Response);
+
+        expect(res.statusCode).toBe(500);
+        expect(res.body).toEqual({ error: "Internal server error" });
+      },
+    );
   });
 });
 

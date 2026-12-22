@@ -177,6 +177,8 @@ const STORE_AWARE: Record<string, boolean> = {
   exchange_needs: true,
   post_return_by_exchange: true,
   search_products: true,
+  // The till's search: reads only default_store_id().
+  counter_lookup: true,
 };
 
 export class RpcNotStoreAwareError extends Error {

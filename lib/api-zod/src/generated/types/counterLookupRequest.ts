@@ -6,11 +6,11 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export interface SearchProductImagesRequest {
+export interface CounterLookupRequest {
   /**
-     * @minLength 2
-     * @maxLength 200
-     * @pattern \S.*\S
+     * @minLength 1
+     * @maxLength 100
      */
-  query: string;
+  q?: string;
+  product_id?: string;
 }

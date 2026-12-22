@@ -2364,6 +2364,36 @@ export type Database = {
           },
         ];
       };
+      delivery_closed_days: {
+        Row: {
+          created_at: string;
+          day: string;
+          note: string | null;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          day: string;
+          note?: string | null;
+          store_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          day?: string;
+          note?: string | null;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "delivery_closed_days_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       delivery_method_cities: {
         Row: {
           city: string;
@@ -2448,6 +2478,45 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "delivery_methods_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      delivery_slots: {
+        Row: {
+          capacity: number | null;
+          created_at: string;
+          end_time: string;
+          id: string;
+          is_pickup: boolean;
+          start_time: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          capacity?: number | null;
+          created_at?: string;
+          end_time: string;
+          id?: string;
+          is_pickup: boolean;
+          start_time: string;
+          store_id?: string;
+        };
+        Update: {
+          capacity?: number | null;
+          created_at?: string;
+          end_time?: string;
+          id?: string;
+          is_pickup?: boolean;
+          start_time?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "delivery_slots_store_id_fkey";
             columns: ["store_id"];
             isOneToOne: false;
             referencedRelation: "stores";
@@ -3431,7 +3500,13 @@ export type Database = {
           coupon_id: string | null;
           carrier_user_id: string | null;
           carrier_name: string | null;
+          delivery_slot_end: string | null;
+          delivery_slot_id: string | null;
+          delivery_slot_start: string | null;
+          delivery_time_choice: string | null;
           next_delivery_date: string | null;
+          promised_from: string | null;
+          promised_to: string | null;
           tracking_ref: string | null;
           courier_id: string | null;
           courier_note: string | null;
@@ -3474,7 +3549,13 @@ export type Database = {
           coupon_id?: string | null;
           carrier_user_id?: string | null;
           carrier_name?: string | null;
+          delivery_slot_end?: string | null;
+          delivery_slot_id?: string | null;
+          delivery_slot_start?: string | null;
+          delivery_time_choice?: string | null;
           next_delivery_date?: string | null;
+          promised_from?: string | null;
+          promised_to?: string | null;
           tracking_ref?: string | null;
           courier_id?: string | null;
           courier_note?: string | null;
@@ -3516,7 +3597,13 @@ export type Database = {
           coupon_id?: string | null;
           carrier_user_id?: string | null;
           carrier_name?: string | null;
+          delivery_slot_end?: string | null;
+          delivery_slot_id?: string | null;
+          delivery_slot_start?: string | null;
+          delivery_time_choice?: string | null;
           next_delivery_date?: string | null;
+          promised_from?: string | null;
+          promised_to?: string | null;
           tracking_ref?: string | null;
           courier_id?: string | null;
           courier_note?: string | null;
@@ -3568,6 +3655,13 @@ export type Database = {
             columns: ["store_id", "delivery_method_id"];
             isOneToOne: false;
             referencedRelation: "delivery_methods";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "orders_delivery_slot_id_fkey";
+            columns: ["store_id", "delivery_slot_id"];
+            isOneToOne: false;
+            referencedRelation: "delivery_slots";
             referencedColumns: ["store_id", "id"];
           },
           {
@@ -6121,6 +6215,7 @@ export type Database = {
       };
       order_marks: {
         Row: {
+          closed_day: boolean | null;
           last_call_at: string | null;
           no_answer: boolean | null;
           order_id: string;
@@ -6339,6 +6434,10 @@ export type Database = {
         Args: { p_city: string; p_method: string; p_order: string };
         Returns: number;
       };
+      apply_order_schedule: {
+        Args: { p_order: string; p_schedule: Json };
+        Returns: undefined;
+      };
       approve_cash_close: {
         Args: { p_close_id: string; p_note: string; p_session_user: string };
         Returns: Json;
@@ -6439,6 +6538,14 @@ export type Database = {
           p_taken_by: string;
         };
         Returns: Json;
+      };
+      compute_delivery_window: {
+        Args: { p_method: string; p_placed_at: string; p_store: string };
+        Returns: {
+          earliest: string;
+          promised_from: string;
+          promised_to: string;
+        }[];
       };
       confirm_assembly: {
         Args: {
@@ -6678,9 +6785,33 @@ export type Database = {
           sort_order: number;
         }[];
       };
+      delivery_cutoff_time: { Args: { p_store: string }; Returns: string };
+      delivery_day_options: {
+        Args: { p_method: string };
+        Returns: {
+          day: string;
+          slots: Json;
+        }[];
+      };
       delivery_fee_for: {
         Args: { p_free_over: number; p_goods: number; p_price: number };
         Returns: number;
+      };
+      delivery_method_windows: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          method_id: string;
+          promised_from: string;
+          promised_to: string;
+        }[];
+      };
+      delivery_slot_taken: {
+        Args: { p_day: string; p_slot: string; p_store: string };
+        Returns: number;
+      };
+      delivery_working_weekdays: {
+        Args: { p_store: string };
+        Returns: number[];
       };
       edit_order: {
         Args: {
@@ -6878,6 +7009,10 @@ export type Database = {
       };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_delivery_city: { Args: { p_name: string }; Returns: boolean };
+      is_delivery_working_day: {
+        Args: { p_day: string; p_store: string };
+        Returns: boolean;
+      };
       is_store_admin: { Args: { p_store_id: string }; Returns: boolean };
       jwt_store_id: { Args: Record<PropertyKey, never>; Returns: string };
       lock_courier_line: {
@@ -6974,6 +7109,7 @@ export type Database = {
           p_method: string;
           p_notes?: string;
           p_order_id: string;
+          p_schedule?: Json;
           p_source: string;
           p_subtotal: number;
           p_user_id?: string;
@@ -7012,6 +7148,7 @@ export type Database = {
           p_method: string;
           p_notes?: string;
           p_order_id: string;
+          p_schedule?: Json;
           p_subtotal: number;
           p_total: number;
           p_user_id: string;
@@ -7347,10 +7484,19 @@ export type Database = {
         }[];
       };
       cancel_failed_delivery: {
-        Args: { p_actor: string; p_fault: string; p_order: string; p_reason?: string };
+        Args: {
+          p_actor: string;
+          p_fault: string;
+          p_order: string;
+          p_reason?: string;
+        };
         Returns: Json;
       };
       delivery_max_attempts: { Args: { p_store_id: string }; Returns: number };
+      counter_lookup: {
+        Args: { p_product_id?: string; p_query?: string };
+        Returns: Json;
+      };
       reassign_courier_orders: {
         Args: {
           p_actor: string;
