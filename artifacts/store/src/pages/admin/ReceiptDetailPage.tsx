@@ -173,7 +173,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
         >
           <AlertTriangle size={16} className="shrink-0 text-warning" aria-hidden="true" />
           <span>
-            {missingCostCount} line(s) are missing a unit cost. Enter a unit cost for every line before posting.
+            {t("Admin.Receipts.missingCostLines").replace("{count}", String(missingCostCount))}
           </span>
         </div>
       )}

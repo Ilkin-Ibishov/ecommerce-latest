@@ -66,7 +66,7 @@ export function StocktakeRecentLines<T extends StocktakeRecentLineItem>({
                     onClick={() => onFixTypo(l)}
                     title={t("Admin.Stocktakes.fixTypoTitle")}
                     aria-label={`${t("Admin.Stocktakes.fixTypo")} ${l.product_title || l.sku || l.id}`}
-                    className="p-1.5 rounded-lg border border-input bg-background text-muted-foreground hover:text-foreground"
+                    className="inline-flex items-center justify-center p-1.5 max-md:min-w-10 rounded-lg border border-input bg-background text-muted-foreground hover:text-foreground"
                   >
                     <Edit2 size={14} />
                   </button>
@@ -75,7 +75,7 @@ export function StocktakeRecentLines<T extends StocktakeRecentLineItem>({
                     onClick={() => onRecount(l)}
                     title={t("Admin.Stocktakes.recountTitle")}
                     aria-label={`${t("Admin.Stocktakes.recount")} ${l.product_title || l.sku || l.id}`}
-                    className="p-1.5 rounded-lg border border-input bg-background text-muted-foreground hover:text-amber-500"
+                    className="inline-flex items-center justify-center p-1.5 max-md:min-w-10 rounded-lg border border-input bg-background text-muted-foreground hover:text-amber-500"
                   >
                     <RotateCcw size={14} />
                   </button>

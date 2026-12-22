@@ -12,12 +12,15 @@ interface Props<T extends string> {
   /** Screens that belong to settings but live elsewhere (the Team module, #542), listed after the sections. */
   links?: ReadonlyArray<{ href: string; label: string; hint?: string }>;
   active: T;
-  onSelect: (value: T) => void;
+  /** Calls `proceed` once the section may change; the page asks first when the open one has unsaved edits. */
+  onSelect: (value: T, proceed: () => void) => void;
   dirty: boolean;
   saving: boolean;
   onSave: () => void;
   successMsg: string;
   errorMsg: string;
+  /** The open section saves itself: the page's save bar then shows only for unsaved edits of the other sections. */
+  selfSaving?: boolean;
   children: ReactNode;
   /** The page uses it to scroll to the first field with an error. */
   containerRef: RefObject<HTMLDivElement | null>;
@@ -28,7 +31,7 @@ interface Props<T extends string> {
  * Phone and tablet: the sections as a list first; picking one opens it full width with a way back to the list.
  */
 export function SettingsShell<const T extends string>({
-  sections, links, active, onSelect, dirty, saving, onSave, successMsg, errorMsg, children, containerRef,
+  sections, links, active, onSelect, dirty, saving, onSave, successMsg, errorMsg, selfSaving = false, children, containerRef,
 }: Props<T>) {
   const { t } = useI18n();
   // Phone only: false shows the list of sections, true shows the open section.
@@ -57,10 +60,7 @@ export function SettingsShell<const T extends string>({
           items={sections}
           links={links}
           value={active}
-          onSelect={(value) => {
-            onSelect(value);
-            setOpen(true);
-          }}
+          onSelect={(value) => onSelect(value, () => setOpen(true))}
           className={cn("d-rise lg:sticky lg:top-0", open && "max-lg:hidden")}
         />
 
@@ -79,7 +79,7 @@ export function SettingsShell<const T extends string>({
 
           <div key={String(active)} className="d-fade space-y-6">{children}</div>
 
-          <SettingsSaveBar dirty={dirty} saving={saving} onSave={onSave} />
+          {(!selfSaving || dirty) && <SettingsSaveBar dirty={dirty} saving={saving} onSave={onSave} />}
         </div>
       </div>
     </div>

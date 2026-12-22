@@ -199,6 +199,8 @@ export default function PagesPage() {
                         <button
                           onClick={() => handleTogglePublished(page)}
                           disabled={!canManage}
+                          role="switch"
+                          aria-checked={page.published}
                           className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
                             page.published ? "bg-foreground" : "bg-muted-foreground/30"
                           }`}

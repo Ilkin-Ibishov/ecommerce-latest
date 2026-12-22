@@ -76,8 +76,9 @@ export function OrderLinesEditor({
         const qtyId = `qty-${line.key}`;
         return (
           <li key={line.key} className="d-rise flex flex-wrap items-center gap-3 px-3 py-3 md:px-4">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-ink">{line.title}</p>
+            {/* Phone: the name has a row of its own, so it stays readable beside the count, sum and remove controls. */}
+            <div className="min-w-0 basis-full sm:flex-1">
+              <p className="line-clamp-2 text-sm font-medium text-ink sm:line-clamp-1">{line.title}</p>
               <p className="text-xs text-muted-foreground">
                 {[line.detail, t("Admin.OrderDesk.unitPrice").replace("{price}", `${line.price.toFixed(2)} AZN`)]
                   .filter(Boolean)
@@ -104,7 +105,7 @@ export function OrderLinesEditor({
                 {t("Admin.OrderDesk.quantityMax").replace("{max}", String(MAX_LINE_QUANTITY))}
               </p>
             )}
-            <Money value={(Math.round(line.price * 100) * line.quantity) / 100} className="w-24 text-right text-sm font-semibold text-ink" />
+            <Money value={(Math.round(line.price * 100) * line.quantity) / 100} className="ml-auto w-24 text-right text-sm font-semibold text-ink sm:ml-0" />
             <button
               type="button"
               disabled={disabled}

@@ -19,6 +19,17 @@ export interface LookupBoxHandle {
   focus: () => void;
 }
 
+/**
+ * A phone or a tablet: the finger is the main pointer. Pulling focus back to the box there opens the on-screen
+ * keyboard and throws the page to the top, so the box keeps focus only where a mouse or a till keyboard is used.
+ */
+const isTouchFirst = () =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+
+const isTextTarget = (el: Element | null) =>
+  el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement
+  || (el instanceof HTMLElement && el.isContentEditable);
+
 export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal, canCreateProduct }: {
   ref?: Ref<LookupBoxHandle>;
   onResults: (items: LookupItem[]) => void;
@@ -37,6 +48,8 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
   const [miss, setMiss] = useState<{ key: "Admin.Counter.notFound" | "Admin.Counter.lookupFailed"; query: string; fromCamera: boolean; typing?: true } | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const lastReset = useRef(resetSignal);
   const [suggestions, setSuggestions] = useState<LookupItem[]>([]);
   const suggestTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const suggestSeq = useRef(0); // an answer to an older text is dropped
@@ -48,11 +61,30 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
   };
   useEffect(() => () => clearTimeout(suggestTimer.current), []);
 
+  // Takes focus back without moving the page: the seller may be at the payment block far below the box.
+  const refocus = () => {
+    if (!isTouchFirst()) input.current?.focus({ preventScroll: true });
+  };
+
   useEffect(() => {
     if (disabled || busy || scannerOpen) return;
     const active = document.activeElement;
-    if (!active || active === document.body || active === input.current) input.current?.focus();
+    if (!active || active === document.body || active === input.current) refocus();
   }, [disabled, busy, scannerOpen]);
+
+  // On a phone the box does not hold focus, so the first key of a wireless scanner brings it back in time to catch
+  // the whole code. A key typed in another field, or in an open dialog, is left alone.
+  useEffect(() => {
+    if (disabled || scannerOpen || !isTouchFirst()) return;
+    const catchScan = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === " ") return;
+      const active = document.activeElement;
+      if (isTextTarget(active) || active?.closest('dialog, [role="dialog"], [role="alertdialog"]')) return;
+      input.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener("keydown", catchScan);
+    return () => document.removeEventListener("keydown", catchScan);
+  }, [disabled, scannerOpen]);
 
   useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
 
@@ -61,7 +93,7 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
     const returnFocus = () => {
       setTimeout(() => {
         const active = document.activeElement;
-        if (!active || active === document.body) input.current?.focus();
+        if (!active || active === document.body) refocus();
       }, 0);
     };
     document.addEventListener("focusout", returnFocus);
@@ -73,7 +105,10 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
       setText("");
       setMiss(null);
       cancelSuggest();
-      if (!disabled && !scannerOpen) input.current?.focus();
+      // Only a finished sale brings the box back into view; closing a dialog leaves the page where it was.
+      if (lastReset.current !== resetSignal) box.current?.scrollIntoView?.({ block: "nearest" });
+      lastReset.current = resetSignal;
+      if (!disabled && !scannerOpen) refocus();
     }
   }, [resetSignal, disabled, scannerOpen]);
 
@@ -140,8 +175,7 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
     cancelSuggest();
     setText("");
     setMiss(null);
-    // Only when it is elsewhere: focusing the box again would open a phone's keyboard on every tap.
-    if (document.activeElement !== input.current) input.current?.focus();
+    if (document.activeElement !== input.current) refocus();
     setInFlight((n) => n + 1);
     try {
       const res = await adminFetch(apiUrl(`/admin/counter/lookup?product_id=${productId}`));
@@ -154,7 +188,7 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
       setInFlight((n) => n - 1);
     }
   };
-  useImperativeHandle(ref, () => ({ lookupProduct: (id) => void lookupProduct(id), focus: () => input.current?.focus() }));
+  useImperativeHandle(ref, () => ({ lookupProduct: (id) => void lookupProduct(id), focus: refocus }));
 
   const submit = async () => {
     await runLookup(text, false);
@@ -168,7 +202,7 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
   };
 
   return (
-    <div>
+    <div ref={box} className="scroll-mt-20">
       <div className="flex min-h-14 items-center gap-2 rounded-[12px] border-2 border-transparent bg-muted px-3 transition-colors duration-[220ms] focus-within:border-primary focus-within:bg-background sm:px-4">
         <ScanLine className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
         <input
@@ -186,9 +220,8 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
             }
           }}
           onBlur={(e) => {
-            const next = e.relatedTarget;
-            if (disabled || scannerOpen || next instanceof HTMLInputElement || next instanceof HTMLTextAreaElement || next instanceof HTMLSelectElement) return;
-            setTimeout(() => input.current?.focus(), 0);
+            if (disabled || scannerOpen || isTextTarget(e.relatedTarget)) return;
+            setTimeout(refocus, 0);
           }}
           enterKeyHint="search"
           placeholder={t("Admin.Counter.lookupPlaceholder")}
