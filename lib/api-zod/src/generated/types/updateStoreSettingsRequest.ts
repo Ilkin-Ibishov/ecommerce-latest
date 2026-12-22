@@ -31,6 +31,16 @@ export interface UpdateStoreSettingsRequest {
      * @pattern ^[1-9][0-9]?$
      */
   delivery_max_attempts?: string;
+  /**
+     * #506. HH:MM in Baku. An order placed at or after it counts from the next working day, for pickup and delivery. 15:00 when unset.
+     * @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$
+     */
+  delivery_cutoff_time?: string;
+  /**
+     * #506. The weekdays the store delivers and hands over orders, Monday is 1, such as 1,2,3,4,5. All seven when unset.
+     * @pattern ^[1-7](,[1-7])*$
+     */
+  delivery_working_days?: string;
   /** #496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset. */
   delivery_failed_owner_whatsapp?: UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp;
 }

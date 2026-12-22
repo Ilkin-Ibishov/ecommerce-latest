@@ -118,6 +118,24 @@ describe("POST /admin/orders/manual", () => {
     expect(h.state.rpcCalls[0]!.params.p_address).toBeUndefined();
   });
 
+  it("passes the time answer, and takes a pickup without a city or address (#508)", async () => {
+    const delivery = { city: null, methodId: "m1", methodName: "Mağazadan götürmə", isPickup: true };
+    h.state.quote = { ok: true, quote: { ...(h.state.quote.quote as object), delivery } };
+    const { delivery_address: _none, ...noAddress } = manual;
+    const res = await send("POST", "/admin/orders/manual", { ...noAddress, delivery_time: { choice: "date", date: "2026-12-31" } });
+    expect(res.status).toBe(201);
+    expect(h.state.rpcCalls[0]).toMatchObject({ fn: "place_manual_order_with_delivery", params: {
+      p_city: null, p_method: "m1", p_delivery_address: "Mağazadan götürmə", p_schedule: { choice: "date", date: "2026-12-31" } } });
+  });
+
+  it("asks a delivery for an address, and refuses an impossible day (#508)", async () => {
+    const noAddress = await send("POST", "/admin/orders/manual", { ...manual, delivery_address: " " });
+    expect(noAddress.status).toBe(400);
+    const badDay = await send("POST", "/admin/orders/manual", { ...manual, delivery_time: { choice: "date", date: "2026-02-31" } });
+    expect(badDay.status).toBe(400);
+    expect(h.state.rpcCalls).toHaveLength(0);
+  });
+
   it("passes a pin read from the customer's location link, and refuses one abroad (#505)", async () => {
     const res = await send("POST", "/admin/orders/manual", { ...manual, delivery_location: { lat: 40.4093, lng: 49.8671 } });
     expect(res.status).toBe(201);

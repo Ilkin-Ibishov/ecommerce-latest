@@ -3,7 +3,7 @@
 Phase 3 lets a customer say how and when they get an order, and keeps the promised dates on it. The owner approved the
 technical document on 2026-12-22; this note keeps what the code cannot say.
 
-Status: step 1 (database) is built. Steps 2 to 6 follow in their own PRs.
+Status: steps 1 (database) and 2 (API) are built. Steps 3 to 6 follow in their own PRs.
 
 ## 1. Decisions
 
@@ -18,6 +18,12 @@ Status: step 1 (database) is built. Steps 2 to 6 follow in their own PRs.
 - **"Closed later" (E-03) is computed** in `order_marks.closed_day` on reading, not stored.
 - **#506's example contradicts its rule.** The rule gives Monday to Tuesday for a Friday 16:00 order with 0-1 days; the
   acceptance criterion says Wednesday. The code follows the rule.
+
+- **A pickup order carries the method's name as its address.** `delivery_address` stays required in the database and on
+  every list and message; pickup asks the customer for no city or address (#508). `p_city` has no default, so the API
+  sends it as null.
+- **Every write on `/admin/delivery-schedule` answers the whole schedule** (owner only). A slot's kind (pickup or
+  delivery) is fixed; closing a day also answers how many open orders chose it.
 
 ## 2. Limits kept on purpose
 

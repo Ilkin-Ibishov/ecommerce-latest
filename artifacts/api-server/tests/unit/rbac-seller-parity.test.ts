@@ -55,6 +55,13 @@ const NEW_ROUTES: Record<string, string> = {
   "POST /admin/counter/favorites": "products.manage",
   "DELETE /admin/counter/favorites/:productId": "products.manage",
   "POST /admin/counter/lookup": "counter.view",
+  // #506, #508: closed days and hours are store settings, so they stay with the owner.
+  "GET /admin/delivery-schedule": "OWNER",
+  "POST /admin/delivery-schedule/closed-days": "OWNER",
+  "DELETE /admin/delivery-schedule/closed-days/:day": "OWNER",
+  "POST /admin/delivery-schedule/slots": "OWNER",
+  "PATCH /admin/delivery-schedule/slots/:id": "OWNER",
+  "DELETE /admin/delivery-schedule/slots/:id": "OWNER",
 };
 
 describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
