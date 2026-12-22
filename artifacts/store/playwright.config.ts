@@ -5,11 +5,11 @@ import { defineConfig, devices } from "@playwright/test";
  *
  * Runs against either:
  * - Local dev server (http://localhost:3000) during development
- * - Deployed Vercel URL (set BASE_URL env var) for post-deploy smoke tests
+ * - A deployed storefront (set BASE_URL env var) for post-deploy smoke tests
  *
  * Usage:
  *   pnpm --filter @workspace/store exec playwright test
- *   BASE_URL=https://ecommerce-latest-api-server.vercel.app pnpm --filter @workspace/store exec playwright test
+ *   BASE_URL=https://test.satio.website pnpm --filter @workspace/store exec playwright test
  */
 export default defineConfig({
   testDir: "./tests/e2e",
