@@ -1,5 +1,6 @@
 import { formatDateTime } from "@/lib/format-date";
 import { BoxPartsNote } from "./BoxPartsNote";
+import { formatPercent } from "./line-discount";
 import type { BoxPartLine } from "./types";
 
 export interface ReceiptLine {
@@ -7,6 +8,10 @@ export interface ReceiptLine {
   quantity: number;
   charged_unit_price: number;
   net_line_total: number;
+  /** The line's own discount: as typed, and the AZN off the whole line. */
+  discount_type?: string | null;
+  discount_value?: number | null;
+  line_discount?: number;
   product_variants: {
     sku: string | null;
     products: { product_translations: { lang_code: string; title: string }[] } | null;
@@ -39,6 +44,7 @@ export interface ReceiptLabels {
   productFallback: string;
   inBox?: string; // S13: the label before a gift box's parts
   discountLabel: string;
+  lineDiscountLabel?: string; // under a line that has its own discount
   totalLabel: string;
   depositLabel?: string;
   paidNowLabel?: string;
@@ -89,9 +95,11 @@ export function ReceiptBody({
   const discount = Number(sale.bundle_discount) + Number(sale.owner_discount);
   const deposit = Number(sale.deposit_amount ?? 0);
   // A sale with no discount prints each line's exact amount: a hold pick-up of 3 at 10.00 shows 3 × 3.33 and
-  // 10.00, not 9.99, so the lines add up to the total (S4 audit finding 7). With a discount the lines stay gross.
+  // 10.00, not 9.99, so the lines add up to the total (S4 audit finding 7). With a discount the lines stay gross;
+  // so does a line with its own discount, which is printed under it.
+  const ownDiscount = (l: ReceiptLine) => Number(l.line_discount ?? 0);
   const lineAmount = (l: ReceiptLine) =>
-    discount > 0 ? grossLineTotal(l.quantity, l.charged_unit_price) : Number(l.net_line_total);
+    discount > 0 || ownDiscount(l) > 0 ? grossLineTotal(l.quantity, l.charged_unit_price) : Number(l.net_line_total);
   const lineSuffix = labels.showLineCurrency ? ` ${labels.currencyCode}` : "";
   const paymentDisplay = labels.paymentMethods[sale.payment_method] ?? sale.payment_method;
 
@@ -123,6 +131,15 @@ export function ReceiptBody({
               {lineSuffix}
             </span>
           </p>
+          {ownDiscount(l) > 0 && (
+            <p className="flex justify-between pl-2 tabular-nums">
+              <span>
+                {labels.lineDiscountLabel}
+                {l.discount_type === "percent" && ` ${formatPercent(l.discount_value ?? 0)}`}
+              </span>
+              <span>−{ownDiscount(l).toFixed(2)}{lineSuffix}</span>
+            </p>
+          )}
         </div>
       ))}
       <hr className="my-2 border-dashed border-border print:border-black" />
