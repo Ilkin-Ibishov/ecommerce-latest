@@ -27,8 +27,6 @@ Checkout: {
   addressPlaceholder: "Город, улица, номер дома",
   notesLabel: "Заметка (необязательно)",
   notesPlaceholder: "Заметка для курьера…",
-  signInRequired: "Чтобы оформить заказ",
-  signInLink: "войдите",
   promoCode: "Промокод",
   apply: "Применить",
   enterCode: "ВВЕДИТЕ КОД",
