@@ -15,6 +15,7 @@ import { PaymentConfirmationModal } from "@/components/admin/counter/PaymentConf
 import { ReceiptModal } from "@/components/admin/counter/ReceiptModal";
 import { optionLabel, type CartLine, type LookupItem } from "@/components/admin/counter/types";
 import { addQuantity, computeChange } from "@/components/admin/counter/counter-input";
+import { isZeroLine, lineDiscountTooLarge } from "@/components/admin/counter/line-discount";
 import { useCounterSale } from "@/components/admin/counter/useCounterSale";
 import { useTillPayment } from "@/components/admin/counter/useTillPayment";
 import { reservedTakes, reservedTakesSignature } from "@/components/admin/counter/till-checks";
@@ -54,12 +55,12 @@ export default function CounterPage() {
   const [confirmedTakes, setConfirmedTakes] = useState<string | null>(null);
 
   const priced = useMemo(() => priceCounterSale(
-    lines.map((l, i) => ({ line_no: i + 1, variant_id: l.variant_id, quantity: l.quantity, charged_unit_price: l.unit_price, bundle_id: l.bundle_id, no_sale_discount: !!l.box_parts })),
+    lines.map((l, i) => ({ line_no: i + 1, variant_id: l.variant_id, quantity: l.quantity, charged_unit_price: l.unit_price, bundle_id: l.bundle_id, no_sale_discount: !!l.box_parts, discount: l.discount })),
     [], // S13: gift boxes replace the old till bundles; a box is one line at its own price.
     Number(discount) || 0,
   ), [lines, discount]);
   const till = useTillPayment(priced.total_amount);
-  const hasZeroLine = lines.some((l) => l.unit_price <= 0);
+  const hasZeroLine = lines.some(isZeroLine);
   const allowZeroPrice = overridesLimits && till.allowZeroPriceSale;
   const requiresZeroReason = allowZeroPrice && lines.length > 0 && (hasZeroLine || priced.total_amount <= 0);
 
@@ -134,10 +135,12 @@ export default function CounterPage() {
             <h2 id="till-cart" className={D_PANEL_TITLE}>{t("Admin.SellUi.cartTitle")}</h2>
             <span className="tabular text-sm text-muted-foreground">{t("Admin.SellUi.cartCount").replace("{count}", String(itemCount))}</span>
           </div>
-          <CartLines lines={lines} nets={priced.lines.map((l: { net_line_total: number }) => l.net_line_total)} locked={pending}
+          <CartLines lines={lines} nets={priced.lines.map((l) => l.net_line_total)}
+            discounts={priced.lines.map((l) => l.line_discount)} locked={pending}
             allowZeroPrice={allowZeroPrice}
             onQuantity={(key, q) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, quantity: q } : l)))}
             onPrice={(key, p) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, unit_price: p } : l)))}
+            onDiscount={(key, d) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, discount: d } : l)))}
             onRemove={(key) => setLines((cur) => cur.filter((l) => l.key !== key))}
             onCounted={(key, n) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, counted_quantity: n } : l)))} />
         </section>
@@ -177,6 +180,7 @@ export default function CounterPage() {
           reservedConfirmed={takes.length > 0 && confirmedTakes === takesSig}
           onReservedConfirmedChange={(ok) => setConfirmedTakes(ok ? takesSig : null)}
           hasZeroLine={hasZeroLine}
+          lineDiscountTooLarge={lines.some(lineDiscountTooLarge)}
         />}
         {allows("orders.manage|counter.manage") && <PickupPanel />}
       </aside>

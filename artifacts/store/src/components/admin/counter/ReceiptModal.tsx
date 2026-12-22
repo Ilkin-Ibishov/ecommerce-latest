@@ -133,6 +133,7 @@ export function ReceiptModal({
                 inBox: t("Admin.GiftBoxes.inBox"),
                 productFallback: t("Admin.Counter.productFallback"),
                 discountLabel: t("Admin.Counter.discountLabel"),
+                lineDiscountLabel: t("Admin.Counter.lineDiscount"),
                 totalLabel: t("Admin.Counter.totalUpper"),
                 depositLabel: t("Admin.Counter.receiptDepositLabel"),
                 paidNowLabel: t("Admin.Counter.receiptPaidNowLabel"),

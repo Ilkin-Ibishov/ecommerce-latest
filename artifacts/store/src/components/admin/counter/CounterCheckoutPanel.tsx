@@ -30,6 +30,7 @@ export function CounterCheckoutPanel({
   reservedConfirmed = false,
   onReservedConfirmedChange = () => {},
   hasZeroLine = false,
+  lineDiscountTooLarge = false,
 }: {
   priced: { bundle_discount: number; total_amount: number };
   /** #541: discounts.override lifts the seller limits (0.00 line, debt over limit). */
@@ -54,11 +55,14 @@ export function CounterCheckoutPanel({
   reservedConfirmed?: boolean;
   onReservedConfirmedChange?: (confirmed: boolean) => void;
   hasZeroLine?: boolean;
+  /** A line discount is more than its line: Complete waits until the seller fixes it. */
+  lineDiscountTooLarge?: boolean;
 }) {
   const { t } = useI18n();
   // Taking reserved units waits for the seller's confirm (S4 AC 13).
   const reservedBlocked = reservedTakes.length > 0 && !reservedConfirmed;
-  const hasZeroAmount = hasLines && (hasZeroLine || priced.total_amount <= 0);
+  // The message under the line covers a too large discount; the total it brings to 0.00 is not a 0.00 sale.
+  const hasZeroAmount = hasLines && !lineDiscountTooLarge && (hasZeroLine || priced.total_amount <= 0);
   const zeroSaleBlocked = hasZeroAmount && (!overridesLimits || !till.allowZeroPriceSale);
   return (
     <section id="till-checkout" aria-label={t("Admin.SellUi.paymentTitle")} className="scroll-mt-20 space-y-4 rounded-2xl bg-muted p-4 md:p-5">
@@ -129,7 +133,7 @@ export function CounterCheckoutPanel({
       <button
         type="button"
         onClick={onCompleteClick}
-        disabled={!hasLines || lookupBusy || reservedBlocked || zeroSaleBlocked || till.problem !== null || (pending && outcome?.kind !== "error")}
+        disabled={!hasLines || lookupBusy || reservedBlocked || zeroSaleBlocked || lineDiscountTooLarge || till.problem !== null || (pending && outcome?.kind !== "error")}
         className={dButtonVariants({ size: "xl", className: "min-h-14 w-full rounded-[12px] px-4 md:text-lg" })}
       >
         {pending && outcome?.kind === "error" ? t("Admin.Counter.resend") : t("Admin.Counter.complete")}

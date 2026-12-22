@@ -63,6 +63,7 @@ export function useCounterSale({ lines, displayedTotal, legs, customerId, discou
           lines: lines.map((l) => ({
             variant_id: l.variant_id, quantity: l.quantity, charged_unit_price: l.unit_price, bundle_id: l.bundle_id,
             ...(counts.has(l.key) ? { counted_quantity: counts.get(l.key) } : {}),
+            ...(l.discount ? { discount_type: l.discount.type, discount_value: l.discount.value } : {}),
           })),
         }),
       });

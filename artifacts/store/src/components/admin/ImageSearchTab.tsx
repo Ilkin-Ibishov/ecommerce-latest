@@ -110,7 +110,7 @@ export function ImageSearchTab({
           ) : (
             <Search className="w-4 h-4" />
           )}
-          Search
+          {t("Admin.ProductImages.tabSearch")}
         </button>
       </div>
 
@@ -138,7 +138,7 @@ export function ImageSearchTab({
             onClick={handleSearch}
             className="text-sm font-medium text-brand hover:underline"
           >
-            Retry
+            {t("Admin.Common.retry")}
           </button>
         </div>
       )}
