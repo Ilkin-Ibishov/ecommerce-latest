@@ -133,7 +133,7 @@ describe("settings: the till form says when it is not saved", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Admin.Counter.tillSettingsSave" }));
     await waitFor(() => expect(screen.getByText("Admin.Counter.tillSettingsSaved")).toBeTruthy());
-    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+    await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(false));
   });
 
   it("a section that saves itself has no page bar claiming that all is saved", () => {
