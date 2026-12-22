@@ -47,7 +47,7 @@ export const complete = () => screen.getByRole("button", { name: "Tamamla" }) as
 /** Answers the till's own requests; a posted sale goes to `onSale`. */
 export const tillApi = (zeroAllowed: () => boolean, onSale: (body: string) => Response) =>
   async (url: string, init?: { method?: string; body?: string }): Promise<Response> => {
-    if (url.includes("/counter/lookup")) return json({ items: [stock[new URL(url, "http://x").searchParams.get("q")!]] });
+    if (url.endsWith("/counter/lookup")) return json({ items: [stock[JSON.parse(init!.body as string).q]] });
     if (url.includes("/counter/settings")) return json({ allow_zero_price_sale: zeroAllowed() });
     if (url.endsWith("/withdraw")) return json({ status: "voided" });
     if (url.endsWith("/counter/sales") && init?.method === "POST") return onSale(init.body!);
