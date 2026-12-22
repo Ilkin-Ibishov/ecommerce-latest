@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 /**
- * Antigravity Stop hook.
- * When a turn finishes normally with local working-tree changes, runs the fast
- * (<2s) dependency-free invariant and docs-size checks so violations are caught
- * before handoff. Fails open on unexpected errors.
+ * Stop hook, shared by two agents:
+ * - Antigravity (`.agents/hooks.json`): runs when `terminationReason` is `NO_TOOL_CALL`; asks to go on with
+ *   `{ decision: 'continue', reason }`.
+ * - Claude Code (`.claude/settings.json`): payload has `hook_event_name: 'Stop'`; asks to go on with
+ *   `{ decision: 'block', reason }`, and never when `stop_hook_active` (it already went on once for this hook).
+ * When the turn ends with working-tree changes, runs the fast (<2s) dependency-free invariant and docs checks so
+ * violations are caught before handoff. Fails open on unexpected errors.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -25,12 +28,11 @@ function allowStop() {
 }
 
 const payload = readStdin();
-if (
-  !payload ||
-  payload.continuationActive ||
-  payload.fullyIdle === false ||
-  payload.terminationReason !== 'NO_TOOL_CALL'
-) {
+const isClaudeCode = typeof payload?.hook_event_name === 'string';
+const skip = isClaudeCode
+  ? payload.stop_hook_active === true
+  : !payload || payload.continuationActive || payload.fullyIdle === false || payload.terminationReason !== 'NO_TOOL_CALL';
+if (skip) {
   allowStop();
   process.exit(0);
 }
@@ -39,7 +41,7 @@ const cwd = payload.cwd && typeof payload.cwd === 'string' ? payload.cwd : ROOT;
 
 let status = '';
 try {
-  status = execFileSync('git', ['status', '--porcelain'], { cwd, encoding: 'utf8', timeout: 3000 }).trim();
+  status = execFileSync('git', ['status', '--porcelain'], { cwd, encoding: 'utf8', timeout: 3000, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 } catch {
   allowStop();
   process.exit(0);
@@ -81,7 +83,7 @@ if (hasMarkdownChange) {
 if (failures.length > 0) {
   process.stdout.write(
     JSON.stringify({
-      decision: 'continue',
+      decision: isClaudeCode ? 'block' : 'continue',
       reason: `Fix these fast check failures before finishing:\n\n${failures.join('\n\n')}`,
     }) + '\n',
   );

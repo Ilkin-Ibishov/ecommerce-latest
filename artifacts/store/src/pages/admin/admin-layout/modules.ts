@@ -5,7 +5,7 @@ import {
 import { LEGACY_HIDDEN_FOR_STAFF, isOwner, permits, type AdminAccess } from "@/lib/admin-access";
 
 /**
- * NAV-1 (docs/design-notes/nav-1-admin-modules.md): the admin menu as modules whose pages are tabs. Every screen
+ * NAV-1 (docs/archive/design-notes/nav-1-admin-modules.md): the admin menu as modules whose pages are tabs. Every screen
  * that lists modules or tabs (sidebar, phone bar, "More" sheet, Ctrl K, module header) reads this map; none
  * hard-codes a list. MOD-1 will pass the store's enabled modules to visibleModules.
  */
