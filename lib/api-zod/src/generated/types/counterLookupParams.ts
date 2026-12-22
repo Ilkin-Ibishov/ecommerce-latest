@@ -11,5 +11,6 @@ export type CounterLookupParams = {
  * @minLength 1
  * @maxLength 100
  */
-q: string;
+q?: string;
+product_id?: string;
 };

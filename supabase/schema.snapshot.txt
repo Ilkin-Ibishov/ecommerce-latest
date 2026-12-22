@@ -353,6 +353,9 @@ column | counter_debt_entries.reason | text
 column | counter_debt_entries.return_id | uuid
 column | counter_debt_entries.reverses_entry_id | uuid
 column | counter_debt_entries.store_id | uuid not null default public.default_store_id()
+column | counter_favorites.created_at | timestamp with time zone not null default now()
+column | counter_favorites.product_id | uuid not null
+column | counter_favorites.store_id | uuid not null default public.default_store_id()
 column | counter_sale_line_costs.created_at | timestamp with time zone not null default now()
 column | counter_sale_line_costs.line_no | integer not null
 column | counter_sale_line_costs.sale_id | uuid not null
@@ -1375,6 +1378,9 @@ constraint | counter_debt_entries.counter_debt_entries_return_id_fkey | FOREIGN 
 constraint | counter_debt_entries.counter_debt_entries_reverses_entry_id_fkey | FOREIGN KEY (store_id, reverses_entry_id) REFERENCES public.counter_debt_entries(store_id, id) ON DELETE RESTRICT
 constraint | counter_debt_entries.counter_debt_entries_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | counter_debt_entries.counter_debt_entries_store_id_id_key | UNIQUE (store_id, id)
+constraint | counter_favorites.counter_favorites_pkey | PRIMARY KEY (store_id, product_id)
+constraint | counter_favorites.counter_favorites_product_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE CASCADE
+constraint | counter_favorites.counter_favorites_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | counter_sale_line_costs.counter_sale_line_costs_pkey | PRIMARY KEY (sale_id, line_no)
 constraint | counter_sale_line_costs.counter_sale_line_costs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | counter_sale_line_costs.counter_sale_line_costs_store_id_sale_id_line_no_fkey | FOREIGN KEY (store_id, sale_id, line_no) REFERENCES public.counter_sale_lines(store_id, sale_id, line_no) ON DELETE CASCADE
@@ -12788,6 +12794,22 @@ BEGIN
 END;
 $function$
 
+function | trg_counter_favorites_limit() | CREATE OR REPLACE FUNCTION public.trg_counter_favorites_limit()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('counter_favorites:' || NEW.store_id::text, 0));
+  IF (SELECT count(*) FROM public.counter_favorites f
+      WHERE f.store_id = NEW.store_id AND f.product_id <> NEW.product_id) >= 5 THEN
+    RAISE EXCEPTION 'counter favourites are full' USING ERRCODE = 'ST098';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | trg_counter_line_parts() | CREATE OR REPLACE FUNCTION public.trg_counter_line_parts()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -14437,6 +14459,7 @@ grant function | trg_comments_never_edited() | postgres:EXECUTE, service_role:EX
 grant function | trg_cost_stock_movement() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_box_line_check() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_debt_entries_append_only() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_counter_favorites_limit() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_line_parts() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_sale_exchange_no_void() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_sale_payments_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -14536,6 +14559,7 @@ grant relation | control_plane.stores | postgres:DELETE, postgres:INSERT, postgr
 grant relation | control_plane.subscription_plans | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
 grant relation | counter_customers | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | counter_debt_entries | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | counter_favorites | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT
 grant relation | counter_sale_line_costs | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | counter_sale_lines | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | counter_sale_payments | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
@@ -14772,6 +14796,7 @@ index | counter_debt_entries.idx_counter_debt_entries_return | CREATE INDEX idx_
 index | counter_debt_entries.idx_counter_debt_entries_store_created | CREATE INDEX idx_counter_debt_entries_store_created ON public.counter_debt_entries USING btree (store_id, created_at)
 index | counter_debt_entries.uq_counter_debt_entries_client_key | CREATE UNIQUE INDEX uq_counter_debt_entries_client_key ON public.counter_debt_entries USING btree (store_id, client_key)
 index | counter_debt_entries.uq_counter_debt_entries_reverses | CREATE UNIQUE INDEX uq_counter_debt_entries_reverses ON public.counter_debt_entries USING btree (reverses_entry_id)
+index | counter_favorites.counter_favorites_pkey | CREATE UNIQUE INDEX counter_favorites_pkey ON public.counter_favorites USING btree (store_id, product_id)
 index | counter_sale_line_costs.counter_sale_line_costs_pkey | CREATE UNIQUE INDEX counter_sale_line_costs_pkey ON public.counter_sale_line_costs USING btree (sale_id, line_no)
 index | counter_sale_line_costs.idx_counter_sale_line_costs_store | CREATE INDEX idx_counter_sale_line_costs_store ON public.counter_sale_line_costs USING btree (store_id)
 index | counter_sale_lines.counter_sale_lines_pkey | CREATE UNIQUE INDEX counter_sale_lines_pkey ON public.counter_sale_lines USING btree (sale_id, line_no)
@@ -15127,6 +15152,8 @@ policy | public.counter_customers.store_isolation | RESTRICTIVE | ALL | anon,aut
 policy | public.counter_debt_entries.CounterDebtEntries: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.counter_debt_entries.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.counter_debt_entries.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.counter_favorites.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.counter_favorites.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.counter_sale_line_costs.SaleLineCosts: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.counter_sale_line_costs.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.counter_sale_line_costs.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
@@ -15459,6 +15486,7 @@ table | control_plane.stores | rls=true forced=false replica=d
 table | control_plane.subscription_plans | rls=true forced=false replica=d
 table | counter_customers | rls=true forced=false replica=d
 table | counter_debt_entries | rls=true forced=false replica=d
+table | counter_favorites | rls=true forced=false replica=d
 table | counter_sale_line_costs | rls=true forced=false replica=d
 table | counter_sale_lines | rls=true forced=false replica=d
 table | counter_sale_payments | rls=true forced=false replica=d
@@ -15616,6 +15644,9 @@ trigger | public.counter_customers.trg_counter_customers_store_api_guard | CREAT
 trigger | public.counter_debt_entries.trg_counter_debt_entries_append_only | CREATE TRIGGER trg_counter_debt_entries_append_only BEFORE DELETE OR UPDATE ON public.counter_debt_entries FOR EACH ROW EXECUTE FUNCTION public.trg_counter_debt_entries_append_only() enabled=O
 trigger | public.counter_debt_entries.trg_counter_debt_entries_guard_store_id | CREATE TRIGGER trg_counter_debt_entries_guard_store_id BEFORE UPDATE ON public.counter_debt_entries FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_debt_entries.trg_counter_debt_entries_store_api_guard | CREATE TRIGGER trg_counter_debt_entries_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_debt_entries FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.counter_favorites.trg_counter_favorites_guard_store_id | CREATE TRIGGER trg_counter_favorites_guard_store_id BEFORE UPDATE ON public.counter_favorites FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.counter_favorites.trg_counter_favorites_store_api_guard | CREATE TRIGGER trg_counter_favorites_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_favorites FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.counter_favorites.trg_counter_favorites_zz_limit | CREATE TRIGGER trg_counter_favorites_zz_limit BEFORE INSERT ON public.counter_favorites FOR EACH ROW EXECUTE FUNCTION public.trg_counter_favorites_limit() enabled=O
 trigger | public.counter_sale_line_costs.trg_counter_sale_line_costs_append_only | CREATE TRIGGER trg_counter_sale_line_costs_append_only BEFORE UPDATE ON public.counter_sale_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_sale_line_cost_immutable() enabled=O
 trigger | public.counter_sale_line_costs.trg_counter_sale_line_costs_guard_store_id | CREATE TRIGGER trg_counter_sale_line_costs_guard_store_id BEFORE UPDATE ON public.counter_sale_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_sale_line_costs.trg_counter_sale_line_costs_parts | CREATE TRIGGER trg_counter_sale_line_costs_parts AFTER INSERT OR UPDATE OF unit_cost ON public.counter_sale_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_counter_line_parts() enabled=O

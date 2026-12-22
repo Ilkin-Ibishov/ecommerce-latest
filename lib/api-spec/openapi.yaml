@@ -1361,15 +1361,22 @@ paths:
     get:
       operationId: counterLookup
       tags: [counter]
-      summary: Find variants by exact barcode, else by name or SKU (staff)
+      summary: Find variants by exact barcode, else by name or SKU, or every variant of one product (staff)
+      description: Exactly one of q and product_id. A tap on a till favourite (#578) sends product_id.
       parameters:
         - name: q
           in: query
-          required: true
+          required: false
           schema:
             type: string
             minLength: 1
             maxLength: 100
+        - name: product_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: OK
@@ -1377,6 +1384,92 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CounterLookupResult"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+  /admin/counter/favorites:
+    get:
+      operationId: listCounterFavorites
+      tags: [counter]
+      summary: The till's favourites, in the order they were added (#578)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CounterFavorites"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+    post:
+      operationId: addCounterFavorite
+      tags: [counter]
+      summary: Add a product at the end of the till's favourites (at most 5, audited; #578)
+      description: A product that is already in the list is not an error. Returns the new list.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CounterFavoriteRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CounterFavorites"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: No such product in this store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: favorites_full
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/counter/favorites/{productId}:
+    delete:
+      operationId: removeCounterFavorite
+      tags: [counter]
+      summary: Take a product out of the till's favourites (audited; #578)
+      description: A product that is not in the list is not an error. Returns the new list.
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CounterFavorites"
         "400":
           description: Invalid request
           content:
@@ -11353,12 +11446,41 @@ components:
       properties:
         matched_by:
           type: string
-          enum: [barcode, search]
+          enum: [barcode, search, product]
         items:
           type: array
           items:
             $ref: "#/components/schemas/CounterLookupItem"
       required: [matched_by, items]
+    CounterFavoriteRequest:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+      required: [product_id]
+    CounterFavorite:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        price_min:
+          type: number
+          description: The lowest price of the product's variants; the product's own price when it has none.
+        price_max:
+          type: number
+      required: [product_id, title, price_min, price_max]
+    CounterFavorites:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CounterFavorite"
+      required: [items]
     InboxEvent:
       type: object
       properties:

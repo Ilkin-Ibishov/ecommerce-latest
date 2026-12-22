@@ -35,6 +35,7 @@ export const EXPORT_TABLES: ReadonlyArray<readonly [string, readonly string[]]> 
   ["comments", ["id"]],
   ["counter_customers", ["id"]],
   ["counter_debt_entries", ["id"]],
+  ["counter_favorites", ["store_id", "product_id"]],
   ["counter_sale_line_costs", ["sale_id", "line_no"]],
   ["counter_sale_lines", ["sale_id", "line_no"]],
   ["counter_sale_payments", ["sale_id", "method"]],

@@ -2217,11 +2217,28 @@ export type CounterLookupResultMatchedBy = typeof CounterLookupResultMatchedBy[k
 export const CounterLookupResultMatchedBy = {
   barcode: 'barcode',
   search: 'search',
+  product: 'product',
 } as const;
 
 export interface CounterLookupResult {
   matched_by: CounterLookupResultMatchedBy;
   items: CounterLookupItem[];
+}
+
+export interface CounterFavoriteRequest {
+  product_id: string;
+}
+
+export interface CounterFavorite {
+  product_id: string;
+  title: string;
+  /** The lowest price of the product's variants; the product's own price when it has none. */
+  price_min: number;
+  price_max: number;
+}
+
+export interface CounterFavorites {
+  items: CounterFavorite[];
 }
 
 export type InboxEventKind = typeof InboxEventKind[keyof typeof InboxEventKind];
@@ -4324,7 +4341,8 @@ export type CounterLookupParams = {
  * @minLength 1
  * @maxLength 100
  */
-q: string;
+q?: string;
+product_id?: string;
 };
 
 export type ListCounterBundles200Item = { [key: string]: unknown };

@@ -100,6 +100,8 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST137: { status: 403, error: "box_below_price" },
   ST138: { status: 409, error: "assembly_hold_locked" },
   ST139: { status: 403, error: "role_not_allowed" },
+  // #578 the till's favourites.
+  ST098: { status: 409, error: "favorites_full" },
   // S7 till close, cash movements and courier hand-overs.
   ST120: { status: 403, error: "cash_role_not_allowed" },
   ST121: { status: 409, error: "cash_box_state" },

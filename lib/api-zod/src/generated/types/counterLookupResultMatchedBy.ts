@@ -12,4 +12,5 @@ export type CounterLookupResultMatchedBy = typeof CounterLookupResultMatchedBy[k
 export const CounterLookupResultMatchedBy = {
   barcode: 'barcode',
   search: 'search',
+  product: 'product',
 } as const;

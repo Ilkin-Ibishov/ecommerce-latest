@@ -1,9 +1,12 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { priceCounterSale } from "@workspace/counter-pricing";
 import { Notice } from "@/components/ui/notice";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
-import { LookupBox } from "@/components/admin/counter/LookupBox";
+import { LookupBox, type LookupBoxHandle } from "@/components/admin/counter/LookupBox";
+import { FavoritesRow } from "@/components/admin/counter/FavoritesRow";
+import { FavoritesDialog } from "@/components/admin/counter/FavoritesDialog";
+import { useCounterFavorites } from "@/components/admin/counter/useCounterFavorites";
 import { VariantPicker } from "@/components/admin/counter/VariantPicker";
 import { CartLines } from "@/components/admin/counter/CartLines";
 import { PickupPanel } from "@/components/admin/counter/PickupPanel";
@@ -28,11 +31,18 @@ import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 export default function CounterPage() {
   const { t } = useI18n();
   const [lines, setLines] = useState<CartLine[]>([]);
-  const [picker, setPicker] = useState<LookupItem[] | null>(null);
+  // Questions "which variant?" still to be answered, oldest first. A list, because the next tap or scan can be answered
+  // while the first question is open: closing or replacing it would lose a product without a word (#578).
+  const [choices, setChoices] = useState<LookupItem[][]>([]);
+  const picker = choices[0];
+  const closePicker = () => setChoices((cur) => cur.slice(1));
   // A scan still in flight holds Complete. The onResults guard below reads the state of the
   // render the scan was sent from, so it cannot drop a late result: one landing after Complete
   // went into the already-sent cart and was cleared with it on success.
   const [lookupBusy, setLookupBusy] = useState(false);
+  const lookup = useRef<LookupBoxHandle>(null);
+  const favorites = useCounterFavorites();
+  const [editingFavorites, setEditingFavorites] = useState(false);
   const [discount, setDiscount] = useState("");
   const [tenderedAmount, setTenderedAmount] = useState("");
   const [zeroReason, setZeroReason] = useState("");
@@ -75,7 +85,6 @@ export default function CounterPage() {
 
   const addItem = (item: LookupItem) => {
     if (pending || showConfirm) return;
-    setPicker(null);
     setOutcome(null);
     setLines((cur) => {
       const existing = cur.find((l) => l.variant_id === item.variant_id && !l.bundle_id);
@@ -94,6 +103,7 @@ export default function CounterPage() {
   const { sufficient, change: changeAmount } = computeChange(tenderedAmount, priced.total_amount);
   const hasValidCashTender = till.choice !== "cash" || sufficient;
 
+  const lookupDisabled = pending || !!picker || showConfirm || !!completedReceipt || editingFavorites;
   const itemCount = lines.reduce((sum, l) => sum + l.quantity, 0);
 
   return (
@@ -107,15 +117,18 @@ export default function CounterPage() {
             : <Link href="/admin/counter/sales" className={dButtonVariants({ variant: "outline" })}>{t("Admin.Counter.salesLink")}</Link>}
         />
         <LookupBox
-          disabled={pending || !!picker || showConfirm || !!completedReceipt}
+          ref={lookup}
+          disabled={lookupDisabled}
           resetSignal={saleId}
           canCreateProduct={can("products.manage")}
           onBusyChange={setLookupBusy}
           onResults={(items) => {
             if (pending || showConfirm) return;
-            items.length === 1 ? addItem(items[0]) : setPicker(items);
+            items.length === 1 ? addItem(items[0]) : setChoices((cur) => [...cur, items]);
           }}
         />
+        <FavoritesRow items={favorites.items} canEdit={can("products.manage")} disabled={lookupDisabled}
+          onPick={(id) => lookup.current?.lookupProduct(id)} onEdit={() => setEditingFavorites(true)} />
         <section aria-labelledby="till-cart" className={cn(D_PANEL, "md:p-5")}>
           <div className="flex items-baseline justify-between gap-3 border-b border-border pb-3">
             <h2 id="till-cart" className={D_PANEL_TITLE}>{t("Admin.SellUi.cartTitle")}</h2>
@@ -168,7 +181,12 @@ export default function CounterPage() {
         {allows("orders.manage|counter.manage") && <PickupPanel />}
       </aside>
 
-      {picker && <VariantPicker items={picker} onPick={addItem} onClose={() => setPicker(null)} />}
+      {picker && <VariantPicker items={picker} onPick={(item) => { closePicker(); addItem(item); }} onClose={closePicker} />}
+
+      {editingFavorites && favorites.items && (
+        <FavoritesDialog items={favorites.items} onAdd={favorites.add} onRemove={favorites.remove}
+          onClose={() => setEditingFavorites(false)} onClosed={() => lookup.current?.focus()} />
+      )}
 
       <PaymentConfirmationModal
         open={showConfirm}

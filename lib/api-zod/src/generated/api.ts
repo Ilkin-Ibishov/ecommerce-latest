@@ -1367,18 +1367,20 @@ export const UpdateReservationPriceResponse = zod.object({
 
 
 /**
- * @summary Find variants by exact barcode, else by name or SKU (staff)
+ * Exactly one of q and product_id. A tap on a till favourite (#578) sends product_id.
+ * @summary Find variants by exact barcode, else by name or SKU, or every variant of one product (staff)
  */
 export const counterLookupQueryQMax = 100;
 
 
 
 export const CounterLookupQueryParams = zod.object({
-  "q": zod.coerce.string().min(1).max(counterLookupQueryQMax)
+  "q": zod.coerce.string().min(1).max(counterLookupQueryQMax).optional(),
+  "product_id": zod.coerce.string().uuid().optional()
 })
 
 export const CounterLookupResponse = zod.object({
-  "matched_by": zod.enum(['barcode', 'search']),
+  "matched_by": zod.enum(['barcode', 'search', 'product']),
   "items": zod.array(zod.object({
   "variant_id": zod.string().uuid(),
   "product_id": zod.string().uuid().describe('The variant\'s product; a manual order (S9) sends it with the variant.'),
@@ -1404,6 +1406,55 @@ export const CounterLookupResponse = zod.object({
   "title": zod.string(),
   "quantity": zod.number()
 })).nullish().describe('A gift box\'s parts (S13), listed under the till line and on the receipt without prices; null for any other item.')
+}))
+})
+
+
+/**
+ * @summary The till's favourites, in the order they were added (#578)
+ */
+export const ListCounterFavoritesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "title": zod.string(),
+  "price_min": zod.number().describe('The lowest price of the product\'s variants; the product\'s own price when it has none.'),
+  "price_max": zod.number()
+}))
+})
+
+
+/**
+ * A product that is already in the list is not an error. Returns the new list.
+ * @summary Add a product at the end of the till's favourites (at most 5, audited;
+ */
+export const AddCounterFavoriteBody = zod.object({
+  "product_id": zod.string().uuid()
+})
+
+export const AddCounterFavoriteResponse = zod.object({
+  "items": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "title": zod.string(),
+  "price_min": zod.number().describe('The lowest price of the product\'s variants; the product\'s own price when it has none.'),
+  "price_max": zod.number()
+}))
+})
+
+
+/**
+ * A product that is not in the list is not an error. Returns the new list.
+ * @summary Take a product out of the till's favourites (audited;
+ */
+export const RemoveCounterFavoriteParams = zod.object({
+  "productId": zod.coerce.string().uuid()
+})
+
+export const RemoveCounterFavoriteResponse = zod.object({
+  "items": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "title": zod.string(),
+  "price_min": zod.number().describe('The lowest price of the product\'s variants; the product\'s own price when it has none.'),
+  "price_max": zod.number()
 }))
 })
 

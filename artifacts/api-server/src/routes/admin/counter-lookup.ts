@@ -3,7 +3,7 @@ import { CounterLookupQueryParams } from "@workspace/api-zod";
 import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
 
-// Counter screen reads: one box for scanner, typed barcode and typed name (M3 spec §7),
+// Counter screen reads: one box for scanner, typed barcode and typed name (M3 spec §7), a tap on a favourite (#578),
 // and the active bundles the screen needs to price a cart. No cost fields.
 const router = Router();
 const MAX_RESULTS = 20;
@@ -13,36 +13,51 @@ const likePattern = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 router.get("/admin/counter/lookup", requireTeam, guard("GET /admin/counter/lookup"), async (req: Request, res: Response): Promise<void> => {
   const parsed = CounterLookupQueryParams.safeParse(req.query);
-  if (!parsed.success) {
-    res.status(400).json({ error: "q is required" });
+  // Exactly one of the two.
+  if (!parsed.success || (parsed.data.q === undefined) === (parsed.data.product_id === undefined)) {
+    res.status(400).json({ error: "q or product_id is required" });
     return;
   }
   const admin = req.admin!;
-  const q = parsed.data.q.trim();
+  const productId = parsed.data.product_id;
+  const q = parsed.data.q?.trim() ?? "";
+  let packs = new Map<string, number>();
+  let ids: string[] = [];
+  let matchedBy = "product";
 
-  // 1. Exact barcode first. A shared colour barcode returns several variants: the picker case.
-  const { data: codes, error: codeErr } = await admin
-    .from("variant_barcodes").select("variant_id, pack_quantity").eq("barcode", q);
-  if (codeErr) {
-    sendDbError(req, res, codeErr);
-    return;
-  }
-  const packs = new Map((codes ?? []).map((c) => [c.variant_id, Number(c.pack_quantity) || 1]));
-  let ids = [...packs.keys()];
-  const matchedBy = ids.length ? "barcode" : "search";
+  if (productId) {
+    // A favourite: every variant of the product in the product's own order, with no limit.
+    const { data, error } = await admin.from("product_variants").select("id").eq("product_id", productId).order("sort_order").order("id");
+    if (error) {
+      sendDbError(req, res, error);
+      return;
+    }
+    ids = (data ?? []).map((v) => v.id);
+  } else {
+    // 1. Exact barcode first. A shared colour barcode returns several variants: the picker case.
+    const { data: codes, error: codeErr } = await admin
+      .from("variant_barcodes").select("variant_id, pack_quantity").eq("barcode", q);
+    if (codeErr) {
+      sendDbError(req, res, codeErr);
+      return;
+    }
+    packs = new Map((codes ?? []).map((c) => [c.variant_id, Number(c.pack_quantity) || 1]));
+    ids = [...packs.keys()];
+    matchedBy = ids.length ? "barcode" : "search";
 
-  // 2. Otherwise a case-insensitive substring on SKU or any translation's title.
-  if (!ids.length) {
-    const pattern = likePattern(q);
-    const [bySku, byTitle] = await Promise.all([
-      admin.from("product_variants").select("id").ilike("sku", pattern).limit(MAX_RESULTS),
-      admin.from("product_translations").select("product_id").ilike("title", pattern).limit(MAX_RESULTS),
-    ]);
-    const productIds = [...new Set((byTitle.data ?? []).map((t) => t.product_id))];
-    const byProduct = productIds.length
-      ? await admin.from("product_variants").select("id").in("product_id", productIds).limit(MAX_RESULTS)
-      : { data: [] as { id: string }[] };
-    ids = [...new Set([...(bySku.data ?? []), ...(byProduct.data ?? [])].map((v) => v.id))].slice(0, MAX_RESULTS);
+    // 2. Otherwise a case-insensitive substring on SKU or any translation's title.
+    if (!ids.length) {
+      const pattern = likePattern(q);
+      const [bySku, byTitle] = await Promise.all([
+        admin.from("product_variants").select("id").ilike("sku", pattern).limit(MAX_RESULTS),
+        admin.from("product_translations").select("product_id").ilike("title", pattern).limit(MAX_RESULTS),
+      ]);
+      const productIds = [...new Set((byTitle.data ?? []).map((t) => t.product_id))];
+      const byProduct = productIds.length
+        ? await admin.from("product_variants").select("id").in("product_id", productIds).limit(MAX_RESULTS)
+        : { data: [] as { id: string }[] };
+      ids = [...new Set([...(bySku.data ?? []), ...(byProduct.data ?? [])].map((v) => v.id))].slice(0, MAX_RESULTS);
+    }
   }
   if (!ids.length) {
     res.json({ matched_by: matchedBy, items: [] });
@@ -83,7 +98,9 @@ router.get("/admin/counter/lookup", requireTeam, guard("GET /admin/counter/looku
   );
   // Units held by active reservations: the till warns and asks for a confirm before a sale takes them (rule §3).
   const reserved = new Map<string, number>((avail.data ?? []).map((a) => [a.variant_id, Number(a.reserved_quantity ?? 0)]));
-  const items = (variants.data ?? []).map((v) => {
+  // An "in" filter answers in no fixed order, so a favourite's variants are put back in theirs.
+  const rows = productId ? [...(variants.data ?? [])].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)) : variants.data ?? [];
+  const items = rows.map((v) => {
     const translations = v.products?.product_translations ?? [];
     const title = translations.find((t) => t.lang_code === "az")?.title ?? translations[0]?.title ?? v.sku ?? "";
     const images = [...(v.products?.product_images ?? [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
