@@ -52,7 +52,6 @@ export default {
     returnToStore: "Vitrinə qayıt",
     adminAccessRequired: "Daxil olun",
     signInDescription: "Mağazanı idarə etmək üçün telefon nömrənizlə daxil olun.",
-    loading: "Yüklənir…",
     notAvailable: "Bu bölmə yalnız sahibkar üçündür",
     notAvailableDescription: "Bu səhifəyə girişiniz yoxdur.",
     openMenu: "Menyunu aç",

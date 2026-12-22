@@ -54,7 +54,6 @@ const part = {
     returnToStore: "Back to the shop",
     adminAccessRequired: "Admin Access Required",
     signInDescription: "Sign in with your admin phone number to continue.",
-    loading: "Loading…",
     notAvailable: "This section is for administrators only",
     notAvailableDescription: "You do not have permission to access this page.",
     openMenu: "Open menu",

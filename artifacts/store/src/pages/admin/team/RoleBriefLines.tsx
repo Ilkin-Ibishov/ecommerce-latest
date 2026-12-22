@@ -1,7 +1,7 @@
 import type { Permission } from "@workspace/common";
 import { useI18n } from "@/lib/i18n/context";
 import { permissionLabel } from "@/lib/team/team-labels";
-import { roleBrief } from "@/pages/admin/team/role-brief";
+import { roleBrief, seesLabels } from "@/pages/admin/team/role-brief";
 
 /**
  * #542 (mockup: add employee, change role): three lines on what the chosen role will see, not see, and which
@@ -18,7 +18,7 @@ export function RoleBriefLines({ keys }: { keys: readonly Permission[] | "courie
     sensitive = t("Admin.Team.none");
   } else {
     const brief = roleBrief(keys);
-    sees = brief.sees.map((k) => t(k)).join(", ") || t("Admin.Team.nothing");
+    sees = seesLabels(t, brief).join(", ") || t("Admin.Team.nothing");
     notSees = (brief.notSees.map((k) => t(k)).join(", ") || t("Admin.Team.seesAll"))
       + (brief.seesCost ? "" : `. ${t("Admin.Team.noCost")}`);
     sensitive = brief.sensitive.map((k) => permissionLabel(t, k)).join(", ") || t("Admin.Team.none");

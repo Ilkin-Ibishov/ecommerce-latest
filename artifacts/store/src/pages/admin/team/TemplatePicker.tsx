@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { normalizeKeys } from "@/lib/team/permission-catalog";
 import { listRoleTemplates } from "@/lib/team/team-api";
 import { TEMPLATE_KEYS, permissionLabel, refusalMessage, templateLabel } from "@/lib/team/team-labels";
-import { roleBrief } from "@/pages/admin/team/role-brief";
+import { roleBrief, seesLabels } from "@/pages/admin/team/role-brief";
 
 /**
  * #542 (§5.1, S12, S16; mockup "Yeni rol: şablon seçin"): the seven read-only templates. Picking one opens the
@@ -51,7 +51,7 @@ export function TemplatePicker() {
                 <span className="text-base font-semibold">{templateLabel(t, tpl.key)}</span>
                 {TEMPLATE_KEYS[tpl.key] && <span className="text-[13px] leading-snug">{t(TEMPLATE_KEYS[tpl.key].text)}</span>}
                 <span className="text-xs leading-relaxed text-muted-foreground">
-                  {fill(t("Admin.Team.templateSees"), { list: brief.sees.map((k) => t(k)).join(", ") || t("Admin.Team.nothing") })}
+                  {fill(t("Admin.Team.templateSees"), { list: seesLabels(t, brief).join(", ") || t("Admin.Team.nothing") })}
                 </span>
                 <span className="text-xs text-warning-text">
                   {brief.sensitive.length

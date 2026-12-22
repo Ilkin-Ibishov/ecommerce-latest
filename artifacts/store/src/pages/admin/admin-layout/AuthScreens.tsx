@@ -58,7 +58,8 @@ export function AdminLoading() {
     <div className="admin-theme flex min-h-dvh items-center justify-center bg-background text-foreground">
       <p className="flex items-center gap-3 text-sm text-muted-foreground animate-[d-fade_220ms_var(--d-ease)_300ms_both] motion-reduce:animate-none">
         <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-input border-t-foreground motion-reduce:animate-none" />
-        {t("Admin.Layout.loading")}
+        {/* Common, not Admin: this screen shows while the admin dictionary may still be loading. */}
+        {t("Common.loading")}
       </p>
     </div>
   );
