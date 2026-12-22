@@ -11,6 +11,8 @@ describe("counterSaleErrorKey", () => {
     expect(counterSaleErrorKey(403, "ST093")).toBe("Admin.Counter.zeroSaleSellerBlocked");
     expect(counterSaleErrorKey(409, "ST094")).toBe("Admin.Counter.zeroSaleDisabledHint");
     expect(counterSaleErrorKey(400, "ST095")).toBe("Admin.Counter.zeroSaleNoteRequired");
+    expect(counterSaleErrorKey(400, "ST096")).toBe("Admin.Counter.lineDiscountRefused");
+    expect(counterSaleErrorKey(409, "ST097")).toBe("Admin.Counter.lineDiscountBox");
     expect(counterSaleErrorKey(400, undefined, "Unknown or inactive bundle")).toBe("Admin.Counter.bundleInvalid");
   });
 
