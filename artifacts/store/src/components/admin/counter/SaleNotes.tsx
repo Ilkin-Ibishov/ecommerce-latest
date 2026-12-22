@@ -1,12 +1,16 @@
 import { useI18n } from "@/lib/i18n/context";
 import { formatAzn } from "@/lib/format-money";
 import { getTranslatedField } from "@/lib/utils";
+import { formatPercent } from "./line-discount";
 
-/** A line the database flagged when the sale was rung up. The API sends these to the owner only. */
-export interface FlaggedLine {
+/** A line the database flagged when the sale was rung up, or one with its own discount. The API sends these to the owner only. */
+export interface NotedLine {
   line_no: number;
   list_unit_price: number;
   charged_unit_price: number;
+  discount_type?: string | null;
+  discount_value?: number | null;
+  line_discount?: number;
   price_mismatch: boolean;
   reservation_override: boolean;
   posted_after_count: boolean;
@@ -19,7 +23,7 @@ export interface FlaggedLine {
 export interface NotedSale {
   status: string;
   total_mismatch?: boolean;
-  counter_sale_lines?: FlaggedLine[];
+  counter_sale_lines?: NotedLine[];
 }
 
 /**
@@ -31,7 +35,7 @@ export function SaleNotes({ sale }: { sale: NotedSale }) {
   const notes: string[] = [];
   if (sale.total_mismatch) notes.push(t("Admin.Counter.amountMismatch"));
   const lines = [...(sale.counter_sale_lines ?? [])].sort((a, b) => a.line_no - b.line_no);
-  const titleOf = (l: FlaggedLine) => getTranslatedField(
+  const titleOf = (l: NotedLine) => getTranslatedField(
     l.product_variants?.products?.product_translations, locale, "title",
     l.product_variants?.sku ?? t("Admin.Counter.productFallback"),
   );
@@ -45,6 +49,10 @@ export function SaleNotes({ sale }: { sale: NotedSale }) {
     if (l.price_mismatch) {
       add(t("Admin.Counter.flagPriceMismatch")
         .replace("{list}", formatAzn(l.list_unit_price)).replace("{charged}", formatAzn(l.charged_unit_price)));
+    }
+    if (Number(l.line_discount ?? 0) > 0) {
+      add(t(l.discount_type === "percent" ? "Admin.Counter.noteLineDiscountPercent" : "Admin.Counter.noteLineDiscountAmount")
+        .replace("{percent}", formatPercent(l.discount_value ?? 0)).replace("{amount}", formatAzn(l.line_discount)));
     }
     if (l.reservation_override) {
       add(t(sale.status === "posted" ? "Admin.Counter.flagReservationOverride" : "Admin.Counter.flagReservationPending"));

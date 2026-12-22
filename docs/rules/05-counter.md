@@ -35,12 +35,17 @@ Status letters and sources: `docs/business-rules.md`.
 - D No gift certificates or store credit [decisions 2026-11-18].
 - B The owner and a seller can apply `owner_discount` on a sale. A seller's sale past a limit waits for the
   owner's approval in the sales list; limit 0 = no debt; the owner reverses a mistaken debt entry [S6, delegated].
-- D One discount limit per seller: price changes and sale discounts together may lower a sale by at most 10% of its
-  list total (the owner can set 0–30% per store). Above it, or when the total falls below cost, the owner approves
-  on the phone. The owner has no limit; a sale below cost is flagged in the margin report [owner 2026-12-09, board
-  M15, merges the old price-change and discount rules, delegated 2026-12-13].
+- D One discount limit per seller: price changes, line discounts and sale discounts together may lower a sale by at
+  most 10% of its list total (the owner can set 0–30% per store). Above it, or when the total falls below cost, the
+  owner approves on the phone. The owner has no limit; a sale below cost is flagged in the margin report [owner
+  2026-12-09, board M15, merges the old price-change and discount rules, delegated 2026-12-13; line discounts Ilkin
+  2026-12-22].
+- D At the counter a line may carry its own discount, a percent of the line or AZN off the whole line, rounded half up
+  to 1 qəpik on the line, taken before the sale discount. It is stored and printed apart from the unit price. Gift
+  boxes take none (`ST097`). The limit stays per sale, so a large discount on one item can pass in a big cart; a
+  seller may still lower the unit price, which is not printed as a discount [Ilkin 2026-12-22].
 - D Zero-price guard at the counter (design note `docs/archive/design-notes/counter-zero-sale-guard.md`): a seller may never
-  ring up a 0.00 AZN line or 0.00 AZN sale total (`ST093`). The owner may do so only when `allow_zero_price_sale`
+  ring up a 0.00 AZN line (after its own discount) or 0.00 AZN sale total (`ST093`). The owner may do so only when `allow_zero_price_sale`
   is turned on in counter settings (off by default, `ST094`) and writes a mandatory reason note (`ST095`)
   [Ilkin 2026-12-16]. Pre-paid 0.00 hold pick-ups via `fulfil_reservation` are unchanged.
 - D Discounts add up only this way: one coupon per order; coupons work online only in v1; the counter uses the
