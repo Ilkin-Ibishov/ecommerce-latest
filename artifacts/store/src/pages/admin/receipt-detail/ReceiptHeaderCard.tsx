@@ -28,7 +28,7 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, canEdit, seesCos
   const costFieldId = useId();
   const noteFieldId = useId();
   const {
-    editingHeader, setEditingHeader, suppliers,
+    editingHeader, setEditingHeader, suppliers, suppliersFailed,
     editSupplierId, setEditSupplierId, editPostingDate, setEditPostingDate,
     editReferenceNote, setEditReferenceNote, editNote, setEditNote,
     editAdditionalCosts, setEditAdditionalCosts, openHeaderEditor, handleSaveHeader,
@@ -92,6 +92,7 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, canEdit, seesCos
                   </option>
                 ))}
               </select>
+              {suppliersFailed && <p role="alert" className="mt-1 text-xs text-destructive">{t("Admin.Receipts.suppliersFailed")}</p>}
             </div>
             <div>
               <label htmlFor={dateFieldId} className="block text-xs font-medium text-muted-foreground mb-1">

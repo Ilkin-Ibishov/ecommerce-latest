@@ -5,6 +5,14 @@ import { useI18n } from "@/lib/i18n/context";
 import type { SupplierItem } from "@/components/admin/SupplierModal";
 import type { ReceiptDetailResponse } from "./types";
 
+type SupplierOption = Pick<SupplierItem, "id" | "name">;
+
+/** The receipt's own supplier is always offered: it can be inactive, or the list can still be on its way. */
+export function supplierOptions(receipt: Pick<ReceiptDetailResponse, "supplier_id" | "supplier_name">, active: SupplierOption[]): SupplierOption[] {
+  const { supplier_id: id, supplier_name: name } = receipt;
+  return id && !active.some((s) => s.id === id) ? [{ id, name: name ?? "—" }, ...active] : active;
+}
+
 interface Params {
   receipt: ReceiptDetailResponse | null;
   receiptId: string | undefined;
@@ -25,7 +33,8 @@ export function useReceiptHeaderEdit({
 }: Params) {
   const { t } = useI18n();
   const [editingHeader, setEditingHeader] = useState(false);
-  const [suppliers, setSuppliers] = useState<SupplierItem[]>([]);
+  const [suppliers, setSuppliers] = useState<SupplierOption[]>([]);
+  const [suppliersFailed, setSuppliersFailed] = useState(false);
   const [editSupplierId, setEditSupplierId] = useState("");
   const [editPostingDate, setEditPostingDate] = useState("");
   const [editReferenceNote, setEditReferenceNote] = useState("");
@@ -41,12 +50,15 @@ export function useReceiptHeaderEdit({
     setEditAdditionalCosts(
       receipt.additional_costs != null ? String(receipt.additional_costs) : "",
     );
+    setSuppliers(supplierOptions(receipt, []));
+    setSuppliersFailed(false);
     setEditingHeader(true);
     try {
-      const list = await adminJson<SupplierItem[]>(apiUrl("/admin/suppliers"));
-      setSuppliers(Array.isArray(list) ? list : []);
+      const res = await adminJson<SupplierItem[] | { items?: SupplierItem[] }>(apiUrl("/admin/suppliers?limit=200&active=true"));
+      const list = Array.isArray(res) ? res : (res?.items ?? []);
+      setSuppliers(supplierOptions(receipt, list.filter((s) => s.is_active)));
     } catch {
-      setSuppliers([]);
+      setSuppliersFailed(true);
     }
   };
 
@@ -97,6 +109,7 @@ export function useReceiptHeaderEdit({
     editingHeader,
     setEditingHeader,
     suppliers,
+    suppliersFailed,
     editSupplierId,
     setEditSupplierId,
     editPostingDate,
