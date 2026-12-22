@@ -1,15 +1,14 @@
 import { couponItems } from "@/lib/cart/coupon-items";
 import { apiFetch } from "@/lib/api-client";
 import { couponErrorText, orderErrorText } from "@/lib/checkout-errors";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "wouter";
 import { ShoppingBag } from "lucide-react";
 import { useCart, type CartItem } from "@/lib/cart/context";
 import { useSettings } from "@/lib/settings/context";
 import { quoteDelivery, goodsTotal, orderTotal } from "@workspace/order-pricing";
 import { createClient } from "@/lib/supabase/client";
-import { formatPhone, isValidPhone } from "@/components/auth/login-flow";
-import { LoginModal } from "@/components/auth/LoginModal";
+import { formatPhone, isValidPhone, startSession, type SignInResult } from "@/components/auth/login-flow";
 import { useProfile } from "@/lib/hooks/useProfile";
 import { useI18n } from "@/lib/i18n/context";
 import { toastCouponApplied } from "@/hooks/use-toast";
@@ -29,45 +28,30 @@ import { FreeDeliveryBar } from "@/components/storefront/cart/FreeDeliveryBar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
 import { AddressDetailsFields } from "@/components/delivery/AddressDetailsFields";
-import { addressDetailsBody, EMPTY_ADDRESS_DETAILS, ADDRESS_DETAIL_KEYS, type AddressDetails } from "@/lib/address-details";
+import { addressDetailsBody, ADDRESS_DETAIL_KEYS, type AddressDetails } from "@/lib/address-details";
 import { SavedAddressPicker } from "@/components/delivery/SavedAddressPicker";
 import { useCheckoutAddressBook } from "@/components/storefront/checkout/useCheckoutAddressBook";
+import { useCheckoutCode } from "@/components/storefront/checkout/useCheckoutCode";
+import { CheckoutCodeStep } from "@/components/storefront/checkout/CheckoutCodeStep";
+import { clearCheckoutDraft, loadCheckoutDraft, saveCheckoutDraft } from "@/components/storefront/checkout/checkout-draft";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MapPinPicker } from "@/components/delivery/MapPinPicker";
 import { deliveryLocationBody, type DeliveryPin } from "@/lib/maps/location";
 
 import { dButtonVariants } from "@/components/ui/button";
 const PROMO_STORAGE_KEY = "ilk_promo";
-const CHECKOUT_DRAFT_KEY = "checkout_form_draft";
 const FORM_ID = "checkout-form";
 
-function loadCheckoutDraft() {
-  try {
-    const saved = sessionStorage.getItem(CHECKOUT_DRAFT_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      return {
-        customer_name: parsed.customer_name ?? "",
-        customer_phone: parsed.customer_phone ?? "",
-        delivery_address: parsed.delivery_address ?? "",
-        notes: parsed.notes ?? "",
-      };
-    }
-  } catch { /* ignore */ }
-  return { customer_name: "", customer_phone: "", delivery_address: "", notes: "" };
-}
-
 export default function CheckoutPage({ locale }: { locale: string }) {
-  const { items, subtotal, removeItem, clearCart, updateQty, setPrice } = useCart();
+  const { items, subtotal, sessionId, removeItem, clearCart, updateQty, setPrice } = useCart();
   const supabase = createClient();
-  const { profile } = useProfile();
+  const { profile, updateProfile } = useProfile();
   const { settings, refreshSettings } = useSettings();
   const { t } = useI18n();
 
   const [user, setUser] = useState<any>(null);
   // `user` is null until getUser() answers; the sign-in hint waits for this so a signed-in shopper never sees it.
   const [authKnown, setAuthKnown] = useState(false);
-  const [showLogin, setShowLogin] = useState(false);
   const [loading, setLoading] = useState(false);
   const [placed, setPlaced] = useState(false);
   const [placedTotal, setPlacedTotal] = useState(0);
@@ -84,22 +68,25 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState("");
   const [coupon, setCoupon] = useState<any>(null);
-  const [form, setForm] = useState(loadCheckoutDraft);
+  const [draft] = useState(loadCheckoutDraft);
+  const [form, setForm] = useState(draft.form);
   // #500: building, entrance, floor, apartment and landmark, sent only for delivery.
-  const [details, setDetails] = useState<AddressDetails>(EMPTY_ADDRESS_DETAILS);
-  const [pin, setPin] = useState<DeliveryPin | null>(null);
+  const [details, setDetails] = useState<AddressDetails>(draft.details);
+  const [pin, setPin] = useState<DeliveryPin | null>(draft.pin);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   // S10: the city and delivery method, once the store has set up methods (otherwise its old fee rule applies).
-  const [city, setCity] = useState("");
-  const [methodId, setMethodId] = useState("");
+  const [city, setCity] = useState(draft.city);
+  const [methodId, setMethodId] = useState(draft.methodId);
   const delivery = useDeliveryOptions(city);
+  // #588: a customer who is not signed in confirms the number with a WhatsApp code, and that places the order.
+  const refusePhone = useCallback(() => setFieldErrors((e) => ({ ...e, customer_phone: t("PasswordLogin.invalidPhone") })), [t]);
+  const code = useCheckoutCode(refusePhone);
 
-  // Persist form draft to sessionStorage so language switches don't lose data
+  // Persist the draft so a language switch or a reload does not lose data. Not after the order: the profile of someone
+  // who signed in with it (#588) arrives late and would write the finished draft back.
   useEffect(() => {
-    try {
-      sessionStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify(form));
-    } catch { /* ignore */ }
-  }, [form]);
+    if (!placed) saveCheckoutDraft({ form, city, methodId, details, pin });
+  }, [placed, form, city, methodId, details, pin]);
 
   useEffect(() => {
     supabase.auth.getUser()
@@ -158,10 +145,11 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     setForm((f) => ({ ...f, delivery_address: a.address_line }));
     setDetails(Object.fromEntries(ADDRESS_DETAIL_KEYS.map((k) => [k, a[k] ?? ""])) as AddressDetails);
     setPin(a.lat != null && a.lng != null ? { lat: a.lat, lng: a.lng, source: "pin" } : null);
-  }, () => !form.delivery_address.trim());
+  }, () => !form.delivery_address.trim() && !methodId);
 
   const verifiedPhone = (profile?.phone ?? "").trim();
   const phoneLocked = Boolean(user && verifiedPhone);
+  const effectivePhone = phoneLocked ? verifiedPhone : form.customer_phone;
 
   // Pre-fill the name from the saved profile; the address comes from the address book (#501).
   // A locked verified phone always mirrors profile.phone.
@@ -229,12 +217,9 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     finally { setCouponLoading(false); }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    // Client-side validation
+  const validate = (): boolean => {
     const errors: Record<string, string> = {};
     if (!form.customer_name.trim()) errors.customer_name = t("Checkout.fieldRequired");
-    const effectivePhone = phoneLocked ? verifiedPhone : form.customer_phone;
     if (!effectivePhone.trim()) {
       errors.customer_phone = t("Checkout.fieldRequired");
     } else if (!phoneLocked && !isValidPhone(formatPhone(effectivePhone))) {
@@ -243,17 +228,43 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     if (!isPickup && !form.delivery_address.trim()) errors.delivery_address = t("Checkout.fieldRequired");
     if (delivery.hasMethods && !city) errors.city = t("Delivery.cityRequired");
     if (delivery.hasMethods && city && !chosenMethod) errors.delivery_method = t("Delivery.methodRequired");
-    if (Object.keys(errors).length > 0) { setFieldErrors(errors); return; }
-    setFieldErrors({});
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
 
-    // Before the first answer, ask directly instead of opening the login window for someone who is signed in.
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validate()) return;
+    // Before the first answer, ask directly instead of opening the code step for someone who is signed in.
     const signedIn = authKnown ? user : (await supabase.auth.getUser().catch(() => ({ data: { user: null } }))).data.user;
-    if (!signedIn) { setShowLogin(true); return; }
+    if (!signedIn) { setError(""); code.start(formatPhone(form.customer_phone)); return; }
+    await placeOrder();
+  };
+
+  /** #588: the number is confirmed, so sign in and send the order without a second press. */
+  const confirmAndOrder = async (result: Extract<SignInResult, { ok: true }>) => {
+    setLoading(true); setError("");
+    try {
+      await startSession(result, sessionId);
+      // A new account gets the name typed here; the name of an existing one stays as it is.
+      if (result.isNew) void updateProfile({ full_name: form.customer_name.trim() });
+      code.finish();
+      // A page the phone reloaded may have lost a choice since the first press (a method switched off, say).
+      if (validate()) await placeOrder(true);
+    } catch { setError(t("StoreBuy.states.networkError")); }
+    finally { setLoading(false); }
+  };
+
+  const placeOrder = async (justConfirmed = false) => {
     if (items.length === 0) return;
     setError(""); setLoading(true);
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) { setShowLogin(true); setLoading(false); return; }
+      if (!session?.access_token) {
+        if (justConfirmed) setError(t("PasswordLogin.failed"));
+        else code.start(formatPhone(form.customer_phone));
+        return;
+      }
 
       attemptKey.current ??= crypto.randomUUID();
       const orderAddress = isPickup
@@ -270,11 +281,11 @@ export default function CheckoutPage({ locale }: { locale: string }) {
         body: JSON.stringify({
           items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity })),
           ...formWithoutPhone,
-          ...(phoneLocked ? {} : { customer_phone: effectivePhone }),
+          ...(phoneLocked || justConfirmed ? {} : { customer_phone: effectivePhone }),
           delivery_address: orderAddress,
           address_details: isPickup ? undefined : addressDetailsBody(details),
           delivery_location: isPickup ? undefined : deliveryLocationBody(pin),
-          ...(isPickup ? {} : addressBook.bodyFields()),
+          ...(isPickup ? {} : addressBook.bodyFields(justConfirmed || undefined)),
           coupon_code: coupon ? couponCode : undefined,
           displayed_total: goodsAmt,
           displayed_delivery_fee: deliveryQuote !== null ? deliveryQuote.fee : undefined,
@@ -327,7 +338,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       setPlaced(true);
       clearCart();
       localStorage.removeItem(PROMO_STORAGE_KEY);
-      sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
+      clearCheckoutDraft();
     } catch { setError(t("StoreBuy.states.networkError")); }
     finally { setLoading(false); }
   };
@@ -382,10 +393,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
             <CheckoutSection step={1} title={t("StoreBuy.checkout.contactTitle")} hint={t("StoreBuy.checkout.contactHint")}>
               {authKnown && !user && (
                 <p className="d-fade rounded-xl bg-muted px-4 py-3 text-sm leading-relaxed text-text-2 lg:bg-secondary">
-                  {t("Checkout.signInRequired")}{" "}
-                  <button type="button" onClick={() => setShowLogin(true)} className="d-link font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
-                    {t("Checkout.signInLink")}
-                  </button>.
+                  {t("CheckoutCode.hint")}
                 </p>
               )}
               <div className="grid gap-4 sm:grid-cols-2">
@@ -452,10 +460,10 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                   onAddressSuggested={(text) => setForm((f) => (f.delivery_address.trim() ? f : { ...f, delivery_address: text.slice(0, 250) }))} />
               )}
               {!isPickup && <AddressDetailsFields idPrefix="checkout" size="touch" value={details} onChange={(d) => { setDetails(d); addressBook.detach(); }} />}
-              {!isPickup && user && !addressBook.savedId && (
+              {!isPickup && authKnown && !addressBook.savedId && (
                 <div className="flex flex-col gap-2">
                   <Checkbox label={t("AddressBook.saveThis")} checked={addressBook.saveNew} onChange={(e) => addressBook.setSaveNew(e.target.checked)} />
-                  {addressBook.saveNew && (
+                  {user && addressBook.saveNew && (
                     <Field id="checkout-address-label" label={t("AddressBook.labelLabel")}>
                       <Input size="touch" className="rounded-[10px]" value={addressBook.label} maxLength={40}
                         placeholder={t("AddressBook.labelPlaceholder")} onChange={(e) => addressBook.setLabel(e.target.value)} />
@@ -541,8 +549,18 @@ export default function CheckoutPage({ locale }: { locale: string }) {
         note={t("StoreBuy.checkout.payOnDeliveryShort")}
       />
 
-      <LoginModal open={showLogin} onClose={() => setShowLogin(false)}
-        onSuccess={() => supabase.auth.getUser().then(({ data }: any) => setUser(data.user))} />
+      <CheckoutCodeStep
+        code={code}
+        open={code.open && authKnown && (!user || loading)}
+        ready={!delivery.loading}
+        shopPhone={settings.contact?.phone?.trim() ?? ""}
+        onChangePhone={() => {
+          code.close();
+          // After the dialog has given the focus back.
+          window.setTimeout(() => document.getElementById("checkout-phone")?.focus(), 0);
+        }}
+        onVerified={confirmAndOrder}
+      />
     </div>
   );
 }

@@ -3752,15 +3752,6 @@ export interface ReorderProductImagesRequest {
   image_ids: string[];
 }
 
-export interface SearchProductImagesRequest {
-  /**
-     * @minLength 2
-     * @maxLength 200
-     * @pattern \S.*\S
-     */
-  query: string;
-}
-
 export interface BarcodeImageLookupRequest {
   /**
      * @minLength 8
@@ -4953,8 +4944,6 @@ export type UpsertPageTranslation200 = { [key: string]: unknown };
 export type AddProductImage201 = { [key: string]: unknown };
 
 export type ReorderProductImages200 = { [key: string]: unknown };
-
-export type SearchProductImages200 = { [key: string]: unknown };
 
 export type LookupProductImagesByBarcode200 = { [key: string]: unknown };
 

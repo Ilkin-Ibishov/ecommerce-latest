@@ -27,8 +27,6 @@ Checkout: {
   addressPlaceholder: "City, street, house number",
   notesLabel: "Note (optional)",
   notesPlaceholder: "Note for the courier…",
-  signInRequired: "To place an order",
-  signInLink: "sign in",
   promoCode: "Promo Code",
   apply: "Apply",
   enterCode: "ENTER CODE",

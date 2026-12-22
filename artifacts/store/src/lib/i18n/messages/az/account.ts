@@ -25,8 +25,6 @@ Checkout: {
   addressPlaceholder: "Şəhər, küçə, ev nömrəsi",
   notesLabel: "Qeyd (istəyə görə)",
   notesPlaceholder: "Kuryer üçün qeyd…",
-  signInRequired: "Sifariş vermək üçün",
-  signInLink: "daxil olun",
   promoCode: "Promo Kod",
   apply: "Tətbiq et",
   enterCode: "KOD DAXİL EDİN",
