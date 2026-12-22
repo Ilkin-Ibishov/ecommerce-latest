@@ -5,6 +5,9 @@ Status letters and sources: `docs/business-rules.md`.
 - D Counter payment methods are four: cash, card (the POS terminal), kartdan karta (the customer transfers to the
   store's card) and Borc (debt). "Other" is dropped: transfers were what it was used for. A sale may mix methods
   [Ilkin 2026-12-13, persona review; "Other" dropped by Claude].
+- D The till shows the store's favourites: at most 5 products in the order they were added, name and price only. The
+  owner and anyone with `products.manage` edit the one list of the store (`ST098` at the limit). A tap works as a scan:
+  current price, the variant question and the stock warnings are the same [Ilkin 2026-12-22, #578].
 - D Offline till: with no internet, cash and terminal sales go on for at most 24 hours. Receipts stay on the device
   and are sent oldest first when it is back. Returns, Borc, kartdan karta, customer search and discount codes wait
   for the server. A late sale may take stock to −1; the owner fixes it by a count [Ilkin 2026-12-13]. Only devices the owner

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { Link } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
@@ -13,7 +13,14 @@ import { dButtonVariants } from "@/components/ui/button";
 // keyboard that types fast and presses Enter, so the box keeps focus after every action.
 // Typing alone lists matches under the box (a phone keyboard may have no Enter); only a tap
 // on a match, or Enter, hands anything to the page.
-export function LookupBox({ onResults, onBusyChange, disabled, resetSignal, canCreateProduct }: {
+export interface LookupBoxHandle {
+  /** A tap on a favourite (#578): the same answer as a scan, asked by product id. */
+  lookupProduct: (productId: string) => void;
+  focus: () => void;
+}
+
+export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal, canCreateProduct }: {
+  ref?: Ref<LookupBoxHandle>;
   onResults: (items: LookupItem[]) => void;
   // Told whether any lookup is in flight, so the till can hold Complete until a scan lands.
   onBusyChange?: (busy: boolean) => void;
@@ -127,6 +134,27 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal, canC
       setInFlight((n) => n - 1);
     }
   };
+
+  // The box is cleared before the request, never after it: a barcode scanned while the answer is on its way stays.
+  const lookupProduct = async (productId: string) => {
+    cancelSuggest();
+    setText("");
+    setMiss(null);
+    // Only when it is elsewhere: focusing the box again would open a phone's keyboard on every tap.
+    if (document.activeElement !== input.current) input.current?.focus();
+    setInFlight((n) => n + 1);
+    try {
+      const res = await adminFetch(apiUrl(`/admin/counter/lookup?product_id=${productId}`));
+      const items: LookupItem[] | null = res.ok ? (await res.json()).items : null;
+      if (items?.length) onResults(items);
+      else setMiss({ key: items ? "Admin.Counter.notFound" : "Admin.Counter.lookupFailed", query: "", fromCamera: false });
+    } catch {
+      setMiss({ key: "Admin.Counter.lookupFailed", query: "", fromCamera: false });
+    } finally {
+      setInFlight((n) => n - 1);
+    }
+  };
+  useImperativeHandle(ref, () => ({ lookupProduct: (id) => void lookupProduct(id), focus: () => input.current?.focus() }));
 
   const submit = async () => {
     await runLookup(text, false);

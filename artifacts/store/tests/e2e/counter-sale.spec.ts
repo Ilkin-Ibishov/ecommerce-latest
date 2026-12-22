@@ -92,6 +92,33 @@ async function runCounterSaleFlow(page: Page, db: SupabaseClient, variantId: str
   expect(Number(varRow?.on_hand)).toBe(3);
 }
 
+// #578: one tap adds a favourite, and the next scan needs no click. The favourites list holds five products per store and
+// the two widths run at the same time, so each test takes its own product out again.
+async function runFavoriteThenScan(page: Page, db: SupabaseClient, variantId: string, barcode: string) {
+  const { data: variant, error } = await db
+    .from("product_variants").select("product_id, products ( product_translations ( title ) )").eq("id", variantId).single();
+  if (error) throw new Error(`product_variants: ${error.message}`);
+  const { product_id, products } = variant as unknown as { product_id: string; products: { product_translations: { title: string }[] } };
+  const { error: addErr } = await db.from("counter_favorites").insert({ product_id });
+  if (addErr) throw new Error(`counter_favorites insert: ${addErr.message}`);
+  try {
+    await page.goto("/admin/counter");
+    const favorite = page.getByRole("region", { name: "Favourites" }).getByRole("button", { name: products.product_translations[0].title });
+    await expect(favorite).toHaveText(/4\.00 AZN$/, { timeout: 20000 });
+    await favorite.click();
+    const quantity = page.locator("ul.divide-y li").first().getByRole("spinbutton");
+    await expect(quantity).toHaveValue("1", { timeout: 10000 });
+
+    await page.keyboard.type(barcode);
+    await page.keyboard.press("Enter");
+    await expect(quantity).toHaveValue("2", { timeout: 10000 });
+    await expect(page.locator("ul.divide-y li")).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  } finally {
+    await db.from("counter_favorites").delete().eq("product_id", product_id);
+  }
+}
+
 test.describe("Counter Screen E2E", () => {
   let db: SupabaseClient;
   let actor: string;
@@ -115,6 +142,12 @@ test.describe("Counter Screen E2E", () => {
       const { variantId, barcode } = await createVariantWithBarcode(db, actor);
       await runCounterSaleFlow(page, db, variantId, barcode, false);
     });
+
+    test("a tapped favourite, then a scan without a click, at desktop width", async ({ page }) => {
+      await loginAsAdmin(page);
+      const { variantId, barcode } = await createVariantWithBarcode(db, actor);
+      await runFavoriteThenScan(page, db, variantId, barcode);
+    });
   });
 
   test.describe("Phone Viewport", () => {
@@ -124,6 +157,12 @@ test.describe("Counter Screen E2E", () => {
       await loginAsAdmin(page);
       const { variantId, barcode } = await createVariantWithBarcode(db, actor);
       await runCounterSaleFlow(page, db, variantId, barcode, true);
+    });
+
+    test("a tapped favourite, then a scan without a click, at phone width", async ({ page }) => {
+      await loginAsAdmin(page);
+      const { variantId, barcode } = await createVariantWithBarcode(db, actor);
+      await runFavoriteThenScan(page, db, variantId, barcode);
     });
   });
 });
