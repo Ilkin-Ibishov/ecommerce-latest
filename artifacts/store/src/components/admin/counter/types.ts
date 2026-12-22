@@ -1,3 +1,5 @@
+import type { LineDiscount } from "@workspace/counter-pricing";
+
 // Shapes returned by /admin/counter/* (routes/admin/counter-lookup.ts) and the cart the
 // counter screen keeps until Complete (M3a design note §1).
 
@@ -41,6 +43,7 @@ export interface CartLine {
   bundle_id: string | null;
   counted_quantity?: number | null; // the seller's "there are N" on a short line (S4 AC 11)
   box_parts?: BoxPartLine[] | null; // S13: shown under a gift box line
+  discount?: LineDiscount | null; // the line's own discount, before the sale discount (rules §5)
 }
 
 // withdrawable: a seller's sale held for the owner's approval, which the seller may take back (S6 AC 12).

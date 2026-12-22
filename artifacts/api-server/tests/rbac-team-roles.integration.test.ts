@@ -3,17 +3,19 @@ import { randomUUID } from "node:crypto";
 import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
-import { serviceClient } from "./helpers/store.js";
+import { createTestStore, type TestStore } from "./helpers/test-store.js";
 
 /**
  * #542 F5 API (docs/design-notes/rbac-v1.md §13.2, §13.3, §14.3, §11.2, T4) against the real database and API. Needs
  * Supabase and the API server (CI integration-e2e, where RBAC_ROLE_EDITOR is "all"). With the editor off for the store
  * the role writes must answer 404 feature_off instead, which the first test checks either way.
  * People: the owner, `hr` (a seller whose role holds employees.manage) and `ana` (a plain seller).
+ * Runs in a store of its own (helpers/test-store.ts), so its roles never meet the other RBAC files' (20-role cap).
  */
 const ORIGIN = `http://localhost:${process.env.PORT || "5000"}`;
 const BASE = `${ORIGIN}/api`;
-const db = serviceClient();
+let store: TestStore;
+let db: TestStore["db"];
 const run = randomUUID().slice(0, 8);
 const made: string[] = [];
 const roles: string[] = [];
@@ -26,7 +28,7 @@ let editorOn = false;
 async function call(who: AuthSession, method: string, path: string, body?: unknown) {
   const res = await fetch(`${BASE}${path}`, {
     method,
-    headers: { Authorization: `Bearer ${who.accessToken}`, "Content-Type": "application/json" },
+    headers: { ...store.headers, Authorization: `Bearer ${who.accessToken}`, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await res.text();
@@ -43,7 +45,9 @@ async function dbRole(name: string, template: string): Promise<string> {
 }
 
 beforeAll(async () => {
-  [owner, hr, ana] = await Promise.all([0, 1, 2].map(() => loginTestUser(ORIGIN, generatePhone())));
+  store = await createTestStore("rbac-team");
+  db = store.db;
+  [owner, hr, ana] = await Promise.all([0, 1, 2].map(() => loginTestUser(ORIGIN, generatePhone(), store.headers)));
   made.push(owner.userId, hr.userId, ana.userId);
   expect((await db.from("users").update({ role: "admin" }).eq("id", owner.userId)).error).toBeNull();
   for (const who of [hr, ana]) {
@@ -71,6 +75,7 @@ afterAll(async () => {
     await db.from("users").update({ role: "customer" }).eq("id", id);
     await cleanupTestUser(id);
   }
+  await store.remove();
 });
 
 describe("role endpoints (§13.2)", () => {

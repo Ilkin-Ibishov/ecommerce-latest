@@ -30,4 +30,16 @@ PasswordLogin: {
   passwordRequired: "Bu hesabın şifrəsi var. Telefon və şifrə ilə daxil olun və ya kodla yeni şifrə qoyun.",
   failed: "Alınmadı. Yenidən yoxlayın.",
 },
+// Checkout without an account (#588): the code confirms the number and places the order.
+CheckoutCode: {
+  title: "Nömrənizi təsdiqləyin",
+  lead: "{phone} nömrəsinə WhatsApp ilə 6 rəqəmli kod göndərdik. Kodu yazın, sifarişiniz göndərilsin.",
+  submit: "Təsdiqlə və sifariş ver",
+  usePassword: "Şifrəm var",
+  useCode: "Kodla təsdiqlə",
+  passwordLead: "{phone} nömrəsinin şifrəsini yazın, sifarişiniz göndərilsin.",
+  passwordNeeded: "Bu nömrə ilə sifariş üçün şifrə lazımdır. Şifrənizi yazın.",
+  noCode: "Kod gəlmədi? Mağazaya zəng edin: {phone}",
+  hint: "Sifarişi WhatsApp kodu ilə təsdiqləyəcəksiniz.",
+},
 };

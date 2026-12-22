@@ -3,13 +3,12 @@
 A store today has one bank commission rate, and the money page estimates card commission at today's rate. Issue #407
 replaces that with a rate per POS terminal and per installment plan (bank + term), kept on each payment, plus
 installment card sales at the till. Ilkin approved the rules (BR-1 to BR-19), the usability fixes (U1 to U7) and the
-desktop and mobile designs on 2026-12-21. This note is how to build them. **Status: proposal, waiting for review.
-No code until it is approved.** Ilkin agreed with the proposals on 2026-12-21 and left the four open questions to
-Claude; the answers are in §11.
+desktop and mobile designs on 2026-12-21. This note is how to build them. **Status: approved (Ilkin agreed with the
+proposals on 2026-12-21; open questions answered in §11). PR 1 (#567) and PR 2 (#573) merged into the feature branch
+on 2026-12-22.**
 
-Sources: issue #407 (rules, edge cases, acceptance criteria), its technical spec comment, the designs
-(https://claude.ai/artifact/KjPznw7DDQXusa6sC4XJDs) and the PO/BA analysis (linked in the issue). Names marked *new*
-do not exist yet; every other name below was read in the file named next to it on `main` 6262227.
+Sources: issue #407 and its spec comment; designs and analysis are linked there. Names marked *new* did not exist on
+`main` 6262227; every other name was read there.
 
 ## 1. What exists today
 
@@ -17,28 +16,28 @@ do not exist yet; every other name below was read in the file named next to it o
 |---|---|---|
 | `bank_settings.commission_pct` (0–10) | `20261216120100_s8_bank_tables.sql` | One rate per store. |
 | `set_bank_commission(p_pct, p_session_user)` | `20261221110000_rbac_money_functions.sql` | Owner only (`perm:OWNER`, `RB002`); `PUT /admin/bank/settings`. |
-| `bank_money_items(store)` | `20261216120300_s8_bank_functions.sql` | Card and kartdan karta money from 7 sources: till legs, courier, deposits, debt repaid, pickup, return refunds (negative), order transfers. |
-| `money_summary` | `20261221110000_rbac_money_functions.sql` | Estimate = (card money of a day − what payouts took) × **current** rate. A rate change rewrites past estimates. |
-| `record_bank_payout(p_days, p_received, …)` | same | One payout covers whole days of the store's card money; commission = card total − received. |
+| `bank_money_items(store)` | `20261216120300_s8_bank_functions.sql` | Card and kartdan karta money from 7 sources. |
+| `money_summary` | `20261221110000_rbac_money_functions.sql` | Estimate at the **current** rate, so a rate change rewrote past estimates. |
+| `record_bank_payout(p_days, p_received, …)` | same | A payout covers whole days; commission = card total − received. |
 | `bank_payout_days(store)` | `20261216120300_s8_bank_functions.sql` | A payout's commission split over its days. |
-| `counter_sale_payments` | `20261130061537_remote_schema.sql` | PK `(sale_id, method)`; FK `(store_id, method)` → `payment_methods(store_id, code)` (per store since `20261206130200`). |
+| `counter_sale_payments` | `20261130061537_remote_schema.sql` | PK `(sale_id, method)`; method FK to per-store `payment_methods`. |
 | `post_counter_sale` | `20261221110300_rbac_counter_sale_functions.sql` | Lines must sum to `total_amount`, payments must sum to it. |
-| Store payment methods | `20261214160000_s6_payment_methods.sql`, `DEFAULT_PAYMENT_METHODS` in `artifacts/api-server/src/lib/platform/provision.ts` | cash, card, card_to_card, debt per store. |
+| Store payment methods | `20261214160000_s6_payment_methods.sql`, `DEFAULT_PAYMENT_METHODS` (`provision.ts`) | cash, card, card_to_card, debt. |
 
 Highest error code in use: `ST205`. This note takes `ST206`–`ST208`.
 
-## 2. Choices this note makes (owner and architect can overrule)
+## 2. Choices this note makes
 
 | Question | Proposal | Alternative and trade-off |
 |---|---|---|
-| Where the rate lives on a payment (BR-12) | Three columns on each payment row: `commission_pct`, `commission_fixed`, `commission_est`, plus `channel_id`. | Look the rate up by time from the append-only rate table: fewer columns, but every report joins the history and a bad rate row silently changes past estimates. Snapshot keeps BR-12 literal and reports are plain sums. |
-| Which lines an installment leg pays (BR-10) | Payments stay unlinked to lines (as today). A term is allowed when the net total of lines whose limit is ≥ that term covers the leg (before markup). | Link legs to lines: exact, but changes the till's payment model and S11 refunds. Not needed for the approved screens. |
-| Installment limit on product or variant (BR-7) | Product (`products.installment_max_months`, *new*). | Variant: finer, rarely needed, more import columns. |
-| Where installment is sold | Till only in v1. Pickup, deposit, courier and debt repaid take **card** with a terminal (BR-9, BR-14). | Installment everywhere: four more write paths and screens with no approved design. |
-| Markup (BR-11) | `counter_sale_payments.markup_amount` (*new*) on the installment leg; `total_amount` = lines + markup. | A fake sale line: breaks margin and stock code that reads lines. |
-| Multi-term form (U1) | One owner function creates all rows of the form in one transaction. | A POST per row from the client: half-saved forms on a network error. |
-| Payout day suggestion (U7) | Client side, from the per-channel card days `GET /admin/bank` already returns. | A server endpoint: same logic, one more route. |
-| One store default for installments | `bank_settings.installment_default_months` (*new*, NULL = no installments). | A new settings table: one more table for one value. |
+| Where the rate lives on a payment (BR-12) | Three columns on each payment row: `commission_pct`, `commission_fixed`, `commission_est`, plus `channel_id`. | Rate looked up by time: fewer columns, but a bad rate row changes past estimates. |
+| Which lines an installment leg pays (BR-10) | Payments stay unlinked to lines (as today). A term is allowed when the net total of lines whose limit is ≥ that term covers the leg (before markup). | Legs linked to lines: exact, but changes S11 refunds. |
+| Installment limit on product or variant (BR-7) | Product (`products.installment_max_months`, *new*). | Variant: finer, rarely needed. |
+| Where installment is sold | Till only in v1. Pickup, deposit, courier and debt repaid take **card** with a terminal (BR-9, BR-14). | Everywhere: four more paths, no design. |
+| Markup (BR-11) | `counter_sale_payments.markup_amount` (*new*) on the installment leg; `total_amount` = lines + markup. | A fake sale line: breaks margin and stock code. |
+| Multi-term form (U1) | One owner function creates all rows of the form in one transaction. | A POST per row: half-saved forms. |
+| Payout day suggestion (U7) | Client side, from the per-channel card days `GET /admin/bank` already returns. | A server endpoint: one more route. |
+| One store default for installments | `bank_settings.installment_default_months` (*new*, NULL = no installments). | A settings table for one value. |
 
 ## 3. Data model (*new* unless said)
 
@@ -100,7 +99,7 @@ through one helper `payment_channel_rate(channel_id)` (*new*, NULL when not set)
 from another store (`ST208`). `bank_money_items` gains `channel_id` and stream columns and the
 `installment` method; `money_summary` and `bank_expected` read the stored estimates.
 
-## 6. API and permissions (OpenAPI first, then codegen)
+## 6. API and permissions (OpenAPI first)
 
 - `GET /admin/payment-channels`: owner full rows with current rate and `rate_set`; anyone with `counter.view`,
   `orders.view` or `money.view` gets `id, kind, label, bank_name, term_months, pos_channel_id, active` only (BR-13).
@@ -111,7 +110,7 @@ from another store (`ST208`). `bank_money_items` gains `channel_id` and stream c
 - `POST /admin/bank/payouts`: `channel_id` and the (stream, day) pairs. `GET /admin/bank`: days per channel and stream, and
   `channels_missing_rate` for the Today queue. New functions registered in `artifacts/api-server/src/lib/rpc-permissions.ts`.
 
-## 7. UI (designs: desktop and mobile on the canvas)
+## 7. UI (desktop and mobile designs)
 
 Settings → Bank (`BankSettingsSection.tsx`): terminals, installment cards grouped under their terminal, multi-term
 form (U1), rate history, store default. Till (`SplitPaymentEditor.tsx`, `payments.ts`, `PaymentConfirmationModal.tsx`):
@@ -132,7 +131,7 @@ money page is the same before and after (tested). Old payouts get that terminal.
 method row. Rollback: the new columns are nullable and the old functions are kept until PR 6, so reverting a PR
 restores the old reads.
 
-## 9. Tests (database tests for every money change; `money-reviewer` on each PR)
+## 9. Tests (database tests per money change; `money-reviewer` per PR)
 
 Snapshot unchanged after a rate change; 60 cash + 40 card at 2 % = 0.80; fixed fee once per leg; a 12-month term
 refused when the eligible lines cover less than the leg; limit order product → shortest category → store default;
@@ -144,9 +143,8 @@ suggestion (exact, closest, none). E2E: till sale with installment + cash and it
 
 ## 10. Branch and PR order
 
-**One feature branch** (Ilkin, 2026-12-21): every #407 PR, this note included, targets `feat/bank-commission-407`
-(cut from `main` 6262227). Only the finished branch merges into `main`, in one PR that closes #407. While it lives,
-`main` is merged into it after each merge to `main` (never a rebase), so the final PR has no surprise conflicts.
+**One feature branch** (Ilkin, 2026-12-21): every #407 PR targets `feat/bank-commission-407`; only the finished
+branch merges into `main`, in one PR that closes #407. `main` is merged into it as it moves (never a rebase).
 CI (`test.yml`, `schema-replay.yml`) runs only on PRs into `main`, and `host-migrate.yml` only on a push to `main`,
 so the migrations reach the test database only after the final merge. Checks, a middle way (Ilkin, 2026-12-21):
 every PR into the branch runs `pnpm run typecheck`, `pnpm test:unit` and `pnpm run audit:invariants` locally and lists
@@ -161,20 +159,15 @@ rate-change bug before any screen). 3. Owner settings API and screen, Today item
 markup, receipt. 5. Pickup, deposit, courier, debt repaid; refunds. 6. Payouts per channel, money page, U7; drop the
 old payout signature. 7. Product and category limits, import, list filter.
 
-## 11. Decisions (Claude, under Ilkin's "answer them yourself", 2026-12-21; Ilkin may veto)
+## 11. Decisions (Claude, under Ilkin's "answer them yourself", 2026-12-21)
 
 1. **A store's only terminal with no rate keeps taking card sales**, with `commission_est` NULL, shown as "faiz
-   yazılmayıb" on the money page and in the Today queue. Blocking card sales would stop a shop's ordinary trade over
-   a setting; the cost of the gap is only a missing estimate, and the payout still records the actual commission.
-   A second terminal or a plan with no rate stays hidden from sellers (BR-19).
+   yazılmayıb" on the money page and in the Today queue; the payout still records the actual commission. A second
+   terminal or a plan with no rate stays hidden from sellers (BR-19).
 2. **The markup is refunded in proportion to the installment money refunded**, rounded to 1 qəpik, the last refund
-   of the leg taking the remainder. A customer who returns goods should not keep paying for an installment they no
-   longer have, and a refund the customer can check by hand avoids disputes.
+   of the leg taking the remainder.
 3. **Installment is sold only at the till in v1.** It is the only place with an approved design; pickup, deposits,
-   courier and debt repaid take card with a terminal. Adding installment there later is the same leg on more paths.
+   courier and debt repaid take card with a terminal.
 4. **Payouts work whether the bank pays installment money with card money or apart** (§3, streams). This answers
-   usability finding 9 without waiting for the pilot bank; asking the bank still tells the owner what to expect.
+   usability finding 9 without waiting for the pilot bank.
 
-## 12. Blocked
-
-None: every existing name above was found on `main`.

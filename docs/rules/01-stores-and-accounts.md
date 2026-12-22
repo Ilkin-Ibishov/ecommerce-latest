@@ -3,8 +3,12 @@
 Status letters and sources: `docs/business-rules.md`.
 
 - D One database, `store_id` on every row; one account and phone per store [decisions 2026-11-30].
-- D Phone and password sign-in; WhatsApp code only to sign up or reset [Ilkin 2026-12-14, decisions].
-- B Customers may order as guests. Sign-in is optional.
+- D Phone and password sign-in; WhatsApp code only to sign up, to reset, or to confirm an online order
+  [Ilkin 2026-12-14, decisions; order Ilkin 2026-12-22, #588].
+- D A customer orders with a number confirmed by a WhatsApp code; the right code signs them in, creating the account
+  when there is none, and places the order. A typed number alone never signs anyone in, and the screen never says
+  whether it has an account. Checkout offers the code first and "Şifrəm var" beside it, and no new password. If the
+  code is late it shows the shop's phone [Ilkin 2026-12-22, #588]. Built in #588. Replaces "customers may order as guests".
 - D A deleted store is soft-deleted for 30 days, then purged [decisions, store-deletion].
 - D Own domain: in v1, Pro plan only (not Start, Biznes or the free trial). Only the owner adds or removes it, in
   admin. It works once our TXT check passes and the certificate is issued; the platform subdomain keeps working. A

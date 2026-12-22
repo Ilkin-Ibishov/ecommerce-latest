@@ -91,7 +91,10 @@ import type {
   CounterCustomerLimitRequest,
   CounterCustomerRequest,
   CounterDebtReversalRequest,
+  CounterFavoriteRequest,
+  CounterFavorites,
   CounterLookupParams,
+  CounterLookupRequest,
   CounterLookupResult,
   CounterRepaymentRequest,
   CounterSettingsRequest,
@@ -307,8 +310,6 @@ import type {
   ReviewEligibility,
   RoleTemplate,
   SaveStoreRoleRequest,
-  SearchProductImages200,
-  SearchProductImagesRequest,
   SelfDeliveredRequest,
   SelfDeliveryState,
   SendWhatsappSettingsTest200,
@@ -3698,7 +3699,7 @@ export const useUpdateReservationPrice = <TError = ErrorType<ErrorResponse | voi
       return useMutation(getUpdateReservationPriceMutationOptions(options));
     }
 
-export const getCounterLookupUrl = (params: CounterLookupParams,) => {
+export const getCounterLookupUrl = (params?: CounterLookupParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -3714,9 +3715,10 @@ export const getCounterLookupUrl = (params: CounterLookupParams,) => {
 }
 
 /**
- * @summary Find variants by exact barcode, else by name or SKU (staff)
+ * Exactly one of q and product_id. A tap on a till favourite (#578) sends product_id.
+ * @summary Find variants by exact barcode, else by name or SKU, or every variant of one product (staff)
  */
-export const counterLookup = async (params: CounterLookupParams, options?: RequestInit): Promise<CounterLookupResult> => {
+export const counterLookup = async (params?: CounterLookupParams, options?: RequestInit): Promise<CounterLookupResult> => {
 
   return customFetch<CounterLookupResult>(getCounterLookupUrl(params),
   {
@@ -3738,7 +3740,7 @@ export const getCounterLookupQueryKey = (params?: CounterLookupParams,) => {
     }
 
 
-export const getCounterLookupQueryOptions = <TData = Awaited<ReturnType<typeof counterLookup>>, TError = ErrorType<ErrorResponse | void>>(params: CounterLookupParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof counterLookup>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getCounterLookupQueryOptions = <TData = Awaited<ReturnType<typeof counterLookup>>, TError = ErrorType<ErrorResponse | void>>(params?: CounterLookupParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof counterLookup>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -3761,11 +3763,11 @@ export type CounterLookupQueryError = ErrorType<ErrorResponse | void>
 
 
 /**
- * @summary Find variants by exact barcode, else by name or SKU (staff)
+ * @summary Find variants by exact barcode, else by name or SKU, or every variant of one product (staff)
  */
 
 export function useCounterLookup<TData = Awaited<ReturnType<typeof counterLookup>>, TError = ErrorType<ErrorResponse | void>>(
- params: CounterLookupParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof counterLookup>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ params?: CounterLookupParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof counterLookup>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
@@ -3781,6 +3783,298 @@ export function useCounterLookup<TData = Awaited<ReturnType<typeof counterLookup
 
 
 
+
+export const getCounterLookupByBodyUrl = () => {
+
+
+
+
+  return `/api/admin/counter/lookup`
+}
+
+/**
+ * Changes nothing. Exactly one of q and product_id.
+ * @summary The same search with the text in the body, so the browser's permission request is not repeated for every text
+ */
+export const counterLookupByBody = async (counterLookupRequest: CounterLookupRequest, options?: RequestInit): Promise<CounterLookupResult> => {
+
+  return customFetch<CounterLookupResult>(getCounterLookupByBodyUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      counterLookupRequest,)
+  }
+);}
+
+
+
+
+export const getCounterLookupByBodyMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof counterLookupByBody>>, TError,{data: BodyType<CounterLookupRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof counterLookupByBody>>, TError,{data: BodyType<CounterLookupRequest>}, TContext> => {
+
+const mutationKey = ['counterLookupByBody'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof counterLookupByBody>>, {data: BodyType<CounterLookupRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  counterLookupByBody(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CounterLookupByBodyMutationResult = NonNullable<Awaited<ReturnType<typeof counterLookupByBody>>>
+    export type CounterLookupByBodyMutationBody = BodyType<CounterLookupRequest>
+    export type CounterLookupByBodyMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary The same search with the text in the body, so the browser's permission request is not repeated for every text
+ */
+export const useCounterLookupByBody = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof counterLookupByBody>>, TError,{data: BodyType<CounterLookupRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof counterLookupByBody>>,
+        TError,
+        {data: BodyType<CounterLookupRequest>},
+        TContext
+      > => {
+      return useMutation(getCounterLookupByBodyMutationOptions(options));
+    }
+
+export const getListCounterFavoritesUrl = () => {
+
+
+
+
+  return `/api/admin/counter/favorites`
+}
+
+/**
+ * @summary The till's favourites, in the order they were added (#578)
+ */
+export const listCounterFavorites = async ( options?: RequestInit): Promise<CounterFavorites> => {
+
+  return customFetch<CounterFavorites>(getListCounterFavoritesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCounterFavoritesQueryKey = () => {
+    return [
+    `/api/admin/counter/favorites`
+    ] as const;
+    }
+
+
+export const getListCounterFavoritesQueryOptions = <TData = Awaited<ReturnType<typeof listCounterFavorites>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCounterFavorites>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCounterFavoritesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCounterFavorites>>> = ({ signal }) => listCounterFavorites({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCounterFavorites>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCounterFavoritesQueryResult = NonNullable<Awaited<ReturnType<typeof listCounterFavorites>>>
+export type ListCounterFavoritesQueryError = ErrorType<void>
+
+
+/**
+ * @summary The till's favourites, in the order they were added (#578)
+ */
+
+export function useListCounterFavorites<TData = Awaited<ReturnType<typeof listCounterFavorites>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCounterFavorites>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCounterFavoritesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAddCounterFavoriteUrl = () => {
+
+
+
+
+  return `/api/admin/counter/favorites`
+}
+
+/**
+ * A product that is already in the list is not an error. Returns the new list.
+ * @summary Add a product at the end of the till's favourites (at most 5, audited;
+ */
+export const addCounterFavorite = async (counterFavoriteRequest: CounterFavoriteRequest, options?: RequestInit): Promise<CounterFavorites> => {
+
+  return customFetch<CounterFavorites>(getAddCounterFavoriteUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      counterFavoriteRequest,)
+  }
+);}
+
+
+
+
+export const getAddCounterFavoriteMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addCounterFavorite>>, TError,{data: BodyType<CounterFavoriteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addCounterFavorite>>, TError,{data: BodyType<CounterFavoriteRequest>}, TContext> => {
+
+const mutationKey = ['addCounterFavorite'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addCounterFavorite>>, {data: BodyType<CounterFavoriteRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  addCounterFavorite(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddCounterFavoriteMutationResult = NonNullable<Awaited<ReturnType<typeof addCounterFavorite>>>
+    export type AddCounterFavoriteMutationBody = BodyType<CounterFavoriteRequest>
+    export type AddCounterFavoriteMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Add a product at the end of the till's favourites (at most 5, audited;
+ */
+export const useAddCounterFavorite = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addCounterFavorite>>, TError,{data: BodyType<CounterFavoriteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof addCounterFavorite>>,
+        TError,
+        {data: BodyType<CounterFavoriteRequest>},
+        TContext
+      > => {
+      return useMutation(getAddCounterFavoriteMutationOptions(options));
+    }
+
+export const getRemoveCounterFavoriteUrl = (productId: string,) => {
+
+
+
+
+  return `/api/admin/counter/favorites/${productId}`
+}
+
+/**
+ * A product that is not in the list is not an error. Returns the new list.
+ * @summary Take a product out of the till's favourites (audited;
+ */
+export const removeCounterFavorite = async (productId: string, options?: RequestInit): Promise<CounterFavorites> => {
+
+  return customFetch<CounterFavorites>(getRemoveCounterFavoriteUrl(productId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getRemoveCounterFavoriteMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeCounterFavorite>>, TError,{productId: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeCounterFavorite>>, TError,{productId: string}, TContext> => {
+
+const mutationKey = ['removeCounterFavorite'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeCounterFavorite>>, {productId: string}> = (props) => {
+          const {productId} = props ?? {};
+
+          return  removeCounterFavorite(productId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveCounterFavoriteMutationResult = NonNullable<Awaited<ReturnType<typeof removeCounterFavorite>>>
+
+    export type RemoveCounterFavoriteMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Take a product out of the till's favourites (audited;
+ */
+export const useRemoveCounterFavorite = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeCounterFavorite>>, TError,{productId: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof removeCounterFavorite>>,
+        TError,
+        {productId: string},
+        TContext
+      > => {
+      return useMutation(getRemoveCounterFavoriteMutationOptions(options));
+    }
 
 export const getListCounterBundlesUrl = () => {
 
@@ -16033,78 +16327,6 @@ export const useReorderProductImages = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getReorderProductImagesMutationOptions(options));
-    }
-
-export const getSearchProductImagesUrl = (id: string,) => {
-
-
-
-
-  return `/api/admin/products/${id}/images/search`
-}
-
-/**
- * @summary Search the web for product images
- */
-export const searchProductImages = async (id: string,
-    searchProductImagesRequest: SearchProductImagesRequest, options?: RequestInit): Promise<SearchProductImages200> => {
-
-  return customFetch<SearchProductImages200>(getSearchProductImagesUrl(id),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      searchProductImagesRequest,)
-  }
-);}
-
-
-
-
-export const getSearchProductImagesMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof searchProductImages>>, TError,{id: string;data: BodyType<SearchProductImagesRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof searchProductImages>>, TError,{id: string;data: BodyType<SearchProductImagesRequest>}, TContext> => {
-
-const mutationKey = ['searchProductImages'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof searchProductImages>>, {id: string;data: BodyType<SearchProductImagesRequest>}> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  searchProductImages(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type SearchProductImagesMutationResult = NonNullable<Awaited<ReturnType<typeof searchProductImages>>>
-    export type SearchProductImagesMutationBody = BodyType<SearchProductImagesRequest>
-    export type SearchProductImagesMutationError = ErrorType<ErrorResponse>
-
-    /**
- * @summary Search the web for product images
- */
-export const useSearchProductImages = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof searchProductImages>>, TError,{id: string;data: BodyType<SearchProductImagesRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
-        Awaited<ReturnType<typeof searchProductImages>>,
-        TError,
-        {id: string;data: BodyType<SearchProductImagesRequest>},
-        TContext
-      > => {
-      return useMutation(getSearchProductImagesMutationOptions(options));
     }
 
 export const getLookupProductImagesByBarcodeUrl = (id: string,) => {

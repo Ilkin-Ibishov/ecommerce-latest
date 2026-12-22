@@ -1,0 +1,44 @@
+# Design note: delivery v2, phase 3 (epic #515, issues #506 and #508)
+
+Phase 3 lets a customer say how and when they get an order, and keeps the promised dates on it. The owner approved the
+technical document on 2026-12-22; this note keeps what the code cannot say.
+
+Status: step 1 (database) is built. Steps 2 to 6 follow in their own PRs.
+
+## 1. Decisions
+
+- **One calendar, in SQL.** `compute_delivery_window`, `delivery_day_options` and the refusals in `apply_order_schedule`
+  share it. The API passes the days on; the browser only formats them, so its time zone changes nothing (E-01, E-02).
+- **`p_schedule jsonb`** is the last argument of the two `*_with_delivery` functions only, as `p_address` in phase 2.
+  `place_order` and `place_manual_order` stay as they are. #508 asks for the slot lock inside `place_order`: it is in the
+  same transaction, in the function its wrapper calls.
+- **A chosen day is the promise:** `promised_from = promised_to = the day`. No third date column.
+- **The slot row is locked, then the day's orders are counted.** No counter to keep in step. The slot is the last lock of a
+  placement (coupon, variants, order, slot). Nothing is held while the form is open.
+- **"Closed later" (E-03) is computed** in `order_marks.closed_day` on reading, not stored.
+- **#506's example contradicts its rule.** The rule gives Monday to Tuesday for a Friday 16:00 order with 0-1 days; the
+  acceptance criterion says Wednesday. The code follows the rule.
+
+## 2. Limits kept on purpose
+
+- One cutoff for pickup and delivery; a slot repeats on every working day (peak days: #509).
+- A store with no delivery method is not asked for a time.
+- Staff who change an order's method keep its dates; a move between pickup and delivery frees the slot's place and leaves
+  the hours readable. Choosing new dates is #510.
+
+## 3. Order of work
+
+| Step | Contents |
+|---|---|
+| 1 | Database: migrations `20261223090000` to `20261223090600` |
+| 2 | API: accepts `delivery_time`, not required yet; deployed by hand |
+| 3 | Settings: cutoff, weekdays, closed days, slots |
+| 4 | Checkout and phone orders, only after step 2 is live |
+| 5 | Order pages, lists, courier card |
+| 6 | API: a missing time answer is refused |
+
+## 4. Migrations and existing data
+
+Every new column on `orders` is nullable without a default: old orders keep NULL, and no row is rewritten. The two new
+tables start empty. A caller without `p_schedule` (the API before step 2) still places orders; the window is stored,
+without an answer. Applies the same way to an empty database and to one with rows.

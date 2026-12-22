@@ -185,6 +185,8 @@ export default {
       create_counter_customer: "Kassa müştərisi əlavə edildi",
       set_counter_customer_limit: "Müştərinin borc limiti dəyişdi",
       update_counter_settings: "Kassa qaydaları dəyişdi",
+      add_counter_favorite: "Kassa favoriti əlavə olundu",
+      remove_counter_favorite: "Kassa favoriti çıxarıldı",
       withdraw_counter_sale: "Satıcı satışı geri çəkdi",
       counter_debt_repayment: "Borc ödənişi yazıldı",
       counter_debt_write_off: "Borc silindi",

@@ -1367,18 +1367,20 @@ export const UpdateReservationPriceResponse = zod.object({
 
 
 /**
- * @summary Find variants by exact barcode, else by name or SKU (staff)
+ * Exactly one of q and product_id. A tap on a till favourite (#578) sends product_id.
+ * @summary Find variants by exact barcode, else by name or SKU, or every variant of one product (staff)
  */
 export const counterLookupQueryQMax = 100;
 
 
 
 export const CounterLookupQueryParams = zod.object({
-  "q": zod.coerce.string().min(1).max(counterLookupQueryQMax)
+  "q": zod.coerce.string().min(1).max(counterLookupQueryQMax).optional(),
+  "product_id": zod.coerce.string().uuid().optional()
 })
 
 export const CounterLookupResponse = zod.object({
-  "matched_by": zod.enum(['barcode', 'search']),
+  "matched_by": zod.enum(['barcode', 'search', 'product']),
   "items": zod.array(zod.object({
   "variant_id": zod.string().uuid(),
   "product_id": zod.string().uuid().describe('The variant\'s product; a manual order (S9) sends it with the variant.'),
@@ -1404,6 +1406,99 @@ export const CounterLookupResponse = zod.object({
   "title": zod.string(),
   "quantity": zod.number()
 })).nullish().describe('A gift box\'s parts (S13), listed under the till line and on the receipt without prices; null for any other item.')
+}))
+})
+
+
+/**
+ * Changes nothing. Exactly one of q and product_id.
+ * @summary The same search with the text in the body, so the browser's permission request is not repeated for every text
+ */
+export const counterLookupByBodyBodyQMax = 100;
+
+
+
+export const CounterLookupByBodyBody = zod.object({
+  "q": zod.string().min(1).max(counterLookupByBodyBodyQMax).optional(),
+  "product_id": zod.string().uuid().optional()
+})
+
+export const CounterLookupByBodyResponse = zod.object({
+  "matched_by": zod.enum(['barcode', 'search', 'product']),
+  "items": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "product_id": zod.string().uuid().describe('The variant\'s product; a manual order (S9) sends it with the variant.'),
+  "sku": zod.string().nullable(),
+  "title": zod.string(),
+  "image": zod.string().nullable(),
+  "options": zod.array(zod.object({
+  "name": zod.string(),
+  "value": zod.string()
+})),
+  "price": zod.number(),
+  "on_hand": zod.number(),
+  "available": zod.number().nullable().describe('On hand less active reservations, never below 0; null for an item that tracks no stock.'),
+  "reserved_quantity": zod.number().describe('Units held by active reservations; the till warns before a sale takes them (rule §3).'),
+  "pack_quantity": zod.number(),
+  "reservations": zod.array(zod.object({
+  "variant_id": zod.string().uuid().optional(),
+  "reservation_number": zod.string(),
+  "customer_name": zod.string(),
+  "quantity": zod.number()
+})),
+  "box_parts": zod.array(zod.object({
+  "title": zod.string(),
+  "quantity": zod.number()
+})).nullish().describe('A gift box\'s parts (S13), listed under the till line and on the receipt without prices; null for any other item.')
+}))
+})
+
+
+/**
+ * @summary The till's favourites, in the order they were added (#578)
+ */
+export const ListCounterFavoritesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "title": zod.string(),
+  "price_min": zod.number().describe('The lowest price of the product\'s variants; the product\'s own price when it has none.'),
+  "price_max": zod.number()
+}))
+})
+
+
+/**
+ * A product that is already in the list is not an error. Returns the new list.
+ * @summary Add a product at the end of the till's favourites (at most 5, audited;
+ */
+export const AddCounterFavoriteBody = zod.object({
+  "product_id": zod.string().uuid()
+})
+
+export const AddCounterFavoriteResponse = zod.object({
+  "items": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "title": zod.string(),
+  "price_min": zod.number().describe('The lowest price of the product\'s variants; the product\'s own price when it has none.'),
+  "price_max": zod.number()
+}))
+})
+
+
+/**
+ * A product that is not in the list is not an error. Returns the new list.
+ * @summary Take a product out of the till's favourites (audited;
+ */
+export const RemoveCounterFavoriteParams = zod.object({
+  "productId": zod.coerce.string().uuid()
+})
+
+export const RemoveCounterFavoriteResponse = zod.object({
+  "items": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "title": zod.string(),
+  "price_min": zod.number().describe('The lowest price of the product\'s variants; the product\'s own price when it has none.'),
+  "price_max": zod.number()
 }))
 })
 
@@ -1461,6 +1556,8 @@ export const postCounterSaleBodyLinesItemChargedUnitPriceMin = 0;
 
 export const postCounterSaleBodyLinesItemCountedQuantityMax = 10000;
 
+export const postCounterSaleBodyLinesItemDiscountValueMin = 0.01;
+
 export const postCounterSaleBodyLinesMax = 200;
 
 
@@ -1482,7 +1579,9 @@ export const PostCounterSaleBody = zod.object({
   "quantity": zod.number().min(1).max(postCounterSaleBodyLinesItemQuantityMax),
   "charged_unit_price": zod.number().min(postCounterSaleBodyLinesItemChargedUnitPriceMin),
   "bundle_id": zod.string().uuid().nullish().describe('Old till bundles are gone (S13 gift boxes); a line with a bundle_id is refused (400 old_bundle).'),
-  "counted_quantity": zod.number().min(1).max(postCounterSaleBodyLinesItemCountedQuantityMax).optional().describe('The seller\'s count \"I counted, there are N\" for an item short of on hand (rule §3). N must be above on hand and at most the cart\'s quantity of the item, once per item, and the item must have no active reservation (409 till_correction_invalid \/ till_correction_reserved).')
+  "counted_quantity": zod.number().min(1).max(postCounterSaleBodyLinesItemCountedQuantityMax).optional().describe('The seller\'s count \"I counted, there are N\" for an item short of on hand (rule §3). N must be above on hand and at most the cart\'s quantity of the item, once per item, and the item must have no active reservation (409 till_correction_invalid \/ till_correction_reserved).'),
+  "discount_type": zod.enum(['percent', 'amount']).optional().describe('The line\'s own discount: percent is of the whole line, amount is AZN off the whole line. Send it with discount_value. Not for a gift box (409 box_no_line_discount).'),
+  "discount_value": zod.number().min(postCounterSaleBodyLinesItemDiscountValueMin).optional().describe('Up to 100 for a percent, up to the line for an amount, at most two decimals (400 invalid_line_discount).')
 })).min(1).max(postCounterSaleBodyLinesMax)
 })
 
@@ -4923,27 +5022,6 @@ export const ReorderProductImagesBody = zod.object({
 })
 
 export const ReorderProductImagesResponse = zod.record(zod.string(), zod.unknown())
-
-
-/**
- * @summary Search the web for product images
- */
-export const SearchProductImagesParams = zod.object({
-  "id": zod.coerce.string()
-})
-
-export const searchProductImagesBodyQueryMin = 2;
-export const searchProductImagesBodyQueryMax = 200;
-
-
-export const searchProductImagesBodyQueryRegExp = new RegExp('\\S.\*\\S');
-
-
-export const SearchProductImagesBody = zod.object({
-  "query": zod.string().min(searchProductImagesBodyQueryMin).max(searchProductImagesBodyQueryMax).regex(searchProductImagesBodyQueryRegExp)
-})
-
-export const SearchProductImagesResponse = zod.record(zod.string(), zod.unknown())
 
 
 /**

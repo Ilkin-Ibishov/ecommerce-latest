@@ -57,6 +57,22 @@ describe("Till sales list: approval tab and notes", () => {
     ]));
   });
 
+  it("AC-12: notes a line's own discount on both tabs, beside a changed price only when there is one", async () => {
+    const sale = {
+      ...held, counter_sale_lines: [
+        line({ line_no: 1, discount_type: "percent", discount_value: 10, line_discount: 3 }),
+        line({ line_no: 2, discount_type: "amount", discount_value: 5, line_discount: 5, price_mismatch: true, product_variants: { sku: "V", products: null } }),
+      ],
+    };
+    const notes = ["Endirim: Saat $& dəsti, 10% (−3.00 AZN)", "Qiymət dəyişib: 145.00 AZN → 20.00 AZN (V)", "Endirim: V, −5.00 AZN"];
+    const shown = () => screen.getAllByRole("listitem").map((li) => li.textContent);
+    serve([sale], () => json({ items: [sale], total: 1 }));
+    render(React.createElement(CounterSalesPage));
+    await waitFor(() => expect(shown()).toEqual(notes));
+    fireEvent.click(await screen.findByRole("tab", { name: "Təsdiq gözləyir (1)" }));
+    expect(shown()).toEqual(notes);
+  });
+
   it("a sale still waiting for approval says a reserved item is in it, not that it was sold", async () => {
     serve([{ ...held, counter_sale_lines: [line({ reservation_override: true })] }], none);
     render(React.createElement(CounterSalesPage));

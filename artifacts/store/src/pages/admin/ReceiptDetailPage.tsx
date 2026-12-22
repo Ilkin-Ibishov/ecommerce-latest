@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useRoute } from "wouter";
 import { ArrowLeft, CheckCircle2, RotateCcw, Trash2, AlertTriangle } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
@@ -33,20 +33,34 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // A receipt already on the screen stays there when a later read fails, so nothing being typed is lost.
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const [linesOnTheWay, setLinesOnTheWay] = useState(0);
+  const readSeq = useRef(0); // an answer to an older read is dropped
+  const shownId = useRef<string | undefined>(undefined);
 
   const fetchReceipt = useCallback(async () => {
     if (!receiptId) return;
+    const mine = ++readSeq.current;
     try {
       setLoading(true);
       setErrorMsg(null);
       const data = await adminJson<ReceiptDetailResponse>(apiUrl(`/admin/receipts/${receiptId}`));
+      if (mine !== readSeq.current) return;
+      shownId.current = receiptId;
       setReceipt(data);
       setLines(Array.isArray(data?.lines) ? data.lines : []);
+      setRefreshFailed(false);
     } catch (err: unknown) {
+      if (mine !== readSeq.current) return;
+      if (shownId.current === receiptId) {
+        setRefreshFailed(true);
+        return;
+      }
       setReceipt(null);
       setErrorMsg(err instanceof Error ? err.message : "Failed to load receipt");
     } finally {
-      setLoading(false);
+      if (mine === readSeq.current) setLoading(false);
     }
   }, [receiptId]);
 
@@ -58,7 +72,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
     receipt, receiptId, seesCost, fetchReceipt, setErrorMsg, setActionLoading,
   });
   const {
-    lineBusy, reverseOpen, setReverseOpen, reverseReason, setReverseReason,
+    reverseOpen, setReverseOpen, reverseReason, setReverseReason,
     reverseError, setReverseError, handleAddLine, handleUpdateLine, handleDeleteLine,
     handleDiscardDraft, handlePost, handleReverse, submitReverse,
   } = useReceiptActions({
@@ -140,7 +154,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
             <button
               type="button"
               onClick={handlePost}
-              disabled={actionLoading || lines.length === 0 || missingCostCount > 0}
+              disabled={actionLoading || lines.length === 0 || missingCostCount > 0 || linesOnTheWay > 0 || refreshFailed}
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition"
             >
               <CheckCircle2 size={16} /> {t("Admin.Receipts.post")}
@@ -165,6 +179,19 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
         </div>
       )}
 
+      {refreshFailed && (
+        <div role="alert" className="p-3 text-sm text-destructive bg-destructive/10 rounded-xl flex flex-wrap items-center justify-between gap-2">
+          {t("Admin.Receipts.refreshFailed")}
+          <button
+            type="button"
+            onClick={() => void fetchReceipt()}
+            className="px-3 py-1.5 rounded-lg border border-destructive/40 bg-background text-foreground text-xs font-medium hover:bg-muted transition"
+          >
+            {t("Admin.Common.retry")}
+          </button>
+        </div>
+      )}
+
       {isDraft && missingCostCount > 0 && (
         <div
           role="status"
@@ -173,7 +200,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
         >
           <AlertTriangle size={16} className="shrink-0 text-warning" aria-hidden="true" />
           <span>
-            {missingCostCount} line(s) are missing a unit cost. Enter a unit cost for every line before posting.
+            {t("Admin.Receipts.missingCostLines").replace("{count}", String(missingCostCount))}
           </span>
         </div>
       )}
@@ -190,7 +217,16 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
 
       {isDraft && (
         <div className="bg-muted/10 border border-border rounded-xl p-4">
-          <ReceiptScannerBar seesCost={seesCost} disabled={lineBusy} onAddLine={handleAddLine} />
+          <ReceiptScannerBar
+            key={receipt.id}
+            seesCost={seesCost}
+            canLookup={can("counter.view")}
+            disabled={actionLoading}
+            nextSortOrder={lines.reduce((max, l) => Math.max(max, l.sort_order ?? 0), 0) + 1}
+            onAddLine={handleAddLine}
+            onRefresh={fetchReceipt}
+            onPendingChange={setLinesOnTheWay}
+          />
         </div>
       )}
 

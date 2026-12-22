@@ -4,15 +4,16 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-7 files. The subject column is the file's own first sentence, so a
+8 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
-| [`bank-commission-407.md`](bank-commission-407.md) | Design note: bank commission per terminal and installment term (#407) | A store today has one bank commission rate, and the money page estimates card commission at today's rate. | 16 KB |
+| [`bank-commission-407.md`](bank-commission-407.md) | Design note: bank commission per terminal and installment term (#407) | A store today has one bank commission rate, and the money page estimates card commission at today's rate. | 15 KB |
 | [`data-map-and-flows.md`](data-map-and-flows.md) | Design note: data map and main business flows | What the system stores, area by area, and how the main jobs of a shop move through it. | 12 KB |
 | [`delivery-v2-phase-1.md`](delivery-v2-phase-1.md) | Design note: delivery v2, phase 1 (epic #515, first issue #492) | Epic #515 reworks delivery so that every store, with or without its own courier, can finish a delivery order. | 15 KB |
 | [`delivery-v2-phase-2.md`](delivery-v2-phase-2.md) | Design note: delivery v2, phase 2 (epic #515, issues #500 to #505) | Phase 2 of epic #515 gives an order a precise address: details (entrance, floor), a saved address book, a Google Maps pin, map links by coordinates, address cha | 7 KB |
+| [`delivery-v2-phase-3.md`](delivery-v2-phase-3.md) | Design note: delivery v2, phase 3 (epic #515, issues #506 and #508) | Phase 3 lets a customer say how and when they get an order, and keeps the promised dates on it. | 3 KB |
 | [`design-d-full-rollout.md`](design-d-full-rollout.md) | Design D full rollout (latest canvas, all surfaces) | Goal: bring the whole product to the owner's latest "E-commerce UI Redesign" canvas (local copy `Documents\Claude\ecommerce-design\01-E-commerce-UI-Redesign`, v | 6 KB |
 | [`nav-1-admin-modules.md`](nav-1-admin-modules.md) | NAV-1: admin menu by module, a calmer "Bu gün" | table, tiles and labels live there). | 4 KB |
 | [`roles-and-permissions.md`](roles-and-permissions.md) | Design note: roles and permissions (#276; store roles since #544) | Who may do what in a store's admin. | 10 KB |

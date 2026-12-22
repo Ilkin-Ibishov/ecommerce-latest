@@ -40,7 +40,7 @@
   },
   "vars": {
     "PLATFORM_DOMAIN": "satio.website",
-    "API_ORIGIN": "https://api-production-2c05c05d.up.railway.app"
+    "API_ORIGIN": "https://api-production-df0115cb.up.railway.app"
   },
   "env": {
     "test": {

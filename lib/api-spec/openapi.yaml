@@ -1361,15 +1361,22 @@ paths:
     get:
       operationId: counterLookup
       tags: [counter]
-      summary: Find variants by exact barcode, else by name or SKU (staff)
+      summary: Find variants by exact barcode, else by name or SKU, or every variant of one product (staff)
+      description: Exactly one of q and product_id. A tap on a till favourite (#578) sends product_id.
       parameters:
         - name: q
           in: query
-          required: true
+          required: false
           schema:
             type: string
             minLength: 1
             maxLength: 100
+        - name: product_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: OK
@@ -1377,6 +1384,120 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CounterLookupResult"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+    post:
+      operationId: counterLookupByBody
+      tags: [counter]
+      summary: The same search with the text in the body, so the browser's permission request is not repeated for every text
+      description: Changes nothing. Exactly one of q and product_id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CounterLookupRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CounterLookupResult"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+  /admin/counter/favorites:
+    get:
+      operationId: listCounterFavorites
+      tags: [counter]
+      summary: The till's favourites, in the order they were added (#578)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CounterFavorites"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+    post:
+      operationId: addCounterFavorite
+      tags: [counter]
+      summary: Add a product at the end of the till's favourites (at most 5, audited; #578)
+      description: A product that is already in the list is not an error. Returns the new list.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CounterFavoriteRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CounterFavorites"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: No such product in this store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: favorites_full
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/counter/favorites/{productId}:
+    delete:
+      operationId: removeCounterFavorite
+      tags: [counter]
+      summary: Take a product out of the till's favourites (audited; #578)
+      description: A product that is not in the list is not an error. Returns the new list.
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CounterFavorites"
         "400":
           description: Invalid request
           content:
@@ -7159,38 +7280,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
-  /admin/products/{id}/images/search:
-    post:
-      operationId: searchProductImages
-      tags: [products]
-      summary: Search the web for product images
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SearchProductImagesRequest"
-      responses:
-        "200":
-          description: Image results
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-        "400":
-          description: Invalid body
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-
   /admin/products/{id}/images/barcode:
     post:
       operationId: lookupProductImagesByBarcode
@@ -11266,6 +11355,17 @@ components:
                   The seller's count "I counted, there are N" for an item short of on hand (rule §3). N must be above
                   on hand and at most the cart's quantity of the item, once per item, and the item must have no
                   active reservation (409 till_correction_invalid / till_correction_reserved).
+              discount_type:
+                type: string
+                enum: [percent, amount]
+                description: >-
+                  The line's own discount: percent is of the whole line, amount is AZN off the whole line. Send it with
+                  discount_value. Not for a gift box (409 box_no_line_discount).
+              discount_value:
+                type: number
+                minimum: 0.01
+                description: >-
+                  Up to 100 for a percent, up to the line for an amount, at most two decimals (400 invalid_line_discount).
             required: [variant_id, quantity, charged_unit_price]
       required: [id, sold_at, displayed_total, lines]
     CounterLookupItem:
@@ -11337,17 +11437,56 @@ components:
                 type: integer
             required: [title, quantity]
       required: [variant_id, product_id, sku, title, image, options, price, on_hand, available, reserved_quantity, pack_quantity, reservations]
+    CounterLookupRequest:
+      type: object
+      properties:
+        q:
+          type: string
+          minLength: 1
+          maxLength: 100
+        product_id:
+          type: string
+          format: uuid
     CounterLookupResult:
       type: object
       properties:
         matched_by:
           type: string
-          enum: [barcode, search]
+          enum: [barcode, search, product]
         items:
           type: array
           items:
             $ref: "#/components/schemas/CounterLookupItem"
       required: [matched_by, items]
+    CounterFavoriteRequest:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+      required: [product_id]
+    CounterFavorite:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        price_min:
+          type: number
+          description: The lowest price of the product's variants; the product's own price when it has none.
+        price_max:
+          type: number
+      required: [product_id, title, price_min, price_max]
+    CounterFavorites:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CounterFavorite"
+      required: [items]
     InboxEvent:
       type: object
       properties:
@@ -13552,17 +13691,6 @@ components:
             format: uuid
       required:
         - image_ids
-
-    SearchProductImagesRequest:
-      type: object
-      properties:
-        query:
-          type: string
-          minLength: 2
-          maxLength: 200
-          pattern: "\\S.*\\S"
-      required:
-        - query
 
     BarcodeImageLookupRequest:
       type: object

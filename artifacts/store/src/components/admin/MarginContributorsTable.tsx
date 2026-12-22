@@ -121,7 +121,7 @@ export function MarginContributorsTable({
         <p className="text-xs text-muted-foreground py-4 text-center">{t("Admin.Margins.empty")}</p>
       ) : (
         <>
-          <div className="overflow-x-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" role="region" aria-labelledby={captionId} tabIndex={0}>
+          <div className="admin-scroll-x overflow-x-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" role="region" aria-labelledby={captionId} tabIndex={0}>
             <table className="w-full min-w-[640px] text-left text-xs">
               <caption className="sr-only">{title}</caption>
               <thead className="bg-muted/30 border-b border-border text-muted-foreground">
@@ -141,7 +141,7 @@ export function MarginContributorsTable({
                   const pos = c.gross_margin >= 0;
                   return (
                     <tr key={c.variant_id} className="hover:bg-muted/20 transition">
-                      <td className="px-3 py-2 font-sans font-medium text-foreground max-w-[180px] truncate">
+                      <td title={c.product_title} className="px-3 py-2 font-sans font-medium text-foreground max-w-[132px] truncate sm:max-w-[180px]">
                         {c.product_title}
                       </td>
                       <td className="px-3 py-2 text-muted-foreground">{c.sku ?? "—"}</td>

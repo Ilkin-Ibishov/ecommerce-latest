@@ -5,5 +5,8 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CounterFavorite } from './counterFavorite';
 
-export type SearchProductImages200 = { [key: string]: unknown };
+export interface CounterFavorites {
+  items: CounterFavorite[];
+}
