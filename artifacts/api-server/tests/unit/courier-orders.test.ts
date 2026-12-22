@@ -11,6 +11,7 @@ const ORDERS = [
     delivery_address: "Baku", city: "Baku", delivery_method_name: "Courier", notes: null, courier_note: null,
     building: "12A", entrance: "2", floor: null, apartment: "41", landmark: null, delivery_lat: 40.4093, delivery_lng: 49.8671,
     total_azn: 50, created_at: "2026-12-16T00:00:00Z", updated_at: "2026-12-16T00:00:00Z", order_items: [],
+    promised_from: "2026-12-18", promised_to: "2026-12-18", delivery_time_choice: "date", delivery_slot_start: "10:00:00", delivery_slot_end: "14:00:00",
   },
   {
     id: "ord-2", status: "delivered", customer_name: "Done", customer_phone: "+994501112244",
@@ -65,6 +66,15 @@ describe("GET /courier/orders", () => {
     const body = await res.json();
     expect(body).toHaveLength(3);
     expect(byId(body, "ord-1").to_collect).toBe(35);
+  });
+
+  it("says when the customer expects the order (#506, #508)", async () => {
+    const body = await (await fetch(`${base}/courier/orders`)).json();
+    expect(byId(body, "ord-1")).toMatchObject({
+      promised_from: "2026-12-18", promised_to: "2026-12-18", delivery_time_choice: "date",
+      delivery_slot_start: "10:00", delivery_slot_end: "14:00", next_delivery_date: null,
+    });
+    expect(byId(body, "ord-2")).toMatchObject({ promised_from: null, delivery_time_choice: null, delivery_slot_start: null });
   });
 
   it("shows the address details on an open order and hides them once it is finished (#500, BR-19)", async () => {

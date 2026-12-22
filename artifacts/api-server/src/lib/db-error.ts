@@ -168,6 +168,10 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   OR017: { status: 400, error: "packing_reason_required" },
   OR018: { status: 409, error: "packing_edit_after_trip" },
   OR019: { status: 403, error: "packing_edit_owner_only" },
+  // #508: the day or hours chosen for an order.
+  OR020: { status: 400, error: "delivery_date_too_far" },
+  OR021: { status: 409, error: "delivery_date_unavailable" },
+  OR022: { status: 409, error: "delivery_slot_full" },
   // S10 delivery methods, the order's delivery and couriers.
   DL001: { status: 400, error: "unknown_city" },
   DL002: { status: 400, error: "delivery_method_unavailable" },

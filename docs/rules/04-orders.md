@@ -64,7 +64,7 @@ Status letters and sources: `docs/business-rules.md`.
   today, or from tomorrow at or after the cutoff, plus the method's days counted in working days; it is stored on the
   order and later edits of the method or settings never move it. A method without days promises nothing. Stock is held at
   placement; an order due more than 2 days ahead is not listed as an aged hold. A chosen day the store closes later is
-  flagged on the order [Ilkin 2026-12-22, #506, #508]. The database part is built; the API and the screens follow.
+  flagged on the order [Ilkin 2026-12-22, #506, #508]. The database and the API are built; the screens follow.
   Details: `docs/design-notes/delivery-v2-phase-3.md`.
 - D Payment is on delivery (cash or card to the courier), or paid in advance by card-to-card transfer ("kartdan
   karta"). When the transfer shows on the receiving card, staff mark the order "paid, transfer" and type the amount;

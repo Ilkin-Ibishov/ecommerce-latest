@@ -142,9 +142,14 @@ import type {
   DeliveryAttemptResult,
   DeliveryAttemptsResponse,
   DeliveryCityList,
+  DeliveryClosedDayInput,
+  DeliveryDays,
   DeliveryMethod,
   DeliveryMethodInput,
   DeliveryMethodList,
+  DeliverySchedule,
+  DeliverySlotInput,
+  DeliverySlotUpdate,
   EditOrderRequest,
   EditOrderResult,
   ErrorResponse,
@@ -17298,6 +17303,521 @@ export function useListDeliveryMethods<TData = Awaited<ReturnType<typeof listDel
 
 
 
+
+export const getListDeliveryDaysUrl = (id: string,) => {
+
+
+
+
+  return `/api/delivery-methods/${id}/days`
+}
+
+/**
+ * #508. Public. Working days from the method's earliest day to today + 30, in Asia/Baku. Empty for an unknown or switched-off method.
+ * @summary The days and hours a customer can choose for a delivery method
+ */
+export const listDeliveryDays = async (id: string, options?: RequestInit): Promise<DeliveryDays> => {
+
+  return customFetch<DeliveryDays>(getListDeliveryDaysUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDeliveryDaysQueryKey = (id: string,) => {
+    return [
+    `/api/delivery-methods/${id}/days`
+    ] as const;
+    }
+
+
+export const getListDeliveryDaysQueryOptions = <TData = Awaited<ReturnType<typeof listDeliveryDays>>, TError = ErrorType<ErrorResponse>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeliveryDays>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDeliveryDaysQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDeliveryDays>>> = ({ signal }) => listDeliveryDays(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDeliveryDays>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListDeliveryDaysQueryResult = NonNullable<Awaited<ReturnType<typeof listDeliveryDays>>>
+export type ListDeliveryDaysQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary The days and hours a customer can choose for a delivery method
+ */
+
+export function useListDeliveryDays<TData = Awaited<ReturnType<typeof listDeliveryDays>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeliveryDays>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListDeliveryDaysQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetDeliveryScheduleUrl = () => {
+
+
+
+
+  return `/api/admin/delivery-schedule`
+}
+
+/**
+ * #506, #508. Owner only. Closed days from today on. The cutoff and the working weekdays are store settings.
+ * @summary The store's closed days and hours for pickup and delivery
+ */
+export const getDeliverySchedule = async ( options?: RequestInit): Promise<DeliverySchedule> => {
+
+  return customFetch<DeliverySchedule>(getGetDeliveryScheduleUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDeliveryScheduleQueryKey = () => {
+    return [
+    `/api/admin/delivery-schedule`
+    ] as const;
+    }
+
+
+export const getGetDeliveryScheduleQueryOptions = <TData = Awaited<ReturnType<typeof getDeliverySchedule>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDeliverySchedule>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDeliveryScheduleQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeliverySchedule>>> = ({ signal }) => getDeliverySchedule({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDeliverySchedule>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDeliveryScheduleQueryResult = NonNullable<Awaited<ReturnType<typeof getDeliverySchedule>>>
+export type GetDeliveryScheduleQueryError = ErrorType<void>
+
+
+/**
+ * @summary The store's closed days and hours for pickup and delivery
+ */
+
+export function useGetDeliverySchedule<TData = Awaited<ReturnType<typeof getDeliverySchedule>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDeliverySchedule>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDeliveryScheduleQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAddDeliveryClosedDayUrl = () => {
+
+
+
+
+  return `/api/admin/delivery-schedule/closed-days`
+}
+
+/**
+ * #506. Owner only. A day that is closed already is not an error. affected_orders counts the open orders whose customer chose this day; they keep it until staff agree another one.
+ * @summary Close a day for pickup and delivery
+ */
+export const addDeliveryClosedDay = async (deliveryClosedDayInput: DeliveryClosedDayInput, options?: RequestInit): Promise<DeliverySchedule> => {
+
+  return customFetch<DeliverySchedule>(getAddDeliveryClosedDayUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      deliveryClosedDayInput,)
+  }
+);}
+
+
+
+
+export const getAddDeliveryClosedDayMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addDeliveryClosedDay>>, TError,{data: BodyType<DeliveryClosedDayInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addDeliveryClosedDay>>, TError,{data: BodyType<DeliveryClosedDayInput>}, TContext> => {
+
+const mutationKey = ['addDeliveryClosedDay'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addDeliveryClosedDay>>, {data: BodyType<DeliveryClosedDayInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  addDeliveryClosedDay(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddDeliveryClosedDayMutationResult = NonNullable<Awaited<ReturnType<typeof addDeliveryClosedDay>>>
+    export type AddDeliveryClosedDayMutationBody = BodyType<DeliveryClosedDayInput>
+    export type AddDeliveryClosedDayMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Close a day for pickup and delivery
+ */
+export const useAddDeliveryClosedDay = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addDeliveryClosedDay>>, TError,{data: BodyType<DeliveryClosedDayInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof addDeliveryClosedDay>>,
+        TError,
+        {data: BodyType<DeliveryClosedDayInput>},
+        TContext
+      > => {
+      return useMutation(getAddDeliveryClosedDayMutationOptions(options));
+    }
+
+export const getRemoveDeliveryClosedDayUrl = (day: string,) => {
+
+
+
+
+  return `/api/admin/delivery-schedule/closed-days/${day}`
+}
+
+/**
+ * #506. Owner only. A day that is not closed is not an error.
+ * @summary Open a closed day again
+ */
+export const removeDeliveryClosedDay = async (day: string, options?: RequestInit): Promise<DeliverySchedule> => {
+
+  return customFetch<DeliverySchedule>(getRemoveDeliveryClosedDayUrl(day),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getRemoveDeliveryClosedDayMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeDeliveryClosedDay>>, TError,{day: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeDeliveryClosedDay>>, TError,{day: string}, TContext> => {
+
+const mutationKey = ['removeDeliveryClosedDay'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeDeliveryClosedDay>>, {day: string}> = (props) => {
+          const {day} = props ?? {};
+
+          return  removeDeliveryClosedDay(day,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveDeliveryClosedDayMutationResult = NonNullable<Awaited<ReturnType<typeof removeDeliveryClosedDay>>>
+
+    export type RemoveDeliveryClosedDayMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Open a closed day again
+ */
+export const useRemoveDeliveryClosedDay = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeDeliveryClosedDay>>, TError,{day: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof removeDeliveryClosedDay>>,
+        TError,
+        {day: string},
+        TContext
+      > => {
+      return useMutation(getRemoveDeliveryClosedDayMutationOptions(options));
+    }
+
+export const getCreateDeliverySlotUrl = () => {
+
+
+
+
+  return `/api/admin/delivery-schedule/slots`
+}
+
+/**
+ * #508. Owner only. Once a kind has hours, a customer who picks a day must pick hours too.
+ * @summary Add hours for pickup or for delivery
+ */
+export const createDeliverySlot = async (deliverySlotInput: DeliverySlotInput, options?: RequestInit): Promise<DeliverySchedule> => {
+
+  return customFetch<DeliverySchedule>(getCreateDeliverySlotUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      deliverySlotInput,)
+  }
+);}
+
+
+
+
+export const getCreateDeliverySlotMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDeliverySlot>>, TError,{data: BodyType<DeliverySlotInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDeliverySlot>>, TError,{data: BodyType<DeliverySlotInput>}, TContext> => {
+
+const mutationKey = ['createDeliverySlot'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDeliverySlot>>, {data: BodyType<DeliverySlotInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createDeliverySlot(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDeliverySlotMutationResult = NonNullable<Awaited<ReturnType<typeof createDeliverySlot>>>
+    export type CreateDeliverySlotMutationBody = BodyType<DeliverySlotInput>
+    export type CreateDeliverySlotMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Add hours for pickup or for delivery
+ */
+export const useCreateDeliverySlot = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDeliverySlot>>, TError,{data: BodyType<DeliverySlotInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createDeliverySlot>>,
+        TError,
+        {data: BodyType<DeliverySlotInput>},
+        TContext
+      > => {
+      return useMutation(getCreateDeliverySlotMutationOptions(options));
+    }
+
+export const getUpdateDeliverySlotUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/delivery-schedule/slots/${id}`
+}
+
+/**
+ * #508. Owner only. Orders already placed keep the hours they were placed with.
+ * @summary Change a slot's hours or its number of orders
+ */
+export const updateDeliverySlot = async (id: string,
+    deliverySlotUpdate: DeliverySlotUpdate, options?: RequestInit): Promise<DeliverySchedule> => {
+
+  return customFetch<DeliverySchedule>(getUpdateDeliverySlotUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      deliverySlotUpdate,)
+  }
+);}
+
+
+
+
+export const getUpdateDeliverySlotMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDeliverySlot>>, TError,{id: string;data: BodyType<DeliverySlotUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDeliverySlot>>, TError,{id: string;data: BodyType<DeliverySlotUpdate>}, TContext> => {
+
+const mutationKey = ['updateDeliverySlot'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDeliverySlot>>, {id: string;data: BodyType<DeliverySlotUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateDeliverySlot(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDeliverySlotMutationResult = NonNullable<Awaited<ReturnType<typeof updateDeliverySlot>>>
+    export type UpdateDeliverySlotMutationBody = BodyType<DeliverySlotUpdate>
+    export type UpdateDeliverySlotMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Change a slot's hours or its number of orders
+ */
+export const useUpdateDeliverySlot = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDeliverySlot>>, TError,{id: string;data: BodyType<DeliverySlotUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateDeliverySlot>>,
+        TError,
+        {id: string;data: BodyType<DeliverySlotUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateDeliverySlotMutationOptions(options));
+    }
+
+export const getDeleteDeliverySlotUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/delivery-schedule/slots/${id}`
+}
+
+/**
+ * #508. Owner only. Orders keep their hours.
+ * @summary Delete a slot
+ */
+export const deleteDeliverySlot = async (id: string, options?: RequestInit): Promise<DeliverySchedule> => {
+
+  return customFetch<DeliverySchedule>(getDeleteDeliverySlotUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteDeliverySlotMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDeliverySlot>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteDeliverySlot>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteDeliverySlot'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDeliverySlot>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteDeliverySlot(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteDeliverySlotMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDeliverySlot>>>
+
+    export type DeleteDeliverySlotMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Delete a slot
+ */
+export const useDeleteDeliverySlot = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDeliverySlot>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteDeliverySlot>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteDeliverySlotMutationOptions(options));
+    }
 
 export const getListAdminDeliveryMethodsUrl = () => {
 

@@ -6431,7 +6431,7 @@ export type Database = {
         Returns: undefined;
       };
       apply_order_delivery: {
-        Args: { p_city: string; p_method: string; p_order: string };
+        Args: { p_city: string | null; p_method: string; p_order: string };
         Returns: number;
       };
       apply_order_schedule: {
@@ -6829,7 +6829,7 @@ export type Database = {
       edit_order_with_delivery: {
         Args: {
           p_actor: string;
-          p_city: string;
+          p_city: string | null;
           p_contact: Json;
           p_discount: number;
           p_items: Json;
@@ -7100,7 +7100,7 @@ export type Database = {
         Args: {
           p_actor: string;
           p_address?: Json;
-          p_city: string;
+          p_city: string | null;
           p_customer_name: string;
           p_customer_phone: string;
           p_delivery_address: string;
@@ -7137,7 +7137,7 @@ export type Database = {
       place_order_with_delivery: {
         Args: {
           p_address?: Json;
-          p_city: string;
+          p_city: string | null;
           p_coupon_id?: string;
           p_customer_name: string;
           p_customer_phone: string;
