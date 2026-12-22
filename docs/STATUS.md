@@ -1,6 +1,6 @@
 # Project status: current state only
 
-Last updated: 2026-12-18. `main` = `a1abadbe` (#468 merged). Newest migration `20261218130100_admin_save_product_barcode.sql`. Under 5 KB.
+Last updated: 2026-12-22 (facts only; a full handoff is due). `main` = `ec05352a` (#562 merged). Newest migration `20261223090600_order_views_schedule.sql`. Under 5 KB.
 Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `docs/agent-workflow.md` · Tasks/bugs: GitHub Issues.
 
 ## Where things stand
@@ -13,7 +13,7 @@ Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `d
   19/49/99 AZN, 14-day trial; `satio.website` active (`build-landing.ts` reads `VITE_PLATFORM_DOMAIN` / `VITE_API_URL`, #398).
 - **v1 slices done:** S1–S4, P, S6–S13, S15, S16 (#368, isolation review #229). Design D shop window & shop admin
   merged (#393, closes #283/#284; `docs/archive/design-notes/shop-redesign.md`).
-- **Recent merges (#451–#468):** see `git log`. Offline API tests live in `tests/unit/` and run by `env-validation`
+- **Recent merges (#451–#594):** see `git log`. Offline API tests live in `tests/unit/` and run by `env-validation`
   in the `unit` CI job; `api-integration` does not double-run them (#462).
 - **Test vs Production (Free plans, `docs/knowledgebase/test-deployment.md`):**
   - **Test (`main`):** Cloudflare `satio-storefront-test` (`https://test.satio.website`), Supabase `satio-test`
@@ -21,9 +21,9 @@ Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `d
   - **Production (`production`):** Cloudflare `satio-storefront` (`https://satio.website`, `www`/`*.satio.website`),
     Supabase `satio-prod` (`hitzpsmcgyehhngakalg`, Frankfurt, `prod-migrate.yml`, `prod-keepalive.yml`, `db-backup.yml`, `platform_admins` configured), Railway `satio-prod` / `api` (`https://api-production-df0115cb.up.railway.app`, `ams`).
 - **Observability & backups:** Sentry + structured logs (#214/#389, off without DSN); daily encrypted DB backup (#177).
-- **PRs & branches:** open PR only **#375 (Draft)** (`claude/railway-deploy-action` `70b67e3`, waits for Hobby ~2027-01-03).
-  Remote branches are only `main`, `production` and `claude/railway-deploy-action`. `production` is 123 commits behind
-  `main`. Nothing running.
+- **PRs & branches:** open PR **#375 (Draft)** (`claude/railway-deploy-action` `70b67e3`, waits for Hobby ~2027-01-03).
+  Feature branch `feat/bank-commission-407` (`f9b2afd`, #407: design note #567 and schema #573 merged into it; PR 3
+  next). Also `claude/google-maps-address-selection-529be9`, `design-578` and `production` (behind `main`).
 
 ## v1 scope
 

@@ -8,15 +8,17 @@
 import type { AddressDetails } from './addressDetails';
 import type { CreateOrderRequestItemsItem } from './createOrderRequestItemsItem';
 import type { DeliveryLocation } from './deliveryLocation';
+import type { DeliveryTime } from './deliveryTime';
 
 export interface CreateOrderRequest {
   /**
-     * S10. A name from GET /delivery-cities. Required when the store has delivery methods.
+     * S10. A name from GET /delivery-cities. Required when the store has delivery methods, except for pickup (#508).
      * @maxLength 60
      */
   city?: string;
   /** S10. A delivery method that reaches the city. Required when the store has delivery methods. */
   delivery_method_id?: string;
+  delivery_time?: DeliveryTime;
   /**
      * @minItems 1
      * @maxItems 50
@@ -33,10 +35,11 @@ export interface CreateOrderRequest {
      */
   customer_phone?: string;
   /**
+     * Required unless the chosen method is pickup (400 address_required).
      * @minLength 1
      * @maxLength 500
      */
-  delivery_address: string;
+  delivery_address?: string;
   address_details?: AddressDetails | null;
   /** #501. The saved address the customer picked; the order still carries its own address text and details. */
   customer_address_id?: string;

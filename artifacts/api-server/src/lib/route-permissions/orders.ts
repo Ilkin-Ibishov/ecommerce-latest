@@ -16,6 +16,13 @@ export const ORDER_ROUTES: Record<string, string> = {
   "POST /admin/delivery-methods/preset": "OWNER",
   "PATCH /admin/delivery-methods/:id": "OWNER",
   "DELETE /admin/delivery-methods/:id": "OWNER",
+  // admin/delivery-schedule.ts
+  "GET /admin/delivery-schedule": "OWNER",
+  "POST /admin/delivery-schedule/closed-days": "OWNER",
+  "DELETE /admin/delivery-schedule/closed-days/:day": "OWNER",
+  "POST /admin/delivery-schedule/slots": "OWNER",
+  "PATCH /admin/delivery-schedule/slots/:id": "OWNER",
+  "DELETE /admin/delivery-schedule/slots/:id": "OWNER",
   // admin/delivery-steps.ts
   "GET /admin/preparing-step": "orders.view",
   // admin/location-link.ts

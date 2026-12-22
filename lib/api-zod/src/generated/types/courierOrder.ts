@@ -24,6 +24,16 @@ export interface CourierOrder {
   address_changed_at?: string | null;
   city: string | null;
   delivery_method_name: string | null;
+  /** #506. The dates the order was promised (YYYY-MM-DD); equal when the customer chose a day. */
+  promised_from?: string | null;
+  promised_to?: string | null;
+  /** #508. asap or date; null for an order nobody asked. */
+  delivery_time_choice?: string | null;
+  /** HH:MM */
+  delivery_slot_start?: string | null;
+  delivery_slot_end?: string | null;
+  /** #496. The new day after a failed attempt; it replaces the promised dates. */
+  next_delivery_date?: string | null;
   notes: string | null;
   courier_note: string | null;
   total: number;

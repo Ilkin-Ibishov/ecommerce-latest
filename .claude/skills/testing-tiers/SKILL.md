@@ -9,8 +9,10 @@ description: Which test tier runs where (unit and env-validation offline; api-in
 - Fail for one reason. If a test can fail for three unrelated causes, split it.
 - Assert behaviour, not implementation. A test that breaks on a rename but not on a wrong result
   is worse than no test.
-- Use the existing helpers in `artifacts/api-server/tests/helpers/` rather than writing a parallel
-  model of the same behaviour. `stock-model.ts` already simulates decrement semantics — extend it.
+- Use the existing helpers in `artifacts/api-server/tests/helpers/` (and `tests/unit/helpers/`) rather than writing
+  a parallel model of the same behaviour. `tests/unit/helpers/stock-model.ts` already simulates decrement
+  semantics — extend it. A new integration file runs in its own store: `createTestStore` (`helpers/test-store.ts`
+  says why).
 
 ## What is not allowed
 - Deleting or skipping an existing test to make a suite pass. If it breaks, either the code is

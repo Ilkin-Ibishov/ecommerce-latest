@@ -59,7 +59,7 @@ describe("findOrderReplay", () => {
     const b: any = { select: () => b, eq: () => b, maybeSingle: async () => ({ data: row, error: null }) };
     return { from: () => b } as any;
   };
-  const row = { id: "o1", user_id: "u1", total_azn: "25.50", delivery_fee_azn: "3.00" };
+  const row = { id: "o1", user_id: "u1", total_azn: "25.50", delivery_fee_azn: "3.00", promised_from: "2026-12-23", promised_to: "2026-12-24", delivery_time_choice: "asap" };
 
   it("returns none when the first attempt left no order", async () => {
     expect(await findOrderReplay(db(null), "o1", "u1", 25.5)).toEqual({ kind: "none" });
@@ -67,7 +67,8 @@ describe("findOrderReplay", () => {
   it("replays the first answer for the same user and total", async () => {
     expect(await findOrderReplay(db(row), "o1", "u1", 25.5)).toEqual({
       kind: "replay",
-      body: { success: true, orderId: "o1", total: 25.5, delivery_fee: 3, replayed: true },
+      body: { success: true, orderId: "o1", total: 25.5, delivery_fee: 3, replayed: true,
+        promised_from: "2026-12-23", promised_to: "2026-12-24", delivery_time_choice: "asap", delivery_slot_start: null, delivery_slot_end: null },
     });
   });
   it("refuses a reused key with a different total", async () => {

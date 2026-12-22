@@ -79,6 +79,9 @@ const STORE_AWARE: Record<string, boolean> = {
   // #499: calls assert_row_in_store on the order and the acting user first.
   edit_packed_order: true,
   save_delivery_method: true,
+  // #506, #508: both read only default_store_id().
+  delivery_method_windows: true,
+  delivery_day_options: true,
   // #501: each calls assert_row_in_store on the user and works only in that user's store.
   save_customer_address: true,
   set_default_customer_address: true,
