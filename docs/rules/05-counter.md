@@ -8,6 +8,9 @@ Status letters and sources: `docs/business-rules.md`.
 - D The till shows the store's favourites: at most 5 products in the order they were added, name and price only. The
   owner and anyone with `products.manage` edit the one list of the store (`ST098` at the limit). A tap works as a scan:
   current price, the variant question and the stock warnings are the same [Ilkin 2026-12-22, #578].
+- D A product search (till, orders, deposits, goods receipts, stocktakes) finds a name or SKU that holds every typed word,
+  in any order. Capitals and Azerbaijani letters do not matter: "qiz qalasi" finds "Qız Qalası". An exact barcode still
+  comes first [Ilkin 2026-12-22].
 - D Offline till: with no internet, cash and terminal sales go on for at most 24 hours. Receipts stay on the device
   and are sent oldest first when it is back. Returns, Borc, kartdan karta, customer search and discount codes wait
   for the server. A late sale may take stock to −1; the owner fixes it by a count [Ilkin 2026-12-13]. Only devices the owner
