@@ -54,6 +54,7 @@ const NEW_ROUTES: Record<string, string> = {
   "GET /admin/counter/favorites": "counter.view",
   "POST /admin/counter/favorites": "products.manage",
   "DELETE /admin/counter/favorites/:productId": "products.manage",
+  "POST /admin/counter/lookup": "counter.view",
 };
 
 describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
@@ -70,12 +71,12 @@ describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
     expect(OLD.filter((r) => ROUTE_PERMISSIONS[r.key] === undefined).map((r) => r.key)).toEqual([]);
   });
 
-  it("opens none of the routes added after the table to a Seller, except the session (#542) and the till's favourites (#578)", () => {
+  it("opens none of the routes added after the table to a Seller, except the session (#542), the till's favourites (#578) and the POST twin of its search", () => {
     expect(Object.entries(NEW_ROUTES).map(([k]) => `${k}: ${ROUTE_PERMISSIONS[k]}`)).toEqual(
       Object.entries(NEW_ROUTES).map(([k, e]) => `${k}: ${e === "§13.1 session, TEAM" ? "TEAM" : e}`),
     );
     const opened = Object.keys(NEW_ROUTES).filter((k) => permits(ROUTE_PERMISSIONS[k], holder(SELLER)));
-    expect(opened).toEqual(["GET /admin/me", "GET /admin/counter/favorites"]);
+    expect(opened).toEqual(["GET /admin/me", "GET /admin/counter/favorites", "POST /admin/counter/lookup"]);
   });
 
   it("loses no route a staff member could call (0 losses)", () => {

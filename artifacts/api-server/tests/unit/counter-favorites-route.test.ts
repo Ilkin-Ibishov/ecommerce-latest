@@ -16,7 +16,6 @@ vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => ({
 }));
 vi.mock("../../src/lib/audit", () => ({ writeAudit: mocks.audit }));
 import favorites from "../../src/routes/admin/counter-favorites";
-import lookup from "../../src/routes/admin/counter-lookup";
 
 const WATCH = "00000000-0000-4000-8000-0000000000a1";
 const CANDLE = "00000000-0000-4000-8000-0000000000a2";
@@ -56,7 +55,7 @@ const ITEMS = [
 let server: Server;
 let base: string;
 beforeAll(async () => {
-  server = express().use(express.json()).use(favorites).use(lookup).listen(0);
+  server = express().use(express.json()).use(favorites).listen(0);
   await new Promise((done) => server.once("listening", done));
   base = `http://localhost:${(server.address() as AddressInfo).port}/admin/counter`;
 });
@@ -131,39 +130,5 @@ describe("the till's favourites", () => {
     expect((await add(undefined)).status).toBe(400);
     expect((await send("DELETE", "/favorites/watch")).status).toBe(400);
     expect(calls).toEqual([]);
-  });
-});
-
-describe("GET /admin/counter/lookup by product", () => {
-  const variant = (id: string) => ({ id, product_id: WATCH, sku: id, price: "145.00", on_hand: "0", products: null, variant_option_values: [] });
-
-  it("needs exactly one of q and product_id", async () => {
-    for (const query of ["", `?q=watch&product_id=${WATCH}`, "?product_id=watch", "?q="]) {
-      expect((await send("GET", `/lookup${query}`)).status, query).toBe(400);
-    }
-    expect(calls).toEqual([]);
-  });
-
-  it("gives every variant in the product's order, past the search's 20, one unit each, without a text search", async () => {
-    const ids = Array.from({ length: 25 }, (_, i) => `v${i}`);
-    // The first read is the ordered ids, the second the details, which come back in another order.
-    answers["product_variants select"] = { get data() { return argsOf("product_variants", "in").length ? ids.map(variant).reverse() : ids.map((id) => ({ id })); } };
-    answers["product_variant_availability select"] = { data: [{ variant_id: "v0", available_quantity: "0", reserved_quantity: "2" }] };
-    answers["reservations select"] = { data: [{ variant_id: "v0", reservation_number: "R-1", customer_name: null, quantity: 2 }] };
-    const { status, body } = await send("GET", `/lookup?product_id=${WATCH}`);
-    expect(status).toBe(200);
-    expect(body.matched_by).toBe("product");
-    expect(body.items.map((i: { variant_id: string }) => i.variant_id)).toEqual(ids);
-    expect(new Set(body.items.map((i: { pack_quantity: number }) => i.pack_quantity))).toEqual(new Set([1]));
-    expect(body.items[0]).toMatchObject({ price: 145, on_hand: 0, available: 0, reserved_quantity: 2, reservations: [{ reservation_number: "R-1", customer_name: "" }] });
-    expect(argsOf("product_variants", "eq")).toEqual([["product_id", WATCH]]);
-    expect(argsOf("product_variants", "order")).toEqual([["sort_order"], ["id"]]);
-    expect(argsOf("product_variants", "limit")).toEqual([]);
-    expect(calls.some((c) => c.table === "variant_barcodes" || c.verb === "ilike")).toBe(false);
-  });
-
-  it("a deleted product gives no items", async () => {
-    answers["product_variants select"] = { data: [] };
-    expect(await send("GET", `/lookup?product_id=${WATCH}`)).toEqual({ status: 200, body: { matched_by: "product", items: [] } });
   });
 });

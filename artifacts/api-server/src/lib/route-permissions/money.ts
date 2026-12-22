@@ -38,6 +38,8 @@ export const MONEY_ROUTES: Record<string, string> = {
   "DELETE /admin/counter/favorites/:productId": "products.manage",
   // admin/counter-lookup.ts
   "GET /admin/counter/lookup": "counter.view",
+  // A read: the text travels in the body.
+  "POST /admin/counter/lookup": "counter.view",
   "GET /admin/counter/bundles": "counter.view",
   // admin/counter-sales.ts
   "POST /admin/counter/sales": "counter.manage",
