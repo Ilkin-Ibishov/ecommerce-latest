@@ -272,7 +272,7 @@ describe("checkout with a code (#588)", () => {
     type("#checkout-phone", PHONE);
     type("#checkout-address", "Nizami 3");
     pressOrder();
-    expect((await screen.findByRole("alert")).textContent).toBe("PasswordLogin.rateLimit");
+    expect((await screen.findByRole("alert")).textContent).toBe("PasswordLogin.rateLimit +994 12 555 44 33");
     expect(screen.queryByText("CheckoutCode.lead")).toBeNull();
     fireEvent.click(screen.getByText("CheckoutCode.usePassword"));
     expect(screen.queryByRole("alert")).toBeNull();

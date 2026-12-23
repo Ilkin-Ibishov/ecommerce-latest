@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { requestCode } from "@/components/auth/login-flow";
+import { requestCodeDetailed, type RequestCodeResult } from "@/components/auth/login-flow";
 import type { MessageKey } from "@/lib/i18n/messages/schema";
 
 /** The server's own limits: a new code after 60 seconds, a code lives 5 minutes (api-server lib/otp.ts). */
@@ -42,6 +42,7 @@ export function useCheckoutCode(onInvalidPhone: () => void) {
   const [step, setStep] = useState<CodeStep>(loadStep);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<MessageKey | null>(null);
+  const [problemPhone, setProblemPhone] = useState<string | null>(null);
   const request = useRef(0);
 
   useEffect(() => {
@@ -55,20 +56,27 @@ export function useCheckoutCode(onInvalidPhone: () => void) {
     const mine = ++request.current;
     setSending(true);
     setProblem(null);
-    const failure = await requestCode(phone).catch((): MessageKey => "StoreBuy.states.networkError");
+    setProblemPhone(null);
+    const result: RequestCodeResult = await requestCodeDetailed(phone).catch((): RequestCodeResult => ({ ok: false, key: "StoreBuy.states.networkError" }));
     if (mine !== request.current) return;
     setSending(false);
-    if (failure === "PasswordLogin.invalidPhone") {
+    if (result.ok) {
+      setStep((s) => ({ ...s, sentAt: Date.now(), usable: true }));
+      return;
+    }
+    if (result.key === "PasswordLogin.invalidPhone") {
       setStep(CLOSED);
       onInvalidPhone();
       return;
     }
     // "cooldown": this number got a code less than a minute ago, so there is one to type.
-    if (failure === null || failure === "PasswordLogin.cooldown") {
-      setStep((s) => ({ ...s, sentAt: Date.now(), usable: true }));
+    if (result.key === "PasswordLogin.cooldown") {
+      const elapsedMs = Math.max(0, CODE_COOLDOWN_MS - (result.retryAfter ?? 60) * 1000);
+      setStep((s) => ({ ...s, sentAt: Date.now() - elapsedMs, usable: true }));
       return;
     }
-    setProblem(failure);
+    setProblem(result.key);
+    setProblemPhone(result.shopPhone ?? null);
   }, [onInvalidPhone]);
 
   const start = (phone: string) => {
@@ -94,6 +102,7 @@ export function useCheckoutCode(onInvalidPhone: () => void) {
     ...step,
     sending,
     problem,
+    problemPhone,
     start,
     resend: () => void send(step.phone),
     close,

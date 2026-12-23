@@ -88,7 +88,11 @@ export function CheckoutCodeStep({ code, open, ready, shopPhone, onChangePhone, 
   const lead = mode === "password"
     ? t("CheckoutCode.passwordLead").replace("{phone}", code.phone)
     : code.sentAt ? t("CheckoutCode.lead").replace("{phone}", code.phone) : code.sending ? t("LoginModal.sending") : code.phone;
-  const message = error || (mode === "code" && code.problem ? t(code.problem) : "");
+  const fallbackPhone = code.problemPhone || shopPhone;
+  const problemText = code.problem
+    ? (code.problem === "PasswordLogin.rateLimit" && fallbackPhone ? `${t(code.problem)} ${fallbackPhone}` : t(code.problem))
+    : "";
+  const message = error || (mode === "code" ? problemText : "");
   const codeLate = mode === "code" && !code.sending && wait === 0;
   const [beforePhone, afterPhone = ""] = t("CheckoutCode.noCode").split("{phone}");
 

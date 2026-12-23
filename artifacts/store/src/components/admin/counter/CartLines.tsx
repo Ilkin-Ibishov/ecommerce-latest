@@ -163,22 +163,18 @@ export function CartLines({ lines, nets, discounts, locked, allowZeroPrice = tru
                 <BoxPartsNote parts={line.box_parts} label={t("Admin.GiftBoxes.inBox")} />
                 <p className="text-sm text-muted-foreground">
                   {line.options}{line.options && " · "}
-                  {line.bundle_id ? (
-                    <>{line.unit_price.toFixed(2)} AZN<span className="ml-2 rounded-md bg-secondary px-1.5 text-xs font-semibold text-ink">{t("Admin.Counter.bundleBadge")}</span></>
-                  ) : (
-                    <span className="inline-flex flex-wrap items-center gap-1">
-                      <PriceCell line={line} disabled={locked} allowZeroPrice={allowZeroPrice} invalid={priceInvalid}
-                        onChange={(p) => onPrice(line.key, p)}
-                        invalidMessageId={priceInvalid ? priceInvalidId : undefined}
-                        onInvalid={(bad) => setInvalidPriceKey((k) => (bad ? line.key : k === line.key ? null : k))} />
-                      AZN
-                      {diff !== 0 && (
-                        <Badge variant={diff > 0 ? "success" : "warning"} className="px-1.5 py-0">
-                          {t("Admin.Counter.priceChanged").replace("{list}", line.list_price.toFixed(2)).replace("{diff}", `${diff > 0 ? "+" : "−"}${Math.abs(diff).toFixed(2)}`)}
-                        </Badge>
-                      )}
-                    </span>
-                  )}
+                  <span className="inline-flex flex-wrap items-center gap-1">
+                    <PriceCell line={line} disabled={locked} allowZeroPrice={allowZeroPrice} invalid={priceInvalid}
+                      onChange={(p) => onPrice(line.key, p)}
+                      invalidMessageId={priceInvalid ? priceInvalidId : undefined}
+                      onInvalid={(bad) => setInvalidPriceKey((k) => (bad ? line.key : k === line.key ? null : k))} />
+                    AZN
+                    {diff !== 0 && (
+                      <Badge variant={diff > 0 ? "success" : "warning"} className="px-1.5 py-0">
+                        {t("Admin.Counter.priceChanged").replace("{list}", line.list_price.toFixed(2)).replace("{diff}", `${diff > 0 ? "+" : "−"}${Math.abs(diff).toFixed(2)}`)}
+                      </Badge>
+                    )}
+                  </span>
                 </p>
               </div>
               <div className="flex items-center gap-1.5">
@@ -209,8 +205,8 @@ export function CartLines({ lines, nets, discounts, locked, allowZeroPrice = tru
             <p id={priceInvalidId} role="status" className={priceInvalid ? "mt-1 text-sm text-destructive" : undefined}>
               {priceInvalid && t(allowZeroPrice ? "Admin.Counter.priceInvalid" : "Admin.Counter.priceInvalidPositive").replace("{max}", String(MAX_UNIT_PRICE))}
             </p>
-            {/* Rules §5: a gift box (and an old bundle's line) takes no discount on top. */}
-            {!line.box_parts && !line.bundle_id && (
+            {/* Rules §5: a gift box takes no discount on top. */}
+            {!line.box_parts && (
               <LineDiscountControl line={line} amount={discounts[i] ?? 0} disabled={locked} onChange={(d) => onDiscount(line.key, d)} />
             )}
             {overOnHand && (

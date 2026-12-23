@@ -150,6 +150,9 @@ import type {
   DeliverySchedule,
   DeliverySlotInput,
   DeliverySlotUpdate,
+  DeliveryWindowHistoryResponse,
+  DeliveryWindowInput,
+  DeliveryWindowResult,
   EditOrderRequest,
   EditOrderResult,
   ErrorResponse,
@@ -185,6 +188,7 @@ import type {
   GetStorePlan200,
   GetStoreSettings200,
   GetTrialStatus200,
+  GetWhatsappSettingsUsage200,
   GiftBoxRequest,
   GoodsReceipt,
   GoodsReceiptCopy,
@@ -10674,6 +10678,83 @@ export const useSendWhatsappSettingsTest = <TError = ErrorType<ErrorResponse>,
       return useMutation(getSendWhatsappSettingsTestMutationOptions(options));
     }
 
+export const getGetWhatsappSettingsUsageUrl = () => {
+
+
+
+
+  return `/api/admin/settings/whatsapp/usage`
+}
+
+/**
+ * @summary Monthly WhatsApp message counts by type for the caller's store
+ */
+export const getWhatsappSettingsUsage = async ( options?: RequestInit): Promise<GetWhatsappSettingsUsage200> => {
+
+  return customFetch<GetWhatsappSettingsUsage200>(getGetWhatsappSettingsUsageUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWhatsappSettingsUsageQueryKey = () => {
+    return [
+    `/api/admin/settings/whatsapp/usage`
+    ] as const;
+    }
+
+
+export const getGetWhatsappSettingsUsageQueryOptions = <TData = Awaited<ReturnType<typeof getWhatsappSettingsUsage>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWhatsappSettingsUsage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWhatsappSettingsUsageQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWhatsappSettingsUsage>>> = ({ signal }) => getWhatsappSettingsUsage({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWhatsappSettingsUsage>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetWhatsappSettingsUsageQueryResult = NonNullable<Awaited<ReturnType<typeof getWhatsappSettingsUsage>>>
+export type GetWhatsappSettingsUsageQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Monthly WhatsApp message counts by type for the caller's store
+ */
+
+export function useGetWhatsappSettingsUsage<TData = Awaited<ReturnType<typeof getWhatsappSettingsUsage>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWhatsappSettingsUsage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetWhatsappSettingsUsageQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
 export const getGetWhatsappStatusUrl = () => {
 
 
@@ -13339,6 +13420,157 @@ export const useChangeOrderAddress = <TError = ErrorType<ErrorResponse | void>,
       > => {
       return useMutation(getChangeOrderAddressMutationOptions(options));
     }
+
+export const getSetOrderDeliveryWindowUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/delivery-window`
+}
+
+/**
+ * #614. Staff and owner until shipped (pickup: until delivered). Replaces promised_from and promised_to with the agreed day, stores optional start/end hours, and appends to order_window_changes.
+ * @summary Set or change the agreed delivery or pickup window
+ */
+export const setOrderDeliveryWindow = async (id: string,
+    deliveryWindowInput: DeliveryWindowInput, options?: RequestInit): Promise<DeliveryWindowResult> => {
+
+  return customFetch<DeliveryWindowResult>(getSetOrderDeliveryWindowUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      deliveryWindowInput,)
+  }
+);}
+
+
+
+
+export const getSetOrderDeliveryWindowMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOrderDeliveryWindow>>, TError,{id: string;data: BodyType<DeliveryWindowInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setOrderDeliveryWindow>>, TError,{id: string;data: BodyType<DeliveryWindowInput>}, TContext> => {
+
+const mutationKey = ['setOrderDeliveryWindow'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setOrderDeliveryWindow>>, {id: string;data: BodyType<DeliveryWindowInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setOrderDeliveryWindow(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetOrderDeliveryWindowMutationResult = NonNullable<Awaited<ReturnType<typeof setOrderDeliveryWindow>>>
+    export type SetOrderDeliveryWindowMutationBody = BodyType<DeliveryWindowInput>
+    export type SetOrderDeliveryWindowMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Set or change the agreed delivery or pickup window
+ */
+export const useSetOrderDeliveryWindow = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOrderDeliveryWindow>>, TError,{id: string;data: BodyType<DeliveryWindowInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setOrderDeliveryWindow>>,
+        TError,
+        {id: string;data: BodyType<DeliveryWindowInput>},
+        TContext
+      > => {
+      return useMutation(getSetOrderDeliveryWindowMutationOptions(options));
+    }
+
+export const getListOrderDeliveryWindowChangesUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/delivery-window/history`
+}
+
+/**
+ * #614. Owner and sellers. Every set or change of the window, newest first, with who made it (changed_by_name is null when the staff member has no name or no longer exists).
+ * @summary The agreed delivery or pickup window's change history
+ */
+export const listOrderDeliveryWindowChanges = async (id: string, options?: RequestInit): Promise<DeliveryWindowHistoryResponse> => {
+
+  return customFetch<DeliveryWindowHistoryResponse>(getListOrderDeliveryWindowChangesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOrderDeliveryWindowChangesQueryKey = (id: string,) => {
+    return [
+    `/api/admin/orders/${id}/delivery-window/history`
+    ] as const;
+    }
+
+
+export const getListOrderDeliveryWindowChangesQueryOptions = <TData = Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOrderDeliveryWindowChangesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>> = ({ signal }) => listOrderDeliveryWindowChanges(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListOrderDeliveryWindowChangesQueryResult = NonNullable<Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>>
+export type ListOrderDeliveryWindowChangesQueryError = ErrorType<void>
+
+
+/**
+ * @summary The agreed delivery or pickup window's change history
+ */
+
+export function useListOrderDeliveryWindowChanges<TData = Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListOrderDeliveryWindowChangesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getLogOrderCallUrl = (id: string,) => {
 

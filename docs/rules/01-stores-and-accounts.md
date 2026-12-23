@@ -9,6 +9,10 @@ Status letters and sources: `docs/business-rules.md`.
   when there is none, and places the order. A typed number alone never signs anyone in, and the screen never says
   whether it has an account. Checkout offers the code first and "Şifrəm var" beside it, and no new password. If the
   code is late it shows the shop's phone [Ilkin 2026-12-22, #588]. Built in #588. Replaces "customers may order as guests".
+- D Sign-in code limits (#615, owner 2026-12-23): after a confirmed code the customer stays signed in on that device
+  for at least 30 days: the browser keeps the session and refreshes it, and the project sets no session time limit
+  (Supabase Auth `sessions.timebox`, unset), so a signed-in checkout asks no code. Resending waits 60 seconds with a
+  countdown. At most 5 codes per phone number per day; the 6th request is refused with the shop's phone shown.
 - D A deleted store is soft-deleted for 30 days, then purged [decisions, store-deletion].
 - D Own domain: in v1, Pro plan only (not Start, Biznes or the free trial). Only the owner adds or removes it, in
   admin. It works once our TXT check passes and the certificate is issued; the platform subdomain keeps working. A

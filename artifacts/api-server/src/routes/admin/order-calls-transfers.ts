@@ -1,7 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { LogOrderCallBody, RecordOrderTransferBody, VoidOrderTransferBody } from "@workspace/api-zod";
 import { requireTeam, guard } from "../../middlewares/requireTeam";
-import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { param } from "../../lib/param";
@@ -44,17 +43,7 @@ router.post("/admin/orders/:id/calls", requireTeam, guard("POST /admin/orders/:i
     entityId: orderId,
     details: { outcome, confirmed: call.confirmed === true },
   });
-  if (call.confirmed === true) {
-    const { data: order } = await db.from("orders").select("customer_phone").eq("id", orderId).maybeSingle();
-    if (order?.customer_phone) {
-      queueNotification({
-        type: "status_changed",
-        recipient: order.customer_phone,
-        payload: { order_id: orderId, status: "phone_verified", old_status: "pending" },
-        storeId: storeIdOf(req),
-      }).catch(() => {});
-    }
-  }
+  // #615 Part A: no customer WhatsApp message on phone confirmation (only on `shipped`).
   res.status(201).json(call);
 });
 

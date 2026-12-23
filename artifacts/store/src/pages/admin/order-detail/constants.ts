@@ -29,6 +29,8 @@ export type Notification = {
   created_at: string;
   attempts: number;
   error_message: string | null;
+  /** #615: a failed message that may still be sent; the server decides. */
+  retryable?: boolean;
 };
 
 /**

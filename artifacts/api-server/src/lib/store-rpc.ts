@@ -91,6 +91,9 @@ const STORE_AWARE: Record<string, boolean> = {
   // #504: both assert the order's store first.
   change_order_address: true,
   courier_fix_pin: true,
+  // #614: both assert the order's and actor's store and check orders.manage.
+  set_order_delivery_window: true,
+  confirm_order_with_window: true,
   add_delivery_preset: true,
   assign_order_courier: true,
   assign_order_carrier: true,

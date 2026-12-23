@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 // #595: Geoapify autocomplete & reverse-geocode client unit tests.
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { mapSearchKey, reverseGeocode, searchPlaces } from "@/lib/maps/geoapify";
+import { clearPlaceSearchCache, mapSearchKey, reverseGeocode, searchPlaces } from "@/lib/maps/geoapify";
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  clearPlaceSearchCache();
 });
 
 describe("geoapify client", () => {
@@ -55,5 +56,21 @@ describe("geoapify client", () => {
     expect(await reverseGeocode({ lat: 48.8566, lng: 2.3522, language: "az", fetchImpl: ok })).toBeNull();
     const fail = vi.fn(async () => new Response("err", { status: 500 }));
     expect(await reverseGeocode({ lat: 40.4093, lng: 49.8671, language: "az", fetchImpl: fail })).toBeNull();
+  });
+
+  it("answers a repeated search from memory and never caches a failure (#628)", async () => {
+    vi.stubEnv("VITE_MAP_SEARCH_KEY", "geo-key");
+    const fail = vi.fn(async () => new Response("limit", { status: 429 }));
+    expect(await searchPlaces({ query: "Nizami", language: "az", fetchImpl: fail })).toEqual([]);
+    const ok = vi.fn(async () => new Response(JSON.stringify({
+      results: [{ place_id: "p1", formatted: "Nizami küçəsi 3, Bakı", lat: 40.4093, lon: 49.8671 }],
+    }), { status: 200 }));
+    const first = await searchPlaces({ query: "Nizami", language: "az", fetchImpl: ok });
+    const again = await searchPlaces({ query: "nizami ", language: "az", fetchImpl: ok });
+    expect(again).toEqual(first);
+    expect(first).toHaveLength(1);
+    expect(ok).toHaveBeenCalledTimes(1);
+    await searchPlaces({ query: "Nizami", language: "ru", fetchImpl: ok });
+    expect(ok).toHaveBeenCalledTimes(2);
   });
 });

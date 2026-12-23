@@ -2,19 +2,34 @@ import { getAdminSupabase } from "./supabase";
 import { logger } from "./logger";
 import { DEFAULT_STORE_ID } from "./request-store";
 import {
-  sendWhatsAppDeliveryFeeSet,
-  sendWhatsAppOrderConfirmed,
   sendWhatsAppOwnerDeliveryFailed,
   sendWhatsAppStatusUpdate,
 } from "./whatsapp";
 
-type NotifType =
-  | "order_confirmed"
+export type NotifType =
   | "status_changed"
-  | "delivery_fee_set"
   | "owner_delivery_failed";
 
 type NotifChannel = "whatsapp";
+
+const ALLOWED_CUSTOMER_STATUSES = new Set(["shipped"]);
+
+/**
+ * Single allow-list (#615 Part A): only the `shipped` customer status update and
+ * `owner_delivery_failed` (already gated by store setting) are sent via queueNotification.
+ * Old `order_confirmed`, `delivery_fee_set`, and other status notifications are blocked
+ * both on enqueue and on retry.
+ */
+export function isNotificationAllowed(
+  type: string,
+  payload?: Record<string, any> | null,
+): boolean {
+  if (type === "owner_delivery_failed") return true;
+  if (type === "status_changed") {
+    return typeof payload?.status === "string" && ALLOWED_CUSTOMER_STATUSES.has(payload.status);
+  }
+  return false;
+}
 
 async function sendNotificationByType(
   storeId: string,
@@ -22,16 +37,8 @@ async function sendNotificationByType(
   recipient: string,
   payload: Record<string, any>,
 ): Promise<{ ok: boolean; error?: string }> {
-  if (type === "order_confirmed") {
-    return sendWhatsAppOrderConfirmed(
-      storeId,
-      recipient,
-      payload.order_id,
-      payload.item_count ?? 1,
-      Number(payload.goods ?? payload.total ?? 0),
-      payload.delivery_fee === null || payload.delivery_fee === undefined ? null : Number(payload.delivery_fee),
-      Number(payload.total ?? 0),
-    );
+  if (!isNotificationAllowed(type, payload)) {
+    return { ok: false, error: "notification_disabled" };
   }
   if (type === "status_changed") {
     return sendWhatsAppStatusUpdate(
@@ -41,15 +48,6 @@ async function sendNotificationByType(
       payload.status ?? "",
       payload.delivery_fee,
       payload.total !== undefined ? Number(payload.total) : undefined,
-    );
-  }
-  if (type === "delivery_fee_set") {
-    return sendWhatsAppDeliveryFeeSet(
-      storeId,
-      recipient,
-      payload.order_id,
-      Number(payload.delivery_fee ?? 0),
-      Number(payload.total ?? 0),
     );
   }
   if (type === "owner_delivery_failed") {
@@ -72,16 +70,19 @@ export async function retryExistingNotification(
   admin: any,
   notif: {
     id: string;
-    type: NotifType;
+    type: string;
     recipient: string;
     payload: Record<string, any>;
     attempts: number;
     store_id?: string;
   },
 ): Promise<{ ok: boolean; status: "sent" | "failed"; error?: string }> {
+  if (!isNotificationAllowed(notif.type, notif.payload)) {
+    return { ok: false, status: "failed", error: "notification_disabled" };
+  }
   let result: { ok: boolean; error?: string } = { ok: false, error: "unhandled type" };
   try {
-    result = await sendNotificationByType(notif.store_id ?? (await storeOfOrder(admin, notif.payload)), notif.type, notif.recipient || "", notif.payload ?? {});
+    result = await sendNotificationByType(notif.store_id ?? (await storeOfOrder(admin, notif.payload)), notif.type as NotifType, notif.recipient || "", notif.payload ?? {});
   } catch (err: any) {
     result = { ok: false, error: err?.message ?? "exception" };
   }
@@ -118,6 +119,8 @@ export async function queueNotification(params: {
   storeId?: string;
 }): Promise<void> {
   const { userId, type, payload } = params;
+  // #615 Part A: blocked customer notification types write no row and send nothing.
+  if (!isNotificationAllowed(type, payload)) return;
   const channel = params.channel ?? "whatsapp";
   const recipient = params.recipient || "";
   const admin = getAdminSupabase();
@@ -147,12 +150,8 @@ export async function queueNotification(params: {
   let result: { ok: boolean; error?: string } = { ok: false, error: "unhandled type" };
 
   try {
-    if (type === "order_confirmed") {
-      result = await sendNotificationByType(storeId, "order_confirmed", recipient, payload);
-    } else if (type === "status_changed") {
+    if (type === "status_changed") {
       result = await sendNotificationByType(storeId, "status_changed", recipient, payload);
-    } else if (type === "delivery_fee_set") {
-      result = await sendNotificationByType(storeId, "delivery_fee_set", recipient, payload);
     } else if (type === "owner_delivery_failed") {
       result = await sendNotificationByType(storeId, "owner_delivery_failed", recipient, payload);
     }

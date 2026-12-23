@@ -62,6 +62,9 @@ export const ScanBarcodeResponse = zod.array(ScanBarcodeResponseItem)
 export const createOrderBodyCityMax = 60;
 
 export const createOrderBodyDeliveryTimeDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createOrderBodyDeliveryWindowDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createOrderBodyDeliveryWindowStartRegExp = new RegExp('^\\d{2}:\\d{2}$');
+export const createOrderBodyDeliveryWindowEndRegExp = new RegExp('^\\d{2}:\\d{2}$');
 export const createOrderBodyItemsItemQuantityMax = 99;
 
 export const createOrderBodyItemsMax = 50;
@@ -110,6 +113,11 @@ export const CreateOrderBody = zod.object({
   "date": zod.string().regex(createOrderBodyDeliveryTimeDateRegExp).optional().describe('Required with choice date. One of the days of GET \/delivery-methods\/{id}\/days.'),
   "slot_id": zod.string().uuid().optional().describe('Required with choice date when the store has hours of that kind.')
 }).optional().describe('#508. When the customer wants the order: as soon as possible, or a day (with hours when the store has set them).'),
+  "delivery_window": zod.object({
+  "date": zod.string().regex(createOrderBodyDeliveryWindowDateRegExp),
+  "start": zod.string().regex(createOrderBodyDeliveryWindowStartRegExp).nullish(),
+  "end": zod.string().regex(createOrderBodyDeliveryWindowEndRegExp).nullish()
+}).optional().describe('#614. Agreed delivery or pickup day (Asia\/Baku YYYY-MM-DD) and optional time range (HH:MM).'),
   "items": zod.array(zod.object({
   "product_id": zod.string().uuid(),
   "variant_id": zod.string().uuid().optional(),
@@ -2015,7 +2023,7 @@ export const recordExpenseBodyNoteMax = 500;
 
 
 export const RecordExpenseBody = zod.object({
-  "category": zod.enum(['rent', 'utilities', 'salary', 'transport', 'marketing', 'packaging', 'tax', 'other']),
+  "category": zod.enum(['rent', 'utilities', 'office', 'salary', 'salary_advance', 'courier', 'transport', 'marketing', 'tax', 'other']),
   "amount": zod.number().gt(recordExpenseBodyAmountExclusiveMin),
   "paid_from": zod.enum(['cash', 'bank']),
   "spent_on": zod.string().regex(recordExpenseBodySpentOnRegExp),
@@ -3094,6 +3102,7 @@ export const updateStoreSettingsBodyReorderMinSalesRegExp = new RegExp('^[1-9][0
 export const updateStoreSettingsBodyDeliveryMaxAttemptsRegExp = new RegExp('^[1-9][0-9]?$');
 export const updateStoreSettingsBodyDeliveryCutoffTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const updateStoreSettingsBodyDeliveryWorkingDaysRegExp = new RegExp('^[1-7](,[1-7])\*$');
+export const updateStoreSettingsBodyDeliverySlotLeadMinutesRegExp = new RegExp('^(0|[1-9][0-9]?|[1-6][0-9]{2}|7[01][0-9]|720)$');
 
 
 export const UpdateStoreSettingsBody = zod.object({
@@ -3108,7 +3117,9 @@ export const UpdateStoreSettingsBody = zod.object({
   "delivery_max_attempts": zod.string().regex(updateStoreSettingsBodyDeliveryMaxAttemptsRegExp).optional().describe('#496. Failed delivery attempts after which only the owner sends an order out again. 3 when unset.'),
   "delivery_cutoff_time": zod.string().regex(updateStoreSettingsBodyDeliveryCutoffTimeRegExp).optional().describe('#506. HH:MM in Baku. An order placed at or after it counts from the next working day, for pickup and delivery. 15:00 when unset.'),
   "delivery_working_days": zod.string().regex(updateStoreSettingsBodyDeliveryWorkingDaysRegExp).optional().describe('#506. The weekdays the store delivers and hands over orders, Monday is 1, such as 1,2,3,4,5. All seven when unset.'),
-  "delivery_failed_owner_whatsapp": zod.enum(['true', 'false']).optional().describe('#496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset.')
+  "delivery_failed_owner_whatsapp": zod.enum(['true', 'false']).optional().describe('#496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset.'),
+  "delivery_slots_enabled": zod.enum(['true', 'false']).optional().describe('#617. The customer picks one of the store\'s delivery or pickup hours after the day. Off when unset.'),
+  "delivery_slot_lead_minutes": zod.string().regex(updateStoreSettingsBodyDeliverySlotLeadMinutesRegExp).optional().describe('#617. Minutes from now before a window may start, 0 to 720. 120 when unset.')
 })
 
 export const UpdateStoreSettingsResponse = zod.object({
@@ -3172,6 +3183,20 @@ export const DeleteWhatsappSettingsResponse = zod.object({
  * @summary Send a test WhatsApp message to the store's verified phone
  */
 export const SendWhatsappSettingsTestResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Monthly WhatsApp message counts by type for the caller's store
+ */
+export const GetWhatsappSettingsUsageResponse = zod.object({
+  "this_month_start": zod.coerce.date(),
+  "last_month_start": zod.coerce.date(),
+  "rows": zod.array(zod.object({
+  "type": zod.string(),
+  "this_month": zod.number(),
+  "last_month": zod.number()
+}))
+})
 
 
 /**
@@ -3794,6 +3819,9 @@ export const ListAdminAgedOrderHoldsResponse = zod.object({
 export const createManualOrderBodyCityMax = 60;
 
 export const createManualOrderBodyDeliveryTimeDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createManualOrderBodyDeliveryWindowDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createManualOrderBodyDeliveryWindowStartRegExp = new RegExp('^\\d{2}:\\d{2}$');
+export const createManualOrderBodyDeliveryWindowEndRegExp = new RegExp('^\\d{2}:\\d{2}$');
 export const createManualOrderBodyCustomerNameMax = 200;
 
 export const createManualOrderBodyCustomerPhoneMax = 30;
@@ -3832,6 +3860,11 @@ export const CreateManualOrderBody = zod.object({
   "date": zod.string().regex(createManualOrderBodyDeliveryTimeDateRegExp).optional().describe('Required with choice date. One of the days of GET \/delivery-methods\/{id}\/days.'),
   "slot_id": zod.string().uuid().optional().describe('Required with choice date when the store has hours of that kind.')
 }).optional().describe('#508. When the customer wants the order: as soon as possible, or a day (with hours when the store has set them).'),
+  "delivery_window": zod.object({
+  "date": zod.string().regex(createManualOrderBodyDeliveryWindowDateRegExp),
+  "start": zod.string().regex(createManualOrderBodyDeliveryWindowStartRegExp).nullish(),
+  "end": zod.string().regex(createManualOrderBodyDeliveryWindowEndRegExp).nullish()
+}).optional().describe('#614. Agreed delivery or pickup day (Asia\/Baku YYYY-MM-DD) and optional time range (HH:MM).'),
   "source": zod.enum(['phone', 'whatsapp']),
   "customer_name": zod.string().min(1).max(createManualOrderBodyCustomerNameMax),
   "customer_phone": zod.string().min(1).max(createManualOrderBodyCustomerPhoneMax),
@@ -3989,6 +4022,67 @@ export const ChangeOrderAddressResponse = zod.object({
 
 
 /**
+ * #614. Staff and owner until shipped (pickup: until delivered). Replaces promised_from and promised_to with the agreed day, stores optional start/end hours, and appends to order_window_changes.
+ * @summary Set or change the agreed delivery or pickup window
+ */
+export const SetOrderDeliveryWindowParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const setOrderDeliveryWindowBodyDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const setOrderDeliveryWindowBodyStartRegExp = new RegExp('^\\d{2}:\\d{2}$');
+export const setOrderDeliveryWindowBodyEndRegExp = new RegExp('^\\d{2}:\\d{2}$');
+
+
+export const SetOrderDeliveryWindowBody = zod.object({
+  "date": zod.string().regex(setOrderDeliveryWindowBodyDateRegExp),
+  "start": zod.string().regex(setOrderDeliveryWindowBodyStartRegExp).nullish(),
+  "end": zod.string().regex(setOrderDeliveryWindowBodyEndRegExp).nullish()
+}).describe('#614. Agreed delivery or pickup day (Asia\/Baku YYYY-MM-DD) and optional time range (HH:MM).')
+
+export const SetOrderDeliveryWindowResponse = zod.object({
+  "changed": zod.boolean(),
+  "promised_from": zod.string(),
+  "promised_to": zod.string(),
+  "delivery_time_choice": zod.string(),
+  "delivery_slot_start": zod.string().nullable(),
+  "delivery_slot_end": zod.string().nullable()
+})
+
+
+/**
+ * #614. Owner and sellers. Every set or change of the window, newest first, with who made it (changed_by_name is null when the staff member has no name or no longer exists).
+ * @summary The agreed delivery or pickup window's change history
+ */
+export const ListOrderDeliveryWindowChangesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ListOrderDeliveryWindowChangesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "changed_by": zod.string().nullable(),
+  "changed_by_name": zod.string().nullable(),
+  "old_value": zod.object({
+  "promised_from": zod.string().nullish(),
+  "promised_to": zod.string().nullish(),
+  "delivery_time_choice": zod.string().nullish(),
+  "delivery_slot_start": zod.string().nullish(),
+  "delivery_slot_end": zod.string().nullish()
+}),
+  "new_value": zod.object({
+  "promised_from": zod.string().nullish(),
+  "promised_to": zod.string().nullish(),
+  "delivery_time_choice": zod.string().nullish(),
+  "delivery_slot_start": zod.string().nullish(),
+  "delivery_slot_end": zod.string().nullish()
+}),
+  "changed_at": zod.string()
+}))
+})
+
+
+/**
  * S9. Staff and owner. Kept as written. An answered call clears "confirm again"; confirm also moves a pending order to phone_verified.
  * @summary Log a call to the customer
  */
@@ -4069,6 +4163,9 @@ export const updateOrderStatusBodyDeliveryFeeAznRegExp = new RegExp('^\\d{1,8}(\
 
 export const updateOrderStatusBodyCancelReasonMax = 500;
 
+export const updateOrderStatusBodyDeliveryWindowDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const updateOrderStatusBodyDeliveryWindowStartRegExp = new RegExp('^\\d{2}:\\d{2}$');
+export const updateOrderStatusBodyDeliveryWindowEndRegExp = new RegExp('^\\d{2}:\\d{2}$');
 
 
 export const UpdateOrderStatusBody = zod.object({
@@ -4079,7 +4176,12 @@ export const UpdateOrderStatusBody = zod.object({
   "quantity": zod.number().min(1)
 })).optional().describe('S4. Only with status delivered. Units of tracked lines the customer refused; they stay with the courier until received.'),
   "pickup_payment_method": zod.enum(['cash', 'card']).optional().describe('S7 (#346). Only with status delivered on a pickup order; how the customer paid at the shop. Cash counts into the cash box.'),
-  "cancel_reason": zod.string().max(updateOrderStatusBodyCancelReasonMax).optional().describe('#497. Only with status cancelled, by the owner. Why the order is cancelled; required with every cancel.')
+  "cancel_reason": zod.string().max(updateOrderStatusBodyCancelReasonMax).optional().describe('#497. Only with status cancelled, by the owner. Why the order is cancelled; required with every cancel.'),
+  "delivery_window": zod.object({
+  "date": zod.string().regex(updateOrderStatusBodyDeliveryWindowDateRegExp),
+  "start": zod.string().regex(updateOrderStatusBodyDeliveryWindowStartRegExp).nullish(),
+  "end": zod.string().regex(updateOrderStatusBodyDeliveryWindowEndRegExp).nullish()
+}).optional().describe('#614. Agreed delivery or pickup day (Asia\/Baku YYYY-MM-DD) and optional time range (HH:MM).')
 })
 
 export const UpdateOrderStatusResponse = zod.object({

@@ -1141,6 +1141,18 @@ export type ManualOrderRequestDeliveryLocation = {
   lng: number;
 } | null;
 
+/**
+ * #614. Agreed delivery or pickup day (Asia/Baku YYYY-MM-DD) and optional time range (HH:MM).
+ */
+export interface DeliveryWindowInput {
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  date: string;
+  /** @pattern ^\d{2}:\d{2}$ */
+  start?: string | null;
+  /** @pattern ^\d{2}:\d{2}$ */
+  end?: string | null;
+}
+
 export interface ManualOrderRequest {
   /**
      * S10. A name from GET /delivery-cities. Required when the store has delivery methods, except for pickup (#508).
@@ -1150,6 +1162,7 @@ export interface ManualOrderRequest {
   /** S10. A delivery method that reaches the city. Required when the store has delivery methods. */
   delivery_method_id?: string;
   delivery_time?: DeliveryTime;
+  delivery_window?: DeliveryWindowInput;
   source: ManualOrderRequestSource;
   /**
      * @minLength 1
@@ -1370,6 +1383,7 @@ export interface UpdateOrderStatusRequest {
      * @maxLength 500
      */
   cancel_reason?: string;
+  delivery_window?: DeliveryWindowInput;
 }
 
 export interface ShortOnHandItem {
@@ -1555,6 +1569,17 @@ export const UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp = {
   false: 'false',
 } as const;
 
+/**
+ * #617. The customer picks one of the store's delivery or pickup hours after the day. Off when unset.
+ */
+export type UpdateStoreSettingsRequestDeliverySlotsEnabled = typeof UpdateStoreSettingsRequestDeliverySlotsEnabled[keyof typeof UpdateStoreSettingsRequestDeliverySlotsEnabled];
+
+
+export const UpdateStoreSettingsRequestDeliverySlotsEnabled = {
+  true: 'true',
+  false: 'false',
+} as const;
+
 export interface UpdateStoreSettingsRequest {
   brand_banner_enabled?: UpdateStoreSettingsRequestBrandBannerEnabled;
   /** @pattern ^[1-9][0-9]*$ */
@@ -1588,6 +1613,13 @@ export interface UpdateStoreSettingsRequest {
   delivery_working_days?: string;
   /** #496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset. */
   delivery_failed_owner_whatsapp?: UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp;
+  /** #617. The customer picks one of the store's delivery or pickup hours after the day. Off when unset. */
+  delivery_slots_enabled?: UpdateStoreSettingsRequestDeliverySlotsEnabled;
+  /**
+     * #617. Minutes from now before a window may start, 0 to 720. 120 when unset.
+     * @pattern ^(0|[1-9][0-9]?|[1-6][0-9]{2}|7[01][0-9]|720)$
+     */
+  delivery_slot_lead_minutes?: string;
 }
 
 export interface WhatsappCredentialsInput {
@@ -2499,10 +2531,12 @@ export type ExpenseRequestCategory = typeof ExpenseRequestCategory[keyof typeof 
 export const ExpenseRequestCategory = {
   rent: 'rent',
   utilities: 'utilities',
+  office: 'office',
   salary: 'salary',
+  salary_advance: 'salary_advance',
+  courier: 'courier',
   transport: 'transport',
   marketing: 'marketing',
-  packaging: 'packaging',
   tax: 'tax',
   other: 'other',
 } as const;
@@ -2896,6 +2930,36 @@ export interface ChangeOrderAddressResult {
   notify_courier: boolean;
 }
 
+export interface DeliveryWindowSnapshot {
+  promised_from?: string | null;
+  promised_to?: string | null;
+  delivery_time_choice?: string | null;
+  delivery_slot_start?: string | null;
+  delivery_slot_end?: string | null;
+}
+
+export interface DeliveryWindowChange {
+  id: string;
+  changed_by: string | null;
+  changed_by_name: string | null;
+  old_value: DeliveryWindowSnapshot;
+  new_value: DeliveryWindowSnapshot;
+  changed_at: string;
+}
+
+export interface DeliveryWindowHistoryResponse {
+  items: DeliveryWindowChange[];
+}
+
+export interface DeliveryWindowResult {
+  changed: boolean;
+  promised_from: string;
+  promised_to: string;
+  delivery_time_choice: string;
+  delivery_slot_start: string | null;
+  delivery_slot_end: string | null;
+}
+
 /**
  * autocomplete: a picked Google suggestion; pin: placed or moved on the map, or the customer's own location.
  */
@@ -2949,6 +3013,7 @@ export interface CreateOrderRequest {
   /** S10. A delivery method that reaches the city. Required when the store has delivery methods. */
   delivery_method_id?: string;
   delivery_time?: DeliveryTime;
+  delivery_window?: DeliveryWindowInput;
   /**
      * @minItems 1
      * @maxItems 50
@@ -4835,6 +4900,18 @@ export const ListAdminCommentsStatus = {
 export type GetStoreSettings200 = {[key: string]: string};
 
 export type SendWhatsappSettingsTest200 = { [key: string]: unknown };
+
+export type GetWhatsappSettingsUsage200RowsItem = {
+  type: string;
+  this_month: number;
+  last_month: number;
+};
+
+export type GetWhatsappSettingsUsage200 = {
+  this_month_start: string;
+  last_month_start: string;
+  rows: GetWhatsappSettingsUsage200RowsItem[];
+};
 
 export type GetDashboardSummaryParams = {
 from: string;

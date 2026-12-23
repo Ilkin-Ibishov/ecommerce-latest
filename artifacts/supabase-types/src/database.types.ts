@@ -2873,6 +2873,37 @@ export type Database = {
           },
         ];
       };
+      order_window_changes: {
+        Row: {
+          changed_at: string;
+          changed_by: string | null;
+          id: string;
+          new_value: Json;
+          old_value: Json;
+          order_id: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          changed_at?: string;
+          changed_by?: string | null;
+          id?: string;
+          new_value: Json;
+          old_value: Json;
+          order_id: string;
+          store_id?: string;
+        };
+        Update: {
+          changed_at?: string;
+          changed_by?: string | null;
+          id?: string;
+          new_value?: Json;
+          old_value?: Json;
+          order_id?: string;
+          store_id?: string;
+        };
+        Relationships: [];
+      };
       order_address_changes: {
         Row: {
           changed_at: string;
@@ -6818,10 +6849,12 @@ export type Database = {
           promised_to: string;
         }[];
       };
+      delivery_slot_lead_minutes: { Args: { p_store: string }; Returns: number };
       delivery_slot_taken: {
         Args: { p_day: string; p_slot: string; p_store: string };
         Returns: number;
       };
+      delivery_slots_enabled: { Args: { p_store: string }; Returns: boolean };
       delivery_working_weekdays: {
         Args: { p_store: string };
         Returns: number[];
@@ -7106,6 +7139,7 @@ export type Database = {
           p_source: string;
           p_subtotal: number;
           p_user_id?: string;
+          p_window?: Json;
         };
         Returns: string;
       };
@@ -7126,6 +7160,7 @@ export type Database = {
           p_source: string;
           p_subtotal: number;
           p_user_id?: string;
+          p_window?: Json;
         };
         Returns: string;
       };
@@ -7422,6 +7457,34 @@ export type Database = {
           status: string;
           total_azn: number;
         }[];
+      };
+      confirm_order_with_window: {
+        Args: {
+          p_actor: string;
+          p_day: string;
+          p_end?: string;
+          p_fee?: number;
+          p_order: string;
+          p_start?: string;
+        };
+        Returns: {
+          delivery_fee_azn: number;
+          new_status: string;
+          old_fee: number | null;
+          old_status: string;
+          restocked_count: number;
+          total_azn: number;
+        }[];
+      };
+      set_order_delivery_window: {
+        Args: {
+          p_actor: string;
+          p_day: string;
+          p_end?: string;
+          p_order: string;
+          p_start?: string;
+        };
+        Returns: Json;
       };
       set_order_status: {
         Args: {
