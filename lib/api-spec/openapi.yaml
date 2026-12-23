@@ -1562,31 +1562,6 @@ paths:
           description: Unauthorized
         "403":
           description: Forbidden
-  /admin/counter/bundles:
-    get:
-      operationId: listCounterBundles
-      tags: [counter]
-      summary: Active bundles with their lines (staff)
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  type: object
-                  additionalProperties: true
-        "400":
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "401":
-          description: Unauthorized
-        "403":
-          description: Forbidden
   /admin/counter/sales:
     get:
       operationId: listCounterSales
@@ -3772,135 +3747,6 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-  /admin/bundles:
-    get:
-      operationId: listBundles
-      tags: [counter]
-      summary: All bundles including inactive (owner only)
-      parameters:
-        - $ref: "#/components/parameters/PageLimit"
-        - $ref: "#/components/parameters/PageOffset"
-        - $ref: "#/components/parameters/SearchQuery"
-      responses:
-        "200":
-          description: Page of bundles
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  items:
-                    type: array
-                    items:
-                      type: object
-                      additionalProperties: true
-                  total:
-                    type: integer
-                required:
-                  - items
-                  - total
-        "400":
-          description: Invalid pagination parameters
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "401":
-          description: Unauthorized
-        "403":
-          description: Forbidden
-    post:
-      operationId: createBundle
-      tags: [counter]
-      summary: Create a bundle (owner only)
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/BundleRequest"
-      responses:
-        "201":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-        "400":
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "401":
-          description: Unauthorized
-        "403":
-          description: Forbidden
-  /admin/bundles/{id}:
-    put:
-      operationId: updateBundle
-      tags: [counter]
-      summary: Replace a bundle's fields and lines (owner only)
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/BundleRequest"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-        "400":
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "401":
-          description: Unauthorized
-        "403":
-          description: Forbidden
-    delete:
-      operationId: deleteBundle
-      tags: [counter]
-      summary: Deactivate a bundle (owner only)
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-        "400":
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "401":
-          description: Unauthorized
-        "403":
-          description: Forbidden
-
   /admin/banners:
     get:
       operationId: listBanners
@@ -9076,7 +8922,7 @@ components:
           required: [promised_from, promised_to]
     DeliveryTime:
       type: object
-      description: "#508. When the customer wants the order: as soon as possible, or a day (with hours when the store has set them)."
+      description: "#508. When the customer wants the order: as soon as possible, or a day (with hours when the store has set them). Required on a store with delivery methods, online and by phone or WhatsApp: without it the order is refused with 400 delivery_time_required."
       properties:
         choice:
           type: string
@@ -12540,35 +12386,6 @@ components:
           maxLength: 500
           nullable: true
       required: [boxes]
-    BundleRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 200
-        bundle_price:
-          type: number
-          minimum: 0
-          nullable: true
-        is_active:
-          type: boolean
-          default: true
-        lines:
-          type: array
-          minItems: 1
-          maxItems: 50
-          items:
-            type: object
-            properties:
-              variant_id:
-                type: string
-                format: uuid
-              quantity:
-                type: integer
-                minimum: 1
-            required: [variant_id, quantity]
-      required: [name, lines]
     HealthStatus:
       type: object
       properties:

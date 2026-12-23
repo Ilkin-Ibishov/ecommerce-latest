@@ -60,7 +60,7 @@ export const DeliveryTimeChoice = {
 } as const;
 
 /**
- * #508. When the customer wants the order: as soon as possible, or a day (with hours when the store has set them).
+ * #508. When the customer wants the order: as soon as possible, or a day (with hours when the store has set them). Required on a store with delivery methods, online and by phone or WhatsApp: without it the order is refused with 400 delivery_time_required.
  */
 export interface DeliveryTime {
   choice: DeliveryTimeChoice;
@@ -2820,28 +2820,6 @@ export interface BreakGiftBoxesRequest {
   note?: string | null;
 }
 
-export type BundleRequestLinesItem = {
-  variant_id: string;
-  /** @minimum 1 */
-  quantity: number;
-};
-
-export interface BundleRequest {
-  /**
-     * @minLength 1
-     * @maxLength 200
-     */
-  name: string;
-  /** @minimum 0 */
-  bundle_price?: number | null;
-  is_active?: boolean;
-  /**
-     * @minItems 1
-     * @maxItems 50
-     */
-  lines: BundleRequestLinesItem[];
-}
-
 export interface HealthStatus {
   status: string;
 }
@@ -4579,8 +4557,6 @@ q?: string;
 product_id?: string;
 };
 
-export type ListCounterBundles200Item = { [key: string]: unknown };
-
 export type ListCounterSalesParams = {
 /**
  * Page size, 1 to 200
@@ -4811,36 +4787,6 @@ export type CloseAssemblyBatch409 = { [key: string]: unknown };
 export type CancelAssemblyBatch200 = { [key: string]: unknown };
 
 export type CancelAssemblyBatch409 = { [key: string]: unknown };
-
-export type ListBundlesParams = {
-/**
- * Page size, 1 to 200
- * @minimum 1
- * @maximum 200
- */
-limit?: PageLimitParameter;
-/**
- * @minimum 0
- */
-offset?: PageOffsetParameter;
-/**
- * Case-insensitive search text (trimmed)
- */
-q?: SearchQueryParameter;
-};
-
-export type ListBundles200ItemsItem = { [key: string]: unknown };
-
-export type ListBundles200 = {
-  items: ListBundles200ItemsItem[];
-  total: number;
-};
-
-export type CreateBundle201 = { [key: string]: unknown };
-
-export type UpdateBundle200 = { [key: string]: unknown };
-
-export type DeleteBundle200 = { [key: string]: unknown };
 
 export type ListBrandsParams = {
 /**

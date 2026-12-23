@@ -63,14 +63,18 @@ Status letters and sources: `docs/business-rules.md`.
   today, or from tomorrow at or after the cutoff, plus the method's days; it is stored on the
   order and later edits of the method or settings never move it. A method without days promises nothing. Stock is held at
   placement; an order due more than 2 days ahead is not listed as an aged hold. [Ilkin 2026-12-22,
-  #506, #508]. Built for checkout and the order pages; phone orders follow.
-  Details: `docs/design-notes/delivery-v2-phase-3.md`.
+  #506, #508]. Built for checkout, phone and WhatsApp orders and the order pages; the API refuses an order of such a
+  store without a time answer. Details: `docs/archive/design-notes/delivery-v2-phase-3.md`.
 - D A store may switch on delivery time windows (off by default, and off it works as before). The owner keeps windows
   for delivery and for pickup in Delivery settings, each with an optional order limit. After the day the customer
   picks one of that day's windows; a full one shows as full and cannot be chosen, and a kind with no window asks for
   the day only. "As soon as possible" has no hours. A window starting within the store's lead time (2 hours unless the
   owner sets 30 minutes to 4 hours) is neither offered nor accepted. The order keeps a copy of its hours, so editing or
   deleting a window moves no order. Reverses the "no hours" part of the 2026-12-22 rule [owner 2026-12-23, #617].
+- D The admin order list filters open orders by the day they are due (`promised_to`, Asia/Baku): Bu gün, Sabah,
+  Gecikən. An order that has not left (#614) is late once its day has passed, an "as soon as possible" estimate too, or
+  when its chosen hours have started today; the badge and the list share this rule [#507; ASAP estimates count as late
+  by Claude 2026-12-23, the owner may reverse]. Built in `lib/order-due.ts`.
 - D Payment is on delivery (cash or card to the courier), or paid in advance by card-to-card transfer ("kartdan
   karta"). When the transfer shows on the receiving card, staff mark the order "paid, transfer" and type the amount;
   the courier then collects nothing, or only the unpaid rest. "Paid, transfer" is a payment mark on the order, not a

@@ -21,3 +21,10 @@ export function bakuNow(now: Date = new Date()): { day: string; time: string } {
 export function bakuTodayIso(now: Date = new Date()): string {
   return bakuNow(now).day;
 }
+
+/** The calendar day `days` after a "YYYY-MM-DD" day. The day is already Asia/Baku, so no time zone is involved. */
+export function addCalendarDays(day: string, days: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}

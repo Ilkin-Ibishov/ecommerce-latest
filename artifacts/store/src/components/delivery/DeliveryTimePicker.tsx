@@ -13,13 +13,15 @@ interface DeliveryTimePickerProps {
   /** "23–24 December": what "as soon as possible" means for the chosen method; "" when it promises no dates. */
   asapWindow: string;
   error?: string;
+  /** The question; checkout's own words when omitted. */
+  legend?: string;
 }
 
 /**
  * #508: when the customer wants the order. The day is a plain list of the days the server allows, so none can be wrong.
  * #617: a day with hours then lists them; a full one shows as full and cannot be chosen.
  */
-export function DeliveryTimePicker({ value, onChange, days, asapWindow, error }: DeliveryTimePickerProps) {
+export function DeliveryTimePicker({ value, onChange, days, asapWindow, error, legend }: DeliveryTimePickerProps) {
   const { t, locale } = useI18n();
   const id = useId();
   const dayMissing = value.choice === "date" && !value.date;
@@ -28,7 +30,7 @@ export function DeliveryTimePicker({ value, onChange, days, asapWindow, error }:
   const ownError = dayMissing || slotMissing;
   return (
     <fieldset className="space-y-2" aria-describedby={error && !ownError ? `${id}-error` : undefined}>
-      <legend className="mb-2 text-sm font-medium text-ink">{t("DeliveryTime.whenLegend")}</legend>
+      <legend className="mb-2 text-sm font-medium text-ink">{legend ?? t("DeliveryTime.whenLegend")}</legend>
       <div className="grid gap-2 sm:grid-cols-2">
         <RadioCard name={id} value="asap" checked={value.choice === "asap"} invalid={Boolean(error) && !ownError}
           onChange={() => onChange({ ...value, choice: "asap" })} title={t("DeliveryTime.asap")} description={asapWindow} />

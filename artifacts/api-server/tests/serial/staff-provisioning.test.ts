@@ -189,7 +189,7 @@ describe("Staff provisioning serial integration suite", () => {
 
     const session = await loginTestUser(ORIGIN, phone);
     expect(session.userId).toBe(user.id);
-    expect((await api("/admin/counter/bundles", session.accessToken)).status).toBe(200);
+    expect((await api("/admin/counter/settings", session.accessToken)).status).toBe(200);
   });
 
   it("demoted staff member's next admin request returns 403", async () => {
@@ -198,8 +198,8 @@ describe("Staff provisioning serial integration suite", () => {
     await setRole(staffId, "staff");
     const staff = await loginTestUser(ORIGIN, phone);
 
-    expect((await api("/admin/counter/bundles", staff.accessToken)).status).toBe(200);
+    expect((await api("/admin/counter/settings", staff.accessToken)).status).toBe(200);
     await setRole(staffId, "customer");
-    expect((await api("/admin/counter/bundles", staff.accessToken)).status).toBe(403);
+    expect((await api("/admin/counter/settings", staff.accessToken)).status).toBe(403);
   });
 });

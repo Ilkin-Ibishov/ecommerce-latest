@@ -294,7 +294,7 @@ select throws_ok($$select public.create_customer_return(jsonb_build_object('sour
   'AC 8b: and nothing more');
 
 -- AC 14: a gift box comes back to box stock only with the parts it was sold with; a faulty box is written off.
-insert into k values ('box', public.save_gift_box(null, pg_temp.u('01'), jsonb_build_object('name', 'S11 qutu', 'price', 25,
+insert into k values ('box', public.save_bundle(null, pg_temp.u('01'), jsonb_build_object('name', 'S11 qutu', 'price', 25,
   'parts', jsonb_build_array(jsonb_build_object('variant_id', pg_temp.v(1), 'quantity', 1),
                              jsonb_build_object('variant_id', pg_temp.v(3), 'quantity', 1)))));
 insert into k select 'boxv', pv.id from public.product_variants pv where pv.product_id = (select id from k where name = 'box');
@@ -313,7 +313,7 @@ select lives_ok($$select public.post_counter_sale(jsonb_build_object('id', pg_te
     'lines', jsonb_build_array(jsonb_build_object('line_no', 1, 'variant_id', (select id from k where name = 'boxv'), 'quantity', 1,
       'charged_unit_price', 25, 'bundle_id', null, 'net_line_total', 25))), 'h-box2', pg_temp.u('01'))$$, 'the returned box is sold again');
 select is((select status from public.assembly_batches where id = (select id from k where name = 'b1')), 'closed', 'the batch closed with its last box');
-select lives_ok($$select public.save_gift_box((select id from k where name = 'box'), pg_temp.u('01'), jsonb_build_object('name', 'S11 qutu',
+select lives_ok($$select public.save_bundle((select id from k where name = 'box'), pg_temp.u('01'), jsonb_build_object('name', 'S11 qutu',
     'price', 25, 'parts', jsonb_build_array(jsonb_build_object('variant_id', pg_temp.v(1), 'quantity', 1),
                                           jsonb_build_object('variant_id', pg_temp.v(3), 'quantity', 2))))$$,
   'the box gets a new parts list once it has no stock');

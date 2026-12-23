@@ -81,49 +81,49 @@ select has_table('public', 'sale_line_parts', 'a box sale line keeps its parts')
 select hasnt_column('public', 'counter_sale_lines', 'cost_weight', 'the seller-readable line table holds no cost');
 
 -- AC1: creating a box.
-select throws_ok($$select public.save_gift_box(null, '00000000-0000-4000-8000-0000000130a2', pg_temp.box_payload(pg_temp.parts()))$$,
+select throws_ok($$select public.save_bundle(null, '00000000-0000-4000-8000-0000000130a2', pg_temp.box_payload(pg_temp.parts()))$$,
   'RB001', null, 'a seller cannot create a box');
-select throws_ok($$select public.save_gift_box(null, '00000000-0000-4000-8000-0000000130a1',
+select throws_ok($$select public.save_bundle(null, '00000000-0000-4000-8000-0000000130a1',
     pg_temp.box_payload('[{"variant_id":"00000000-0000-4000-8000-0000000130c1","quantity":1}]'))$$,
   'ST130', null, 'one part is not a box');
-select throws_ok($$select public.save_gift_box(null, '00000000-0000-4000-8000-0000000130a1',
+select throws_ok($$select public.save_bundle(null, '00000000-0000-4000-8000-0000000130a1',
     pg_temp.box_payload(pg_temp.parts('[{"variant_id":"00000000-0000-4000-8000-0000000130c1","quantity":2}]')))$$,
   'ST130', null, 'a part listed twice is refused');
-select throws_ok($$select public.save_gift_box(null, '00000000-0000-4000-8000-0000000130a1',
+select throws_ok($$select public.save_bundle(null, '00000000-0000-4000-8000-0000000130a1',
     pg_temp.box_payload('[{"variant_id":"00000000-0000-4000-8000-0000000130c1","quantity":100},
                           {"variant_id":"00000000-0000-4000-8000-0000000130c2","quantity":1}]'))$$,
   'ST130', null, 'a part quantity above 99 is refused');
-select throws_ok($$select public.save_gift_box(null, '00000000-0000-4000-8000-0000000130a1',
+select throws_ok($$select public.save_bundle(null, '00000000-0000-4000-8000-0000000130a1',
     pg_temp.box_payload('[{"variant_id":"00000000-0000-4000-8000-0000000130c1","quantity":0},
                           {"variant_id":"00000000-0000-4000-8000-0000000130c2","quantity":1}]'))$$,
   'ST130', null, 'a part quantity of 0 is refused');
-select throws_ok($$select public.save_gift_box(null, '00000000-0000-4000-8000-0000000130a1',
+select throws_ok($$select public.save_bundle(null, '00000000-0000-4000-8000-0000000130a1',
     pg_temp.box_payload('[{"variant_id":"00000000-0000-4000-8000-0000000130c0","quantity":1},
                           {"variant_id":"00000000-0000-4000-8000-0000000130c8","quantity":1}]'))$$,
   'ST130', null, 'a box of services only is refused');
-select throws_ok($$select public.save_gift_box(null, '00000000-0000-4000-8000-0000000130a1',
+select throws_ok($$select public.save_bundle(null, '00000000-0000-4000-8000-0000000130a1',
     pg_temp.box_payload(pg_temp.parts('[{"variant_id":"00000000-0000-4000-8000-0000000130c9","quantity":1}]')))$$,
   'ST130', null, 'a service part with no cost is refused');
-select throws_ok($$select public.save_gift_box(null, '00000000-0000-4000-8000-0000000130a1', pg_temp.box_payload(pg_temp.parts(), 0))$$,
+select throws_ok($$select public.save_bundle(null, '00000000-0000-4000-8000-0000000130a1', pg_temp.box_payload(pg_temp.parts(), 0))$$,
   'ST130', null, 'a box at price 0 is refused');
-select throws_ok($$select public.save_gift_box(null, '00000000-0000-4000-8000-0000000130a1',
+select throws_ok($$select public.save_bundle(null, '00000000-0000-4000-8000-0000000130a1',
     pg_temp.box_payload(pg_temp.parts((select jsonb_agg(jsonb_build_object('variant_id', gen_random_uuid(), 'quantity', 1))
                                        from generate_series(1, 17)))))$$,
   'ST130', null, 'more than 20 parts are refused');
-insert into k values ('box', public.save_gift_box(null, '00000000-0000-4000-8000-0000000130a1', pg_temp.box_payload(pg_temp.parts())));
+insert into k values ('box', public.save_bundle(null, '00000000-0000-4000-8000-0000000130a1', pg_temp.box_payload(pg_temp.parts())));
 insert into k select 'boxv', pv.id from public.product_variants pv where pv.product_id = (select id from k where name = 'box');
 select is((select kind from public.products where id = (select id from k where name = 'box')), 'bundle', 'the box is a product of kind bundle');
 select is((select count(*)::int from public.product_variants where product_id = (select id from k where name = 'box')), 1, 'with one variant');
 select is((select on_hand from public.product_variants where id = (select id from k where name = 'boxv')), 0.000, 'on hand 0');
 select is((select count(*)::int from public.bundle_parts where box_product_id = (select id from k where name = 'box')), 4, 'and four parts');
 select is((select count(*)::int from public.product_translations where product_id = (select id from k where name = 'box')), 3, 'named in az, en and ru');
-select is(public.save_gift_box((select id from k where name = 'box'), '00000000-0000-4000-8000-0000000130a1',
+select is(public.save_bundle((select id from k where name = 'box'), '00000000-0000-4000-8000-0000000130a1',
              pg_temp.box_payload(pg_temp.parts()) || '{"barcode":"S13BOX0001"}'), (select id from k where name = 'box'),
   'the owner edits the box while it has no stock');
 select ok(exists (select 1 from public.variant_barcodes vb where vb.barcode = 'S13BOX0001'
                   and vb.variant_id = (select id from k where name = 'boxv') and vb.is_primary),
   'the box barcode is in the till barcode list');
-select throws_ok($$select public.save_gift_box(null, '00000000-0000-4000-8000-0000000130a1',
+select throws_ok($$select public.save_bundle(null, '00000000-0000-4000-8000-0000000130a1',
     pg_temp.box_payload(jsonb_build_array(jsonb_build_object('variant_id', (select id from k where name = 'boxv'), 'quantity', 1),
                                           jsonb_build_object('variant_id', '00000000-0000-4000-8000-0000000130c1', 'quantity', 1))))$$,
   'ST130', null, 'a box cannot be a part of a box');
@@ -153,18 +153,18 @@ select is((select array_agg(quantity::int order by variant_id) from public.reser
   array[10, 10, 10], 'ten of each stocked part are held; the service is not');
 
 -- AC4: held parts lower "available" everywhere and stay out of the holds list.
-select is(public.gift_box_max_boxes((select id from k where name = 'box')), 20, '20 more boxes are possible');
+select is(public.bundle_max_boxes((select id from k where name = 'box')), 20, '20 more boxes are possible');
 select is((select on_hand from public.product_variants where id = '00000000-0000-4000-8000-0000000130c1'), 30.000, 'held parts stay on hand');
 select is((select count(*)::int from public.reservations_view where hold_type = 'assembly'), 0, 'the holds list does not show batch holds');
 select throws_ok($$select public.create_reservation('00000000-0000-4000-8000-0000000130c1', 21, 'A', '1', 30, 0, 'deposit', null, null, '00000000-0000-4000-8000-0000000130a1')$$,
   'ST014', null, 'a customer hold sees only the 20 teddies not held');
 select throws_ok($$update public.reservations set status = 'released' where assembly_batch_id = (select id from k where name = 'b1')$$,
   'ST138', null, 'a batch hold changes only through its batch');
-select throws_ok($$select public.save_gift_box((select id from k where name = 'box'), '00000000-0000-4000-8000-0000000130a1',
+select throws_ok($$select public.save_bundle((select id from k where name = 'box'), '00000000-0000-4000-8000-0000000130a1',
     pg_temp.box_payload('[{"variant_id":"00000000-0000-4000-8000-0000000130c1","quantity":2},
                           {"variant_id":"00000000-0000-4000-8000-0000000130c2","quantity":1}]'))$$,
   'ST131', null, 'the parts list is locked while a batch is open');
-select lives_ok($$select public.save_gift_box((select id from k where name = 'box'), '00000000-0000-4000-8000-0000000130a1', pg_temp.box_payload(pg_temp.parts(), 65))$$,
+select lives_ok($$select public.save_bundle((select id from k where name = 'box'), '00000000-0000-4000-8000-0000000130a1', pg_temp.box_payload(pg_temp.parts(), 65))$$,
   'an edit that keeps the parts list is saved');
 
 -- AC5: confirming boxes.
@@ -197,11 +197,11 @@ select is((public.confirm_assembly((select id from k where name = 'b2'), 7, 'k1'
 select is((select avg_cost from public.variant_costs where variant_id = (select id from k where name = 'boxv')), 39.4118, '(390 + 280) / 17 = 39.4118');
 
 -- AC9: breaking a box.
-select throws_ok($$select public.break_gift_boxes((select id from k where name = 'box'), 1, null, '00000000-0000-4000-8000-0000000130a2')$$,
+select throws_ok($$select public.break_bundles((select id from k where name = 'box'), 1, null, '00000000-0000-4000-8000-0000000130a2')$$,
   'RB001', null, 'a seller cannot break boxes');
-select throws_ok($$select public.break_gift_boxes((select id from k where name = 'box'), 18, null, '00000000-0000-4000-8000-0000000130a1')$$,
+select throws_ok($$select public.break_bundles((select id from k where name = 'box'), 18, null, '00000000-0000-4000-8000-0000000130a1')$$,
   'ST135', null, 'only the 17 boxes in stock can be broken');
-select is(public.break_gift_boxes((select id from k where name = 'box'), 1, 'torn ribbon', '00000000-0000-4000-8000-0000000130a1')
+select is(public.break_bundles((select id from k where name = 'box'), 1, 'torn ribbon', '00000000-0000-4000-8000-0000000130a1')
           - 'id' - 'boxes',
   '{"box_cost_out": 39.41, "parts_value_in": 39.00, "loss": 0.41}'::jsonb, 'one box out at 39.41, parts back at 39.00, loss 0.41');
 select is((select on_hand from public.product_variants where id = (select id from k where name = 'boxv')), 16.000, '16 boxes left');
@@ -240,7 +240,7 @@ select is(public.end_assembly_batch((select id from k where name = 'b5'), false,
 select is((select count(*)::int from public.reservations where hold_type = 'assembly' and status = 'active'), 0, 'closing releases the rest');
 select throws_ok($$select public.end_assembly_batch((select id from k where name = 'b5'), false, '00000000-0000-4000-8000-0000000130a1')$$,
   'ST134', null, 'a closed batch cannot be closed again');
-select throws_ok($$select public.save_gift_box((select id from k where name = 'box'), '00000000-0000-4000-8000-0000000130a1',
+select throws_ok($$select public.save_bundle((select id from k where name = 'box'), '00000000-0000-4000-8000-0000000130a1',
     pg_temp.box_payload('[{"variant_id":"00000000-0000-4000-8000-0000000130c1","quantity":2},
                           {"variant_id":"00000000-0000-4000-8000-0000000130c2","quantity":1}]'))$$,
   'ST131', null, 'the parts list is locked while the box has stock');

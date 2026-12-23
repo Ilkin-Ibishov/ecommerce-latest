@@ -41,7 +41,7 @@ beforeEach(() => h.reset());
 const ID = "11111111-1111-4111-8111-111111111111";
 const pickup = { city: null, methodId: ID, methodName: "Mağazadan götürmə", isPickup: true };
 const courier = { city: "Bakı", methodId: ID, methodName: "Kuryer", isPickup: false };
-const body = { items: [{ product_id: ID, quantity: 1 }], customer_name: "Aysel", customer_phone: "+994501112233", displayed_total: 10, displayed_delivery_fee: 0, delivery_method_id: ID };
+const body = { items: [{ product_id: ID, quantity: 1 }], customer_name: "Aysel", customer_phone: "+994501112233", displayed_total: 10, displayed_delivery_fee: 0, delivery_method_id: ID, delivery_time: { choice: "asap" } };
 const time = { choice: "date", date: "2026-12-31", slot_id: ID };
 
 describe("POST /orders: how and when", () => {
@@ -73,9 +73,19 @@ describe("POST /orders: how and when", () => {
     expect(h.state.placeCalls).toHaveLength(0);
   });
 
-  it("still takes an order without a time answer (the shop asks for it in a later step)", async () => {
-    h.state.delivery = courier;
-    const r = await call(app.base, "POST", "/orders", { ...body, city: "Bakı", delivery_address: "Nizami 3" });
+  it("refuses an order without a time answer on a store with methods, for delivery and pickup (#508 step 6)", async () => {
+    const { delivery_time: _none, ...noTime } = body;
+    for (const delivery of [courier, pickup]) {
+      h.state.delivery = delivery;
+      const r = await call(app.base, "POST", "/orders", { ...noTime, city: "Bakı", delivery_address: "Nizami 3" });
+      expect(r).toEqual({ status: 400, body: { error: "delivery_time_required" } });
+    }
+    expect(h.state.placeCalls).toHaveLength(0);
+  });
+
+  it("asks a store without methods for no time", async () => {
+    const { delivery_time: _none, delivery_method_id: _m, ...noTime } = body;
+    const r = await call(app.base, "POST", "/orders", { ...noTime, delivery_address: "Nizami 3" });
     expect(r.status).toBe(201);
     expect(h.state.placeCalls[0]).toMatchObject({ deliveryAddress: "Nizami 3", deliveryTime: null });
     expect(r.body).toMatchObject({ promised_from: null, delivery_time_choice: null });

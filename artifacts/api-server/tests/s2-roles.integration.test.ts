@@ -121,7 +121,7 @@ describe("S2 roles", () => {
       ["GET", "/admin/users"],
       ["GET", "/admin/dashboard/summary"],
       ["GET", "/admin/receipts"],
-      ["GET", "/admin/counter/bundles"],
+      ["GET", "/admin/counter/settings"],
       ["GET", "/admin/counter/sales"],
       ["GET", "/admin/inbox/count"],
       ["GET", "/inventory/scan/0000000000000"],

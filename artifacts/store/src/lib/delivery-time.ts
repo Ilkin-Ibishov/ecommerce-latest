@@ -5,7 +5,7 @@ import { AZ_MONTHS, AZ_WEEKDAYS } from "@/lib/az-dates";
 
 export { bakuNow };
 
-// #506, #508 (docs/design-notes/delivery-v2-phase-3.md): when the customer gets the order. Days are "YYYY-MM-DD" in
+// #506, #508 (docs/archive/design-notes/delivery-v2-phase-3.md): when the customer gets the order. Days are "YYYY-MM-DD" in
 // Asia/Baku and come from the API; this file only formats them, so the device's clock and time zone change nothing.
 
 /** The customer's answer: "" until they choose; `date` counts only with the choice "date", `slot_id` (#617) only with
@@ -36,7 +36,8 @@ export interface DeliveryWindowInput {
 
 export const EMPTY_DELIVERY_WINDOW: DeliveryWindowInput = { date: "", start: "", end: "" };
 
-const clock = (v: string | null | undefined): string | null => (v ? v.slice(0, 5) : null);
+/** "14:00" from a stored time such as "14:00:00"; null when unset. */
+export const clock = (v: string | null | undefined): string | null => (v ? v.slice(0, 5) : null);
 
 /** Pre-fills the confirm form ONLY from a real customer day choice (never from an ASAP estimate). */
 export function initialDeliveryWindow(order: OrderSchedule | null | undefined): DeliveryWindowInput {
@@ -73,26 +74,6 @@ export function formatDeliveryHours(start: string | null | undefined, end: strin
   const s = clock(start);
   const e = clock(end);
   return s && e ? `${s}–${e}` : "";
-}
-
-const LATE_DONE_DELIVERY = new Set(["shipped", "delivered", "refused_at_delivery", "cancelled"]);
-const LATE_DONE_PICKUP = new Set(["ready_for_dispatch", "shipped", "delivered", "refused_at_delivery", "cancelled"]);
-
-/**
- * #614: true when an order's agreed window has started (in Asia/Baku) and the order has not yet left
- * (delivery: not shipped; pickup: not ready_for_dispatch). A day-only window is late once that day has passed.
- */
-export function isOrderWindowLate(
-  order: OrderSchedule & { status: string; is_pickup?: boolean | null },
-  now: Date = new Date(),
-): boolean {
-  if (!order.promised_from || order.delivery_time_choice !== "date") return false;
-  const done = order.is_pickup ? LATE_DONE_PICKUP : LATE_DONE_DELIVERY;
-  if (done.has(order.status)) return false;
-  const { day, time } = bakuNow(now);
-  if (day > order.promised_from) return true;
-  const start = clock(order.delivery_slot_start);
-  return Boolean(start && day === order.promised_from && time >= start);
 }
 
 /** True when staff can still set or change the agreed window (delivery: before shipped; pickup: before delivered). */

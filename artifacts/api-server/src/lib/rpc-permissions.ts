@@ -98,6 +98,6 @@ export const RPC_PERMISSIONS: Record<string, string> = {
   damage_assembly_part: "stock.manage",
   end_assembly_batch: "stock.adjust",
   plan_assembly_batch: "stock.adjust",
-  break_gift_boxes: "stock.adjust",
-  save_gift_box: "products.manage",
+  break_bundles: "stock.adjust",
+  save_bundle: "products.manage",
 };

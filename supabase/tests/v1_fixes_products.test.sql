@@ -23,7 +23,7 @@ insert into public.product_variants (id, product_id, sku, price, is_default, tra
 select public.set_opening_cost('00000000-0000-4000-8000-0000000340c3', 1, false);
 
 create temp table box (id uuid, copy uuid);
-insert into box (id) values (public.save_gift_box(null, '00000000-0000-4000-8000-0000000340a1', jsonb_build_object(
+insert into box (id) values (public.save_bundle(null, '00000000-0000-4000-8000-0000000340a1', jsonb_build_object(
   'name', 'Qutu 340', 'price', 40, 'parts', '[{"variant_id":"00000000-0000-4000-8000-0000000340c1","quantity":2},
     {"variant_id":"00000000-0000-4000-8000-0000000340c2","quantity":1},
     {"variant_id":"00000000-0000-4000-8000-0000000340c3","quantity":1,"returnable":false}]'::jsonb)));

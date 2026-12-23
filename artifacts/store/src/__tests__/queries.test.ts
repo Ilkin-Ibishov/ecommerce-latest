@@ -42,7 +42,7 @@ function makeClient(result: { data: unknown; count: number | null }) {
       return builder;
     };
 
-  for (const method of ["select", "ilike", "eq", "or", "order", "range"]) {
+  for (const method of ["select", "ilike", "eq", "not", "or", "order", "range"]) {
     builder[method] = chain(method);
   }
   // Make the builder awaitable: `await query.order(...).range(...)` resolves here.
@@ -234,6 +234,24 @@ describe("lib/queries data layer", () => {
       // range(offset, offset + limit - 1) => range(60, 89)
       expect(find(calls, "range")?.args).toEqual([60, 89]);
       expect(all(calls, "range")).toHaveLength(1);
+    });
+
+    it("keeps only open orders due today and reads them in delivery order (#507)", async () => {
+      const { client, calls } = makeClient({ data: [], count: 0 });
+      // 2026-12-31 21:30 UTC is 01:30 on 2027-01-01 in Asia/Baku.
+      await getOrders(client, { due: "today", search: "ann", now: new Date("2026-12-31T21:30:00Z") });
+      expect(find(calls, "eq")?.args).toEqual(["promised_to", "2027-01-01"]);
+      expect(find(calls, "not")?.args).toEqual(["status", "in", "(delivered,refused_at_delivery,cancelled)"]);
+      // The search keeps its own or(...).
+      expect(find(calls, "or")?.args[0]).toContain("customer_name.ilike");
+      expect(all(calls, "order").map((c) => c.args[0])).toEqual(["promised_to", "delivery_slot_start", "created_at", "id"]);
+    });
+
+    it("adds no due condition without a due list", async () => {
+      const { client, calls } = makeClient({ data: [], count: 0 });
+      await getOrders(client, { due: "" });
+      expect(find(calls, "not")).toBeUndefined();
+      expect(find(calls, "order")?.args[0]).toBe("created_at");
     });
   });
 });
