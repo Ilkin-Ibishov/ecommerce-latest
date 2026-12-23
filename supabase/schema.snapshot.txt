@@ -3619,14 +3619,6 @@ BEGIN
 END;
 $function$
 
-function | break_gift_boxes(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.break_gift_boxes(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid)
- RETURNS jsonb
- LANGUAGE sql
- SET search_path TO ''
-AS $function$
-  SELECT public.break_bundles(p_box_product_id, p_boxes, p_note, p_actor_id);
-$function$
-
 function | bundle_max_boxes(p_product_id uuid) | CREATE OR REPLACE FUNCTION public.bundle_max_boxes(p_product_id uuid)
  RETURNS integer
  LANGUAGE sql
@@ -11990,14 +11982,6 @@ BEGIN
 END;
 $function$
 
-function | save_gift_box(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | CREATE OR REPLACE FUNCTION public.save_gift_box(p_product_id uuid, p_actor_id uuid, p_payload jsonb)
- RETURNS uuid
- LANGUAGE sql
- SET search_path TO ''
-AS $function$
-  SELECT public.save_bundle(p_product_id, p_actor_id, p_payload);
-$function$
-
 function | save_store_role(p_actor uuid, p_role_id uuid, p_name text, p_description text, p_permissions text[]) | CREATE OR REPLACE FUNCTION public.save_store_role(p_actor uuid, p_role_id uuid, p_name text, p_description text, p_permissions text[])
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -14942,7 +14926,6 @@ grant function | bank_payout_days(p_store_id uuid) | postgres:EXECUTE
 grant function | bank_state(p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | bank_totals(p_store_id uuid) | postgres:EXECUTE
 grant function | break_bundles(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
-grant function | break_gift_boxes(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | bundle_max_boxes(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | cancel_failed_delivery(p_order uuid, p_fault text, p_actor uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | cancel_order(p_order uuid, p_actor uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -15121,7 +15104,6 @@ grant function | revoke_user_sessions(p_user_id uuid) | postgres:EXECUTE, servic
 grant function | save_bundle(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE
 grant function | save_customer_address(p_user uuid, p_data jsonb, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | save_delivery_method(p_data jsonb, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | save_gift_box(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE
 grant function | save_store_role(p_actor uuid, p_role_id uuid, p_name text, p_description text, p_permissions text[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | search_products(query_text text, lang_code text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | self_delivery_enabled(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE

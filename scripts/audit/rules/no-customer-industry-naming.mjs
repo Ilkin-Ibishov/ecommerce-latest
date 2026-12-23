@@ -6,8 +6,6 @@ const BANNED = /\b(gift|hediyy[eə]|giftbox|flower|pharmac|restaurant)\w*/i;
 // In a snake_case name the word follows an underscore, where \b does not match.
 const BANNED_PART = /(^|_)(gift|hediyy[eə]|flower|pharmac|restaurant)/i;
 const SNAPSHOT = 'supabase/schema.snapshot.txt';
-// #447: thin wrappers kept for the API deployed before the rename, until a later migration drops them (#640).
-const LEGACY_FUNCTIONS = new Set(['save_gift_box', 'break_gift_boxes']);
 
 // New tables, types and columns, as their migrations write them.
 function migrationHits(files) {
@@ -29,7 +27,7 @@ function functionHits() {
   const hits = [];
   readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
     const m = /^function \| (\w+)\(/.exec(line);
-    if (m && BANNED_PART.test(m[1]) && !LEGACY_FUNCTIONS.has(m[1]))
+    if (m && BANNED_PART.test(m[1]))
       hits.push({ file: SNAPSHOT, line: i + 1, text: `function ${m[1]}` });
   });
   return hits;
