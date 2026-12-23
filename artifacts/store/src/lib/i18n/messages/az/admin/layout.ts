@@ -38,7 +38,7 @@ export default {
     tabSell: "Sat",
     tabStock: "Qalıq",
     tabSummary: "Xülasə",
-    tabReports: "Hesabatlar",
+    tabReports: "Hesabat",
     tabStore: "Mağaza",
     actionNewSale: "Yeni satış",
     moduleTabsAria: "Bölmənin səhifələri",

@@ -40,7 +40,7 @@ const part = {
     tabSell: "Продать",
     tabStock: "Остатки",
     tabSummary: "Сводка",
-    tabReports: "Отчёты",
+    tabReports: "Отчёт",
     tabStore: "Магазин",
     actionNewSale: "Новая продажа",
     moduleTabsAria: "Страницы раздела",
