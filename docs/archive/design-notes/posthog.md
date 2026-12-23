@@ -2,7 +2,7 @@
 
 Adds PostHog across all Satio surfaces — static platform landing (`satio.website`), buyer storefronts (`*.satio.website` and custom domains), store admin (`/admin/*`), platform console (`/platform/*`), and the Express API server (`artifacts/api-server`) — while keeping Sentry as the error-tracking and structured-log system.
 
-Status: **Draft — awaiting owner review before implementation.**
+Status: **Approved by owner (2026-12-23) — implementing.**
 
 ## 1. Context
 
@@ -39,15 +39,14 @@ Satio already has error and trace observability via Sentry (`artifacts/store/src
   - Call `identifyPostHogUser(userId, { role, surface, store_id })` alongside `setSentryUser(userId)` in `artifacts/store/src/pages/admin/admin-layout/useAdminSession.ts` and `artifacts/store/src/lib/platform/context.tsx`. Call `resetPostHogUser()` on sign-out.
   - **Strict PII rule:** Only opaque Supabase user UUIDs (`user.id`) are passed as `distinct_id`. Never send phone numbers, emails, customer names, delivery addresses, OTP codes, or store secrets to PostHog.
 
-### 2.4 Session Replay & PII masking
+### 2.4 Session Replay & visibility
 
 - Enabled by default when `VITE_POSTHOG_KEY` is set (toggleable via `VITE_POSTHOG_REPLAY="0"`):
-  - `session_recording: { maskAllInputs: true, maskTextSelector: "[data-ph-mask], .ph-no-capture", recordCrossOriginIframes: false }`
+  - Per owner preference (2026-12-23), ordinary inputs and text remain visible in Session Replay so merchant and shopper flows can be inspected directly: `session_recording: { maskAllInputs: false, maskInputOptions: { password: true }, recordCrossOriginIframes: false }`. Only `type="password"` inputs remain masked.
   - `disable_session_recording` controlled by `VITE_POSTHOG_REPLAY === "0"`
-  - `capture_pageview: false` (manual `$pageview` on `wouter` navigation so SPA paths are recorded cleanly without query-string tokens)
+  - `capture_pageview: false` (manual `$pageview` on `wouter` navigation so SPA paths are recorded cleanly)
   - `capture_pageleave: true`
   - Canvas recording off (avoids overhead on barcode scanner / MapLibre canvas).
-- Add `ph-no-capture` / `data-ph-mask` on sensitive non-input displays (customer phone numbers, delivery addresses, WhatsApp credential settings, OTP feedback) so PII never appears in replays.
 - **Quota control:** PostHog free tier includes 1M events/month and 5,000 session recordings/month. Start at 100% during pilot; once storefront volume grows, adjust storefront sampling in the PostHog dashboard (e.g. 100% on `surface = admin`, 20% on `surface = storefront`) with zero code changes.
 
 ### 2.5 Dependency pinning (`minimumReleaseAge: 1440`)

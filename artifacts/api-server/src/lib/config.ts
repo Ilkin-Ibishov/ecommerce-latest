@@ -18,6 +18,8 @@ export const config = {
   get sentryEnvironment() { return env().SENTRY_ENVIRONMENT ?? env().NODE_ENV ?? "development"; },
   get sentryRelease() { return env().SENTRY_RELEASE ?? env().RAILWAY_GIT_COMMIT_SHA; },
   get sentryTracesSampleRate() { return Number(env().SENTRY_TRACES_SAMPLE_RATE ?? "0.1"); },
+  get posthogApiKey() { return env().POSTHOG_API_KEY?.trim() ?? ""; },
+  get posthogHost() { return env().POSTHOG_HOST?.trim() || "https://eu.i.posthog.com"; },
   get allowedOrigins() { return env().ALLOWED_ORIGINS?.split(",").map((s) => s.trim()).filter(Boolean) || []; },
   get platformDomain() { return env().PLATFORM_DOMAIN; },
   get publicApiUrl() { return env().PUBLIC_API_URL; },

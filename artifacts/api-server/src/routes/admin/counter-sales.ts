@@ -5,6 +5,7 @@ import { priceCounterSale, type BundleDefinition, type PricingLine } from "@work
 import type { Json } from "@workspace/supabase-types";
 import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
+import { captureServerEvent } from "../../lib/posthog";
 import { sendDbError } from "../../lib/db-error";
 import { parsePaginationQuery } from "../../lib/pagination";
 import { bakuDayEnd, bakuDayStart } from "../../lib/baku-day";
@@ -112,6 +113,18 @@ router.post("/admin/counter/sales", requireTeam, guard("POST /admin/counter/sale
     return;
   }
   const out = asObj(result.data);
+  if (!out.replayed) {
+    captureServerEvent({
+      distinctId: req.user!.id,
+      event: "counter_sale_completed",
+      storeId: req.store?.id,
+      properties: {
+        payment_method: body.payment_method ?? (body.payments ? "split" : "unknown"),
+        item_count: priced.lines.length,
+        total_amount: priced.total_amount,
+      },
+    });
+  }
   res.status(out.replayed ? 200 : 201).json(forViewer(out, req));
 });
 

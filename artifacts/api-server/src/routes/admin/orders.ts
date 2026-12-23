@@ -7,6 +7,7 @@ import { confirmOrderWithWindow, isDeliveryWindowOk } from "../../lib/delivery-t
 import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { isNotificationAllowed, queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
+import { captureServerEvent } from "../../lib/posthog";
 import { cancelOrder, setOrderStatus, setOrderStatusWithFee, setPickupOrderDelivered } from "../../lib/rpc";
 import { isOrderStatusTransitionAllowed, ORDER_STATUSES } from "../../lib/order-status";
 import { sendDbError, sendInternalError } from "../../lib/db-error";
@@ -428,6 +429,12 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
       entityType: "order",
       entityId: rawId,
       details: { old_status: oldStatus, status, ...(cancel_reason?.trim() ? { cancel_reason: cancel_reason.trim() } : {}) },
+    });
+    captureServerEvent({
+      distinctId: ctx.user.id,
+      event: "order_status_changed",
+      storeId: req.store?.id,
+      properties: { order_id: rawId, from_status: oldStatus, to_status: status },
     });
   }
 
