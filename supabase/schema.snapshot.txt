@@ -6090,6 +6090,7 @@ DECLARE
   v_reconfirm boolean := false;
   v_agreed numeric(10,2);
   v_text text;
+  v_held jsonb;
 BEGIN
   IF p_actor IS NULL THEN
     RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST054';
@@ -6173,6 +6174,15 @@ BEGIN
     ORDER BY pv.id
     FOR UPDATE;
 
+    -- #488: what the order holds now, per variant. A variant whose need does not go up keeps those units below,
+    -- even when on hand has fallen under the holds; only units it adds need available stock.
+    SELECT COALESCE(jsonb_object_agg(h.variant_id, h.qty), '{}'::jsonb) INTO v_held
+    FROM (SELECT r.variant_id, sum(r.quantity) AS qty
+          FROM public.reservations AS r
+          JOIN public.order_items AS oi ON oi.id = r.order_item_id
+          WHERE oi.order_id = p_order AND r.status = 'active'
+          GROUP BY r.variant_id) AS h;
+
     -- Release the order's holds; they are taken again below for the new lines.
     UPDATE public.reservations AS r
     SET status = 'released', released_by = p_actor, released_at = now(), release_reason = 'Order edited',
@@ -6212,7 +6222,7 @@ BEGIN
     -- #499: a ready order's units are already out; edit_packed_order moves only the difference.
     IF NOT (v_order.status = 'ready_for_dispatch'::public.order_status
             AND COALESCE(current_setting('app.packing_edit', true), '') = p_order::text) THEN
-      PERFORM public.reserve_order_stock(p_order, p_actor);
+      PERFORM public.reserve_order_stock(p_order, p_actor, v_held);
     END IF;
   END IF;
 
@@ -11300,7 +11310,7 @@ BEGIN
 END;
 $function$
 
-function | reserve_order_stock(p_order_id uuid, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.reserve_order_stock(p_order_id uuid, p_actor_id uuid)
+function | reserve_order_stock(p_order_id uuid, p_actor_id uuid, p_held jsonb) | CREATE OR REPLACE FUNCTION public.reserve_order_stock(p_order_id uuid, p_actor_id uuid, p_held jsonb DEFAULT '{}'::jsonb)
  RETURNS void
  LANGUAGE plpgsql
  SET search_path TO ''
@@ -11339,7 +11349,8 @@ BEGIN
     SELECT sum(r.quantity) AS qty FROM public.reservations AS r
     WHERE r.variant_id = n.variant_id AND r.status = 'active'
   ) AS res ON true
-  WHERE pv.on_hand - COALESCE(res.qty, 0) < n.need
+  WHERE n.need > GREATEST(pv.on_hand - COALESCE(res.qty, 0),
+                          COALESCE((COALESCE(p_held, '{}'::jsonb)->>n.variant_id::text)::numeric, 0))
   ORDER BY n.variant_id
   LIMIT 1;
   IF FOUND THEN
@@ -15121,7 +15132,7 @@ grant function | release_order_holds(p_order_id uuid, p_actor_id uuid) | postgre
 grant function | reopen_courier_handover(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | request_otp_code(p_store_id uuid, p_phone text, p_code_hash text, p_ttl_minutes integer, p_cooldown_seconds integer, p_max_per_hour integer, p_max_per_day integer, p_store_max_per_day integer) | postgres:EXECUTE, service_role:EXECUTE
 grant function | require_permission(p_actor uuid, p_permissions text[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | reserve_order_stock(p_order_id uuid, p_actor_id uuid) | postgres:EXECUTE
+grant function | reserve_order_stock(p_order_id uuid, p_actor_id uuid, p_held jsonb) | postgres:EXECUTE
 grant function | restock_legacy_order(p_order_id uuid, p_store_id uuid, p_actor_id uuid, p_note text) | postgres:EXECUTE
 grant function | reverse_bank_movement(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | reverse_bank_payout(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE

@@ -43,4 +43,13 @@ describe("shortLines", () => {
       { variant_id: "a", title: "A", needed: 4, available: 3 },
     ]);
   });
+
+  it("matches edit_order when on hand is below the holds (#488): units the order held are never short", async () => {
+    // on hand 4, this order holds 3, another order holds 3: the view clamps available at 0, so free = own 3.
+    const { db } = fakeDb([{ variant_id: "a", available_quantity: 0 }], [{ variant_id: "a", quantity: 3 }]);
+    expect(await shortLines(db, [{ variant_id: "a", quantity: 3, title: "A" }], ["item-1"])).toEqual([]);
+    expect(await shortLines(db, [{ variant_id: "a", quantity: 4, title: "A" }], ["item-1"])).toEqual([
+      { variant_id: "a", title: "A", needed: 4, available: 3 },
+    ]);
+  });
 });

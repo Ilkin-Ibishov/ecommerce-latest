@@ -12,7 +12,9 @@ Status letters and sources: `docs/business-rules.md`.
 - D Placing an online order always needs available stock, whatever the negative-stock setting (that setting covers
   movements only). Courier assignment takes the order's units out in one step and is refused, naming the short
   items, when on hand is short; it never takes on hand below 0. Orders placed before S4 keep the stock they already
-  took out, and a cancel puts it back as before [delegated 2026-12-13, S4].
+  took out, and a cancel puts it back as before [delegated 2026-12-13, S4]. An order edit needs available stock only
+  for units it adds: a variant whose quantity does not go up keeps its held units, even with on hand below the holds
+  [delegated 2026-12-23, #488].
 - D The counter does not check reservations (the item is in the customer's hand), only the on-hand floor. When a
   sale takes reserved units the till warns, the seller confirms and the line is marked `reservation_override`. Only
   the owner releases an order's reservation (§1) [stock audit #14, Q9; delegated 2026-12-13, S4].
