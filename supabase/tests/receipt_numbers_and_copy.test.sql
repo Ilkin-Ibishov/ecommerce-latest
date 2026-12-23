@@ -2,7 +2,7 @@
 -- Runs as store_api with the first store's claims, as the API does. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(38);
 
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000f1a01', 'rnc-owner@example.invalid');
 set local session_replication_role = replica;
@@ -57,6 +57,14 @@ delete from public.goods_receipts where id = (select id from made where k = 'b')
 with n as (insert into public.goods_receipts (created_by) values ('00000000-0000-4000-8000-0000000f1a01') returning id, receipt_number)
 insert into made select 'c', id, receipt_number from n;
 select is((select number from made where k = 'c'), pg_temp.num('0044'), 'the number of a deleted draft is not used again');
+-- Numbers of the new form that a store holds from before the counter.
+insert into public.goods_receipts (receipt_number) values (pg_temp.num('0045')), (pg_temp.num('0046')), (pg_temp.num('0048'));
+with n as (insert into public.goods_receipts (created_by) values ('00000000-0000-4000-8000-0000000f1a01') returning id, receipt_number)
+insert into made select 'd', id, receipt_number from n;
+select is((select number from made where k = 'd'), pg_temp.num('0047'), 'numbers already in use are passed over');
+with n as (insert into public.goods_receipts (created_by) values ('00000000-0000-4000-8000-0000000f1a01') returning id, receipt_number)
+insert into made select 'e', id, receipt_number from n;
+select is((select number from made where k = 'e'), pg_temp.num('0049'), 'and the count goes on after the last of them');
 reset role;
 update public.store_counters set last_value = 9999 where counter_key like 'goods_receipt_%' and store_id = public.default_store_id();
 set local role store_api;
