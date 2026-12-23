@@ -71,6 +71,10 @@ Status letters and sources: `docs/business-rules.md`.
   the day only. "As soon as possible" has no hours. A window starting within the store's lead time (2 hours unless the
   owner sets 30 minutes to 4 hours) is neither offered nor accepted. The order keeps a copy of its hours, so editing or
   deleting a window moves no order. Reverses the "no hours" part of the 2026-12-22 rule [owner 2026-12-23, #617].
+- D The admin order list filters open orders by the day they are due (`promised_to`, Asia/Baku): Bu gün, Sabah,
+  Gecikən. An order that has not left (#614) is late once its day has passed, an "as soon as possible" estimate too, or
+  when its chosen hours have started today; the badge and the list share this rule [#507; ASAP estimates count as late
+  by Claude 2026-12-23, the owner may reverse]. Built in `lib/order-due.ts`.
 - D Payment is on delivery (cash or card to the courier), or paid in advance by card-to-card transfer ("kartdan
   karta"). When the transfer shows on the receiving card, staff mark the order "paid, transfer" and type the amount;
   the courier then collects nothing, or only the unpaid rest. "Paid, transfer" is a payment mark on the order, not a
