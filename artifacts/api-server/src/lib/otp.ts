@@ -13,7 +13,7 @@ function asJsonObject(value: Json | null | undefined): { [key: string]: Json | u
 const OTP_TTL_MINUTES = 5;
 const COOLDOWN_SECONDS = 60;
 const MAX_REQUESTS_PER_HOUR = 5;
-const MAX_REQUESTS_PER_DAY = 10;
+const MAX_REQUESTS_PER_DAY = 5;
 const MAX_VERIFY_ATTEMPTS = 5;
 
 const IS_DEV = !isProductionRuntime();
@@ -123,7 +123,7 @@ export async function requestOTP(
   storeId: string,
   phone: string,
   namespace?: string,
-): Promise<{ allowed: boolean; reason?: string; code?: string }> {
+): Promise<{ allowed: boolean; reason?: string; code?: string; retryAfterSeconds?: number }> {
   const dbPhone = scopedPhone(phone, namespace);
   if (IS_DEV) {
     const now = Date.now();
@@ -133,7 +133,8 @@ export async function requestOTP(
       const recent = (devSendHistory.get(key) ?? []).filter((ts) => ts >= now - 24 * 60 * 60 * 1000);
       devSendHistory.set(key, recent);
       if (recent.length > 0 && now - recent[recent.length - 1] < COOLDOWN_SECONDS * 1000) {
-        return { allowed: false, reason: "cooldown" };
+        const retryAfterSeconds = Math.max(1, Math.ceil((COOLDOWN_SECONDS * 1000 - (now - recent[recent.length - 1])) / 1000));
+        return { allowed: false, reason: "cooldown", retryAfterSeconds };
       }
       if (recent.filter((ts) => ts >= oneHourAgo).length >= MAX_REQUESTS_PER_HOUR) {
         return { allowed: false, reason: "rate_limit_hour" };
@@ -172,9 +173,11 @@ export async function requestOTP(
   }
   const result = asJsonObject(data);
   if (!result.allowed) {
+    const reason = typeof result.reason === "string" ? result.reason : "cooldown";
     return {
       allowed: false,
-      reason: typeof result.reason === "string" ? result.reason : "cooldown",
+      reason,
+      ...(reason === "cooldown" ? { retryAfterSeconds: COOLDOWN_SECONDS } : {}),
     };
   }
   return { allowed: true, code };

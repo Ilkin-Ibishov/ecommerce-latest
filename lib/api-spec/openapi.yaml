@@ -4606,6 +4606,45 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/settings/whatsapp/usage:
+    get:
+      operationId: getWhatsappSettingsUsage
+      tags: [settings]
+      summary: Monthly WhatsApp message counts by type for the caller's store
+      responses:
+        "200":
+          description: Counts for this month and last month grouped by notification type
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  this_month_start:
+                    type: string
+                    format: date-time
+                  last_month_start:
+                    type: string
+                    format: date-time
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                        this_month:
+                          type: integer
+                        last_month:
+                          type: integer
+                      required: [type, this_month, last_month]
+                required: [this_month_start, last_month_start, rows]
+        "500":
+          description: usage_query_failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/whatsapp/status:
     get:
       operationId: getWhatsappStatus

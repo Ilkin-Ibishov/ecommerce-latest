@@ -424,43 +424,19 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
   }
   const effectiveOldStatus = oldStatus ?? order.status;
 
-  // 3. Notifications
-  if (order.customer_phone) {
-    if (status !== undefined && status !== effectiveOldStatus) {
-      if (status === "phone_verified") {
-        queueNotification({
-          type: "status_changed",
-          recipient: order.customer_phone,
-          payload: {
-            order_id: rawId,
-            status,
-            old_status: effectiveOldStatus,
-            delivery_fee: currentFee,
-            total: currentTotal,
-          },
-        }).catch(() => {});
-      } else {
-        queueNotification({
-          type: "status_changed",
-          recipient: order.customer_phone,
-          payload: { order_id: rawId, status, old_status: effectiveOldStatus },
-        }).catch(() => {});
-      }
-    }
-
-    // One fee message per change: phone_verified carries it when this request moves there.
-    const phoneVerifiedMoved = status === "phone_verified" && status !== effectiveOldStatus;
-    if (feeChanged && !phoneVerifiedMoved) {
-      queueNotification({
-        type: "delivery_fee_set",
-        recipient: order.customer_phone,
-        payload: {
-          order_id: rawId,
-          delivery_fee: currentFee ?? Number(delivery_fee_azn),
-          total: currentTotal,
-        },
-      }).catch(() => {});
-    }
+  // 3. Notifications (#615 Part A: customer receives only `shipped` with the final order).
+  if (order.customer_phone && status === "shipped" && status !== effectiveOldStatus) {
+    queueNotification({
+      type: "status_changed",
+      recipient: order.customer_phone,
+      payload: {
+        order_id: rawId,
+        status,
+        old_status: effectiveOldStatus,
+        delivery_fee: currentFee,
+        total: currentTotal,
+      },
+    }).catch(() => {});
   }
 
   res.json({ success: true, delivery_fee: currentFee, total: currentTotal });

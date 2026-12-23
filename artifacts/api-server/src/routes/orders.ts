@@ -4,7 +4,6 @@ import { storeDb } from "../lib/store-db";
 import { requireUser } from "../middlewares/requireUser";
 import { validate } from "../middlewares/validate";
 import { platformStatus } from "../middlewares/platformStatus";
-import { queueNotification } from "../lib/notifications";
 import { placeOrder, resolveVerifiedUserPhone } from "../lib/place-order";
 import { orderRateLimit } from "../middlewares/rateLimits";
 import { quoteOrder, type OrderItemInput } from "../services/order-quote";
@@ -134,20 +133,7 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
   }
   const order = { id: orderId };
 
-  // Queue WhatsApp notification (fire-and-forget; never blocks order response)
-  queueNotification({
-    userId: user.id,
-    type: "order_confirmed",
-    recipient: verifiedPhone,
-    payload: {
-      order_id: order.id,
-      goods: netGoods,
-      delivery_fee: deliveryFee,
-      total: totalAzn,
-      item_count: orderItems.length,
-      status: "confirmed",
-    },
-  }).catch(() => {});
+  // #615 Part A: no customer WhatsApp message on order creation (only on `shipped`).
 
   req.log.info({ event: "order_created", store_id: req.store?.id, order_id: order.id, total_azn: totalAzn, item_count: orderItems.length }, "order_created");
   res.status(201).json({

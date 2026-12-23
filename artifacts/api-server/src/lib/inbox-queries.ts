@@ -105,7 +105,7 @@ export async function fetchAdminEvents(
 ): Promise<{ events: RawInboxEvent[]; seenAt: string | null }> {
   const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
 
-  const [ordersRes, voidsRes, salesRes, stocktakesRes, markerRes, tillCorrections, selfDelivery] = await Promise.all([
+  const [ordersRes, voidsRes, salesRes, stocktakesRes, markerRes, tillCorrections, selfDelivery, alertOrdersRes] = await Promise.all([
     admin.from("orders").select("id, created_at, customer_name").gte("created_at", fourteenDaysAgo).order("created_at", { ascending: false }).limit(50),
     admin.from("counter_sales").select("id, sale_number, voided_at, voided_by, void_reason").eq("status", "voided").gte("voided_at", fourteenDaysAgo).order("voided_at", { ascending: false }).limit(50),
     // A held sale is not "posted"; lines carry the per-line flags, so one query sees both kinds.
@@ -114,9 +114,10 @@ export async function fetchAdminEvents(
     admin.from("admin_inbox_seen").select("seen_at").eq("user_id", userId).maybeSingle(),
     fetchTillCorrectionEvents(admin, fourteenDaysAgo),
     fetchSelfDeliveryEvents(admin, fourteenDaysAgo),
+    admin.from("orders").select("id, status, updated_at, customer_name").in("status", ["delivery_failed", "refused_at_delivery"]).gte("updated_at", fourteenDaysAgo).order("updated_at", { ascending: false }).limit(50),
   ]);
 
-  for (const r of [ordersRes, voidsRes, salesRes, stocktakesRes, markerRes]) check(r.error);
+  for (const r of [ordersRes, voidsRes, salesRes, stocktakesRes, markerRes, alertOrdersRes]) check(r.error);
 
   const flaggedSales = (salesRes.data ?? [])
     .map((m) => {
@@ -127,6 +128,20 @@ export async function fetchAdminEvents(
     .slice(0, 50);
 
   const rawEvents: RawInboxEvent[] = [...tillCorrections, ...selfDelivery];
+
+  for (const o of alertOrdersRes.data ?? []) {
+    rawEvents.push({
+      id: `${o.status}-${o.id}`,
+      kind: o.status === "delivery_failed" ? "delivery_failed" : "refused_at_delivery",
+      time: o.updated_at,
+      actor_id: null,
+      actor_name: null,
+      unread: false,
+      order_id: typeof o.id === "string" ? o.id.slice(0, 8) : String(o.id),
+      customer_name: o.customer_name ?? null,
+      link: `/admin/orders/${o.id}`,
+    });
+  }
 
   for (const o of ordersRes.data ?? []) {
     rawEvents.push({

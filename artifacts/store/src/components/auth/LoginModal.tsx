@@ -6,7 +6,7 @@ import { userFetch } from "@/lib/user-fetch";
 import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
 import type { MessageKey } from "@/lib/i18n/messages/schema";
-import { formatPhone, isValidPhone, passwordSignIn, requestCode, startSession, verifyCode, type SignInResult } from "./login-flow";
+import { formatPhone, isValidPhone, passwordSignIn, requestCodeDetailed, startSession, verifyCode, type SignInResult } from "./login-flow";
 import { NewPasswordFields } from "./NewPasswordFields";
 import { OtpBoxes } from "./OtpBoxes";
 
@@ -58,12 +58,14 @@ export function LoginModal({ open, onClose, onSuccess, requirePassword = false }
 
   useEffect(() => clearTimers, [clearTimers]);
 
-  const showError = (key: MessageKey, minutes?: number) =>
-    setError(t(key).replace("{minutes}", String(minutes ?? "")));
+  const showError = (key: MessageKey, minutes?: number, phoneText?: string) => {
+    const base = t(key).replace("{minutes}", String(minutes ?? ""));
+    setError(phoneText ? `${base} ${phoneText}` : base);
+  };
 
-  const startCooldown = () => {
+  const startCooldown = (seconds = 60) => {
     if (cooldownRef.current !== null) window.clearInterval(cooldownRef.current);
-    setCooldown(60);
+    setCooldown(Math.max(1, Math.min(60, Math.ceil(seconds))));
     cooldownRef.current = window.setInterval(() => {
       setCooldown((c) => {
         if (c <= 1) {
@@ -103,11 +105,19 @@ export function LoginModal({ open, onClose, onSuccess, requirePassword = false }
   const sendCode = (reset: boolean) => run(async () => {
     const formatted = formatPhone(phone);
     if (!isValidPhone(formatted)) { showError("PasswordLogin.invalidPhone"); return; }
-    const problem = await requestCode(formatted);
-    if (problem) { showError(problem); return; }
+    const result = await requestCodeDetailed(formatted);
+    if (!result.ok) {
+      if (result.reason === "cooldown") {
+        setResetMode(reset);
+        setStep("otp");
+        startCooldown(result.retryAfter ?? 60);
+      }
+      showError(result.key, undefined, result.shopPhone);
+      return;
+    }
     setResetMode(reset);
     setStep("otp");
-    startCooldown();
+    startCooldown(60);
   });
 
   const handlePhoneSubmit = async (e: React.FormEvent) => {

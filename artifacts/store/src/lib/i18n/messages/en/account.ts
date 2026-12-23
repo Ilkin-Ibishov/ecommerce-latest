@@ -179,6 +179,8 @@ Notifications: {
   eventStocktake: "Stocktake #{number} posted: {title} by {name}",
   eventTillCorrection: "Stock corrected at the till: {sku} {units} by {name}",
   eventSelfDeliveryOn: "The last courier left with {count} order(s) waiting: \"I'll deliver it myself\" turned on by itself.",
+  eventDeliveryFailed: "{name} — order #{id} delivery failed.",
+  eventRefusedAtDelivery: "{name} — order #{id} was refused at delivery.",
   flagTotalMismatch: "total mismatch",
   flagPriceMismatch: "price mismatch",
   flagReservationOverride: "reservation override",

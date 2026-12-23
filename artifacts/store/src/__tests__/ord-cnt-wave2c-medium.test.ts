@@ -49,7 +49,7 @@ describe("Wave 2C Medium ORD + CNT fixes", () => {
       { data: { id: "ord-12345678", status: "pending", customer_name: "A", customer_phone: "+99450", delivery_address: "Baku", created_at: "2026-12-06T10:00:00Z", total_azn: 20, order_items: [], order_admin_notes: { notes: "" } }, error: null },
     ];
     mocks.adminFetchSpy.mockImplementation(async (url: string) =>
-      url.endsWith("/notifications") ? jsonRes([{ id: "n1", type: "order_confirmed", channel: "whatsapp", recipient: "+99450", status: "failed", created_at: "2026-12-06T10:00:00Z", attempts: 1, error_message: "boom" }])
+      url.endsWith("/notifications") ? jsonRes([{ id: "n1", type: "status_changed", channel: "whatsapp", recipient: "+99450", status: "failed", created_at: "2026-12-06T10:00:00Z", attempts: 1, error_message: "boom" }])
         : url.endsWith("/notes") ? jsonRes({ error: "Column missing" }, 500)
           : jsonRes({ error: "Retry failed" }, 500),
     );

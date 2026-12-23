@@ -54,7 +54,7 @@ export function OrderNotificationsPanel({ notif }: { notif: ReturnType<typeof us
                     {n.error_message && (
                       <span className="text-destructive">{t("Admin.OrderDetail.notifNotSent")}</span>
                     )}
-                    {n.status === "failed" && (
+                    {n.status === "failed" && n.type !== "order_confirmed" && n.type !== "delivery_fee_set" && (
                       <button
                         type="button"
                         disabled={retryingNotifId === n.id}

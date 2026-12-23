@@ -84,7 +84,8 @@ beforeEach(() => {
 });
 
 describe("#496 record a failed attempt", () => {
-  it("sends only what was filled in and tells the owner by WhatsApp", async () => {
+  it("sends only what was filled in and sends owner WhatsApp only when enabled (#615)", async () => {
+    mocks.tables.store_settings = { data: { value: "true" }, error: null };
     mocks.tables.users = { data: { phone: "+994501112233" }, error: null };
     mocks.rpcSpy.mockResolvedValueOnce({ data: { attempt_no: 2, max_attempts: 3 }, error: null });
     const r = await call(attemptsRouter, "post", "/admin/orders/:id/attempts", { id: "o1" }, { reason: "not_home" });
@@ -97,8 +98,7 @@ describe("#496 record a failed attempt", () => {
     }));
   });
 
-  it("passes the note and the next day, and stays quiet when the owner turned the message off", async () => {
-    mocks.tables.store_settings = { data: { value: "false" }, error: null };
+  it("passes the note and the next day, and stays quiet by default when unset (#615)", async () => {
     mocks.tables.users = { data: { phone: "+994501112233" }, error: null };
     mocks.rpcSpy.mockResolvedValueOnce({ data: { attempt_no: 1, max_attempts: 3 }, error: null });
     await call(attemptsRouter, "post", "/admin/orders/:id/attempts", { id: "o1" },

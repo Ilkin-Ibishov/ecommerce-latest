@@ -42,6 +42,31 @@ router.post("/auth/otp/request", authRateLimit, authPhoneRateLimit, ipBlockGuard
   const issued = await requestOTP(store.storeId, phone);
   req.log.info({ event: "otp_request", store_id: store.storeId, allowed: issued.allowed, reason: issued.reason }, "otp_request");
   if (!issued.allowed || !issued.code) {
+    if (issued.reason === "cooldown") {
+      return res.status(429).json({
+        error: "Rate limit exceeded",
+        reason: issued.reason,
+        retry_after: issued.retryAfterSeconds ?? 60,
+      });
+    }
+    if (issued.reason === "rate_limit_day" || issued.reason === "rate_limit_hour") {
+      let shopPhone = "";
+      try {
+        const { data: settings } = await (getAdminSupabase(store.storeId) as any)
+          .from("site_settings")
+          .select("contact")
+          .eq("store_id", store.storeId)
+          .maybeSingle();
+        shopPhone = String(settings?.contact?.phone ?? "").trim();
+      } catch {
+        shopPhone = "";
+      }
+      return res.status(429).json({
+        error: "Rate limit exceeded",
+        reason: issued.reason,
+        ...(shopPhone ? { shop_phone: shopPhone } : {}),
+      });
+    }
     return res.status(429).json({ error: "Rate limit exceeded", reason: issued.reason });
   }
   const sent = await sendWhatsAppOTP(store.storeId, phone, issued.code);

@@ -185,6 +185,7 @@ import type {
   GetStorePlan200,
   GetStoreSettings200,
   GetTrialStatus200,
+  GetWhatsappSettingsUsage200,
   GiftBoxRequest,
   GoodsReceipt,
   GoodsReceiptCopy,
@@ -10673,6 +10674,83 @@ export const useSendWhatsappSettingsTest = <TError = ErrorType<ErrorResponse>,
       > => {
       return useMutation(getSendWhatsappSettingsTestMutationOptions(options));
     }
+
+export const getGetWhatsappSettingsUsageUrl = () => {
+
+
+
+
+  return `/api/admin/settings/whatsapp/usage`
+}
+
+/**
+ * @summary Monthly WhatsApp message counts by type for the caller's store
+ */
+export const getWhatsappSettingsUsage = async ( options?: RequestInit): Promise<GetWhatsappSettingsUsage200> => {
+
+  return customFetch<GetWhatsappSettingsUsage200>(getGetWhatsappSettingsUsageUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWhatsappSettingsUsageQueryKey = () => {
+    return [
+    `/api/admin/settings/whatsapp/usage`
+    ] as const;
+    }
+
+
+export const getGetWhatsappSettingsUsageQueryOptions = <TData = Awaited<ReturnType<typeof getWhatsappSettingsUsage>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWhatsappSettingsUsage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWhatsappSettingsUsageQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWhatsappSettingsUsage>>> = ({ signal }) => getWhatsappSettingsUsage({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWhatsappSettingsUsage>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetWhatsappSettingsUsageQueryResult = NonNullable<Awaited<ReturnType<typeof getWhatsappSettingsUsage>>>
+export type GetWhatsappSettingsUsageQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Monthly WhatsApp message counts by type for the caller's store
+ */
+
+export function useGetWhatsappSettingsUsage<TData = Awaited<ReturnType<typeof getWhatsappSettingsUsage>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWhatsappSettingsUsage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetWhatsappSettingsUsageQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getGetWhatsappStatusUrl = () => {
 

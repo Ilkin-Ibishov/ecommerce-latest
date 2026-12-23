@@ -130,4 +130,25 @@ describe("ORD-017: notification retry updates existing row atomically and reject
     expect((await invokeRetry("n2")).status).toBe(409);
     expect(mocks.sendStatusUpdateSpy).not.toHaveBeenCalled();
   });
+
+  it("refuses to retry legacy order_confirmed and delivery_fee_set rows (#615 Part A)", async () => {
+    for (const type of ["order_confirmed", "delivery_fee_set"]) {
+      mocks.mockAdmin = {
+        from: () => ({
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: { id: `legacy-${type}`, store_id: DEFAULT_STORE_ID, type, status: "failed", payload: { order_id: "o1" }, attempts: 1 },
+                error: null,
+              }),
+            }),
+          }),
+        }),
+      };
+      const res = await invokeRetry(`legacy-${type}`);
+      expect(res.status).toBe(409);
+      expect(res.body.error).toBe("notification_disabled");
+    }
+    expect(mocks.sendStatusUpdateSpy).not.toHaveBeenCalled();
+  });
 });

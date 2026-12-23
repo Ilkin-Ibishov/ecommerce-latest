@@ -4,7 +4,6 @@ import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { shortOnHandItems } from "../../lib/order-stock-errors";
-import { queueNotification } from "../../lib/notifications";
 import { param } from "../../lib/param";
 
 // S10 (rules §1, §4; design note s10-delivery §3): the owner or a seller gives an order to a courier. On a
@@ -70,16 +69,7 @@ router.post("/admin/orders/:id/courier", requireTeam, guard("POST /admin/orders/
     entityId: orderId,
     details: { courier_id: parsed.data.courier_id, old_courier_id: result.old_courier_id ?? null, old_status: result.old_status },
   });
-  if (result.old_status === "phone_verified" || result.old_status === "preparing") {
-    const { data: order } = await db.from("orders").select("customer_phone").eq("id", orderId).maybeSingle();
-    if (order?.customer_phone) {
-      queueNotification({
-        type: "status_changed",
-        recipient: order.customer_phone,
-        payload: { order_id: orderId, status: "ready_for_dispatch", old_status: result.old_status },
-      }).catch(() => {});
-    }
-  }
+  // #615 Part A: no customer WhatsApp message on courier assignment / ready_for_dispatch (only on `shipped`).
   res.json({ old_status: result.old_status ?? "", new_status: result.new_status ?? "ready_for_dispatch", courier_id: parsed.data.courier_id });
 });
 

@@ -20,6 +20,38 @@ router.get("/admin/settings/whatsapp", requireAdmin, async (req, res) => {
   return res.json(await getMaskedState(req.storeId!));
 });
 
+/** #615 Part E: monthly WhatsApp message counts by type for this store only (this month and last month). */
+router.get("/admin/settings/whatsapp/usage", requireAdmin, async (req, res) => {
+  const now = new Date();
+  const thisMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const lastMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+  const { data, error } = await (req.admin as any)
+    .from("notifications")
+    .select("type, status, created_at")
+    .eq("store_id", req.storeId!)
+    .eq("channel", "whatsapp")
+    .eq("status", "sent")
+    .gte("created_at", lastMonthStart.toISOString());
+  if (error) {
+    return res.status(500).json({ error: "usage_query_failed" });
+  }
+  const counts = new Map<string, { type: string; this_month: number; last_month: number }>();
+  for (const row of data ?? []) {
+    const type = String(row.type ?? "other");
+    const entry = counts.get(type) ?? { type, this_month: 0, last_month: 0 };
+    const createdAt = new Date(row.created_at);
+    if (createdAt >= thisMonthStart) entry.this_month += 1;
+    else if (createdAt >= lastMonthStart) entry.last_month += 1;
+    counts.set(type, entry);
+  }
+  const rows = Array.from(counts.values()).sort((a, b) => a.type.localeCompare(b.type));
+  return res.json({
+    this_month_start: thisMonthStart.toISOString(),
+    last_month_start: lastMonthStart.toISOString(),
+    rows,
+  });
+});
+
 router.put("/admin/settings/whatsapp", requireAdmin, async (req, res) => {
   const parsed = PutSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "invalid_input" });
