@@ -1,4 +1,6 @@
 import { defineConfig } from "@playwright/experimental-ct-react";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 
 export default defineConfig({
@@ -12,6 +14,10 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   use: {
     ctViteConfig: {
+      // #319: CT builds with `configFile: false`, so without these the `@import "tailwindcss"` in src/index.css
+      // compiles no utilities and a size, colour or `hidden` check tests nothing. CT adds its own React plugin only
+      // when this list is empty, so react() goes in with tailwindcss().
+      plugins: [react(), tailwindcss()],
       resolve: {
         alias: {
           "@": path.resolve(import.meta.dirname, "src"),
