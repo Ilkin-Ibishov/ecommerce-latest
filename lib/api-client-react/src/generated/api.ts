@@ -65,7 +65,6 @@ import type {
   BulkFlagRequest,
   BulkFlagResult,
   BulkIdsRequest,
-  BundleRequest,
   CancelAssemblyBatch200,
   CancelAssemblyBatch409,
   CashCloseApprovalRequest,
@@ -114,7 +113,6 @@ import type {
   CourierUnitList,
   CourierUnitsQuantityRequest,
   CourierWaiveRequest,
-  CreateBundle201,
   CreateCounterCustomer201,
   CreateGiftBox201,
   CreateGiftBox409,
@@ -138,7 +136,6 @@ import type {
   DamageAssemblyPart200,
   DamageAssemblyPart409,
   DamageAssemblyPartRequest,
-  DeleteBundle200,
   DeliveryAttemptResult,
   DeliveryAttemptsResponse,
   DeliveryCityList,
@@ -211,14 +208,11 @@ import type {
   ListAgedReservations200,
   ListAgedReservationsParams,
   ListBrandsParams,
-  ListBundles200,
-  ListBundlesParams,
   ListCashCloses200,
   ListCashClosesParams,
   ListCashMovements200,
   ListCashMovementsParams,
   ListCashPeople200,
-  ListCounterBundles200Item,
   ListCounterCustomers200,
   ListCounterCustomersParams,
   ListCounterDebts200,
@@ -349,7 +343,6 @@ import type {
   SupplierList,
   SupplierPatch,
   TeamMemberRenamed,
-  UpdateBundle200,
   UpdateCommentRequest,
   UpdateCounterSettings200,
   UpdateGiftBox200,
@@ -4157,83 +4150,6 @@ export const useRemoveCounterFavorite = <TError = ErrorType<ErrorResponse | void
       > => {
       return useMutation(getRemoveCounterFavoriteMutationOptions(options));
     }
-
-export const getListCounterBundlesUrl = () => {
-
-
-
-
-  return `/api/admin/counter/bundles`
-}
-
-/**
- * @summary Active bundles with their lines (staff)
- */
-export const listCounterBundles = async ( options?: RequestInit): Promise<ListCounterBundles200Item[]> => {
-
-  return customFetch<ListCounterBundles200Item[]>(getListCounterBundlesUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getListCounterBundlesQueryKey = () => {
-    return [
-    `/api/admin/counter/bundles`
-    ] as const;
-    }
-
-
-export const getListCounterBundlesQueryOptions = <TData = Awaited<ReturnType<typeof listCounterBundles>>, TError = ErrorType<ErrorResponse | void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCounterBundles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getListCounterBundlesQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCounterBundles>>> = ({ signal }) => listCounterBundles({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCounterBundles>>, TError, TData> & { queryKey: QueryKey }
-}
-
-export type ListCounterBundlesQueryResult = NonNullable<Awaited<ReturnType<typeof listCounterBundles>>>
-export type ListCounterBundlesQueryError = ErrorType<ErrorResponse | void>
-
-
-/**
- * @summary Active bundles with their lines (staff)
- */
-
-export function useListCounterBundles<TData = Awaited<ReturnType<typeof listCounterBundles>>, TError = ErrorType<ErrorResponse | void>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCounterBundles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-
-  const queryOptions = getListCounterBundlesQueryOptions(options)
-
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-
-
-
-
-
 
 export const getListCounterSalesUrl = (params?: ListCounterSalesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -8391,303 +8307,6 @@ export const useCancelAssemblyBatch = <TError = ErrorType<ErrorResponse | void |
         TContext
       > => {
       return useMutation(getCancelAssemblyBatchMutationOptions(options));
-    }
-
-export const getListBundlesUrl = (params?: ListBundlesParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/api/admin/bundles?${stringifiedParams}` : `/api/admin/bundles`
-}
-
-/**
- * @summary All bundles including inactive (owner only)
- */
-export const listBundles = async (params?: ListBundlesParams, options?: RequestInit): Promise<ListBundles200> => {
-
-  return customFetch<ListBundles200>(getListBundlesUrl(params),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getListBundlesQueryKey = (params?: ListBundlesParams,) => {
-    return [
-    `/api/admin/bundles`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getListBundlesQueryOptions = <TData = Awaited<ReturnType<typeof listBundles>>, TError = ErrorType<ErrorResponse | void>>(params?: ListBundlesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBundles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getListBundlesQueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listBundles>>> = ({ signal }) => listBundles(params, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listBundles>>, TError, TData> & { queryKey: QueryKey }
-}
-
-export type ListBundlesQueryResult = NonNullable<Awaited<ReturnType<typeof listBundles>>>
-export type ListBundlesQueryError = ErrorType<ErrorResponse | void>
-
-
-/**
- * @summary All bundles including inactive (owner only)
- */
-
-export function useListBundles<TData = Awaited<ReturnType<typeof listBundles>>, TError = ErrorType<ErrorResponse | void>>(
- params?: ListBundlesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBundles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-
-  const queryOptions = getListBundlesQueryOptions(params,options)
-
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-
-
-
-
-
-
-export const getCreateBundleUrl = () => {
-
-
-
-
-  return `/api/admin/bundles`
-}
-
-/**
- * @summary Create a bundle (owner only)
- */
-export const createBundle = async (bundleRequest: BundleRequest, options?: RequestInit): Promise<CreateBundle201> => {
-
-  return customFetch<CreateBundle201>(getCreateBundleUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      bundleRequest,)
-  }
-);}
-
-
-
-
-export const getCreateBundleMutationOptions = <TError = ErrorType<ErrorResponse | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createBundle>>, TError,{data: BodyType<BundleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof createBundle>>, TError,{data: BodyType<BundleRequest>}, TContext> => {
-
-const mutationKey = ['createBundle'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createBundle>>, {data: BodyType<BundleRequest>}> = (props) => {
-          const {data} = props ?? {};
-
-          return  createBundle(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type CreateBundleMutationResult = NonNullable<Awaited<ReturnType<typeof createBundle>>>
-    export type CreateBundleMutationBody = BodyType<BundleRequest>
-    export type CreateBundleMutationError = ErrorType<ErrorResponse | void>
-
-    /**
- * @summary Create a bundle (owner only)
- */
-export const useCreateBundle = <TError = ErrorType<ErrorResponse | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createBundle>>, TError,{data: BodyType<BundleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
-        Awaited<ReturnType<typeof createBundle>>,
-        TError,
-        {data: BodyType<BundleRequest>},
-        TContext
-      > => {
-      return useMutation(getCreateBundleMutationOptions(options));
-    }
-
-export const getUpdateBundleUrl = (id: string,) => {
-
-
-
-
-  return `/api/admin/bundles/${id}`
-}
-
-/**
- * @summary Replace a bundle's fields and lines (owner only)
- */
-export const updateBundle = async (id: string,
-    bundleRequest: BundleRequest, options?: RequestInit): Promise<UpdateBundle200> => {
-
-  return customFetch<UpdateBundle200>(getUpdateBundleUrl(id),
-  {
-    ...options,
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      bundleRequest,)
-  }
-);}
-
-
-
-
-export const getUpdateBundleMutationOptions = <TError = ErrorType<ErrorResponse | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateBundle>>, TError,{id: string;data: BodyType<BundleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof updateBundle>>, TError,{id: string;data: BodyType<BundleRequest>}, TContext> => {
-
-const mutationKey = ['updateBundle'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateBundle>>, {id: string;data: BodyType<BundleRequest>}> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  updateBundle(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type UpdateBundleMutationResult = NonNullable<Awaited<ReturnType<typeof updateBundle>>>
-    export type UpdateBundleMutationBody = BodyType<BundleRequest>
-    export type UpdateBundleMutationError = ErrorType<ErrorResponse | void>
-
-    /**
- * @summary Replace a bundle's fields and lines (owner only)
- */
-export const useUpdateBundle = <TError = ErrorType<ErrorResponse | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateBundle>>, TError,{id: string;data: BodyType<BundleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
-        Awaited<ReturnType<typeof updateBundle>>,
-        TError,
-        {id: string;data: BodyType<BundleRequest>},
-        TContext
-      > => {
-      return useMutation(getUpdateBundleMutationOptions(options));
-    }
-
-export const getDeleteBundleUrl = (id: string,) => {
-
-
-
-
-  return `/api/admin/bundles/${id}`
-}
-
-/**
- * @summary Deactivate a bundle (owner only)
- */
-export const deleteBundle = async (id: string, options?: RequestInit): Promise<DeleteBundle200> => {
-
-  return customFetch<DeleteBundle200>(getDeleteBundleUrl(id),
-  {
-    ...options,
-    method: 'DELETE'
-
-
-  }
-);}
-
-
-
-
-export const getDeleteBundleMutationOptions = <TError = ErrorType<ErrorResponse | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteBundle>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof deleteBundle>>, TError,{id: string}, TContext> => {
-
-const mutationKey = ['deleteBundle'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteBundle>>, {id: string}> = (props) => {
-          const {id} = props ?? {};
-
-          return  deleteBundle(id,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type DeleteBundleMutationResult = NonNullable<Awaited<ReturnType<typeof deleteBundle>>>
-
-    export type DeleteBundleMutationError = ErrorType<ErrorResponse | void>
-
-    /**
- * @summary Deactivate a bundle (owner only)
- */
-export const useDeleteBundle = <TError = ErrorType<ErrorResponse | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteBundle>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
-        Awaited<ReturnType<typeof deleteBundle>>,
-        TError,
-        {id: string},
-        TContext
-      > => {
-      return useMutation(getDeleteBundleMutationOptions(options));
     }
 
 export const getListBannersUrl = () => {

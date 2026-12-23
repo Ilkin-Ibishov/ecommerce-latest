@@ -73,13 +73,12 @@ describe("M3a counter routes", () => {
     expect(data).toMatchObject({ owner_discount: 5, total_amount: 15, status: "needs_owner", approval_reasons: ["discount_limit"] });
   });
 
-  it("staff cannot void, post pending, see flagged sales or edit bundles", async () => {
+  it("staff cannot void, post pending or see flagged sales", async () => {
     await setRole("staff");
     const id = randomUUID();
     expect((await call("POST", `/admin/counter/sales/${id}/void`, { reason: "x" })).status).toBe(403);
     expect((await call("POST", `/admin/counter/sales/${id}/post-pending`)).status).toBe(403);
     expect((await call("GET", "/admin/counter/flagged")).status).toBe(403);
-    expect((await call("POST", "/admin/bundles", { name: "x", lines: [{ variant_id: variantId, quantity: 1 }] })).status).toBe(403);
   });
 
   it("the owner applies a discount, sees flags, and voids with a reason", async () => {
@@ -136,13 +135,10 @@ describe("M3a counter routes", () => {
 
   it("the till refuses a line tagged with an old bundle (#335, #341: gift boxes replaced them)", async () => {
     await setRole("admin");
-    const created = await call("POST", "/admin/bundles", { name: `Test box ${Date.now()}`, bundle_price: 15, lines: [{ variant_id: variantId, quantity: 2 }] });
-    expect(created.status).toBe(201);
-    const { id: bundleId } = await created.json();
-    const body = saleBody({ displayed_total: 15, lines: [{ variant_id: variantId, quantity: 2, charged_unit_price: 10, bundle_id: bundleId }] });
+    // The refusal comes before any lookup, so any id stands for an old bundle (their API routes are gone too).
+    const body = saleBody({ displayed_total: 15, lines: [{ variant_id: variantId, quantity: 2, charged_unit_price: 10, bundle_id: randomUUID() }] });
     const refused = await call("POST", "/admin/counter/sales", body);
     expect(refused.status).toBe(400);
     expect((await refused.json()).error).toBe("old_bundle");
-    expect((await call("DELETE", `/admin/bundles/${bundleId}`)).status).toBe(200);
   });
 });
