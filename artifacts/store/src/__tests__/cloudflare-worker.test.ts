@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { handleRequest, isPlatformHost, type WorkerEnv } from "../../../../cloudflare/worker";
+import { handleRequest, isPlatformHost, ownDomainApex, type WorkerEnv } from "../../../../cloudflare/worker";
 
 function makeEnv(overrides: Partial<WorkerEnv> = {}): { env: WorkerEnv; assetFetch: ReturnType<typeof vi.fn> } {
   const assetFetch = vi.fn(async (input: RequestInfo | URL) => {
@@ -35,6 +35,17 @@ describe("Cloudflare storefront worker", () => {
     for (const h of ["gul.satio.website", "my-shop.legacy.example", "customshop.az"]) {
       expect(isPlatformHost(h, env)).toBe(false);
     }
+  });
+
+  it("sends www of an own domain to its apex with the path and query, and leaves platform hosts alone (#415)", async () => {
+    const { env, assetFetch } = makeEnv();
+    const res = await handleRequest(new Request("https://www.gulnar.az/sitemap.xml?x=1"), env);
+    expect(res.status).toBe(301);
+    expect(res.headers.get("location")).toBe("https://gulnar.az/sitemap.xml?x=1");
+    expect(assetFetch).not.toHaveBeenCalled();
+    expect(ownDomainApex("www.satio.website", true)).toBeNull();
+    expect(ownDomainApex("gulnar.az", false)).toBeNull();
+    expect(ownDomainApex("www.az", false)).toBeNull();
   });
 
   it("redirects / to /landing/ on platform hosts and serves landing SEO files from assets", async () => {

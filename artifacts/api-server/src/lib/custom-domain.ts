@@ -1,9 +1,15 @@
 import { randomBytes } from "node:crypto";
 import { promises as dns } from "node:dns";
 
-/** Custom store domains (design note multi-tenancy-t4-t5 §4b): validation, TXT proof, Vercel project domains. */
+/**
+ * Custom store domains (design note multi-tenancy-t4-t5 §4b): validation and our TXT proof. Hosting (Cloudflare
+ * custom hostnames) is in `platform/own-domain-cloudflare.ts` (#415).
+ */
 
 const FQDN = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+
+/** Hosting providers' own addresses. `.vercel.app` stays until the legacy Vercel project is gone (#599). */
+const RESERVED_SUFFIXES = [".workers.dev", ".pages.dev", ".vercel.app", ".up.railway.app"];
 
 export type HostProblem = "invalid" | "platform_domain" | "reserved_host";
 
@@ -16,7 +22,7 @@ export function hostnameProblem(host: string, platformDomain?: string): HostProb
   if (!FQDN.test(host)) return "invalid";
   const pd = platformDomain?.trim().toLowerCase();
   if (pd && (host === pd || host.endsWith(`.${pd}`))) return "platform_domain";
-  if (host.endsWith(".vercel.app") || host.endsWith(".up.railway.app")) return "reserved_host";
+  if (RESERVED_SUFFIXES.some((s) => host.endsWith(s))) return "reserved_host";
   return null;
 }
 
@@ -33,50 +39,4 @@ export async function checkTxt(host: string, token: string, resolve: ResolveTxt 
   } catch {
     return false;
   }
-}
-
-export interface VercelEnv {
-  token: string;
-  projectId: string;
-  teamId?: string;
-}
-
-export function vercelEnv(env: NodeJS.ProcessEnv = process.env): VercelEnv | null {
-  if (!env.VERCEL_TOKEN || !env.VERCEL_PROJECT_ID) return null;
-  return { token: env.VERCEL_TOKEN, projectId: env.VERCEL_PROJECT_ID, teamId: env.VERCEL_TEAM_ID };
-}
-
-type Fetch = typeof fetch;
-
-async function vercel(cfg: VercelEnv, method: string, path: string, body: unknown, f: Fetch): Promise<Response> {
-  const qs = cfg.teamId ? `?teamId=${encodeURIComponent(cfg.teamId)}` : "";
-  return f(`https://api.vercel.com${path}${qs}`, {
-    method,
-    headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-}
-
-/** Adds the domain to the store's Vercel project. Already-on-this-project (409) counts as success. */
-export async function vercelAddDomain(cfg: VercelEnv, host: string, f: Fetch = fetch): Promise<boolean> {
-  const res = await vercel(cfg, "POST", `/v10/projects/${cfg.projectId}/domains`, { name: host }, f);
-  if (res.ok) return true;
-  if (res.status === 409) {
-    const body = (await res.json().catch(() => ({}))) as { error?: { code?: string } };
-    return body.error?.code === "domain_already_in_project";
-  }
-  return false;
-}
-
-/** `misconfigured` is true until the owner's DNS points at Vercel; null when Vercel could not be asked. */
-export async function vercelMisconfigured(cfg: VercelEnv, host: string, f: Fetch = fetch): Promise<boolean | null> {
-  const res = await vercel(cfg, "GET", `/v6/domains/${encodeURIComponent(host)}/config`, null, f);
-  if (!res.ok) return null;
-  const body = (await res.json()) as { misconfigured?: boolean };
-  return body.misconfigured ?? null;
-}
-
-export async function vercelRemoveDomain(cfg: VercelEnv, host: string, f: Fetch = fetch): Promise<boolean> {
-  const res = await vercel(cfg, "DELETE", `/v9/projects/${cfg.projectId}/domains/${encodeURIComponent(host)}`, null, f);
-  return res.ok || res.status === 404;
 }

@@ -11657,7 +11657,7 @@ export const getCheckOwnDomainUrl = () => {
 }
 
 /**
- * @summary Check the TXT proof, add the domain to hosting and read its DNS state
+ * @summary Check the TXT proof, add the domain and www to Cloudflare custom hostnames and read their state
  */
 export const checkOwnDomain = async ( options?: RequestInit): Promise<CheckOwnDomain200> => {
 
@@ -11705,7 +11705,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CheckOwnDomainMutationError = ErrorType<ErrorResponse>
 
     /**
- * @summary Check the TXT proof, add the domain to hosting and read its DNS state
+ * @summary Check the TXT proof, add the domain and www to Cloudflare custom hostnames and read their state
  */
 export const useCheckOwnDomain = <TError = ErrorType<ErrorResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkOwnDomain>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}

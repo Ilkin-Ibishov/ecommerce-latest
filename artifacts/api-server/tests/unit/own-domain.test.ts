@@ -1,51 +1,82 @@
 import { describe, expect, it } from "vitest";
-import { parseConfig, parseVerification, addProjectDomain } from "../../src/lib/platform/own-domain-vercel";
+import {
+  certificateTimedOut, cloudflareSaasEnv, cnameRecords, ensureCustomHostname, hostState, pairState, removeCustomHostname, retryCertificate,
+} from "../../src/lib/platform/own-domain-cloudflare";
 import { apexOf, wwwOf } from "../../src/lib/platform/own-domain";
 import { domainExpired } from "../../src/routes/platform/domains-expire-due";
 import { onboardingSteps } from "../../src/routes/admin/onboarding";
 
-// S15 own domain and onboarding (design note s15-plans-and-trial §7, §8). The Vercel shapes follow its docs;
-// they were not checked against the live API.
+// S15 own domain and onboarding (design note s15-plans-and-trial §7, §8). The Cloudflare shapes follow its docs
+// (#415); they were not checked against the live API.
 
-describe("Vercel response parsing", () => {
-  it("reads the rank 1 A record for the apex", () => {
-    const r = parseConfig("gulnar.az", true, {
-      misconfigured: true,
-      recommendedIPv4: [{ rank: 2, value: ["1.1.1.1"] }, { rank: 1, value: ["2.2.2.2", "3.3.3.3"] }],
-    });
-    expect(r).toEqual({ record: { type: "A", name: "gulnar.az", value: "2.2.2.2" }, misconfigured: true });
-  });
-
-  it("reads the CNAME for www without its trailing dot", () => {
-    const r = parseConfig("www.gulnar.az", false, { misconfigured: false, recommendedCNAME: [{ rank: 1, value: "x.vercel-dns.com." }] });
-    expect(r).toEqual({ record: { type: "CNAME", name: "www.gulnar.az", value: "x.vercel-dns.com" }, misconfigured: false });
-  });
-
-  it("gives null values when Vercel recommends nothing", () => {
-    expect(parseConfig("gulnar.az", true, {})).toEqual({ record: { type: "A", name: "gulnar.az", value: null }, misconfigured: null });
-  });
-
-  it("keeps only TXT verification entries", () => {
-    expect(
-      parseVerification({
-        verification: [
-          { type: "TXT", domain: "_vercel.gulnar.az", value: "vc-domain-verify=abc" },
-          { type: "CNAME", domain: "x", value: "y" },
-        ],
-      }),
-    ).toEqual([{ type: "TXT", name: "_vercel.gulnar.az", value: "vc-domain-verify=abc" }]);
-  });
-
-  it("adds www as a 308 redirect to the apex and reads verified:false", async () => {
-    const calls: Array<{ url: string; body: unknown }> = [];
-    const fakeFetch = (async (url: string, init: { body?: string }) => {
-      calls.push({ url, body: init.body ? JSON.parse(init.body) : null });
-      return new Response(JSON.stringify({ verified: false, verification: [{ type: "TXT", domain: "_vercel.gulnar.az", value: "v" }] }), { status: 200 });
+describe("Cloudflare custom hostnames (#415)", () => {
+  const cfg = { token: "t", zoneId: "z1", cnameTarget: "customers.satio.website" };
+  type Call = { url: string; method: string; body: unknown };
+  const fake = (answers: Array<[number, unknown]>) => {
+    const calls: Call[] = [];
+    const f = (async (url: string, init: { method: string; body?: string }) => {
+      calls.push({ url, method: init.method, body: init.body ? JSON.parse(init.body) : null });
+      const [status, body] = answers.shift() ?? [500, {}];
+      return new Response(JSON.stringify(body), { status });
     }) as unknown as typeof fetch;
-    const r = await addProjectDomain({ token: "t", projectId: "p", teamId: "team" }, "www.gulnar.az", "gulnar.az", fakeFetch);
-    expect(calls[0].url).toBe("https://api.vercel.com/v10/projects/p/domains?teamId=team");
-    expect(calls[0].body).toEqual({ name: "www.gulnar.az", redirect: "gulnar.az", redirectStatusCode: 308 });
-    expect(r).toEqual({ ok: true, verified: false, verification: [{ type: "TXT", name: "_vercel.gulnar.az", value: "v" }] });
+    return { f, calls };
+  };
+  const host = (status: string, ssl: string) => ({ id: "h1", hostname: "gulnar.az", status, ssl: { status: ssl } });
+
+  it("reads its settings only when all three are set", () => {
+    expect(cloudflareSaasEnv({ CF_SAAS_API_TOKEN: "t", CF_SAAS_ZONE_ID: "z" })).toBeNull();
+    expect(cloudflareSaasEnv({ CF_SAAS_API_TOKEN: "t", CF_SAAS_ZONE_ID: "z", CF_SAAS_CNAME_TARGET: "Customers.Satio.Website." }))
+      .toEqual({ token: "t", zoneId: "z", cnameTarget: "customers.satio.website" });
+  });
+
+  it("creates the host with HTTP validation when the zone does not have it", async () => {
+    const { f, calls } = fake([[200, { success: true, result: [] }], [200, { success: true, result: host("pending", "pending_validation") }]]);
+    const h = await ensureCustomHostname(cfg, "gulnar.az", f);
+    expect(calls[0]).toMatchObject({ method: "GET", url: "https://api.cloudflare.com/client/v4/zones/z1/custom_hostnames?hostname=gulnar.az" });
+    expect(calls[1]).toMatchObject({ method: "POST", url: "https://api.cloudflare.com/client/v4/zones/z1/custom_hostnames" });
+    expect(calls[1].body).toEqual({ hostname: "gulnar.az", ssl: { method: "http", type: "dv", settings: { min_tls_version: "1.2" } } });
+    expect(h).toEqual({ id: "h1", hostname: "gulnar.az", status: "pending", ssl: { status: "pending_validation" } });
+  });
+
+  it("reuses a host the zone already has and gives null when Cloudflare refuses", async () => {
+    const found = fake([[200, { success: true, result: [host("active", "active")] }]]);
+    expect((await ensureCustomHostname(cfg, "gulnar.az", found.f))?.id).toBe("h1");
+    expect(found.calls).toHaveLength(1);
+    const refused = fake([[200, { success: true, result: [] }], [403, { success: false, errors: [{ code: 1404, message: "No quota" }] }]]);
+    expect(await ensureCustomHostname(cfg, "gulnar.az", refused.f)).toBeNull();
+  });
+
+  it("removes by id and counts a missing host as removed", async () => {
+    const del = fake([[200, { success: true, result: [host("active", "active")] }], [200, { success: true, result: { id: "h1" } }]]);
+    expect(await removeCustomHostname(cfg, "gulnar.az", del.f)).toBe(true);
+    expect(del.calls[1]).toMatchObject({ method: "DELETE", url: "https://api.cloudflare.com/client/v4/zones/z1/custom_hostnames/h1" });
+    expect(await removeCustomHostname(cfg, "gulnar.az", fake([[200, { success: true, result: [] }]]).f)).toBe(true);
+    expect(await removeCustomHostname(cfg, "gulnar.az", fake([[500, {}]]).f)).toBe(false);
+  });
+
+  it("maps hostname and certificate status to one step", () => {
+    expect(hostState(host("pending", "pending_validation"))).toBe("waiting_for_dns");
+    expect(hostState(host("active", "pending_issuance"))).toBe("issuing_certificate");
+    expect(hostState(host("active", "active"))).toBe("active");
+    expect(hostState(host("blocked", "active"))).toBe("error");
+    expect(hostState(host("pending", "validation_timed_out"))).toBe("error");
+    expect(certificateTimedOut(host("pending", "validation_timed_out"))).toBe(true);
+    expect(pairState(["active", "issuing_certificate"])).toBe("issuing_certificate");
+    expect(pairState(["waiting_for_dns", "error"])).toBe("error");
+    expect(pairState(["active", "active"])).toBe("active");
+  });
+
+  it("restarts a timed-out certificate with a PATCH", async () => {
+    const { f, calls } = fake([[200, { success: true, result: {} }]]);
+    expect(await retryCertificate(cfg, "h1", f)).toBe(true);
+    expect(calls[0]).toMatchObject({ method: "PATCH", url: "https://api.cloudflare.com/client/v4/zones/z1/custom_hostnames/h1" });
+  });
+
+  it("points both the apex and www at the one target", () => {
+    expect(cnameRecords(cfg, "gulnar.az", "www.gulnar.az")).toEqual([
+      { type: "CNAME", name: "gulnar.az", value: "customers.satio.website" },
+      { type: "CNAME", name: "www.gulnar.az", value: "customers.satio.website" },
+    ]);
   });
 });
 

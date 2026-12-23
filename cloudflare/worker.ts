@@ -263,6 +263,13 @@ function withSecurityHeaders(res: Response): Response {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
+/** The apex to send `www.<own domain>` to; null for platform hosts and anything else. */
+export function ownDomainApex(host: string, platform: boolean): string | null {
+  if (platform || !host.startsWith("www.")) return null;
+  const apex = host.slice(4);
+  return apex.includes(".") ? apex : null;
+}
+
 export async function handleRequest(
   request: Request,
   env: WorkerEnv,
@@ -273,6 +280,14 @@ export async function handleRequest(
   const origin = url.origin;
   const platform = isPlatformHost(host, env);
   const apiOrigin = env.API_ORIGIN || DEFAULT_API_ORIGIN;
+
+  // An own domain's www half (#415): Cloudflare serves both hosts, the store lives on the apex.
+  const apex = ownDomainApex(host, platform);
+  if (apex) {
+    const to = new URL(url.toString());
+    to.hostname = apex;
+    return Response.redirect(to.toString(), 301);
+  }
 
   if (url.pathname === "/" && platform) {
     return Response.redirect(new URL("/landing/", url).toString(), 307);
