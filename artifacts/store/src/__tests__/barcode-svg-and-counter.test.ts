@@ -16,10 +16,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("wouter");
 
-vi.mock("@/lib/admin-fetch", () => ({
-  adminFetch: mocks.adminFetchSpy,
-  adminJson: vi.fn(),
-}));
+vi.mock("@/lib/admin-fetch", async () => {
+  const { adminJsonOver } = await import("./helpers/http");
+  return { adminFetch: mocks.adminFetchSpy, adminJson: adminJsonOver(mocks.adminFetchSpy) };
+});
 
 vi.mock("@/lib/i18n/context");
 

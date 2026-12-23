@@ -44,15 +44,19 @@ const lookupItems = (id: ProductId) => (api.shop[id]?.variants ?? []).map((v) =>
 }));
 
 export const adminFetch = vi.fn(async (url: string, init: { method?: string; body?: string } = {}): Promise<Response> => {
-  const { pathname, searchParams } = new URL(url, "http://x");
+  const { pathname } = new URL(url, "http://x");
   if (pathname.endsWith("/counter/lookup")) {
-    // The till sends its search in the body (POST).
-    const query = new URLSearchParams(init.method === "POST" ? JSON.parse(init.body!) : searchParams);
+    const query = new URLSearchParams(JSON.parse(init.body!)); // every search sends its text in the body
     api.lookups.push(query.toString());
     const product = query.get("product_id") as ProductId | null;
     if (product) await api.slow;
     if (api.fails.has("lookup")) return failed();
-    return json({ items: lookupItems(product ?? (query.get("q") as ProductId)) });
+    if (product) return json({ items: lookupItems(product) });
+    if (api.fails.has("search")) return failed();
+    // A product's id stands for its barcode; any other text is a part of a name.
+    const q = query.get("q")!;
+    const names = (Object.keys(api.shop) as ProductId[]).filter((id) => api.shop[id].title.toLocaleLowerCase("az").includes(q.toLocaleLowerCase("az")));
+    return json({ items: (q in api.shop ? [q as ProductId] : names).flatMap(lookupItems) });
   }
   if (pathname.includes("/counter/favorites")) {
     const method = init.method ?? "GET";
@@ -61,13 +65,6 @@ export const adminFetch = vi.fn(async (url: string, init: { method?: string; bod
     if (method === "POST") api.favorites = [...api.favorites, JSON.parse(init.body!).product_id];
     else api.favorites = api.favorites.filter((id) => !pathname.endsWith(`/${id}`));
     return list();
-  }
-  if (pathname.endsWith("/admin/products")) {
-    if (api.fails.has("search")) return failed();
-    const q = searchParams.get("q")!.toLocaleLowerCase("az");
-    const products = Object.entries(api.shop).filter(([, p]) => p.title.toLocaleLowerCase("az").includes(q))
-      .map(([id, p]) => ({ id, sku: id, product_translations: [{ lang_code: "az", title: p.title }] }));
-    return json({ products });
   }
   return json({});
 });

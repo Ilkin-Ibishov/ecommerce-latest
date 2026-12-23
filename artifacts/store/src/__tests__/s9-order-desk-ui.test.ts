@@ -13,7 +13,10 @@ import { jsonResponse as json } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), navigateSpy: vi.fn() }));
 
-vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
+vi.mock("@/lib/admin-fetch", async () => {
+  const { adminJsonOver } = await import("./helpers/http");
+  return { adminFetch: mocks.adminFetchSpy, adminJson: adminJsonOver(mocks.adminFetchSpy) };
+});
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/lib/i18n/context");
 vi.mock("wouter", () => ({

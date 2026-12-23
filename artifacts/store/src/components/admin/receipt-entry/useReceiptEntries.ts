@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminApiError, adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { toScanMatches } from "@/lib/barcode-scan";
-import { answerAction } from "@/lib/receipt-entry";
+import { lookupProducts } from "@/lib/product-lookup";
+import { answerAction, type Answer } from "@/lib/receipt-entry";
 import { createEntryQueue } from "@/lib/receipt-entry-queue";
-import { lookupProducts, type LookupAnswer } from "./useReceiptLookup";
 import { productFromScan, type EntryProduct, type FailedEntry, type GrownLine, type LineEntry, type SavedLine } from "./types";
 
 /** Null when the line was not saved. */
@@ -22,7 +22,7 @@ interface Params {
 }
 
 /** Without the till's right only the barcode route answers, and it says 404 for a code it does not know. */
-async function scanOnly(code: string): Promise<LookupAnswer> {
+async function scanOnly(code: string): Promise<Answer<EntryProduct>> {
   try {
     const items = toScanMatches(await adminJson(apiUrl(`/inventory/scan/${encodeURIComponent(code)}`))).map(productFromScan);
     return { matched_by: "barcode", items };
@@ -51,7 +51,7 @@ export function useReceiptEntries(params: Params) {
     try {
       let product = entry.product;
       if (!product) {
-        const action = answerAction(await (latest.current.canLookup ? lookupProducts(entry.name) : scanOnly(entry.name)));
+        const action = answerAction<EntryProduct>(await (latest.current.canLookup ? lookupProducts({ q: entry.name }) : scanOnly(entry.name)));
         if (action.kind === "notFound") return fail("notFound");
         if (action.kind === "choose") return fail("needsChoice");
         product = action.item;

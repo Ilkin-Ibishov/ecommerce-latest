@@ -73,6 +73,15 @@ describe("editing the favourites", () => {
     expect(dialog.queryByText("Tapılmadı")).toBeNull();
   });
 
+  it("finds products with the till's own search, and lists a product once whatever its variants", async () => {
+    open(["sam"]);
+    const dialog = await openDialog();
+    api.lookups.length = 0;
+    fireEvent.change(dialog.getByRole("searchbox"), { target: { value: "qol" } });
+    expect(await dialog.findAllByRole("button", { name: /^Qol saatı/ })).toHaveLength(1); // two colours, one product
+    expect(api.lookups).toEqual(["q=qol"]);
+  });
+
   it("a scan right after opening cannot remove anything: focus is in the search, or on the dialog when the list is full", async () => {
     open(["sam", "saat"]);
     const dialog = await openDialog();

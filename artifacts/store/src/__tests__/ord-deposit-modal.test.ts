@@ -16,7 +16,10 @@ const mocks = vi.hoisted(() => ({
   adminFetchSpy: vi.fn(),
 }));
 
-vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
+vi.mock("@/lib/admin-fetch", async () => {
+  const { adminJsonOver } = await import("./helpers/http");
+  return { adminFetch: mocks.adminFetchSpy, adminJson: adminJsonOver(mocks.adminFetchSpy) };
+});
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/components/ui/dialog", () => ({
   Dialog: ({
@@ -52,8 +55,8 @@ describe("ORD-001: CreateDepositModal", () => {
   it("CreateDepositModal creates a deposit via /admin/counter/lookup", async () => {
     const onClose = vi.fn();
     const onCreated = vi.fn();
-    mocks.adminFetchSpy.mockImplementation(async (url: string) => {
-      if (url.includes("/admin/counter/lookup?q=SKU-1")) {
+    mocks.adminFetchSpy.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.endsWith("/admin/counter/lookup") && init?.body === '{"q":"SKU-1"}') {
         return jsonResponse({
           matched_by: "search",
           items: [{ variant_id: "var-1", sku: "SKU-1", title: "Blue Headphones", price: 85, available: 3 }],
@@ -93,17 +96,17 @@ describe("ORD-001: CreateDepositModal", () => {
     });
   });
 
-  it("surfaces a failed variant lookup error in the modal", async () => {
+  it("says that the variant lookup failed, in the shop's language and not in the API's", async () => {
     mocks.adminFetchSpy.mockResolvedValueOnce(jsonResponse({ error: "Lookup unavailable" }, 500));
     render(React.createElement(CreateDepositModal, { open: true, onClose: vi.fn(), onCreated: vi.fn() }));
     fireEvent.change(screen.getByLabelText("Item / Variant"), { target: { value: "ABC" } });
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Lookup unavailable");
+    expect(alert.textContent).toBe("Failed to load variants");
   });
 
   it("updates agreed price when changing variant and ignores Enter during IME composition", async () => {
-    mocks.adminFetchSpy.mockImplementation(async (url: string) => {
-      if (url.includes("/admin/counter/lookup?q=ITEM")) {
+    mocks.adminFetchSpy.mockImplementation(async (_url: string, init?: RequestInit) => {
+      if (init?.body === '{"q":"ITEM"}') {
         return jsonResponse({
           items: [
             { variant_id: "v-1", sku: "SKU-A", title: "Item A", price: 40, available: 2 },

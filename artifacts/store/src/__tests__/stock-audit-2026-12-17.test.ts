@@ -63,7 +63,7 @@ describe("finding an item by name or SKU", () => {
   it("falls back to the name search when no barcode fits, and marks what it found", async () => {
     mocks.adminJson.mockRejectedValueOnce(new ApiError("Barcode not found", 404)).mockResolvedValueOnce(lookup([ITEM]));
     const found = await scanBarcode("maket");
-    expect(mocks.adminJson).toHaveBeenLastCalledWith("/api/admin/counter/lookup?q=maket");
+    expect(mocks.adminJson).toHaveBeenLastCalledWith("/api/admin/counter/lookup", { method: "POST", body: '{"q":"maket"}' });
     expect(found).toMatchObject([{ byName: true, variant: { id: "v-1", sku: "GG-1" }, product: { title: "Maket" } }]);
   });
 
