@@ -2910,6 +2910,27 @@ export interface ChangeOrderAddressResult {
   notify_courier: boolean;
 }
 
+export interface DeliveryWindowSnapshot {
+  promised_from?: string | null;
+  promised_to?: string | null;
+  delivery_time_choice?: string | null;
+  delivery_slot_start?: string | null;
+  delivery_slot_end?: string | null;
+}
+
+export interface DeliveryWindowChange {
+  id: string;
+  changed_by: string | null;
+  changed_by_name: string | null;
+  old_value: DeliveryWindowSnapshot;
+  new_value: DeliveryWindowSnapshot;
+  changed_at: string;
+}
+
+export interface DeliveryWindowHistoryResponse {
+  items: DeliveryWindowChange[];
+}
+
 export interface DeliveryWindowResult {
   changed: boolean;
   promised_from: string;

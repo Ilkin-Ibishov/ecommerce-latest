@@ -4034,6 +4034,38 @@ export const SetOrderDeliveryWindowResponse = zod.object({
 
 
 /**
+ * #614. Owner and sellers. Every set or change of the window, newest first, with who made it (changed_by_name is null when the staff member has no name or no longer exists).
+ * @summary The agreed delivery or pickup window's change history
+ */
+export const ListOrderDeliveryWindowChangesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ListOrderDeliveryWindowChangesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "changed_by": zod.string().nullable(),
+  "changed_by_name": zod.string().nullable(),
+  "old_value": zod.object({
+  "promised_from": zod.string().nullish(),
+  "promised_to": zod.string().nullish(),
+  "delivery_time_choice": zod.string().nullish(),
+  "delivery_slot_start": zod.string().nullish(),
+  "delivery_slot_end": zod.string().nullish()
+}),
+  "new_value": zod.object({
+  "promised_from": zod.string().nullish(),
+  "promised_to": zod.string().nullish(),
+  "delivery_time_choice": zod.string().nullish(),
+  "delivery_slot_start": zod.string().nullish(),
+  "delivery_slot_end": zod.string().nullish()
+}),
+  "changed_at": zod.string()
+}))
+})
+
+
+/**
  * S9. Staff and owner. Kept as written. An answered call clears "confirm again"; confirm also moves a pending order to phone_verified.
  * @summary Log a call to the customer
  */

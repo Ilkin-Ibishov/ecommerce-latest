@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
-import { createClient } from "@/lib/supabase/client";
-import { selectOrderWindowChanges, selectUserNames } from "@/lib/queries/admin-reads";
 import { useI18n } from "@/lib/i18n/context";
 import {
   initialDeliveryWindow,
@@ -41,31 +39,16 @@ export function useOrderWindow(order: OrderSchedule & { id: string }, onSaved: (
     setError(null);
   }, [order.delivery_time_choice, order.promised_from, order.delivery_slot_start, order.delivery_slot_end]);
 
+  // Names come from the API: a team member may read only their own users row (#614).
   const loadHistory = useCallback(async () => {
     try {
-      const client = createClient();
-      const { data } = await selectOrderWindowChanges(client, order.id);
-      const rows = (data ?? []) as Array<{
-        id: string;
-        changed_by: string | null;
-        old_value: WindowSnapshot | null;
-        new_value: WindowSnapshot | null;
-        changed_at: string;
-      }>;
-      const actorIds = [...new Set(rows.map((r) => r.changed_by).filter((v): v is string => Boolean(v)))];
-      const names = new Map<string, string>();
-      if (actorIds.length > 0) {
-        const { data: users } = await selectUserNames(client, actorIds);
-        for (const u of users ?? []) {
-          if (u.full_name) names.set(u.id, u.full_name);
-        }
+      const res = await adminFetch(apiUrl(`/admin/orders/${order.id}/delivery-window/history`));
+      if (!res.ok) {
+        setHistory([]);
+        return;
       }
-      setHistory(
-        rows.map((r) => ({
-          ...r,
-          changed_by_name: r.changed_by ? names.get(r.changed_by) ?? null : null,
-        })),
-      );
+      const body = (await res.json()) as { items?: WindowChangeRow[] };
+      setHistory(body.items ?? []);
     } catch {
       setHistory([]);
     }

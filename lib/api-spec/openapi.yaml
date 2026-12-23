@@ -5733,6 +5733,29 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /admin/orders/{id}/delivery-window/history:
+    get:
+      operationId: listOrderDeliveryWindowChanges
+      tags: [orders]
+      summary: The agreed delivery or pickup window's change history
+      description: "#614. Owner and sellers. Every set or change of the window, newest first, with who made it (changed_by_name is null when the staff member has no name or no longer exists)."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: History
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryWindowHistoryResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: Order not found
   /admin/orders/{id}/calls:
     post:
       operationId: logOrderCall
@@ -12661,6 +12684,57 @@ components:
           nullable: true
       required:
         - date
+    DeliveryWindowSnapshot:
+      type: object
+      properties:
+        promised_from:
+          type: string
+          nullable: true
+        promised_to:
+          type: string
+          nullable: true
+        delivery_time_choice:
+          type: string
+          nullable: true
+        delivery_slot_start:
+          type: string
+          nullable: true
+        delivery_slot_end:
+          type: string
+          nullable: true
+    DeliveryWindowChange:
+      type: object
+      properties:
+        id:
+          type: string
+        changed_by:
+          type: string
+          nullable: true
+        changed_by_name:
+          type: string
+          nullable: true
+        old_value:
+          $ref: "#/components/schemas/DeliveryWindowSnapshot"
+        new_value:
+          $ref: "#/components/schemas/DeliveryWindowSnapshot"
+        changed_at:
+          type: string
+      required:
+        - id
+        - changed_by
+        - changed_by_name
+        - old_value
+        - new_value
+        - changed_at
+    DeliveryWindowHistoryResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliveryWindowChange"
+      required:
+        - items
     DeliveryWindowResult:
       type: object
       properties:

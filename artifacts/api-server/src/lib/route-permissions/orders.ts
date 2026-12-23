@@ -33,6 +33,7 @@ export const ORDER_ROUTES: Record<string, string> = {
   "PATCH /admin/orders/:id/address": "orders.manage",
   // admin/order-delivery-window.ts
   "PATCH /admin/orders/:id/delivery-window": "orders.manage",
+  "GET /admin/orders/:id/delivery-window/history": "orders.view",
   // admin/order-attempts.ts
   "GET /admin/orders/:id/attempts": "orders.view",
   "POST /admin/orders/:id/attempts": "orders.manage",

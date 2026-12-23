@@ -72,6 +72,7 @@ export const EXPORT_TABLES: ReadonlyArray<readonly [string, readonly string[]]> 
   ["order_items", ["id"]],
   ["order_status_history", ["id"]],
   ["order_transfers", ["id"]],
+  ["order_window_changes", ["id"]],
   ["orders", ["id"]],
   ["otp_ip_log", ["id"]],
   ["otp_requests", ["id"]],

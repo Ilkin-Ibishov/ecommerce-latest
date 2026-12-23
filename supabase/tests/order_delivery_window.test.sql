@@ -1,20 +1,27 @@
 BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SELECT plan(14);
 
-INSERT INTO public.stores (id, slug, name)
-VALUES ('eeeeeeee-0000-4000-8000-000000000614', 'other-win-614', 'Other Store 614');
+INSERT INTO public.stores (id, slug)
+VALUES ('eeeeeeee-0000-4000-8000-000000000614', 'other-win-614');
 
-INSERT INTO public.users (id, email, phone, full_name, role)
-VALUES ('dddddddd-0000-4000-8000-000000000614', 'owner614@test.local', '+994509990614', 'Owner 614', 'admin');
+-- The actor comes from auth.users (the signup trigger makes the public.users row); the owner role holds every permission.
+INSERT INTO auth.users (id, email) VALUES ('dddddddd-0000-4000-8000-000000000614', 'owner614@example.invalid');
+SET LOCAL session_replication_role = replica;
+UPDATE public.users SET role = 'admin', store_role_id = NULL, full_name = 'Owner 614' WHERE id = 'dddddddd-0000-4000-8000-000000000614';
+SET LOCAL session_replication_role = origin;
 
 INSERT INTO public.delivery_slots (id, is_pickup, start_time, end_time, capacity)
 VALUES ('ffffffff-0000-4000-8000-000000000614', false, '14:00'::time(0), '18:00'::time(0), 5);
 
-INSERT INTO public.orders (id, status, customer_name, customer_phone, delivery_address, subtotal_azn, discount_azn, delivery_fee_azn, total_azn, is_pickup)
+-- Statuses are set directly with triggers off, to reach each stage.
+SET LOCAL session_replication_role = replica;
+INSERT INTO public.orders (id, status, source, entered_by, customer_name, customer_phone, delivery_address, subtotal_azn, discount_azn, delivery_fee_azn, total_azn, is_pickup)
 VALUES
-  ('aaaaaaaa-0000-4000-8000-000000000614', 'pending', 'Test Delivery', '+994501112233', 'Baku 1', 10.00, 0, 0, 10.00, false),
-  ('bbbbbbbb-0000-4000-8000-000000000614', 'ready_for_dispatch', 'Test Pickup', '+994501112244', 'Shop', 10.00, 0, 0, 10.00, true),
-  ('cccccccc-0000-4000-8000-000000000614', 'shipped', 'Test Shipped', '+994501112255', 'Baku 2', 10.00, 0, 0, 10.00, false);
+  ('aaaaaaaa-0000-4000-8000-000000000614', 'pending', 'phone', 'dddddddd-0000-4000-8000-000000000614', 'Test Delivery', '+994501112233', 'Baku 1', 10.00, 0, 0, 10.00, false),
+  ('bbbbbbbb-0000-4000-8000-000000000614', 'ready_for_dispatch', 'phone', 'dddddddd-0000-4000-8000-000000000614', 'Test Pickup', '+994501112244', 'Shop', 10.00, 0, 0, 10.00, true),
+  ('cccccccc-0000-4000-8000-000000000614', 'shipped', 'phone', 'dddddddd-0000-4000-8000-000000000614', 'Test Shipped', '+994501112255', 'Baku 2', 10.00, 0, 0, 10.00, false);
+SET LOCAL session_replication_role = origin;
 
 SELECT ok(
   (public.set_order_delivery_window(

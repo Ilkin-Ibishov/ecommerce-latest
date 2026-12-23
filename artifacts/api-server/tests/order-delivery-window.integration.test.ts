@@ -61,6 +61,7 @@ describe("agreed delivery window (#614)", () => {
       .insert({
         store_id: store.id,
         status: "pending",
+        user_id: customer.userId,
         customer_name: "Window Test",
         customer_phone: customer.phone,
         delivery_address: "Baku 1",
@@ -100,6 +101,7 @@ describe("agreed delivery window (#614)", () => {
       .insert({
         store_id: store.id,
         status: "pending",
+        user_id: customer.userId,
         customer_name: "ASAP Test",
         customer_phone: customer.phone,
         delivery_address: "Baku 2",
@@ -140,6 +142,67 @@ describe("agreed delivery window (#614)", () => {
       delivery_window: { date: tomorrow, start: "10:00", end: "12:00" },
     });
     expect(nonAccept).toMatchObject({ status: 400, body: { error: "delivery_window_only_at_acceptance" } });
+  });
+
+  it("confirms a pending order with a window in one step and lists the change with who made it", async () => {
+    const { data: order, error } = await store.db
+      .from("orders")
+      .insert({
+        store_id: store.id,
+        status: "pending",
+        user_id: customer.userId,
+        customer_name: "Confirm Window",
+        customer_phone: customer.phone,
+        delivery_address: "Baku 4",
+        subtotal_azn: 10,
+        discount_azn: 0,
+        delivery_fee_azn: 0,
+        total_azn: 10,
+        delivery_time_choice: "asap",
+        promised_from: today,
+        promised_to: tomorrow,
+      })
+      .select("id")
+      .single();
+    if (error) throw error;
+
+    // A refused window leaves the order pending.
+    const refused = await call(owner.accessToken, "PATCH", `/admin/orders/${order.id}/status`, {
+      status: "phone_verified",
+      delivery_window: { date: tomorrow, start: "18:00", end: "14:00" },
+    });
+    expect(refused.status).toBe(400);
+    const { data: still } = await store.db.from("orders").select("status").eq("id", order.id).single();
+    expect(still?.status).toBe("pending");
+
+    const confirmed = await call(owner.accessToken, "PATCH", `/admin/orders/${order.id}/status`, {
+      status: "phone_verified",
+      delivery_window: { date: tomorrow, start: "14:00", end: "18:00" },
+    });
+    expect(confirmed.status).toBe(200);
+    const { data: after } = await store.db
+      .from("orders")
+      .select("status, delivery_time_choice, promised_from, promised_to, delivery_slot_start, delivery_slot_end")
+      .eq("id", order.id)
+      .single();
+    expect(after).toEqual({
+      status: "phone_verified",
+      delivery_time_choice: "date",
+      promised_from: tomorrow,
+      promised_to: tomorrow,
+      delivery_slot_start: "14:00:00",
+      delivery_slot_end: "18:00:00",
+    });
+
+    const history = await call(owner.accessToken, "GET", `/admin/orders/${order.id}/delivery-window/history`);
+    expect(history.status).toBe(200);
+    expect(history.body.items).toHaveLength(1);
+    expect(history.body.items[0]).toMatchObject({
+      changed_by: owner.userId,
+      new_value: { promised_from: tomorrow, delivery_slot_start: "14:00", delivery_slot_end: "18:00" },
+    });
+    expect("changed_by_name" in history.body.items[0]).toBe(true);
+    expect((await call(customer.accessToken, "GET", `/admin/orders/${order.id}/delivery-window/history`)).status).toBe(403);
   });
 
   it("saves manual order and window atomically", async () => {

@@ -150,6 +150,7 @@ import type {
   DeliverySchedule,
   DeliverySlotInput,
   DeliverySlotUpdate,
+  DeliveryWindowHistoryResponse,
   DeliveryWindowInput,
   DeliveryWindowResult,
   EditOrderRequest,
@@ -13414,6 +13415,84 @@ export const useSetOrderDeliveryWindow = <TError = ErrorType<ErrorResponse | voi
       > => {
       return useMutation(getSetOrderDeliveryWindowMutationOptions(options));
     }
+
+export const getListOrderDeliveryWindowChangesUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/delivery-window/history`
+}
+
+/**
+ * #614. Owner and sellers. Every set or change of the window, newest first, with who made it (changed_by_name is null when the staff member has no name or no longer exists).
+ * @summary The agreed delivery or pickup window's change history
+ */
+export const listOrderDeliveryWindowChanges = async (id: string, options?: RequestInit): Promise<DeliveryWindowHistoryResponse> => {
+
+  return customFetch<DeliveryWindowHistoryResponse>(getListOrderDeliveryWindowChangesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOrderDeliveryWindowChangesQueryKey = (id: string,) => {
+    return [
+    `/api/admin/orders/${id}/delivery-window/history`
+    ] as const;
+    }
+
+
+export const getListOrderDeliveryWindowChangesQueryOptions = <TData = Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOrderDeliveryWindowChangesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>> = ({ signal }) => listOrderDeliveryWindowChanges(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListOrderDeliveryWindowChangesQueryResult = NonNullable<Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>>
+export type ListOrderDeliveryWindowChangesQueryError = ErrorType<void>
+
+
+/**
+ * @summary The agreed delivery or pickup window's change history
+ */
+
+export function useListOrderDeliveryWindowChanges<TData = Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListOrderDeliveryWindowChangesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getLogOrderCallUrl = (id: string,) => {
 

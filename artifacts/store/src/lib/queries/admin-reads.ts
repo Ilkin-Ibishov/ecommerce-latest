@@ -100,20 +100,3 @@ export function selectOrderAddressChanges(supabase: Client, orderId: string) {
     .eq("order_id", orderId)
     .order("changed_at", { ascending: false });
 }
-
-/** #614: an order's agreed delivery/pickup window changes, newest first (team read via RLS). */
-export function selectOrderWindowChanges(supabase: Client, orderId: string) {
-  return supabase
-    .from("order_window_changes")
-    .select("id, changed_by, old_value, new_value, changed_at")
-    .eq("order_id", orderId)
-    .order("changed_at", { ascending: false });
-}
-
-/** Resolves staff display names for history rows (safe when some ids no longer exist). */
-export function selectUserNames(supabase: Client, userIds: string[]) {
-  return supabase
-    .from("users")
-    .select("id, full_name")
-    .in("id", userIds);
-}
