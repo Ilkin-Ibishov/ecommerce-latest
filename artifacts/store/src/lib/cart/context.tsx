@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { isValidCartItem, partitionCartItems, type CartItem } from "./validation";
+import { captureEvent } from "@/lib/posthog";
 
 export type { CartItem };
 
@@ -145,6 +146,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const candidate = { ...item, quantity };
     if (!isValidCartItem(candidate)) return false;
     dispatch({ type: "ADD", item: candidate });
+    captureEvent("cart_item_added", { product_id: item.product_id, quantity, price: item.price });
     return true;
   }, []);
 
