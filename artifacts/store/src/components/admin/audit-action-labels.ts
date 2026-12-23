@@ -45,6 +45,7 @@ export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
   counter_debt_repayment: "Admin.Audit.actions.counter_debt_repayment",
   counter_debt_reversal: "Admin.Audit.actions.counter_debt_reversal",
   counter_debt_write_off: "Admin.Audit.actions.counter_debt_write_off",
+  copy_goods_receipt: "Admin.Audit.actions.copy_goods_receipt",
   create_banner: "Admin.Audit.actions.create_banner",
   create_brand: "Admin.Audit.actions.create_brand",
   create_bundle: "Admin.Audit.actions.create_bundle",
