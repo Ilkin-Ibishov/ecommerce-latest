@@ -61,7 +61,7 @@ beforeEach(() => {
   sessionStorage.clear();
   methods = [COURIER, PICKUP];
   days = { status: 200, list: [{ date: "2026-12-24", slots: [MORNING, EVENING] }, { date: "2026-12-25", slots: null }] };
-  order = { status: 201, body: { success: true, orderId: "11111111-1111-4111-8111-111111111111", total: 50, delivery_fee: 0, promised_from: "2026-12-24", promised_to: "2026-12-24", delivery_time_choice: "date" } };
+  order = { status: 201, body: { success: true, orderId: "11111111-1111-4111-8111-111111111111", total: 50, delivery_fee: 0, promised_from: "2026-12-24", promised_to: "2026-12-24", delivery_time_choice: "date", delivery_slot_start: "10:00", delivery_slot_end: "14:00" } };
   fetchMock.mockClear();
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -89,6 +89,8 @@ describe("checkout: time windows (#617)", () => {
     press();
     await screen.findByText("Checkout.orderAccepted");
     expect(orders()[0]).toMatchObject({ delivery_time: { choice: "date", date: "2026-12-24", slot_id: MORNING.id } });
+    // The order received page shows the hours with the day.
+    expect(screen.getByText("24 dekabr, cümə axşamı · 10:00–14:00")).toBeTruthy();
   });
 
   it("asks for no window on a day without hours", async () => {

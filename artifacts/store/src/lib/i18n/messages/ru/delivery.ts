@@ -86,6 +86,7 @@ const part = {
     dayRequired: "Выберите день.",
     loadFailed: "Не удалось загрузить дни.",
     dayUnavailable: "Выбранный день уже недоступен. Выберите другой.",
+    storeSlots: "Интервалы магазина",
     slotLegend: "Интервал времени",
     slotRequired: "Выберите интервал времени.",
     slotFull: "Занято",

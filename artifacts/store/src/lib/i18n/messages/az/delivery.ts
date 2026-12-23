@@ -84,6 +84,7 @@ export default {
     dayRequired: "Günü seçin.",
     loadFailed: "Günləri yükləmək alınmadı.",
     dayUnavailable: "Seçdiyiniz gün artıq mümkün deyil. Başqa gün seçin.",
+    storeSlots: "Mağazanın vaxt aralıqları",
     slotLegend: "Vaxt aralığı",
     slotRequired: "Vaxt aralığını seçin.",
     slotFull: "Dolub",

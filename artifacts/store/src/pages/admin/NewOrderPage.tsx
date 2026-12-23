@@ -93,7 +93,7 @@ export default function NewOrderPage() {
             onMethodChange={form.setMethodId}
             disabled={form.saving}
           />
-          <DeliveryWindowFields value={form.windowInput} onChange={form.setWindowInput} disabled={form.saving} allowClear />
+          <DeliveryWindowFields value={form.windowInput} onChange={form.setWindowInput} disabled={form.saving} allowClear methodId={form.method?.id} />
           <Field label={t("Admin.OrderDesk.notes")} hint={t("Admin.OrderDesk.notesHint")}>
             <Textarea rows={2} value={form.notes} onChange={(e) => form.setNotes(e.target.value)} maxLength={1000} />
           </Field>

@@ -100,7 +100,7 @@ export function OrderStatusPanel({
             <p className="text-sm font-medium text-ink">
               {t(order.is_pickup ? "DeliveryTime.agreedWindowPickupTitle" : "DeliveryTime.agreedWindowTitle")}
             </p>
-            <DeliveryWindowFields value={windowInput} onChange={setWindowInput} disabled={saving} allowClear />
+            <DeliveryWindowFields value={windowInput} onChange={setWindowInput} disabled={saving} allowClear methodId={order.delivery_method_id} />
           </div>
         )}
         {newStatus === "cancelled" && newStatus !== order.status && (

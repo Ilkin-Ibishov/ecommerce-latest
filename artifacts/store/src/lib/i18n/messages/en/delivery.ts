@@ -86,6 +86,7 @@ const part = {
     dayRequired: "Choose a day.",
     loadFailed: "Could not load the days.",
     dayUnavailable: "The day you chose is no longer possible. Choose another day.",
+    storeSlots: "The store's time windows",
     slotLegend: "Time window",
     slotRequired: "Choose a time window.",
     slotFull: "Full",
