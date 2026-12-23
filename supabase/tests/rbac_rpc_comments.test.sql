@@ -32,6 +32,7 @@ insert into expected (fn, expr) values
   ('damage_assembly_part', 'stock.manage'),
   ('delete_store_role', 'OWNER'),
   ('end_assembly_batch', 'stock.adjust'),
+  ('installment_quote', 'counter.view|counter.manage'),
   ('list_payment_channels', 'counter.view|orders.view|money.view'),
   ('mark_courier_units_not_returned', 'money.manage'),
   ('money_activity', 'money.view'),

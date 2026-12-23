@@ -85,11 +85,11 @@ select is(pg_temp.skus(public.counter_lookup('lk-qız')), 'LK-QIZ', 'a SKU typed
 select is(pg_temp.item(public.counter_lookup('lk-w'), 'LK-W-B'), jsonb_build_object(
   'variant_id', pg_temp.v(1), 'product_id', pg_temp.p(1), 'sku', 'LK-W-B', 'title', 'Zqx saat', 'image', 'https://x/first.webp',
   'options', '[{"name": "Rəng", "value": "Qara"}, {"name": "Ölçü", "value": "M"}]'::jsonb, 'price', 145.00, 'on_hand', 3.000,
-  'available', 0.000, 'reserved_quantity', 3.000, 'pack_quantity', 1, 'box_parts', null, 'reservations', jsonb_build_array(
+  'available', 0.000, 'reserved_quantity', 3.000, 'pack_quantity', 1, 'installment_max_months', null, 'box_parts', null, 'reservations', jsonb_build_array(
     jsonb_build_object('variant_id', pg_temp.v(1), 'reservation_number', 'LK-R-2', 'customer_name', 'Orxan', 'quantity', 3.000))),
   'every field; nothing is free, so it names who holds it, and only the active hold');
 select is(pg_temp.item(public.counter_lookup('lk-w'), 'LK-W-A') - '{variant_id,product_id,image,title,sku}'::text[],
-  '{"options": [], "price": 139.50, "on_hand": 2.000, "available": 1.000, "reserved_quantity": 1.000, "pack_quantity": 1, "box_parts": null, "reservations": []}'::jsonb,
+  '{"options": [], "price": 139.50, "on_hand": 2.000, "available": 1.000, "reserved_quantity": 1.000, "pack_quantity": 1, "installment_max_months": null, "box_parts": null, "reservations": []}'::jsonb,
   'one unit is still free, so the hold is not named');
 select is(pg_temp.item(public.counter_lookup('LK-C'), 'LK-C')->'available', 'null'::jsonb, 'an item without stock tracking has no number');
 select is(pg_temp.item(public.counter_lookup('LK-C'), 'LK-C')->>'title', 'Zqx candle', 'without an AZ title: the first other language');
