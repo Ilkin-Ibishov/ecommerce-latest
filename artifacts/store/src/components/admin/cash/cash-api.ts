@@ -113,6 +113,11 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
   ST176: "Admin.Money.errCheck",
   ST177: "Admin.Money.errRate",
   ST178: "Admin.Money.errPeriod",
+  // #407 bank commission channels.
+  ST206: "Admin.Money.errChannelRequired",
+  ST207: "Admin.Money.errInstallmentNotEligible",
+  ST208: "Admin.Money.errPaymentChannel",
+  RB002: "Admin.Money.errNotAllowed",
 };
 
 /** The dictionary key for a failed cash call: the database code's message, else the general error. */

@@ -4,6 +4,7 @@ export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
   add_counter_favorite: "Admin.Audit.actions.add_counter_favorite",
   add_delivery_preset: "Admin.Audit.actions.add_delivery_preset",
   add_goods_receipt_line: "Admin.Audit.actions.add_goods_receipt_line",
+  add_payment_channel_rate: "Admin.Audit.actions.add_payment_channel_rate",
   add_stocktake_line: "Admin.Audit.actions.add_stocktake_line",
   adjust_stock: "Admin.Audit.actions.adjust_stock",
   adjust_stock_movement: "Admin.Audit.actions.adjust_stock_movement",
@@ -57,6 +58,7 @@ export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
   create_goods_receipt: "Admin.Audit.actions.create_goods_receipt",
   create_manual_order: "Admin.Audit.actions.create_manual_order",
   create_page: "Admin.Audit.actions.create_page",
+  create_payment_channel: "Admin.Audit.actions.create_payment_channel",
   create_product: "Admin.Audit.actions.create_product",
   create_reservation: "Admin.Audit.actions.create_reservation",
   create_stocktake: "Admin.Audit.actions.create_stocktake",
@@ -114,6 +116,7 @@ export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
   set_bank_commission: "Admin.Audit.actions.set_bank_commission",
   set_counter_customer_limit: "Admin.Audit.actions.set_counter_customer_limit",
   set_delivery_fee: "Admin.Audit.actions.set_delivery_fee",
+  set_installment_default: "Admin.Audit.actions.set_installment_default",
   set_stocktake_opening_costs: "Admin.Audit.actions.set_stocktake_opening_costs",
   set_whatsapp_credentials: "Admin.Audit.actions.set_whatsapp_credentials",
   start_bank: "Admin.Audit.actions.start_bank",
@@ -132,6 +135,7 @@ export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
   update_order_notes: "Admin.Audit.actions.update_order_notes",
   update_order_status: "Admin.Audit.actions.update_order_status",
   update_page: "Admin.Audit.actions.update_page",
+  update_payment_channel: "Admin.Audit.actions.update_payment_channel",
   update_product: "Admin.Audit.actions.update_product",
   update_product_price: "Admin.Audit.actions.update_product_price",
   update_reservation_price: "Admin.Audit.actions.update_reservation_price",
@@ -180,6 +184,7 @@ export const ENTITY_LABEL_KEYS: Record<string, MessageKey> = {
   order: "Admin.Audit.entities.order",
   page_translations: "Admin.Audit.entities.page_translations",
   pages: "Admin.Audit.entities.pages",
+  payment_channel: "Admin.Audit.entities.payment_channel",
   product: "Admin.Audit.entities.product",
   product_variant: "Admin.Audit.entities.product_variant",
   reservation: "Admin.Audit.entities.reservation",
@@ -223,6 +228,9 @@ export function getAuditEntityHref(entity: string | null, entityId: string | nul
       return "/admin/suppliers";
     case "site_settings":
       return "/admin/settings";
+    case "payment_channel":
+    case "bank_settings":
+      return "/admin/settings?tab=bank";
     case "comment":
       return "/admin/comments";
     case "bundle":

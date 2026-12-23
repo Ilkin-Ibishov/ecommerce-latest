@@ -68,9 +68,44 @@ export interface CardDay {
   by_source: Partial<Record<(typeof CARD_SOURCES)[number], number>>;
 }
 
+export interface MissingRateChannel {
+  id: string;
+  kind: "pos" | "installment";
+  label: string;
+  bank_name: string;
+  term_months: number | null;
+}
+
+export interface TodayBankChannel {
+  channel_id: string | null;
+  label: string | null;
+  bank_name: string | null;
+  kind: "pos" | "installment" | null;
+  term_months: number | null;
+  gross: number;
+  estimated_commission: number | null;
+  expected_net: number | null;
+  has_missing_rate: boolean;
+}
+
+export interface TodayBankSummary {
+  day: string;
+  card_gross: number;
+  known_commission: number;
+  estimated_commission: number | null;
+  expected_net: number | null;
+  card_to_card: number;
+  total_expected: number | null;
+  has_missing_rate: boolean;
+  by_channel: TodayBankChannel[];
+}
+
 export interface BankState {
   started: boolean;
   commission_pct: number;
+  installment_default_months?: number | null;
+  channels_missing_rate?: MissingRateChannel[];
+  today_bank?: TodayBankSummary;
   first_card_day?: string;
   last_check_at?: string;
   last_check_kind?: "start" | "check";

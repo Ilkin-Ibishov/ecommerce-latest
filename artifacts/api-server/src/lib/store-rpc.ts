@@ -167,6 +167,13 @@ const STORE_AWARE: Record<string, boolean> = {
   bank_state: true,
   start_bank: true,
   set_bank_commission: true,
+  // #407 PR 3 payment channels & commission rates: every function reads and writes only default_store_id().
+  list_payment_channels: true,
+  create_payment_channels: true,
+  update_payment_channel: true,
+  add_payment_channel_rate: true,
+  payment_channel_rate_history: true,
+  set_installment_default: true,
   record_bank_payout: true,
   reverse_bank_payout: true,
   record_bank_movement: true,

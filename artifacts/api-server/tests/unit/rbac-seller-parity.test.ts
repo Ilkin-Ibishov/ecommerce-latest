@@ -55,6 +55,13 @@ const NEW_ROUTES: Record<string, string> = {
   "POST /admin/counter/favorites": "products.manage",
   "DELETE /admin/counter/favorites/:productId": "products.manage",
   "POST /admin/counter/lookup": "counter.view",
+  // #407 PR 3 payment channels: sellers read active rated channels (BR-13, BR-19); writes & rate history are OWNER.
+  "GET /admin/payment-channels": "counter.view|orders.view|money.view",
+  "POST /admin/payment-channels": "OWNER",
+  "PATCH /admin/payment-channels/:id": "OWNER",
+  "GET /admin/payment-channels/:id/rates": "OWNER",
+  "POST /admin/payment-channels/:id/rates": "OWNER",
+  "PUT /admin/payment-channels/settings": "OWNER",
 };
 
 describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
@@ -76,7 +83,7 @@ describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
       Object.entries(NEW_ROUTES).map(([k, e]) => `${k}: ${e === "§13.1 session, TEAM" ? "TEAM" : e}`),
     );
     const opened = Object.keys(NEW_ROUTES).filter((k) => permits(ROUTE_PERMISSIONS[k], holder(SELLER)));
-    expect(opened).toEqual(["GET /admin/me", "GET /admin/counter/favorites", "POST /admin/counter/lookup"]);
+    expect(opened).toEqual(["GET /admin/me", "GET /admin/counter/favorites", "POST /admin/counter/lookup", "GET /admin/payment-channels"]);
   });
 
   it("loses no route a staff member could call (0 losses)", () => {

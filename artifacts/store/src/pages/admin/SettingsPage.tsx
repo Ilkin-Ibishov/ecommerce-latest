@@ -26,15 +26,24 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-// "till": the owner's till limits (S6), saved on their own like the WhatsApp section.
+// "till": the owner's till limits (S6); "bank": POS terminals, installment plans & rates (#407).
 // Team accounts and roles (#404) moved to the Team module (/admin/team, #542); settings links there.
-type Tab = SettingsTab | "till";
+type Tab = SettingsTab | "till" | "bank";
+
+const VALID_TABS: ReadonlySet<string> = new Set<Tab>(["branding", "identity", "typography", "delivery", "till", "bank"]);
+
+function readInitialTab(): Tab | null {
+  if (typeof window === "undefined") return null;
+  const raw = new URLSearchParams(window.location.search).get("tab");
+  return raw && VALID_TABS.has(raw) ? (raw as Tab) : null;
+}
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function AdminSettingsPage() {
   const { t } = useI18n();
-  const [activeTab, setActiveTab] = useState<Tab>("branding");
+  const initialTab = readInitialTab();
+  const [activeTab, setActiveTab] = useState<Tab>(initialTab ?? "branding");
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [savedSnapshot, setSavedSnapshot] = useState<SiteSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -273,6 +282,7 @@ export default function AdminSettingsPage() {
     { value: "typography", label: t("Admin.Settings.tabTypography"), hint: t("Admin.StockUi.settings.hintTypography") },
     { value: "delivery", label: t("Admin.Settings.tabDelivery"), hint: t("Admin.StockUi.settings.hintDelivery") },
     { value: "till", label: t("Admin.Settings.tabTill"), hint: t("Admin.StockUi.settings.hintTill") },
+    { value: "bank", label: t("Admin.Settings.tabBank"), hint: t("Admin.StockUi.settings.hintBank") },
   ];
   const links = [{ href: "/admin/team", label: t("Admin.Settings.tabStaff"), hint: t("Admin.StockUi.settings.hintStaff") }];
 
@@ -283,7 +293,8 @@ export default function AdminSettingsPage() {
       links={links}
       active={activeTab}
       onSelect={selectTab}
-      selfSaving={activeTab === "till"}
+      selfSaving={activeTab === "till" || activeTab === "bank"}
+      initialOpen={initialTab !== null}
       dirty={dirty}
       saving={saving}
       onSave={handleSave}
@@ -328,9 +339,10 @@ export default function AdminSettingsPage() {
         />
       )}
 
-      {/* Messaging: saved on its own, apart from the settings form */}
+      {/* Messaging & self-saving sections */}
       {activeTab === "identity" && <WhatsAppSection />}
-      {activeTab === "till" && <><TillSettingsSection onDirtyChange={setTillDirty} /><BankSettingsSection /></>}
+      {activeTab === "till" && <TillSettingsSection onDirtyChange={setTillDirty} />}
+      {activeTab === "bank" && <BankSettingsSection />}
 
       <ConfirmDialog {...unsavedDialogProps} />
     </SettingsShell>

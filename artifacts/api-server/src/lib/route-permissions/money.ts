@@ -11,6 +11,13 @@ export const MONEY_ROUTES: Record<string, string> = {
   "POST /admin/bank/movements": "money.manage",
   "POST /admin/bank/movements/:id/reverse": "money.out",
   "POST /admin/bank/checks": "money.manage",
+  // admin/payment-channels.ts (#407 PR 3)
+  "GET /admin/payment-channels": "counter.view|orders.view|money.view",
+  "POST /admin/payment-channels": "OWNER",
+  "PUT /admin/payment-channels/settings": "OWNER",
+  "PATCH /admin/payment-channels/:id": "OWNER",
+  "GET /admin/payment-channels/:id/rates": "OWNER",
+  "POST /admin/payment-channels/:id/rates": "OWNER",
   // admin/cash-box.ts
   "GET /admin/cash/box": "counter.view",
   "GET /admin/cash/people": "counter.view",

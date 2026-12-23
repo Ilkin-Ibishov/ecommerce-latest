@@ -2419,6 +2419,110 @@ export interface BankSettingsRequest {
   commission_pct: number;
 }
 
+export interface InstallmentPlanTermInput {
+  /**
+     * @minimum 1
+     * @maximum 36
+     */
+  term_months: number;
+  /**
+     * @minimum 0
+     * @maximum 30
+     */
+  pct?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  fixed_fee?: number;
+  /**
+     * @minimum 0
+     * @maximum 50
+     */
+  markup_pct?: number;
+}
+
+export type CreatePaymentChannelsRequestKind = typeof CreatePaymentChannelsRequestKind[keyof typeof CreatePaymentChannelsRequestKind];
+
+
+export const CreatePaymentChannelsRequestKind = {
+  pos: 'pos',
+  installment: 'installment',
+} as const;
+
+export interface CreatePaymentChannelsRequest {
+  kind: CreatePaymentChannelsRequestKind;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  label: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  bank_name: string;
+  active?: boolean;
+  refund_returns_commission?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 10
+     */
+  pct?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  fixed_fee?: number;
+  pos_channel_id?: string;
+  /**
+     * @minItems 1
+     * @maxItems 24
+     */
+  plans?: InstallmentPlanTermInput[];
+}
+
+export interface UpdatePaymentChannelRequest {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  label?: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  bank_name?: string;
+  active?: boolean;
+  refund_returns_commission?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 50
+     */
+  markup_pct?: number;
+}
+
+export interface AddPaymentChannelRateRequest {
+  /**
+     * @minimum 0
+     * @maximum 30
+     */
+  pct: number;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  fixed_fee?: number;
+}
+
+export interface SetInstallmentDefaultRequest {
+  /**
+     * @minimum 1
+     * @maximum 36
+     */
+  installment_default_months: number | null;
+}
+
 export interface BankPayoutRequest {
   /**
      * @minItems 1
@@ -4346,6 +4450,18 @@ product_id?: string;
 };
 
 export type ListCounterBundles200Item = { [key: string]: unknown };
+
+export type ListPaymentChannels200 = { [key: string]: unknown };
+
+export type CreatePaymentChannels201 = { [key: string]: unknown };
+
+export type SetInstallmentDefault200 = { [key: string]: unknown };
+
+export type UpdatePaymentChannel200 = { [key: string]: unknown };
+
+export type GetPaymentChannelRateHistory200 = { [key: string]: unknown };
+
+export type AddPaymentChannelRate201 = { [key: string]: unknown };
 
 export type ListCounterSalesParams = {
 /**

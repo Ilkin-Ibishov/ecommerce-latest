@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import { ArrowLeft, Check } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,8 @@ interface Props<T extends string> {
   errorMsg: string;
   /** The open section saves itself: the page's save bar then shows only for unsaved edits of the other sections. */
   selfSaving?: boolean;
+  /** On phones, jump directly into the active section instead of the section menu (e.g. deep-linked ?tab=bank). */
+  initialOpen?: boolean;
   children: ReactNode;
   /** The page uses it to scroll to the first field with an error. */
   containerRef: RefObject<HTMLDivElement | null>;
@@ -31,11 +33,14 @@ interface Props<T extends string> {
  * Phone and tablet: the sections as a list first; picking one opens it full width with a way back to the list.
  */
 export function SettingsShell<const T extends string>({
-  sections, links, active, onSelect, dirty, saving, onSave, successMsg, errorMsg, selfSaving = false, children, containerRef,
+  sections, links, active, onSelect, dirty, saving, onSave, successMsg, errorMsg, selfSaving = false, initialOpen = false, children, containerRef,
 }: Props<T>) {
   const { t } = useI18n();
   // Phone only: false shows the list of sections, true shows the open section.
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
+  useEffect(() => {
+    if (initialOpen) setOpen(true);
+  }, [initialOpen]);
   const current = sections.find((s) => s.value === active);
 
   return (

@@ -1511,6 +1511,130 @@ export const ListCounterBundlesResponse = zod.array(ListCounterBundlesResponseIt
 
 
 /**
+ * @summary List store POS terminals and installment plans (owner sees rates; staff sees safe fields only;
+ */
+export const ListPaymentChannelsResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Create a POS terminal or multi-term installment plan group in one transaction (owner;
+ */
+export const createPaymentChannelsBodyLabelMax = 80;
+
+export const createPaymentChannelsBodyBankNameMax = 80;
+
+export const createPaymentChannelsBodyPctMin = 0;
+export const createPaymentChannelsBodyPctMax = 10;
+
+export const createPaymentChannelsBodyFixedFeeMin = 0;
+export const createPaymentChannelsBodyFixedFeeMax = 100;
+
+export const createPaymentChannelsBodyPlansItemTermMonthsMax = 36;
+
+export const createPaymentChannelsBodyPlansItemPctMin = 0;
+export const createPaymentChannelsBodyPlansItemPctMax = 30;
+
+export const createPaymentChannelsBodyPlansItemFixedFeeMin = 0;
+export const createPaymentChannelsBodyPlansItemFixedFeeMax = 100;
+
+export const createPaymentChannelsBodyPlansItemMarkupPctMin = 0;
+export const createPaymentChannelsBodyPlansItemMarkupPctMax = 50;
+
+export const createPaymentChannelsBodyPlansMax = 24;
+
+
+
+export const CreatePaymentChannelsBody = zod.object({
+  "kind": zod.enum(['pos', 'installment']),
+  "label": zod.string().min(1).max(createPaymentChannelsBodyLabelMax),
+  "bank_name": zod.string().min(1).max(createPaymentChannelsBodyBankNameMax),
+  "active": zod.boolean().optional(),
+  "refund_returns_commission": zod.boolean().optional(),
+  "pct": zod.number().min(createPaymentChannelsBodyPctMin).max(createPaymentChannelsBodyPctMax).nullish(),
+  "fixed_fee": zod.number().min(createPaymentChannelsBodyFixedFeeMin).max(createPaymentChannelsBodyFixedFeeMax).optional(),
+  "pos_channel_id": zod.string().uuid().optional(),
+  "plans": zod.array(zod.object({
+  "term_months": zod.number().min(1).max(createPaymentChannelsBodyPlansItemTermMonthsMax),
+  "pct": zod.number().min(createPaymentChannelsBodyPlansItemPctMin).max(createPaymentChannelsBodyPlansItemPctMax).nullish(),
+  "fixed_fee": zod.number().min(createPaymentChannelsBodyPlansItemFixedFeeMin).max(createPaymentChannelsBodyPlansItemFixedFeeMax).optional(),
+  "markup_pct": zod.number().min(createPaymentChannelsBodyPlansItemMarkupPctMin).max(createPaymentChannelsBodyPlansItemMarkupPctMax).optional()
+})).min(1).max(createPaymentChannelsBodyPlansMax).optional()
+})
+
+
+/**
+ * @summary Set store default max installment months (null = no installments; owner;
+ */
+export const setInstallmentDefaultBodyInstallmentDefaultMonthsMax = 36;
+
+
+
+export const SetInstallmentDefaultBody = zod.object({
+  "installment_default_months": zod.number().min(1).max(setInstallmentDefaultBodyInstallmentDefaultMonthsMax).nullable()
+})
+
+export const SetInstallmentDefaultResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Update a POS terminal or installment plan metadata, active state, refund setting or markup (owner;
+ */
+export const UpdatePaymentChannelParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const updatePaymentChannelBodyLabelMax = 80;
+
+export const updatePaymentChannelBodyBankNameMax = 80;
+
+export const updatePaymentChannelBodyMarkupPctMin = 0;
+export const updatePaymentChannelBodyMarkupPctMax = 50;
+
+
+
+export const UpdatePaymentChannelBody = zod.object({
+  "label": zod.string().min(1).max(updatePaymentChannelBodyLabelMax).optional(),
+  "bank_name": zod.string().min(1).max(updatePaymentChannelBodyBankNameMax).optional(),
+  "active": zod.boolean().optional(),
+  "refund_returns_commission": zod.boolean().optional(),
+  "markup_pct": zod.number().min(updatePaymentChannelBodyMarkupPctMin).max(updatePaymentChannelBodyMarkupPctMax).optional()
+})
+
+export const UpdatePaymentChannelResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Append-only commission rate history for a payment channel (owner;
+ */
+export const GetPaymentChannelRateHistoryParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const GetPaymentChannelRateHistoryResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Append a new commission rate row for a payment channel (owner;
+ */
+export const AddPaymentChannelRateParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const addPaymentChannelRateBodyPctMin = 0;
+export const addPaymentChannelRateBodyPctMax = 30;
+
+export const addPaymentChannelRateBodyFixedFeeMin = 0;
+export const addPaymentChannelRateBodyFixedFeeMax = 100;
+
+
+
+export const AddPaymentChannelRateBody = zod.object({
+  "pct": zod.number().min(addPaymentChannelRateBodyPctMin).max(addPaymentChannelRateBodyPctMax),
+  "fixed_fee": zod.number().min(addPaymentChannelRateBodyFixedFeeMin).max(addPaymentChannelRateBodyFixedFeeMax).optional()
+})
+
+
+/**
  * @summary List counter sales; flags and flagged lines (counter_sale_lines) only for the owner
  */
 export const listCounterSalesQueryLimitDefault = 50;
