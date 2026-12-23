@@ -30,7 +30,7 @@ import { OrderEditPanel } from "./order-detail/OrderEditPanel";
 import { OrderCourierPanel } from "./order-detail/OrderCourierPanel";
 import { OrderAddressPanel } from "./order-detail/OrderAddressPanel";
 import { OrderDeliveryWindowPanel } from "./order-detail/OrderDeliveryWindowPanel";
-import { isOrderWindowLate } from "@/lib/delivery-time";
+import { isOrderLate } from "@/lib/order-due";
 import { OrderAttemptsPanel } from "./order-detail/OrderAttemptsPanel";
 import { useDeliveredByItem } from "./order-detail/refused-lines";
 
@@ -145,7 +145,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       )}
 
       {linked && <Notice tone="info" className="no-print">{t("Admin.OrderDesk.customerLinked")}</Notice>}
-      {isOrderWindowLate(order, now) && (
+      {isOrderLate(order, now) && (
         <Notice tone="danger" role="status" className="no-print">
           {t(order.is_pickup ? "DeliveryTime.latePickupNotice" : "DeliveryTime.lateNotice")}
         </Notice>
