@@ -1,13 +1,12 @@
 /**
- * A store's own domain (design note s15-plans-and-trial §7, custom-domains): one apex per store, plus
- * www redirected to it at Vercel. The row in store_domains is the apex; it has a verify_token, while the
+ * A store's own domain (design note s15-plans-and-trial §7, custom-domains, #415): one apex per store, plus
+ * www, both Cloudflare custom hostnames; the storefront sends www to the apex. The row in store_domains is the apex; it has a verify_token, while the
  * platform subdomain row has none. Platform data: every query names the store id.
  */
 import { getAdminSupabase } from "../supabase";
-import { vercelEnv } from "../custom-domain";
 import { clearStoreOriginCache } from "../store-origins";
 import { invalidateStoreHostCache } from "../store-host-cache";
-import { removeProjectDomain } from "./own-domain-vercel";
+import { cloudflareSaasEnv, removeCustomHostname } from "./own-domain-cloudflare";
 
 const db = () => getAdminSupabase();
 
@@ -99,15 +98,15 @@ async function subdomainRowId(storeId: string): Promise<string | null> {
 }
 
 /**
- * Takes the own domain off Vercel (apex and www), makes the subdomain primary again and deletes the row.
- * Returns false when Vercel refused the removal; the row then stays so the next try can finish it.
+ * Takes the own domain off Cloudflare (apex and www), makes the subdomain primary again and deletes the row.
+ * Returns false when Cloudflare refused the removal; the row then stays so the next try can finish it.
  */
 export async function removeOwnDomain(row: OwnDomainRow): Promise<boolean> {
-  const cfg = vercelEnv();
+  const cfg = cloudflareSaasEnv();
   if (cfg) {
     const [apexGone, wwwGone] = await Promise.all([
-      removeProjectDomain(cfg, row.hostname),
-      removeProjectDomain(cfg, wwwOf(row.hostname)),
+      removeCustomHostname(cfg, row.hostname),
+      removeCustomHostname(cfg, wwwOf(row.hostname)),
     ]);
     if (!apexGone || !wwwGone) return false;
   }
@@ -122,7 +121,7 @@ export async function removeOwnDomain(row: OwnDomainRow): Promise<boolean> {
   return true;
 }
 
-/** Deletes a row that never reached Vercel or became primary (a second add that lost a race). */
+/** Deletes a row that never reached hosting or became primary (a second add that lost a race). */
 export async function deleteOwnDomainRow(row: OwnDomainRow): Promise<void> {
   const { error } = await db().from("store_domains").delete().eq("id", row.id).eq("store_id", row.store_id);
   if (error) throw new OwnDomainError(`own domain delete failed: ${error.message}`, error.code);

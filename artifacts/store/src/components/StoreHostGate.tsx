@@ -1,7 +1,7 @@
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
-import { classifyHost } from "@/lib/host-store";
+import { classifyHost, ownDomainApex } from "@/lib/host-store";
 import { setCanonicalOrigin, setStoreId } from "@/lib/store-context";
 
 type State = "loading" | "active" | "paused" | "not-found" | "coming-soon" | "error";
@@ -42,6 +42,14 @@ async function resolve(hostname: string): Promise<State> {
   if (!res.ok) return "error";
   const body = (await res.json()) as BootstrapStore;
   return applyStorePayload(body);
+}
+
+// www of an own domain moves to the apex before anything loads; the Worker already does this for "/" (#415).
+const wwwApex = typeof window !== "undefined" ? ownDomainApex(window.location.hostname) : null;
+if (wwwApex) {
+  const to = new URL(window.location.href);
+  to.hostname = wwwApex;
+  window.location.replace(to.toString());
 }
 
 // Kick off store host resolution immediately at module load time so it runs in parallel with React mount

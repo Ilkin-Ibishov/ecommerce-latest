@@ -3414,11 +3414,11 @@ export const RemoveOwnDomainResponse = zod.object({
 
 
 /**
- * @summary Check the TXT proof, add the domain to hosting and read its DNS state
+ * @summary Check the TXT proof, add the domain and www to Cloudflare custom hostnames and read their state
  */
 export const CheckOwnDomainResponse = zod.object({
   "data": zod.object({
-  "status": zod.enum(['waiting_for_txt', 'hosting_not_configured', 'hosting_add_failed', 'needs_hosting_txt', 'waiting_for_dns', 'active']).optional(),
+  "status": zod.enum(['waiting_for_txt', 'hosting_not_configured', 'hosting_add_failed', 'waiting_for_dns', 'issuing_certificate', 'hosting_error', 'active']).optional(),
   "domain": zod.object({
   "hostname": zod.string(),
   "www": zod.string(),

@@ -2,7 +2,7 @@
  * Owner's own domain, Pro plan only (bible §1, design note s15-plans-and-trial §7, custom-domains):
  *   GET    /api/admin/domain        the domain, its DNS records and whether the plan allows it
  *   POST   /api/admin/domain        { hostname } starts it: our TXT proof record is returned
- *   POST   /api/admin/domain/check  the owner pressed "Check": TXT, then Vercel, then DNS
+ *   POST   /api/admin/domain/check  the owner pressed "Check": TXT, then Cloudflare custom hostnames (#415)
  *   DELETE /api/admin/domain        takes it off; the platform subdomain is the primary host again
  * Nothing checks in the background: the owner presses Check again ("nothing runs by itself").
  */
@@ -12,14 +12,24 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { storeIdOf } from "../../lib/store-scope";
 import { config } from "../../lib/config";
 import { sendInternalError } from "../../lib/db-error";
-import { checkTxt, hostnameProblem, newVerifyToken, normalizeHostname, txtRecordName, vercelEnv } from "../../lib/custom-domain";
+import { checkTxt, hostnameProblem, newVerifyToken, normalizeHostname, txtRecordName } from "../../lib/custom-domain";
 import { loadPlanState } from "../../lib/platform/plan-io";
 import { apexOf, deleteOwnDomainRow, findOwnDomain, insertOwnDomain, makeOwnDomainPrimary, markTxtVerified, removeOwnDomain, wwwOf, type OwnDomainRow } from "../../lib/platform/own-domain";
-import { addProjectDomain, domainConfig, verifyProjectDomain, type DnsRecord } from "../../lib/platform/own-domain-vercel";
+import {
+  certificateTimedOut, cloudflareSaasEnv, cnameRecords, ensureCustomHostname, hostState, pairState, retryCertificate,
+  type CloudflareSaasEnv, type CustomHostname, type DnsRecord,
+} from "../../lib/platform/own-domain-cloudflare";
 
 const router: IRouter = Router();
 
 const txtRecord = (row: OwnDomainRow): DnsRecord => ({ type: "TXT", name: txtRecordName(row.hostname), value: row.verify_token });
+
+/** Our TXT proof, then the two CNAME records once hosting is set up, so the owner adds everything in one go. */
+const recordsOf = (row: OwnDomainRow, cfg: CloudflareSaasEnv | null): DnsRecord[] =>
+  cfg ? [txtRecord(row), ...cnameRecords(cfg, row.hostname, wwwOf(row.hostname))] : [txtRecord(row)];
+
+/** The zone that serves the storefront (the CNAME target minus its first label); its hosts are not own domains. */
+const saasZoneOf = (cfg: CloudflareSaasEnv | null): string | undefined => cfg?.cnameTarget.split(".").slice(1).join(".") || undefined;
 
 const view = (row: OwnDomainRow | null) =>
   row && { hostname: row.hostname, www: wwwOf(row.hostname), txt_verified: !!row.verified_at, is_primary: row.is_primary };
@@ -41,7 +51,8 @@ async function planAllows(req: Request, res: Response, adding = false): Promise<
 router.get("/admin/domain", requireAdmin, async (req: Request, res: Response): Promise<void> => {
   try {
     const [state, row] = await Promise.all([loadPlanState(storeIdOf(req)), findOwnDomain(storeIdOf(req))]);
-    res.json({ data: { allowed: state.own_domain.allowed, until: state.own_domain.until, domain: view(row), records: row ? [txtRecord(row)] : [] } });
+    const records = row ? recordsOf(row, cloudflareSaasEnv()) : [];
+    res.json({ data: { allowed: state.own_domain.allowed, until: state.own_domain.until, domain: view(row), records } });
   } catch (err) {
     sendInternalError(req, res, { err }, "admin domain: read failed");
   }
@@ -56,7 +67,8 @@ router.post("/admin/domain", requireAdmin, async (req: Request, res: Response): 
       return;
     }
     const hostname = apexOf(normalizeHostname(parsed.data.hostname));
-    const problem = hostnameProblem(hostname, config.platformDomain);
+    const cfg = cloudflareSaasEnv();
+    const problem = hostnameProblem(hostname, config.platformDomain) ?? hostnameProblem(hostname, saasZoneOf(cfg));
     if (problem) {
       res.status(400).json({ error: "invalid_hostname", reason: problem });
       return;
@@ -73,7 +85,7 @@ router.post("/admin/domain", requireAdmin, async (req: Request, res: Response): 
       res.status(409).json({ error: "domain_exists" });
       return;
     }
-    res.status(201).json({ data: { domain: view(row), records: [txtRecord(row)] } });
+    res.status(201).json({ data: { domain: view(row), records: recordsOf(row, cfg) } });
   } catch (err) {
     if ((err as { code?: string }).code === "23505") {
       res.status(409).json({ error: "hostname_taken" });
@@ -91,7 +103,8 @@ router.post("/admin/domain/check", requireAdmin, async (req: Request, res: Respo
       res.status(404).json({ error: "no_domain" });
       return;
     }
-    const records: DnsRecord[] = [txtRecord(row)];
+    const cfg = cloudflareSaasEnv();
+    const records = recordsOf(row, cfg);
     if (!row.verified_at) {
       if (!(await checkTxt(row.hostname, row.verify_token ?? ""))) {
         res.json({ data: { status: "waiting_for_txt", domain: view(row), records } });
@@ -100,27 +113,23 @@ router.post("/admin/domain/check", requireAdmin, async (req: Request, res: Respo
       await markTxtVerified(row, new Date());
       row.verified_at = new Date().toISOString();
     }
-    const cfg = vercelEnv();
     if (!cfg) {
       res.json({ data: { status: "hosting_not_configured", domain: view(row), records } });
       return;
     }
-    const www = wwwOf(row.hostname);
-    const [apexAdd, wwwAdd] = await Promise.all([addProjectDomain(cfg, row.hostname, null), addProjectDomain(cfg, www, row.hostname)]);
-    if (!apexAdd.ok || !wwwAdd.ok) {
+    const hosts = await Promise.all([ensureCustomHostname(cfg, row.hostname), ensureCustomHostname(cfg, wwwOf(row.hostname))]);
+    if (hosts.some((h) => !h)) {
+      req.log.warn({ hostname: row.hostname }, "admin domain: cloudflare refused the custom hostname");
       res.json({ data: { status: "hosting_add_failed", domain: view(row), records } });
       return;
     }
-    const [apexCfg, wwwCfg] = await Promise.all([domainConfig(cfg, row.hostname, true), domainConfig(cfg, www, false)]);
-    records.push(apexCfg.record, wwwCfg.record);
-    if (!apexAdd.verified && !(await verifyProjectDomain(cfg, row.hostname))) {
-      records.push(...apexAdd.verification);
-      res.json({ data: { status: "needs_hosting_txt", domain: view(row), records } });
-      return;
-    }
-    // Both records were given to the owner, so both must be in place before the domain is called active (finding 10).
-    if (apexCfg.misconfigured !== false || wwwCfg.misconfigured !== false) {
-      res.json({ data: { status: "waiting_for_dns", domain: view(row), records } });
+    const pair = hosts.filter((h): h is CustomHostname => h !== null);
+    // Cloudflare stops trying a certificate after a while; pressing Check starts a new try (nothing runs by itself).
+    await Promise.all(pair.filter(certificateTimedOut).map((h) => retryCertificate(cfg, h.id)));
+    // Both hosts were given to the owner, so both must be active before the domain is called active (finding 10).
+    const state = pairState(pair.map(hostState));
+    if (state !== "active") {
+      res.json({ data: { status: state === "error" ? "hosting_error" : state, domain: view(row), records } });
       return;
     }
     await makeOwnDomainPrimary(row);

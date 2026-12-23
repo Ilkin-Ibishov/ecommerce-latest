@@ -16,6 +16,25 @@ import { formatDate } from "@/lib/format-date";
 import { addDomain, checkDomain, loadDomain, refusal, removeDomain } from "@/lib/admin-plan";
 
 import { fill } from "@/lib/i18n/fill";
+
+/** A Check answer that needs the owner to fix something, not just wait (#415). */
+const PROBLEM = new Set(["hosting_error", "hosting_add_failed", "hosting_not_configured"]);
+
+function CopyValue({ value }: { value: string }) {
+  const { t } = useI18n();
+  const [done, setDone] = useState(false);
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="ghost"
+      onClick={() => navigator.clipboard?.writeText(value).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }, () => {})}
+    >
+      {t(done ? "Admin.Domain.copied" : "Admin.Domain.copy")}
+    </Button>
+  );
+}
+
 export function OwnDomainSection({ allowed, until }: { allowed: boolean; until: string | null }) {
   const { t } = useI18n();
   const { confirm, dialogProps } = useConfirm();
@@ -103,19 +122,29 @@ export function OwnDomainSection({ allowed, until }: { allowed: boolean; until: 
                   <tr key={`${r.type}-${r.name}-${i}`} className="border-t">
                     <td className="py-1 pr-3">{r.type}</td>
                     <td className="py-1 pr-3 font-mono break-all">{r.name}</td>
-                    <td className="py-1 font-mono break-all">{r.value ?? t("Admin.Domain.valueUnknown")}</td>
+                    <td className="py-1 font-mono break-all">
+                      {r.value ?? t("Admin.Domain.valueUnknown")}
+                      {r.value && <CopyValue value={r.value} />}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          {records.some((r) => r.type === "CNAME" && r.name === domain.hostname) && (
+            <p className="text-sm text-muted-foreground">{t("Admin.Domain.apexHint")}</p>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button
               disabled={busy}
               onClick={() => run(async () => {
                 const c = await checkDomain();
                 setRecords(c.records);
-                if (c.status) setNote({ tone: c.status === "active" ? "success" : "warning", text: t(`Admin.Domain.status_${c.status}` as TranslationKey) });
+                if (c.status) {
+                  const tone = c.status === "active" ? "success" : PROBLEM.has(c.status) ? "danger" : "warning";
+                  setNote({ tone, text: t(`Admin.Domain.status_${c.status}` as TranslationKey) });
+                }
+                if (c.domain) setState((prev) => (prev ? { ...prev, domain: c.domain } : prev));
               })}
             >
               {t("Admin.Domain.check")}
