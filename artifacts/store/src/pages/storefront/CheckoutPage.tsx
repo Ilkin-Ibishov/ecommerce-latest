@@ -451,12 +451,12 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                 <Field id="checkout-address" label={t("Checkout.addressLabel")} required error={fieldErrors.delivery_address}>
                   <Input size="touch" className="rounded-[10px]" autoComplete="street-address" value={form.delivery_address} maxLength={250}
                     placeholder={t("Checkout.addressPlaceholder")}
-                    onChange={(e) => { setForm((f) => ({ ...f, delivery_address: e.target.value })); addressBook.detach(); setPin(null); clearError("delivery_address"); }} />
+                    onChange={(e) => { const next = e.target.value; setForm((f) => ({ ...f, delivery_address: next })); addressBook.detach(); if (!next.trim()) setPin(null); clearError("delivery_address"); }} />
                 </Field>
                 </>
               )}
               {!isPickup && (
-                <MapPinPicker idPrefix="checkout" value={pin} onChange={(p) => { setPin(p); addressBook.detach(); }}
+                <MapPinPicker idPrefix="checkout" value={pin} city={city} onChange={(p) => { setPin(p); addressBook.detach(); }}
                   onAddressSuggested={(text) => setForm((f) => (f.delivery_address.trim() ? f : { ...f, delivery_address: text.slice(0, 250) }))} />
               )}
               {!isPickup && <AddressDetailsFields idPrefix="checkout" size="touch" value={details} onChange={(d) => { setDetails(d); addressBook.detach(); }} />}
