@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useRoute } from "wouter";
-import { ArrowLeft, CheckCircle2, RotateCcw, Trash2, AlertTriangle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Copy, RotateCcw, Trash2, AlertTriangle } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useConfirm } from "@/lib/hooks/useConfirm";
@@ -80,7 +80,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
   const {
     reverseOpen, setReverseOpen, reverseReason, setReverseReason,
     reverseError, setReverseError, handleAddLine, handleUpdateLine, handleDeleteLine,
-    handleDiscardDraft, postReceipt, typedCosts, waitForUpdates, handleReverse, submitReverse,
+    handleDiscardDraft, postReceipt, typedCosts, waitForUpdates, handleReverse, submitReverse, makeCopy,
   } = useReceiptActions({
     receiptId, receipt, lines, seesCost, fetchReceipt, actionLoading, setActionLoading, setErrorMsg, confirm,
   });
@@ -167,6 +167,17 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition"
             >
               <CheckCircle2 size={16} /> {t("Admin.Receipts.post")}
+            </button>
+          )}
+          {/* `copy` is null when nothing was made from this reversed receipt yet, and missing from an older API. */}
+          {receipt.status === "reversed" && receipt.copy === null && canEdit && (
+            <button
+              type="button"
+              onClick={() => void makeCopy()}
+              disabled={actionLoading}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition"
+            >
+              <Copy size={16} /> {t("Admin.Receipts.makeCopy")}
             </button>
           )}
           {isPosted && can("stock.adjust") && (
@@ -279,6 +290,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
       <ReverseReceiptDialog
         open={reverseOpen}
         setOpen={setReverseOpen}
+        receiptNumber={receipt.receipt_number}
         actionLoading={actionLoading}
         reason={reverseReason}
         setReason={setReverseReason}

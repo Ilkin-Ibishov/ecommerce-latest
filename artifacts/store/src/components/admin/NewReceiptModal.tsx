@@ -190,7 +190,7 @@ export function NewReceiptModal({ open, seesCost, onClose, onCreated }: NewRecei
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label htmlFor={referenceFieldId} className="block text-xs font-medium text-muted-foreground mb-1">
-                {t("Admin.Receipts.receiptNumber")} (Ref)
+                {t("Admin.Receipts.reference")}
               </label>
               <input
                 id={referenceFieldId}

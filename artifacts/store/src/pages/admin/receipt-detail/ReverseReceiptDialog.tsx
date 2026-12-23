@@ -8,6 +8,7 @@ import { controlVariantsD } from "@/components/ui/input";
 interface Props {
   open: boolean;
   setOpen: (open: boolean) => void;
+  receiptNumber: string;
   actionLoading: boolean;
   reason: string;
   setReason: (value: string) => void;
@@ -19,6 +20,7 @@ interface Props {
 export function ReverseReceiptDialog({
   open,
   setOpen,
+  receiptNumber,
   actionLoading,
   reason,
   setReason,
@@ -33,7 +35,7 @@ export function ReverseReceiptDialog({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>{t("Admin.Receipts.reverse")}</DialogTitle>
-          <DialogDescription>{t("Admin.Receipts.confirmReverse")}</DialogDescription>
+          <DialogDescription>{t("Admin.Receipts.confirmReverse").replace("{number}", receiptNumber)}</DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
           {error && (
@@ -66,7 +68,7 @@ export function ReverseReceiptDialog({
               onClick={() => setOpen(false)}
               className={cn(dButtonVariants({ variant: "outline" }), "text-muted-foreground")}
             >
-              {t("Admin.Common.cancel")}
+              {t("Admin.Common.close")}
             </button>
             <button
               type="submit"

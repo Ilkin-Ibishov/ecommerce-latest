@@ -8,7 +8,7 @@ import { toast } from "@/hooks/use-toast";
 import type { ReceiptLineItem } from "@/components/admin/ReceiptLinesTable";
 import type { SavedLine } from "@/components/admin/receipt-entry/types";
 import { deleteQuestion, goodsText } from "./goods-text";
-import type { ReceiptDetailResponse } from "./types";
+import type { ReceiptDetailResponse, ReceiptLink } from "./types";
 
 interface Params {
   receiptId: string | undefined;
@@ -193,7 +193,23 @@ export function useReceiptActions({
     }
   };
 
+  /** One draft per reversed receipt: when another person was first, the server answers with theirs. */
+  const makeCopy = async () => {
+    if (!receiptId || actionLoading) return;
+    setActionLoading(true);
+    setErrorMsg(null);
+    try {
+      const copy = await adminJson<ReceiptLink>(apiUrl(`/admin/receipts/${receiptId}/copy`), { method: "POST" });
+      setLocation(`/admin/receipts/${copy.id}`);
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   return {
+    makeCopy,
     reverseOpen,
     setReverseOpen,
     reverseReason,

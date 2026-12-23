@@ -45,6 +45,9 @@ export interface NavModule {
   pinned?: true;
 }
 
+/** The list of receipts with the new receipt form already open (ReceiptsPage reads `new`). */
+export const NEW_RECEIPT_HREF = "/admin/receipts?new=1";
+
 export const MODULES: readonly NavModule[] = [
   { key: "today", labelKey: "Admin.Nav.dashboard", icon: LayoutDashboard, tabs: [
     { href: "/admin", labelKey: "Admin.Nav.dashboard", perm: "money.view" },
@@ -69,7 +72,7 @@ export const MODULES: readonly NavModule[] = [
       { href: "/admin/gift-boxes", labelKey: "Admin.Nav.giftBoxes", perm: "stock.view" },
     ] },
   { key: "stock", labelKey: "Admin.Nav.inventory", icon: Boxes,
-    action: { labelKey: "Admin.Receipts.newReceipt", href: "/admin/receipts", perm: "stock.manage" }, tabs: [
+    action: { labelKey: "Admin.Receipts.newReceipt", href: NEW_RECEIPT_HREF, perm: "stock.manage" }, tabs: [
       { href: "/admin/inventory", labelKey: "Admin.Nav.tabStock", perm: "stock.view" },
       { href: "/admin/receipts", labelKey: "Admin.Nav.receipts", perm: "stock.view" },
       { href: "/admin/stocktakes", labelKey: "Admin.Nav.stocktakes", perm: "stock.view" },

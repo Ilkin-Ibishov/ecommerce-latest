@@ -5,6 +5,7 @@ import { dButtonVariants } from "@/components/ui/button";
 import { PAGE_TITLE_CLASS } from "@/components/admin/AdminPageHeader";
 import { ModuleTabs } from "./ModuleTabs";
 import type { HeaderRoute } from "./module-chrome";
+import { routePath } from "./modules";
 
 /**
  * NAV-1: the module's title, main action and tab row. On a tab's own route it owns the h1 and gives the page two
@@ -18,7 +19,7 @@ export function ModuleHeader({ route, setActionsSlot, setSubtitleSlot }: {
   const { t } = useI18n();
   const { module, tab, own } = route;
   if (!own) return <div className="mb-5"><ModuleTabs module={module} active={tab} /></div>;
-  const action = module.action && module.action.href !== tab.href ? module.action : undefined;
+  const action = module.action && routePath(module.action.href) !== tab.href ? module.action : undefined;
   return (
     <header className="d-rise mb-5 space-y-3 md:mb-6">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">

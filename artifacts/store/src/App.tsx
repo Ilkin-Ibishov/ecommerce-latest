@@ -205,7 +205,7 @@ function AdminRoutes() {
             <Route path="/admin/stocktakes/:id/review">{(params) => <StocktakeVariancePage id={params.id} />}</Route>
             <Route path="/admin/stocktakes/:id">{(params) => <StocktakeEntry id={params.id} />}</Route>
             <Route path="/admin/stocktakes" component={AdminStocktakesPage} />
-            <Route path="/admin/receipts/:id">{(params) => <AdminReceiptDetailPage id={params.id} />}</Route>
+            <Route path="/admin/receipts/:id">{(params) => <AdminReceiptDetailPage key={params.id} id={params.id} />}</Route>
             <Route path="/admin/receipts" component={AdminReceiptsPage} />
             <Route path="/admin/suppliers" component={AdminSuppliersPage} />
             <Route path="/admin/margins" component={AdminMarginReportPage} />

@@ -117,6 +117,7 @@ const part = {
       bulk_flag_products: "Массовое обновление флагов",
       cancel_restock: "Возврат остатков отменённого заказа",
       change_user_role: "Изменена роль пользователя",
+      copy_goods_receipt: "Создан черновик из сторнированного поступления",
       create_banner: "Создан баннер",
       create_brand: "Создан бренд",
       create_bundle: "Создан набор",

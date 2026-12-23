@@ -13,6 +13,8 @@ export interface ReceiptLineItem {
   sku: string | null;
   unit_of_measure?: string | null;
   product_title: string | null;
+  /** Option values such as colour and size; absent from an older API. */
+  options?: string[];
   quantity: number;
   sort_order?: number;
   unit_cost?: number | null;
@@ -213,6 +215,7 @@ export function ReceiptLinesTable({
                         </span>
                       )}
                     </div>
+                    {!!line.options?.length && <p className="text-xs font-normal text-muted-foreground break-words">{line.options.join(" · ")}</p>}
                   </td>
                   <td data-label={t("Admin.Receipts.variant")} className="px-4 py-3 text-muted-foreground text-xs font-mono">{sku}</td>
                   <td data-label={t("Admin.Receipts.quantity")} className="px-4 py-3 text-right font-medium">

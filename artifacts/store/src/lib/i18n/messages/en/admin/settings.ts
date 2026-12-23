@@ -117,6 +117,7 @@ const part = {
       bulk_flag_products: "Bulk update product flags",
       cancel_restock: "Restock cancelled order",
       change_user_role: "Change user role",
+      copy_goods_receipt: "Draft made from a reversed receipt",
       create_banner: "Create banner",
       create_brand: "Create brand",
       create_bundle: "Create bundle",
