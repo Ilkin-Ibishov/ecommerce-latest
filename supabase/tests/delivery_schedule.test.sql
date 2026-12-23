@@ -105,7 +105,10 @@ select is((select min(day) from public.delivery_day_options(pg_temp.m('Bakı dax
 select is((select max(day) from public.delivery_day_options(pg_temp.m('Bakı daxili'))), pg_temp.today() + 30, '#508 the last day offered');
 select ok((select bool_and(slots is null) from public.delivery_day_options(pg_temp.m('Bakı daxili'))), '#508 no slots defined: none is asked');
 
--- #508: slots. One for delivery with 1 place, one for pickup without a limit.
+-- #508: slots. One for delivery with 1 place, one for pickup without a limit. #617: they count only with the store's
+-- switch on; a lead time of 0 keeps these checks independent of the hour the test runs (delivery_slot_switch.test.sql).
+select pg_temp.setting('delivery_slots_enabled', 'true');
+select pg_temp.setting('delivery_slot_lead_minutes', '0');
 insert into public.delivery_slots (id, is_pickup, start_time, end_time, capacity) values
   ('00000000-0000-4000-8000-000000508d01', false, '10:00', '14:00', 1),
   ('00000000-0000-4000-8000-000000508d02', false, '14:00', '18:00', null),

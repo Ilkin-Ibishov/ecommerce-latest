@@ -58,13 +58,19 @@ Status letters and sources: `docs/business-rules.md`.
   never a fixed amount: the owner sets each method's fee in settings [Ilkin 2026-12-13].
 - D Every online, phone and WhatsApp order of a store with delivery methods says how the customer gets it (pickup or
   delivery) and when: "as soon as possible" or a day up to today + 30. Pickup follows the same rules and asks for no
-  city or address. The cutoff is 15:00 for both and every day is a working day; no screen changes that, and no hours are
-  offered (a customer writes an hour in the note) [Ilkin 2026-12-22]. All days are Asia/Baku. The promise counts from
+  city or address. The cutoff is 15:00 for both and every day is a working day; no screen changes that [Ilkin 2026-12-22]. Hours
+  are offered only in a store that switches them on (next rule) [owner 2026-12-23, #617]. All days are Asia/Baku. The promise counts from
   today, or from tomorrow at or after the cutoff, plus the method's days; it is stored on the
   order and later edits of the method or settings never move it. A method without days promises nothing. Stock is held at
   placement; an order due more than 2 days ahead is not listed as an aged hold. [Ilkin 2026-12-22,
   #506, #508]. Built for checkout and the order pages; phone orders follow.
   Details: `docs/design-notes/delivery-v2-phase-3.md`.
+- D A store may switch on delivery time windows (off by default, and off it works as before). The owner keeps windows
+  for delivery and for pickup in Delivery settings, each with an optional order limit. After the day the customer
+  picks one of that day's windows; a full one shows as full and cannot be chosen, and a kind with no window asks for
+  the day only. "As soon as possible" has no hours. A window starting within the store's lead time (2 hours unless the
+  owner sets 30 minutes to 4 hours) is neither offered nor accepted. The order keeps a copy of its hours, so editing or
+  deleting a window moves no order. Reverses the "no hours" part of the 2026-12-22 rule [owner 2026-12-23, #617].
 - D Payment is on delivery (cash or card to the courier), or paid in advance by card-to-card transfer ("kartdan
   karta"). When the transfer shows on the receiving card, staff mark the order "paid, transfer" and type the amount;
   the courier then collects nothing, or only the unpaid rest. "Paid, transfer" is a payment mark on the order, not a

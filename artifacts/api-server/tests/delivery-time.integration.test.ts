@@ -6,7 +6,7 @@ import { createStockedVariant } from "./helpers/stocked-variant.js";
 import { createTestStore, type TestStore } from "./helpers/test-store.js";
 
 /**
- * #506, #508 through Express and the database: the owner sets hours, a customer picks up without a city or address on a
+ * #506, #508, #617 through Express and the database: the owner sets hours and switches them on, a customer picks up without a city or address on a
  * chosen day, the last place goes once, and closing the day names the order. Own store, because a delivery method
  * changes what every order of a store has to answer. Needs the API server (CI integration-e2e).
  */
@@ -59,6 +59,9 @@ describe("a pickup with a chosen day and hours (#506, #508)", () => {
   it("promises dates, takes the last place once, names the order when the day is closed, and still takes no answer", async () => {
     const added = await call("POST", "/admin/delivery-schedule/slots", { is_pickup: true, start: "10:00", end: "14:00", capacity: 1 });
     expect(added).toMatchObject({ status: 200, body: { slots: [{ is_pickup: true, start: "10:00", end: "14:00", capacity: 1 }] } });
+    // #617: the hours count only once the store switches them on.
+    expect((await days()).at(-1)!.slots).toBeNull();
+    expect(await call("PATCH", "/admin/settings", { delivery_slots_enabled: "true" })).toMatchObject({ status: 200 });
     const { body: listed } = await call("GET", "/delivery-methods");
     expect(listed.methods[0]).toMatchObject({ id: methodId, promised_from: expect.any(String), promised_to: expect.any(String) });
 

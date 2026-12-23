@@ -8,10 +8,12 @@ export { bakuNow };
 // #506, #508 (docs/design-notes/delivery-v2-phase-3.md): when the customer gets the order. Days are "YYYY-MM-DD" in
 // Asia/Baku and come from the API; this file only formats them, so the device's clock and time zone change nothing.
 
-/** The customer's answer: "" until they choose; `date` counts only with the choice "date". */
+/** The customer's answer: "" until they choose; `date` counts only with the choice "date", `slot_id` (#617) only with
+ * a date whose day lists hours. */
 export interface DeliveryTimeAnswer {
   choice: "" | "asap" | "date";
   date: string;
+  slot_id?: string;
 }
 
 export const NO_DELIVERY_TIME: DeliveryTimeAnswer = { choice: "", date: "" };
@@ -139,29 +141,58 @@ export function orderTimeText(order: OrderSchedule, locale: string, t: Translate
   return window || null;
 }
 
-export function deliveryTimeBody(time: DeliveryTimeAnswer): { choice: "asap" } | { choice: "date"; date: string } | undefined {
+export function deliveryTimeBody(
+  time: DeliveryTimeAnswer,
+): { choice: "asap" } | { choice: "date"; date: string; slot_id?: string } | undefined {
   if (time.choice === "asap") return { choice: "asap" };
-  return time.choice === "date" && time.date ? { choice: "date", date: time.date } : undefined;
+  if (time.choice !== "date" || !time.date) return undefined;
+  return time.slot_id ? { choice: "date", date: time.date, slot_id: time.slot_id } : { choice: "date", date: time.date };
+}
+
+/** #617: one of a day's hours. A full one is listed but cannot be chosen. */
+export interface DeliverySlotOption {
+  id: string;
+  start: string;
+  end: string;
+  full: boolean;
+}
+
+/** #617: the hours of the chosen day; null when the day takes no hours (the store has none or has them off). */
+export function slotsOfDay(days: DeliveryDays, day: string): DeliverySlotOption[] | null {
+  return days.slots?.[day] ?? null;
+}
+
+/** #617: true when the answer still needs hours: its day lists some and none free is chosen. */
+export function needsSlot(time: DeliveryTimeAnswer, days: DeliveryDays): boolean {
+  if (time.choice !== "date" || !time.date) return false;
+  const slots = slotsOfDay(days, time.date);
+  return slots !== null && !slots.some((s) => s.id === time.slot_id && !s.full);
 }
 
 export interface DeliveryDays {
   /** null while loading and after a failure. */
   days: string[] | null;
+  /** #617: each day's hours, by day; a day's null means it takes no hours. null while loading. */
+  slots?: Record<string, DeliverySlotOption[] | null> | null;
   failed: boolean;
   reload: () => void;
 }
 
 /** The days a customer can choose for a method, up to 30 days ahead. */
 export function useDeliveryDays(methodId: string): DeliveryDays {
-  const [state, setState] = useState<{ days: string[] | null; failed: boolean }>({ days: null, failed: false });
+  const [state, setState] = useState<Omit<DeliveryDays, "reload">>({ days: null, slots: null, failed: false });
   const [round, setRound] = useState(0);
   useEffect(() => {
     let live = true;
-    setState({ days: null, failed: false });
+    setState({ days: null, slots: null, failed: false });
     if (!methodId) return;
-    apiJson<{ days: { date: string }[] }>(`/delivery-methods/${methodId}/days`)
-      .then((r) => live && setState({ days: r.days.map((d) => d.date), failed: false }))
-      .catch(() => live && setState({ days: null, failed: true }));
+    apiJson<{ days: { date: string; slots?: DeliverySlotOption[] | null }[] }>(`/delivery-methods/${methodId}/days`)
+      .then((r) => live && setState({
+        days: r.days.map((d) => d.date),
+        slots: Object.fromEntries(r.days.map((d) => [d.date, d.slots ?? null])),
+        failed: false,
+      }))
+      .catch(() => live && setState({ days: null, slots: null, failed: true }));
     return () => { live = false; };
   }, [methodId, round]);
   const reload = useCallback(() => setRound((n) => n + 1), []);

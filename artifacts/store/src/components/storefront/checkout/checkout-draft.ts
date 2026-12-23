@@ -44,8 +44,10 @@ function readPin(value: unknown): DeliveryPin | null {
 
 function readTime(value: unknown): DeliveryTimeAnswer {
   if (typeof value !== "object" || value === null) return NO_DELIVERY_TIME;
-  const { choice, date } = value as Record<string, unknown>;
-  return choice === "asap" || choice === "date" ? { choice, date: text(date) } : NO_DELIVERY_TIME;
+  const { choice, date, slot_id } = value as Record<string, unknown>;
+  if (choice === "asap") return { choice, date: text(date) };
+  // #617: the hours are kept too; checkout drops them if the day no longer offers them.
+  return choice === "date" ? { choice, date: text(date), ...(text(slot_id) ? { slot_id: text(slot_id) } : {}) } : NO_DELIVERY_TIME;
 }
 
 export function loadCheckoutDraft(): CheckoutDraft {

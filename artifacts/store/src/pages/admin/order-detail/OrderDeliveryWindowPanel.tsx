@@ -7,7 +7,7 @@ import { DeliveryWindowFields } from "@/components/delivery/DeliveryWindowFields
 import { canEditDeliveryWindow, orderTimeText, type OrderSchedule } from "@/lib/delivery-time";
 import { useOrderWindow } from "./useOrderWindow";
 
-type OrderRow = OrderSchedule & { id: string; status: string; is_pickup?: boolean | null };
+type OrderRow = OrderSchedule & { id: string; status: string; is_pickup?: boolean | null; delivery_method_id?: string | null };
 
 /** #614: displays the agreed delivery/pickup window, edit form (reusing DeliveryWindowFields), and who/when history. */
 export function OrderDeliveryWindowPanel({
@@ -59,7 +59,7 @@ export function OrderDeliveryWindowPanel({
             });
           }}
         >
-          <DeliveryWindowFields value={win.form} onChange={win.setForm} disabled={win.saving} required />
+          <DeliveryWindowFields value={win.form} onChange={win.setForm} disabled={win.saving} required methodId={order.delivery_method_id} />
           {win.error && <Notice tone="danger">{win.error}</Notice>}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={win.saving || !win.form.date}>{t("DeliveryTime.agreedWindowSave")}</Button>
