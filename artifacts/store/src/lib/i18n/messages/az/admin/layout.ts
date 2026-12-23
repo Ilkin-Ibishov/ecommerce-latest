@@ -56,6 +56,8 @@ export default {
     notAvailableDescription: "Bu səhifəyə girişiniz yoxdur.",
     openMenu: "Menyunu aç",
     closeMenu: "Menyunu bağla",
+    hideMenu: "Menyunu gizlət",
+    showMenu: "Menyunu göstər",
     skipToContent: "Əsas hissəyə keç",
   },
   Login: {
