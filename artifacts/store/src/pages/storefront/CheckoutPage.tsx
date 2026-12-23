@@ -32,7 +32,7 @@ import { FreeDeliveryBar } from "@/components/storefront/cart/FreeDeliveryBar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
 import { AddressDetailsFields } from "@/components/delivery/AddressDetailsFields";
-import { addressDetailsBody, ADDRESS_DETAIL_KEYS, type AddressDetails } from "@/lib/address-details";
+import { addressDetailsBody, applyPickedPlace, ADDRESS_DETAIL_KEYS, isVagueAddress, type AddressDetails } from "@/lib/address-details";
 import { SavedAddressPicker } from "@/components/delivery/SavedAddressPicker";
 import { useCheckoutAddressBook } from "@/components/storefront/checkout/useCheckoutAddressBook";
 import { useCheckoutCode } from "@/components/storefront/checkout/useCheckoutCode";
@@ -452,7 +452,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
               {deliveryForm.asksAddress && (
                 <>
                 <SavedAddressPicker addresses={addressBook.addresses} value={addressBook.savedId} onChange={addressBook.pick} />
-                <Field id="checkout-address" label={t("Checkout.addressLabel")} required error={fieldErrors.delivery_address}>
+                <Field id="checkout-address" label={t("Checkout.addressLabel")} required error={fieldErrors.delivery_address}
+                  hint={isVagueAddress(form.delivery_address, Boolean(pin)) ? t("Delivery.addressVague") : undefined}>
                   <Input size="touch" className="rounded-[10px]" autoComplete="street-address" value={form.delivery_address} maxLength={250}
                     placeholder={t("Checkout.addressPlaceholder")}
                     onChange={(e) => { const next = e.target.value; setForm((f) => ({ ...f, delivery_address: next })); addressBook.detach(); if (!next.trim()) setPin(null); clearError("delivery_address"); }} />
@@ -461,7 +462,13 @@ export default function CheckoutPage({ locale }: { locale: string }) {
               )}
               {deliveryForm.asksAddress && (
                 <MapPinPicker idPrefix="checkout" value={pin} city={city} onChange={(p) => { setPin(p); addressBook.detach(); }}
-                  onAddressSuggested={(text) => setForm((f) => (f.delivery_address.trim() ? f : { ...f, delivery_address: text.slice(0, 250) }))} />
+                  onAddressSuggested={(text) => setForm((f) => (f.delivery_address.trim() ? f : { ...f, delivery_address: text.slice(0, 250) }))}
+                  onAddressPicked={(text) => {
+                    const next = applyPickedPlace(form.delivery_address, details, text);
+                    setForm((f) => ({ ...f, delivery_address: next.address }));
+                    setDetails(next.details);
+                    clearError("delivery_address");
+                  }} />
               )}
               {deliveryForm.asksAddress && <AddressDetailsFields idPrefix="checkout" size="touch" value={details} onChange={(d) => { setDetails(d); addressBook.detach(); }} />}
               {deliveryForm.asksAddress && authKnown && !addressBook.savedId && (

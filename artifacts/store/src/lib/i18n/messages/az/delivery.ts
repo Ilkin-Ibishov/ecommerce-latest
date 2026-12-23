@@ -42,6 +42,7 @@ export default {
     mapLocating: "Yerinizi tapırıq…",
     mapClear: "Pini sil",
     mapDone: "Hazır",
+    addressVague: "Kuryerin tapması üçün küçəni və ev nömrəsini yazın, ya da yeri xəritədə qeyd edin.",
   },
   // #501: the customer's address book.
   AddressBook: {

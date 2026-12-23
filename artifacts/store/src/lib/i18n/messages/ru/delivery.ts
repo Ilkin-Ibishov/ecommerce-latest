@@ -44,6 +44,7 @@ const part = {
     mapLocating: "Определяем местоположение…",
     mapClear: "Убрать метку",
     mapDone: "Готово",
+    addressVague: "Чтобы курьер нашёл вас, укажите улицу и номер дома или отметьте место на карте.",
   },
   // #501: the customer's address book.
   AddressBook: {

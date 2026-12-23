@@ -44,6 +44,7 @@ const part = {
     mapLocating: "Finding your location…",
     mapClear: "Remove the pin",
     mapDone: "Done",
+    addressVague: "So the courier can find you, add the street and house number, or mark the place on the map.",
   },
   // #501: the customer's address book.
   AddressBook: {

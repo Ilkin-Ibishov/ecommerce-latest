@@ -5,13 +5,13 @@ import { Money } from "@/components/ui/money";
 import { Badge } from "@/components/ui/badge";
 
 import { Panel } from "@/components/ui/panel";
-import { formatAddressDetails } from "@/lib/address-details";
-import { googleMapsUrl, orderPoint } from "@/lib/maps/map-links";
+import { cn } from "@/lib/utils";
+import { OrderAddressText } from "./OrderAddressText";
 import { actualTotal, keptAmount, type DeliveredByItem } from "./refused-lines";
 /** One label and value row; the label keeps its trailing colon in the text for screen readers. */
-function Row({ label, children, strong = false }: { label: string; children: ReactNode; strong?: boolean }) {
+function Row({ label, children, strong = false, className }: { label: string; children: ReactNode; strong?: boolean; className?: string }) {
   return (
-    <div className="grid grid-cols-[minmax(96px,auto)_1fr] gap-3 py-1.5">
+    <div className={cn("grid grid-cols-[minmax(96px,auto)_1fr] gap-3 py-1.5", className)}>
       <dt className="text-muted-foreground">{label.replace(/:$/, "")}</dt>
       <dd className={strong ? "font-semibold text-ink" : "text-ink"}>{children}</dd>
     </div>
@@ -32,21 +32,9 @@ export function OrderSummaryCards({ order, delivered }: { order: any; delivered?
             <Row label={t("Admin.OrderDetail.fieldPhone")}>
               <a href={`tel:${order.customer_phone}`} className="d-link tabular">{order.customer_phone}</a>
             </Row>
-            <Row label={t("Admin.OrderDetail.fieldAddress")}>
-              {order.delivery_address}
-              {formatAddressDetails(order, t) && (
-                <span className="mt-0.5 block text-muted-foreground">{formatAddressDetails(order, t)}</span>
-              )}
-              {!order.is_pickup && order.delivery_address && (
-                <span className="mt-1 block text-[13px]">
-                  {/* #503: the exact pin when the customer set one, otherwise a search for the text. */}
-                  <a href={googleMapsUrl([order.city, order.delivery_address].filter(Boolean).join(", "), orderPoint(order))}
-                    target="_blank" rel="noopener noreferrer" className="d-link">
-                    {t("Admin.OrderDetail.openInGoogleMaps")}
-                  </a>
-                  {orderPoint(order) && <span className="text-muted-foreground"> · {t("Admin.OrderDetail.pinnedOnMap")}</span>}
-                </span>
-              )}
+            {/* On screen a delivery address lives in the "Çatdırılma ünvanı" panel; the printout keeps it here. */}
+            <Row label={t("Admin.OrderDetail.fieldAddress")} className={order.is_pickup ? undefined : "hidden print:grid"}>
+              <OrderAddressText order={order} />
             </Row>
             {order.notes && <Row label={t("Admin.OrderDetail.fieldNotes")}>{order.notes}</Row>}
           </dl>
