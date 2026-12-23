@@ -12,8 +12,10 @@ interface MapPinPickerProps {
   value: DeliveryPin | null;
   city?: string;
   onChange: (pin: DeliveryPin | null) => void;
-  /** Suggested address text from search or reverse-geocoding; checkout fills the input only when it is empty. */
+  /** Address text from reverse-geocoding "My location"; checkout fills the input only when it is empty. */
   onAddressSuggested?: (address: string) => void;
+  /** The place the customer picked in the search: an explicit choice, so checkout puts it into the address. */
+  onAddressPicked?: (address: string) => void;
   idPrefix: string;
 }
 
@@ -29,7 +31,7 @@ const PROBLEM_KEYS = {
  * Both "Mark on the map" and one-tap "My location" are always visible under the address field; address search and
  * reverse geocoding activate when VITE_MAP_SEARCH_KEY is set. The text address stays required.
  */
-export function MapPinPicker({ value, city, onChange, onAddressSuggested, idPrefix }: MapPinPickerProps) {
+export function MapPinPicker({ value, city, onChange, onAddressSuggested, onAddressPicked, idPrefix }: MapPinPickerProps) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const [problem, setProblem] = useState<Problem>(null);
@@ -101,16 +103,17 @@ export function MapPinPicker({ value, city, onChange, onAddressSuggested, idPref
 
   return (
     <div className="space-y-2.5 rounded-xl border border-border bg-card p-3" aria-label={t("Delivery.mapTitle")} role="group">
+      {/* Search needs no WebGL, so it stays when the map itself fails to load. */}
+      {hasSearchKey && (
+        <MapPlaceSearch
+          idPrefix={idPrefix} language={language} city={city} onOutside={() => setProblem("outside")}
+          onPick={(pin, address) => { change(pin); focus(); (onAddressPicked ?? onAddressSuggested)?.(address); }}
+        />
+      )}
       {status === "failed" ? (
         <Notice tone="warning">{t("Delivery.mapFailed")}</Notice>
       ) : (
         <>
-          {hasSearchKey && (
-            <MapPlaceSearch
-              idPrefix={idPrefix} language={language} city={city} onOutside={() => setProblem("outside")}
-              onPick={(pin, address) => { change(pin); focus(); onAddressSuggested?.(address); }}
-            />
-          )}
           <div className="relative h-60 w-full overflow-hidden rounded-[10px] border border-border bg-muted">
             <div ref={container} className="h-full w-full" data-testid={`${idPrefix}-map`} />
             {status === "loading" && (
