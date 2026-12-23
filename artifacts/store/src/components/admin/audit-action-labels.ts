@@ -231,8 +231,6 @@ export function getAuditEntityHref(entity: string | null, entityId: string | nul
       return "/admin/settings";
     case "comment":
       return "/admin/comments";
-    case "bundle":
-      return "/admin/bundles";
     case "user":
       return "/admin/users";
     case "reservation":

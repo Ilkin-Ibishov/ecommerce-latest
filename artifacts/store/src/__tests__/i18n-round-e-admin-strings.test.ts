@@ -37,7 +37,7 @@ const dict = (lang: "az" | "ru" | "en", key: string): string | undefined =>
 describe("Round E: new namespaces have real translations", () => {
 
   it("new Round E namespaces are really translated (ru differs from en unless it is an international token)", () => {
-    const namespaces = ["ProductImages", "Variants", "StockReasons", "StockCell", "Bundles", "Reservations"];
+    const namespaces = ["ProductImages", "Variants", "StockReasons", "StockCell", "Reservations"];
     for (const ns of namespaces) {
       const en = (messages.en as unknown as { Admin: Record<string, Record<string, string>> }).Admin[ns];
       const ru = (messages.ru as unknown as { Admin: Record<string, Record<string, string>> }).Admin[ns];

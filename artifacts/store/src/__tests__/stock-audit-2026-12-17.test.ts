@@ -29,7 +29,7 @@ import { scanBarcode } from "@/lib/barcode-scan";
 import { StockCell } from "@/components/admin/StockCell";
 import { ReceiptScannerBar } from "@/components/admin/ReceiptScannerBar";
 import { BarcodeVariantPicker } from "@/components/admin/BarcodeVariantPicker";
-import { ACTION_LABEL_KEYS, ENTITY_LABEL_KEYS } from "@/components/admin/audit-action-labels";
+import { ACTION_LABEL_KEYS, ENTITY_LABEL_KEYS, getAuditEntityHref } from "@/components/admin/audit-action-labels";
 import { InventoryTable } from "@/pages/admin/inventory/InventoryTable";
 import { formatMoney } from "@/pages/admin/inventory/format";
 import type { InventoryProduct } from "@/pages/admin/inventory/types";
@@ -120,6 +120,11 @@ describe("quick stock edit", () => {
 });
 
 describe("audit labels", () => {
+  it("an old bundle's record keeps its name but links nowhere: its page is gone (#341)", () => {
+    expect(getAuditEntityHref("bundle", "b-1")).toBeNull();
+    expect(ENTITY_LABEL_KEYS.bundle).toBe("Admin.Audit.entities.bundle");
+  });
+
   it("names every action and object the shop admin API writes", () => {
     const routes = join(__dirname, "../../../api-server/src/routes");
     const files = [routes, join(routes, "admin")].flatMap((dir) =>

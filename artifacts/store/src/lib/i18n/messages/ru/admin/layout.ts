@@ -26,7 +26,6 @@ const part = {
     counter: "Касса",
     counterDebts: "Долги",
     reservations: "Отложенные товары",
-    bundles: "Наборы",
     giftBoxes: "Подарочные наборы",
     returns: "Возвраты",
     reorder: "Что дозаказать",
