@@ -48,7 +48,8 @@ function walk(router: IRouter, inherited: string[] = [], acc: Walked[] = []): Wa
   return acc;
 }
 
-const TEAM_GUARDS = ["requireTeam", "requireAdmin", "requireStaffOrAdmin", "ownerOnly"];
+// #543: requireStaffOrAdmin and ownerOnly are gone; an owner-only route is requireAdmin or guard() on "OWNER".
+const TEAM_GUARDS = ["requireTeam", "requireAdmin"];
 const isTeamRoute = (r: Walked) =>
   r.names.some((n) => TEAM_GUARDS.includes(n)) || /^(GET|POST|PUT|PATCH|DELETE) \/(admin|inventory)\//.test(r.key);
 
@@ -88,7 +89,6 @@ describe("route permissions match the registry (#538 T1)", () => {
   it("guards each team route with requireTeam and guard(own key), or requireAdmin on an OWNER route", () => {
     const wrong = team.flatMap((r) => {
       const expression = ROUTE_PERMISSIONS[r.key];
-      if (r.names.includes("requireStaffOrAdmin") || r.names.includes("ownerOnly")) return [`${r.key}: old role guard`];
       if (r.names.includes("requireTeam")) {
         const teamAt = r.own.indexOf("requireTeam");
         const guardAt = r.ownGuardAt;

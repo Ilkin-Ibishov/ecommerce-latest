@@ -170,8 +170,9 @@ const STORE_AWARE: Record<string, boolean> = {
   customer_return_json: true,
   approve_customer_return: true,
   reject_customer_return: true,
-  // S8 money page: each reads and writes only default_store_id(), checks the user's role there (money_role) and calls
-  // assert_row_in_store on every row id it is given (the expense, the payout, the bank movement).
+  // S8 money page: each reads and writes only default_store_id(), checks the caller's permission there (RBAC F3; the
+  // old money_role check is gone) and calls assert_row_in_store on every row id it is given (the expense, the payout,
+  // the bank movement).
   money_summary: true,
   money_activity: true,
   record_expense: true,
