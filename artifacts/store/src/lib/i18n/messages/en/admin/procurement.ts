@@ -106,6 +106,13 @@ const part = {
     makeCopy: "Create a new draft",
     copyLink: "New receipt",
     copiedFrom: "Replaces receipt",
+    createProduct: "Create product",
+    createAndAdd: "Create and add",
+    productHint: "Customers see the product at once, out of stock until the receipt is posted. Add its picture on the product page.",
+    nameRequired: "Enter the product's name.",
+    productNameTaken: "A product with this name already exists. Change the name or find it by search.",
+    productPlanLimit: "Your plan's product limit is reached.",
+    productNotCreated: "The product was not created. Try again.",
   },
   Stocktakes: {
     loadingCounter: "Loading counter…",

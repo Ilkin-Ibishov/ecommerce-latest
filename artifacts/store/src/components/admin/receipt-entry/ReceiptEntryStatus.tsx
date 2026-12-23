@@ -10,10 +10,12 @@ const REASON_KEYS = {
 const BUTTON = "min-h-10 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition hover:bg-muted sm:min-h-8";
 
 /** Lines that did not reach the receipt. They stay until someone repeats or removes them. */
-export function ReceiptEntryStatus({ failed, onRetry, onChoose, onRemove }: {
+export function ReceiptEntryStatus({ failed, onRetry, onChoose, onCreate, onRemove }: {
   failed: FailedEntry[];
   onRetry: (entry: FailedEntry) => void;
   onChoose: (entry: FailedEntry) => void;
+  /** Missing when this person may not create products. */
+  onCreate?: (entry: FailedEntry) => void;
   onRemove: (entry: FailedEntry) => void;
 }) {
   const { t } = useI18n();
@@ -30,7 +32,10 @@ export function ReceiptEntryStatus({ failed, onRetry, onChoose, onRemove }: {
               {entry.unitCost !== undefined && ` · ${entry.unitCost.toFixed(2)} AZN`}
             </span>
           </span>
-          <span className="flex gap-2">
+          <span className="flex flex-wrap gap-2">
+            {entry.reason === "notFound" && onCreate && (
+              <button type="button" onClick={() => onCreate(entry)} className={BUTTON}>{t("Admin.Receipts.createProduct")}</button>
+            )}
             {entry.reason === "needsChoice" ? (
               <button type="button" onClick={() => onChoose(entry)} className={BUTTON}>{t("Admin.Common.select")}</button>
             ) : (

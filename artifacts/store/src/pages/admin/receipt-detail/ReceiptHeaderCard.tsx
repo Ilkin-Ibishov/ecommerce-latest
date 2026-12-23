@@ -1,7 +1,9 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Edit2 } from "lucide-react";
 import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
+import { NewSupplierButton } from "@/components/admin/NewReceiptModal";
+import { SupplierModal } from "@/components/admin/SupplierModal";
 import type { ReceiptDetailResponse } from "./types";
 import type { ReceiptHeaderEdit } from "./useReceiptHeaderEdit";
 import { formatDate, formatDateTime } from "@/lib/format-date";
@@ -28,8 +30,9 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, canEdit, seesCos
   const refFieldId = useId();
   const costFieldId = useId();
   const noteFieldId = useId();
+  const [supplierOpen, setSupplierOpen] = useState(false);
   const {
-    editingHeader, setEditingHeader, suppliers, suppliersFailed,
+    editingHeader, setEditingHeader, suppliers, suppliersFailed, addSupplier,
     editSupplierId, setEditSupplierId, editPostingDate, setEditPostingDate,
     editReferenceNote, setEditReferenceNote, editNote, setEditNote,
     editAdditionalCosts, setEditAdditionalCosts, openHeaderEditor, handleSaveHeader,
@@ -98,6 +101,7 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, canEdit, seesCos
                   </option>
                 ))}
               </select>
+              <NewSupplierButton onClick={() => setSupplierOpen(true)} />
               {suppliersFailed && <p role="alert" className="mt-1 text-xs text-destructive">{t("Admin.Receipts.suppliersFailed")}</p>}
             </div>
             <div>
@@ -234,6 +238,9 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, canEdit, seesCos
             </div>
           )}
         </div>
+      )}
+      {editingHeader && (
+        <SupplierModal open={supplierOpen} supplier={null} onClose={() => setSupplierOpen(false)} onSaved={addSupplier} />
       )}
     </div>
   );

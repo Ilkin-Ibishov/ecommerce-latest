@@ -18,7 +18,7 @@ interface SupplierModalProps {
   open: boolean;
   supplier: SupplierItem | null;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (supplier: SupplierItem) => void;
 }
 
 export function SupplierModal({ open, supplier, onClose, onSaved }: SupplierModalProps) {
@@ -90,11 +90,11 @@ export function SupplierModal({ open, supplier, onClose, onSaved }: SupplierModa
     };
     try {
       const url = supplier ? `/admin/suppliers/${supplier.id}` : "/admin/suppliers";
-      await adminJson<SupplierItem>(apiUrl(url), {
+      const saved = await adminJson<SupplierItem>(apiUrl(url), {
         method: supplier ? "PATCH" : "POST",
         body: JSON.stringify(payload),
       });
-      onSaved();
+      onSaved(saved);
       onClose();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t("Admin.Suppliers.saveFailed"));

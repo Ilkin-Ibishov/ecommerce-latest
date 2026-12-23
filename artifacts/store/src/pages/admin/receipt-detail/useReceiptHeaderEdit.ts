@@ -62,6 +62,13 @@ export function useReceiptHeaderEdit({
     }
   };
 
+  /** A supplier just created from the editor. One saved as not active is not offered. */
+  const addSupplier = (saved: SupplierItem) => {
+    if (!saved.is_active) return;
+    setSuppliers((all) => [...all, saved]);
+    setEditSupplierId(saved.id);
+  };
+
   const handleSaveHeader = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!receiptId) return;
@@ -110,6 +117,7 @@ export function useReceiptHeaderEdit({
     setEditingHeader,
     suppliers,
     suppliersFailed,
+    addSupplier,
     editSupplierId,
     setEditSupplierId,
     editPostingDate,

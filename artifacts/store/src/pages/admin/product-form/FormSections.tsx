@@ -1,9 +1,10 @@
 import { Plus, Trash2, GripVertical } from "lucide-react";
 import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
-import { cn, getTranslatedField } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Panel } from "@/components/ui/panel";
 import { F } from "./fields";
+import { categoryOptionTitle } from "./category-options";
 import { LANGS } from "./constants";
 import type { FormFieldErrors, SpecRow } from "./constants";
 
@@ -146,10 +147,7 @@ export function CategoriesSection({ allCategories, categoryIds, setCategoryIds, 
       )}
       <div className="flex flex-wrap gap-2">
         {allCategories.map((cat) => {
-          const own = getTranslatedField(cat.category_translations, locale, "title", cat.slug);
-          const title = cat.parent_translations
-            ? `${getTranslatedField(cat.parent_translations, locale, "title", cat.parent_slug ?? "")} > ${own}`
-            : own;
+          const title = categoryOptionTitle(cat, locale);
           const checked = categoryIds.includes(cat.id);
           return (
             <label

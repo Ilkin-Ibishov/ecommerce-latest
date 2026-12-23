@@ -8,6 +8,7 @@ import { ReceiptEntryStatus } from "./receipt-entry/ReceiptEntryStatus";
 import { ReceiptLookupList, optionId } from "./receipt-entry/ReceiptLookupList";
 import { useReceiptEntries, type AddLine } from "./receipt-entry/useReceiptEntries";
 import { useReceiptLookup } from "./receipt-entry/useReceiptLookup";
+import { NewProductDialog } from "./receipt-entry/NewProductDialog";
 import type { EntryProduct, FailedEntry } from "./receipt-entry/types";
 
 interface ReceiptScannerBarProps {
@@ -15,6 +16,8 @@ interface ReceiptScannerBarProps {
   seesCost: boolean;
   /** counter.view: matches while typing and search by name. Without it only exact barcodes are found. */
   canLookup: boolean;
+  /** products.manage: a product that is not found can be created here. */
+  canCreateProduct?: boolean;
   /** The receipt itself is being confirmed or deleted. A line being saved never locks the bar. */
   disabled?: boolean;
   /** Where the next line stands on the receipt. */
@@ -40,12 +43,14 @@ const keepsKeyboardClosed = () =>
  * Entry of receipt lines from the keyboard or a barcode scanner. The box never locks: a scanner is a keyboard that
  * types fast and presses Enter, and the next code can come before the last line is saved.
  */
-export function ReceiptScannerBar({ seesCost, canLookup, disabled, nextSortOrder, onAddLine, onRefresh, onPendingChange, onUnfinishedChange }: ReceiptScannerBarProps) {
+export function ReceiptScannerBar({ seesCost, canLookup, canCreateProduct = false, disabled, nextSortOrder, onAddLine, onRefresh, onPendingChange, onUnfinishedChange }: ReceiptScannerBarProps) {
   const { t } = useI18n();
   const listId = useId();
   const [text, setText] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [unitCost, setUnitCost] = useState("");
+  /** What was not found and is being created: a red line, or the text in the box. */
+  const [creating, setCreating] = useState<{ name: string; quantity: number; unitCost: number | undefined; failed?: FailedEntry } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const lookup = useReceiptLookup(canLookup);
   const entries = useReceiptEntries({ canLookup, nextSortOrder, onAddLine, onRefresh, onPendingChange });
@@ -62,13 +67,22 @@ export function ReceiptScannerBar({ seesCost, canLookup, disabled, nextSortOrder
     if (grown) entries.forgetGrown();
   };
 
-  const send = (what: EntryProduct | string) => {
+  const typedNumbers = () => {
     const cost = unitCost.trim() === "" ? NaN : Number(unitCost);
-    entries.add(what, Math.max(1, parseFloat(quantity) || 1), Number.isFinite(cost) && cost >= 0 ? cost : undefined);
+    return { quantity: Math.max(1, parseFloat(quantity) || 1), unitCost: Number.isFinite(cost) && cost >= 0 ? cost : undefined };
+  };
+
+  const startAgain = () => {
     lookup.clear();
     setText("");
     setQuantity("1");
     setUnitCost("");
+  };
+
+  const send = (what: EntryProduct | string) => {
+    const numbers = typedNumbers();
+    entries.add(what, numbers.quantity, numbers.unitCost);
+    startAgain();
     if (!keepsKeyboardClosed()) input.current?.focus({ preventScroll: true });
   };
 
@@ -208,7 +222,40 @@ export function ReceiptScannerBar({ seesCost, canLookup, disabled, nextSortOrder
         )}
       </div>
 
-      <ReceiptEntryStatus failed={entries.failed} onRetry={entries.retry} onChoose={choose} onRemove={remove} />
+      {miss?.kind === "notFound" && canCreateProduct && (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => setCreating({ name: miss.text, ...typedNumbers() })}
+          className="min-h-10 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition hover:bg-muted disabled:opacity-50 sm:min-h-8"
+        >
+          {t("Admin.Receipts.createProduct")}
+        </button>
+      )}
+
+      <ReceiptEntryStatus
+        failed={entries.failed}
+        onRetry={entries.retry}
+        onChoose={choose}
+        onCreate={canCreateProduct ? (entry) => setCreating({ name: entry.name, quantity: entry.quantity, unitCost: entry.unitCost, failed: entry }) : undefined}
+        onRemove={remove}
+      />
+
+      {creating && (
+        <NewProductDialog
+          entry={creating}
+          onClose={() => setCreating(null)}
+          onLeft={() => { if (!keepsKeyboardClosed()) input.current?.focus({ preventScroll: true }); }}
+          onCreated={(product, count, cost) => {
+            setCreating(null);
+            if (creating.failed) entries.resolve(creating.failed, product, count, cost);
+            else {
+              entries.add(product, count, cost);
+              startAgain();
+            }
+          }}
+        />
+      )}
     </div>
   );
 }
