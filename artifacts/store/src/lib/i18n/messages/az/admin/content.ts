@@ -1,20 +1,4 @@
 export default {
-  Bundles: {
-    title: "Dəstlər",
-    new: "Yeni dəst",
-    close: "Bağla",
-    name: "Ad",
-    price: "Dəst qiyməti (boş = endirimsiz)",
-    quantity: "Say",
-    save: "Yadda saxla",
-    cancel: "Ləğv",
-    edit: "Redaktə",
-    deactivate: "Deaktiv et",
-    activate: "Aktiv et",
-    deactivateConfirm: "\"{name}\" deaktiv edilsin?",
-    deactivateFailed: "Deaktivasiya uğursuz oldu",
-    activateFailed: "Aktivasiya uğursuz oldu",
-  },
   Categories: {
     title: "Kateqoriyalar",
     newCategory: "Yeni kateqoriya",

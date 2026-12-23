@@ -95,7 +95,7 @@ const manual = { source: "phone", customer_name: "Aysel", customer_phone: "050 1
   items: [{ product_id: P, quantity: 2 }], displayed_total: 20, displayed_delivery_fee: 3 };
 
 describe("POST /admin/orders/manual", () => {
-  it("places the order, links the one customer with the phone, audits and sends the order message", async () => {
+  it("places the order, links the one customer with the phone, audits and sends no WhatsApp message (#615)", async () => {
     const res = await send("POST", "/admin/orders/manual", manual);
     expect(res.status).toBe(201);
     expect(await res.json()).toMatchObject({ total: 23, delivery_fee: 3, customer_linked: true });
@@ -103,7 +103,7 @@ describe("POST /admin/orders/manual", () => {
     expect(call.fn).toBe("place_manual_order");
     expect(call.params).toMatchObject({ p_actor: "actor-1", p_source: "phone", p_user_id: "c1", p_subtotal: 20, p_delivery_fee: 3 });
     expect(h.writeAudit).toHaveBeenCalledOnce();
-    expect(h.queueNotification).toHaveBeenCalledWith(expect.objectContaining({ type: "order_confirmed" }));
+    expect(h.queueNotification).not.toHaveBeenCalled();
   });
 
   it("passes the address details to the database as one trimmed object (#500)", async () => {
@@ -302,13 +302,13 @@ describe("PATCH /admin/orders/:id", () => {
 });
 
 describe("calls and transfers", () => {
-  it("logs a confirming call and tells the customer", async () => {
+  it("logs a confirming call without sending a customer WhatsApp message (#615)", async () => {
     h.state.rpcData = { id: "call1", confirmed: true };
     const res = await send("POST", "/admin/orders/o1/calls", { outcome: "answered", confirm: true });
     expect(res.status).toBe(201);
     expect(h.state.rpcCalls[0]).toEqual({ fn: "log_order_call", params: { p_order: "o1", p_actor: "actor-1",
       p_outcome: "answered", p_note: undefined, p_confirm: true } });
-    expect(h.queueNotification).toHaveBeenCalledWith(expect.objectContaining({ type: "status_changed" }));
+    expect(h.queueNotification).not.toHaveBeenCalled();
   });
 
   it("answers a finished order's call refusal as 409", async () => {

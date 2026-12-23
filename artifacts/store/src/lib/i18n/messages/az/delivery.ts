@@ -33,6 +33,8 @@ export default {
     mapTitle: "Çatdırılma yeri xəritədə",
     mapSearchPlaceholder: "Ünvanı axtarın",
     mapSearchAttribution: "Powered by Geoapify",
+    mapSearching: "Axtarılır…",
+    mapSearchEmpty: "Bu ünvan tapılmadı. Başqa cür yazın və ya pini xəritədə özünüz qoyun.",
     mapHint: "Kuryerin dəqiq tapması üçün pini evin üstünə çəkin.",
     mapLoading: "Xəritə açılır…",
     mapFailed: "Xəritə açılmadı. Ünvanı mətnlə yazmağınız kifayətdir.",
@@ -42,6 +44,7 @@ export default {
     mapLocating: "Yerinizi tapırıq…",
     mapClear: "Pini sil",
     mapDone: "Hazır",
+    addressVague: "Kuryerin tapması üçün küçəni və ev nömrəsini yazın, ya da yeri xəritədə qeyd edin.",
   },
   // #501: the customer's address book.
   AddressBook: {

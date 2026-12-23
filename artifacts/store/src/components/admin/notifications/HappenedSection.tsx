@@ -71,6 +71,14 @@ function renderEventText(event: InboxEvent, t: (key: MessageKey) => string): str
     case "self_delivery_on":
       // #494 (E-09): the last courier left with orders waiting; self-delivery turned on by itself.
       return t("Notifications.eventSelfDeliveryOn").replace("{count}", String(event.units ?? 0));
+    case "delivery_failed":
+      return t("Notifications.eventDeliveryFailed")
+        .replace("{name}", event.customer_name || t("Notifications.unknownCustomer"))
+        .replace("{id}", event.order_id || "");
+    case "refused_at_delivery":
+      return t("Notifications.eventRefusedAtDelivery")
+        .replace("{name}", event.customer_name || t("Notifications.unknownCustomer"))
+        .replace("{id}", event.order_id || "");
     default:
       return "";
   }

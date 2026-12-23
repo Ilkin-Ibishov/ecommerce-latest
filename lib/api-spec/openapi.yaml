@@ -4606,6 +4606,45 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/settings/whatsapp/usage:
+    get:
+      operationId: getWhatsappSettingsUsage
+      tags: [settings]
+      summary: Monthly WhatsApp message counts by type for the caller's store
+      responses:
+        "200":
+          description: "Counts for this month and last month (Asia/Baku months) by kind (shipped, otp_code, owner_delivery_failed, status_changed_old, order_confirmed, delivery_fee_set); kinds with no messages are left out"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  this_month_start:
+                    type: string
+                    format: date-time
+                  last_month_start:
+                    type: string
+                    format: date-time
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                        this_month:
+                          type: integer
+                        last_month:
+                          type: integer
+                      required: [type, this_month, last_month]
+                required: [this_month_start, last_month_start, rows]
+        "500":
+          description: usage_query_failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/whatsapp/status:
     get:
       operationId: getWhatsappStatus
@@ -12184,7 +12223,7 @@ components:
       properties:
         category:
           type: string
-          enum: [rent, utilities, salary, transport, marketing, packaging, tax, other]
+          enum: [rent, utilities, office, salary, salary_advance, courier, transport, marketing, tax, other]
         amount:
           type: number
           exclusiveMinimum: 0

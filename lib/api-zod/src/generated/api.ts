@@ -2023,7 +2023,7 @@ export const recordExpenseBodyNoteMax = 500;
 
 
 export const RecordExpenseBody = zod.object({
-  "category": zod.enum(['rent', 'utilities', 'salary', 'transport', 'marketing', 'packaging', 'tax', 'other']),
+  "category": zod.enum(['rent', 'utilities', 'office', 'salary', 'salary_advance', 'courier', 'transport', 'marketing', 'tax', 'other']),
   "amount": zod.number().gt(recordExpenseBodyAmountExclusiveMin),
   "paid_from": zod.enum(['cash', 'bank']),
   "spent_on": zod.string().regex(recordExpenseBodySpentOnRegExp),
@@ -3180,6 +3180,20 @@ export const DeleteWhatsappSettingsResponse = zod.object({
  * @summary Send a test WhatsApp message to the store's verified phone
  */
 export const SendWhatsappSettingsTestResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Monthly WhatsApp message counts by type for the caller's store
+ */
+export const GetWhatsappSettingsUsageResponse = zod.object({
+  "this_month_start": zod.coerce.date(),
+  "last_month_start": zod.coerce.date(),
+  "rows": zod.array(zod.object({
+  "type": zod.string(),
+  "this_month": zod.number(),
+  "last_month": zod.number()
+}))
+})
 
 
 /**

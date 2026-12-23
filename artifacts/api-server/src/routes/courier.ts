@@ -127,7 +127,8 @@ router.post("/courier/orders/:id/status", platformStatus("admin_write"), require
     entityId: orderId,
     details: { old_status: row?.old_status ?? null, status: parsed.data.status, by: "courier" },
   });
-  if (row && row.old_status !== parsed.data.status) {
+  // #615 Part A: customer receives only `shipped`.
+  if (row && row.old_status !== parsed.data.status && parsed.data.status === "shipped") {
     const { data: order } = await db.from("orders").select("customer_phone").eq("id", orderId).maybeSingle();
     if (order?.customer_phone) {
       queueNotification({

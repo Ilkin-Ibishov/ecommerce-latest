@@ -75,6 +75,22 @@ describe("S8 money page", () => {
     expect((await again.json()).error).toBe("money_record_not_reversible");
   });
 
+  it("#613: takes the owner's new reasons and refuses the retired packaging and unknown keys", async () => {
+    await setRole("staff");
+    const body = { amount: 2, paid_from: "cash", spent_on: bakuToday(), note: "Avans", person_id: session.userId };
+    for (const category of ["packaging", "fuel"]) {
+      const refused = await call("POST", "/admin/expenses", { ...body, category });
+      expect(refused.status).toBe(400);
+      expect((await refused.json()).error).toBe("invalid_expense");
+    }
+    const saved = await call("POST", "/admin/expenses", { ...body, category: "salary_advance", client_key: randomUUID() });
+    expect(saved.status).toBe(201);
+    const row = await saved.json();
+    expect(row.category).toBe("salary_advance");
+    await setRole("admin"); // put the till back as it was for the tests below
+    expect((await call("POST", `/admin/expenses/${row.id}/reverse`, { reason: "Test" })).status).toBe(201);
+  });
+
   it("moves the expected bank balance with transfers and takes a check as the new base", async () => {
     await setRole("admin");
     expect((await call("PUT", "/admin/bank/settings", { commission_pct: 11 })).status).toBe(400);

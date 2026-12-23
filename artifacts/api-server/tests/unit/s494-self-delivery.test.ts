@@ -77,7 +77,7 @@ describe("#494 self-delivery routes", () => {
     expect((await call("get", "/admin/self-delivery", {}, undefined)).json).toEqual({ enabled: false });
   });
 
-  it("a seller takes the order themselves; the customer hears that it is ready", async () => {
+  it("a seller takes the order themselves without sending a customer WhatsApp message (#615)", async () => {
     mocks.rpcSpy.mockResolvedValueOnce({
       data: { old_status: "phone_verified", new_status: "ready_for_dispatch", old_carrier_id: null, carrier_role: "staff" },
       error: null,
@@ -87,7 +87,7 @@ describe("#494 self-delivery routes", () => {
     expect(r.json).toEqual({ old_status: "phone_verified", new_status: "ready_for_dispatch", carrier_id: SELLER, carrier_role: "staff" });
     expect(mocks.rpcSpy).toHaveBeenCalledWith("assign_order_carrier", { p_order: "o1", p_carrier: SELLER, p_actor: "seller-1" });
     expect(mocks.writeAuditSpy).toHaveBeenCalledWith(expect.objectContaining({ action: "assign_order_carrier" }));
-    expect(mocks.queueNotificationSpy).toHaveBeenCalledTimes(1);
+    expect(mocks.queueNotificationSpy).not.toHaveBeenCalled();
   });
 
   it("refuses a bad body and maps the database's refusals", async () => {

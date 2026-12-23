@@ -1,22 +1,6 @@
 import type { MessageSchema } from "../../schema";
 
 const part = {
-  Bundles: {
-    title: "Наборы",
-    new: "Новый набор",
-    close: "Закрыть",
-    name: "Название",
-    price: "Цена набора (пусто = без скидки)",
-    quantity: "Количество",
-    save: "Сохранить",
-    cancel: "Отмена",
-    edit: "Изменить",
-    deactivate: "Деактивировать",
-    activate: "Активировать",
-    deactivateConfirm: "Деактивировать «{name}»?",
-    deactivateFailed: "Не удалось деактивировать",
-    activateFailed: "Не удалось активировать",
-  },
   Categories: {
     title: "Категории",
     newCategory: "Новая категория",

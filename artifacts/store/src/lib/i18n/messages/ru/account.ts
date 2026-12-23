@@ -179,6 +179,8 @@ Notifications: {
   eventStocktake: "Инвентаризация #{number} проведена: {title} ({name})",
   eventTillCorrection: "Остаток исправлен на кассе: {sku} {units} ({name})",
   eventSelfDeliveryOn: "Последний курьер ушёл, {count} заказ(ов) ждут доставки: «Доставлю сам» включено автоматически.",
+  eventDeliveryFailed: "{name} — заказ #{id} не доставлен.",
+  eventRefusedAtDelivery: "{name} — от заказа #{id} отказались при доставке.",
   flagTotalMismatch: "несовпадение суммы",
   flagPriceMismatch: "несовпадение цены",
   flagReservationOverride: "переопределение брони",

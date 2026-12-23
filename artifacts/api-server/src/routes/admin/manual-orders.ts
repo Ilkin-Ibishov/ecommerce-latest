@@ -7,7 +7,6 @@ import { priceLines } from "../../services/order-lines-price";
 import { shortLines } from "../../services/order-short-lines";
 import { idForAttempt, isDuplicateOf, readIdempotencyKey } from "../../lib/idempotency";
 import { isValidTypedPhone, normalizePhone } from "../../lib/otp";
-import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
 import { isStErrorCode, sendDbError } from "../../lib/db-error";
 import type { DbHandle } from "../../lib/store-db";
@@ -189,20 +188,7 @@ router.post("/admin/orders/manual", requireTeam, guard("POST /admin/orders/manua
     entityId: orderId,
     details: { source: body.source, total, lines: items.length, customer_linked: customerId !== null },
   });
-  queueNotification({
-    userId: customerId ?? undefined,
-    type: "order_confirmed",
-    recipient: body.customer_phone.trim(),
-    payload: {
-      order_id: orderId,
-      goods: subtotal,
-      delivery_fee: deliveryFee,
-      total,
-      item_count: items.length,
-      status: "confirmed",
-    },
-    storeId: storeIdOf(req),
-  }).catch(() => {});
+  // #615 Part A: no customer WhatsApp message on manual order creation (only on `shipped`).
 
   res.status(201).json({ order_id: orderId, total, delivery_fee: deliveryFee, customer_linked: customerId !== null });
 });

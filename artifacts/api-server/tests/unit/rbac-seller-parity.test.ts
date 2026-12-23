@@ -67,6 +67,8 @@ const NEW_ROUTES: Record<string, string> = {
   "POST /admin/delivery-schedule/slots": "OWNER",
   "PATCH /admin/delivery-schedule/slots/:id": "OWNER",
   "DELETE /admin/delivery-schedule/slots/:id": "OWNER",
+  // #615 Part E: the monthly WhatsApp counts sit beside the store's WhatsApp settings, so they stay with the owner.
+  "GET /admin/settings/whatsapp/usage": "OWNER",
 };
 
 describe("Seller = pre-F2 staff on every route (#538 T2)", () => {

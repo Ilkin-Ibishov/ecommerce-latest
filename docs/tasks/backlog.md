@@ -22,7 +22,7 @@ add a new `as any` (AGENTS.md already forbids it).
 but only `AuditPage`, `BrandsPage`, `OrdersPage`, `UsersPage` (and platform `PlansPage`,
 `StoreDashboardPage`) use them. List pages still hand-rolling load/pagination/search: `ProductsPage`,
 `InventoryPage`, `CategoriesPage`, `CouponsPage`, `CommentsPage`, `BannersPage`, `PagesPage`,
-`BundlesPage`, `SuppliersPage`, `ReceiptsPage`, `StocktakesPage`, `ReservationsPage`,
+`SuppliersPage`, `ReceiptsPage`, `StocktakesPage`, `ReservationsPage`,
 `CounterSalesPage`. The 2026-11-02 note "mostly done" was wrong.
 **Fix:** migrate one page per change, simplest first (`CouponsPage`, `BannersPage`).
 
@@ -48,8 +48,8 @@ contain no `validate(` at all — including `admin/counter-sales.ts`, `admin/rec
 (file-level check: some may validate inline).
 **Fix:** add Zod schemas to write endpoints, money and stock paths first.
 
-### M3 — Native `confirm()` left in 5 places — LOW
-`components/admin/counter/PickupPanel.tsx:31`, `pages/admin/BundlesPage.tsx:53`,
+### M3 — Native `confirm()` left in 4 places — LOW
+`components/admin/counter/PickupPanel.tsx:31`,
 `ReservationsPage.tsx:57`, `StocktakeCountPage.tsx:122`, `StocktakeVariancePage.tsx:54`. Their
 texts are hardcoded Azerbaijani or English, so they also break the i18n rule.
 **Fix:** `useConfirm()` + `<ConfirmDialog>` with dictionary keys.

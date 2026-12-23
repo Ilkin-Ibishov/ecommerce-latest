@@ -2513,10 +2513,12 @@ export type ExpenseRequestCategory = typeof ExpenseRequestCategory[keyof typeof 
 export const ExpenseRequestCategory = {
   rent: 'rent',
   utilities: 'utilities',
+  office: 'office',
   salary: 'salary',
+  salary_advance: 'salary_advance',
+  courier: 'courier',
   transport: 'transport',
   marketing: 'marketing',
-  packaging: 'packaging',
   tax: 'tax',
   other: 'other',
 } as const;
@@ -4880,6 +4882,18 @@ export const ListAdminCommentsStatus = {
 export type GetStoreSettings200 = {[key: string]: string};
 
 export type SendWhatsappSettingsTest200 = { [key: string]: unknown };
+
+export type GetWhatsappSettingsUsage200RowsItem = {
+  type: string;
+  this_month: number;
+  last_month: number;
+};
+
+export type GetWhatsappSettingsUsage200 = {
+  this_month_start: string;
+  last_month_start: string;
+  rows: GetWhatsappSettingsUsage200RowsItem[];
+};
 
 export type GetDashboardSummaryParams = {
 from: string;

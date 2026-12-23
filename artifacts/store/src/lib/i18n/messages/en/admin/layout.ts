@@ -26,7 +26,6 @@ const part = {
     counter: "Counter",
     counterDebts: "Debts",
     reservations: "Held items",
-    bundles: "Bundles",
     giftBoxes: "Gift boxes",
     returns: "Returns",
     reorder: "What to reorder",
@@ -58,6 +57,8 @@ const part = {
     notAvailableDescription: "You do not have permission to access this page.",
     openMenu: "Open menu",
     closeMenu: "Close menu",
+    hideMenu: "Hide menu",
+    showMenu: "Show menu",
     skipToContent: "Skip to content",
   },
   Login: {

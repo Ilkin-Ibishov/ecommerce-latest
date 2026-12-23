@@ -26,7 +26,6 @@ const part = {
     counter: "Касса",
     counterDebts: "Долги",
     reservations: "Отложенные товары",
-    bundles: "Наборы",
     giftBoxes: "Подарочные наборы",
     returns: "Возвраты",
     reorder: "Что дозаказать",
@@ -58,6 +57,8 @@ const part = {
     notAvailableDescription: "У вас нет доступа к этой странице.",
     openMenu: "Открыть меню",
     closeMenu: "Закрыть меню",
+    hideMenu: "Скрыть меню",
+    showMenu: "Показать меню",
     skipToContent: "Перейти к основному",
   },
   Login: {

@@ -72,7 +72,7 @@ export default function DeliveryTab({ settings, onChange, errors = {} }: Deliver
         hintKey="Admin.Delivery.preparingStepHint" defaultOn={false} />
       <DeliveryMaxAttemptsInput />
       <DeliverySettingSwitch settingKey="delivery_failed_owner_whatsapp" labelKey="Admin.Delivery.ownerWhatsappFailed"
-        hintKey="Admin.Delivery.ownerWhatsappFailedHint" defaultOn={true} />
+        hintKey="Admin.Delivery.ownerWhatsappFailedHint" defaultOn={false} />
 
       {methodCount === 0 && (<>
       <h3 className="font-semibold text-sm border-t border-border pt-4">{t("Admin.Delivery.legacyTitle")}</h3>

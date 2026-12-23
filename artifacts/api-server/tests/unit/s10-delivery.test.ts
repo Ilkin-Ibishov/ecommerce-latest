@@ -161,18 +161,18 @@ describe("S10 courier and assignment routes", () => {
     expect(other.json.error).toBe("not_your_delivery");
   });
 
-  it("a seller assigns a courier; the customer hears only when the order moves on", async () => {
+  it("a seller assigns a courier without sending a customer WhatsApp message (#615)", async () => {
     mocks.rpcSpy.mockResolvedValueOnce({ data: { old_status: "phone_verified", new_status: "ready_for_dispatch", old_courier_id: null }, error: null });
     const id = "11111111-1111-4111-8111-111111111111";
     const r = await call(orderCourierRouter, "post", "/admin/orders/:id/courier", { id: "o1" }, { courier_id: id });
     expect(r.status).toBe(200);
     expect(mocks.rpcSpy).toHaveBeenCalledWith("assign_order_courier", { p_order: "o1", p_courier: id, p_actor: "seller-1" });
     expect(mocks.writeAuditSpy).toHaveBeenCalledWith(expect.objectContaining({ action: "assign_order_courier" }));
-    expect(mocks.queueNotificationSpy).toHaveBeenCalledTimes(1);
+    expect(mocks.queueNotificationSpy).not.toHaveBeenCalled();
 
     mocks.rpcSpy.mockResolvedValueOnce({ data: { old_status: "ready_for_dispatch", new_status: "ready_for_dispatch", old_courier_id: id }, error: null });
     await call(orderCourierRouter, "post", "/admin/orders/:id/courier", { id: "o1" }, { courier_id: id });
-    expect(mocks.queueNotificationSpy).toHaveBeenCalledTimes(1);
+    expect(mocks.queueNotificationSpy).not.toHaveBeenCalled();
   });
 
   it("maps a pickup order or a non-courier to the database's refusal", async () => {

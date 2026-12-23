@@ -1582,7 +1582,7 @@ constraint | expenses.chk_expenses_person | CHECK (((paid_from IS DISTINCT FROM 
 constraint | expenses.chk_expenses_shape | CHECK ((((kind = 'expense'::text) AND (category IS NOT NULL) AND (paid_from IS NOT NULL) AND (spent_on IS NOT NULL) AND (reverses_id IS NULL)) OR ((kind = 'reversal'::text) AND (category IS NULL) AND (paid_from IS NULL) AND (spent_on IS NULL) AND (person_id IS NULL) AND (reverses_id IS NOT NULL))))
 constraint | expenses.expenses_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | expenses.expenses_amount_check | CHECK ((amount > (0)::numeric))
-constraint | expenses.expenses_category_check | CHECK ((category = ANY (ARRAY['rent'::text, 'utilities'::text, 'salary'::text, 'transport'::text, 'marketing'::text, 'packaging'::text, 'tax'::text, 'other'::text])))
+constraint | expenses.expenses_category_check | CHECK ((category = ANY (ARRAY['rent'::text, 'utilities'::text, 'office'::text, 'salary'::text, 'salary_advance'::text, 'courier'::text, 'transport'::text, 'marketing'::text, 'tax'::text, 'other'::text, 'packaging'::text])))
 constraint | expenses.expenses_kind_check | CHECK ((kind = ANY (ARRAY['expense'::text, 'reversal'::text])))
 constraint | expenses.expenses_note_check | CHECK (((char_length(TRIM(BOTH FROM note)) > 0) AND (char_length(note) <= 500)))
 constraint | expenses.expenses_paid_from_check | CHECK ((paid_from = ANY (ARRAY['cash'::text, 'bank'::text])))
@@ -10896,8 +10896,9 @@ BEGIN
       RETURN to_jsonb(v_prev) || jsonb_build_object('replayed', true);
     END IF;
   END IF;
-  IF p_category IS NULL
-     OR p_category NOT IN ('rent', 'utilities', 'salary', 'transport', 'marketing', 'packaging', 'tax', 'other') THEN
+  -- The keys a new expense may use (#613). Shorter than the table CHECK, which also keeps the retired 'packaging'.
+  IF p_category IS NULL OR p_category NOT IN ('rent', 'utilities', 'office', 'salary', 'salary_advance', 'courier',
+     'transport', 'marketing', 'tax', 'other') THEN
     RAISE EXCEPTION 'Unknown expense category %', p_category USING ERRCODE = 'ST171';
   END IF;
   IF p_amount IS NULL OR p_amount <= 0 OR p_amount <> round(p_amount, 2) OR p_amount > 9999999999 THEN
