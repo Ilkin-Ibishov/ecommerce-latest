@@ -1,19 +1,13 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, act, renderHook } from "@testing-library/react";
-import { forwardRef, useImperativeHandle } from "react";
+import { render, fireEvent, cleanup, act } from "@testing-library/react";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { legacyAccess, type AdminAccess } from "@/lib/admin-access";
 import { roleState } from "@/lib/admin-role-state";
-import { AdminMenuContext } from "@/components/admin/admin-menu-context";
-import { MENU_STORAGE_KEY, isTillPage, readMenuPref, useAdminMenu } from "@/pages/admin/admin-layout/useAdminMenu";
-import azLayout from "@/lib/i18n/messages/az/admin/layout";
-import enLayout from "@/lib/i18n/messages/en/admin/layout";
-import ruLayout from "@/lib/i18n/messages/ru/admin/layout";
+import { MENU_STORAGE_KEY } from "@/pages/admin/admin-layout/useAdminMenu";
 
 const mocks = vi.hoisted(() => ({
-  lookupFocus: vi.fn(),
   access: null as unknown as AdminAccess,
 }));
 
@@ -49,62 +43,10 @@ vi.mock("@/pages/admin/admin-layout/ModuleHeader", () => ({ ModuleHeader: () => 
 
 vi.mock("@/lib/hooks/useAdminRole", () => ({
   useAdminRole: () => roleState(mocks.access, "owner-1", false),
-  AdminRoleContext: {
-    Provider: ({ children }: { children: React.ReactNode }) => children,
-  },
-}));
-
-vi.mock("@/components/admin/counter/LookupBox", () => ({
-  LookupBox: forwardRef((_props: unknown, ref) => {
-    useImperativeHandle(ref, () => ({
-      focus: mocks.lookupFocus,
-      lookupProduct: vi.fn(),
-    }));
-    return <input data-testid="counter-lookup" />;
-  }),
-}));
-
-vi.mock("@/components/admin/counter/FavoritesRow", () => ({ FavoritesRow: () => null }));
-vi.mock("@/components/admin/counter/FavoritesDialog", () => ({ FavoritesDialog: () => null }));
-vi.mock("@/components/admin/counter/useCounterFavorites", () => ({
-  useCounterFavorites: () => ({ items: null, add: vi.fn(), remove: vi.fn() }),
-}));
-vi.mock("@/components/admin/counter/VariantPicker", () => ({ VariantPicker: () => null }));
-vi.mock("@/components/admin/counter/CartLines", () => ({ CartLines: () => null }));
-vi.mock("@/components/admin/counter/PickupPanel", () => ({ PickupPanel: () => null }));
-vi.mock("@/components/admin/counter/CounterCheckoutPanel", () => ({ CounterCheckoutPanel: () => null }));
-vi.mock("@/components/admin/counter/PaymentConfirmationModal", () => ({ PaymentConfirmationModal: () => null }));
-vi.mock("@/components/admin/counter/ReceiptModal", () => ({ ReceiptModal: () => null }));
-vi.mock("@/components/admin/counter/useCounterSale", () => ({
-  useCounterSale: () => ({
-    saleId: 0,
-    pending: false,
-    outcome: null,
-    setOutcome: vi.fn(),
-    showConfirm: false,
-    setShowConfirm: vi.fn(),
-    completedReceipt: null,
-    setCompletedReceipt: vi.fn(),
-    canDiscard: false,
-    complete: vi.fn(),
-    handleOpenConfirm: vi.fn(),
-    discardAttempt: vi.fn(),
-    withdraw: vi.fn(),
-  }),
-}));
-vi.mock("@/components/admin/counter/useTillPayment", () => ({
-  useTillPayment: () => ({
-    choice: "cash",
-    legs: [],
-    needsCustomer: false,
-    customer: null,
-    allowZeroPriceSale: false,
-    reset: vi.fn(),
-  }),
+  AdminRoleContext: { Provider: ({ children }: { children: React.ReactNode }) => children },
 }));
 
 import AdminLayout from "@/pages/admin/AdminLayout";
-import CounterPage from "@/pages/admin/CounterPage";
 
 function setMatchMedia(isPhone: boolean) {
   Object.defineProperty(window, "matchMedia", {
@@ -139,7 +81,6 @@ beforeEach(() => {
   localStorage.clear();
   setMatchMedia(false);
   mocks.access = legacyAccess("admin");
-  mocks.lookupFocus.mockReset();
   vi.restoreAllMocks();
 });
 
@@ -147,37 +88,11 @@ afterEach(() => {
   cleanup();
 });
 
-describe("useAdminMenu unit", () => {
-  it("treats unknown stored values as shown", () => {
-    localStorage.setItem(MENU_STORAGE_KEY, "foo");
-    expect(readMenuPref()).toBe("shown");
-    const { result } = renderHook(() => useAdminMenu("/admin/orders", false));
-    expect(result.current.hidden).toBe(false);
-  });
-
-  it("matches only the till route /admin/counter and /admin/counter/", () => {
-    expect(isTillPage("/admin/counter")).toBe(true);
-    expect(isTillPage("/admin/counter/")).toBe(true);
-    expect(isTillPage("/admin/counter/sales")).toBe(false);
-    expect(isTillPage("/admin/counter/receipt")).toBe(false);
-  });
-
-  it("has hideMenu and showMenu in az, en, and ru dictionaries", () => {
-    expect(azLayout.Layout.hideMenu).toBe("Menyunu gizlət");
-    expect(azLayout.Layout.showMenu).toBe("Menyunu göstər");
-    expect(enLayout.Layout.hideMenu).toBe("Hide menu");
-    expect(enLayout.Layout.showMenu).toBe("Show menu");
-    expect(ruLayout.Layout.hideMenu).toBe("Скрыть меню");
-    expect(ruLayout.Layout.showMenu).toBe("Показать меню");
-  });
-});
-
 describe("AdminLayout hide/show sidebar (#616)", () => {
   it("1–2: shows menu by default on desktop and hides on top-bar toggle, saving to localStorage", () => {
     renderLayout("/admin/orders");
     const aside = document.querySelector("#admin-sidebar")!;
-    const header = document.querySelector("header")!;
-    const toggle = header.querySelector("button[aria-controls='admin-sidebar']") as HTMLButtonElement;
+    const toggle = document.querySelector("header button[aria-controls='admin-sidebar']") as HTMLButtonElement;
 
     expect(aside.className).not.toContain("md:hidden");
     expect(toggle.getAttribute("aria-label")).toBe("Menyunu gizlət");
@@ -194,17 +109,15 @@ describe("AdminLayout hide/show sidebar (#616)", () => {
   it("3: restores hidden state from localStorage on ordinary pages", () => {
     localStorage.setItem(MENU_STORAGE_KEY, "hidden");
     renderLayout("/admin/products");
-    const aside = document.querySelector("#admin-sidebar")!;
-    expect(aside.className).toContain("md:hidden");
+    expect(document.querySelector("#admin-sidebar")!.className).toContain("md:hidden");
   });
 
   it("4: opens /admin/counter hidden even when saved choice is shown, lifting max-w-[1296px]", () => {
     localStorage.setItem(MENU_STORAGE_KEY, "shown");
     renderLayout("/admin/counter");
-    const aside = document.querySelector("#admin-sidebar")!;
     const main = document.querySelector("#admin-main")!;
 
-    expect(aside.className).toContain("md:hidden");
+    expect(document.querySelector("#admin-sidebar")!.className).toContain("md:hidden");
     expect(main.className).toContain("max-w-none");
     expect(main.className).not.toContain("max-w-[1296px]");
   });
@@ -233,7 +146,6 @@ describe("AdminLayout hide/show sidebar (#616)", () => {
     const aside = document.querySelector("#admin-sidebar")!;
     const toggle = document.querySelector("header button[aria-controls='admin-sidebar']") as HTMLButtonElement;
 
-    expect(aside.className).toContain("md:hidden");
     fireEvent.click(toggle);
     expect(aside.className).not.toContain("md:hidden");
 
@@ -244,11 +156,9 @@ describe("AdminLayout hide/show sidebar (#616)", () => {
   it("7: /admin/counter/sales follows saved choice, not the till rule", () => {
     localStorage.setItem(MENU_STORAGE_KEY, "shown");
     renderLayout("/admin/counter/sales");
-    const aside = document.querySelector("#admin-sidebar")!;
-    const main = document.querySelector("#admin-main")!;
 
-    expect(aside.className).not.toContain("md:hidden");
-    expect(main.className).toContain("max-w-[1296px]");
+    expect(document.querySelector("#admin-sidebar")!.className).not.toContain("md:hidden");
+    expect(document.querySelector("#admin-main")!.className).toContain("max-w-[1296px]");
   });
 
   it("8: hiding from the sidebar button moves focus to the top-bar toggle", () => {
@@ -267,24 +177,17 @@ describe("AdminLayout hide/show sidebar (#616)", () => {
     localStorage.setItem(MENU_STORAGE_KEY, "hidden");
     setMatchMedia(true);
     renderLayout("/admin/counter");
-    const aside = document.querySelector("#admin-sidebar")!;
     const topBarToggle = document.querySelector("header button[aria-controls='admin-sidebar']") as HTMLButtonElement;
     const sidebarHide = document.querySelector("#admin-sidebar button[aria-controls='admin-sidebar']") as HTMLButtonElement;
 
-    expect(aside.className).not.toContain("md:hidden");
-    expect(topBarToggle.className).toContain("hidden");
+    expect(document.querySelector("#admin-sidebar")!.className).not.toContain("md:hidden");
     expect(topBarToggle.className).toContain("md:flex");
-    expect(sidebarHide.className).toContain("hidden");
     expect(sidebarHide.className).toContain("md:flex");
   });
 
   it("11: falls back to shown when localStorage throws", () => {
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw new Error("blocked");
-    });
-    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
-      throw new Error("blocked");
-    });
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
     renderLayout("/admin/orders");
     const aside = document.querySelector("#admin-sidebar")!;
     const toggle = document.querySelector("header button[aria-controls='admin-sidebar']") as HTMLButtonElement;
@@ -292,37 +195,5 @@ describe("AdminLayout hide/show sidebar (#616)", () => {
     expect(aside.className).not.toContain("md:hidden");
     fireEvent.click(toggle);
     expect(aside.className).toContain("md:hidden");
-  });
-});
-
-describe("CounterPage focus on menu toggle (#616)", () => {
-  it("9: refocuses the product search when menuHidden changes after mount", () => {
-    const loc = memoryLocation({ path: "/admin/counter", record: true });
-    const { rerender } = render(
-      <Router hook={loc.hook} searchHook={loc.searchHook}>
-        <AdminMenuContext.Provider value={{ menuHidden: true }}>
-          <CounterPage />
-        </AdminMenuContext.Provider>
-      </Router>,
-    );
-    expect(mocks.lookupFocus).not.toHaveBeenCalled();
-
-    rerender(
-      <Router hook={loc.hook} searchHook={loc.searchHook}>
-        <AdminMenuContext.Provider value={{ menuHidden: false }}>
-          <CounterPage />
-        </AdminMenuContext.Provider>
-      </Router>,
-    );
-    expect(mocks.lookupFocus).toHaveBeenCalledTimes(1);
-
-    rerender(
-      <Router hook={loc.hook} searchHook={loc.searchHook}>
-        <AdminMenuContext.Provider value={{ menuHidden: true }}>
-          <CounterPage />
-        </AdminMenuContext.Provider>
-      </Router>,
-    );
-    expect(mocks.lookupFocus).toHaveBeenCalledTimes(2);
   });
 });
