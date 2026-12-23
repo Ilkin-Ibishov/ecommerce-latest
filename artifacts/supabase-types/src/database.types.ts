@@ -2656,6 +2656,7 @@ export type Database = {
       };
       goods_receipts: {
         Row: {
+          copied_from_id: string | null;
           created_at: string;
           created_by: string | null;
           id: string;
@@ -2673,6 +2674,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          copied_from_id?: string | null;
           created_at?: string;
           created_by?: string | null;
           id?: string;
@@ -2680,7 +2682,7 @@ export type Database = {
           posted_at?: string | null;
           posted_by?: string | null;
           posting_date?: string;
-          receipt_number: string;
+          receipt_number?: string;
           reference_note?: string | null;
           status?: string;
           store_id?: string;
@@ -2689,6 +2691,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          copied_from_id?: string | null;
           created_at?: string;
           created_by?: string | null;
           id?: string;
@@ -2705,6 +2708,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "goods_receipts_copied_from_fkey";
+            columns: ["store_id", "copied_from_id"];
+            isOneToOne: false;
+            referencedRelation: "goods_receipts";
+            referencedColumns: ["store_id", "id"];
+          },
           {
             foreignKeyName: "goods_receipts_created_by_fkey";
             columns: ["store_id", "created_by"];
@@ -7512,6 +7522,20 @@ export type Database = {
         };
         Returns: Json;
       };
+      copy_reversed_goods_receipt: {
+        Args: { p_actor_id: string; p_receipt_id: string };
+        Returns: Json;
+      };
+      goods_receipt_totals: {
+        Args: { p_receipt_ids: string[] };
+        Returns: {
+          line_count: number;
+          lines_cost: number;
+          receipt_id: string;
+          total_quantity: number;
+        }[];
+      };
+      next_goods_receipt_number: { Args: never; Returns: string };
       last_purchase_costs: {
         Args: { p_variant_ids: string[] };
         Returns: {

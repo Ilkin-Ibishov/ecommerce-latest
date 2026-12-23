@@ -585,6 +585,46 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/receipts/{id}/copy:
+    post:
+      operationId: copyGoodsReceiptAction
+      tags: [receipts]
+      summary: Make a new draft from a reversed goods receipt
+      description: >-
+        Copies the supplier, invoice number, note, extra costs, lines and their costs. A reversed receipt has at most
+        one such draft; a repeated call answers with it. No cost is returned.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The draft was already made
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoodsReceiptCopy"
+        "201":
+          description: Draft made
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoodsReceiptCopy"
+        "404":
+          description: Goods receipt not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The receipt is not reversed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/receipts/{id}/reverse:
     post:
       operationId: reverseGoodsReceiptAction
@@ -12897,6 +12937,11 @@ components:
         product_title:
           type: string
           nullable: true
+        options:
+          type: array
+          items:
+            type: string
+          description: The variant's option values, such as colour and size, in the order of the product's options.
         quantity:
           type: number
         sort_order:
@@ -13026,9 +13071,32 @@ components:
           type: string
           nullable: true
           description: Who confirmed the receipt.
+        reversal_reason:
+          type: string
+          nullable: true
+          description: Why the receipt was reversed. Reversed receipts only, as are the next three.
+        reversed_at:
+          type: string
+          nullable: true
+        reversed_by_name:
+          type: string
+          nullable: true
+        copy:
+          allOf:
+            - $ref: "#/components/schemas/GoodsReceiptLink"
+          nullable: true
+          description: The draft or receipt made from this reversed one.
+        copied_from:
+          allOf:
+            - $ref: "#/components/schemas/GoodsReceiptLink"
+          nullable: true
+          description: The reversed receipt this one was made from. Not in the list.
         additional_costs:
           type: number
           nullable: true
+        line_count:
+          type: integer
+          description: In the list only.
         total_quantity:
           type: number
         total_cost:
@@ -13049,6 +13117,28 @@ components:
         - status
         - created_at
         - updated_at
+
+    GoodsReceiptLink:
+      type: object
+      properties:
+        id:
+          type: string
+        receipt_number:
+          type: string
+      required:
+        - id
+        - receipt_number
+
+    GoodsReceiptCopy:
+      allOf:
+        - $ref: "#/components/schemas/GoodsReceiptLink"
+        - type: object
+          properties:
+            created:
+              type: boolean
+              description: False when the draft was already there.
+          required:
+            - created
 
     GoodsReceiptInput:
       type: object

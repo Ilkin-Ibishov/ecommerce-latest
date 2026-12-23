@@ -38,6 +38,8 @@ const STORE_AWARE: Record<string, boolean> = {
   add_goods_receipt_line: true,
   last_purchase_costs: true,
   receipt_landed_costs: true,
+  goods_receipt_totals: true,
+  copy_reversed_goods_receipt: true,
   void_counter_sale: true,
   // S6: record_counter_debt_entry calls assert_row_in_store on the customer first; the two debt readers and the
   // settings reader read only the request's own store (default_store_id()), whatever store id is passed.

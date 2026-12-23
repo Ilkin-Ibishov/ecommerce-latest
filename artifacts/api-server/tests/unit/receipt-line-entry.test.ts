@@ -106,11 +106,11 @@ describe("GET /admin/receipts/:id", () => {
         posted_by_user: status === "draft" ? null : { full_name: "Nigar" },
         goods_receipt_lines: [1, 2].map((n) => ({
           id: `l${n}`, receipt_id: "r1", variant_id: `v${n}`, quantity: "3.000", sort_order: n, created_at: "",
+          goods_receipt_line_costs: n === 1 ? { unit_cost: "15.50" } : null,
           product_variants: { id: `v${n}`, sku: `S${n}`, price: "42.00", unit_of_measure: "pcs", products: null },
         })),
       },
       goods_receipt_costs: { additional_costs: "10.00" },
-      goods_receipt_line_costs: [{ line_id: "l1", unit_cost: "15.50" }],
     };
     const rpc = vi.fn(async (name: string) => ({
       error: rpcError,
@@ -120,7 +120,7 @@ describe("GET /admin/receipts/:id", () => {
     }));
     const from = (table: string) => {
       const answer = { data: rows[table], error: null };
-      const b = { select: () => b, eq: () => b, in: async () => answer, maybeSingle: async () => answer };
+      const b = { select: () => b, eq: () => b, maybeSingle: async () => answer };
       return b;
     };
     return { from, rpc };
