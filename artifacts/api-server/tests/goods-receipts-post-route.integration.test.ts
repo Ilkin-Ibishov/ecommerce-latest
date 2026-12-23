@@ -1,10 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@workspace/supabase-types";
-import { loginTestUser, type AuthSession } from "./helpers/auth.js";
+import type { AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
-import { generatePhone } from "./helpers/isolation.js";
-import { DEFAULT_STORE_ID } from "./helpers/store.js";
+import { createTestStore, loginStoreAdmin, type TestStore } from "./helpers/test-store.js";
 
 /**
  * Goods Receipts Post Route Integration Test (M2a F1 Fix Verification).
@@ -15,11 +12,14 @@ import { DEFAULT_STORE_ID } from "./helpers/store.js";
  *
  * Runs in CI `integration-e2e` via vitest --project api-integration.
  * Requires live Supabase credentials and a running API server on port 5000.
+ *
+ * The file works in a store of its own (#317): on the first store it answered 409 now and then beside the other
+ * stock files, which post receipts, counts and sales there at the same moment.
  */
-const BASE_URL = process.env.API_URL || "http://localhost:5000";
+const ORIGIN = `http://localhost:${process.env.PORT || "5000"}`;
 
 describe("Goods Receipts Post Route & Service-Role RPC (api-integration)", () => {
-  let serviceClient: SupabaseClient<Database>;
+  let store: TestStore;
   let adminSession: AuthSession | null = null;
   let testVariantId: string;
   let testProductId: string;
@@ -27,23 +27,14 @@ describe("Goods Receipts Post Route & Service-Role RPC (api-integration)", () =>
   let testReceiptId: string;
 
   beforeAll(async () => {
-    const url = process.env.SUPABASE_URL;
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!url || !serviceKey) {
-      throw new Error("Missing required Supabase credentials in environment");
-    }
-
-    serviceClient = createClient<Database>(url, serviceKey, { global: { headers: { "x-store-id": DEFAULT_STORE_ID } } });
+    store = await createTestStore("receipt-post");
+    const db = store.db;
 
     // 1. Provision an admin session for testing the Express route
-    const adminPhone = generatePhone();
-    adminSession = await loginTestUser(BASE_URL, adminPhone);
-    // Promote via the service role so requireAdmin's users.role lookup resolves
-    // (same pattern as sec005-007-p2.integration.test.ts).
-    await (serviceClient as any).from("users").update({ role: "admin" }).eq("id", adminSession.userId);
+    adminSession = await loginStoreAdmin(ORIGIN, store);
 
     // 2. Create prerequisite supplier, product, variant
-    const { data: supplier, error: supErr } = await (serviceClient as any)
+    const { data: supplier, error: supErr } = await db
       .from("suppliers")
       .insert({ name: `Test Supplier ${Date.now()}` })
       .select("id")
@@ -51,7 +42,7 @@ describe("Goods Receipts Post Route & Service-Role RPC (api-integration)", () =>
     if (supErr || !supplier) throw new Error(`Failed to create test supplier: ${supErr?.message}`);
     testSupplierId = supplier.id;
 
-    const { data: product, error: prodErr } = await (serviceClient as any)
+    const { data: product, error: prodErr } = await db
       .from("products")
       .insert({ slug: `receipt-int-${Date.now()}`, price: 25.0, stock: 0 })
       .select("id")
@@ -59,17 +50,7 @@ describe("Goods Receipts Post Route & Service-Role RPC (api-integration)", () =>
     if (prodErr || !product) throw new Error(`Failed to create test product: ${prodErr?.message}`);
     testProductId = product.id;
 
-    // A real ledger movement (posted below) can never be deleted — stock_movements
-    // is append-only by design (see trg_stock_movements_immutable). So this test's
-    // product/variant can never be fully cleaned up in afterAll once the receipt
-    // actually posts, and ends up as a permanent row in the test project. Give it
-    // a translation now so it never breaks a storefront E2E test that happens to
-    // list or link to it (az is the locale those tests use).
-    await (serviceClient as any)
-      .from("product_translations")
-      .insert({ product_id: testProductId, lang_code: "az", title: "Qəbz Test Məhsulu" });
-
-    const { data: variant, error: varErr } = await (serviceClient as any)
+    const { data: variant, error: varErr } = await db
       .from("product_variants")
       .insert({ product_id: testProductId, sku: `RCPT-INT-${Date.now()}`, price: 25.0, on_hand: 0 })
       .select("id")
@@ -78,7 +59,7 @@ describe("Goods Receipts Post Route & Service-Role RPC (api-integration)", () =>
     testVariantId = variant.id;
 
     // 3. Create draft receipt and line with cost
-    const { data: receipt, error: rcptErr } = await (serviceClient as any)
+    const { data: receipt, error: rcptErr } = await db
       .from("goods_receipts")
       .insert({
         receipt_number: `GR-INT-${Date.now()}`,
@@ -91,7 +72,7 @@ describe("Goods Receipts Post Route & Service-Role RPC (api-integration)", () =>
     if (rcptErr || !receipt) throw new Error(`Failed to create test receipt: ${rcptErr?.message}`);
     testReceiptId = receipt.id;
 
-    const { data: line, error: lineErr } = await (serviceClient as any)
+    const { data: line, error: lineErr } = await db
       .from("goods_receipt_lines")
       .insert({
         receipt_id: testReceiptId,
@@ -103,61 +84,56 @@ describe("Goods Receipts Post Route & Service-Role RPC (api-integration)", () =>
       .single();
     if (lineErr || !line) throw new Error(`Failed to create test line: ${lineErr?.message}`);
 
-    const { error: costErr } = await (serviceClient as any)
+    const { error: costErr } = await db
       .from("goods_receipt_line_costs")
       .insert({ line_id: line.id, unit_cost: 15.5 });
     if (costErr) throw new Error(`Failed to create test line cost: ${costErr.message}`);
   });
 
   afterAll(async () => {
+    if (!store) return;
+    const db = store.db;
     // Deletion order matters: goods_receipt_line_costs and stock_movement_costs
     // are children of goods_receipt_lines / stock_movements respectively, with
     // no ON DELETE CASCADE (the ledger tables are deliberately append-only/
-    // restrict-by-default). Deleting a parent before its children silently
-    // fails the FK constraint; errors here were never checked, so every CI run
-    // left this test's product, variant, receipt and lines behind as
-    // permanent orphans in the test Supabase project.
+    // restrict-by-default). The posted movement can never be deleted
+    // (trg_stock_movements_immutable), so its rows stay behind in the test store.
     if (testReceiptId) {
-      const { data: lines } = await (serviceClient as any)
-        .from("goods_receipt_lines")
-        .select("id")
-        .eq("receipt_id", testReceiptId);
-      const lineIds = (lines ?? []).map((l: any) => l.id);
+      const { data: lines } = await db.from("goods_receipt_lines").select("id").eq("receipt_id", testReceiptId);
+      const lineIds = (lines ?? []).map((l) => l.id);
       if (lineIds.length > 0) {
-        await (serviceClient as any).from("goods_receipt_line_costs").delete().in("line_id", lineIds);
+        await db.from("goods_receipt_line_costs").delete().in("line_id", lineIds);
       }
-      await (serviceClient as any).from("goods_receipt_lines").delete().eq("receipt_id", testReceiptId);
-      await (serviceClient as any).from("goods_receipts").delete().eq("id", testReceiptId);
+      await db.from("goods_receipt_lines").delete().eq("receipt_id", testReceiptId);
+      await db.from("goods_receipts").delete().eq("id", testReceiptId);
     }
     if (testVariantId) {
-      const { data: movements } = await (serviceClient as any)
-        .from("stock_movements")
-        .select("id")
-        .eq("variant_id", testVariantId);
-      const movementIds = (movements ?? []).map((m: any) => m.id);
+      const { data: movements } = await db.from("stock_movements").select("id").eq("variant_id", testVariantId);
+      const movementIds = (movements ?? []).map((m) => m.id);
       if (movementIds.length > 0) {
-        await (serviceClient as any).from("stock_movement_costs").delete().in("movement_id", movementIds);
+        await db.from("stock_movement_costs").delete().in("movement_id", movementIds);
       }
-      await (serviceClient as any).from("stock_movements").delete().eq("variant_id", testVariantId);
-      await (serviceClient as any).from("variant_costs").delete().eq("variant_id", testVariantId);
-      await (serviceClient as any).from("product_variants").delete().eq("id", testVariantId);
+      await db.from("stock_movements").delete().eq("variant_id", testVariantId);
+      await db.from("variant_costs").delete().eq("variant_id", testVariantId);
+      await db.from("product_variants").delete().eq("id", testVariantId);
     }
     if (testProductId) {
-      await (serviceClient as any).from("products").delete().eq("id", testProductId);
+      await db.from("products").delete().eq("id", testProductId);
     }
     if (testSupplierId) {
-      await (serviceClient as any).from("suppliers").delete().eq("id", testSupplierId);
+      await db.from("suppliers").delete().eq("id", testSupplierId);
     }
     if (adminSession) {
       await cleanupTestUser(adminSession.userId);
     }
+    await store.remove();
   });
 
   it("posts receipt through Express route and asserts ledger movements exist without 42501", async () => {
-    const apiPort = process.env.PORT || "5000";
-    const postRes = await fetch(`http://localhost:${apiPort}/api/admin/receipts/${testReceiptId}/post`, {
+    const postRes = await fetch(`${ORIGIN}/api/admin/receipts/${testReceiptId}/post`, {
       method: "POST",
       headers: {
+        ...store.headers,
         Authorization: `Bearer ${adminSession!.accessToken}`,
         "Content-Type": "application/json",
       },
@@ -168,7 +144,7 @@ describe("Goods Receipts Post Route & Service-Role RPC (api-integration)", () =>
     expect(postJson).toEqual({ success: true });
 
     // Assert receipt is posted
-    const { data: updatedRcpt } = await (serviceClient as any)
+    const { data: updatedRcpt } = await store.db
       .from("goods_receipts")
       .select("status, transaction_id, posted_by")
       .eq("id", testReceiptId)
@@ -178,10 +154,10 @@ describe("Goods Receipts Post Route & Service-Role RPC (api-integration)", () =>
     expect(updatedRcpt?.transaction_id).toBeTruthy();
 
     // Assert immutable ledger movements exist and match
-    const { data: movements } = await (serviceClient as any)
+    const { data: movements } = await store.db
       .from("stock_movements")
       .select("variant_id, quantity_delta, reason, reference_type, actor_id, transaction_id")
-      .eq("transaction_id", updatedRcpt!.transaction_id);
+      .eq("transaction_id", updatedRcpt!.transaction_id!);
 
     expect(movements?.length).toBe(1);
     expect(movements![0].variant_id).toBe(testVariantId);
@@ -194,7 +170,7 @@ describe("Goods Receipts Post Route & Service-Role RPC (api-integration)", () =>
   it("direct service-role RPC call succeeds without auth.uid() dependency", async () => {
     // Calling post_goods_receipt directly through service client verifies no 42501 Forbidden
     // against already posted receipt, raising business ST003 (already posted) instead of 42501.
-    const { error } = await (serviceClient as any).rpc("post_goods_receipt", {
+    const { error } = await store.db.rpc("post_goods_receipt", {
       p_receipt_id: testReceiptId,
       p_actor_id: adminSession!.userId,
     });
@@ -205,9 +181,10 @@ describe("Goods Receipts Post Route & Service-Role RPC (api-integration)", () =>
   });
 
   it("direct service-role RPC call rejects missing actor_id with ST007", async () => {
-    const { error } = await (serviceClient as any).rpc("post_goods_receipt", {
+    const { error } = await store.db.rpc("post_goods_receipt", {
       p_receipt_id: testReceiptId,
-      p_actor_id: null,
+      // The generated args type the actor as a string; this test sends the null a careless caller could send.
+      p_actor_id: null as unknown as string,
     });
 
     expect(error).toBeTruthy();
