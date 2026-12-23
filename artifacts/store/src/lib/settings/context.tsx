@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { useLocation } from "wouter";
+import type { StorefrontThemeId } from "./storefront-theme";
 
 // ─── Interfaces ──────────────────────────────────────────────────────────────
 
@@ -49,6 +50,8 @@ export interface SiteSettings {
   footer_text: Record<string, string>;
   delivery_fee_azn: number | null;
   free_delivery_threshold_azn: number | null;
+  /** Shop window theme (docs/design-notes/storefront-themes.md); missing on old cached settings. */
+  storefront_theme?: StorefrontThemeId;
   updated_at: string;
 }
 
@@ -73,6 +76,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   footer_text: { az: "", ru: "", en: "" },
   delivery_fee_azn: null,
   free_delivery_threshold_azn: null,
+  storefront_theme: "d",
   updated_at: "",
 };
 

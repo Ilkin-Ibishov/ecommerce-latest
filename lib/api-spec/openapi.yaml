@@ -14374,6 +14374,10 @@ components:
           minimum: 0.01
           maximum: 99999999.99
           nullable: true
+        storefront_theme:
+          type: string
+          enum: [d, bayram]
+          description: "Shop window theme (docs/design-notes/storefront-themes.md): d is design D, the free default; bayram is the gift and celebration theme."
 
     SignupOtpRequest:
       type: object

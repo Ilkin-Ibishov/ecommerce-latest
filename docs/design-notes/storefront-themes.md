@@ -2,7 +2,7 @@
 
 Every shop picks the look of its own shop window from a set of themes, as on dukanim.az (Ilkin, 2026-12-23).
 Today's design D stays the free default for all shops, a second free theme suits gift and celebration shops, and
-later premium themes can be sold for extra revenue. Status: direction approved by the owner; nothing is built.
+later premium themes can be sold for extra revenue. Status: direction approved by the owner. T0 to T2 are built in the storefront themes PR (Ilkin, 2026-12-23: build it and show it on the golden-gifts test shop); T3 waits on the premium model.
 
 ## 1. What a theme is
 A theme is a look, not a feature. It changes:
@@ -24,7 +24,7 @@ the same when the theme changes, so switching is instant and can be undone.
   theme's block with no visual change.
 - `DesignScope` keeps putting the base D class on the shop admin and setup screens. On the shop window it adds the
   store's theme class. **The shop admin and the platform pages always stay design D**; themes are for customers.
-- The store keeps one chosen theme id in its settings (new setting, default `d`). An unknown or no longer
+- The store keeps one chosen theme id in `site_settings.storefront_theme` (`d` or `bayram`, default `d`). An unknown or no longer
   allowed id falls back to the default, so a shop never shows a broken page.
 - Owners cannot upload CSS or HTML. Themes are written and tested by us, which keeps them safe, fast and
   supportable. Each theme loads only its own fonts.

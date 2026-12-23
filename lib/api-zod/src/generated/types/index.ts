@@ -556,6 +556,7 @@ export * from './updateSiteSettingsRequestContactSocialLinks';
 export * from './updateSiteSettingsRequestFonts';
 export * from './updateSiteSettingsRequestFooterText';
 export * from './updateSiteSettingsRequestStoreName';
+export * from './updateSiteSettingsRequestStorefrontTheme';
 export * from './updateStocktakeLineRequest';
 export * from './updateStocktakeRequest';
 export * from './updateStoreSettingsRequest';

@@ -14,3 +14,4 @@ Status letters and sources: `docs/business-rules.md`.
   celebration theme comes next, premium themes may be sold later. A theme changes look only (tokens, section
   variants), never business rules; the shop admin always stays D; the gift flow stays a module, not a theme
   [Ilkin 2026-12-23]. Plan: `docs/design-notes/storefront-themes.md`. Replaces "theme packs are parked".
+  B Default and Bayram, picked in Settings › Look (`site_settings.storefront_theme`).

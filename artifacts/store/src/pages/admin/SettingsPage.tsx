@@ -298,6 +298,7 @@ export default function AdminSettingsPage() {
           uploadingTarget={uploadingTarget}
           onUpload={(target, e) => void handleAssetUpload(target, e)}
           onColorChange={handleColorChange}
+          onThemeChange={(storefront_theme) => handleSettingsChange({ storefront_theme })}
         />
       )}
 
