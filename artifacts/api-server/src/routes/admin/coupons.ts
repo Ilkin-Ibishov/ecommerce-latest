@@ -4,6 +4,7 @@ import type { Database } from "@workspace/supabase-types";
 import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { validate } from "../../middlewares/validate";
 import { writeAudit } from "../../lib/audit";
+import { auditLabel } from "../../lib/audit-label";
 import { sendDbError } from "../../lib/db-error";
 import { escapeIlike, parsePaginationQuery, quotePostgrestValue } from "../../lib/pagination";
 import { CreateCouponSchema, UpdateCouponSchema } from "./schemas";
@@ -309,6 +310,8 @@ router.delete("/admin/coupons/:id", requireTeam, guard("DELETE /admin/coupons/:i
   const user = req.user!;
   const rawId = normalizeId(req.params.id);
 
+  // #652: keep the name; the row is gone once the delete succeeds.
+  const label = await auditLabel(admin, "coupon", rawId);
   const { data, error } = await admin
     .from("coupons")
     .delete()
@@ -334,7 +337,7 @@ router.delete("/admin/coupons/:id", requireTeam, guard("DELETE /admin/coupons/:i
     action: "delete_coupon",
     entityType: "coupon",
     entityId: rawId,
-    details: {},
+    details: { label },
   });
 
   res.json({ success: true });

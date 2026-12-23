@@ -82,3 +82,4 @@ export function writeAudit(input: AuditInput): void {
       input.req.log.error({ err }, "audit write failed");
     });
 }
+

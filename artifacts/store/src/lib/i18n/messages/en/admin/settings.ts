@@ -121,6 +121,7 @@ const part = {
     columnEntity: "Entity",
     columnDetails: "Changes",
     viewChanges: "View details",
+    deletedTag: "deleted",
     filterAllActions: "All actions",
     filterFrom: "From:",
     filterTo: "To:",

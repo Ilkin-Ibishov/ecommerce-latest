@@ -119,6 +119,7 @@ export default {
     columnEntity: "Obyekt",
     columnDetails: "Dəyişikliklər",
     viewChanges: "Detallara bax",
+    deletedTag: "silinib",
     filterAllActions: "Bütün əməliyyatlar",
     filterFrom: "Başlanğıc:",
     filterTo: "Son:",

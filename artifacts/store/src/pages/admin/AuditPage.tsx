@@ -16,6 +16,7 @@ import {
   KNOWN_AUDIT_ACTIONS,
   getAuditEntityHref,
 } from "@/components/admin/audit-action-labels";
+import { fallbackAuditLabel, isAuditDeleteAction, readAuditDetails } from "@/components/admin/audit-details";
 import { formatDateTime } from "@/lib/format-date";
 import { dButtonVariants } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
@@ -140,9 +141,19 @@ export default function AdminAuditPage() {
       align: "left",
       className: "text-xs text-muted-foreground",
       cell: (log) => {
-        const href = getAuditEntityHref(log.entity, log.entity_id);
+        const deleted = isAuditDeleteAction(log.action);
+        const href = deleted ? null : getAuditEntityHref(log.entity, log.entity_id);
         const labelKey = log.entity ? ENTITY_LABEL_KEYS[log.entity] : undefined;
-        const content = <span title={log.entity_id ?? undefined}>{labelKey ? t(labelKey) : log.entity}</span>;
+        const typeLabel = labelKey ? t(labelKey) : log.entity;
+        // #652: the name saved with the line, so a renamed or deleted target is still recognisable.
+        const name = readAuditDetails(log.changes).label ?? fallbackAuditLabel(log.entity, log.entity_id);
+        const content = (
+          <span className="inline-flex flex-wrap items-baseline gap-x-1">
+            <span>{typeLabel}</span>
+            {name && <span className="font-medium text-ink break-words">· {name}</span>}
+            {deleted && <span className="text-muted-foreground">({t("Admin.Audit.deletedTag")})</span>}
+          </span>
+        );
         return href ? (
           <Link href={href} className="d-link text-ink">
             {content}
@@ -156,7 +167,7 @@ export default function AdminAuditPage() {
       align: "left",
       className: "text-xs",
       cell: (log) => {
-        const entries = log.changes && typeof log.changes === "object" ? Object.entries(log.changes) : [];
+        const { rows: entries } = readAuditDetails(log.changes);
         if (entries.length === 0) {
           return <span className="text-muted-foreground">—</span>;
         }
@@ -166,10 +177,14 @@ export default function AdminAuditPage() {
               {t("Admin.Audit.viewChanges")}
             </summary>
             <dl className="d-fade mt-2 max-w-sm space-y-1 overflow-x-auto rounded-[10px] bg-muted p-3 font-mono text-[11px]">
-              {entries.map(([k, v]) => (
-                <div key={k} className="flex gap-2">
-                  <dt className="text-muted-foreground shrink-0">{k}:</dt>
-                  <dd className="break-all text-ink">{formatChangeValue(v)}</dd>
+              {entries.map((row) => (
+                <div key={row.key} className="flex gap-2">
+                  <dt className="text-muted-foreground shrink-0">{row.key}:</dt>
+                  <dd className="break-all text-ink">
+                    {row.isChange
+                      ? `${formatChangeValue(row.before)} → ${formatChangeValue(row.after)}`
+                      : formatChangeValue(row.value)}
+                  </dd>
                 </div>
               ))}
             </dl>
