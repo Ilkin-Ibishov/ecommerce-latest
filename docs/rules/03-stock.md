@@ -86,6 +86,10 @@ Status letters and sources: `docs/business-rules.md`.
   with no cost joins the line with no cost, or the product's only line. A seller's typed cost always makes its own line:
   joining would tell them the cost already on it. A cost above the sale price is a warning, never a refusal, and the last
   purchase cost shows only with `money.view` [Ilkin 2026-12-22, goods receipt audit].
+- D Goods receipts are numbered per store and year, `GR-2026-0005`, when the draft is made; a deleted draft leaves a gap and
+  older receipts keep their numbers. A reversed receipt shows its reason, who reversed it and when, and gives one new draft
+  with its lines and costs, for `stock.manage`. A product (with `products.manage`) and a supplier can be created from a draft
+  receipt; the invoice cost is the product's opening cost [Ilkin 2026-12-23, goods receipt audit].
 - D Cost is computed once, when a movement is posted, and never rewritten: the weighted average is kept at 4
   decimals and shown at 2. Each sale line keeps the average at the moment it was rung up, in an owner-only record
   beside the line [delegated 2026-12-13, S3]. A till sale held for the owner because stock was short takes the

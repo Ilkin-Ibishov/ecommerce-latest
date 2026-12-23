@@ -12,6 +12,8 @@ export interface GoodsReceiptLine {
   variant_id: string;
   sku?: string | null;
   product_title?: string | null;
+  /** The variant's option values, such as colour and size, in the order of the product's options. */
+  options?: string[];
   quantity: number;
   sort_order: number;
   unit_cost?: number | null;

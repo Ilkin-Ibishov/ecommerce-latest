@@ -187,6 +187,7 @@ import type {
   GetTrialStatus200,
   GiftBoxRequest,
   GoodsReceipt,
+  GoodsReceiptCopy,
   GoodsReceiptInput,
   GoodsReceiptLine,
   GoodsReceiptLineAdded,
@@ -1878,6 +1879,77 @@ export const usePostGoodsReceiptAction = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getPostGoodsReceiptActionMutationOptions(options));
+    }
+
+export const getCopyGoodsReceiptActionUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/receipts/${id}/copy`
+}
+
+/**
+ * Copies the supplier, invoice number, note, extra costs, lines and their costs. A reversed receipt has at most one such draft; a repeated call answers with it. No cost is returned.
+ * @summary Make a new draft from a reversed goods receipt
+ */
+export const copyGoodsReceiptAction = async (id: string, options?: RequestInit): Promise<GoodsReceiptCopy> => {
+
+  return customFetch<GoodsReceiptCopy>(getCopyGoodsReceiptActionUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getCopyGoodsReceiptActionMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof copyGoodsReceiptAction>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof copyGoodsReceiptAction>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['copyGoodsReceiptAction'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof copyGoodsReceiptAction>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  copyGoodsReceiptAction(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CopyGoodsReceiptActionMutationResult = NonNullable<Awaited<ReturnType<typeof copyGoodsReceiptAction>>>
+
+    export type CopyGoodsReceiptActionMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Make a new draft from a reversed goods receipt
+ */
+export const useCopyGoodsReceiptAction = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof copyGoodsReceiptAction>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof copyGoodsReceiptAction>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getCopyGoodsReceiptActionMutationOptions(options));
     }
 
 export const getReverseGoodsReceiptActionUrl = (id: string,) => {

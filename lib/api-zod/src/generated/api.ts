@@ -322,7 +322,19 @@ export const ListGoodsReceiptsResponse = zod.object({
   "transaction_id": zod.string().nullish(),
   "posted_at": zod.string().nullish(),
   "posted_by_name": zod.string().nullish().describe('Who confirmed the receipt.'),
+  "reversal_reason": zod.string().nullish().describe('Why the receipt was reversed. Reversed receipts only, as are the next three.'),
+  "reversed_at": zod.string().nullish(),
+  "reversed_by_name": zod.string().nullish(),
+  "copy": zod.object({
+  "id": zod.string(),
+  "receipt_number": zod.string()
+}).nullish().describe('The draft or receipt made from this reversed one.'),
+  "copied_from": zod.object({
+  "id": zod.string(),
+  "receipt_number": zod.string()
+}).nullish().describe('The reversed receipt this one was made from. Not in the list.'),
   "additional_costs": zod.number().nullish(),
+  "line_count": zod.number().optional().describe('In the list only.'),
   "total_quantity": zod.number().optional(),
   "total_cost": zod.number().nullish(),
   "lines": zod.array(zod.object({
@@ -331,6 +343,7 @@ export const ListGoodsReceiptsResponse = zod.object({
   "variant_id": zod.string(),
   "sku": zod.string().nullish(),
   "product_title": zod.string().nullish(),
+  "options": zod.array(zod.string()).optional().describe('The variant\'s option values, such as colour and size, in the order of the product\'s options.'),
   "quantity": zod.number(),
   "sort_order": zod.number(),
   "unit_cost": zod.number().nullish(),
@@ -383,7 +396,19 @@ export const GetGoodsReceiptResponse = zod.object({
   "transaction_id": zod.string().nullish(),
   "posted_at": zod.string().nullish(),
   "posted_by_name": zod.string().nullish().describe('Who confirmed the receipt.'),
+  "reversal_reason": zod.string().nullish().describe('Why the receipt was reversed. Reversed receipts only, as are the next three.'),
+  "reversed_at": zod.string().nullish(),
+  "reversed_by_name": zod.string().nullish(),
+  "copy": zod.object({
+  "id": zod.string(),
+  "receipt_number": zod.string()
+}).nullish().describe('The draft or receipt made from this reversed one.'),
+  "copied_from": zod.object({
+  "id": zod.string(),
+  "receipt_number": zod.string()
+}).nullish().describe('The reversed receipt this one was made from. Not in the list.'),
   "additional_costs": zod.number().nullish(),
+  "line_count": zod.number().optional().describe('In the list only.'),
   "total_quantity": zod.number().optional(),
   "total_cost": zod.number().nullish(),
   "lines": zod.array(zod.object({
@@ -392,6 +417,7 @@ export const GetGoodsReceiptResponse = zod.object({
   "variant_id": zod.string(),
   "sku": zod.string().nullish(),
   "product_title": zod.string().nullish(),
+  "options": zod.array(zod.string()).optional().describe('The variant\'s option values, such as colour and size, in the order of the product\'s options.'),
   "quantity": zod.number(),
   "sort_order": zod.number(),
   "unit_cost": zod.number().nullish(),
@@ -438,7 +464,19 @@ export const UpdateGoodsReceiptResponse = zod.object({
   "transaction_id": zod.string().nullish(),
   "posted_at": zod.string().nullish(),
   "posted_by_name": zod.string().nullish().describe('Who confirmed the receipt.'),
+  "reversal_reason": zod.string().nullish().describe('Why the receipt was reversed. Reversed receipts only, as are the next three.'),
+  "reversed_at": zod.string().nullish(),
+  "reversed_by_name": zod.string().nullish(),
+  "copy": zod.object({
+  "id": zod.string(),
+  "receipt_number": zod.string()
+}).nullish().describe('The draft or receipt made from this reversed one.'),
+  "copied_from": zod.object({
+  "id": zod.string(),
+  "receipt_number": zod.string()
+}).nullish().describe('The reversed receipt this one was made from. Not in the list.'),
   "additional_costs": zod.number().nullish(),
+  "line_count": zod.number().optional().describe('In the list only.'),
   "total_quantity": zod.number().optional(),
   "total_cost": zod.number().nullish(),
   "lines": zod.array(zod.object({
@@ -447,6 +485,7 @@ export const UpdateGoodsReceiptResponse = zod.object({
   "variant_id": zod.string(),
   "sku": zod.string().nullish(),
   "product_title": zod.string().nullish(),
+  "options": zod.array(zod.string()).optional().describe('The variant\'s option values, such as colour and size, in the order of the product\'s options.'),
   "quantity": zod.number(),
   "sort_order": zod.number(),
   "unit_cost": zod.number().nullish(),
@@ -530,6 +569,7 @@ export const UpdateGoodsReceiptLineResponse = zod.object({
   "variant_id": zod.string(),
   "sku": zod.string().nullish(),
   "product_title": zod.string().nullish(),
+  "options": zod.array(zod.string()).optional().describe('The variant\'s option values, such as colour and size, in the order of the product\'s options.'),
   "quantity": zod.number(),
   "sort_order": zod.number(),
   "unit_cost": zod.number().nullish(),
@@ -565,6 +605,22 @@ export const PostGoodsReceiptActionParams = zod.object({
 export const PostGoodsReceiptActionResponse = zod.object({
   "success": zod.boolean()
 })
+
+
+/**
+ * Copies the supplier, invoice number, note, extra costs, lines and their costs. A reversed receipt has at most one such draft; a repeated call answers with it. No cost is returned.
+ * @summary Make a new draft from a reversed goods receipt
+ */
+export const CopyGoodsReceiptActionParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const CopyGoodsReceiptActionResponse = zod.object({
+  "id": zod.string(),
+  "receipt_number": zod.string()
+}).and(zod.object({
+  "created": zod.boolean().describe('False when the draft was already there.')
+}))
 
 
 /**

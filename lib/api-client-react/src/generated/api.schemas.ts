@@ -3092,6 +3092,8 @@ export interface GoodsReceiptLine {
   variant_id: string;
   sku?: string | null;
   product_title?: string | null;
+  /** The variant's option values, such as colour and size, in the order of the product's options. */
+  options?: string[];
   quantity: number;
   sort_order: number;
   unit_cost?: number | null;
@@ -3161,6 +3163,11 @@ export const GoodsReceiptStatus = {
   reversed: 'reversed',
 } as const;
 
+export interface GoodsReceiptLink {
+  id: string;
+  receipt_number: string;
+}
+
 export interface GoodsReceipt {
   id: string;
   receipt_number: string;
@@ -3174,13 +3181,28 @@ export interface GoodsReceipt {
   posted_at?: string | null;
   /** Who confirmed the receipt. */
   posted_by_name?: string | null;
+  /** Why the receipt was reversed. Reversed receipts only, as are the next three. */
+  reversal_reason?: string | null;
+  reversed_at?: string | null;
+  reversed_by_name?: string | null;
+  /** The draft or receipt made from this reversed one. */
+  copy?: GoodsReceiptLink | null;
+  /** The reversed receipt this one was made from. Not in the list. */
+  copied_from?: GoodsReceiptLink | null;
   additional_costs?: number | null;
+  /** In the list only. */
+  line_count?: number;
   total_quantity?: number;
   total_cost?: number | null;
   lines?: GoodsReceiptLine[];
   created_at: string;
   updated_at: string;
 }
+
+export type GoodsReceiptCopy = GoodsReceiptLink & {
+  /** False when the draft was already there. */
+  created: boolean;
+};
 
 export interface GoodsReceiptInput {
   supplier_id?: string | null;
