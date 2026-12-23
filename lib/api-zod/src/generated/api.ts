@@ -3175,6 +3175,20 @@ export const SendWhatsappSettingsTestResponse = zod.record(zod.string(), zod.unk
 
 
 /**
+ * @summary Monthly WhatsApp message counts by type for the caller's store
+ */
+export const GetWhatsappSettingsUsageResponse = zod.object({
+  "this_month_start": zod.coerce.date(),
+  "last_month_start": zod.coerce.date(),
+  "rows": zod.array(zod.object({
+  "type": zod.string(),
+  "this_month": zod.number(),
+  "last_month": zod.number()
+}))
+})
+
+
+/**
  * @summary Whether WhatsApp is configured for this store
  */
 export const GetWhatsappStatusResponse = zod.object({

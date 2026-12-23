@@ -3,6 +3,7 @@ import { SaveWhatsappSettingsBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { writeAudit } from "../../lib/audit";
 import { sendWhatsAppTestMessage } from "../../lib/whatsapp";
+import { whatsappUsage } from "../../lib/whatsapp-usage";
 import {
   deleteCredentials,
   encryptionConfigured,
@@ -18,6 +19,15 @@ export const PutSchema = SaveWhatsappSettingsBody;
 // The credentials belong to the admin's own store (req.storeId, set by requireAdmin).
 router.get("/admin/settings/whatsapp", requireAdmin, async (req, res) => {
   return res.json(await getMaskedState(req.storeId!));
+});
+
+/** #615 Part E: monthly WhatsApp message counts by kind for this store only (this month and last month, Baku time). */
+router.get("/admin/settings/whatsapp/usage", requireAdmin, async (req, res) => {
+  try {
+    return res.json(await whatsappUsage(req.admin!, req.storeId!, new Date()));
+  } catch {
+    return res.status(500).json({ error: "usage_query_failed" });
+  }
 });
 
 router.put("/admin/settings/whatsapp", requireAdmin, async (req, res) => {

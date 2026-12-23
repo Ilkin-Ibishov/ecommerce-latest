@@ -26,3 +26,16 @@ export async function isVerifiedStoreOrigin(origin: string): Promise<boolean> {
 export function clearStoreOriginCache(): void {
   cache = null;
 }
+
+/** The store's primary verified origin (`https://host`), the address its customers use; null when it has none yet. */
+export async function storePrimaryOrigin(storeId: string): Promise<string | null> {
+  const { data, error } = await getAdminSupabase()
+    .from("store_domains")
+    .select("hostname")
+    .eq("store_id", storeId)
+    .eq("is_primary", true)
+    .not("verified_at", "is", null)
+    .maybeSingle();
+  if (error || !data?.hostname) return null;
+  return `https://${String(data.hostname).toLowerCase()}`;
+}

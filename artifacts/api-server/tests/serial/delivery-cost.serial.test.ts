@@ -177,20 +177,20 @@ describe("Delivery cost at confirmation serial integration suite", () => {
     expect(nullCount).toBe(0);
   });
 
-  it("a fee written while pending queues one delivery_fee_set; the same fee written again queues none", async () => {
+  it("a fee written while pending queues no delivery_fee_set message (#615)", async () => {
     const cust = await createCustomer();
     const order = await insertOrder(cust.id, cust.phone, null);
     const feeMessages = async () => {
-      await new Promise((r) => setTimeout(r, 1500)); // queueNotification is fire-and-forget
+      await new Promise((r) => setTimeout(r, 1500));
       const { data } = await db.from("notifications").select("id").eq("type", "delivery_fee_set").eq("payload->>order_id", order.id);
       return data?.length ?? 0;
     };
 
     expect((await adminPatch(`/admin/orders/${order.id}/status`, { delivery_fee_azn: "7.50" })).status).toBe(200);
-    expect(await feeMessages()).toBe(1);
+    expect(await feeMessages()).toBe(0);
 
-    expect((await adminPatch(`/admin/orders/${order.id}/status`, { delivery_fee_azn: "7.50" })).status).toBe(200);
-    expect(await feeMessages()).toBe(1);
+    expect((await adminPatch(`/admin/orders/${order.id}/status`, { delivery_fee_azn: "7.50" })).status).toBe(0 + 200);
+    expect(await feeMessages()).toBe(0);
   });
 
   it("a fee is refused on a delivered order and on a cancelled one", async () => {

@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { getAdminSupabase } from "../lib/supabase";
 import { buildRobots, buildSitemap } from "../lib/seo";
+import { storePrimaryOrigin } from "../lib/store-origins";
 import { buildFallbackIconSvg, buildStoreManifest, hslToHex, pickStoreIconUrl, pickStoreName } from "../lib/pwa-manifest";
 import { resolveStoreIconPng } from "../lib/pwa-icon-png";
 import { visibleCategoryIds } from "../lib/category-visibility";
@@ -28,14 +29,8 @@ async function resolve(req: { query: Record<string, unknown>; headers: Record<st
     .ilike("hostname", host)
     .maybeSingle();
   if (!data?.verified_at || data.stores?.status !== "active") return null;
-  const { data: primary } = await admin
-    .from("store_domains")
-    .select("hostname")
-    .eq("store_id", data.store_id)
-    .eq("is_primary", true)
-    .not("verified_at", "is", null)
-    .maybeSingle();
-  return { storeId: data.store_id, origin: `https://${primary?.hostname ?? host}`, slug: data.stores.slug ?? "" };
+  const origin = (await storePrimaryOrigin(data.store_id)) ?? `https://${host}`;
+  return { storeId: data.store_id, origin, slug: data.stores.slug ?? "" };
 }
 
 /** GET /api/public/seo/robots?host=<hostname>. Unknown or inactive stores are disallowed. */

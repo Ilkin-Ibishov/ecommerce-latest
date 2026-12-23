@@ -63,16 +63,29 @@ export async function passwordSignIn(phone: string, password: string): Promise<S
   return { ok: false, key: "PasswordLogin.failed" };
 }
 
+export type RequestCodeResult =
+  | { ok: true }
+  | { ok: false; key: MessageKey; reason?: string; retryAfter?: number; shopPhone?: string };
+
+/** Asks for a WhatsApp code with cooldown / daily-limit details (#615 Part C). */
+export async function requestCodeDetailed(phone: string): Promise<RequestCodeResult> {
+  const { status, data } = await post("/auth/otp/request", { phone });
+  if (status === 200) return { ok: true };
+  if (data.error === "ip_blocked") return { ok: false, key: "PasswordLogin.ipBlocked" };
+  const reason = typeof data.reason === "string" ? data.reason : undefined;
+  const retryAfter = typeof data.retry_after === "number" ? data.retry_after : undefined;
+  const shopPhone = typeof data.shop_phone === "string" && data.shop_phone.trim() ? data.shop_phone.trim() : undefined;
+  if (reason === "cooldown") return { ok: false, key: "PasswordLogin.cooldown", reason, retryAfter };
+  if (reason && reason.startsWith("rate_limit")) return { ok: false, key: "PasswordLogin.rateLimit", reason, shopPhone };
+  if (status === 429) return { ok: false, key: "PasswordLogin.rateLimit", reason, shopPhone };
+  if (status === 400) return { ok: false, key: "PasswordLogin.invalidPhone" };
+  return { ok: false, key: "PasswordLogin.failed" };
+}
+
 /** Asks for a WhatsApp code. Null when it was sent, otherwise the message to show. */
 export async function requestCode(phone: string): Promise<MessageKey | null> {
-  const { status, data } = await post("/auth/otp/request", { phone });
-  if (status === 200) return null;
-  if (data.error === "ip_blocked") return "PasswordLogin.ipBlocked";
-  if (data.reason === "cooldown") return "PasswordLogin.cooldown";
-  if (typeof data.reason === "string" && data.reason.startsWith("rate_limit")) return "PasswordLogin.rateLimit";
-  if (status === 429) return "PasswordLogin.rateLimit";
-  if (status === 400) return "PasswordLogin.invalidPhone";
-  return "PasswordLogin.failed";
+  const result = await requestCodeDetailed(phone);
+  return result.ok ? null : result.key;
 }
 
 /** Checks the code and, when given, sets the new password in the same step. */

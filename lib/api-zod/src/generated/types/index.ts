@@ -263,6 +263,8 @@ export * from './getStoreByHostParams';
 export * from './getStorePlan200';
 export * from './getStoreSettings200';
 export * from './getTrialStatus200';
+export * from './getWhatsappSettingsUsage200';
+export * from './getWhatsappSettingsUsage200RowsItem';
 export * from './giftBoxRequest';
 export * from './giftBoxRequestPartsItem';
 export * from './goodsReceipt';

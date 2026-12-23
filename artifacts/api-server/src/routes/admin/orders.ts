@@ -3,7 +3,7 @@ import { z } from "zod";
 import { UpdateOrderNotesBody, UpdateOrderStatusBody as GeneratedUpdateOrderStatusBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { requireTeam, guard, can } from "../../middlewares/requireTeam";
-import { queueNotification } from "../../lib/notifications";
+import { isNotificationAllowed, queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
 import { cancelOrder, setOrderStatus, setOrderStatusWithFee, setPickupOrderDelivered } from "../../lib/rpc";
 import { isOrderStatusTransitionAllowed, ORDER_STATUSES } from "../../lib/order-status";
@@ -424,43 +424,19 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
   }
   const effectiveOldStatus = oldStatus ?? order.status;
 
-  // 3. Notifications
-  if (order.customer_phone) {
-    if (status !== undefined && status !== effectiveOldStatus) {
-      if (status === "phone_verified") {
-        queueNotification({
-          type: "status_changed",
-          recipient: order.customer_phone,
-          payload: {
-            order_id: rawId,
-            status,
-            old_status: effectiveOldStatus,
-            delivery_fee: currentFee,
-            total: currentTotal,
-          },
-        }).catch(() => {});
-      } else {
-        queueNotification({
-          type: "status_changed",
-          recipient: order.customer_phone,
-          payload: { order_id: rawId, status, old_status: effectiveOldStatus },
-        }).catch(() => {});
-      }
-    }
-
-    // One fee message per change: phone_verified carries it when this request moves there.
-    const phoneVerifiedMoved = status === "phone_verified" && status !== effectiveOldStatus;
-    if (feeChanged && !phoneVerifiedMoved) {
-      queueNotification({
-        type: "delivery_fee_set",
-        recipient: order.customer_phone,
-        payload: {
-          order_id: rawId,
-          delivery_fee: currentFee ?? Number(delivery_fee_azn),
-          total: currentTotal,
-        },
-      }).catch(() => {});
-    }
+  // 3. Notifications (#615 Part A: customer receives only `shipped` with the final order).
+  if (order.customer_phone && status === "shipped" && status !== effectiveOldStatus) {
+    queueNotification({
+      type: "status_changed",
+      recipient: order.customer_phone,
+      payload: {
+        order_id: rawId,
+        status,
+        old_status: effectiveOldStatus,
+        delivery_fee: currentFee,
+        total: currentTotal,
+      },
+    }).catch(() => {});
   }
 
   res.json({ success: true, delivery_fee: currentFee, total: currentTotal });
@@ -535,7 +511,11 @@ router.get("/admin/orders/:id/notifications", requireAdmin, async (req, res): Pr
       .order("created_at", { ascending: false })
       .order("id", { ascending: false });
     if (error) throw error;
-    res.json(data ?? []);
+    // #615: the resend button shows only for a failed message that may still be sent (one rule, in notifications.ts).
+    res.json((data ?? []).map((n: { status: string; type: string; payload: Record<string, unknown> | null }) => ({
+      ...n,
+      retryable: n.status === "failed" && isNotificationAllowed(n.type, n.payload),
+    })));
   } catch (err) {
     req.log.warn({ err, orderId: req.params.id }, "Failed to fetch notifications");
     res.json([]);

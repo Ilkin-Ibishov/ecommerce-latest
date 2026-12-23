@@ -4838,6 +4838,18 @@ export type GetStoreSettings200 = {[key: string]: string};
 
 export type SendWhatsappSettingsTest200 = { [key: string]: unknown };
 
+export type GetWhatsappSettingsUsage200RowsItem = {
+  type: string;
+  this_month: number;
+  last_month: number;
+};
+
+export type GetWhatsappSettingsUsage200 = {
+  this_month_start: string;
+  last_month_start: string;
+  rows: GetWhatsappSettingsUsage200RowsItem[];
+};
+
 export type GetDashboardSummaryParams = {
 from: string;
 to: string;

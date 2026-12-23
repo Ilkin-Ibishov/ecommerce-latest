@@ -7,7 +7,8 @@ import { queueNotification } from "./notifications";
 /**
  * #496 (FR-05): records a failed delivery attempt for the courier route and the admin route alike. The database checks
  * who may record it, the reason, the next day and that the order is on its way, and moves it to delivery_failed.
- * The owner hears of it by WhatsApp unless the store setting delivery_failed_owner_whatsapp is "false".
+ * The owner sees it in the admin notification centre; WhatsApp is sent only when
+ * the store setting delivery_failed_owner_whatsapp is explicitly "true" (#615 Part D).
  */
 export async function recordDeliveryAttempt(req: Request, res: Response, orderId: string, by: "courier" | "staff"): Promise<void> {
   const parsed = RecordDeliveryAttemptBody.safeParse(req.body ?? {});
@@ -59,7 +60,7 @@ async function tellOwner(req: Request, orderId: string, attemptNo: number, reaso
   try {
     const db = req.admin!;
     const { data: setting } = await db.from("store_settings").select("value").eq("key", "delivery_failed_owner_whatsapp").maybeSingle();
-    if (setting?.value === "false") return;
+    if (setting?.value !== "true") return;
     const { data: owner } = await db.from("users").select("phone").eq("role", "admin").not("phone", "is", null).limit(1).maybeSingle();
     if (!owner?.phone) return;
     queueNotification({
