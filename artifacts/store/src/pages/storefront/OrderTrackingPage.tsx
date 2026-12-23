@@ -5,7 +5,7 @@ import { apiUrl } from "@/lib/api";
 import { userFetch } from "@/lib/user-fetch";
 import { StatusStepper } from "@/components/storefront/order/StatusStepper";
 import { OrderTrackSkeleton } from "@/components/storefront/order/OrderTrackSkeleton";
-import { OrderDetailsCard } from "@/components/storefront/order/OrderDetailsCard";
+import { OrderDetailsCard, type TrackedOrderItem } from "@/components/storefront/order/OrderDetailsCard";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { cn } from "@/lib/utils";
@@ -19,13 +19,9 @@ interface OrderTrackingPageProps {
   shortId: string;
 }
 
-interface OrderItem {
-  id: string;
-  product_id: string;
-  quantity: number;
+interface OrderItem extends TrackedOrderItem {
+  product_id: string | null;
   product_price_snapshot: number;
-  product_title_snapshot: string;
-  line_total: number;
 }
 
 interface OrderData extends OrderSchedule {

@@ -21,6 +21,13 @@ const router = Router();
 const ORDER_UUID_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const ORDER_SHORT_ID_RE = /^[0-9a-f]{8}$/i;
 
+/** #649: the product's first picture (lowest sort_order), or null when it has none. */
+function firstImageUrl(images: Array<{ url: string; sort_order: number | null }> | null | undefined): string | null {
+  if (!Array.isArray(images) || images.length === 0) return null;
+  const first = [...images].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0];
+  return first?.url || null;
+}
+
 router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLimit, validate(OrderBodySchema), async (req, res) => {
   const user = { id: req.authUser!.id };
   const idem = readIdempotencyKey(req);
@@ -211,7 +218,8 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
   // Fetch order items
   const { data: items, error: itemsError } = await admin
     .from("order_items")
-    .select("id, product_id, quantity, product_price_snapshot, product_title_snapshot")
+    // #649: the product's live slug and pictures, so each line can show a thumbnail and link to its page.
+    .select("id, product_id, quantity, product_price_snapshot, product_title_snapshot, variant_title_snapshot, line_total, products(slug, product_images(url, sort_order))")
     .eq("order_id", order.id);
 
   // Fetch status history sorted by changed_at ASC
@@ -227,14 +235,17 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
     return;
   }
 
-  // Compute line_total for each item
+  // Title, variant and price are the snapshots the customer paid for; slug and image are read live (#649).
   const order_items = (items ?? []).map((item: any) => ({
     id: item.id,
     product_id: item.product_id,
     quantity: item.quantity,
     product_price_snapshot: item.product_price_snapshot,
     product_title_snapshot: item.product_title_snapshot,
-    line_total: item.quantity * item.product_price_snapshot,
+    variant_title_snapshot: item.variant_title_snapshot ?? null,
+    line_total: item.line_total ?? item.quantity * item.product_price_snapshot,
+    product_slug: item.products?.slug ?? null,
+    image_url: firstImageUrl(item.products?.product_images),
   }));
 
   res.json({

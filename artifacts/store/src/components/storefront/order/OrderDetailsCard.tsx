@@ -1,4 +1,8 @@
+import type { ReactNode } from "react";
+import { Link } from "wouter";
+import { Package } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { ProxiedImage } from "@/components/storefront/product-detail/ProxiedImage";
 import { formatAddressDetails } from "@/lib/address-details";
 import { orderTimeText, type OrderSchedule } from "@/lib/delivery-time";
 
@@ -11,12 +15,20 @@ interface TrackedOrder extends OrderSchedule {
   total_azn: number;
   discount_azn: number;
   delivery_fee_azn?: number | null;
-  order_items: Array<{
-    id: string;
-    quantity: number;
-    product_title_snapshot: string;
-    line_total: number;
-  }>;
+  order_items: TrackedOrderItem[];
+}
+
+export interface TrackedOrderItem {
+  id: string;
+  quantity: number;
+  product_title_snapshot: string;
+  /** #649: the variant bought (e.g. size or colour); null for a product without variants. */
+  variant_title_snapshot?: string | null;
+  line_total: number;
+  /** #649: live slug; null when the product no longer exists, so the line has no link. */
+  product_slug?: string | null;
+  /** #649: the product's first picture now; null when it has none. */
+  image_url?: string | null;
 }
 
 const azn = (amount: number) => `${amount.toFixed(2)} AZN`;
@@ -59,12 +71,32 @@ export function OrderDetailsCard({ order, feeKnown }: { order: TrackedOrder; fee
         <h3 className="sr-only">{t("OrderTracking.orderItems")}</h3>
         <ul className="border-t border-border">
           {order.order_items.map((item) => (
-            <li key={item.id} className="flex items-baseline justify-between gap-4 border-b border-border py-3">
-              <span className="min-w-0">
-                <span className="block text-[15px] text-ink">{item.product_title_snapshot}</span>
-                <span className="tabular text-[13px] text-muted-foreground">{t("OrderTracking.quantity")}: {item.quantity}</span>
-              </span>
-              <span className="tabular shrink-0 text-[15px] font-medium text-ink">{azn(item.line_total)}</span>
+            <li key={item.id} className="flex items-center justify-between gap-4 border-b border-border py-3">
+              <OrderItemLink item={item} locale={locale}>
+                <span className="block size-14 shrink-0 overflow-hidden rounded-[10px] bg-muted">
+                  {item.image_url ? (
+                    <ProxiedImage
+                      src={item.image_url}
+                      preset="thumbnail"
+                      alt={item.product_title_snapshot}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center text-subtle">
+                      <Package size={20} aria-hidden="true" />
+                    </span>
+                  )}
+                </span>
+                <span className="min-w-0">
+                  <span className="line-clamp-2 block text-[15px] text-ink underline-offset-2 group-hover:underline">{item.product_title_snapshot}</span>
+                  {item.variant_title_snapshot && (
+                    <span className="block text-[13px] text-muted-foreground">{item.variant_title_snapshot}</span>
+                  )}
+                  <span className="tabular text-[13px] text-muted-foreground">{t("OrderTracking.quantity")}: {item.quantity}</span>
+                </span>
+              </OrderItemLink>
+              <span className="tabular shrink-0 text-[15px] font-medium text-ink">{azn(Number(item.line_total))}</span>
             </li>
           ))}
         </ul>
@@ -89,5 +121,22 @@ export function OrderDetailsCard({ order, feeKnown }: { order: TrackedOrder; fee
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * #649: picture and name together open the product's page; a product that no longer exists stays
+ * plain text. The link is relative, so it stays on the shop's own host (custom domains included).
+ */
+function OrderItemLink({ item, locale, children }: { item: TrackedOrderItem; locale: string; children: ReactNode }) {
+  const layout = "flex min-w-0 flex-1 items-center gap-3";
+  if (!item.product_slug) return <span className={layout}>{children}</span>;
+  return (
+    <Link
+      href={`/${locale}/products/${item.product_slug}`}
+      className={`${layout} group -my-1 rounded-[10px] py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
+    >
+      {children}
+    </Link>
   );
 }
