@@ -72,7 +72,7 @@ test.describe("Staff Access Controls", () => {
     await page.goto("/admin/cash");
     await expect(tabRow.getByRole("link", { name: "Cash in the till" })).toBeVisible({ timeout: 20000 });
     await expect(tabRow.getByRole("link", { name: "Summary" })).toHaveCount(0);
-    await expect(tabRow.getByRole("link", { name: "Reports" })).toHaveCount(0);
+    await expect(tabRow.getByRole("link", { name: "Profit report" })).toHaveCount(0);
 
     await page.goto("/admin/reports");
     await expect(page.getByText("This section is for administrators only")).toBeVisible({ timeout: 10000 });
