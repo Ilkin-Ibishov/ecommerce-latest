@@ -13,6 +13,10 @@ interface DeliveryWindowFieldsProps {
   allowClear?: boolean;
   /** #617: the order's delivery method; its store windows for the chosen day show as quick picks. */
   methodId?: string | null;
+  /** #508: the day is already chosen elsewhere (the phone order's time answer): only the hours are asked. */
+  fixedDay?: boolean;
+  /** Replaces the default hint under the fields. */
+  hint?: string;
 }
 
 /**
@@ -28,24 +32,29 @@ export function DeliveryWindowFields({
   showHint = true,
   allowClear = false,
   methodId,
+  fixedDay = false,
+  hint,
 }: DeliveryWindowFieldsProps) {
   const { t } = useI18n();
-  const days = useDeliveryDays(methodId ?? "");
+  // With a fixed day the time answer above already lists the store's windows, so none are offered twice.
+  const days = useDeliveryDays(fixedDay ? "" : methodId ?? "");
   const slots = value.date ? slotsOfDay(days, value.date) : null;
   const minDay = bakuNow().day;
-  const hasAny = Boolean(value.date || value.start || value.end);
+  const hasAny = Boolean((!fixedDay && value.date) || value.start || value.end);
   return (
     <div className="space-y-2">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Field label={t("DeliveryTime.dayLabel")} required={required}>
-          <Input
-            type="date"
-            min={minDay}
-            value={value.date}
-            disabled={disabled}
-            onChange={(e) => onChange({ ...value, date: e.target.value })}
-          />
-        </Field>
+      <div className={fixedDay ? "grid gap-3 sm:grid-cols-2" : "grid gap-3 sm:grid-cols-3"}>
+        {!fixedDay && (
+          <Field label={t("DeliveryTime.dayLabel")} required={required}>
+            <Input
+              type="date"
+              min={minDay}
+              value={value.date}
+              disabled={disabled}
+              onChange={(e) => onChange({ ...value, date: e.target.value })}
+            />
+          </Field>
+        )}
         <Field label={t("DeliveryTime.agreedWindowFrom")}>
           <Input
             type="time"
@@ -79,13 +88,13 @@ export function DeliveryWindowFields({
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {showHint && <p className="text-xs text-muted-foreground">{t("DeliveryTime.agreedWindowHint")}</p>}
+        {showHint && <p className="text-xs text-muted-foreground">{hint ?? t("DeliveryTime.agreedWindowHint")}</p>}
         {allowClear && hasAny && (
           <Button
             type="button"
             variant="ghost"
             disabled={disabled}
-            onClick={() => onChange({ ...EMPTY_DELIVERY_WINDOW })}
+            onClick={() => onChange(fixedDay ? { ...value, start: "", end: "" } : { ...EMPTY_DELIVERY_WINDOW })}
           >
             {t("DeliveryTime.agreedWindowClear")}
           </Button>

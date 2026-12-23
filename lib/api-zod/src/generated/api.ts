@@ -112,7 +112,7 @@ export const CreateOrderBody = zod.object({
   "choice": zod.enum(['asap', 'date']),
   "date": zod.string().regex(createOrderBodyDeliveryTimeDateRegExp).optional().describe('Required with choice date. One of the days of GET \/delivery-methods\/{id}\/days.'),
   "slot_id": zod.string().uuid().optional().describe('Required with choice date when the store has hours of that kind.')
-}).optional().describe('#508. When the customer wants the order: as soon as possible, or a day (with hours when the store has set them).'),
+}).optional().describe('#508. When the customer wants the order: as soon as possible, or a day (with hours when the store has set them). Required on a store with delivery methods, online and by phone or WhatsApp: without it the order is refused with 400 delivery_time_required.'),
   "delivery_window": zod.object({
   "date": zod.string().regex(createOrderBodyDeliveryWindowDateRegExp),
   "start": zod.string().regex(createOrderBodyDeliveryWindowStartRegExp).nullish(),
@@ -3859,7 +3859,7 @@ export const CreateManualOrderBody = zod.object({
   "choice": zod.enum(['asap', 'date']),
   "date": zod.string().regex(createManualOrderBodyDeliveryTimeDateRegExp).optional().describe('Required with choice date. One of the days of GET \/delivery-methods\/{id}\/days.'),
   "slot_id": zod.string().uuid().optional().describe('Required with choice date when the store has hours of that kind.')
-}).optional().describe('#508. When the customer wants the order: as soon as possible, or a day (with hours when the store has set them).'),
+}).optional().describe('#508. When the customer wants the order: as soon as possible, or a day (with hours when the store has set them). Required on a store with delivery methods, online and by phone or WhatsApp: without it the order is refused with 400 delivery_time_required.'),
   "delivery_window": zod.object({
   "date": zod.string().regex(createManualOrderBodyDeliveryWindowDateRegExp),
   "start": zod.string().regex(createManualOrderBodyDeliveryWindowStartRegExp).nullish(),

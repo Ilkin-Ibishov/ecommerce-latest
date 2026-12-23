@@ -1,5 +1,5 @@
 import { EMPTY_ADDRESS_DETAILS, ADDRESS_DETAIL_KEYS, type AddressDetails } from "@/lib/address-details";
-import type { DeliveryWay } from "@/components/delivery/DeliveryKindPicker";
+import type { OrderDeliveryAnswers } from "@/components/delivery/useOrderDelivery";
 import { NO_DELIVERY_TIME, type DeliveryTimeAnswer } from "@/lib/delivery-time";
 import { isInAzerbaijan, type DeliveryPin } from "@/lib/maps/location";
 
@@ -17,13 +17,9 @@ export interface CheckoutForm {
   notes: string;
 }
 
-export interface CheckoutDraft {
+/** #508: pickup or delivery, the city and method, and when (`OrderDeliveryAnswers`), with the rest of the form. */
+export interface CheckoutDraft extends OrderDeliveryAnswers {
   form: CheckoutForm;
-  /** #508: pickup or delivery, and when. */
-  way: DeliveryWay | "";
-  time: DeliveryTimeAnswer;
-  city: string;
-  methodId: string;
   details: AddressDetails;
   pin: DeliveryPin | null;
 }

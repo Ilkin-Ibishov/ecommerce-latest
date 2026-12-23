@@ -18,7 +18,7 @@ import { DeliveryKindPicker } from "@/components/delivery/DeliveryKindPicker";
 import { DeliveryTimePicker } from "@/components/delivery/DeliveryTimePicker";
 import { feeOf } from "@/lib/delivery";
 import { formatDeliveryWindow, orderTimeText, type OrderSchedule } from "@/lib/delivery-time";
-import { useCheckoutDelivery } from "@/components/storefront/checkout/useCheckoutDelivery";
+import { useOrderDelivery } from "@/components/delivery/useOrderDelivery";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -80,7 +80,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const [pin, setPin] = useState<DeliveryPin | null>(draft.pin);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   // S10, #508: pickup or delivery, the city and method, and when (a store without methods keeps its old fee rule).
-  const deliveryForm = useCheckoutDelivery(draft);
+  const deliveryForm = useOrderDelivery(draft);
   const { city, setCity, methodId, setMethodId, isPickup, options: delivery, method: chosenMethod, way, time } = deliveryForm;
   // #588: a customer who is not signed in confirms the number with a WhatsApp code, and that places the order.
   const refusePhone = useCallback(() => setFieldErrors((e) => ({ ...e, customer_phone: t("PasswordLogin.invalidPhone") })), [t]);

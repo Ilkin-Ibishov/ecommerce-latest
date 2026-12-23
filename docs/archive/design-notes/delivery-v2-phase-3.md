@@ -3,7 +3,7 @@
 Phase 3 lets a customer say how and when they get an order, and keeps the promised dates on it. The owner approved the
 technical document on 2026-12-22; this note keeps what the code cannot say.
 
-Status: steps 1 (database), 2 (API) and 4 (checkout and order pages) are built. Step 3 was dropped.
+Status: done. Steps 1, 2, 4, 5 and 6 are built (#596, #607 and the phone-order PR); step 3 was dropped.
 
 ## 1. Decisions
 
@@ -30,6 +30,10 @@ Status: steps 1 (database), 2 (API) and 4 (checkout and order pages) are built. 
   seven weekday checkboxes in the Delivery settings when one needs it.
 - **Checkout offers the day as a plain list** of the days from the API, not a calendar, so no impossible day can be chosen.
 
+- **On a phone order the agreed hours (#614) belong to the time answer's day.** Staff answer "when" like a customer
+  (same days, same windows when switched on); hours they agreed besides go in `delivery_window` for that day. A window
+  alone is not an answer. A store without methods keeps #614's free day and hours.
+
 ## 2. Limits kept on purpose
 
 - One cutoff for pickup and delivery; a slot repeats on every working day (peak days: #509).
@@ -45,8 +49,8 @@ Status: steps 1 (database), 2 (API) and 4 (checkout and order pages) are built. 
 | 2 | API: accepts `delivery_time`, not required yet; deployed by hand |
 | 3 | Dropped: settings for the cutoff, weekdays, closed days, slots |
 | 4 | Checkout; the dates on the customer's, admin and courier pages. Only after step 2 is live |
-| 5 | Phone orders take the same answer |
-| 6 | API: a missing time answer is refused |
+| 5 | Phone orders take the same answer: `useOrderDelivery` asks checkout and the phone form the same questions |
+| 6 | API: a missing time answer is refused (400 `delivery_time_required`) on a store with methods |
 
 ## 4. Migrations and existing data
 

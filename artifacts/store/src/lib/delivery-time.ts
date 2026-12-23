@@ -5,7 +5,7 @@ import { AZ_MONTHS, AZ_WEEKDAYS } from "@/lib/az-dates";
 
 export { bakuNow };
 
-// #506, #508 (docs/design-notes/delivery-v2-phase-3.md): when the customer gets the order. Days are "YYYY-MM-DD" in
+// #506, #508 (docs/archive/design-notes/delivery-v2-phase-3.md): when the customer gets the order. Days are "YYYY-MM-DD" in
 // Asia/Baku and come from the API; this file only formats them, so the device's clock and time zone change nothing.
 
 /** The customer's answer: "" until they choose; `date` counts only with the choice "date", `slot_id` (#617) only with

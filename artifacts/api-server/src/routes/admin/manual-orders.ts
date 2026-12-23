@@ -12,7 +12,7 @@ import { isStErrorCode, sendDbError } from "../../lib/db-error";
 import type { DbHandle } from "../../lib/store-db";
 import { storeIdOf } from "../../lib/store-scope";
 import { addressArg } from "../../lib/address-details";
-import { isDeliveryTimeOk, isDeliveryWindowOk, scheduleArg, windowArg } from "../../lib/delivery-time";
+import { DELIVERY_TIME_REQUIRED, isDeliveryTimeOk, isDeliveryWindowOk, lacksDeliveryTime, scheduleArg, windowArg } from "../../lib/delivery-time";
 
 // S9 (rules §4, design note s9-manual-orders §3): staff type a phone or WhatsApp order. Priced like checkout with the
 // current list prices and the store's fee rule or the chosen delivery method (S10) (no coupon), placed by place_manual_order in one transaction that holds
@@ -127,6 +127,10 @@ router.post("/admin/orders/manual", requireTeam, guard("POST /admin/orders/manua
   const total = (cents(subtotal) + cents(deliveryFee ?? 0)) / 100;
 
   const delivery = quoted.quote.delivery;
+  if (lacksDeliveryTime(delivery, body.delivery_time)) {
+    res.status(400).json(DELIVERY_TIME_REQUIRED);
+    return;
+  }
   // #508: as at checkout, pickup needs no address; the order then carries the method's name in its place.
   const address = body.delivery_address?.trim() || (delivery?.isPickup ? delivery.methodName : "");
   if (!address) {
