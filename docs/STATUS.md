@@ -24,7 +24,7 @@ Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `d
     (`qnqgcmggujsptgielhhr`, Frankfurt, `host-migrate.yml`; old `jcvsnoiacrknzejouxah` paused), Railway `ecommerce-test` (`test` env, `https://api-test-66760bc6.up.railway.app`, `ams`).
   - **Production (`production`):** Cloudflare `satio-storefront` (`https://satio.website`, `www`/`*.satio.website`),
     Supabase `satio-prod` (`hitzpsmcgyehhngakalg`, Frankfurt, `prod-migrate.yml`, `prod-keepalive.yml`, `db-backup.yml`, `platform_admins` configured), Railway `satio-prod` / `api` (`https://api-production-df0115cb.up.railway.app`, `ams`).
-- **Observability & backups:** Sentry + structured logs (#214/#389, off without DSN); daily encrypted DB backup (#177).
+- **Observability & backups:** Sentry + structured logs (#214/#389, off without DSN); PostHog EU analytics & replay (#644, off without key); daily encrypted DB backup (#177).
 - **PRs & branches:**
   - **#375 (Draft)** `claude/railway-deploy-action` `70b67e3`: waits for Railway Hobby (~2027-01-03).
   - `feat/bank-commission-407` `f9b2afd`: #567 (design note) and #573 (schema) merged into it; AGY builds the
