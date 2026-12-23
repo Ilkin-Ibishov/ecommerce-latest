@@ -1,6 +1,6 @@
 ---
 name: flake-triage
-description: "Decides whether a red test or CI run is a real bug, a test bug or a flake, then records it in an issue. Use when a CI job, E2E spec or local test fails for a reason the assertion does not make obvious, when someone calls a test flaky, or before re-running a failed job."
+description: "Decides whether a red test or CI run is a real bug, a test bug or a flake, and records it in an issue. Use when a test fails for no obvious reason or before re-running a job."
 ---
 
 # Triaging a failing test

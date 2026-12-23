@@ -16,6 +16,7 @@
     "audit:invariants": "node scripts/audit/check-invariants.mjs",
     "audit:invariants:strict": "node scripts/audit/check-invariants.mjs --strict",
     "preflight": "node scripts/agent/preflight.mjs",
+    "verify": "node scripts/agent/verify.mjs",
     "hooks:install": "node scripts/agent/install-git-hooks.mjs",
     "docs:index": "node scripts/docs/build-index.mjs",
     "docs:index:check": "node scripts/docs/build-index.mjs --check",

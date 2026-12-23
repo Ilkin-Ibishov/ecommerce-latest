@@ -54,7 +54,5 @@ Two further lessons from the same incident:
 ## Done when
 
 ```bash
-pnpm run typecheck           # catches a key missing from en or ru
-pnpm run audit:invariants    # catches a key missing from all three
-pnpm test:unit
+pnpm run verify   # typecheck catches a key missing from en or ru, invariants one missing from all three
 ```

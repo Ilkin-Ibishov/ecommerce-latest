@@ -14,8 +14,10 @@ Hosting: storefront/admin on Cloudflare Workers (auto-deploy: `main` → test, `
 (deployed by hand), Supabase migrated by workflow. Vercel is legacy. Details: `docs/knowledgebase/test-deployment.md`.
 
 ## Commands
-- `pnpm run typecheck`, `pnpm test:unit` (offline: `store-unit` + `env-validation`) and `pnpm run audit:invariants`
-  must all pass before you say the work is done.
+- `pnpm run verify` (typecheck, offline unit tests, invariants; one line each when green, logs in
+  `.agent-runs/`) must pass before you say the work is done. Open only a failed check's log.
+- Never read `supabase/schema.snapshot.txt` (1 MB), `lib/api-spec/openapi.yaml` (400 KB) or `docs/decisions.md`
+  whole: grep, then read only the matching lines.
 - `pnpm test:integration` (`api-integration`) needs Supabase and an API on :5000; it runs in CI. Never claim it
   passed locally unless you ran it on a local stack. Say which tiers you ran (skill `testing-tiers`).
 - `pnpm run docs:index` regenerates the `INDEX.md` files; CI fails if one is stale.
