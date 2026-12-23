@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { formatDateTime } from "@/lib/format-date";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
+import type { MobileRow } from "@/components/admin/MobileRows";
 import { Money } from "@/components/ui/money";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StatTile } from "@/components/ui/stat-tile";
@@ -68,6 +69,13 @@ export default function CounterDebtsPage() {
       ),
     },
   ];
+  const mobileRow = (c: TillCustomer): MobileRow => ({
+    title: <Link href={`/admin/counter/customers/${c.customer_id}`} className="d-link font-semibold text-ink">{c.name}</Link>,
+    amount: <Money value={c.balance} />,
+    aside: c.overdue ? <Badge variant="danger">{t("Admin.Counter.debtOverdue")}</Badge>
+      : isOverLimit(c) ? <Badge variant="warning">{t("Admin.Counter.debtOverLimit")}</Badge> : undefined,
+    meta: [daysText(c.owed_since), c.phone, c.effective_limit > 0 ? <>{t("Admin.Counter.debtColLimit")} <Money value={c.effective_limit} /></> : null],
+  });
 
   return (
     <div className="space-y-5 md:space-y-6">
@@ -95,6 +103,7 @@ export default function CounterDebtsPage() {
         error={error}
         onRetry={load}
         getRowKey={(c) => c.customer_id}
+        mobileRow={mobileRow}
         empty={<TableEmptyState colSpan={columns.length} message={t("Admin.Counter.noDebts")} />}
       />
     </div>
