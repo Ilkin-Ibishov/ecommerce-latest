@@ -8,12 +8,14 @@ import {
   reportReactError,
   tryHandleChunkError,
 } from "@/lib/sentry";
+import { initPostHog } from "@/lib/posthog";
 
 if (typeof window !== "undefined") {
   window.addEventListener("vite:preloadError", handleVitePreloadError);
 }
 
 void initSentry();
+void initPostHog();
 
 createRoot(document.getElementById("root")!, {
   onUncaughtError: (error) => {

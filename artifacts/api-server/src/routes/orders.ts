@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { captureServerEvent } from "../lib/posthog";
 import type { z } from "zod";
 import { storeDb } from "../lib/store-db";
 import { requireUser } from "../middlewares/requireUser";
@@ -140,6 +141,12 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
   // #615 Part A: no customer WhatsApp message on order creation (only on `shipped`).
 
   req.log.info({ event: "order_created", store_id: req.store?.id, order_id: order.id, total_azn: totalAzn, item_count: orderItems.length }, "order_created");
+  captureServerEvent({
+    distinctId: user.id,
+    event: "order_created",
+    storeId: req.store?.id,
+    properties: { order_id: order.id, channel: "storefront", item_count: orderItems.length, total_amount: totalAzn },
+  });
   res.status(201).json({
     success: true,
     orderId: order.id,

@@ -41,6 +41,7 @@ import { clearCheckoutDraft, loadCheckoutDraft, saveCheckoutDraft } from "@/comp
 import { Checkbox } from "@/components/ui/checkbox";
 import { MapPinPicker } from "@/components/delivery/MapPinPicker";
 import { deliveryLocationBody, type DeliveryPin } from "@/lib/maps/location";
+import { captureEvent } from "@/lib/posthog";
 
 import { dButtonVariants } from "@/components/ui/button";
 const PROMO_STORAGE_KEY = "ilk_promo";
@@ -68,6 +69,12 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   // One Idempotency-Key per order attempt, kept until the server answers, so a retry after a timeout or a
   // double tap cannot place a second order (stock audit AR-13).
   const attemptKey = useRef<string | null>(null);
+  const checkoutTracked = useRef(false);
+  useEffect(() => {
+    if (checkoutTracked.current || items.length === 0) return;
+    checkoutTracked.current = true;
+    captureEvent("checkout_started", { item_count: items.length, subtotal });
+  }, [items.length, subtotal]);
   const formRef = useRef<HTMLFormElement>(null);
   const [couponCode, setCouponCode] = useState("");
   const [couponLoading, setCouponLoading] = useState(false);
@@ -331,6 +338,12 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       setPlacedFee(data.delivery_fee ?? null);
       setPlacedPhone(typeof data.customer_phone === "string" && data.customer_phone ? data.customer_phone : effectivePhone);
       setPlacedItems(items.map((item) => ({ ...item })));
+      captureEvent("order_placed", {
+        order_id: data.orderId,
+        total: data.total ?? total,
+        item_count: items.length,
+        delivery_type: isPickup ? "pickup" : "delivery",
+      });
       setPlaced(true);
       clearCart();
       localStorage.removeItem(PROMO_STORAGE_KEY);
