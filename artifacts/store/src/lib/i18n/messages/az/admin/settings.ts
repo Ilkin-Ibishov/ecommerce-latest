@@ -75,6 +75,7 @@ export default {
     whatsappUsageTypeOwner: "Sahib bildirişi",
     whatsappUsageTypeOrderConfirmed: "Sifariş qəbulu (köhnə)",
     whatsappUsageTypeDeliveryFee: "Çatdırılma haqqı (köhnə)",
+    whatsappUsageTypeOldStatus: "Status mesajı (köhnə)",
     brandAssets: "Brend Şəkilləri",
     logoLabel: "Mağaza Loqosu",
     faviconLabel: "Brauzer Favikonu",

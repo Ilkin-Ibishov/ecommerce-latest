@@ -114,7 +114,8 @@ export async function fetchAdminEvents(
     admin.from("admin_inbox_seen").select("seen_at").eq("user_id", userId).maybeSingle(),
     fetchTillCorrectionEvents(admin, fourteenDaysAgo),
     fetchSelfDeliveryEvents(admin, fourteenDaysAgo),
-    admin.from("orders").select("id, status, updated_at, customer_name").in("status", ["delivery_failed", "refused_at_delivery"]).gte("updated_at", fourteenDaysAgo).order("updated_at", { ascending: false }).limit(50),
+    // #615 Part D: each failed attempt and refusal at the door, at the time it happened (the order may have moved on since).
+    admin.from("order_status_history").select("id, order_id, new_status, changed_at, changed_by, orders(customer_name)").in("new_status", ["delivery_failed", "refused_at_delivery"]).gte("changed_at", fourteenDaysAgo).order("changed_at", { ascending: false }).limit(50),
   ]);
 
   for (const r of [ordersRes, voidsRes, salesRes, stocktakesRes, markerRes, alertOrdersRes]) check(r.error);
@@ -129,17 +130,17 @@ export async function fetchAdminEvents(
 
   const rawEvents: RawInboxEvent[] = [...tillCorrections, ...selfDelivery];
 
-  for (const o of alertOrdersRes.data ?? []) {
+  for (const h of alertOrdersRes.data ?? []) {
     rawEvents.push({
-      id: `${o.status}-${o.id}`,
-      kind: o.status === "delivery_failed" ? "delivery_failed" : "refused_at_delivery",
-      time: o.updated_at,
-      actor_id: null,
+      id: `${h.new_status}-${h.id}`,
+      kind: h.new_status === "delivery_failed" ? "delivery_failed" : "refused_at_delivery",
+      time: h.changed_at,
+      actor_id: h.changed_by,
       actor_name: null,
       unread: false,
-      order_id: typeof o.id === "string" ? o.id.slice(0, 8) : String(o.id),
-      customer_name: o.customer_name ?? null,
-      link: `/admin/orders/${o.id}`,
+      order_id: h.order_id.slice(0, 8),
+      customer_name: h.orders?.customer_name ?? null,
+      link: `/admin/orders/${h.order_id}`,
     });
   }
 

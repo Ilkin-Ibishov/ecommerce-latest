@@ -3,7 +3,7 @@ import { z } from "zod";
 import { UpdateOrderNotesBody, UpdateOrderStatusBody as GeneratedUpdateOrderStatusBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { requireTeam, guard, can } from "../../middlewares/requireTeam";
-import { queueNotification } from "../../lib/notifications";
+import { isNotificationAllowed, queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
 import { cancelOrder, setOrderStatus, setOrderStatusWithFee, setPickupOrderDelivered } from "../../lib/rpc";
 import { isOrderStatusTransitionAllowed, ORDER_STATUSES } from "../../lib/order-status";
@@ -511,7 +511,11 @@ router.get("/admin/orders/:id/notifications", requireAdmin, async (req, res): Pr
       .order("created_at", { ascending: false })
       .order("id", { ascending: false });
     if (error) throw error;
-    res.json(data ?? []);
+    // #615: the resend button shows only for a failed message that may still be sent (one rule, in notifications.ts).
+    res.json((data ?? []).map((n: { status: string; type: string; payload: Record<string, unknown> | null }) => ({
+      ...n,
+      retryable: n.status === "failed" && isNotificationAllowed(n.type, n.payload),
+    })));
   } catch (err) {
     req.log.warn({ err, orderId: req.params.id }, "Failed to fetch notifications");
     res.json([]);

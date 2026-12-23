@@ -77,6 +77,7 @@ const part = {
     whatsappUsageTypeOwner: "Уведомление владельцу",
     whatsappUsageTypeOrderConfirmed: "Подтверждение заказа (устар.)",
     whatsappUsageTypeDeliveryFee: "Стоимость доставки (устар.)",
+    whatsappUsageTypeOldStatus: "Статус заказа (устар.)",
     brandAssets: "Логотип и фавикон",
     logoLabel: "Логотип магазина",
     faviconLabel: "Фавикон сайта",

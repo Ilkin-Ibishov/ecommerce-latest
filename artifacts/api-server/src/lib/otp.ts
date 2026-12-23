@@ -119,6 +119,21 @@ export function devGetLastOTP(storeId: string, phone: string, namespace?: string
   return entry.code;
 }
 
+/** Seconds until this number may get a new code, read from its latest send (otp_send_log, as request_otp_code counts); the full cooldown when unknown. */
+async function cooldownLeft(storeId: string, dbPhone: string): Promise<number> {
+  const { data } = await getAdminSupabase()
+    .from("otp_send_log")
+    .select("created_at")
+    .eq("store_id", storeId)
+    .eq("phone", dbPhone)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!data?.created_at) return COOLDOWN_SECONDS;
+  const left = Math.ceil((new Date(data.created_at).getTime() + COOLDOWN_SECONDS * 1000 - Date.now()) / 1000);
+  return Math.min(COOLDOWN_SECONDS, Math.max(1, left));
+}
+
 export async function requestOTP(
   storeId: string,
   phone: string,
@@ -177,7 +192,7 @@ export async function requestOTP(
     return {
       allowed: false,
       reason,
-      ...(reason === "cooldown" ? { retryAfterSeconds: COOLDOWN_SECONDS } : {}),
+      ...(reason === "cooldown" ? { retryAfterSeconds: await cooldownLeft(storeId, dbPhone) } : {}),
     };
   }
   return { allowed: true, code };

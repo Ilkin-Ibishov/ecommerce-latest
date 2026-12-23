@@ -17,9 +17,7 @@ vi.mock("../../src/middlewares/requireAdmin", () => ({
 }));
 vi.mock("../../src/lib/audit", () => ({ writeAudit: mocks.writeAuditSpy }));
 vi.mock("../../src/lib/whatsapp", () => ({
-  sendWhatsAppOrderConfirmed: vi.fn(async () => ({ ok: true })),
   sendWhatsAppStatusUpdate: mocks.sendStatusUpdateSpy,
-  sendWhatsAppDeliveryFeeSet: vi.fn(async () => ({ ok: true })),
   sendWhatsAppTestMessage: vi.fn(async () => ({ ok: true })),
   isWhatsAppConfigured: () => true,
   getWhatsAppInstance: () => "test",

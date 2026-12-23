@@ -5,6 +5,8 @@ import { useI18n } from "@/lib/i18n/context";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { controlVariantsD } from "@/components/ui/input";
+import type { MessageKey } from "@/lib/i18n/messages/schema";
+
 type State = {
   configured: boolean;
   instance_id?: string;
@@ -14,8 +16,9 @@ type State = {
 
 type UsageRow = { type: string; this_month: number; last_month: number };
 
-const USAGE_TYPE_KEYS: Record<string, string> = {
-  status_changed: "Admin.Settings.whatsappUsageTypeShipped",
+const USAGE_TYPE_KEYS: Record<string, MessageKey> = {
+  shipped: "Admin.Settings.whatsappUsageTypeShipped",
+  status_changed_old: "Admin.Settings.whatsappUsageTypeOldStatus",
   otp_code: "Admin.Settings.whatsappUsageTypeOtp",
   owner_delivery_failed: "Admin.Settings.whatsappUsageTypeOwner",
   order_confirmed: "Admin.Settings.whatsappUsageTypeOrderConfirmed",
@@ -206,7 +209,7 @@ export default function WhatsAppSection() {
                   const key = USAGE_TYPE_KEYS[row.type];
                   return (
                     <tr key={row.type} className="border-b border-border last:border-0">
-                      <td className="py-2 pr-4 text-foreground">{key ? t(key as Parameters<typeof t>[0]) : row.type}</td>
+                      <td className="py-2 pr-4 text-foreground">{key ? t(key) : row.type}</td>
                       <td className="py-2 px-2 text-right tabular">{row.this_month}</td>
                       <td className="py-2 pl-2 text-right tabular text-muted-foreground">{row.last_month}</td>
                     </tr>

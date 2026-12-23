@@ -96,15 +96,16 @@ Status letters and sources: `docs/business-rules.md`.
 - D Pickup and post: `ready_for_dispatch` reads "ready to collect" or "ready to send" by method, `delivered` reads
   "handed over" or "arrived" [delegated 2026-12-10; #493 replaces the courier_assigned reading].
 - D Customer WhatsApp order messages (#615, owner 2026-12-23): **one message per order**, sent only when the order
-  goes on the way (`shipped`). It carries the final items and quantities, delivery fee, total, how it is paid, and a
-  link to the customer's order page (`/{locale}/orders/:shortId`, sign-in still required). Creating an order, setting or
-  changing the delivery fee, editing the order, and moving it to `phone_verified`, `ready_for_dispatch`, `delivered`,
-  `refused_at_delivery` or `cancelled` send no customer WhatsApp message. An old failed `order_confirmed` or
-  `delivery_fee_set` row is never sent again by retry.
-- D Owner alerts (#615, owner 2026-12-23): new order, refusal at delivery, failed delivery attempt, an item reaching its
-  low-stock level, a cash close with a difference, and staff approval requests go to the admin notification centre
-  (`/admin/notifications`), not WhatsApp. No new owner WhatsApp messages are added. Replaces the earlier owner WhatsApp
-  rule [delegated 2026-12-10, board 30].
+  goes on the way (`shipped`). It carries the final items and quantities, delivery fee, total, what is already paid by
+  transfer and what is still due at the door, and, for an order with a customer account, a link to the customer's
+  order page on the store's primary domain (`/{locale}/orders/:shortId`, sign-in still required). Creating an order,
+  setting or changing the delivery fee, editing the order, and moving it to `phone_verified`, `ready_for_dispatch`,
+  `delivered`, `refused_at_delivery` or `cancelled` send no customer WhatsApp message. An old failed `order_confirmed`
+  or `delivery_fee_set` row is never sent again by retry.
+- D Owner alerts (#615, owner 2026-12-23): no new owner WhatsApp messages are added; owner alerts belong in the admin
+  notification centre (`/admin/notifications`). Built there: new order, failed delivery attempt and refusal at the door
+  (each at the time it happened). Low stock, a cash close with a difference and staff approval requests are not built
+  as alerts yet. Replaces the earlier owner WhatsApp rule [delegated 2026-12-10, board 30].
 - D Couriers (built S10) [delegated 2026-12-13]: owner or seller assigns a staff member with the courier role to a
   confirmed delivery order; it moves to `ready_for_dispatch` in the same step, and the courier can be changed until it
   leaves, and again after a failed attempt. A pickup order takes no courier. The courier sees only their own open deliveries and those finished in

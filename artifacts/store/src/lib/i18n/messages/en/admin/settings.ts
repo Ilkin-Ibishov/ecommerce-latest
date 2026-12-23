@@ -77,6 +77,7 @@ const part = {
     whatsappUsageTypeOwner: "Owner alert",
     whatsappUsageTypeOrderConfirmed: "Order confirmed (legacy)",
     whatsappUsageTypeDeliveryFee: "Delivery fee (legacy)",
+    whatsappUsageTypeOldStatus: "Status update (legacy)",
     brandAssets: "Brand Assets",
     logoLabel: "Store Logo",
     faviconLabel: "Browser Favicon",

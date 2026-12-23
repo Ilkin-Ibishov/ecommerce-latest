@@ -4613,7 +4613,7 @@ paths:
       summary: Monthly WhatsApp message counts by type for the caller's store
       responses:
         "200":
-          description: Counts for this month and last month grouped by notification type
+          description: "Counts for this month and last month (Asia/Baku months) by kind (shipped, otp_code, owner_delivery_failed, status_changed_old, order_confirmed, delivery_fee_set); kinds with no messages are left out"
           content:
             application/json:
               schema:
