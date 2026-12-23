@@ -24,7 +24,6 @@ export default {
     counter: "Kassa",
     counterDebts: "Borclar",
     reservations: "Rezervlər",
-    bundles: "Dəstlər",
     giftBoxes: "Hədiyyə qutuları",
     returns: "Qaytarmalar",
     reorder: "Nə sifariş etməli",

@@ -55,7 +55,7 @@ export default function CounterPage() {
   const [confirmedTakes, setConfirmedTakes] = useState<string | null>(null);
 
   const priced = useMemo(() => priceCounterSale(
-    lines.map((l, i) => ({ line_no: i + 1, variant_id: l.variant_id, quantity: l.quantity, charged_unit_price: l.unit_price, bundle_id: l.bundle_id, no_sale_discount: !!l.box_parts, discount: l.discount })),
+    lines.map((l, i) => ({ line_no: i + 1, variant_id: l.variant_id, quantity: l.quantity, charged_unit_price: l.unit_price, no_sale_discount: !!l.box_parts, discount: l.discount })),
     [], // S13: gift boxes replace the old till bundles; a box is one line at its own price.
     Number(discount) || 0,
   ), [lines, discount]);
@@ -88,12 +88,12 @@ export default function CounterPage() {
     if (pending || showConfirm) return;
     setOutcome(null);
     setLines((cur) => {
-      const existing = cur.find((l) => l.variant_id === item.variant_id && !l.bundle_id);
+      const existing = cur.find((l) => l.variant_id === item.variant_id);
       if (existing) return cur.map((l) => (l === existing ? { ...l, quantity: addQuantity(l.quantity, item.pack_quantity) } : l));
       return [...cur, {
         key: crypto.randomUUID(), variant_id: item.variant_id, title: item.title, options: optionLabel(item.options),
         quantity: addQuantity(0, item.pack_quantity), unit_price: item.price, list_price: item.price, on_hand: item.on_hand, available: item.available,
-        reserved_quantity: item.reserved_quantity, reservations: item.reservations, bundle_id: null,
+        reserved_quantity: item.reserved_quantity, reservations: item.reservations,
         box_parts: item.box_parts ?? null,
       }];
     });

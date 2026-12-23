@@ -45,7 +45,6 @@ vi.mock("@/lib/supabase/client", () => ({
 
 import AdminCategoriesPage from "@/pages/admin/CategoriesPage";
 import BrandsPage from "@/pages/admin/BrandsPage";
-import BundlesPage from "@/pages/admin/BundlesPage";
 import AdminInventoryPage from "@/pages/admin/InventoryPage";
 import ProductFormPage from "@/pages/admin/ProductFormPage";
 import { BulkPriceModal } from "@/components/admin/BulkPriceModal";
@@ -55,7 +54,7 @@ beforeEach(() => { vi.clearAllMocks(); mocks.roleState = { role: "admin", isAdmi
 afterEach(() => cleanup());
 
 describe("Wave 2C Medium CAT fixes", () => {
-  it("CAT-011: CategoriesPage keeps form open with error on duplicate slug and shows Brands/Bundles errors", async () => {
+  it("CAT-011: CategoriesPage keeps form open with error on duplicate slug and shows Brands errors", async () => {
     mocks.adminJsonSpy.mockRejectedValueOnce(new AdminApiError("conflict", 409));
     render(React.createElement(AdminCategoriesPage));
     await screen.findByText("Admin.Categories.title");
@@ -72,12 +71,6 @@ describe("Wave 2C Medium CAT fixes", () => {
     mocks.adminFetchSpy.mockResolvedValue(jsonRes([]));
     render(React.createElement(BrandsPage));
     expect((await screen.findByRole("alert")).textContent).toContain("Brands failed");
-    cleanup();
-
-    // BundlesPage now loads through useAdminList (round B pagination), so its load error comes from the list hook.
-    mocks.listResult.error = new Error("Bundles load error");
-    render(React.createElement(BundlesPage));
-    expect((await screen.findByRole("alert")).textContent).toContain("Bundles load error");
     cleanup();
 
     mocks.adminFetchSpy.mockResolvedValueOnce(jsonRes({ error: "Availability unavailable" }, 500));

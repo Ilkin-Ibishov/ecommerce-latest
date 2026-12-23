@@ -26,7 +26,6 @@ const part = {
     counter: "Counter",
     counterDebts: "Debts",
     reservations: "Held items",
-    bundles: "Bundles",
     giftBoxes: "Gift boxes",
     returns: "Returns",
     reorder: "What to reorder",
