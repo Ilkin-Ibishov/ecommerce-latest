@@ -49,7 +49,7 @@ describe("module header", () => {
 
   it("the module action shows on the tab that is not its target and hides on its own tab", () => {
     renderHeader("/admin/inventory");
-    expect(screen.getByRole("link", { name: /New Receipt/ }).getAttribute("href")).toBe("/admin/receipts");
+    expect(screen.getByRole("link", { name: /New Receipt/ }).getAttribute("href")).toBe("/admin/receipts?new=1");
     cleanup();
     renderHeader("/admin/receipts");
     expect(screen.queryByRole("link", { name: /New Receipt/ })).toBeNull();

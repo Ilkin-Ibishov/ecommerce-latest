@@ -80,6 +80,11 @@ export function receiptApi() {
       Object.assign(state.receipt, { status: "posted", posted_at: "2026-12-22T16:15:00Z", posted_by_name: "Nigar" });
       return { success: true };
     }
+    if (pathname === "/api/admin/receipts/r-1/reverse") {
+      Object.assign(state.receipt, { status: "reversed", copy: null, reversal_reason: JSON.parse(String(init?.body)).reason });
+      return { success: true };
+    }
+    if (pathname === "/api/admin/receipts/r-1/copy") return { id: "r-2", receipt_number: "GR-2026-0006", created: true };
     if (pathname === "/api/admin/suppliers") {
       if (state.suppliers instanceof Error) throw state.suppliers;
       return state.suppliers;
