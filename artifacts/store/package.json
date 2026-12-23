@@ -71,6 +71,7 @@
     "bcryptjs": "^3.0.3",
     "browser-image-compression": "^2.0.2",
     "dompurify": "^3.5.1",
-    "maplibre-gl": "6.23.0"
+    "maplibre-gl": "6.23.0",
+    "posthog-js": "1.467.3"
   }
 }

@@ -4,6 +4,7 @@ import { selectUserRole } from "@/lib/queries/admin-reads";
 import { apiUrl } from "@/lib/api";
 import { adminFetch, ADMIN_UNAUTHORIZED_EVENT } from "@/lib/admin-fetch";
 import { setSentryUser } from "@/lib/sentry";
+import { identifyPostHogUser, resetPostHogUser } from "@/lib/posthog";
 import { toast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n/context";
 import { NO_ACCESS, legacyAccess, sameAccess, type AdminAccess } from "@/lib/admin-access";
@@ -53,12 +54,14 @@ export function useAdminSession() {
             setUserRole(null);
             setUserId(null);
             setSentryUser(null);
+            resetPostHogUser();
             setAuthStatus("unauthenticated");
             return;
           }
           setUserRole(null);
           setUserId(null);
           setSentryUser(null);
+          resetPostHogUser();
           setAuthStatus("error");
           return;
         }
@@ -67,6 +70,7 @@ export function useAdminSession() {
           setUserRole(null);
           setUserId(null);
           setSentryUser(null);
+          resetPostHogUser();
           setAuthStatus("unauthenticated");
           return;
         }
@@ -82,6 +86,7 @@ export function useAdminSession() {
         }
 
         setSentryUser(user.id ?? null);
+        identifyPostHogUser(user.id ?? null, { role: data?.role ?? null, surface: "admin" });
         if (data?.role === "admin" || data?.role === "staff") {
           const loaded = await loadAdminAccess(data.role);
           if (seq !== checkSeqRef.current) return;
@@ -198,6 +203,7 @@ export function useAdminSession() {
         setUserRole(null);
         setAccess(NO_ACCESS);
         setSentryUser(null);
+        resetPostHogUser();
         setAuthStatus("unauthenticated");
         setInboxCount(0);
       } else if (
@@ -214,6 +220,7 @@ export function useAdminSession() {
       setUserRole(null);
       setAccess(NO_ACCESS);
       setSentryUser(null);
+      resetPostHogUser();
       setAuthStatus("unauthenticated");
       setInboxCount(0);
       setSessionExpired(true);
@@ -239,6 +246,7 @@ export function useAdminSession() {
       // Even if signOut fails (e.g. network error), reset local UI state and leave admin.
     } finally {
       setSentryUser(null);
+      resetPostHogUser();
       checkSeqRef.current += 1;
       setUserRole(null);
       setAccess(NO_ACCESS);
