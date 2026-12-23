@@ -8,6 +8,7 @@ import { AddressDetailsFields } from "@/components/delivery/AddressDetailsFields
 import { LocationLinkField } from "@/components/admin/order-desk/LocationLinkField";
 import { formatDateTime } from "@/lib/format-date";
 import { useOrderAddressChange, type AddressChangeError } from "./useOrderAddressChange";
+import { OrderAddressText } from "./OrderAddressText";
 
 const FINISHED = new Set(["delivered", "refused_at_delivery", "cancelled"]);
 const AFTER_DISPATCH = new Set(["shipped", "delivery_failed"]);
@@ -50,6 +51,8 @@ export function OrderAddressPanel({ order, canChangeAddress, changesAfterDispatc
           <Button type="button" variant="outline" onClick={() => { form.reset(); setOpen(true); }}>{t("Admin.OrderDesk.addressChange")}</Button>
         )}
       </div>
+      {/* The current address, so this panel is never an empty box with only a button (#627). */}
+      {!open && <p className="text-sm text-ink"><OrderAddressText order={order} /></p>}
       {canChangeAddress && !finished && afterDispatch && !changesAfterDispatch && <p className="text-sm text-muted-foreground">{t("Admin.OrderDesk.addressOwnerOnly")}</p>}
       {open && (
         <form

@@ -43,21 +43,48 @@ function formatAddress(item: GeoapifyResult): string {
   return [text(item.address_line1), text(item.address_line2)].filter(Boolean).join(", ");
 }
 
+/** The results, or null when the request failed (so a failure is never cached as "nothing found"). */
 async function fetchGeoapifyResults(
   endpoint: "autocomplete" | "reverse",
   params: URLSearchParams,
   options: { fetchImpl?: typeof fetch; signal?: AbortSignal },
-): Promise<GeoapifyResult[]> {
+): Promise<GeoapifyResult[] | null> {
   try {
     const res = await (options.fetchImpl ?? fetch)(`${GEOAPIFY_BASE}/${endpoint}?${params.toString()}`, {
       signal: options.signal,
     });
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     const data = (await res.json()) as GeoapifyResponse;
     return Array.isArray(data.results) ? data.results : [];
   } catch {
-    return [];
+    return null;
   }
+}
+
+// #628: answers already fetched this page visit, so retyping or deleting a letter shows them at once and spends no
+// quota (the free plan allows about 3000 requests a day). Small and in memory only.
+const SEARCH_CACHE_MAX = 50;
+const searchCache = new Map<string, PlaceSuggestion[]>();
+
+/** Empties the search cache (tests). */
+export function clearPlaceSearchCache() {
+  searchCache.clear();
+}
+
+let preconnected = false;
+
+/**
+ * Opens the connection to Geoapify before the first search (DNS, TCP and TLS), which on a phone saves a few hundred
+ * milliseconds on the first suggestion list. Safe to call many times; does nothing without a key.
+ */
+export function preconnectMapSearch() {
+  if (preconnected || !mapSearchKey() || typeof document === "undefined") return;
+  preconnected = true;
+  const link = document.createElement("link");
+  link.rel = "preconnect";
+  link.href = "https://api.geoapify.com";
+  link.crossOrigin = "anonymous";
+  document.head.appendChild(link);
 }
 
 /** Autocomplete Azerbaijan addresses via Geoapify. Returns [] when unconfigured or on failure. */
@@ -83,7 +110,12 @@ export async function searchPlaces(options: {
     apiKey,
   });
 
+  const cacheKey = `${options.language}|${bias.lat},${bias.lng}|${query.toLowerCase()}`;
+  const cached = searchCache.get(cacheKey);
+  if (cached) return cached;
+
   const results = await fetchGeoapifyResults("autocomplete", params, options);
+  if (!results) return [];
   const suggestions: PlaceSuggestion[] = [];
   for (const item of results) {
     if (typeof item.lat !== "number" || typeof item.lon !== "number") continue;
@@ -96,6 +128,11 @@ export async function searchPlaces(options: {
     suggestions.push({ placeId, label: address, address, lat: point.lat, lng: point.lng });
     if (suggestions.length >= 5) break;
   }
+  if (searchCache.size >= SEARCH_CACHE_MAX) {
+    const oldest = searchCache.keys().next();
+    if (!oldest.done) searchCache.delete(oldest.value);
+  }
+  searchCache.set(cacheKey, suggestions);
   return suggestions;
 }
 
@@ -118,7 +155,7 @@ export async function reverseGeocode(options: {
     apiKey,
   });
 
-  const [first] = await fetchGeoapifyResults("reverse", params, options);
+  const [first] = (await fetchGeoapifyResults("reverse", params, options)) ?? [];
   if (!first) return null;
   const address = formatAddress(first);
   return address || null;

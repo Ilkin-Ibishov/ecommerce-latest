@@ -35,6 +35,8 @@ const part = {
     mapTitle: "Delivery location on the map",
     mapSearchPlaceholder: "Search for the address",
     mapSearchAttribution: "Powered by Geoapify",
+    mapSearching: "Searching…",
+    mapSearchEmpty: "No place found. Try other words or place the pin on the map yourself.",
     mapHint: "Drag the pin onto the building so the courier finds it exactly.",
     mapLoading: "Opening the map…",
     mapFailed: "The map did not open. Typing the address is enough.",
@@ -44,6 +46,7 @@ const part = {
     mapLocating: "Finding your location…",
     mapClear: "Remove the pin",
     mapDone: "Done",
+    addressVague: "So the courier can find you, add the street and house number, or mark the place on the map.",
   },
   // #501: the customer's address book.
   AddressBook: {

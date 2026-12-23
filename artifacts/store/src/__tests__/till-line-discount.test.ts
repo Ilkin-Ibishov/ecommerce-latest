@@ -80,8 +80,8 @@ describe("a discount on a cart line", () => {
     fireEvent.change(screen.getByLabelText("Endirim (AZN)"), { target: { value: "7" } });
     await pay();
     expect(sent[0]).toMatchObject({ displayed_total: 120, owner_discount: 7, payments: [{ method: "cash", amount: 120 }] });
-    expect(sent[0].lines[0]).toEqual({ variant_id: "v1", quantity: 1, charged_unit_price: 100, bundle_id: null });
-    expect(sent[0].lines[1]).toEqual({ variant_id: "v2", quantity: 3, charged_unit_price: 10, bundle_id: null, discount_type: "percent", discount_value: 10 });
+    expect(sent[0].lines[0]).toEqual({ variant_id: "v1", quantity: 1, charged_unit_price: 100 });
+    expect(sent[0].lines[1]).toEqual({ variant_id: "v2", quantity: 3, charged_unit_price: 10, discount_type: "percent", discount_value: 10 });
   });
 
   it("AC-8: an AZN discount larger than its line says so and holds Complete until it is fixed", async () => {
