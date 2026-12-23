@@ -13,7 +13,7 @@ import { idForAttempt, readIdempotencyKey } from "../lib/idempotency";
 import { findOrderReplay } from "../lib/order-replay";
 import { sendDbError } from "../lib/db-error";
 import { addressDetailsOf } from "../lib/address-details";
-import { isDeliveryTimeOk, loadOrderSchedule, scheduleOf } from "../lib/delivery-time";
+import { DELIVERY_TIME_REQUIRED, isDeliveryTimeOk, lacksDeliveryTime, loadOrderSchedule, scheduleOf } from "../lib/delivery-time";
 
 const router = Router();
 
@@ -72,6 +72,10 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     return;
   }
   const { subtotal, discount: discountAmount, deliveryFee, netGoods, total: totalAzn, couponId, items: orderItems, delivery } = quoted.quote;
+  if (lacksDeliveryTime(delivery, delivery_time)) {
+    res.status(400).json(DELIVERY_TIME_REQUIRED);
+    return;
+  }
   // #508: pickup needs no address; the order then carries the method's name where an address would be.
   const isPickup = delivery?.isPickup === true;
   const deliveryAddress = delivery_address?.trim() || (isPickup ? delivery!.methodName : "");

@@ -56,7 +56,7 @@ afterAll(async () => {
 
 describe("a pickup with a chosen day and hours (#506, #508)", () => {
   // One test, because a customer can have at most 3 open orders (OR014) and tests run in random order.
-  it("promises dates, takes the last place once, names the order when the day is closed, and still takes no answer", async () => {
+  it("promises dates, takes the last place once, names the order when the day is closed, and refuses no answer (#508 step 6)", async () => {
     const added = await call("POST", "/admin/delivery-schedule/slots", { is_pickup: true, start: "10:00", end: "14:00", capacity: 1 });
     expect(added).toMatchObject({ status: 200, body: { slots: [{ is_pickup: true, start: "10:00", end: "14:00", capacity: 1 }] } });
     // #617: the hours count only once the store switches them on.
@@ -85,6 +85,6 @@ describe("a pickup with a chosen day and hours (#506, #508)", () => {
 
     expect(await order({ choice: "date", date: "2099-01-05" })).toMatchObject({ status: 400, body: { error: "delivery_date_too_far" } });
     expect(await order({ choice: "asap" })).toMatchObject({ status: 201, body: { delivery_time_choice: "asap", delivery_slot_start: null } });
-    expect(await order()).toMatchObject({ status: 201, body: { delivery_time_choice: null } });
+    expect(await order()).toMatchObject({ status: 400, body: { error: "delivery_time_required" } });
   });
 });

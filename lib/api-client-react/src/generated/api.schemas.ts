@@ -60,7 +60,7 @@ export const DeliveryTimeChoice = {
 } as const;
 
 /**
- * #508. When the customer wants the order: as soon as possible, or a day (with hours when the store has set them).
+ * #508. When the customer wants the order: as soon as possible, or a day (with hours when the store has set them). Required on a store with delivery methods, online and by phone or WhatsApp: without it the order is refused with 400 delivery_time_required.
  */
 export interface DeliveryTime {
   choice: DeliveryTimeChoice;
