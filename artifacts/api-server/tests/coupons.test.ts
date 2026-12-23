@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { cleanupTestCoupon } from "./helpers/cleanup.js";
 import { serviceClient } from "./helpers/store.js";
+import { readJson } from "./helpers/http.js";
 
 const BASE_URL = process.env.API_URL || "http://localhost:5000";
 
@@ -70,7 +71,7 @@ describe("Coupons Integration Tests", () => {
 
     expect(res.status).toBe(200);
 
-    const body = await res.json();
+    const body = await readJson(res);
     expect(body).toHaveProperty("code", VALID_CODE);
     expect(body).toHaveProperty("discount_type", "percentage");
     expect(body).toHaveProperty("discount_value", 10);
@@ -86,7 +87,7 @@ describe("Coupons Integration Tests", () => {
     });
 
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = await readJson(res);
     expect(body.discount_amount).toBe(20);
   });
 
@@ -98,7 +99,7 @@ describe("Coupons Integration Tests", () => {
     });
 
     expect(res.status).toBe(400);
-    const body = await res.json();
+    const body = await readJson(res);
     expect(body).toHaveProperty("error");
     expect(body.error).toMatch(/invalid|expired/i);
   });
@@ -112,7 +113,7 @@ describe("Coupons Integration Tests", () => {
 
     expect(res.status).toBeGreaterThanOrEqual(400);
     expect(res.status).toBeLessThan(500);
-    const body = await res.json();
+    const body = await readJson(res);
     expect(body).toHaveProperty("error");
   });
 });

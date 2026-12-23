@@ -46,7 +46,7 @@ export type SubscriptionUpdateResult =
  *          exactly equals the given status. Returns an empty array when none match.
  */
 export function filterBySubscriptionStatus<
-  T extends { subscription_status: string; [key: string]: unknown },
+  T extends { subscription_status: string },
 >(stores: T[], status: string): T[] {
   return stores.filter((store) => store.subscription_status === status);
 }

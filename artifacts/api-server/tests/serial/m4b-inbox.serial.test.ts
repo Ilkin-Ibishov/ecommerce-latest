@@ -5,6 +5,10 @@ import { cleanupTestUser } from "../helpers/cleanup.js";
 import { generatePhone } from "../helpers/isolation.js";
 import { createStockedVariant } from "../helpers/stocked-variant.js";
 import { serviceClient } from "../helpers/store.js";
+import { readJson, type JsonObject } from "../helpers/http.js";
+
+/** The parts of GET /admin/inbox these tests read. */
+type Inbox = { events: Array<{ sale_number: number; unread: boolean }> | null; needs_you: Array<{ key: string }> };
 
 /**
  * M4b inbox integration tests:
@@ -76,19 +80,19 @@ describe("M4b admin inbox integration", () => {
 
     const resBefore = await call(adminSessionA, "GET", "/admin/inbox/count");
     expect(resBefore.status).toBe(200);
-    const countBefore = (await resBefore.json()).count;
+    const countBefore = (await readJson<{ count: number }>(resBefore)).count;
 
     // 2. Sell more than is on hand through the API: post_counter_sale holds it as needs_owner
     const body = saleBody(variantId, 51);
     const saleId = body.id;
     const created = await call(adminSessionA, "POST", "/admin/counter/sales", body);
     expect(created.status).toBe(201);
-    expect((await created.json()).status).toBe("needs_owner");
+    expect((await readJson(created)).status).toBe("needs_owner");
 
     try {
       const resHeld = await call(adminSessionA, "GET", "/admin/inbox/count");
       expect(resHeld.status).toBe(200);
-      const countHeld = (await resHeld.json()).count;
+      const countHeld = (await readJson(resHeld)).count;
       expect(countHeld).toBe(countBefore + 1);
 
       // 3. Fix the stock, then post the held sale
@@ -102,7 +106,7 @@ describe("M4b admin inbox integration", () => {
       // 4. Verify count dropped back
       const resAfter = await call(adminSessionA, "GET", "/admin/inbox/count");
       expect(resAfter.status).toBe(200);
-      const countAfter = (await resAfter.json()).count;
+      const countAfter = (await readJson(resAfter)).count;
       expect(countAfter).toBe(countBefore);
 
       // 5. Verify admin_inbox_seen is unchanged
@@ -138,24 +142,24 @@ describe("M4b admin inbox integration", () => {
     expect((await call(adminSessionA, "POST", "/admin/counter/sales", body)).status).toBe(201);
     const voidRes = await call(adminSessionA, "POST", `/admin/counter/sales/${saleId}/void`, { reason: "Customer changed mind" });
     expect(voidRes.status).toBe(200);
-    const saleNumber = (await voidRes.json()).sale_number;
+    const saleNumber = (await readJson(voidRes)).sale_number;
 
     try {
       // Admin A (actor) views inbox: void event should NOT be unread
       const resA = await call(adminSessionA, "GET", "/admin/inbox");
       expect(resA.status).toBe(200);
-      const dataA = await resA.json();
-      const eventA = dataA.events?.find((e: any) => e.sale_number === saleNumber);
+      const dataA = await readJson<Inbox>(resA);
+      const eventA = dataA.events?.find((e) => e.sale_number === saleNumber);
       expect(eventA).toBeDefined();
-      expect(eventA.unread).toBe(false);
+      expect(eventA?.unread).toBe(false);
 
       // Admin B (different user) views inbox: void event MUST be unread
       const resB = await call(adminSessionB, "GET", "/admin/inbox");
       expect(resB.status).toBe(200);
-      const dataB = await resB.json();
-      const eventB = dataB.events?.find((e: any) => e.sale_number === saleNumber);
+      const dataB = await readJson<Inbox>(resB);
+      const eventB = dataB.events?.find((e) => e.sale_number === saleNumber);
       expect(eventB).toBeDefined();
-      expect(eventB.unread).toBe(true);
+      expect(eventB?.unread).toBe(true);
     } finally {
       // The voided sale is a ledger record and stays, as in the m3a tests.
     }
@@ -168,17 +172,17 @@ describe("M4b admin inbox integration", () => {
     expect((await call(adminSessionB, "POST", "/admin/counter/sales", body)).status).toBe(201);
     const voidRes = await call(adminSessionB, "POST", `/admin/counter/sales/${body.id}/void`, { reason: "seen_through test" });
     expect(voidRes.status).toBe(200);
-    const saleNumber = (await voidRes.json()).sale_number;
+    const saleNumber = (await readJson(voidRes)).sale_number;
 
     const seenRes = await call(adminSessionA, "POST", "/admin/inbox/seen", {
       seen_through: new Date(Date.now() - 3600 * 1000).toISOString(),
     });
     expect(seenRes.status).toBe(204);
 
-    const inbox = await (await call(adminSessionA, "GET", "/admin/inbox")).json();
-    const event = inbox.events?.find((e: any) => e.sale_number === saleNumber);
+    const inbox = await readJson<Inbox>(await call(adminSessionA, "GET", "/admin/inbox"));
+    const event = inbox.events?.find((e) => e.sale_number === saleNumber);
     expect(event).toBeDefined();
-    expect(event.unread).toBe(true);
+    expect(event?.unread).toBe(true);
   });
 
   it("a staff token gets the counts the Seller keys open, events: null, and no other key", async () => {
@@ -186,7 +190,7 @@ describe("M4b admin inbox integration", () => {
     try {
       const res = await call(adminSessionB, "GET", "/admin/inbox");
       expect(res.status).toBe(200);
-      const body = await res.json();
+      const body = await readJson<Inbox & JsonObject>(res);
 
       expect(body.events).toBeNull();
       expect(body.events_total).toBeNull();
@@ -201,7 +205,7 @@ describe("M4b admin inbox integration", () => {
         "seen_at",
       ]);
 
-      const keys = body.needs_you.map((item: any) => item.key);
+      const keys = body.needs_you.map((item) => item.key);
       // #538 (rbac-v1 §10.3, BA-9): items follow keys; the Seller holds orders.manage and reviews.moderate too.
       expect(keys.sort()).toEqual(["holds_overdue", "low_stock", "orders_pending", "reviews_pending"]);
     } finally {

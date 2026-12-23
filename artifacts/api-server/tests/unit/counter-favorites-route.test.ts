@@ -16,6 +16,7 @@ vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => ({
 }));
 vi.mock("../../src/lib/audit", () => ({ writeAudit: mocks.audit }));
 import favorites from "../../src/routes/admin/counter-favorites";
+import { readJson, type JsonObject } from "../helpers/http.js";
 
 const WATCH = "00000000-0000-4000-8000-0000000000a1";
 const CANDLE = "00000000-0000-4000-8000-0000000000a2";
@@ -72,7 +73,7 @@ const send = async (method: string, path: string, body?: unknown) => {
   const res = await fetch(`${base}${path}`, {
     method, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body),
   });
-  return { status: res.status, body: await res.json() };
+  return { status: res.status, body: await readJson<{ items: Array<{ title: string }> } & JsonObject>(res) };
 };
 const add = (product_id: unknown) => send("POST", "/favorites", { product_id });
 

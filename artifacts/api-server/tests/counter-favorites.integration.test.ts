@@ -4,6 +4,7 @@ import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
 import { createStockedVariant } from "./helpers/stocked-variant.js";
 import { serviceClient } from "./helpers/store.js";
+import { readJson } from "./helpers/http.js";
 
 /**
  * #578 the till's favourites through Express and the database: the owner edits one list of at most 5 products, a seller
@@ -14,6 +15,8 @@ const BASE = `http://localhost:${process.env.PORT || "5000"}/api/admin/counter`;
 const MISSING = "00000000-0000-4000-8000-00000057dead";
 const db = serviceClient();
 type Favorite = { product_id: string; title: string; price_min: number; price_max: number };
+/** Every favourites and lookup answer: a list, and on a refusal its error. */
+type Answer = { items: Array<Favorite & Record<string, unknown>>; matched_by?: string; error?: string };
 
 let session: AuthSession;
 let products: string[] = [];
@@ -24,7 +27,7 @@ const call = async (method: string, path: string, body?: unknown) => {
     headers: { Authorization: `Bearer ${session.accessToken}`, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  return { status: res.status, body: await res.json() };
+  return { status: res.status, body: await readJson<Answer>(res) };
 };
 const add = (product_id: string) => call("POST", "/favorites", { product_id });
 const ids = (r: { body: { items: Favorite[] } }) => r.body.items.map((i) => i.product_id);

@@ -20,7 +20,7 @@ afterEach(cleanup);
 
 const panel = (till: TillPayment, outcome: Outcome | null = null, onWithdraw = () => {}) =>
   React.createElement(CounterCheckoutPanel, {
-    priced: { bundle_discount: 0, total_amount: 30 }, isOwner: false, discount: "", onDiscountChange: () => {}, till,
+    priced: { bundle_discount: 0, total_amount: 30 }, overridesLimits: false, discount: "", onDiscountChange: () => {}, till,
     tenderedAmount: "", onTenderedAmountChange: () => {}, hasValidCashTender: true, changeAmount: 0, pending: false,
     outcome, hasLines: true, onCompleteClick: () => {}, onViewReceipt: () => {}, onWithdraw,
   });

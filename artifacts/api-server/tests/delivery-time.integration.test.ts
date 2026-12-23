@@ -4,6 +4,7 @@ import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
 import { createStockedVariant } from "./helpers/stocked-variant.js";
 import { createTestStore, type TestStore } from "./helpers/test-store.js";
+import { readJson, type JsonObject } from "./helpers/http.js";
 
 /**
  * #506, #508, #617 through Express and the database: the owner sets hours and switches them on, a customer picks up without a city or address on a
@@ -19,13 +20,13 @@ let session: AuthSession;
 let methodId: string;
 let productId: string;
 
-const call = async (method: string, path: string, body?: unknown) => {
+const call = async <T = JsonObject>(method: string, path: string, body?: unknown) => {
   const res = await fetch(`${ORIGIN}/api${path}`, {
     method,
     headers: { ...store.headers, Authorization: `Bearer ${session.accessToken}`, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  return { status: res.status, body: await res.json() };
+  return { status: res.status, body: await readJson<T>(res) };
 };
 const order = (delivery_time?: unknown) => call("POST", "/orders", {
   items: [{ product_id: productId, quantity: 1 }], customer_name: "Test", customer_phone: session.phone,
@@ -62,7 +63,7 @@ describe("a pickup with a chosen day and hours (#506, #508)", () => {
     // #617: the hours count only once the store switches them on.
     expect((await days()).at(-1)!.slots).toBeNull();
     expect(await call("PATCH", "/admin/settings", { delivery_slots_enabled: "true" })).toMatchObject({ status: 200 });
-    const { body: listed } = await call("GET", "/delivery-methods");
+    const { body: listed } = await call<{ methods: JsonObject[] }>("GET", "/delivery-methods");
     expect(listed.methods[0]).toMatchObject({ id: methodId, promised_from: expect.any(String), promised_to: expect.any(String) });
 
     const day = (await days()).at(-1)!;

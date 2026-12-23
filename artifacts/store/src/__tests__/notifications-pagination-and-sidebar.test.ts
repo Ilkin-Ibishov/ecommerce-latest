@@ -76,11 +76,7 @@ describe("NotificationCenterPage pagination and AdminSidebar sticky/no-scroll", 
 
     const { hook } = memoryLocation({ path: "/admin/notifications", searchPath: "page=2", record: true });
     render(
-      React.createElement(
-        WouterRouter,
-        { hook },
-        React.createElement(NotificationCenterPage),
-      ),
+      React.createElement(WouterRouter, { hook, children: React.createElement(NotificationCenterPage) }),
     );
 
     await waitFor(() => {
@@ -94,10 +90,9 @@ describe("NotificationCenterPage pagination and AdminSidebar sticky/no-scroll", 
   it("renders AdminSidebar with sticky top-0 full dvh height, no inset-auto override, and hidden desktop scrollbar", () => {
     const { hook } = memoryLocation({ path: "/admin/notifications", record: true });
     const { container } = render(
-      React.createElement(
-        WouterRouter,
-        { hook },
-        React.createElement(AdminSidebar, {
+      React.createElement(WouterRouter, {
+        hook,
+        children: React.createElement(AdminSidebar, {
           sidebarRef: { current: null },
           closeButtonRef: { current: null },
           isMobile: false,
@@ -111,7 +106,7 @@ describe("NotificationCenterPage pagination and AdminSidebar sticky/no-scroll", 
           setAdminLocale: () => {},
           onSignOut: () => {},
         }),
-      ),
+      }),
     );
 
     const aside = container.querySelector("#admin-sidebar");

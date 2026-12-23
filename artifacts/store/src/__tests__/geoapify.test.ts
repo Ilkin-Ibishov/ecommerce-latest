@@ -20,7 +20,7 @@ describe("geoapify client", () => {
 
   it("filters autocomplete requests to Azerbaijan and drops out-of-bounds results", async () => {
     vi.stubEnv("VITE_MAP_SEARCH_KEY", "geo-key");
-    const fetchImpl = vi.fn(async () => new Response(JSON.stringify({
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL) => new Response(JSON.stringify({
       results: [
         { place_id: "p1", formatted: "Nizami küçəsi 3, Bakı", lat: 40.4093004, lon: 49.8671001 },
         { place_id: "p2", formatted: "Paris", lat: 48.8566, lon: 2.3522 },

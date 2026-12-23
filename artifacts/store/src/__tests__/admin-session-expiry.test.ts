@@ -88,7 +88,7 @@ afterEach(() => {
 describe("SHL-007: AdminLayout auth subscription, role states, and resilient logout", () => {
   it("switches to sign-in screen without reload when onAuthStateChange emits SIGNED_OUT", async () => {
     const { hook } = memoryLocation({ path: "/admin" });
-    render(h(WouterRouter, { hook }, h(AdminLayout, null, h("div", { "data-testid": "admin-child" }, "Dashboard Body"))));
+    render(h(WouterRouter, { hook, children: h(AdminLayout, null, h("div", { "data-testid": "admin-child" }, "Dashboard Body")) }));
 
     await waitFor(() => {
       expect(screen.getByTestId("admin-child")).toBeTruthy();
@@ -100,13 +100,13 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
 
     await waitFor(() => {
       expect(screen.queryByTestId("admin-child")).toBeNull();
-      expect(screen.getByRole("heading", { name: "Sign in", exact: true })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
     });
   });
 
   it("switches to sign-in screen when ADMIN_UNAUTHORIZED_EVENT fires", async () => {
     const { hook } = memoryLocation({ path: "/admin" });
-    render(h(WouterRouter, { hook }, h(AdminLayout, null, h("div", { "data-testid": "admin-child" }, "Dashboard Body"))));
+    render(h(WouterRouter, { hook, children: h(AdminLayout, null, h("div", { "data-testid": "admin-child" }, "Dashboard Body")) }));
 
     await waitFor(() => {
       expect(screen.getByTestId("admin-child")).toBeTruthy();
@@ -118,7 +118,7 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
 
     await waitFor(() => {
       expect(screen.queryByTestId("admin-child")).toBeNull();
-      expect(screen.getByRole("heading", { name: "Sign in", exact: true })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
       expect(screen.getByText("Session ended. Please sign in again for security.")).toBeTruthy();
     });
   });
@@ -126,7 +126,7 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
   it("distinguishes signed-in customer (offers Sign Out) from failed role query (offers Retry)", async () => {
     mockRoleResult({ role: "customer" });
     const { hook } = memoryLocation({ path: "/admin" });
-    const first = render(h(WouterRouter, { hook }, h(AdminLayout, null, h("div", null, "Body"))));
+    const first = render(h(WouterRouter, { hook, children: h(AdminLayout, null, h("div", null, "Body")) }));
 
     await waitFor(() => {
       expect(screen.getByText("This section is for administrators only")).toBeTruthy();
@@ -135,7 +135,7 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
     first.unmount();
 
     mockRoleResult(null, { code: "500", message: "connection lost" });
-    render(h(WouterRouter, { hook }, h(AdminLayout, null, h("div", null, "Body"))));
+    render(h(WouterRouter, { hook, children: h(AdminLayout, null, h("div", null, "Body")) }));
 
     await waitFor(() => {
       expect(screen.getByRole("alert")).toBeTruthy();
@@ -147,7 +147,7 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
     mocks.fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
 
     const { hook } = memoryLocation({ path: "/admin" });
-    render(h(WouterRouter, { hook }, h(AdminLayout, null, h("div", { "data-testid": "admin-child" }, "Dashboard Body"))));
+    render(h(WouterRouter, { hook, children: h(AdminLayout, null, h("div", { "data-testid": "admin-child" }, "Dashboard Body")) }));
 
     await waitFor(() => {
       expect(screen.getByTestId("admin-child")).toBeTruthy();

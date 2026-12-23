@@ -4,6 +4,7 @@
  * Uses the dev-only `/api/dev/mock-otp` endpoint to inject an OTP code,
  * then verifies it via `/api/auth/otp/verify` to obtain session tokens.
  */
+import { readJson } from "./http.js";
 
 export interface AuthSession {
   accessToken: string;
@@ -37,13 +38,13 @@ export async function loginTestUser(
   });
 
   if (!mockRes.ok) {
-    const err = await mockRes.json().catch(() => ({ error: mockRes.statusText }));
+    const err = await readJson(mockRes).catch(() => ({ error: mockRes.statusText }));
     throw new Error(
       `[loginTestUser] mock-otp failed (${mockRes.status}): ${err.error ?? JSON.stringify(err)}`
     );
   }
 
-  const { code } = (await mockRes.json()) as { code: string };
+  const { code } = await readJson<{ code: string }>(mockRes);
 
   // 2. Verify OTP to get session tokens
   const verifyRes = await fetch(`${baseUrl}/api/auth/otp/verify`, {
@@ -53,17 +54,17 @@ export async function loginTestUser(
   });
 
   if (!verifyRes.ok) {
-    const err = await verifyRes.json().catch(() => ({ error: verifyRes.statusText }));
+    const err = await readJson(verifyRes).catch(() => ({ error: verifyRes.statusText }));
     throw new Error(
       `[loginTestUser] otp/verify failed (${verifyRes.status}): ${err.error ?? JSON.stringify(err)}`
     );
   }
 
-  const session = (await verifyRes.json()) as {
+  const session = await readJson<{
     success: boolean;
     access_token: string;
     refresh_token: string;
-  };
+  }>(verifyRes);
 
   // 3. Extract userId from JWT payload (Supabase JWTs use `sub` for user ID)
   const userId = extractUserIdFromJwt(session.access_token);

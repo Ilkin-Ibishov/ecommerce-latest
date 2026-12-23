@@ -130,11 +130,7 @@ describe("#440 UI: verified phone checkout, Today queue, and Orders aged holds",
     });
     const loc = memoryLocation({ path: "/admin/orders?view=aged_holds", record: true });
     render(
-      React.createElement(
-        WouterRouter,
-        { hook: loc.hook },
-        React.createElement(AgedOrderHoldsView, { hours: "48" }),
-      ),
+      React.createElement(WouterRouter, { hook: loc.hook, children: React.createElement(AgedOrderHoldsView, { hours: "48" }) }),
     );
     await waitFor(() => expect(screen.getByText("#11111111")).toBeTruthy());
     expect(screen.getByText("Admin.OrderDesk.markNoAnswer")).toBeTruthy();

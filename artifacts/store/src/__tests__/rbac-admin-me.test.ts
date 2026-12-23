@@ -89,7 +89,7 @@ describe("#541 loadAdminAccess", () => {
 describe("#541 AdminLayout follows /admin/me", () => {
   const renderAt = (path: string) => {
     const location = memoryLocation({ path, record: true });
-    render(h(WouterRouter, { hook: location.hook }, h(AdminLayout, null, h("div", { "data-testid": "page" }, "Body"))));
+    render(h(WouterRouter, { hook: location.hook, children: h(AdminLayout, null, h("div", { "data-testid": "page" }, "Body")) }));
     return location;
   };
   const menuHas = (name: string) => screen.queryAllByRole("link", { name: new RegExp(`^${name}`) }).length > 0;

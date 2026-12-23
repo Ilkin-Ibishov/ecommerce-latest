@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { loginTestUser, type AuthSession } from "./auth.js";
+import { generatePhone } from "./isolation.js";
 import { serviceClient } from "./store.js";
 
 /**
@@ -40,4 +42,17 @@ export async function createTestStore(label: string): Promise<TestStore> {
       await db.from("stores").delete().eq("id", id);
     },
   };
+}
+
+/**
+ * Signs a new phone in to `store` and makes that user its admin (owner).
+ *
+ * Never sign in a standing phone such as `+994550000001` from a parallel file: the dev OTP store keeps one code per
+ * phone, so two files signing it in at once overwrite each other's code and one verify fails (#575).
+ */
+export async function loginStoreAdmin(origin: string, store: TestStore): Promise<AuthSession> {
+  const session = await loginTestUser(origin, generatePhone(), store.headers);
+  const { error } = await store.db.from("users").update({ role: "admin" }).eq("id", session.userId);
+  if (error) throw new Error(`[loginStoreAdmin] users update: ${error.message}`);
+  return session;
 }

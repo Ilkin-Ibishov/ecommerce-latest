@@ -155,7 +155,7 @@ describe("M3a counter ledger", () => {
       anon.rpc("counter_sale_json", { p_id: id }),
     ]);
     calls.forEach((c) => expect(c.error?.code).toBe("42501"));
-    for (const table of ["counter_sales", "counter_sale_lines", "bundles", "bundle_lines"]) {
+    for (const table of ["counter_sales", "counter_sale_lines", "bundles", "bundle_lines"] as const) {
       const { data } = await anon.from(table).select("*").limit(1);
       expect(data ?? []).toEqual([]);
     }

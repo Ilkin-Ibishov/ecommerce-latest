@@ -77,7 +77,7 @@ const fill = async (d: ReturnType<typeof within>) => {
   fireEvent.change(field(d, "Qeyd"), { target: { value: "kuryerə" } });
   await waitFor(() => expect((field(d, "Kim götürdü") as HTMLSelectElement).value).toBe("u-me"));
 };
-const save = (d: ReturnType<typeof within>) => d.getByRole<HTMLButtonElement>("button", { name: "Xərci saxla" });
+const save = (d: ReturnType<typeof within>) => d.getByRole("button", { name: "Xərci saxla" }) as HTMLButtonElement;
 
 describe("a cash expense from the till", () => {
   it("only a person who may record one sees the button", () => {

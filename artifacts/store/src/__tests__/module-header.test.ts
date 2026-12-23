@@ -24,11 +24,7 @@ function renderHeader(path: string, role: "admin" | "staff" = "admin") {
   if (!route) throw new Error("no module header for " + path);
   const { hook } = memoryLocation({ path, static: true });
   render(
-    React.createElement(
-      I18nProvider, { locale: "en", includeAdmin: true },
-      React.createElement(Router, { hook },
-        React.createElement(ModuleHeader, { route, setActionsSlot: () => undefined, setSubtitleSlot: () => undefined })),
-    ),
+    React.createElement(I18nProvider, { locale: "en", includeAdmin: true, children: React.createElement(Router, { hook, children: React.createElement(ModuleHeader, { route, setActionsSlot: () => undefined, setSubtitleSlot: () => undefined }) }) }),
   );
 }
 

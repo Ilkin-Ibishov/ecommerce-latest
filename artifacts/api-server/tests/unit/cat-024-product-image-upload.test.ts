@@ -142,7 +142,7 @@ beforeEach(() => {
 
 async function postImage(bytes: Uint8Array, filename = "photo.png") {
   const fd = new FormData();
-  fd.append("file", new Blob([bytes], { type: "image/png" }), filename);
+  fd.append("file", new Blob([Uint8Array.from(bytes)], { type: "image/png" }), filename);
   return fetch(`${baseUrl}/api/admin/products/prod-1/images/upload`, { method: "POST", body: fd });
 }
 

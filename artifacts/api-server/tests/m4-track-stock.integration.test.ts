@@ -14,7 +14,7 @@ const db = serviceClient();
 let session: AuthSession;
 let actorId: string;
 
-const setRole = (role: Database["public"]["Enums"]["user_role"]) =>
+const setRole = (role: Database["public"]["Tables"]["users"]["Update"]["role"]) =>
   db.from("users").update({ role }).eq("id", session.userId);
 
 const sale = (lines: { variant_id: string; quantity: number; price: number }[], id = randomUUID()) => {

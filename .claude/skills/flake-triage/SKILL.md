@@ -50,7 +50,5 @@ Run the file alone, then beside the full tier, then twice on the same database
 ## Known flaky, each with its issue
 
 - `counter-sale.spec.ts` "completes counter sale with wedge scanner at desktop width" times out now and then.
-- Two files sign in the same standing admin phone at once (#575).
-- `goods-receipts-post-route.integration.test.ts` answers 409 beside other stock tests locally (#317).
 
 Add a line only after step 3, with its issue number.

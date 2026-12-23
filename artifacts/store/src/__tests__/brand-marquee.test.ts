@@ -21,11 +21,7 @@ function makeBrands(count: number): BrandEntry[] {
 function renderStrip(brands: BrandEntry[], locale = "az") {
   const { hook } = memoryLocation({ path: `/${locale}` });
   return render(
-    React.createElement(
-      WouterRouter,
-      { hook },
-      React.createElement(I18nProvider, { locale }, React.createElement(BrandStrip, { brands, locale })),
-    ),
+    React.createElement(WouterRouter, { hook, children: React.createElement(I18nProvider, { locale, children: React.createElement(BrandStrip, { brands, locale }) }) }),
   );
 }
 

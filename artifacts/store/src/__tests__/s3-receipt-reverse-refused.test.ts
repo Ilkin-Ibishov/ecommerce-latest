@@ -17,7 +17,7 @@ import { useReceiptActions } from "@/pages/admin/receipt-detail/useReceiptAction
 
 function setup() {
   return renderHook(() => useReceiptActions({
-    receiptId: "r1", receipt: null, lines: [], fetchReceipt: vi.fn(async () => undefined),
+    receiptId: "r1", receipt: null, lines: [], seesCost: true, fetchReceipt: vi.fn(async () => undefined),
     actionLoading: false, setActionLoading: vi.fn(), setErrorMsg: vi.fn(), confirm: vi.fn(async () => true),
   }));
 }

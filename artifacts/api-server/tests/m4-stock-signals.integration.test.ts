@@ -7,6 +7,7 @@ import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
 import { DEFAULT_STORE_ID, anonClient, serviceClient } from "./helpers/store.js";
 import { createCourier, giveOrderCourier, removeCourier } from "./helpers/courier.js";
+import { readJson } from "./helpers/http.js";
 
 /** Phase M4 Stock Signals integration suite: RPCs, route endpoints, and RBAC privacy. */
 const BASE = `http://localhost:${process.env.PORT || "5000"}/api`;
@@ -27,7 +28,7 @@ const call = (method: string, path: string, body?: unknown) =>
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
-const setRole = (role: Database["public"]["Enums"]["user_role"]) =>
+const setRole = (role: Database["public"]["Tables"]["users"]["Update"]["role"]) =>
   db.from("users").update({ role }).eq("id", session.userId);
 
 const sale = (lines: { variant_id: string; quantity: number; price: number }[], id = randomUUID()) => {
@@ -127,7 +128,7 @@ describe("Phase M4 Stock Signals Integration Tests", () => {
     await setRole("staff");
     const staffRes = await call("GET", `/admin/inventory/signals/dead-stock?days=90&variant_ids=${deadVarId}`);
     expect(staffRes.status).toBe(200);
-    const staffJson = (await staffRes.json()) as { total_dead_capital?: number; variants?: Record<string, unknown>[] };
+    const staffJson = await readJson<{ total_dead_capital?: number; variants?: Record<string, unknown>[] }>(staffRes);
     expect(staffJson).not.toHaveProperty("total_dead_capital");
     expect(staffJson.variants ?? []).toHaveLength(1);
     const staffVar = (staffJson.variants ?? []).find((v) => v.variant_id === deadVarId);
@@ -138,7 +139,7 @@ describe("Phase M4 Stock Signals Integration Tests", () => {
     await setRole("admin");
     const adminRes = await call("GET", `/admin/inventory/signals/dead-stock?days=90&variant_ids=${deadVarId}`);
     expect(adminRes.status).toBe(200);
-    const adminJson = (await adminRes.json()) as { total_dead_capital?: number; variants?: Record<string, unknown>[] };
+    const adminJson = await readJson<{ total_dead_capital?: number; variants?: Record<string, unknown>[] }>(adminRes);
     expect(typeof adminJson.total_dead_capital).toBe("number");
     expect(adminJson.variants ?? []).toHaveLength(1);
     const adminVar = (adminJson.variants ?? []).find((v) => v.variant_id === deadVarId);
@@ -176,7 +177,7 @@ describe("Phase M4 Stock Signals Integration Tests", () => {
 
     const res = await call("GET", "/admin/inventory/signals/reorder?windowDays=28&targetDays=60&minSales=3");
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { suggestions: unknown };
+    const body = await readJson<{ suggestions: unknown }>(res);
     expect(Array.isArray(body.suggestions)).toBe(true);
 
     // The route has no variant filter and returns every candidate in the shared test project,

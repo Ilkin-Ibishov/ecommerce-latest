@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { createRequire } from "node:module";
 import type { Request, Response, NextFunction } from "express";
+import { readJson } from "../helpers/http.js";
 
 // Runs under `pnpm test:unit` (store-unit project, no DB/env required).
 const h = vi.hoisted(() => ({
@@ -126,7 +127,7 @@ beforeEach(() => {
 
 async function postFile(endpoint: "/api/site-settings/upload/logo" | "/api/site-settings/upload/favicon", bytes: Uint8Array, filename: string, mime = "image/png") {
   const fd = new FormData();
-  fd.append("file", new Blob([bytes], { type: mime }), filename);
+  fd.append("file", new Blob([Uint8Array.from(bytes)], { type: mime }), filename);
   return fetch(`${baseUrl}${endpoint}`, { method: "POST", body: fd });
 }
 
@@ -184,7 +185,7 @@ describe("CNT-001: site-settings logo & favicon upload auth and size limits", ()
     const res = await postFile("/api/site-settings/upload/logo", validPng, "logo.png");
 
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { url: string; path: string };
+    const body = await readJson<{ url: string; path: string }>(res);
     // objects live under <store_id>/
     expect(body.path).toMatch(/^[0-9a-f-]{36}\/logos\/.*\.png$/);
     expect(h.storageUploadSpy).toHaveBeenCalledTimes(1);

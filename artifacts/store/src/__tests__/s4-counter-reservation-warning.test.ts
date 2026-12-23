@@ -43,11 +43,11 @@ function Panel({ lines, onComplete }: { lines: CartLine[]; onComplete: () => voi
   const sig = reservedTakesSignature(takes);
   const [confirmed, setConfirmed] = useState<string | null>(null);
   return React.createElement(CounterCheckoutPanel, {
-    priced: { bundle_discount: 0, total_amount: 20 }, isOwner: false, discount: "", onDiscountChange: () => {},
+    priced: { bundle_discount: 0, total_amount: 20 }, overridesLimits: false, discount: "", onDiscountChange: () => {},
     // S6: the payment state is one object (useTillPayment); a card sale needs nothing more before Complete.
     till: {
       choice: "card", setChoice: () => {}, split: {}, setSplit: () => {}, customer: null, setCustomer: () => {},
-      cardToCardLabel: "", legs: [{ method: "card", amount: 20 }], problem: null, debtAmount: 0, needsCustomer: false, reset: () => {},
+      cardToCardLabel: "", allowZeroPriceSale: false, legs: [{ method: "card", amount: 20 }], problem: null, debtAmount: 0, needsCustomer: false, reset: () => {},
     },
     tenderedAmount: "", onTenderedAmountChange: () => {},
     hasValidCashTender: true, changeAmount: 0, pending: false, outcome: null, hasLines: true,
