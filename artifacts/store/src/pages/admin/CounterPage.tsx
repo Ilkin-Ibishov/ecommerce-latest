@@ -44,12 +44,10 @@ export default function CounterPage() {
   const [lookupBusy, setLookupBusy] = useState(false);
   const lookup = useRef<LookupBoxHandle>(null);
   const { menuHidden } = useContext(AdminMenuContext);
-  const didMountMenuRef = useRef(false);
+  const prevMenuHiddenRef = useRef(menuHidden);
   useEffect(() => {
-    if (!didMountMenuRef.current) {
-      didMountMenuRef.current = true;
-      return;
-    }
+    if (prevMenuHiddenRef.current === menuHidden) return;
+    prevMenuHiddenRef.current = menuHidden;
     lookup.current?.focus();
   }, [menuHidden]);
   const favorites = useCounterFavorites();
