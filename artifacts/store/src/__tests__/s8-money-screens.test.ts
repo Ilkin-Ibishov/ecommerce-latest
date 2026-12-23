@@ -20,6 +20,7 @@ import { ExpenseForm } from "@/components/admin/money/ExpenseForm";
 import { BankCardDays } from "@/components/admin/money/BankCardDays";
 import { MoneySummaryCard } from "@/components/admin/money/MoneySummaryCard";
 import { MoneyInByDay } from "@/components/admin/money/MoneyInByDay";
+import { ExpenseList } from "@/components/admin/money/ExpenseList";
 import { bakuToday, lastDays, monthSoFar, type CardDay, type MoneySummary } from "@/components/admin/money/money-api";
 
 const people = [{ id: "u-1", full_name: "Seller", role: "staff" }];
@@ -90,6 +91,32 @@ describe("the expense form", () => {
     expect(button().disabled).toBe(false);
     fireEvent.change(screen.getByLabelText(lab("Admin.Money.spentOnLabel")), { target: { value: "2999-01-01" } });
     expect(button().disabled).toBe(true);
+  });
+});
+
+describe("the expense reasons (#613)", () => {
+  it("offers the owner's 10 reasons in order on the money page too, without the retired packaging", () => {
+    render(React.createElement(ExpenseForm, { people, owner: true, onSaved: vi.fn() }));
+    const options = Array.from((screen.getByLabelText(lab("Admin.Money.categoryLabel")) as HTMLSelectElement).options).slice(1);
+    expect(options.map((o) => o.value)).toEqual(["rent", "utilities", "office", "salary", "salary_advance", "courier",
+      "transport", "marketing", "tax", "other"]);
+  });
+  it("still names an old packaging expense and a new one in the list and the summary", () => {
+    render(React.createElement(ExpenseList, { onChanged: vi.fn(), rows: [
+      { id: "e-1", category: "packaging", amount: 3, paid_from: "cash", spent_on: "2026-12-20", note: "old", reversed: false },
+      { id: "e-2", category: "salary_advance", amount: 50, paid_from: "cash", spent_on: "2026-12-23", note: "new", reversed: false },
+    ] }));
+    expect(screen.getByText("Admin.Money.catPackaging")).toBeTruthy();
+    expect(screen.getByText("Admin.Money.catSalaryAdvance")).toBeTruthy();
+    cleanup();
+    const summary = {
+      till: { revenue: 0 }, online: { goods: 0, delivery_fees: 0 }, revenue: 0, cogs: 0, gross_profit: 0,
+      expenses: { packaging: 3, courier: 15 }, commission_actual: 0, commission_estimated: 0, net_profit: -18,
+      lines_without_cost: 0, money_in: {}, money_in_by_day: [],
+    } as unknown as MoneySummary;
+    render(React.createElement(MoneySummaryCard, { summary }));
+    expect(screen.getByText("Admin.Money.catPackaging")).toBeTruthy();
+    expect(screen.getByText("Admin.Money.catCourier")).toBeTruthy();
   });
 });
 
