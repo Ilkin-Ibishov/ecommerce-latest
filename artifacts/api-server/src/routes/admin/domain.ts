@@ -12,6 +12,7 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { storeIdOf } from "../../lib/store-scope";
 import { config } from "../../lib/config";
 import { sendInternalError } from "../../lib/db-error";
+import { writeAudit } from "../../lib/audit";
 import { checkTxt, hostnameProblem, newVerifyToken, normalizeHostname, txtRecordName } from "../../lib/custom-domain";
 import { loadPlanState } from "../../lib/platform/plan-io";
 import { apexOf, deleteOwnDomainRow, findOwnDomain, insertOwnDomain, makeOwnDomainPrimary, markTxtVerified, removeOwnDomain, wwwOf, type OwnDomainRow } from "../../lib/platform/own-domain";
@@ -58,6 +59,10 @@ router.get("/admin/domain", requireAdmin, async (req: Request, res: Response): P
   }
 });
 
+function audit(req: Request, action: string, details: Record<string, unknown>): void {
+  writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action, entityType: "own_domain", entityId: null, details: { label: details.hostname, ...details } });
+}
+
 router.post("/admin/domain", requireAdmin, async (req: Request, res: Response): Promise<void> => {
   try {
     if (!(await planAllows(req, res, true))) return;
@@ -85,6 +90,8 @@ router.post("/admin/domain", requireAdmin, async (req: Request, res: Response): 
       res.status(409).json({ error: "domain_exists" });
       return;
     }
+    // #653: the store's own domain is part of Kim nə etdi (add, live, remove).
+    audit(req, "add_own_domain", { hostname });
     res.status(201).json({ data: { domain: view(row), records: recordsOf(row, cfg) } });
   } catch (err) {
     if ((err as { code?: string }).code === "23505") {
@@ -132,8 +139,10 @@ router.post("/admin/domain/check", requireAdmin, async (req: Request, res: Respo
       res.json({ data: { status: state === "error" ? "hosting_error" : state, domain: view(row), records } });
       return;
     }
+    const wasPrimary = row.is_primary;
     await makeOwnDomainPrimary(row);
     row.is_primary = true;
+    if (!wasPrimary) audit(req, "activate_own_domain", { hostname: row.hostname });
     res.json({ data: { status: "active", domain: view(row), records } });
   } catch (err) {
     sendInternalError(req, res, { err }, "admin domain: check failed");
@@ -151,6 +160,7 @@ router.delete("/admin/domain", requireAdmin, async (req: Request, res: Response)
       res.status(502).json({ error: "hosting_remove_failed" });
       return;
     }
+    audit(req, "remove_own_domain", { hostname: row.hostname });
     res.json({ data: { removed: row.hostname } });
   } catch (err) {
     sendInternalError(req, res, { err }, "admin domain: remove failed");

@@ -12,12 +12,14 @@
  * Session logic uses evaluateImpersonation / isSessionExpired from
  * lib/platform/impersonation.ts.
  */
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Request } from "express";
 import { z } from "zod";
 import { requireSuperAdmin } from "../../middlewares/requireSuperAdmin";
 import { validate } from "../../middlewares/validate";
 import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { writePlatformAudit } from "../../lib/platform/audit";
+import { writeAudit } from "../../lib/audit";
+import { getAdminSupabase } from "../../lib/supabase";
 import { IMPERSONATION_MAX_DURATION_MS, isSessionExpired } from "../../lib/platform/impersonation";
 import { param } from "../../lib/param";
 import { sendInternalError } from "../../lib/db-error";
@@ -34,6 +36,14 @@ const StartImpersonationBody = z.object({
 // ---------------------------------------------------------------------------
 // POST /platform/impersonation — start an impersonation session (R10.1)
 // ---------------------------------------------------------------------------
+/** A line in the store's own log; Satio support is not a store member, so the line has no actor id. */
+function supportAudit(req: Request, storeId: string, action: string, sessionId: string, details: Record<string, unknown>): void {
+  writeAudit({
+    admin: getAdminSupabase(storeId), req, actorId: null, action, entityType: "support_session", entityId: sessionId,
+    details: { by: "satio_support", ...details },
+  });
+}
+
 router.post(
   "/platform/impersonation",
   requireSuperAdmin,
@@ -94,6 +104,9 @@ router.post(
         expires_at: expiresAt.toISOString(),
       },
     });
+
+    // #653 (owner decision 2026-12-24): the owner sees in Kim nə etdi when Satio support opens their shop.
+    supportAudit(req, store_id, "support_session_started", session.id, { expires_at: expiresAt.toISOString() });
 
     res.status(200).json({ data: session });
   },
@@ -156,6 +169,8 @@ router.delete(
         ended_at: now.toISOString(),
       },
     });
+
+    supportAudit(req, session.store_id, "support_session_ended", sessionId, { end_reason: endReason });
 
     res.status(200).json({ data: { id: sessionId, ended_at: now.toISOString(), end_reason: endReason } });
   },

@@ -24,9 +24,9 @@ const RULES: Array<[RegExp, AuditArea]> = [
   [/counter|void_counter_sale|withdraw_counter_sale/, "counter"],
   [/stock|goods_receipt|stocktake|supplier|variant|gift_box|assembly|bundle|courier_units/, "stock"],
   [/order|courier|carrier|deliver|packing|reservation|customer_return|self_delivery|manual_order/, "orders"],
-  [/store_role|team|user_role|invite|auth_denied/, "team"],
+  [/store_role|team|user_role|invite|auth_denied|password/, "team"],
   [/product|categor|brand|banner|page|comment|coupon/, "storefront"],
-  [/settings|whatsapp|notification|domain|plan/, "settings"],
+  [/settings|whatsapp|notification|domain|plan|support_session/, "settings"],
 ];
 
 export function auditArea(action: string): AuditArea {

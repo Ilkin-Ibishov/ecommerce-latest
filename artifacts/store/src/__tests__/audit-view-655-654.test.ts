@@ -25,6 +25,8 @@ describe("plain words (#655)", () => {
     expect(auditValue(t, "price", null)).toBe("—");
     expect(auditValue(t, "colors", { primary: "1 2 3" })).toBe("Admin.Audit.values.changed");
     expect(auditValue(t, "status", "something_new")).toBe("something_new");
+    expect(auditValue(t, "by", "satio_support")).toBe("Admin.Audit.values.satio_support");
+    expect(auditValue(t, "interval", "yearly")).toBe("Admin.Audit.values.year");
   });
 
   it("colours risky actions red and the rest neutral", () => {
@@ -51,6 +53,13 @@ describe("areas (#654)", () => {
     expect(auditArea("assign_store_role")).toBe("team");
     expect(auditArea("update_product_price")).toBe("storefront");
     expect(auditArea("update_settings")).toBe("settings");
+    // #653 actions.
+    expect(auditArea("reset_staff_password")).toBe("team");
+    expect(auditArea("discounted_counter_sale")).toBe("counter");
+    expect(auditArea("change_order_address")).toBe("orders");
+    expect(auditArea("set_order_delivery_window")).toBe("orders");
+    expect(auditArea("support_session_started")).toBe("settings");
+    expect(auditArea("choose_plan")).toBe("settings");
     const other = KNOWN_AUDIT_ACTIONS.filter((a) => auditArea(a) === "other");
     expect(other).toEqual([]);
     expect(actionsInArea("").length).toBe(KNOWN_AUDIT_ACTIONS.length);

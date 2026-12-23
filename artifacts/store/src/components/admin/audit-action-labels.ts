@@ -1,6 +1,17 @@
 import type { MessageKey } from "@/lib/i18n/messages";
 
 export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
+  // #653: actions that reach the log since 2026-12-24.
+  reset_staff_password: "Admin.Audit.actions.reset_staff_password",
+  change_order_address: "Admin.Audit.actions.change_order_address",
+  set_order_delivery_window: "Admin.Audit.actions.set_order_delivery_window",
+  discounted_counter_sale: "Admin.Audit.actions.discounted_counter_sale",
+  add_own_domain: "Admin.Audit.actions.add_own_domain",
+  activate_own_domain: "Admin.Audit.actions.activate_own_domain",
+  remove_own_domain: "Admin.Audit.actions.remove_own_domain",
+  choose_plan: "Admin.Audit.actions.choose_plan",
+  support_session_started: "Admin.Audit.actions.support_session_started",
+  support_session_ended: "Admin.Audit.actions.support_session_ended",
   add_counter_favorite: "Admin.Audit.actions.add_counter_favorite",
   add_delivery_preset: "Admin.Audit.actions.add_delivery_preset",
   add_goods_receipt_line: "Admin.Audit.actions.add_goods_receipt_line",
@@ -157,6 +168,9 @@ export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
 export const KNOWN_AUDIT_ACTIONS: readonly string[] = Object.keys(ACTION_LABEL_KEYS);
 
 export const ENTITY_LABEL_KEYS: Record<string, MessageKey> = {
+  own_domain: "Admin.Audit.entities.own_domain",
+  plan: "Admin.Audit.entities.plan",
+  support_session: "Admin.Audit.entities.support_session",
   assembly_batch: "Admin.Audit.entities.assembly_batch",
   bank_check: "Admin.Audit.entities.bank_check",
   bank_movement: "Admin.Audit.entities.bank_movement",
@@ -229,6 +243,8 @@ export function getAuditEntityHref(entity: string | null, entityId: string | nul
     case "supplier":
       return "/admin/suppliers";
     case "site_settings":
+      return "/admin/settings";
+    case "own_domain":
       return "/admin/settings";
     case "comment":
       return "/admin/comments";

@@ -1429,6 +1429,7 @@ constraint | counter_sale_payments.counter_sale_payments_pkey | PRIMARY KEY (sal
 constraint | counter_sale_payments.counter_sale_payments_sale_id_fkey | FOREIGN KEY (store_id, sale_id) REFERENCES public.counter_sales(store_id, id) ON DELETE RESTRICT
 constraint | counter_sale_payments.counter_sale_payments_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | counter_sale_payments.trg_counter_sale_payments_sum | TRIGGER DEFERRABLE INITIALLY DEFERRED
+constraint | counter_sales.audit_discounted_counter_sale | TRIGGER DEFERRABLE INITIALLY DEFERRED
 constraint | counter_sales.chk_counter_needs_owner_reason | CHECK (((status <> 'needs_owner'::text) OR (needs_owner_reason IS NOT NULL)))
 constraint | counter_sales.chk_counter_needs_owner_reason_values | CHECK (((needs_owner_reason IS NULL) OR (needs_owner_reason = ANY (ARRAY['on_hand'::text, 'approval'::text]))))
 constraint | counter_sales.chk_counter_sale_deposit | CHECK (((deposit_amount >= (0)::numeric) AND (deposit_amount <= total_amount)))
@@ -3366,6 +3367,43 @@ BEGIN
 END;
 $function$
 
+function | audit_discounted_counter_sale() | CREATE OR REPLACE FUNCTION public.audit_discounted_counter_sale()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_line_discount numeric;
+  v_below_list numeric;
+  v_lines integer;
+  v_list_total numeric;
+BEGIN
+  SELECT COALESCE(sum(l.line_discount), 0),
+         COALESCE(sum(GREATEST(l.list_unit_price - l.charged_unit_price, 0) * l.quantity), 0),
+         count(*) FILTER (WHERE l.line_discount > 0 OR l.charged_unit_price < l.list_unit_price),
+         COALESCE(sum(l.list_unit_price * l.quantity), 0)
+  INTO v_line_discount, v_below_list, v_lines, v_list_total
+  FROM public.counter_sale_lines l
+  WHERE l.store_id = NEW.store_id AND l.sale_id = NEW.id;
+
+  IF NEW.owner_discount > 0 OR v_line_discount > 0 OR v_below_list > 0 THEN
+    INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
+    VALUES (NEW.store_id, NEW.cashier_id, 'discounted_counter_sale', 'counter_sale', NEW.id,
+            jsonb_build_object(
+              'cashier_id', NEW.cashier_id,
+              'sale_discount', NEW.owner_discount,
+              'line_discount', v_line_discount,
+              'below_list', v_below_list,
+              'discounted_lines', v_lines,
+              'list_total', v_list_total,
+              'total', NEW.total_amount,
+              'status', NEW.status));
+  END IF;
+  RETURN NULL;
+END;
+$function$
+
 function | audit_entity_label(p_entity text, p_id uuid) | CREATE OR REPLACE FUNCTION public.audit_entity_label(p_entity text, p_id uuid)
  RETURNS text
  LANGUAGE sql
@@ -3425,6 +3463,17 @@ AS $function$
   END
 $function$
 
+function | audit_jsonb_changes(p_old jsonb, p_new jsonb) | CREATE OR REPLACE FUNCTION public.audit_jsonb_changes(p_old jsonb, p_new jsonb)
+ RETURNS jsonb
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE(jsonb_object_agg(k.key, jsonb_build_array(p_old -> k.key, p_new -> k.key)), '{}'::jsonb)
+  FROM (SELECT jsonb_object_keys(COALESCE(p_old, '{}'::jsonb) || COALESCE(p_new, '{}'::jsonb)) AS key) k
+  WHERE (p_old -> k.key) IS DISTINCT FROM (p_new -> k.key)
+$function$
+
 function | audit_log_fill_labels() | CREATE OR REPLACE FUNCTION public.audit_log_fill_labels()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -3467,6 +3516,37 @@ BEGIN
     RAISE WARNING 'audit_log_fill_labels: %', SQLERRM;
   END;
   RETURN NEW;
+END;
+$function$
+
+function | audit_order_address_change() | CREATE OR REPLACE FUNCTION public.audit_order_address_change()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
+  VALUES (NEW.store_id, NEW.changed_by, 'change_order_address', 'order', NEW.order_id,
+          jsonb_strip_nulls(jsonb_build_object(
+            'changes', public.audit_jsonb_changes(NEW.old_value, NEW.new_value),
+            'reason', NEW.reason,
+            'by', NEW.kind)));
+  RETURN NULL;
+END;
+$function$
+
+function | audit_order_window_change() | CREATE OR REPLACE FUNCTION public.audit_order_window_change()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
+  VALUES (NEW.store_id, NEW.changed_by, 'set_order_delivery_window', 'order', NEW.order_id,
+          jsonb_build_object('changes', public.audit_jsonb_changes(NEW.old_value, NEW.new_value)));
+  RETURN NULL;
 END;
 $function$
 
@@ -15024,9 +15104,13 @@ grant function | assign_order_carrier(p_order uuid, p_carrier uuid, p_actor uuid
 grant function | assign_order_courier(p_order uuid, p_courier uuid, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | assign_order_stock(p_order_id uuid, p_store_id uuid, p_actor_id uuid) | postgres:EXECUTE
 grant function | assign_store_role(p_actor uuid, p_user uuid, p_role_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | audit_discounted_counter_sale() | postgres:EXECUTE, service_role:EXECUTE
 grant function | audit_entity_label(p_entity text, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | audit_entity_label_in(p_store uuid, p_entity text, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | audit_jsonb_changes(p_old jsonb, p_new jsonb) | postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | audit_log_fill_labels() | postgres:EXECUTE, service_role:EXECUTE
+grant function | audit_order_address_change() | postgres:EXECUTE, service_role:EXECUTE
+grant function | audit_order_window_change() | postgres:EXECUTE, service_role:EXECUTE
 grant function | auth_ip_blocked(p_ip text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | bank_expected(p_store_id uuid) | postgres:EXECUTE
 grant function | bank_lock(p_store_id uuid) | postgres:EXECUTE
@@ -16474,6 +16558,7 @@ trigger | public.counter_sale_payments.counter_sale_payments_no_update_delete | 
 trigger | public.counter_sale_payments.trg_counter_sale_payments_guard_store_id | CREATE TRIGGER trg_counter_sale_payments_guard_store_id BEFORE UPDATE ON public.counter_sale_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_sale_payments.trg_counter_sale_payments_store_api_guard | CREATE TRIGGER trg_counter_sale_payments_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_sale_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.counter_sale_payments.trg_counter_sale_payments_sum | CREATE CONSTRAINT TRIGGER trg_counter_sale_payments_sum AFTER INSERT OR DELETE OR UPDATE ON public.counter_sale_payments DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.chk_counter_sale_payments_sum() enabled=O
+trigger | public.counter_sales.audit_discounted_counter_sale | CREATE CONSTRAINT TRIGGER audit_discounted_counter_sale AFTER INSERT ON public.counter_sales DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.audit_discounted_counter_sale() enabled=O
 trigger | public.counter_sales.counter_sales_guard_header_update | CREATE TRIGGER counter_sales_guard_header_update BEFORE UPDATE ON public.counter_sales FOR EACH ROW EXECUTE FUNCTION public.trg_guard_document_header_update() enabled=O
 trigger | public.counter_sales.trg_counter_sale_exchange_no_void | CREATE TRIGGER trg_counter_sale_exchange_no_void BEFORE UPDATE OF status ON public.counter_sales FOR EACH ROW EXECUTE FUNCTION public.trg_counter_sale_exchange_no_void() enabled=O
 trigger | public.counter_sales.trg_counter_sales_guard_store_id | CREATE TRIGGER trg_counter_sales_guard_store_id BEFORE UPDATE ON public.counter_sales FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
@@ -16536,6 +16621,7 @@ trigger | public.messaging_credentials.trg_messaging_credentials_guard_store_id 
 trigger | public.messaging_credentials.trg_messaging_credentials_store_api_guard | CREATE TRIGGER trg_messaging_credentials_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.messaging_credentials FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.notifications.trg_notifications_guard_store_id | CREATE TRIGGER trg_notifications_guard_store_id BEFORE UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.notifications.trg_notifications_store_api_guard | CREATE TRIGGER trg_notifications_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.order_address_changes.audit_order_address_change | CREATE TRIGGER audit_order_address_change AFTER INSERT ON public.order_address_changes FOR EACH ROW EXECUTE FUNCTION public.audit_order_address_change() enabled=O
 trigger | public.order_address_changes.trg_order_address_changes_guard_store_id | CREATE TRIGGER trg_order_address_changes_guard_store_id BEFORE UPDATE ON public.order_address_changes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_address_changes.trg_order_address_changes_store_api_guard | CREATE TRIGGER trg_order_address_changes_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_address_changes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_admin_notes.trg_order_admin_notes_guard_store_id | CREATE TRIGGER trg_order_admin_notes_guard_store_id BEFORE UPDATE ON public.order_admin_notes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
@@ -16571,6 +16657,7 @@ trigger | public.order_transfers.trg_order_transfers_failed_cancel | CREATE TRIG
 trigger | public.order_transfers.trg_order_transfers_guard | CREATE TRIGGER trg_order_transfers_guard BEFORE DELETE OR UPDATE ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.trg_order_transfers_guard() enabled=O
 trigger | public.order_transfers.trg_order_transfers_guard_store_id | CREATE TRIGGER trg_order_transfers_guard_store_id BEFORE UPDATE ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_transfers.trg_order_transfers_store_api_guard | CREATE TRIGGER trg_order_transfers_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.order_window_changes.audit_order_window_change | CREATE TRIGGER audit_order_window_change AFTER INSERT ON public.order_window_changes FOR EACH ROW EXECUTE FUNCTION public.audit_order_window_change() enabled=O
 trigger | public.order_window_changes.trg_order_window_changes_guard_store_id | CREATE TRIGGER trg_order_window_changes_guard_store_id BEFORE UPDATE ON public.order_window_changes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_window_changes.trg_order_window_changes_store_api_guard | CREATE TRIGGER trg_order_window_changes_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_window_changes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.orders.trg_orders_carrier_sync | CREATE TRIGGER trg_orders_carrier_sync BEFORE INSERT OR UPDATE OF courier_id ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_orders_carrier_sync() enabled=O
