@@ -28,6 +28,8 @@ Status letters and sources: `docs/business-rules.md`.
   [delegated 2026-12-14, S8]. The category list is 10 reasons: Kirayə, Kommunal, Ofis xərci, Maaş, Maaş avansı, Kuryer,
   Nəqliyyat, Reklam, Vergi, Digər; Qablaşdırma is retired (old rows keep it). A cash expense can also be recorded from
   the till (Kassa), same form and rules [Ilkin 2026-12-23, #613].
+  An expense dated a day that a cash close or bank check had already counted when it was recorded does not move
+  expected cash or bank again; it still counts in that day's profit [Ilkin 2026-12-24, Pul audit].
 - D Non-sale cash movements are one fixed list: expense, owner take-out, top-up, deposit in, deposit refund, courier
   hand-over, cash refund, debt repayment. Expected cash uses only these [delegated 2026-12-13].
 - D One cash box per store in v1; sellers share it and the close is one count. Expected cash covers everything since

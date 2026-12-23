@@ -47,6 +47,7 @@ export default {
     paidCash: "Cash from the till",
     paidBank: "From the bank",
     spentOnLabel: "Day",
+    spentOnPastHint: "A past day. If a till close or bank check already counted that day, the expected amount stays the same; the expense still comes off that day's profit.",
     paidByLabel: "Who took it",
     noteLabel: "Note",
     saveExpense: "Save expense",

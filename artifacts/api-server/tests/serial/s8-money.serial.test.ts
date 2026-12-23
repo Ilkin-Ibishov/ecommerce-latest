@@ -113,6 +113,22 @@ describe("S8 money page", () => {
     expect(Number((await bank()).expected_in_bank)).toBeCloseTo(start + 1, 2);
   });
 
+  it("does not take a bank expense dated before today's check off the bank again; one dated today it does", async () => {
+    await setRole("admin");
+    const yesterday = new Date(Date.parse(`${bakuToday()}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+    const base = Number((await bank()).expected_in_bank);
+    const check = await call("POST", "/admin/bank/checks", { actual_balance: base });
+    expect(check.status).toBe(201);
+    const expense = (spent_on: string, amount: number) => call("POST", "/admin/expenses",
+      { category: "rent", amount, paid_from: "bank", spent_on, note: "Kirayə", client_key: randomUUID() });
+    expect((await expense(yesterday, 30)).status).toBe(201);
+    const after = await bank();
+    expect(Number(after.expected_in_bank)).toBeCloseTo(base, 2);
+    expect(Number(after.backdated_expenses)).toBeCloseTo(30, 2);
+    expect((await expense(bakuToday(), 4)).status).toBe(201);
+    expect(Number((await bank()).expected_in_bank)).toBeCloseTo(base - 4, 2);
+  });
+
   it("gives the owner a period summary and refuses a bad period", async () => {
     await setRole("admin");
     const today = bakuToday();

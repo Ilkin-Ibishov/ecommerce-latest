@@ -47,6 +47,7 @@ export default {
     paidCash: "Kassadan nağd",
     paidBank: "Bankdan",
     spentOnLabel: "Gün",
+    spentOnPastHint: "Keçmiş gün. O gün kassa bağlanışında və ya bank yoxlamasında artıq sayılıbsa, gözlənilən məbləğ dəyişməz; xərc həmin günün qazancından çıxılır.",
     paidByLabel: "Kim götürdü",
     noteLabel: "Qeyd",
     saveExpense: "Xərci saxla",
