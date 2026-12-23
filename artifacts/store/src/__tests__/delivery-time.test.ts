@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { deliveryTimeBody, formatDeliveryDay, formatDeliveryWindow, orderTimeText } from "@/lib/delivery-time";
 
 // #506, #508: how an order's dates read. TZ of the device must not move a day (E-01).
@@ -21,6 +21,19 @@ describe("delivery dates", () => {
     expect(formatDeliveryWindow("2026-12-23", "2026-12-24", "az")).toBe("23–24 dekabr");
     expect(formatDeliveryWindow("2026-12-23", "2026-12-23", "ru")).toBe("23 декабря");
     expect(formatDeliveryWindow(null, null, "en")).toBe("");
+  });
+
+  it("writes Azerbaijani dates without the browser's help: Chrome has none and prints \"M12 24, Thu\"", () => {
+    const intl = vi.spyOn(Intl, "DateTimeFormat").mockImplementation(() => { throw new Error("Intl used for az"); });
+    try {
+      expect(formatDeliveryDay("2026-12-24", "az")).toBe("24 dekabr, cümə axşamı");
+      expect(formatDeliveryDay("2027-01-03", "az")).toBe("3 yanvar, bazar");
+      expect(formatDeliveryWindow("2026-12-23", "2026-12-24", "az")).toBe("23–24 dekabr");
+      expect(formatDeliveryWindow("2026-12-24", null, "az")).toBe("24 dekabr");
+      expect(formatDeliveryWindow("2026-12-31", "2027-01-02", "az")).toBe("31 dekabr – 2 yanvar");
+    } finally {
+      intl.mockRestore();
+    }
   });
 
   it("says when on an order page, and nothing for an order without dates", () => {

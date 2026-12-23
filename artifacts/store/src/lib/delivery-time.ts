@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiJson } from "@/lib/api-client";
+import { AZ_MONTHS, AZ_WEEKDAYS } from "@/lib/az-dates";
 
 // #506, #508 (docs/design-notes/delivery-v2-phase-3.md): when the customer gets the order. Days are "YYYY-MM-DD" in
 // Asia/Baku and come from the API; this file only formats them, so the device's clock and time zone change nothing.
@@ -19,20 +20,28 @@ export interface OrderSchedule {
   delivery_time_choice?: string | null;
 }
 
-const DATE_LOCALE: Record<string, string> = { az: "az-AZ", ru: "ru-RU", en: "en-GB" };
+const DATE_LOCALE: Record<string, string> = { ru: "ru-RU", en: "en-GB" };
 const utcDay = (day: string) => new Date(`${day}T00:00:00Z`);
-const format = (locale: string, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat(DATE_LOCALE[locale] ?? DATE_LOCALE.az, { day: "numeric", month: "long", timeZone: "UTC", ...options });
+const azDay = (d: Date) => `${d.getUTCDate()} ${AZ_MONTHS[d.getUTCMonth()]}`;
+const format = (dateLocale: string, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(dateLocale, { day: "numeric", month: "long", timeZone: "UTC", ...options });
 
 /** "24 dekabr, cümə axşamı" */
 export function formatDeliveryDay(day: string, locale: string): string {
-  return format(locale, { weekday: "long" }).format(utcDay(day));
+  const date = utcDay(day);
+  const dateLocale = DATE_LOCALE[locale];
+  if (!dateLocale) return `${azDay(date)}, ${AZ_WEEKDAYS[date.getUTCDay()]}`;
+  return format(dateLocale, { weekday: "long" }).format(date);
 }
 
-/** "23–24 dekabr", or one day; "" when nothing is promised. */
+/** "23–24 dekabr", "31 dekabr – 2 yanvar", or one day; "" when nothing is promised. */
 export function formatDeliveryWindow(from: string | null | undefined, to: string | null | undefined, locale: string): string {
   if (!from) return "";
-  return format(locale, {}).formatRange(utcDay(from), utcDay(to ?? from));
+  const [start, end] = [utcDay(from), utcDay(to ?? from)];
+  const dateLocale = DATE_LOCALE[locale];
+  if (dateLocale) return format(dateLocale, {}).formatRange(start, end);
+  if (start.getTime() === end.getTime()) return azDay(start);
+  return start.getUTCMonth() === end.getUTCMonth() ? `${start.getUTCDate()}–${azDay(end)}` : `${azDay(start)} – ${azDay(end)}`;
 }
 
 type Translate = (key: "DeliveryTime.asap") => string;

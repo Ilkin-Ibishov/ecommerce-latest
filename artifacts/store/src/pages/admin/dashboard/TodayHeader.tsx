@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { Plus } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { AZ_MONTHS } from "@/lib/az-dates";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { dButtonVariants } from "@/components/ui/button";
 
@@ -9,21 +10,6 @@ function greetingKey(hour: number): string {
   if (hour >= 12 && hour < 18) return "Admin.Shell.todayDay";
   return "Admin.Shell.todayEvening";
 }
-
-const AZ_MONTHS = [
-  "yanvar",
-  "fevral",
-  "mart",
-  "aprel",
-  "may",
-  "iyun",
-  "iyul",
-  "avqust",
-  "sentyabr",
-  "oktyabr",
-  "noyabr",
-  "dekabr",
-] as const;
 
 export function todayLabel(locale: string, now: Date): string {
   if (locale === "az") {
