@@ -163,7 +163,7 @@ export function validateSettings(
  * Maps a validation error key to the settings tab that renders that field.
  */
 export function getTabForErrorField(field: string): SettingsTab {
-  if (field === "colors" || field.startsWith("colors.")) return "branding";
+  if (field === "colors" || field.startsWith("colors.") || field === "storefront_theme") return "branding";
   if (field === "fonts" || field.startsWith("fonts.")) return "typography";
   if (field === "delivery_fee_azn" || field === "free_delivery_threshold_azn") return "delivery";
   return "identity";

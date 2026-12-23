@@ -962,6 +962,7 @@ column | site_settings.id | uuid not null default gen_random_uuid()
 column | site_settings.logo_url | text
 column | site_settings.store_id | uuid not null default public.default_store_id()
 column | site_settings.store_name | jsonb not null default '{"az": "", "en": "", "ru": ""}'::jsonb
+column | site_settings.storefront_theme | text not null default 'd'::text
 column | site_settings.updated_at | timestamp with time zone not null default now()
 column | site_settings.working_hours | jsonb not null default '{"az": "", "en": "", "ru": ""}'::jsonb
 column | size_guides.category_id | uuid not null
@@ -1870,6 +1871,7 @@ constraint | site_settings.site_settings_free_delivery_threshold_azn_check | CHE
 constraint | site_settings.site_settings_pkey | PRIMARY KEY (id)
 constraint | site_settings.site_settings_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | site_settings.site_settings_store_id_key | UNIQUE (store_id)
+constraint | site_settings.site_settings_storefront_theme_check | CHECK ((storefront_theme = ANY (ARRAY['d'::text, 'bayram'::text])))
 constraint | size_guides.size_guides_category_id_fkey | FOREIGN KEY (store_id, category_id) REFERENCES public.categories(store_id, id) ON DELETE CASCADE
 constraint | size_guides.size_guides_pkey | PRIMARY KEY (id)
 constraint | size_guides.size_guides_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)

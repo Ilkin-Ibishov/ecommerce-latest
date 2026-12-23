@@ -77,13 +77,14 @@ export default function HeroCarousel({ locale, spotlight, banners: bannersProp }
 
   return (
     <section
+      data-hero=""
       className="grid gap-6 pt-2 md:gap-8 md:pt-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end lg:gap-10 lg:pt-10"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false); }}
     >
-      <div className="relative order-2 flex flex-col gap-5 lg:order-1 lg:gap-6 lg:pb-6">
+      <div data-hero-text="" className="relative order-2 flex flex-col gap-5 lg:order-1 lg:gap-6 lg:pb-6">
         {banner ? (
           <div key={banner.id} className="d-fade flex flex-col gap-5 lg:gap-6" aria-live={paused ? "polite" : "off"}>
             {banners.length > 1 && (
@@ -119,7 +120,7 @@ export default function HeroCarousel({ locale, spotlight, banners: bannersProp }
         )}
       </div>
 
-      <div className="relative order-1 aspect-[4/3] overflow-hidden rounded-xl bg-muted sm:aspect-[16/9] lg:order-2 lg:aspect-auto lg:h-[560px]">
+      <div data-hero-media="" className="relative order-1 aspect-[4/3] overflow-hidden rounded-xl bg-muted sm:aspect-[16/9] lg:order-2 lg:aspect-auto lg:h-[560px]">
         {banners.length > 0 ? (
           banners.map((b, i) => (
             <div
@@ -165,6 +166,7 @@ export default function HeroCarousel({ locale, spotlight, banners: bannersProp }
             />
             <Link
               href={spotlight.href}
+              data-hero-spotlight=""
               className="d-press absolute bottom-4 left-4 flex max-w-[calc(100%-2rem)] flex-col gap-0.5 rounded-[10px] bg-background/90 px-3.5 py-2.5 text-sm backdrop-blur-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:bottom-5 md:left-5"
             >
               <strong className="truncate font-semibold text-foreground">{spotlight.title}</strong>

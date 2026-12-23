@@ -13,6 +13,7 @@ import { I18nProvider } from "@/lib/i18n/context";
 import { SettingsProvider } from "@/lib/settings/context";
 import { ThemeApplier } from "@/lib/settings/ThemeApplier";
 import { DesignScope } from "@/components/design/DesignScope";
+import { StorefrontThemeScope } from "@/components/design/StorefrontThemeScope";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { D_CONTAINER } from "@/lib/design/d-classes";
 import StorefrontHeader from "@/components/storefront/Header";
@@ -161,6 +162,7 @@ function StorefrontLayout({ locale, children }: { locale: string; children: Reac
     <SettingsProvider>
       <ThemeApplier />
       <DesignScope />
+      <StorefrontThemeScope />
       <I18nProvider locale={locale}>
         <CartLoadNotice />
         <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip">

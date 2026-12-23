@@ -5,6 +5,8 @@ import type { ValidationErrors } from "./validate-settings";
 import { AssetPicker } from "./AssetPicker";
 import { ColorPickerField } from "./ColorPickerField";
 import { Panel } from "@/components/ui/panel";
+import type { StorefrontThemeId } from "@/lib/settings/storefront-theme";
+import { StorefrontThemePicker } from "./StorefrontThemePicker";
 
 interface Props {
   settings: SiteSettings;
@@ -13,13 +15,16 @@ interface Props {
   uploadingTarget: "logo" | "favicon" | null;
   onUpload: (target: "logo" | "favicon", e: ChangeEvent<HTMLInputElement>) => void;
   onColorChange: (key: keyof ColorPalette, hex: string) => void;
+  onThemeChange: (theme: StorefrontThemeId) => void;
 }
 
-/** "Look" section: logo, tab icon and the shop's colours. */
-export function BrandingTab({ settings, colorHexes, errors, uploadingTarget, onUpload, onColorChange }: Props) {
+/** "Look" section: shop window theme, logo, tab icon and the shop's colours. */
+export function BrandingTab({ settings, colorHexes, errors, uploadingTarget, onUpload, onColorChange, onThemeChange }: Props) {
   const { t } = useI18n();
   return (
     <div className="space-y-6">
+      <StorefrontThemePicker value={settings.storefront_theme} onChange={onThemeChange} />
+
       <Panel title={t("Admin.Settings.brandAssets")}>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <AssetPicker

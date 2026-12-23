@@ -4829,6 +4829,7 @@ export type Database = {
           logo_url: string | null;
           store_id: string;
           store_name: NonNullable<Json>;
+          storefront_theme: string;
           updated_at: string;
           working_hours: NonNullable<Json>;
         };
@@ -4847,6 +4848,7 @@ export type Database = {
           logo_url?: string | null;
           store_id?: string;
           store_name?: NonNullable<Json>;
+          storefront_theme?: string;
           updated_at?: string;
           working_hours?: NonNullable<Json>;
         };
@@ -4864,6 +4866,7 @@ export type Database = {
           logo_url?: string | null;
           store_id?: string;
           store_name?: NonNullable<Json>;
+          storefront_theme?: string;
           updated_at?: string;
           working_hours?: NonNullable<Json>;
         };

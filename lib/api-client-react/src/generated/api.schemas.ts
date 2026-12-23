@@ -4048,6 +4048,17 @@ export type UpdateSiteSettingsRequestFooterText = {
 };
 
 /**
+ * Shop window theme (docs/design-notes/storefront-themes.md): d is design D, the free default; bayram is the gift and celebration theme.
+ */
+export type UpdateSiteSettingsRequestStorefrontTheme = typeof UpdateSiteSettingsRequestStorefrontTheme[keyof typeof UpdateSiteSettingsRequestStorefrontTheme];
+
+
+export const UpdateSiteSettingsRequestStorefrontTheme = {
+  d: 'd',
+  bayram: 'bayram',
+} as const;
+
+/**
  * Send only the fields to change. colors and fonts keep their own key and contrast checks in the handler.
  */
 export interface UpdateSiteSettingsRequest {
@@ -4078,6 +4089,8 @@ export interface UpdateSiteSettingsRequest {
      * @maximum 99999999.99
      */
   free_delivery_threshold_azn?: number | null;
+  /** Shop window theme (docs/design-notes/storefront-themes.md): d is design D, the free default; bayram is the gift and celebration theme. */
+  storefront_theme?: UpdateSiteSettingsRequestStorefrontTheme;
 }
 
 export interface SignupOtpRequest {

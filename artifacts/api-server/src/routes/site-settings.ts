@@ -39,6 +39,8 @@ const VALID_FIELDS = [
   "allow_negative_stock",
   "delivery_fee_azn",
   "free_delivery_threshold_azn",
+  // Shop window theme; UpdateSiteSettingsBody allows only the known ids (docs/design-notes/storefront-themes.md).
+  "storefront_theme",
 ] as const;
 
 /**
@@ -173,6 +175,7 @@ const DEFAULT_SETTINGS = {
   allow_negative_stock: false,
   delivery_fee_azn: null,
   free_delivery_threshold_azn: null,
+  storefront_theme: "d",
   created_at: null,
   updated_at: null,
 };

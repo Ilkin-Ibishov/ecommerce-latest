@@ -27,7 +27,7 @@ const PROBLEM_KEYS = {
 } as const;
 
 /**
- * #595 (docs/design-notes/free-checkout-map.md): free cardless map pin picker (MapLibre GL JS + OpenFreeMap).
+ * #595 (docs/archive/design-notes/free-checkout-map.md): free cardless map pin picker (MapLibre GL JS + OpenFreeMap).
  * Both "Mark on the map" and one-tap "My location" are always visible under the address field; address search and
  * reverse geocoding activate when VITE_MAP_SEARCH_KEY is set. The text address stays required.
  */
