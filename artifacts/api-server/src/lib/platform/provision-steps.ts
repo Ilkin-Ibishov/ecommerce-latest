@@ -35,6 +35,7 @@ export function buildSteps(storeId: string): Record<ProvisionStep, StepImpl> {
       isDone: async () =>
         (await exists("site_settings", { store_id: storeId })) &&
         (await exists("payment_methods", { store_id: storeId })) &&
+        (await exists("payment_channels", { store_id: storeId, kind: "pos" })) &&
         (await exists("store_settings", { store_id: storeId, key: "brand_banner_enabled" })) &&
         (await defaultPagesExist(db(), storeId)),
       run: async () => {
@@ -47,6 +48,17 @@ export function buildSteps(storeId: string): Record<ProvisionStep, StepImpl> {
         must((await db().from("payment_methods").upsert(
           DEFAULT_PAYMENT_METHODS.map((m) => ({ ...m, active: true, store_id: storeId })),
           { onConflict: "store_id,code", ignoreDuplicates: true })).error, "payment_methods");
+        if (!(await exists("payment_channels", { store_id: storeId, kind: "pos" }))) {
+          const { error: chErr } = await db().from("payment_channels").insert({
+            store_id: storeId,
+            kind: "pos",
+            label: "Kart terminalı",
+            bank_name: "Kart terminalı",
+            refund_returns_commission: false,
+            active: true,
+          });
+          if (chErr && chErr.code !== "23505") must(chErr, "payment_channels");
+        }
         must((await db().from("store_settings").upsert(
           { store_id: storeId, key: "brand_banner_enabled", value: "true", description: "Controls visibility of brand logo marquee on homepage" },
           { onConflict: "store_id,key", ignoreDuplicates: true })).error, "store_settings");

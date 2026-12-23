@@ -35,6 +35,13 @@ export const RPC_PERMISSIONS: Record<string, string> = {
   reverse_expense: "money.out",
   set_bank_commission: "OWNER",
   record_expense: "counter.manage|money.out",
+  // Payment channels & commission rates (#407 PR 3).
+  list_payment_channels: "counter.view|orders.view|money.view",
+  create_payment_channels: "OWNER",
+  update_payment_channel: "OWNER",
+  add_payment_channel_rate: "OWNER",
+  payment_channel_rate_history: "OWNER",
+  set_installment_default: "OWNER",
 
   // Till cash box. cash_box_state: full totals only with money.view (blind count otherwise).
   // close_cash_box: more than 5 AZN off waits for approval unless money.manage.

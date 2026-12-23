@@ -22,6 +22,8 @@ import type {
 import type {
   AddOwnDomain201,
   AddOwnDomainRequest,
+  AddPaymentChannelRate201,
+  AddPaymentChannelRateRequest,
   AddProductImage201,
   AddProductImageRequest,
   AddStocktakeLineRequest,
@@ -121,6 +123,8 @@ import type {
   CreateOrderRequest,
   CreatePage201,
   CreatePageRequest,
+  CreatePaymentChannels201,
+  CreatePaymentChannelsRequest,
   CreateProductComment201,
   CreateProductCommentRequest,
   CreateReservationRequest,
@@ -174,6 +178,7 @@ import type {
   GetMoneySummaryParams,
   GetOnboardingChecklist200,
   GetOwnDomain200,
+  GetPaymentChannelRateHistory200,
   GetProductPrices200,
   GetQuotaUsage200,
   GetStoreByHostParams,
@@ -231,6 +236,7 @@ import type {
   ListLowStockSignals200,
   ListLowStockSignalsParams,
   ListOrderNotifications200Item,
+  ListPaymentChannels200,
   ListReorderSuggestions200,
   ListReorderSuggestionsParams,
   ListReservations200,
@@ -315,6 +321,8 @@ import type {
   SendWhatsappSettingsTest200,
   SetBankSettings200,
   SetCounterCustomerLimit200,
+  SetInstallmentDefault200,
+  SetInstallmentDefaultRequest,
   SetOpeningCostsRequest,
   SignupOtpRequest,
   StaffInviteResult,
@@ -347,6 +355,8 @@ import type {
   UpdateOrderStatusRequest,
   UpdatePage200,
   UpdatePageRequest,
+  UpdatePaymentChannel200,
+  UpdatePaymentChannelRequest,
   UpdateProductPrice200,
   UpdateProductPriceRequest,
   UpdateProductStockRequest,
@@ -4152,6 +4162,446 @@ export function useListCounterBundles<TData = Awaited<ReturnType<typeof listCoun
 
 
 
+
+export const getListPaymentChannelsUrl = () => {
+
+
+
+
+  return `/api/admin/payment-channels`
+}
+
+/**
+ * @summary List store POS terminals and installment plans (owner sees rates; staff sees safe fields only;
+ */
+export const listPaymentChannels = async ( options?: RequestInit): Promise<ListPaymentChannels200> => {
+
+  return customFetch<ListPaymentChannels200>(getListPaymentChannelsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPaymentChannelsQueryKey = () => {
+    return [
+    `/api/admin/payment-channels`
+    ] as const;
+    }
+
+
+export const getListPaymentChannelsQueryOptions = <TData = Awaited<ReturnType<typeof listPaymentChannels>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPaymentChannels>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPaymentChannelsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPaymentChannels>>> = ({ signal }) => listPaymentChannels({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPaymentChannels>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListPaymentChannelsQueryResult = NonNullable<Awaited<ReturnType<typeof listPaymentChannels>>>
+export type ListPaymentChannelsQueryError = ErrorType<void>
+
+
+/**
+ * @summary List store POS terminals and installment plans (owner sees rates; staff sees safe fields only;
+ */
+
+export function useListPaymentChannels<TData = Awaited<ReturnType<typeof listPaymentChannels>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPaymentChannels>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListPaymentChannelsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreatePaymentChannelsUrl = () => {
+
+
+
+
+  return `/api/admin/payment-channels`
+}
+
+/**
+ * @summary Create a POS terminal or multi-term installment plan group in one transaction (owner;
+ */
+export const createPaymentChannels = async (createPaymentChannelsRequest: CreatePaymentChannelsRequest, options?: RequestInit): Promise<CreatePaymentChannels201> => {
+
+  return customFetch<CreatePaymentChannels201>(getCreatePaymentChannelsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createPaymentChannelsRequest,)
+  }
+);}
+
+
+
+
+export const getCreatePaymentChannelsMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPaymentChannels>>, TError,{data: BodyType<CreatePaymentChannelsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPaymentChannels>>, TError,{data: BodyType<CreatePaymentChannelsRequest>}, TContext> => {
+
+const mutationKey = ['createPaymentChannels'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPaymentChannels>>, {data: BodyType<CreatePaymentChannelsRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPaymentChannels(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePaymentChannelsMutationResult = NonNullable<Awaited<ReturnType<typeof createPaymentChannels>>>
+    export type CreatePaymentChannelsMutationBody = BodyType<CreatePaymentChannelsRequest>
+    export type CreatePaymentChannelsMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Create a POS terminal or multi-term installment plan group in one transaction (owner;
+ */
+export const useCreatePaymentChannels = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPaymentChannels>>, TError,{data: BodyType<CreatePaymentChannelsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createPaymentChannels>>,
+        TError,
+        {data: BodyType<CreatePaymentChannelsRequest>},
+        TContext
+      > => {
+      return useMutation(getCreatePaymentChannelsMutationOptions(options));
+    }
+
+export const getSetInstallmentDefaultUrl = () => {
+
+
+
+
+  return `/api/admin/payment-channels/settings`
+}
+
+/**
+ * @summary Set store default max installment months (null = no installments; owner;
+ */
+export const setInstallmentDefault = async (setInstallmentDefaultRequest: SetInstallmentDefaultRequest, options?: RequestInit): Promise<SetInstallmentDefault200> => {
+
+  return customFetch<SetInstallmentDefault200>(getSetInstallmentDefaultUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      setInstallmentDefaultRequest,)
+  }
+);}
+
+
+
+
+export const getSetInstallmentDefaultMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setInstallmentDefault>>, TError,{data: BodyType<SetInstallmentDefaultRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setInstallmentDefault>>, TError,{data: BodyType<SetInstallmentDefaultRequest>}, TContext> => {
+
+const mutationKey = ['setInstallmentDefault'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setInstallmentDefault>>, {data: BodyType<SetInstallmentDefaultRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  setInstallmentDefault(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetInstallmentDefaultMutationResult = NonNullable<Awaited<ReturnType<typeof setInstallmentDefault>>>
+    export type SetInstallmentDefaultMutationBody = BodyType<SetInstallmentDefaultRequest>
+    export type SetInstallmentDefaultMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Set store default max installment months (null = no installments; owner;
+ */
+export const useSetInstallmentDefault = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setInstallmentDefault>>, TError,{data: BodyType<SetInstallmentDefaultRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setInstallmentDefault>>,
+        TError,
+        {data: BodyType<SetInstallmentDefaultRequest>},
+        TContext
+      > => {
+      return useMutation(getSetInstallmentDefaultMutationOptions(options));
+    }
+
+export const getUpdatePaymentChannelUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/payment-channels/${id}`
+}
+
+/**
+ * @summary Update a POS terminal or installment plan metadata, active state, refund setting or markup (owner;
+ */
+export const updatePaymentChannel = async (id: string,
+    updatePaymentChannelRequest: UpdatePaymentChannelRequest, options?: RequestInit): Promise<UpdatePaymentChannel200> => {
+
+  return customFetch<UpdatePaymentChannel200>(getUpdatePaymentChannelUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updatePaymentChannelRequest,)
+  }
+);}
+
+
+
+
+export const getUpdatePaymentChannelMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePaymentChannel>>, TError,{id: string;data: BodyType<UpdatePaymentChannelRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePaymentChannel>>, TError,{id: string;data: BodyType<UpdatePaymentChannelRequest>}, TContext> => {
+
+const mutationKey = ['updatePaymentChannel'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePaymentChannel>>, {id: string;data: BodyType<UpdatePaymentChannelRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updatePaymentChannel(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePaymentChannelMutationResult = NonNullable<Awaited<ReturnType<typeof updatePaymentChannel>>>
+    export type UpdatePaymentChannelMutationBody = BodyType<UpdatePaymentChannelRequest>
+    export type UpdatePaymentChannelMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Update a POS terminal or installment plan metadata, active state, refund setting or markup (owner;
+ */
+export const useUpdatePaymentChannel = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePaymentChannel>>, TError,{id: string;data: BodyType<UpdatePaymentChannelRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updatePaymentChannel>>,
+        TError,
+        {id: string;data: BodyType<UpdatePaymentChannelRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdatePaymentChannelMutationOptions(options));
+    }
+
+export const getGetPaymentChannelRateHistoryUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/payment-channels/${id}/rates`
+}
+
+/**
+ * @summary Append-only commission rate history for a payment channel (owner;
+ */
+export const getPaymentChannelRateHistory = async (id: string, options?: RequestInit): Promise<GetPaymentChannelRateHistory200> => {
+
+  return customFetch<GetPaymentChannelRateHistory200>(getGetPaymentChannelRateHistoryUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPaymentChannelRateHistoryQueryKey = (id: string,) => {
+    return [
+    `/api/admin/payment-channels/${id}/rates`
+    ] as const;
+    }
+
+
+export const getGetPaymentChannelRateHistoryQueryOptions = <TData = Awaited<ReturnType<typeof getPaymentChannelRateHistory>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPaymentChannelRateHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPaymentChannelRateHistoryQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPaymentChannelRateHistory>>> = ({ signal }) => getPaymentChannelRateHistory(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPaymentChannelRateHistory>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPaymentChannelRateHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof getPaymentChannelRateHistory>>>
+export type GetPaymentChannelRateHistoryQueryError = ErrorType<void>
+
+
+/**
+ * @summary Append-only commission rate history for a payment channel (owner;
+ */
+
+export function useGetPaymentChannelRateHistory<TData = Awaited<ReturnType<typeof getPaymentChannelRateHistory>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPaymentChannelRateHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPaymentChannelRateHistoryQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAddPaymentChannelRateUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/payment-channels/${id}/rates`
+}
+
+/**
+ * @summary Append a new commission rate row for a payment channel (owner;
+ */
+export const addPaymentChannelRate = async (id: string,
+    addPaymentChannelRateRequest: AddPaymentChannelRateRequest, options?: RequestInit): Promise<AddPaymentChannelRate201> => {
+
+  return customFetch<AddPaymentChannelRate201>(getAddPaymentChannelRateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      addPaymentChannelRateRequest,)
+  }
+);}
+
+
+
+
+export const getAddPaymentChannelRateMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addPaymentChannelRate>>, TError,{id: string;data: BodyType<AddPaymentChannelRateRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addPaymentChannelRate>>, TError,{id: string;data: BodyType<AddPaymentChannelRateRequest>}, TContext> => {
+
+const mutationKey = ['addPaymentChannelRate'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addPaymentChannelRate>>, {id: string;data: BodyType<AddPaymentChannelRateRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  addPaymentChannelRate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddPaymentChannelRateMutationResult = NonNullable<Awaited<ReturnType<typeof addPaymentChannelRate>>>
+    export type AddPaymentChannelRateMutationBody = BodyType<AddPaymentChannelRateRequest>
+    export type AddPaymentChannelRateMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Append a new commission rate row for a payment channel (owner;
+ */
+export const useAddPaymentChannelRate = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addPaymentChannelRate>>, TError,{id: string;data: BodyType<AddPaymentChannelRateRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof addPaymentChannelRate>>,
+        TError,
+        {id: string;data: BodyType<AddPaymentChannelRateRequest>},
+        TContext
+      > => {
+      return useMutation(getAddPaymentChannelRateMutationOptions(options));
+    }
 
 export const getListCounterSalesUrl = (params?: ListCounterSalesParams,) => {
   const normalizedParams = new URLSearchParams();
