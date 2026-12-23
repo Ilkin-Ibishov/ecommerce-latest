@@ -244,6 +244,10 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
           quantity: 2,
           product_price_snapshot: 25,
           product_title_snapshot: "Widget A",
+          variant_title_snapshot: "Red / M",
+          line_total: 50,
+          // #649: pictures come back unordered; the first by sort_order wins.
+          products: { slug: "widget-a", product_images: [{ url: "https://img/a-2.jpg", sort_order: 2 }, { url: "https://img/a-1.jpg", sort_order: 1 }] },
         },
         {
           id: "item-2",
@@ -251,6 +255,18 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
           quantity: 1,
           product_price_snapshot: 30.5,
           product_title_snapshot: "Widget B",
+          line_total: 30.5,
+          products: { slug: "widget-b", product_images: [] },
+        },
+        {
+          // #649: the product was deleted (product_id set null), so no slug and no picture.
+          id: "item-3",
+          product_id: null,
+          quantity: 1,
+          product_price_snapshot: 10,
+          product_title_snapshot: "Gone product",
+          line_total: 10,
+          products: null,
         },
       ];
 
@@ -330,15 +346,18 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
         delivery_time_choice: "asap", delivery_slot_start: null, delivery_slot_end: null,
       });
 
-      // Verify order_items array with computed line_total
-      expect(body.order_items).toHaveLength(2);
+      // Verify order_items: snapshots as paid, plus the live slug and first picture (#649)
+      expect(body.order_items).toHaveLength(3);
       expect(body.order_items[0]).toEqual({
         id: "item-1",
         product_id: "prod-1",
         quantity: 2,
         product_price_snapshot: 25,
         product_title_snapshot: "Widget A",
-        line_total: 50, // 2 * 25
+        variant_title_snapshot: "Red / M",
+        line_total: 50,
+        product_slug: "widget-a",
+        image_url: "https://img/a-1.jpg",
       });
       expect(body.order_items[1]).toEqual({
         id: "item-2",
@@ -346,8 +365,14 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
         quantity: 1,
         product_price_snapshot: 30.5,
         product_title_snapshot: "Widget B",
-        line_total: 30.5, // 1 * 30.5
+        variant_title_snapshot: null,
+        line_total: 30.5,
+        product_slug: "widget-b",
+        image_url: null,
       });
+      expect(body.order_items[2]).toMatchObject({ product_id: null, product_slug: null, image_url: null, line_total: 10 });
+      // The nested product row is not passed through as is.
+      expect(body.order_items[0].products).toBeUndefined();
 
       // Verify status_history array sorted by changed_at ASC
       expect(body.status_history).toHaveLength(3);
