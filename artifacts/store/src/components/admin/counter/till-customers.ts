@@ -16,6 +16,18 @@ export interface TillCustomer {
   last_sale_at: string | null;
 }
 
+/** Over the limit that applies to them (Pul audit B4). A 0 limit means every debt sale waits for the owner, so it never flags. */
+export function isOverLimit(c: Pick<TillCustomer, "balance" | "effective_limit">): boolean {
+  return c.effective_limit > 0 && c.balance > c.effective_limit;
+}
+
+/** Whole days since the debt started, for "8 gündür" (an owner wants the age of a debt, not its minute). */
+export function debtDays(owedSince: string | null, now: number = Date.now()): number | null {
+  if (!owedSince) return null;
+  const at = Date.parse(owedSince);
+  return Number.isFinite(at) ? Math.max(0, Math.floor((now - at) / 86_400_000)) : null;
+}
+
 export async function searchTillCustomers(q: string): Promise<TillCustomer[]> {
   const res = await adminFetch(apiUrl(`/admin/counter/customers?q=${encodeURIComponent(q)}`));
   if (!res.ok) throw new Error(String(res.status));

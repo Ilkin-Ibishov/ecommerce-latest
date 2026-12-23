@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState } from "react";
+import { formatAzn } from "@/lib/format-money";
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 
@@ -136,7 +137,7 @@ export function MarginContributorsTable({
                   {renderHeader("margin_percent", t("Admin.Margins.marginPercent"))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border font-mono">
+              <tbody className="divide-y divide-border tabular">
                 {visibleRows.map((c) => {
                   const pos = c.gross_margin >= 0;
                   return (
@@ -147,12 +148,12 @@ export function MarginContributorsTable({
                       <td className="px-3 py-2 text-muted-foreground">{c.sku ?? "—"}</td>
                       <td className="px-3 py-2 font-sans text-muted-foreground">{c.category_name ?? "—"}</td>
                       <td className="px-3 py-2 text-right text-foreground">{c.units_sold}</td>
-                      <td className="px-3 py-2 text-right text-foreground">{Number(c.revenue).toFixed(2)} AZN</td>
-                      <td className="px-3 py-2 text-right text-muted-foreground">{Number(c.cogs).toFixed(2)} AZN</td>
+                      <td className="px-3 py-2 text-right text-foreground">{formatAzn(c.revenue)}</td>
+                      <td className="px-3 py-2 text-right text-muted-foreground">{formatAzn(c.cogs)}</td>
                       <td className={`px-3 py-2 text-right font-semibold ${
                         pos ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
                       }`}>
-                        {Number(c.gross_margin).toFixed(2)} AZN
+                        {formatAzn(c.gross_margin)}
                       </td>
                       <td className={`px-3 py-2 text-right font-semibold ${
                         pos ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"

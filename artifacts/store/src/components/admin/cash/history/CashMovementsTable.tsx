@@ -43,7 +43,7 @@ export function CashMovementsTable() {
     { key: "date", header: t("Admin.Cash.colDate"), cell: (r) => formatDateTime(r.created_at) },
     { key: "kind", header: t("Admin.Cash.colKind"), cell: (r) => t(KIND_KEYS[r.kind]) },
     { key: "amount", header: t("Admin.Cash.colAmount"), align: "right", cell: (r) => <Money value={r.amount} /> },
-    { key: "person", header: t("Admin.Cash.personLabel"), cell: (r) => r.person?.full_name ?? "—" },
+    { key: "person", header: t("Admin.Cash.colPerson"), cell: (r) => r.person?.full_name ?? "—" },
     { key: "by", header: t("Admin.Cash.colBy"), cell: (r) => r.actor?.full_name ?? "—" },
     { key: "reason", header: t("Admin.Cash.colReason"), cell: (r) => r.reason },
     {
