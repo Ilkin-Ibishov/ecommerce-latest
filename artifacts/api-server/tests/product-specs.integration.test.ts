@@ -1,21 +1,23 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { loginTestUser, type AuthSession } from "./helpers/auth";
-import { serviceClient } from "./helpers/store.js";
+import type { AuthSession } from "./helpers/auth.js";
+import { cleanupTestUser } from "./helpers/cleanup.js";
+import { createTestStore, loginStoreAdmin, type TestStore } from "./helpers/test-store.js";
 
 const ORIGIN = `http://localhost:${process.env.PORT || "5000"}`;
-const db = serviceClient();
 
+let store: TestStore;
 let adminSession: AuthSession;
 let createdProductId = "";
 
 beforeAll(async () => {
-  adminSession = await loginTestUser(ORIGIN, "+994550000001");
+  store = await createTestStore("product-specs");
+  adminSession = await loginStoreAdmin(ORIGIN, store);
 });
 
 afterAll(async () => {
-  if (createdProductId) {
-    await db.from("products").delete().eq("id", createdProductId);
-  }
+  if (createdProductId) await store.db.from("products").delete().eq("id", createdProductId);
+  if (adminSession) await cleanupTestUser(adminSession.userId);
+  await store?.remove();
 });
 
 describe("Product specs integration", () => {
@@ -24,6 +26,7 @@ describe("Product specs integration", () => {
     const createRes = await fetch(`${ORIGIN}/api/admin/products`, {
       method: "POST",
       headers: {
+        ...store.headers,
         "Content-Type": "application/json",
         Authorization: `Bearer ${adminSession.accessToken}`,
       },
@@ -42,7 +45,7 @@ describe("Product specs integration", () => {
     const created = (await createRes.json()) as { id: string };
     createdProductId = created.id;
 
-    const specsRes = await fetch(`${ORIGIN}/api/products/${createdProductId}/specs`);
+    const specsRes = await fetch(`${ORIGIN}/api/products/${createdProductId}/specs`, { headers: store.headers });
     expect(specsRes.status).toBe(200);
     const rows = (await specsRes.json()) as Array<{
       id: string;

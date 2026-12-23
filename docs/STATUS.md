@@ -55,8 +55,7 @@ notice or in-app customer data removal; own shop domain on Pro, `docs/archive/de
 
 ## Open engineering & business items
 
-- DB hardening #246–#250; S16 SQL leftovers #366 (D8c/D8e) & #367 (D6); refactors #140, #152–#154; standing-admin
-  OTP race in tests #575.
+- DB hardening #246–#250; S16 SQL leftovers #366 (D8c/D8e) & #367 (D6); refactors #140, #152–#154.
 - Carried: `track_stock` minor-10 race, `chk_orders_fee_before_dispatch` (`NOT VALID`), one-off 5 s timeouts under
   full local load (`stk-receipts-ui.contract.test.ts:117`, `s4-order-stock-ui.test.ts:64`; both pass alone).
 - Business: 500-product catalog owner; design-partner agreement.
