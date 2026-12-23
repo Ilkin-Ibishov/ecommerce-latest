@@ -2015,7 +2015,7 @@ export const recordExpenseBodyNoteMax = 500;
 
 
 export const RecordExpenseBody = zod.object({
-  "category": zod.enum(['rent', 'utilities', 'salary', 'transport', 'marketing', 'packaging', 'tax', 'other']),
+  "category": zod.enum(['rent', 'utilities', 'office', 'salary', 'salary_advance', 'courier', 'transport', 'marketing', 'tax', 'other']),
   "amount": zod.number().gt(recordExpenseBodyAmountExclusiveMin),
   "paid_from": zod.enum(['cash', 'bank']),
   "spent_on": zod.string().regex(recordExpenseBodySpentOnRegExp),

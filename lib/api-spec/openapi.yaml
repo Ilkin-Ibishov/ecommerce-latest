@@ -12116,7 +12116,7 @@ components:
       properties:
         category:
           type: string
-          enum: [rent, utilities, salary, transport, marketing, packaging, tax, other]
+          enum: [rent, utilities, office, salary, salary_advance, courier, transport, marketing, tax, other]
         amount:
           type: number
           exclusiveMinimum: 0

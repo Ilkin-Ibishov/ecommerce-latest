@@ -25,7 +25,9 @@ Status letters and sources: `docs/business-rules.md`.
   records whether it was paid in cash or from the bank [Ilkin 2026-12-13, money page]. Built in S8: a fixed category
   list, a note, the day spent (not after today); a cash expense names who paid it and lowers expected cash at once. A
   seller records only a cash expense dated today; the owner undoes a wrong one with a reason, never edits it
-  [delegated 2026-12-14, S8].
+  [delegated 2026-12-14, S8]. The category list is 10 reasons: Kirayə, Kommunal, Ofis xərci, Maaş, Maaş avansı, Kuryer,
+  Nəqliyyat, Reklam, Vergi, Digər; Qablaşdırma is retired (old rows keep it). A cash expense can also be recorded from
+  the till (Kassa), same form and rules [Ilkin 2026-12-23, #613].
 - D Non-sale cash movements are one fixed list: expense, owner take-out, top-up, deposit in, deposit refund, courier
   hand-over, cash refund, debt repayment. Expected cash uses only these [delegated 2026-12-13].
 - D One cash box per store in v1; sellers share it and the close is one count. Expected cash covers everything since
