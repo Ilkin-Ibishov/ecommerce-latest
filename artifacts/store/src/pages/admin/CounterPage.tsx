@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { AdminMenuContext } from "@/components/admin/admin-menu-context";
 import { Link } from "wouter";
 import { priceCounterSale } from "@workspace/counter-pricing";
 import { Notice } from "@/components/ui/notice";
@@ -42,6 +43,13 @@ export default function CounterPage() {
   // went into the already-sent cart and was cleared with it on success.
   const [lookupBusy, setLookupBusy] = useState(false);
   const lookup = useRef<LookupBoxHandle>(null);
+  const { menuHidden } = useContext(AdminMenuContext);
+  const prevMenuHiddenRef = useRef(menuHidden);
+  useEffect(() => {
+    if (prevMenuHiddenRef.current === menuHidden) return;
+    prevMenuHiddenRef.current = menuHidden;
+    lookup.current?.focus();
+  }, [menuHidden]);
   const favorites = useCounterFavorites();
   const [editingFavorites, setEditingFavorites] = useState(false);
   const [discount, setDiscount] = useState("");
