@@ -93,6 +93,8 @@ interface AuditLogRow {
   entity_id: string | null;
   changes?: Record<string, unknown> | null;
   users: { full_name: string | null } | null;
+  /** #656: the name saved when the line was written; shown when the person was removed. */
+  actor_name?: string | null;
 }
 
 export default function AdminAuditPage() {
@@ -121,7 +123,7 @@ export default function AdminAuditPage() {
       header: t("Admin.Audit.columnAdmin"),
       align: "left",
       className: "text-sm font-medium text-ink",
-      cell: (log) => log.users?.full_name ?? t("Admin.Audit.unknownAdmin"),
+      cell: (log) => log.users?.full_name || log.actor_name || t("Admin.Audit.unknownAdmin"),
     },
     {
       key: "action",

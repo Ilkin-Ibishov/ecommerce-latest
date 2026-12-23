@@ -4,11 +4,12 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-8 files. The subject column is the file's own first sentence, so a
+9 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
+| [`audit-log-reliability.md`](audit-log-reliability.md) | Audit log: lines that cannot be lost (#656) | `writeAudit` inserts after the action has committed and does not wait. | 2 KB |
 | [`data-map-and-flows.md`](data-map-and-flows.md) | Design note: data map and main business flows | What the system stores, area by area, and how the main jobs of a shop move through it. | 12 KB |
 | [`delivery-v2-phase-1.md`](delivery-v2-phase-1.md) | Design note: delivery v2, phase 1 (epic #515, first issue #492) | Epic #515 reworks delivery so that every store, with or without its own courier, can finish a delivery order. | 15 KB |
 | [`delivery-v2-phase-2.md`](delivery-v2-phase-2.md) | Design note: delivery v2, phase 2 (epic #515, issues #500 to #505) | Phase 2 of epic #515 gives an order a precise address: details (entrance, floor), a saved address book, a Google Maps pin, map links by coordinates, address cha | 7 KB |
