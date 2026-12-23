@@ -34,15 +34,14 @@ describe("AdminSignInPage (boards 69 & M25)", () => {
     mocks.fetchMock.mockResolvedValue(jsonResponse({ access_token: "at", refresh_token: "rt" }, 200));
 
     const { container } = render(
-      React.createElement(
-        I18nProvider,
-        { locale: "az" },
-        React.createElement(AdminSignInPage, {
+      React.createElement(I18nProvider, {
+        locale: "az",
+        children: React.createElement(AdminSignInPage, {
           bootstrapAvailable: false,
           storeName: "Gül Dükanı",
           onLoginSuccess: onSuccess,
         }),
-      ),
+      }),
     );
 
     expect(screen.getByText("Gül Dükanı · admin")).toBeTruthy();
@@ -67,11 +66,7 @@ describe("AdminSignInPage (boards 69 & M25)", () => {
       .mockResolvedValueOnce(jsonResponse({ error: "too_many_attempts", retry_after: 900 }, 429));
 
     const { container } = render(
-      React.createElement(
-        I18nProvider,
-        { locale: "az" },
-        React.createElement(AdminSignInPage, { bootstrapAvailable: false, onLoginSuccess: vi.fn() }),
-      ),
+      React.createElement(I18nProvider, { locale: "az", children: React.createElement(AdminSignInPage, { bootstrapAvailable: false, onLoginSuccess: vi.fn() }) }),
     );
 
     const phone = container.querySelector('input[name="phone"]') as HTMLInputElement;
@@ -97,15 +92,14 @@ describe("AdminSignInPage (boards 69 & M25)", () => {
     });
 
     const { container } = render(
-      React.createElement(
-        I18nProvider,
-        { locale: "az" },
-        React.createElement(AdminSignInPage, {
+      React.createElement(I18nProvider, {
+        locale: "az",
+        children: React.createElement(AdminSignInPage, {
           bootstrapAvailable: false,
           expired: true,
           onLoginSuccess: onSuccess,
         }),
-      ),
+      }),
     );
 
     expect(screen.getByText("Sessiya bitdi. Təhlükəsizlik üçün yenidən daxil olun.")).toBeTruthy();

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   createStoreDefaults,
   transitionPlatformStatus,
+  type PlatformStatus,
 } from "../../src/lib/platform/lifecycle";
 import { CreateStoreSchema } from "../../src/routes/platform/lifecycle";
 
@@ -154,7 +155,7 @@ describe("Lifecycle FSM — initial state can transition to active (R5.1, R5.2)"
 
   it("the full happy path: onboarding → activate → active → suspend → suspended → disable → disabled", () => {
     const defaults = createStoreDefaults();
-    let status = defaults.platformStatus;
+    let status: PlatformStatus = defaults.platformStatus;
 
     // activate: onboarding → active
     const r1 = transitionPlatformStatus(status, "activate");

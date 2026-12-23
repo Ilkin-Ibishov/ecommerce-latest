@@ -71,7 +71,8 @@ describe("STK-015: server-side stocktake resolution quantities and audit logging
   beforeEach(() => vi.clearAllMocks());
 
   it("POST /admin/stocktakes/:id/resolve ignores spoofed resolved_quantity for override and sum, and audits", async () => {
-    let upsertedPayload: Record<string, unknown> | null = null;
+    // A holder object: TypeScript does not see the closure below assign a plain `let`, and narrows it to null.
+    const upserted: { payload?: Record<string, unknown> } = {};
     const db = {
       from: (table: string) => {
         if (table === "stocktakes") {
@@ -110,7 +111,7 @@ describe("STK-015: server-side stocktake resolution quantities and audit logging
         if (table === "stocktake_resolutions") {
           return {
             upsert: async (p: Record<string, unknown>) => {
-              upsertedPayload = p;
+              upserted.payload = p;
               return { error: null };
             },
           };
@@ -125,7 +126,7 @@ describe("STK-015: server-side stocktake resolution quantities and audit logging
       admin: db,
     });
     expect(overrideRes.status).toBe(200);
-    expect(upsertedPayload?.resolved_quantity).toBe(7);
+    expect(upserted.payload?.resolved_quantity).toBe(7);
 
     const sumRes = await invoke(stocktakesRouter, "post", "/admin/stocktakes/:id/resolve", {
       params: { id: "st-1" },
@@ -133,7 +134,7 @@ describe("STK-015: server-side stocktake resolution quantities and audit logging
       admin: db,
     });
     expect(sumRes.status).toBe(200);
-    expect(upsertedPayload?.resolved_quantity).toBe(12);
+    expect(upserted.payload?.resolved_quantity).toBe(12);
     expect(mocks.writeAuditSpy).toHaveBeenCalledWith(
       expect.objectContaining({ action: "resolve_stocktake_conflict", entityId: "st-1" }),
     );

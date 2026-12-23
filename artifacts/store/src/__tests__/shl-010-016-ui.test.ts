@@ -87,7 +87,7 @@ describe("SHL-010 & SHL-016", () => {
     });
 
     const { hook } = memoryLocation({ path: "/admin" });
-    render(React.createElement(WouterRouter, { hook }, React.createElement(DashboardPage)));
+    render(React.createElement(WouterRouter, { hook, children: React.createElement(DashboardPage) }));
 
     await waitFor(() => {
       expect(document.querySelector('a[href="/admin/inventory?filter=low_stock"]')).toBeTruthy();
@@ -111,11 +111,7 @@ describe("SHL-010 & SHL-016", () => {
 
     const loc = memoryLocation({ path: "/admin/products", record: true });
     render(
-      React.createElement(
-        WouterRouter,
-        { hook: loc.hook },
-        React.createElement(AdminLayout, null, React.createElement(RoleConsumerProbe)),
-      ),
+      React.createElement(WouterRouter, { hook: loc.hook, children: React.createElement(AdminLayout, null, React.createElement(RoleConsumerProbe)) }),
     );
 
     await waitFor(() => {

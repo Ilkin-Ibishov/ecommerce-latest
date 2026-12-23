@@ -54,7 +54,7 @@ describe("Round E: new namespaces have real translations", () => {
 
 afterEach(cleanup);
 const inLocale = (locale: string, node: React.ReactElement) =>
-  render(React.createElement(WouterRouter, { hook: memoryLocation({ path: "/" }).hook }, React.createElement(I18nProvider, { locale }, node)));
+  render(React.createElement(WouterRouter, { hook: memoryLocation({ path: "/" }).hook, children: React.createElement(I18nProvider, { locale, children: node }) }));
 
 describe("Round E: components render the active locale's dictionary text", () => {
   it("SHL-015: KpiCard shows the translated 'vs prior period'", () => {

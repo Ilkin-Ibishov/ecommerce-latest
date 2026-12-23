@@ -5,6 +5,7 @@ import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
 import { createStockedVariant } from "./helpers/stocked-variant.js";
 import { serviceClient } from "./helpers/store.js";
+import { readJson, type JsonObject } from "./helpers/http.js";
 
 /**
  * S11 returns through Express (docs/archive/tasks/s11-returns.md): the source lookup, the preview, a seller's return that waits
@@ -39,7 +40,7 @@ beforeAll(async () => {
     lines: [{ variant_id: variantId, quantity: 4, charged_unit_price: 10 }],
   });
   expect(res.status).toBe(201);
-  sale = await res.json();
+  sale = await readJson<typeof sale>(res);
 });
 
 afterAll(async () => {
@@ -53,7 +54,7 @@ describe("S11 returns", () => {
     await setRole("staff");
     const src = await call("GET", `/admin/returns/source?sale_number=${sale.sale_number}`);
     expect(src.status).toBe(200);
-    expect((await src.json()).lines[0]).toMatchObject({ line_no: 1, quantity: 4, returned: 0 });
+    expect((await readJson<{ lines: JsonObject[] }>(src)).lines[0]).toMatchObject({ line_no: 1, quantity: 4, returned: 0 });
     expect((await call("GET", "/admin/returns/source")).status).toBe(400);
     expect((await call("GET", `/admin/returns/source?sale_number=1&order_id=${randomUUID()}`)).status).toBe(400);
     expect((await call("GET", "/admin/returns/source?sale_number=999999999")).status).toBe(404);
@@ -63,7 +64,7 @@ describe("S11 returns", () => {
     await setRole("staff");
     const res = await call("POST", "/admin/returns/preview", back(1));
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ refund_total: 10, waits_for_owner: true, refunds: [{ method: "cash", amount: 10 }] });
+    expect(await readJson(res)).toMatchObject({ refund_total: 10, waits_for_owner: true, refunds: [{ method: "cash", amount: 10 }] });
     expect((await call("POST", "/admin/returns/preview", back(9))).status).toBe(409);
   });
 
@@ -73,29 +74,29 @@ describe("S11 returns", () => {
     const key = randomUUID();
     const first = await record(back(1), key);
     expect(first.status).toBe(201);
-    const made = await first.json();
+    const made = await readJson(first);
     expect(made).toMatchObject({ status: "needs_owner", refund_total: 10 });
-    const again = await (await record(back(1), key)).json();
+    const again = await readJson(await record(back(1), key));
     expect(again).toMatchObject({ id: made.id, replayed: true });
     expect((await record(back(2), key)).status).toBe(409);
     expect((await call("POST", `/admin/returns/${made.id}/approve`)).status).toBe(403);
     await setRole("admin");
     const approved = await call("POST", `/admin/returns/${made.id}/approve`);
     expect(approved.status).toBe(200);
-    expect(await approved.json()).toMatchObject({ status: "posted" });
-    const detail = await (await call("GET", `/admin/returns/${made.id}`)).json();
+    expect(await readJson(approved)).toMatchObject({ status: "posted" });
+    const detail = await readJson(await call("GET", `/admin/returns/${made.id}`));
     expect(detail.refunds).toEqual([expect.objectContaining({ method: "cash", amount: 10 })]);
     expect((await call("POST", `/admin/returns/${made.id}/approve`)).status).toBe(409);
   });
 
   it("lets the owner reject with a reason and lists by status", async () => {
     await setRole("staff");
-    const made = await (await record(back(1))).json();
+    const made = await readJson(await record(back(1)));
     await setRole("admin");
     expect((await call("POST", `/admin/returns/${made.id}/reject`, { reason: " " })).status).toBe(400);
     const rejected = await call("POST", `/admin/returns/${made.id}/reject`, { reason: "no receipt" });
-    expect(await rejected.json()).toMatchObject({ status: "rejected", reject_reason: "no receipt" });
-    const list = await (await call("GET", "/admin/returns?status=rejected")).json();
+    expect(await readJson(rejected)).toMatchObject({ status: "rejected", reject_reason: "no receipt" });
+    const list = await readJson<Array<{ id: string; sale_number: number }>>(await call("GET", "/admin/returns?status=rejected"));
     expect(list.some((r: { id: string; sale_number: number }) => r.id === made.id && r.sale_number === sale.sale_number)).toBe(true);
     expect((await call("GET", "/admin/returns?status=nope")).status).toBe(400);
   });
@@ -103,9 +104,9 @@ describe("S11 returns", () => {
   it("posts the owner's own return at once, and the sale can no longer be voided", async () => {
     await setRole("admin");
     const res = await record(back(1, "faulty"));
-    expect(await res.json()).toMatchObject({ status: "posted" });
+    expect(await readJson(res)).toMatchObject({ status: "posted" });
     const voided = await call("POST", `/admin/counter/sales/${sale.id}/void`, { reason: "test" });
     expect(voided.status).toBe(409);
-    expect(await voided.json()).toMatchObject({ code: "ST169" });
+    expect(await readJson(voided)).toMatchObject({ code: "ST169" });
   });
 });

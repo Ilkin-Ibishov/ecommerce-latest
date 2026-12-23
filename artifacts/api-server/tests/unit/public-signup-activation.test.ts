@@ -40,6 +40,7 @@ vi.mock("../../src/lib/supabase", () => ({
 
 import router from "../../src/routes/public-signup";
 import { TERMS_VERSION } from "../../src/lib/signup-rules";
+import { readJson } from "../helpers/http.js";
 
 let server: Server;
 let base: string;
@@ -51,7 +52,7 @@ beforeAll(async () => {
   app.use(express.json());
   app.use((req, _res, next) => { (req as unknown as { log: unknown }).log = { error: () => undefined }; next(); });
   app.use(router);
-  await new Promise<void>((r) => { server = app.listen(0, r); });
+  await new Promise<void>((r) => { server = app.listen(0, () => r()); });
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
 afterAll(() => { server.close(); });
@@ -67,14 +68,14 @@ describe("POST /public/signup activation", () => {
   it("only reserves while the activation flag is off", async () => {
     const r = await post();
     expect(r.status).toBe(201);
-    expect((await r.json()).status).toBe("provisioning");
+    expect((await readJson(r)).status).toBe("provisioning");
     expect(h.provisioning).not.toHaveBeenCalled();
   });
   it("returns active when provisioning succeeds with the flag on", async () => {
     process.env.MULTI_TENANT_ACTIVATION = "1";
     h.provisioning.mockResolvedValue({ done: [], skipped: [], held: [] });
     const r = await post();
-    expect((await r.json()).status).toBe("active");
+    expect((await readJson(r)).status).toBe("active");
     expect(h.provisioning).toHaveBeenCalledWith({}, { activationEnabled: true });
   });
   it("keeps the reservation and answers 201 when a step fails", async () => {
@@ -82,14 +83,14 @@ describe("POST /public/signup activation", () => {
     h.provisioning.mockResolvedValue({ done: [], skipped: [], held: [], failed: { step: "owner", error: "x" } });
     const r = await post();
     expect(r.status).toBe(201);
-    expect((await r.json()).status).toBe("provisioning");
+    expect((await readJson(r)).status).toBe("provisioning");
   });
   it("keeps the reservation when provisioning throws", async () => {
     process.env.MULTI_TENANT_ACTIVATION = "1";
     h.provisioning.mockRejectedValue(new Error("boom"));
     const r = await post();
     expect(r.status).toBe(201);
-    expect((await r.json()).status).toBe("provisioning");
+    expect((await readJson(r)).status).toBe("provisioning");
   });
   it("stores the consent time and terms version on the sign-up row", async () => {
     const r = await post();
@@ -103,7 +104,7 @@ describe("POST /public/signup activation", () => {
       const b = JSON.stringify({ phone: "+994501234567", code: "123456", name: "Test Shop", slug: "test-shop", accepted_terms });
       const r = await fetch(`${base}/public/signup`, { method: "POST", headers: { "Content-Type": "application/json" }, body: b });
       expect(r.status).toBe(400);
-      expect((await r.json()).reason).toBe("terms_required");
+      expect((await readJson(r)).reason).toBe("terms_required");
     }
     expect(h.inserted).toEqual([]);
   });

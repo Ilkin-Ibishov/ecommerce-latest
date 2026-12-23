@@ -39,22 +39,14 @@ describe("TodayTiles", () => {
   function renderTiles(props: Props = {}) {
     const { hook } = memoryLocation({ path: "/admin" });
     const { container } = render(
-      createElement(
-        I18nProvider,
-        { locale: "en", includeAdmin: true },
-        createElement(
-          Router,
-          { hook },
-          createElement(TodayTiles, {
+      createElement(I18nProvider, { locale: "en", includeAdmin: true, children: createElement(Router, { hook, children: createElement(TodayTiles, {
             today: summary(150, 3, 2),
             yesterday: summary(100, 1, 1),
             loading: false,
             failed: false,
             lowStockCount: 4,
             ...props,
-          }),
-        ),
-      ),
+          }) }) }),
     );
     return container;
   }

@@ -2437,6 +2437,7 @@ export type Database = {
           id: string;
           is_active: boolean;
           is_pickup: boolean;
+          kind: string;
           name: string;
           position: number;
           price: number;
@@ -2453,6 +2454,7 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           is_pickup?: boolean;
+          kind?: string;
           name: string;
           position?: number;
           price: number;
@@ -2468,6 +2470,7 @@ export type Database = {
           id?: string;
           is_active?: boolean;
           is_pickup?: boolean;
+          kind?: string;
           name?: string;
           position?: number;
           price?: number;

@@ -101,6 +101,7 @@ import {
   invalidateStoreHostCache,
   setCachedStoreByHost,
 } from "../../src/lib/store-host-cache";
+import { readJson } from "../helpers/http.js";
 
 describe("storeContext host cache & store-by-host concurrency", () => {
   let server: Server;
@@ -157,7 +158,7 @@ describe("storeContext host cache & store-by-host concurrency", () => {
     const r2 = await fetch(`${baseUrl}/api/ping`, { headers: { "x-store-host": "ALPHA.test.satio.website" } });
     expect(r1.status).toBe(200);
     expect(r2.status).toBe(200);
-    expect(await r2.json()).toEqual({ storeId: "store-a" });
+    expect(await readJson(r2)).toEqual({ storeId: "store-a" });
     expect(mocks.domainCalls).toBe(1);
 
     invalidateStoreHostCache("store-a");
@@ -191,7 +192,7 @@ describe("storeContext host cache & store-by-host concurrency", () => {
     const res = await fetch(`${baseUrl}/api/public/store-by-host?host=alpha.test.satio.website`);
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("public, max-age=15, stale-while-revalidate=30");
-    expect(await res.json()).toEqual({
+    expect(await readJson(res)).toEqual({
       id: "store-a",
       slug: "alpha",
       status: "active",
@@ -211,7 +212,7 @@ describe("storeContext host cache & store-by-host concurrency", () => {
     mocks.bannerRow = null;
     const featuredRes = await fetch(`${baseUrl}/api/public/store-by-host?host=alpha.test.satio.website`);
     expect(featuredRes.status).toBe(200);
-    expect((await featuredRes.json()).hero_image_url).toBe("https://cdn.example/first.webp");
+    expect((await readJson(featuredRes)).hero_image_url).toBe("https://cdn.example/first.webp");
 
     mocks.domainRow = null;
     const miss = await fetch(`${baseUrl}/api/public/store-by-host?host=missing.test.satio.website`);

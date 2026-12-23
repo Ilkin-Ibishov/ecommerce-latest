@@ -3,6 +3,7 @@ import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
 import { serviceClient } from "./helpers/store.js";
+import { readJson } from "./helpers/http.js";
 
 /**
  * S4 audit findings 1, 2 and 4 through Express: a full count's confirm carries each item with its quantity, an
@@ -49,7 +50,7 @@ async function variant(onHand: number, cost: number | null): Promise<string> {
 async function draft(kind: { is_full?: boolean; is_opening_count?: boolean }, lines: Array<[string, number]>): Promise<string> {
   const res = await call("POST", "/admin/stocktakes", { title: `Audit ${Date.now()}`, ...kind });
   expect(res.status).toBe(201);
-  const id = (await res.json()).id as string;
+  const id = (await readJson(res)).id as string;
   for (const [variant_id, counted_quantity] of lines) {
     expect((await call("POST", `/admin/stocktakes/${id}/lines`, { variant_id, counted_quantity })).status).toBe(201);
   }
@@ -76,11 +77,11 @@ describe("S4 audit: counts and costs through the API", () => {
     const bare = await call("POST", `/admin/stocktakes/${id}/post`, { confirmed_uncounted: [missed] });
     expect(bare.status).toBe(400);
 
-    const list = (await (await call("GET", `/admin/stocktakes/${id}/uncounted`)).json()).items as Array<{ variant_id: string; on_hand: number }>;
+    const list = (await readJson(await call("GET", `/admin/stocktakes/${id}/uncounted`))).items as Array<{ variant_id: string; on_hand: number }>;
     const seen = list.map((i) => ({ variant_id: i.variant_id, on_hand: i.variant_id === missed ? 1 : i.on_hand }));
     const changed = await call("POST", `/admin/stocktakes/${id}/post`, { confirmed_uncounted: seen });
     expect(changed.status).toBe(409);
-    const body = await changed.json();
+    const body = await readJson<{ items: Array<{ variant_id: string }> }>(changed);
     expect(body).toMatchObject({ error: "uncounted_not_confirmed", code: "ST082" });
     expect(body.items.find((i: { variant_id: string }) => i.variant_id === missed)).toMatchObject({ on_hand: 2 });
 
@@ -95,11 +96,11 @@ describe("S4 audit: counts and costs through the API", () => {
 
     const noTick = await save([{ variant_id: fresh, opening_unit_cost: 0 }]);
     expect(noTick.status).toBe(400);
-    expect(await noTick.json()).toMatchObject({ code: "ST061", items: [expect.objectContaining({ variant_id: fresh })] });
+    expect(await readJson(noTick)).toMatchObject({ code: "ST061", items: [expect.objectContaining({ variant_id: fresh })] });
 
     const overCost = await save([{ variant_id: costed, opening_unit_cost: 9 }]);
     expect(overCost.status).toBe(409);
-    expect(await overCost.json()).toMatchObject({ code: "ST062", items: [expect.objectContaining({ variant_id: costed })] });
+    expect(await readJson(overCost)).toMatchObject({ code: "ST062", items: [expect.objectContaining({ variant_id: costed })] });
 
     expect((await save([{ variant_id: fresh, opening_unit_cost: 0, cost_is_free: true }])).status).toBe(200);
     const { data: row } = await db.from("stocktake_opening_costs").select("opening_unit_cost, cost_is_free")
@@ -107,7 +108,7 @@ describe("S4 audit: counts and costs through the API", () => {
     expect(row).toMatchObject({ cost_is_free: true });
     expect(Number(row!.opening_unit_cost)).toBe(0);
 
-    const review = await (await call("GET", `/admin/stocktakes/${id}/variance`)).json();
+    const review = await readJson<{ items: Array<{ variant_id: string }> }>(await call("GET", `/admin/stocktakes/${id}/variance`));
     const byId = (v: string) => review.items.find((i: { variant_id: string }) => i.variant_id === v);
     expect(byId(fresh)).toMatchObject({ has_cost: false, opening_cost_is_free: true });
     expect(byId(costed)).toMatchObject({ has_cost: true, unit_cost: 5 });

@@ -5,6 +5,7 @@ import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
 import { createStockedVariant } from "./helpers/stocked-variant.js";
 import { serviceClient } from "./helpers/store.js";
+import { readJson, type JsonObject } from "./helpers/http.js";
 
 /**
  * M3a counter routes through Express: who may do what (M3 spec §13), staff never see the
@@ -52,14 +53,14 @@ describe("M3a counter routes", () => {
     const body = saleBody();
     const first = await call("POST", "/admin/counter/sales", body);
     expect(first.status).toBe(201);
-    const posted = await first.json();
+    const posted = await readJson<{ status: string; lines: JsonObject[] }>(first);
     expect(posted.status).toBe("posted");
     expect(posted.lines[0]).not.toHaveProperty("price_mismatch");
     expect(posted).not.toHaveProperty("total_mismatch");
 
     expect((await call("POST", "/admin/counter/sales", body)).status).toBe(200);
 
-    const detail = await (await call("GET", `/admin/counter/sales/${body.id}`)).json();
+    const detail = await readJson<{ lines: JsonObject[] }>(await call("GET", `/admin/counter/sales/${body.id}`));
     expect(detail).not.toHaveProperty("payload_hash");
     expect(detail.lines[0]).not.toHaveProperty("reservation_override");
   });
@@ -85,21 +86,21 @@ describe("M3a counter routes", () => {
   it("the owner applies a discount, sees flags, and voids with a reason", async () => {
     await setRole("admin");
     const body = saleBody({ owner_discount: 5, displayed_total: 15 });
-    const posted = await (await call("POST", "/admin/counter/sales", body)).json();
+    const posted = await readJson<{ lines: JsonObject[] }>(await call("POST", "/admin/counter/sales", body));
     expect(posted).toMatchObject({ total_amount: 15, total_mismatch: false });
     expect(posted.lines[0]).toHaveProperty("price_mismatch", false);
 
     expect((await call("POST", `/admin/counter/sales/${body.id}/void`, {})).status).toBe(400);
     const voided = await call("POST", `/admin/counter/sales/${body.id}/void`, { reason: "wrong item" });
     expect(voided.status).toBe(200);
-    expect((await voided.json()).status).toBe("voided");
+    expect((await readJson(voided)).status).toBe("voided");
   });
 
   it("the owner's list names a sale's price change, the owner's own sale included; a plain sale and staff get none", async () => {
     const find = async (id: string) => {
       const res = await call("GET", "/admin/counter/sales?limit=200");
       expect(res.status).toBe(200);
-      return ((await res.json()) as { items: Array<Record<string, unknown>> }).items.find((s) => s.id === id);
+      return (await readJson<{ items: Array<Record<string, unknown>> }>(res)).items.find((s) => s.id === id);
     };
     await setRole("admin");
     const cut = saleBody({ displayed_total: 16, lines: [{ variant_id: variantId, quantity: 2, charged_unit_price: 8 }] });
@@ -127,7 +128,7 @@ describe("M3a counter routes", () => {
     const listed = async (d: string) => {
       const res = await call("GET", `/admin/counter/sales?limit=200&from=${d}&to=${d}`);
       expect(res.status).toBe(200);
-      return ((await res.json()) as { items: Array<{ id: string }> }).items.some((s) => s.id === body.id);
+      return (await readJson<{ items: Array<{ id: string }> }>(res)).items.some((s) => s.id === body.id);
     };
     expect(await listed(day(0))).toBe(true);
     expect(await listed(day(-1))).toBe(false);
@@ -138,11 +139,11 @@ describe("M3a counter routes", () => {
     await setRole("admin");
     const created = await call("POST", "/admin/bundles", { name: `Test box ${Date.now()}`, bundle_price: 15, lines: [{ variant_id: variantId, quantity: 2 }] });
     expect(created.status).toBe(201);
-    const { id: bundleId } = await created.json();
+    const { id: bundleId } = await readJson(created);
     const body = saleBody({ displayed_total: 15, lines: [{ variant_id: variantId, quantity: 2, charged_unit_price: 10, bundle_id: bundleId }] });
     const refused = await call("POST", "/admin/counter/sales", body);
     expect(refused.status).toBe(400);
-    expect((await refused.json()).error).toBe("old_bundle");
+    expect((await readJson(refused)).error).toBe("old_bundle");
     expect((await call("DELETE", `/admin/bundles/${bundleId}`)).status).toBe(200);
   });
 });

@@ -32,7 +32,7 @@ describe("createStoreDb", () => {
       const { client, calls } = fakeClient();
       const db = createStoreDb(client, A);
       if (verb === "select") db.from("products").select("*");
-      if (verb === "update") db.from("products").update({ name: "x" });
+      if (verb === "update") db.from("products").update({ slug: "x" });
       if (verb === "delete") db.from("products").delete();
       expect(calls.at(-1)).toEqual(["eq", "store_id", A]);
     }
@@ -48,17 +48,17 @@ describe("createStoreDb", () => {
   it("stamps store_id on insert and upsert rows", () => {
     const { client, calls } = fakeClient();
     const db = createStoreDb(client, A);
-    db.from("products").insert([{ name: "a" }, { name: "b", store_id: A }]);
-    expect(calls[0]).toEqual(["insert", [{ name: "a", store_id: A }, { name: "b", store_id: A }], undefined]);
-    db.from("store_settings").upsert({ key: "k" }, { onConflict: "store_id,key" });
-    expect(calls[1][1]).toEqual({ key: "k", store_id: A });
+    db.from("products").insert([{ slug: "a", price: 1 }, { slug: "b", price: 1, store_id: A }]);
+    expect(calls[0]).toEqual(["insert", [{ slug: "a", price: 1, store_id: A }, { slug: "b", price: 1, store_id: A }], undefined]);
+    db.from("store_settings").upsert({ key: "k", value: "v" }, { onConflict: "store_id,key" });
+    expect(calls[1][1]).toEqual({ key: "k", value: "v", store_id: A });
   });
 
   it("rejects rows and updates that name another store", () => {
     const { client } = fakeClient();
     const db = createStoreDb(client, A);
-    expect(() => db.from("products").insert({ name: "a", store_id: B })).toThrow(StoreScopeError);
-    expect(() => db.from("products").upsert([{ store_id: B }])).toThrow(StoreScopeError);
+    expect(() => db.from("products").insert({ slug: "a", price: 1, store_id: B })).toThrow(StoreScopeError);
+    expect(() => db.from("products").upsert([{ slug: "a", price: 1, store_id: B }])).toThrow(StoreScopeError);
     expect(() => db.from("products").update({ store_id: B })).toThrow(StoreScopeError);
   });
 
@@ -83,9 +83,11 @@ describe("createStoreDb", () => {
 
   it("limits store-unaware RPCs to the first store", () => {
     const { client } = fakeClient();
-    // The project-wide phone lookup was dropped: nobody may call it, the first store included.
-    expect(() => createStoreDb(client, A).rpc("find_auth_user_by_phone", {})).toThrow();
-    expect(() => createStoreDb(client, FIRST_STORE_ID).rpc("find_auth_user_by_phone", {})).toThrow();
+    // The project-wide phone lookup was dropped: nobody may call it, the first store included. Its name is gone from
+    // the generated types too, so the call goes through a plain string signature to reach the runtime guard.
+    const untypedRpc = (storeId: string) => createStoreDb(client, storeId).rpc as unknown as (fn: string, args: object) => unknown;
+    expect(() => untypedRpc(A)("find_auth_user_by_phone", {})).toThrow();
+    expect(() => untypedRpc(FIRST_STORE_ID)("find_auth_user_by_phone", {})).toThrow();
     // Per-store auth functions are open to every store.
     expect(rpcAllowedForStore("request_otp_code", A)).toBe(true);
     expect(rpcAllowedForStore("find_auth_user_id_by_email", A)).toBe(true);

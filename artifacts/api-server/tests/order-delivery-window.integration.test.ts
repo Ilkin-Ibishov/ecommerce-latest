@@ -5,6 +5,7 @@ import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
 import { createStockedVariant } from "./helpers/stocked-variant.js";
 import { createTestStore, type TestStore } from "./helpers/test-store.js";
+import { readJson, type JsonObject } from "./helpers/http.js";
 
 /**
  * #614 integration tests through Express and the real database (needs CI integration-e2e).
@@ -17,13 +18,13 @@ let customer: AuthSession;
 let productId: string;
 let variantId: string;
 
-const call = async (token: string, method: string, path: string, body?: unknown) => {
+const call = async <T = JsonObject>(token: string, method: string, path: string, body?: unknown) => {
   const res = await fetch(`${ORIGIN}/api${path}`, {
     method,
     headers: { ...store.headers, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  return { status: res.status, body: await res.json().catch(() => ({})) };
+  return { status: res.status, body: await readJson<T>(res).catch(() => ({}) as Partial<T>) };
 };
 
 const addDays = (iso: string, days: number) => {
@@ -194,14 +195,14 @@ describe("agreed delivery window (#614)", () => {
       delivery_slot_end: "18:00:00",
     });
 
-    const history = await call(owner.accessToken, "GET", `/admin/orders/${order.id}/delivery-window/history`);
+    const history = await call<{ items: JsonObject[] }>(owner.accessToken, "GET", `/admin/orders/${order.id}/delivery-window/history`);
     expect(history.status).toBe(200);
     expect(history.body.items).toHaveLength(1);
-    expect(history.body.items[0]).toMatchObject({
+    expect(history.body.items?.[0]).toMatchObject({
       changed_by: owner.userId,
       new_value: { promised_from: tomorrow, delivery_slot_start: "14:00", delivery_slot_end: "18:00" },
     });
-    expect("changed_by_name" in history.body.items[0]).toBe(true);
+    expect(history.body.items?.[0]).toHaveProperty("changed_by_name");
     expect((await call(customer.accessToken, "GET", `/admin/orders/${order.id}/delivery-window/history`)).status).toBe(403);
   });
 
@@ -221,7 +222,7 @@ describe("agreed delivery window (#614)", () => {
     });
     expect(bad.status).toBe(400);
 
-    const ok = await call(owner.accessToken, "POST", "/admin/orders/manual", {
+    const ok = await call<{ order_id: string }>(owner.accessToken, "POST", "/admin/orders/manual", {
       ...base,
       delivery_window: { date: tomorrow, start: "15:00", end: "19:00" },
     });
@@ -229,7 +230,7 @@ describe("agreed delivery window (#614)", () => {
     const { data: created } = await store.db
       .from("orders")
       .select("delivery_slot_start, delivery_slot_end, promised_from")
-      .eq("id", ok.body.order_id)
+      .eq("id", ok.body.order_id ?? "")
       .single();
     expect(created).toEqual({
       promised_from: tomorrow,

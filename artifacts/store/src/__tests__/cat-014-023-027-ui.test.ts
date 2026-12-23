@@ -88,7 +88,7 @@ describe("CAT-027, CAT-014 & CAT-023", () => {
       }))
       .mockResolvedValueOnce(jsonRes({ error: "duplicate barcode" }, 409));
 
-    render(React.createElement(ProductVariantManager, { productId: "p-1", userRole: "admin" }));
+    render(React.createElement(ProductVariantManager, { productId: "p-1" }));
     await screen.findByText("OLD-SKU");
     fireEvent.click(screen.getByRole("button", { name: /Admin.Common.edit/ }));
     fireEvent.change(screen.getByLabelText("Admin.Variants.sku"), { target: { value: "NEW-SKU" } });

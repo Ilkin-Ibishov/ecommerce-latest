@@ -25,15 +25,11 @@ afterEach(() => {
 function renderCms(locale: string, slug: string) {
   const { hook } = memoryLocation({ path: `/${locale}/page/${slug}` });
   return render(
-    React.createElement(
-      WouterRouter,
-      { hook },
-      React.createElement(
+    React.createElement(WouterRouter, { hook, children: React.createElement(
         SettingsProvider,
         null,
-        React.createElement(I18nProvider, { locale }, React.createElement(CmsPage, { locale, slug })),
-      ),
-    ),
+        React.createElement(I18nProvider, { locale, children: React.createElement(CmsPage, { locale, slug }) }),
+      ) }),
   );
 }
 

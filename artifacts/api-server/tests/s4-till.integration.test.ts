@@ -5,6 +5,7 @@ import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
 import { createStockedVariant } from "./helpers/stocked-variant.js";
 import { serviceClient } from "./helpers/store.js";
+import { readJson, type JsonObject } from "./helpers/http.js";
 
 /**
  * S4 WP2 through Express (AC 13-16): the lookup names reserved units, a seller cannot release a hold or
@@ -56,7 +57,7 @@ describe("S4 till and holds through the API", () => {
     const holdId = await hold(v, 2, 20, 0);
     const res = await call("GET", `/admin/counter/lookup?q=${encodeURIComponent(await skuOf(v))}`);
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = await readJson<{ items: Array<{ variant_id: string } & JsonObject> }>(res);
     const item = body.items.find((i: { variant_id: string }) => i.variant_id === v);
     expect(item).toMatchObject({ on_hand: 3, available: 1, reserved_quantity: 2 });
     expect((await call("POST", `/admin/reservations/${holdId}/release`, { reason: "x" })).status).toBe(403);
@@ -68,16 +69,16 @@ describe("S4 till and holds through the API", () => {
     expect((await call("POST", "/admin/counter/sales", sale(v, 3, { counted_quantity: 2.5 }))).status).toBe(400);
     const posted = await call("POST", "/admin/counter/sales", sale(v, 3, { counted_quantity: 3 }));
     expect(posted.status).toBe(201);
-    expect((await posted.json()).status).toBe("posted");
+    expect((await readJson(posted)).status).toBe("posted");
     const refused = await call("POST", "/admin/counter/sales", sale(v, 3, { counted_quantity: 4 }));
     expect(refused.status).toBe(409);
-    expect((await refused.json()).code).toBe("ST077");
+    expect((await readJson(refused)).code).toBe("ST077");
 
-    const staffInbox = await (await call("GET", "/admin/inbox")).json();
+    const staffInbox = await readJson(await call("GET", "/admin/inbox"));
     expect(staffInbox.events).toBeNull();
 
     await setRole("admin");
-    const inbox = await (await call("GET", "/admin/inbox")).json();
+    const inbox = await readJson<{ events: Array<{ kind: string; sku?: string } & JsonObject> }>(await call("GET", "/admin/inbox"));
     const sku = await skuOf(v);
     const event = inbox.events.find((e: { kind: string; sku?: string }) => e.kind === "till_correction" && e.sku === sku);
     expect(event).toMatchObject({ actor_id: session.userId, units: 2 });

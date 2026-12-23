@@ -5,6 +5,7 @@ import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
 import { createStockedVariant } from "./helpers/stocked-variant.js";
 import { DEFAULT_STORE_ID, serviceClient } from "./helpers/store.js";
+import { readJson, type JsonObject } from "./helpers/http.js";
 
 /**
  * A discount on one till line, through Express: priced by lib/counter-pricing, checked and stored by post_counter_sale,
@@ -37,7 +38,7 @@ const cart = (saleDiscount: number, total: number) => ({
 });
 const post = async (body: unknown) => {
   const res = await call("POST", "/admin/counter/sales", body);
-  return { status: res.status, json: await res.json() };
+  return { status: res.status, json: await readJson(res) };
 };
 
 beforeAll(async () => {
@@ -66,7 +67,7 @@ describe("till line discount", () => {
     const body = cart(7, 120);
     expect(await post(body)).toMatchObject({ status: 201, json: { status: "posted", total_amount: 120 } });
     expect(await post(body)).toMatchObject({ status: 200, json: { id: body.id, replayed: true } });
-    const receipt = await (await call("GET", `/admin/counter/sales/${body.id}`)).json();
+    const receipt = await readJson<{ lines: JsonObject[] }>(await call("GET", `/admin/counter/sales/${body.id}`));
     expect(receipt.lines[0]).toMatchObject({ discount_type: null, line_discount: 0, net_line_total: 94.49 });
     expect(receipt.lines[1]).toMatchObject({ discount_type: "percent", discount_value: 10, line_discount: 3, net_line_total: 25.51 });
   });
@@ -93,7 +94,7 @@ describe("till line discount", () => {
     const body = cart(0, 127);
     await post(body);
     type Listed = { id: string; counter_sale_lines?: { line_no: number; line_discount: number }[] };
-    const listed = async () => ((await (await call("GET", "/admin/counter/sales?limit=50")).json()).items as Listed[])
+    const listed = async () => ((await readJson(await call("GET", "/admin/counter/sales?limit=50"))).items as Listed[])
       .find((s) => s.id === body.id);
     expect(await listed()).toBeDefined();
     expect(await listed()).not.toHaveProperty("counter_sale_lines");
@@ -101,7 +102,7 @@ describe("till line discount", () => {
     expect((await listed())?.counter_sale_lines).toMatchObject([
       { line_no: 2, discount_type: "percent", discount_value: 10, line_discount: 3, price_mismatch: false },
     ]);
-    const flagged = await (await call("GET", "/admin/counter/flagged")).json();
+    const flagged = await readJson<{ lines: Array<{ sale_id: string }> }>(await call("GET", "/admin/counter/flagged"));
     expect(flagged.lines.filter((l: { sale_id: string }) => l.sale_id === body.id)).toEqual([]);
   });
 });

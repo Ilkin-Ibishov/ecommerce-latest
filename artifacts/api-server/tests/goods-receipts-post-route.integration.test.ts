@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import type { AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { createTestStore, loginStoreAdmin, type TestStore } from "./helpers/test-store.js";
+import { readJson } from "./helpers/http.js";
 
 /**
  * Goods Receipts Post Route Integration Test (M2a F1 Fix Verification).
@@ -140,7 +141,7 @@ describe("Goods Receipts Post Route & Service-Role RPC (api-integration)", () =>
     });
 
     expect(postRes.status).toBe(200);
-    const postJson = await postRes.json();
+    const postJson = await readJson(postRes);
     expect(postJson).toEqual({ success: true });
 
     // Assert receipt is posted

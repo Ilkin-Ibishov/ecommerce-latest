@@ -95,7 +95,7 @@ describe("Default rendering without custom settings", () => {
 
     it("getStoreName logic returns 'Store' when all locales are empty", () => {
       // Replicate the getStoreName logic from context.tsx
-      const getStoreName = (locale: string): string => {
+      const getStoreName = (locale: "az" | "ru" | "en"): string => {
         const name = DEFAULT_SETTINGS.store_name[locale];
         if (name && name.trim()) return name;
         const azName = DEFAULT_SETTINGS.store_name["az"];
@@ -114,7 +114,7 @@ describe("Default rendering without custom settings", () => {
         store_name: { az: "Test Mağaza", ru: "", en: "" },
       };
 
-      const getStoreName = (locale: string): string => {
+      const getStoreName = (locale: "az" | "ru" | "en"): string => {
         const name = customSettings.store_name[locale];
         if (name && name.trim()) return name;
         const azName = customSettings.store_name["az"];

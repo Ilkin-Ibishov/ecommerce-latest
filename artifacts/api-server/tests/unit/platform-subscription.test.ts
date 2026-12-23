@@ -17,7 +17,7 @@ function makeStore(id: string, subscriptionStatus: string) {
 
 describe("filterBySubscriptionStatus", () => {
   it("filters by exact case-sensitive match and preserves extra fields", () => {
-    const stores = [
+    const stores: Array<ReturnType<typeof makeStore> & { extra_field?: string }> = [
       { ...makeStore("s1", "active"), extra_field: "kept" },
       makeStore("s2", "trialing"),
       makeStore("s3", "past_due"),
