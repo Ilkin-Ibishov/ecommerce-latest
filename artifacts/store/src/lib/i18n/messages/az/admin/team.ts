@@ -14,6 +14,7 @@ export default {
     owner: "Sahibkar",
     courier: "Kuryer",
     you: "(siz)",
+    activity: "Hərəkətləri",
     noRole: "Rol yoxdur: panelə girir, amma heç nə görmür.",
     pickRole: "— Rol seçin —",
     strongerOption: "{name} (sizdən güclü)",

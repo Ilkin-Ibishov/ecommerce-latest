@@ -1,4 +1,5 @@
 import { Lock } from "lucide-react";
+import { Link } from "wouter";
 import type { StoreRole } from "@workspace/api-client-react";
 import type { Column } from "@/components/admin/DataTable";
 import { TeamActivationCell } from "@/components/admin/TeamActivationCell";
@@ -33,6 +34,8 @@ export interface MemberColumnsOptions {
   onRename: (member: AdminUser) => void;
   onRemove: (member: AdminUser) => void;
   onResendInvite: (member: AdminUser) => void;
+  /** #654: the owner reads Kim nə etdi, so each member links to their own lines there. */
+  canSeeAudit?: boolean;
 }
 
 export function memberRoleLabel(t: (key: string) => string, member: AdminUser, roles: readonly StoreRole[]): string {
@@ -56,6 +59,11 @@ export function createMemberColumns(o: MemberColumnsOptions): Column<AdminUser>[
             {u.id === actor.userId && <span className="ml-1 text-xs font-normal text-muted-foreground">{t("Admin.Team.you")}</span>}
           </div>
           <div className="font-mono text-xs text-muted-foreground">{u.phone}</div>
+          {o.canSeeAudit && (
+            <Link href={`/admin/audit?actor=${encodeURIComponent(u.id)}`} className="d-link text-xs">
+              {t("Admin.Team.activity")}
+            </Link>
+          )}
         </div>
       ),
     },

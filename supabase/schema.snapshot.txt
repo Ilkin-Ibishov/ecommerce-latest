@@ -15479,6 +15479,8 @@ index | audit_log.audit_log_actor_idx | CREATE INDEX audit_log_actor_idx ON publ
 index | audit_log.audit_log_created_idx | CREATE INDEX audit_log_created_idx ON public.audit_log USING btree (created_at DESC)
 index | audit_log.audit_log_entity_idx | CREATE INDEX audit_log_entity_idx ON public.audit_log USING btree (entity, entity_id)
 index | audit_log.audit_log_pkey | CREATE UNIQUE INDEX audit_log_pkey ON public.audit_log USING btree (id)
+index | audit_log.audit_log_store_actor_created_idx | CREATE INDEX audit_log_store_actor_created_idx ON public.audit_log USING btree (store_id, actor_id, created_at DESC)
+index | audit_log.audit_log_store_created_idx | CREATE INDEX audit_log_store_created_idx ON public.audit_log USING btree (store_id, created_at DESC, id DESC)
 index | auth_events.auth_events_pkey | CREATE UNIQUE INDEX auth_events_pkey ON public.auth_events USING btree (id)
 index | auth_events.auth_events_store_created_idx | CREATE INDEX auth_events_store_created_idx ON public.auth_events USING btree (store_id, created_at DESC)
 index | auth_events.auth_events_user_idx | CREATE INDEX auth_events_user_idx ON public.auth_events USING btree (user_id) WHERE (user_id IS NOT NULL)
