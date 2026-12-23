@@ -1,7 +1,22 @@
 import { formatDateTime } from "@/lib/format-date";
 import { BoxPartsNote } from "./BoxPartsNote";
 import { formatPercent } from "./line-discount";
+import { formatReceiptPaymentLabel } from "./payment-channels-till";
 import type { BoxPartLine } from "./types";
+
+export interface ReceiptPayment {
+  method: string;
+  amount: number;
+  channel_id?: string | null;
+  markup_amount?: number | null;
+  commission_pct?: number | null;
+  commission_fixed?: number | null;
+  commission_est?: number | null;
+  channel_label?: string | null;
+  bank_name?: string | null;
+  term_months?: number | null;
+  payment_channels?: { label?: string | null; bank_name?: string | null; term_months?: number | null } | null;
+}
 
 export interface ReceiptLine {
   line_no: number;
@@ -30,8 +45,8 @@ export interface ReceiptSaleData {
   /** A hold pick-up: what the customer paid before (S4); payments of the sale are the rest. */
   deposit_amount?: number;
   cashier?: { full_name: string | null } | null;
-  /** S6: each method the sale was paid with, and the till customer a debt part is on. */
-  counter_sale_payments?: { method: string; amount: number }[];
+  /** S6 + #407: each method the sale was paid with, and the till customer a debt part is on. */
+  counter_sale_payments?: ReceiptPayment[];
   customer?: { name: string; phone: string } | null;
   lines: ReceiptLine[];
 }
@@ -50,6 +65,9 @@ export interface ReceiptLabels {
   paidNowLabel?: string;
   paymentMethodLabel: string;
   paymentMethods: Record<string, string>;
+  markupLabel?: string;
+  monthsShort?: string;
+  internalNote?: string;
   debtCustomerLabel?: string;
   tenderedLabel?: string;
   changeLabel?: string;
@@ -101,7 +119,13 @@ export function ReceiptBody({
   const lineAmount = (l: ReceiptLine) =>
     discount > 0 || ownDiscount(l) > 0 ? grossLineTotal(l.quantity, l.charged_unit_price) : Number(l.net_line_total);
   const lineSuffix = labels.showLineCurrency ? ` ${labels.currencyCode}` : "";
-  const paymentDisplay = labels.paymentMethods[sale.payment_method] ?? sale.payment_method;
+  const monthsShort = labels.monthsShort ?? "ay";
+  const installmentMarkupPayment = (sale.counter_sale_payments ?? []).find((p) => Number(p.markup_amount ?? 0) > 0);
+  const installmentMarkup = Number(installmentMarkupPayment?.markup_amount ?? 0);
+  const singlePayment = sale.counter_sale_payments?.length === 1 ? sale.counter_sale_payments[0] : null;
+  const paymentDisplay = singlePayment
+    ? formatReceiptPaymentLabel(singlePayment, labels.paymentMethods, monthsShort)
+    : (labels.paymentMethods[sale.payment_method] ?? sale.payment_method);
 
   return (
     <div id={id} className={className}>
@@ -149,6 +173,19 @@ export function ReceiptBody({
           <span>−{discount.toFixed(2)}{lineSuffix}</span>
         </p>
       )}
+      {installmentMarkup > 0 && labels.markupLabel && (
+        <p className="flex justify-between tabular-nums">
+          <span>
+            {labels.markupLabel}
+            {(() => {
+              const ch = installmentMarkupPayment?.channel_label ?? installmentMarkupPayment?.payment_channels?.label;
+              const tm = installmentMarkupPayment?.term_months ?? installmentMarkupPayment?.payment_channels?.term_months;
+              return ch && tm ? ` (${ch}, ${tm} ${monthsShort})` : "";
+            })()}
+          </span>
+          <span>+{installmentMarkup.toFixed(2)}{lineSuffix}</span>
+        </p>
+      )}
       <p className="flex justify-between text-sm font-bold tabular-nums">
         <span>{labels.totalLabel}</span>
         <span>{Number(sale.total_amount).toFixed(2)} {labels.currencyCode}</span>
@@ -172,7 +209,7 @@ export function ReceiptBody({
         <div className="tabular-nums">
           {sale.counter_sale_payments!.map((p) => (
             <p key={p.method} className="flex justify-between">
-              <span>{labels.paymentMethods[p.method] ?? p.method}</span>
+              <span>{formatReceiptPaymentLabel(p, labels.paymentMethods, monthsShort)}</span>
               <span>{Number(p.amount).toFixed(2)} {labels.currencyCode}</span>
             </p>
           ))}
@@ -196,7 +233,10 @@ export function ReceiptBody({
           )}
         </div>
       )}
-      <p className="mt-3 text-center text-[11px] text-muted-foreground print:text-black">{labels.thankYou}</p>
+      {labels.internalNote && (
+        <p className="mt-2 text-center text-[10px] text-muted-foreground print:text-black">{labels.internalNote}</p>
+      )}
+      <p className="mt-2 text-center text-[11px] text-muted-foreground print:text-black">{labels.thankYou}</p>
     </div>
   );
 }

@@ -16,6 +16,7 @@ export interface LookupItem {
   pack_quantity: number;
   reservations: { reservation_number: string; customer_name: string; quantity: number }[];
   box_parts?: BoxPartLine[] | null; // S13: a gift box lists its parts at the till
+  installment_max_months?: number | null; // #407 PR 4: resolved limit (0 = never, null = none)
 }
 
 export interface BoxPartLine { title: string; quantity: number }
@@ -44,6 +45,7 @@ export interface CartLine {
   counted_quantity?: number | null; // the seller's "there are N" on a short line (S4 AC 11)
   box_parts?: BoxPartLine[] | null; // S13: shown under a gift box line
   discount?: LineDiscount | null; // the line's own discount, before the sale discount (rules §5)
+  installment_max_months?: number | null; // #407 PR 4: resolved limit (0 = never, null = none)
 }
 
 // withdrawable: a seller's sale held for the owner's approval, which the seller may take back (S6 AC 12).
