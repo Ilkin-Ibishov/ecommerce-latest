@@ -236,7 +236,7 @@ describe("checkout with a code (#588)", () => {
   it("comes back with the whole form and the open step after the phone reloads the page", async () => {
     m.delivery.hasMethods = true;
     m.delivery.methods = [{ id: "met-1", name: "Kuryer", price: 5, free_over: null, eta_min_days: 1, eta_max_days: 2, reach_all: true, is_pickup: false, cities: [] }];
-    sessionStorage.setItem("checkout_form_draft", JSON.stringify({ city: "Bakı", methodId: "met-1", details: { floor: "5" } }));
+    sessionStorage.setItem("checkout_form_draft", JSON.stringify({ city: "Bakı", methodId: "met-1", details: { floor: "5" }, time: { choice: "asap", date: "" } }));
     const first = await openStep();
     first.unmount();
     render(React.createElement(CheckoutPage, { locale: "az" }));
@@ -246,6 +246,7 @@ describe("checkout with a code (#588)", () => {
     await screen.findByText("Checkout.orderAccepted");
     expect(bodyOf("/orders")).toMatchObject({
       customer_name: " Aysel ", delivery_address: "Nizami 3", city: "Bakı", delivery_method_id: "met-1", address_details: { floor: "5" },
+      delivery_time: { choice: "asap" },
     });
   });
 

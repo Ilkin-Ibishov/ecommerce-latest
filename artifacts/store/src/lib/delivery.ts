@@ -20,6 +20,9 @@ export interface PublicDeliveryMethod {
   reach_all: boolean;
   is_pickup: boolean;
   cities: string[];
+  /** #506: the dates an order placed now is promised for; empty for a method without days. */
+  promised_from?: string | null;
+  promised_to?: string | null;
 }
 
 export interface DeliveryOptions {

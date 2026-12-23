@@ -1,4 +1,6 @@
 import { EMPTY_ADDRESS_DETAILS, ADDRESS_DETAIL_KEYS, type AddressDetails } from "@/lib/address-details";
+import type { DeliveryWay } from "@/components/delivery/DeliveryKindPicker";
+import { NO_DELIVERY_TIME, type DeliveryTimeAnswer } from "@/lib/delivery-time";
 import { isInAzerbaijan, type DeliveryPin } from "@/lib/maps/location";
 
 /**
@@ -17,6 +19,9 @@ export interface CheckoutForm {
 
 export interface CheckoutDraft {
   form: CheckoutForm;
+  /** #508: pickup or delivery, and when. */
+  way: DeliveryWay | "";
+  time: DeliveryTimeAnswer;
   city: string;
   methodId: string;
   details: AddressDetails;
@@ -37,6 +42,12 @@ function readPin(value: unknown): DeliveryPin | null {
   };
 }
 
+function readTime(value: unknown): DeliveryTimeAnswer {
+  if (typeof value !== "object" || value === null) return NO_DELIVERY_TIME;
+  const { choice, date } = value as Record<string, unknown>;
+  return choice === "asap" || choice === "date" ? { choice, date: text(date) } : NO_DELIVERY_TIME;
+}
+
 export function loadCheckoutDraft(): CheckoutDraft {
   let saved: Record<string, unknown> = {};
   try {
@@ -51,6 +62,8 @@ export function loadCheckoutDraft(): CheckoutDraft {
       delivery_address: text(saved.delivery_address),
       notes: text(saved.notes),
     },
+    way: saved.way === "pickup" || saved.way === "delivery" ? saved.way : "",
+    time: readTime(saved.time),
     city: text(saved.city),
     methodId: text(saved.methodId),
     details: ADDRESS_DETAIL_KEYS.reduce<AddressDetails>(

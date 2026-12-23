@@ -10,6 +10,7 @@ import { Pagination } from "@/components/admin/Pagination";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { formatDate } from "@/lib/format-date";
+import { formatDeliveryDay } from "@/lib/delivery-time";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Money } from "@/components/ui/money";
 import { OrderMarkBadges, useOrderMarks } from "@/components/admin/order-desk/OrderMarkBadges";
@@ -26,6 +27,8 @@ import { agedOrderHoldsHref, parseAgedHoldHours } from "@/lib/queries/order-aged
 const STATUSES = ["pending", "phone_verified", "preparing", "ready_for_dispatch", "shipped", "delivery_failed", "delivered", "refused_at_delivery", "cancelled"];
 
 const STATUS_KEYS = ORDER_STATUS_KEYS;
+
+const FINISHED = new Set(["delivered", "refused_at_delivery", "cancelled"]);
 
 const PAGE_SIZE = 30;
 
@@ -64,7 +67,7 @@ function ordersHref(p: number, s: string | undefined, q: string | undefined, f: 
 }
 
 function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate: string; toDate: string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [, navigate] = useLocation();
 
   const fromIso = toStartOfDayIso(fromDate);
@@ -135,6 +138,10 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
           </Badge>
           {o.delivery_fee_azn === null && o.status !== "pending" && (
             <Badge variant="warning">{t("Admin.Orders.feeNotSet")}</Badge>
+          )}
+          {/* #508: the day the customer chose, while the order is still to be handed over. */}
+          {o.delivery_time_choice === "date" && o.promised_from && !FINISHED.has(o.status) && (
+            <Badge variant="neutral">{t("DeliveryTime.scheduledFor").replace("{day}", formatDeliveryDay(o.promised_from, locale))}</Badge>
           )}
           <OrderMarkBadges mark={marks.get(String(o.id))} />
         </div>
