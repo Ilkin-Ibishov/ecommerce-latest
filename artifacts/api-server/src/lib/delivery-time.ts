@@ -4,7 +4,7 @@ import type { DbHandle } from "./store-db";
 
 export { bakuTodayIso };
 
-// #506, #508 (docs/design-notes/delivery-v2-phase-3.md): the customer's answer to "when", and the promised dates as the
+// #506, #508 (docs/archive/design-notes/delivery-v2-phase-3.md): the customer's answer to "when", and the promised dates as the
 // API returns them. The database decides which days and hours are possible (OR020 to OR022).
 
 export interface DeliveryTimeInput {
@@ -50,9 +50,21 @@ export function isDeliveryWindowOk(win: DeliveryWindowInput | null | undefined, 
   return win.end! > win.start!;
 }
 
-/** A chosen day must name a real day; "as soon as possible" needs nothing more. No answer at all is allowed for now. */
+/** A chosen day must name a real day; "as soon as possible" needs nothing more. Whether an answer is needed at all is
+ * `lacksDeliveryTime`'s question. */
 export function isDeliveryTimeOk(time: DeliveryTimeInput | null | undefined): boolean {
   return !time || time.choice === "asap" || (time.date !== undefined && isCalendarDate(time.date));
+}
+
+/** The answer the routes give an order that should have said when. */
+export const DELIVERY_TIME_REQUIRED = { error: "delivery_time_required" } as const;
+
+/**
+ * #508 step 6: on a store with delivery methods (the quote then carries a method) every order says when, online, by
+ * phone or on WhatsApp. A store without methods is asked for no time.
+ */
+export function lacksDeliveryTime(delivery: unknown, time: DeliveryTimeInput | null | undefined): boolean {
+  return Boolean(delivery) && !time;
 }
 
 /** The p_schedule argument of the placement functions, or undefined when the caller sent no answer. */

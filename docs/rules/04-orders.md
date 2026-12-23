@@ -63,8 +63,8 @@ Status letters and sources: `docs/business-rules.md`.
   today, or from tomorrow at or after the cutoff, plus the method's days; it is stored on the
   order and later edits of the method or settings never move it. A method without days promises nothing. Stock is held at
   placement; an order due more than 2 days ahead is not listed as an aged hold. [Ilkin 2026-12-22,
-  #506, #508]. Built for checkout and the order pages; phone orders follow.
-  Details: `docs/design-notes/delivery-v2-phase-3.md`.
+  #506, #508]. Built for checkout, phone and WhatsApp orders and the order pages; the API refuses an order of such a
+  store without a time answer. Details: `docs/archive/design-notes/delivery-v2-phase-3.md`.
 - D A store may switch on delivery time windows (off by default, and off it works as before). The owner keeps windows
   for delivery and for pickup in Delivery settings, each with an optional order limit. After the day the customer
   picks one of that day's windows; a full one shows as full and cannot be chosen, and a kind with no window asks for

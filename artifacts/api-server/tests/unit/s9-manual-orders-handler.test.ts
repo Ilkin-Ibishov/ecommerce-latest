@@ -91,6 +91,7 @@ beforeEach(() => h.reset());
 const send = (method: string, path: string, body: unknown, headers: Record<string, string> = {}) =>
   fetch(`${base}${path}`, { method, headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
 const P = "00000000-0000-4000-8000-0000000000a1";
+const M = "00000000-0000-4000-8000-0000000000c1";
 const manual = { source: "phone", customer_name: "Aysel", customer_phone: "050 111 22 33", delivery_address: "Baku",
   items: [{ product_id: P, quantity: 2 }], displayed_total: 20, displayed_delivery_fee: 3 };
 
@@ -126,6 +127,29 @@ describe("POST /admin/orders/manual", () => {
     expect(res.status).toBe(201);
     expect(h.state.rpcCalls[0]).toMatchObject({ fn: "place_manual_order_with_delivery", params: {
       p_city: null, p_method: "m1", p_delivery_address: "Mağazadan götürmə", p_schedule: { choice: "date", date: "2026-12-31" } } });
+  });
+
+  it("refuses a phone order without a time answer on a store with methods (#508)", async () => {
+    const delivery = { city: "Bakı", methodId: "m1", methodName: "Kuryer", isPickup: false };
+    h.state.quote = { ok: true, quote: { ...(h.state.quote.quote as object), delivery } };
+    const refused = await send("POST", "/admin/orders/manual", { ...manual, city: "Bakı", delivery_method_id: M });
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toEqual({ error: "delivery_time_required" });
+    // An agreed window alone does not answer "when": it only adds hours to a chosen day.
+    const windowOnly = await send("POST", "/admin/orders/manual", { ...manual, city: "Bakı", delivery_method_id: M,
+      delivery_window: { date: "2099-01-05", start: "10:00", end: "12:00" } });
+    expect(windowOnly.status).toBe(400);
+    expect(h.state.rpcCalls).toHaveLength(0);
+  });
+
+  it("passes an agreed window with the time answer in the same placement (#508, #614)", async () => {
+    const delivery = { city: "Bakı", methodId: "m1", methodName: "Kuryer", isPickup: false };
+    h.state.quote = { ok: true, quote: { ...(h.state.quote.quote as object), delivery } };
+    const time = { choice: "date", date: "2099-01-05" };
+    const win = { date: "2099-01-05", start: "10:00", end: "12:00" };
+    const res = await send("POST", "/admin/orders/manual", { ...manual, city: "Bakı", delivery_method_id: M, delivery_time: time, delivery_window: win });
+    expect(res.status).toBe(201);
+    expect(h.state.rpcCalls[0]).toMatchObject({ fn: "place_manual_order_with_delivery", params: { p_schedule: time, p_window: win } });
   });
 
   it("asks a delivery for an address, and refuses an impossible day (#508)", async () => {
