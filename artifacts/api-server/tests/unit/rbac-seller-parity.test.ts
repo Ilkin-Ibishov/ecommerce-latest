@@ -62,6 +62,8 @@ const NEW_ROUTES: Record<string, string> = {
   "GET /admin/payment-channels/:id/rates": "OWNER",
   "POST /admin/payment-channels/:id/rates": "OWNER",
   "PUT /admin/payment-channels/settings": "OWNER",
+  // #407 PR 4 till installment AZN-only quote (BR-13).
+  "POST /admin/counter/installment-quote": "counter.view|counter.manage",
 };
 
 describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
@@ -83,7 +85,7 @@ describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
       Object.entries(NEW_ROUTES).map(([k, e]) => `${k}: ${e === "§13.1 session, TEAM" ? "TEAM" : e}`),
     );
     const opened = Object.keys(NEW_ROUTES).filter((k) => permits(ROUTE_PERMISSIONS[k], holder(SELLER)));
-    expect(opened).toEqual(["GET /admin/me", "GET /admin/counter/favorites", "POST /admin/counter/lookup", "GET /admin/payment-channels"]);
+    expect(opened).toEqual(["GET /admin/me", "GET /admin/counter/favorites", "POST /admin/counter/lookup", "GET /admin/payment-channels", "POST /admin/counter/installment-quote"]);
   });
 
   it("loses no route a staff member could call (0 losses)", () => {

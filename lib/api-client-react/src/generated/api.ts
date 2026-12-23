@@ -169,6 +169,8 @@ import type {
   GetGiftBox200,
   GetGiftBox409,
   GetInboxCount200,
+  GetInstallmentQuote200,
+  GetInstallmentQuoteRequest,
   GetLossReportParams,
   GetMarginReportAliasParams,
   GetMarginReportParams,
@@ -4601,6 +4603,77 @@ export const useAddPaymentChannelRate = <TError = ErrorType<ErrorResponse | void
         TContext
       > => {
       return useMutation(getAddPaymentChannelRateMutationOptions(options));
+    }
+
+export const getGetInstallmentQuoteUrl = () => {
+
+
+
+
+  return `/api/admin/counter/installment-quote`
+}
+
+/**
+ * @summary Quote installment markup in AZN only (BR-13; never exposes markup_pct)
+ */
+export const getInstallmentQuote = async (getInstallmentQuoteRequest: GetInstallmentQuoteRequest, options?: RequestInit): Promise<GetInstallmentQuote200> => {
+
+  return customFetch<GetInstallmentQuote200>(getGetInstallmentQuoteUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      getInstallmentQuoteRequest,)
+  }
+);}
+
+
+
+
+export const getGetInstallmentQuoteMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getInstallmentQuote>>, TError,{data: BodyType<GetInstallmentQuoteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getInstallmentQuote>>, TError,{data: BodyType<GetInstallmentQuoteRequest>}, TContext> => {
+
+const mutationKey = ['getInstallmentQuote'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getInstallmentQuote>>, {data: BodyType<GetInstallmentQuoteRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  getInstallmentQuote(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetInstallmentQuoteMutationResult = NonNullable<Awaited<ReturnType<typeof getInstallmentQuote>>>
+    export type GetInstallmentQuoteMutationBody = BodyType<GetInstallmentQuoteRequest>
+    export type GetInstallmentQuoteMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Quote installment markup in AZN only (BR-13; never exposes markup_pct)
+ */
+export const useGetInstallmentQuote = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getInstallmentQuote>>, TError,{data: BodyType<GetInstallmentQuoteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof getInstallmentQuote>>,
+        TError,
+        {data: BodyType<GetInstallmentQuoteRequest>},
+        TContext
+      > => {
+      return useMutation(getGetInstallmentQuoteMutationOptions(options));
     }
 
 export const getListCounterSalesUrl = (params?: ListCounterSalesParams,) => {

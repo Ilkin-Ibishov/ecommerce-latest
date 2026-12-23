@@ -1720,6 +1720,33 @@ paths:
           description: Forbidden
         "404":
           description: Not found
+  /admin/counter/installment-quote:
+    post:
+      operationId: getInstallmentQuote
+      tags: [counter]
+      summary: Quote installment markup in AZN only (BR-13; never exposes markup_pct)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GetInstallmentQuoteRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [channel_id, markup_amount, charged_amount]
+                properties:
+                  channel_id:
+                    type: string
+                    format: uuid
+                  markup_amount:
+                    type: number
+                  charged_amount:
+                    type: number
   /admin/counter/sales:
     get:
       operationId: listCounterSales
@@ -11467,6 +11494,16 @@ components:
         - success
         - moved_products
         - promoted_subcategories
+    GetInstallmentQuoteRequest:
+      type: object
+      required: [channel_id, amount]
+      properties:
+        channel_id:
+          type: string
+          format: uuid
+        amount:
+          type: number
+          minimum: 0
     PostCounterSaleRequest:
       type: object
       properties:
@@ -11478,24 +11515,27 @@ components:
           format: date-time
         payment_method:
           type: string
-          enum: [cash, card, card_to_card, debt]
+          enum: [cash, card, installment, card_to_card, debt]
           description: One method paying the whole total. Give this or payments.
         payments:
           type: array
           minItems: 1
-          maxItems: 4
+          maxItems: 5
           description: >-
-            Payment legs (S6): cash, card, card_to_card and debt, each at most once, summing to the total. A debt
-            leg needs customer_id.
+            Payment legs (S6, #407): cash, card, installment, card_to_card and debt, each at most once, summing to the
+            goods total (before installment markup). A debt leg needs customer_id; card/installment take channel_id.
           items:
             type: object
             properties:
               method:
                 type: string
-                enum: [cash, card, card_to_card, debt]
+                enum: [cash, card, installment, card_to_card, debt]
               amount:
                 type: number
                 minimum: 0
+              channel_id:
+                type: string
+                format: uuid
             required: [method, amount]
         customer_id:
           type: string

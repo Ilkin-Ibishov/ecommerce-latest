@@ -1635,6 +1635,25 @@ export const AddPaymentChannelRateBody = zod.object({
 
 
 /**
+ * @summary Quote installment markup in AZN only (BR-13; never exposes markup_pct)
+ */
+export const getInstallmentQuoteBodyAmountMin = 0;
+
+
+
+export const GetInstallmentQuoteBody = zod.object({
+  "channel_id": zod.string().uuid(),
+  "amount": zod.number().min(getInstallmentQuoteBodyAmountMin)
+})
+
+export const GetInstallmentQuoteResponse = zod.object({
+  "channel_id": zod.string().uuid(),
+  "markup_amount": zod.number(),
+  "charged_amount": zod.number()
+})
+
+
+/**
  * @summary List counter sales; flags and flagged lines (counter_sale_lines) only for the owner
  */
 export const listCounterSalesQueryLimitDefault = 50;
@@ -1665,7 +1684,7 @@ export const ListCounterSalesResponse = zod.object({
  */
 export const postCounterSaleBodyPaymentsItemAmountMin = 0;
 
-export const postCounterSaleBodyPaymentsMax = 4;
+export const postCounterSaleBodyPaymentsMax = 5;
 
 export const postCounterSaleBodyNoteMax = 500;
 
@@ -1689,11 +1708,12 @@ export const postCounterSaleBodyLinesMax = 200;
 export const PostCounterSaleBody = zod.object({
   "id": zod.string().uuid(),
   "sold_at": zod.coerce.date(),
-  "payment_method": zod.enum(['cash', 'card', 'card_to_card', 'debt']).optional().describe('One method paying the whole total. Give this or payments.'),
+  "payment_method": zod.enum(['cash', 'card', 'installment', 'card_to_card', 'debt']).optional().describe('One method paying the whole total. Give this or payments.'),
   "payments": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
-  "amount": zod.number().min(postCounterSaleBodyPaymentsItemAmountMin)
-})).min(1).max(postCounterSaleBodyPaymentsMax).optional().describe('Payment legs (S6): cash, card, card_to_card and debt, each at most once, summing to the total. A debt leg needs customer_id.'),
+  "method": zod.enum(['cash', 'card', 'installment', 'card_to_card', 'debt']),
+  "amount": zod.number().min(postCounterSaleBodyPaymentsItemAmountMin),
+  "channel_id": zod.string().uuid().optional()
+})).min(1).max(postCounterSaleBodyPaymentsMax).optional().describe('Payment legs (S6, #407): cash, card, installment, card_to_card and debt, each at most once, summing to the goods total (before installment markup). A debt leg needs customer_id; card\/installment take channel_id.'),
   "customer_id": zod.string().uuid().optional().describe('The till customer (S6); needed for a debt leg.'),
   "note": zod.string().max(postCounterSaleBodyNoteMax).optional(),
   "owner_discount": zod.number().min(postCounterSaleBodyOwnerDiscountMin).default(postCounterSaleBodyOwnerDiscountDefault).describe('The sale discount; a seller\'s counts in their discount limit (S6).'),

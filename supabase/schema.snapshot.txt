@@ -1482,7 +1482,7 @@ constraint | counter_sales.counter_sales_bundle_discount_check | CHECK ((bundle_
 constraint | counter_sales.counter_sales_cashier_id_fkey | FOREIGN KEY (store_id, cashier_id) REFERENCES public.users(store_id, id)
 constraint | counter_sales.counter_sales_customer_id_fkey | FOREIGN KEY (store_id, customer_id) REFERENCES public.counter_customers(store_id, id) ON DELETE RESTRICT
 constraint | counter_sales.counter_sales_owner_discount_check | CHECK ((owner_discount >= (0)::numeric))
-constraint | counter_sales.counter_sales_payment_method_check | CHECK ((payment_method = ANY (ARRAY['cash'::text, 'card'::text, 'other'::text, 'card_to_card'::text, 'debt'::text, 'split'::text])))
+constraint | counter_sales.counter_sales_payment_method_check | CHECK ((payment_method = ANY (ARRAY['cash'::text, 'card'::text, 'other'::text, 'card_to_card'::text, 'debt'::text, 'split'::text, 'installment'::text])))
 constraint | counter_sales.counter_sales_pkey | PRIMARY KEY (id)
 constraint | counter_sales.counter_sales_posted_by_fkey | FOREIGN KEY (store_id, posted_by) REFERENCES public.users(store_id, id)
 constraint | counter_sales.counter_sales_resolved_by_fkey | FOREIGN KEY (store_id, resolved_by) REFERENCES public.users(store_id, id)
@@ -4757,7 +4757,6 @@ function | counter_lookup(p_query text, p_product_id uuid) | CREATE OR REPLACE F
 AS $function$
 DECLARE
   v_store uuid := public.default_store_id();
-  -- Letters folded before lower(), so I, İ, ı and i are one letter in any database locale.
   c_from CONSTANT text := 'ƏəIİıŞşÇçÖöÜüĞğЁё';
   c_to   CONSTANT text := 'eeiiissccoouuggее';
   v_folded text;
@@ -4781,7 +4780,6 @@ BEGIN
 
     IF v_ids IS NULL THEN
       v_matched := 'search';
-      -- What the cashier typed matches literally: LIKE's own signs are escaped.
       v_folded := lower(translate(p_query, c_from, c_to));
       SELECT array_agg('%' || w || '%') INTO v_patterns
       FROM regexp_split_to_table(regexp_replace(v_folded, '([\\%_])', '\\\1', 'g'), '\s+') w;
@@ -4824,7 +4822,7 @@ BEGIN
       'available', a.available_quantity,
       'reserved_quantity', a.reserved_quantity,
       'pack_quantity', COALESCE(v_packs[x.n], 1),
-      -- A gift box lists its parts (S13), without prices; null for any other item.
+      'installment_max_months', public.installment_limit_months(v.id),
       'box_parts', CASE WHEN p.kind = 'bundle' THEN (
         SELECT COALESCE(jsonb_agg(jsonb_build_object(
             'title', COALESCE((SELECT t.title FROM public.product_translations t
@@ -4834,7 +4832,6 @@ BEGIN
         FROM public.bundle_parts bp
         JOIN public.product_variants cv ON cv.store_id = bp.store_id AND cv.id = bp.variant_id
         WHERE bp.store_id = v_store AND bp.box_product_id = v.product_id) END,
-      -- Who holds the unit is shown only where nothing is free. A gift box batch's hold has no customer.
       'reservations', CASE WHEN a.available_quantity <= 0 THEN (
         SELECT COALESCE(jsonb_agg(jsonb_build_object('variant_id', r.variant_id, 'reservation_number', r.reservation_number,
             'customer_name', COALESCE(r.customer_name, ''), 'quantity', r.quantity) ORDER BY r.created_at, r.id), '[]'::jsonb)
@@ -4921,8 +4918,18 @@ AS $function$
     'total_amount', cs.total_amount,
     'total_mismatch', cs.total_mismatch,
     'payments', COALESCE((
-      SELECT jsonb_agg(jsonb_build_object('method', p.method, 'amount', p.amount) ORDER BY p.method)
-      FROM public.counter_sale_payments p WHERE p.sale_id = cs.id), '[]'::jsonb),
+      SELECT jsonb_agg(jsonb_build_object(
+        'method', p.method,
+        'amount', p.amount,
+        'channel_id', p.channel_id,
+        'markup_amount', p.markup_amount,
+        'channel_label', pc.label,
+        'bank_name', pc.bank_name,
+        'term_months', pc.term_months
+      ) ORDER BY p.method)
+      FROM public.counter_sale_payments p
+      LEFT JOIN public.payment_channels pc ON pc.store_id = p.store_id AND pc.id = p.channel_id
+      WHERE p.sale_id = cs.id), '[]'::jsonb),
     'lines', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'line_no', l.line_no,
@@ -8160,6 +8167,46 @@ AS $function$
   WHERE pv.id = p_variant_id
 $function$
 
+function | installment_quote(p_channel_id uuid, p_amount numeric, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.installment_quote(p_channel_id uuid, p_amount numeric, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_markup_pct numeric(5,2);
+  v_pos_active boolean;
+  v_markup numeric(12,2);
+BEGIN
+  PERFORM public.require_permission(p_session_user, ARRAY['counter.view', 'counter.manage']);
+  IF p_amount IS NULL OR p_amount < 0 OR p_amount <> round(p_amount, 2) THEN
+    RAISE EXCEPTION 'Amount must be non-negative with at most two decimals' USING ERRCODE = 'ST084';
+  END IF;
+  SELECT pc.markup_pct, pos.active
+  INTO v_markup_pct, v_pos_active
+  FROM public.payment_channels pc
+  JOIN public.payment_channels pos ON pos.store_id = pc.store_id AND pos.id = pc.pos_channel_id
+  WHERE pc.store_id = v_store
+    AND pc.id = p_channel_id
+    AND pc.kind = 'installment'
+    AND pc.active
+    AND EXISTS (
+      SELECT 1 FROM public.payment_channel_rates r
+      WHERE r.store_id = v_store AND r.channel_id = pc.id
+    );
+  IF NOT FOUND OR NOT COALESCE(v_pos_active, false) THEN
+    RAISE EXCEPTION 'Installment plan is not available' USING ERRCODE = 'ST208';
+  END IF;
+  v_markup := round(p_amount * v_markup_pct / 100, 2);
+  RETURN jsonb_build_object(
+    'channel_id', p_channel_id,
+    'markup_amount', v_markup,
+    'charged_amount', round(p_amount + v_markup, 2)
+  );
+END;
+$function$
+
 function | is_admin() | CREATE OR REPLACE FUNCTION public.is_admin()
  RETURNS boolean
  LANGUAGE sql
@@ -9309,6 +9356,7 @@ DECLARE
   v_existing_hash text;
   v_posting timestamptz := now();
   v_total numeric(12,2) := (p_sale->>'total_amount')::numeric;
+  v_final_total numeric(12,2);
   v_inserted integer;
   v_wanted integer;
   v_locked integer;
@@ -9316,6 +9364,26 @@ DECLARE
   v_store uuid := public.default_store_id();
   v_override boolean;
   v_payments jsonb;
+  v_resolved_payments jsonb := '[]'::jsonb;
+  v_pay jsonb;
+  v_method text;
+  v_amount numeric(12,2);
+  v_charged numeric(12,2);
+  v_channel_id uuid;
+  v_ch_kind text;
+  v_ch_active boolean;
+  v_ch_term integer;
+  v_ch_markup_pct numeric(5,2);
+  v_pos_active boolean;
+  v_rate_pct numeric(5,2);
+  v_rate_fixed numeric(12,2);
+  v_has_rate boolean;
+  v_comm_est numeric(12,2);
+  v_markup numeric(12,2) := 0;
+  v_leg_markup numeric(12,2);
+  v_eligible numeric(12,2);
+  v_rated_pos_count integer;
+  v_active_pos_count integer;
   v_header_method text;
   v_debt numeric(12,2) := 0;
   v_customer uuid;
@@ -9327,9 +9395,6 @@ DECLARE
   v_reasons text[] := ARRAY[]::text[];
   v_debt_row record;
 BEGIN
-  -- Lock order (design note S4): 1. the sale is its own insert; 2. every variant of the sale, by id, before any
-  -- movement; 3. cost rows (counter_sale_line_costs, variant_costs) only after, through the line and movement triggers.
-  -- Stock audit AR-18: the sale id and every line's variant must belong to the caller's store before any read.
   PERFORM public.assert_row_in_store('counter_sales', v_id);
   PERFORM public.assert_rows_in_store('product_variants', ARRAY(SELECT (e->>'variant_id')::uuid FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p_sale->'lines') = 'array' THEN p_sale->'lines' ELSE '[]'::jsonb END) e WHERE (e->>'variant_id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'));
   PERFORM public.require_permission(p_session_user, ARRAY['counter.manage']);
@@ -9355,8 +9420,6 @@ BEGIN
   IF v_locked <> v_wanted THEN
     RAISE EXCEPTION 'Variant not found' USING ERRCODE = 'ST002';
   END IF;
-  -- S4 till correction (rule §3): "I counted, there are N" on a line, at most once per item, for a tracked item
-  -- with no active reservation, N whole, above the locked on hand and at most the cart's quantity of that item.
   SELECT jsonb_agg(jsonb_build_object('variant_id', c.variant_id, 'counted', c.counted) ORDER BY c.variant_id)
   INTO v_corrections
   FROM (
@@ -9391,8 +9454,6 @@ BEGIN
       RAISE EXCEPTION 'A till correction must be above on hand and at most the cart quantity' USING ERRCODE = 'ST077';
     END IF;
   END IF;
-  -- Line discounts: the till sends what was typed (discount_type, discount_value); the amount is worked out here, from
-  -- the whole line, rounded half up to 1 qəpik. A line without one gets 0. ST096: not a usable discount.
   IF EXISTS (
     SELECT 1 FROM jsonb_array_elements(p_sale->'lines') l
     WHERE (l->>'discount_type' IS NOT NULL OR l->>'discount_value' IS NOT NULL)
@@ -9408,7 +9469,6 @@ BEGIN
     RAISE EXCEPTION 'A line discount is a percent up to 100 or an amount up to the line, with at most two decimals'
       USING ERRCODE = 'ST096';
   END IF;
-  -- Rules §5: a gift box takes no discount on top, whoever sells it.
   IF EXISTS (
     SELECT 1 FROM jsonb_array_elements(p_sale->'lines') l
     JOIN public.product_variants pv ON pv.id = (l->>'variant_id')::uuid
@@ -9424,8 +9484,6 @@ BEGIN
         WHEN 'amount' THEN (l->>'discount_value')::numeric
         ELSE 0 END) ORDER BY o)
     FROM jsonb_array_elements(p_sale->'lines') WITH ORDINALITY AS e(l, o)));
-  -- With a line discount in the sale, prices less every discount must give the net lines and the total. Otherwise a
-  -- net total lower than the discounts it names would pass the seller's limit unseen.
   IF EXISTS (SELECT 1 FROM jsonb_array_elements(p_sale->'lines') l WHERE l->>'discount_type' IS NOT NULL)
      AND (EXISTS (
             SELECT 1 FROM jsonb_to_recordset(p_sale->'lines') AS l(
@@ -9442,28 +9500,143 @@ BEGIN
      OR (SELECT sum((l->>'net_line_total')::numeric) FROM jsonb_array_elements(p_sale->'lines') l) <> v_total THEN
     RAISE EXCEPTION 'Line totals do not sum to the sale total %', v_total USING ERRCODE = 'ST023';
   END IF;
-  -- S6: payment legs (ST084). Without payments, the old single method pays the whole total.
+
+  -- S6 + #407 PR 4: payment legs (ST084). Principals must sum to v_total (goods before installment markup).
   v_payments := CASE WHEN jsonb_typeof(p_sale->'payments') = 'array' THEN p_sale->'payments'
     ELSE jsonb_build_array(jsonb_build_object('method', p_sale->>'payment_method', 'amount', v_total)) END;
   IF jsonb_array_length(v_payments) = 0
      OR EXISTS (
        SELECT 1 FROM jsonb_array_elements(v_payments) e
        WHERE jsonb_typeof(e) <> 'object'
-          OR COALESCE(e->>'method', '') NOT IN ('cash', 'card', 'card_to_card', 'debt')
+          OR COALESCE(e->>'method', '') NOT IN ('cash', 'card', 'card_to_card', 'debt', 'installment')
           OR jsonb_typeof(e->'amount') IS DISTINCT FROM 'number'
           OR (e->>'amount')::numeric < 0
           OR (e->>'amount')::numeric <> round((e->>'amount')::numeric, 2)
-          OR (v_total > 0 AND (e->>'amount')::numeric = 0))
+          OR (v_total > 0 AND (e->>'amount')::numeric = 0)
+          OR ((e->>'method') NOT IN ('card', 'card_to_card', 'installment') AND NULLIF(e->>'channel_id', '') IS NOT NULL)
+          OR ((e->>'method') = 'card_to_card' AND NULLIF(e->>'channel_id', '') IS NOT NULL))
      OR (SELECT count(DISTINCT e->>'method') <> count(*) FROM jsonb_array_elements(v_payments) e)
      OR (v_total = 0 AND jsonb_array_length(v_payments) <> 1)
      OR (SELECT sum((e->>'amount')::numeric) FROM jsonb_array_elements(v_payments) e) <> v_total THEN
-    RAISE EXCEPTION 'Payments must be cash, card, card_to_card or debt, each once, summing to the total %', v_total
+    RAISE EXCEPTION 'Payments must be cash, card, installment, card_to_card or debt, each once, summing to the total %', v_total
       USING ERRCODE = 'ST084';
   END IF;
+
+  -- Resolve payment channels & snapshot commission estimates (BR-9, BR-10, BR-11, BR-12, BR-19, §11 decision 1).
+  FOR v_pay IN SELECT e FROM jsonb_array_elements(v_payments) AS t(e) ORDER BY e->>'method' LOOP
+    v_method := v_pay->>'method';
+    v_amount := (v_pay->>'amount')::numeric;
+    v_channel_id := NULL;
+    v_rate_pct := NULL;
+    v_rate_fixed := NULL;
+    v_comm_est := NULL;
+    v_leg_markup := 0;
+    v_charged := v_amount;
+
+    IF v_method = 'card' THEN
+      IF NULLIF(v_pay->>'channel_id', '') IS NOT NULL THEN
+        IF (v_pay->>'channel_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
+          RAISE EXCEPTION 'Card terminal not found' USING ERRCODE = 'ST208';
+        END IF;
+        v_channel_id := (v_pay->>'channel_id')::uuid;
+        SELECT pc.kind, pc.active INTO v_ch_kind, v_ch_active
+        FROM public.payment_channels pc
+        WHERE pc.store_id = v_store AND pc.id = v_channel_id;
+        IF NOT FOUND OR v_ch_kind <> 'pos' OR NOT v_ch_active THEN
+          RAISE EXCEPTION 'Card terminal is inactive or not found' USING ERRCODE = 'ST208';
+        END IF;
+      ELSE
+        SELECT
+          count(*) FILTER (WHERE EXISTS (SELECT 1 FROM public.payment_channel_rates r WHERE r.store_id = v_store AND r.channel_id = pc.id))::integer,
+          count(*)::integer
+        INTO v_rated_pos_count, v_active_pos_count
+        FROM public.payment_channels pc
+        WHERE pc.store_id = v_store AND pc.kind = 'pos' AND pc.active;
+        IF v_rated_pos_count = 1 THEN
+          SELECT pc.id INTO v_channel_id
+          FROM public.payment_channels pc
+          WHERE pc.store_id = v_store AND pc.kind = 'pos' AND pc.active
+            AND EXISTS (SELECT 1 FROM public.payment_channel_rates r WHERE r.store_id = v_store AND r.channel_id = pc.id)
+          LIMIT 1;
+        ELSIF v_rated_pos_count = 0 AND v_active_pos_count = 1 THEN
+          SELECT pc.id INTO v_channel_id
+          FROM public.payment_channels pc
+          WHERE pc.store_id = v_store AND pc.kind = 'pos' AND pc.active
+          LIMIT 1;
+        ELSE
+          RAISE EXCEPTION 'Pick a card terminal for this payment' USING ERRCODE = 'ST206';
+        END IF;
+      END IF;
+
+      SELECT r.pct, r.fixed_fee INTO v_rate_pct, v_rate_fixed
+      FROM public.payment_channel_rate(v_channel_id) r;
+      v_has_rate := FOUND;
+      IF v_has_rate THEN
+        v_comm_est := CASE WHEN v_charged = 0 THEN 0 ELSE round(v_charged * v_rate_pct / 100 + v_rate_fixed, 2) END;
+      ELSE
+        -- §11 decision 1: only the store's sole active POS terminal may run without a rate.
+        SELECT count(*)::integer INTO v_active_pos_count
+        FROM public.payment_channels pc
+        WHERE pc.store_id = v_store AND pc.kind = 'pos' AND pc.active;
+        IF v_active_pos_count > 1 THEN
+          RAISE EXCEPTION 'Card terminal has no commission rate set' USING ERRCODE = 'ST208';
+        END IF;
+        v_rate_pct := NULL;
+        v_rate_fixed := NULL;
+        v_comm_est := NULL;
+      END IF;
+
+    ELSIF v_method = 'installment' THEN
+      IF NULLIF(v_pay->>'channel_id', '') IS NULL THEN
+        RAISE EXCEPTION 'Pick an installment plan for this payment' USING ERRCODE = 'ST206';
+      END IF;
+      IF (v_pay->>'channel_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
+        RAISE EXCEPTION 'Installment plan not found' USING ERRCODE = 'ST208';
+      END IF;
+      v_channel_id := (v_pay->>'channel_id')::uuid;
+      SELECT pc.kind, pc.active, pc.term_months, pc.markup_pct, pos.active
+      INTO v_ch_kind, v_ch_active, v_ch_term, v_ch_markup_pct, v_pos_active
+      FROM public.payment_channels pc
+      LEFT JOIN public.payment_channels pos ON pos.store_id = pc.store_id AND pos.id = pc.pos_channel_id
+      WHERE pc.store_id = v_store AND pc.id = v_channel_id;
+      IF NOT FOUND OR v_ch_kind <> 'installment' OR NOT v_ch_active OR NOT COALESCE(v_pos_active, false) THEN
+        RAISE EXCEPTION 'Installment plan is inactive or not found' USING ERRCODE = 'ST208';
+      END IF;
+      SELECT r.pct, r.fixed_fee INTO v_rate_pct, v_rate_fixed
+      FROM public.payment_channel_rate(v_channel_id) r;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'Installment plan has no commission rate set' USING ERRCODE = 'ST208';
+      END IF;
+
+      -- BR-10: eligible lines (limit >= plan term) must cover installment principal before markup.
+      SELECT COALESCE(sum(l.net_line_total), 0) INTO v_eligible
+      FROM jsonb_to_recordset(p_sale->'lines') AS l(variant_id uuid, net_line_total numeric)
+      WHERE COALESCE(public.installment_limit_months(l.variant_id), 0) >= v_ch_term;
+      IF v_amount > v_eligible THEN
+        RAISE EXCEPTION 'Installment amount exceeds eligible cart lines for % months', v_ch_term USING ERRCODE = 'ST207';
+      END IF;
+
+      v_leg_markup := round(v_amount * v_ch_markup_pct / 100, 2);
+      v_markup := v_markup + v_leg_markup;
+      v_charged := round(v_amount + v_leg_markup, 2);
+      v_comm_est := CASE WHEN v_charged = 0 THEN 0 ELSE round(v_charged * v_rate_pct / 100 + v_rate_fixed, 2) END;
+    END IF;
+
+    v_resolved_payments := v_resolved_payments || jsonb_build_array(jsonb_build_object(
+      'method', v_method,
+      'amount', v_charged,
+      'channel_id', v_channel_id,
+      'commission_pct', v_rate_pct,
+      'commission_fixed', v_rate_fixed,
+      'commission_est', v_comm_est,
+      'markup_amount', v_leg_markup
+    ));
+  END LOOP;
+
+  v_final_total := round(v_total + v_markup, 2);
   v_header_method := CASE WHEN jsonb_array_length(v_payments) = 1 THEN v_payments->0->>'method' ELSE 'split' END;
   SELECT COALESCE(sum((e->>'amount')::numeric), 0) INTO v_debt
   FROM jsonb_array_elements(v_payments) e WHERE e->>'method' = 'debt';
-  -- S6: the till customer must be the store's; a debt leg needs one (ST085).
   IF NULLIF(p_sale->>'customer_id', '') IS NOT NULL THEN
     IF (p_sale->>'customer_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
       RAISE EXCEPTION 'Till customer not found' USING ERRCODE = 'ST085';
@@ -9495,7 +9668,6 @@ BEGIN
       RAISE EXCEPTION 'A reason note is required for a 0.00 AZN sale' USING ERRCODE = 'ST095';
     END IF;
   END IF;
-  -- S6: a seller's limits (rules §2, §5). The owner has none outside the zero-price guard above.
   IF NOT v_override THEN
     IF EXISTS (
       SELECT 1 FROM jsonb_to_recordset(p_sale->'lines') AS l(variant_id uuid, charged_unit_price numeric)
@@ -9523,12 +9695,10 @@ BEGIN
       v_reasons := array_append(v_reasons, 'below_cost');
     END IF;
   END IF;
-  -- S6: debt checks under the store's debt lock, taken after the variant locks (lock order above).
   IF v_debt > 0 THEN
     PERFORM public.counter_debt_lock(v_store);
     SELECT d.balance, d.effective_limit, d.overdue INTO v_debt_row
     FROM public.counter_customer_debts(v_store, v_customer) d;
-    -- A limit of 0 turns debt off for this customer, for the owner too (rules §5, Ilkin 2026-12-13): ST091.
     IF v_debt_row.effective_limit = 0 THEN
       RAISE EXCEPTION 'Debt is turned off for this customer (limit 0)' USING ERRCODE = 'ST091';
     END IF;
@@ -9551,7 +9721,7 @@ BEGIN
   ) VALUES (
     v_id, p_payload_hash, (p_sale->>'sold_at')::timestamptz, v_posting, v_header_method,
     COALESCE((p_sale->>'bundle_discount')::numeric, 0), COALESCE((p_sale->>'owner_discount')::numeric, 0),
-    v_total, (p_sale->>'displayed_total')::numeric, (p_sale->>'displayed_total')::numeric <> v_total,
+    v_final_total, (p_sale->>'displayed_total')::numeric, (p_sale->>'displayed_total')::numeric <> v_final_total,
     NULLIF(trim(p_sale->>'note'), ''), p_session_user, p_session_user, 'posted', v_customer,
     NULLIF(v_reasons, ARRAY[]::text[])
   )
@@ -9564,10 +9734,24 @@ BEGIN
     END IF;
     RETURN public.counter_sale_json(v_id) || jsonb_build_object('replayed', true);
   END IF;
-  INSERT INTO public.counter_sale_payments (sale_id, method, amount, created_at)
-  SELECT v_id, e->>'method', (e->>'amount')::numeric, v_posting
-  FROM jsonb_array_elements(v_payments) e
-  ORDER BY e->>'method';
+  INSERT INTO public.counter_sale_payments (
+    sale_id, method, amount, created_at, channel_id, commission_pct, commission_fixed, commission_est, markup_amount
+  )
+  SELECT
+    v_id,
+    p.method,
+    p.amount,
+    v_posting,
+    p.channel_id,
+    p.commission_pct,
+    p.commission_fixed,
+    p.commission_est,
+    p.markup_amount
+  FROM jsonb_to_recordset(v_resolved_payments) AS p(
+    method text, amount numeric, channel_id uuid, commission_pct numeric, commission_fixed numeric,
+    commission_est numeric, markup_amount numeric
+  )
+  ORDER BY p.method;
   INSERT INTO public.counter_sale_lines (
     sale_id, line_no, variant_id, quantity, list_unit_price, charged_unit_price, bundle_id,
     net_line_total, price_mismatch, reservation_override, discount_type, discount_value, line_discount
@@ -9591,9 +9775,6 @@ BEGIN
     WHERE status = 'active'
     GROUP BY variant_id
   ) r ON r.variant_id = l.variant_id;
-  -- S6: a seller's sale that needs the owner's approval waits: no movement and no debt until approved. A till count
-  -- the seller typed is what the shelf held now, so it is written as a correction right away (audit m1); otherwise
-  -- the approval would sell from the old figure and could fail with ST001.
   IF cardinality(v_reasons) > 0 THEN
     UPDATE public.counter_sales SET status = 'needs_owner', needs_owner_reason = 'approval' WHERE id = v_id;
     INSERT INTO public.stock_movements (
@@ -9606,7 +9787,6 @@ BEGIN
     ORDER BY c.variant_id;
     RETURN public.counter_sale_json(v_id) || jsonb_build_object('replayed', false);
   END IF;
-  -- The correction and the sale share one savepoint: a sale still short parks needs_owner and keeps no correction.
   BEGIN
     INSERT INTO public.stock_movements (
       variant_id, quantity_delta, reason, reference_type, reference_id, transaction_id, posting_date, actor_id, note
@@ -9729,8 +9909,8 @@ DECLARE
   v_status text;
   v_posting timestamptz;
   v_reason text;
+  v_store uuid := public.default_store_id();
 BEGIN
-  -- Stock audit AR-18: the sale must belong to the caller's store.
   PERFORM public.assert_row_in_store('counter_sales', p_id);
   PERFORM public.require_permission(p_session_user, ARRAY['discounts.override']);
   SELECT status, posting_date, needs_owner_reason INTO v_status, v_posting, v_reason
@@ -9746,21 +9926,16 @@ BEGIN
   WHERE pv.id IN (SELECT variant_id FROM public.counter_sale_lines WHERE sale_id = p_id)
   ORDER BY pv.id
   FOR UPDATE;
-  -- S6 (audit M3): a held debt sale takes the debt lock after the variant locks, like post_counter_sale, and a limit
-  -- of 0 that applies now refuses it, the owner's approval too (rules §5): ST091.
   IF EXISTS (SELECT 1 FROM public.counter_sale_payments p WHERE p.sale_id = p_id AND p.method = 'debt') THEN
-    PERFORM public.counter_debt_lock(public.default_store_id());
+    PERFORM public.counter_debt_lock(v_store);
     IF EXISTS (
       SELECT 1 FROM public.counter_sales cs
-      JOIN public.counter_customer_debts(public.default_store_id(), cs.customer_id) d ON true
+      JOIN public.counter_customer_debts(v_store, cs.customer_id) d ON true
       WHERE cs.id = p_id AND d.effective_limit = 0
     ) THEN
       RAISE EXCEPTION 'Debt is turned off for this customer (limit 0)' USING ERRCODE = 'ST091';
     END IF;
   END IF;
-  -- #316 (Ilkin 2026-12-13): a sale parked because stock was short takes its cost now, at approval,
-  -- so goods received in between are what it costs. The engine then books the movement at that cost.
-  -- S6: a sale held for the owner's approval takes its cost at approval the same way.
   IF v_reason IN ('on_hand', 'approval') THEN
     PERFORM set_config('inventory.reprice_parked_sale', p_id::text, true);
     UPDATE public.counter_sale_line_costs c
@@ -9770,10 +9945,28 @@ BEGIN
     WHERE c.sale_id = p_id AND l.sale_id = c.sale_id AND l.line_no = c.line_no;
     PERFORM set_config('inventory.reprice_parked_sale', '', true);
   END IF;
+  -- #407 PR 4: refresh stored commission snapshot at approval time from current payment_channel_rates.
+  PERFORM set_config('satio.refresh_pending_commission', p_id::text, true);
+  UPDATE public.counter_sale_payments p
+  SET commission_pct = r.pct,
+      commission_fixed = r.fixed_fee,
+      commission_est = CASE
+        WHEN r.pct IS NULL THEN NULL
+        WHEN p.amount = 0 THEN 0
+        ELSE round(p.amount * r.pct / 100 + r.fixed_fee, 2)
+      END
+  FROM (
+    SELECT cp.sale_id, cp.method, rt.pct, rt.fixed_fee
+    FROM public.counter_sale_payments cp
+    LEFT JOIN LATERAL public.payment_channel_rate(cp.channel_id) rt ON true
+    WHERE cp.sale_id = p_id AND cp.method IN ('card', 'installment') AND cp.channel_id IS NOT NULL
+  ) r
+  WHERE p.sale_id = r.sale_id AND p.method = r.method;
+  PERFORM set_config('satio.refresh_pending_commission', '', true);
+
   INSERT INTO public.stock_movements (
     variant_id, quantity_delta, reason, reference_type, reference_id, transaction_id, posting_date, actor_id
   )
-  -- Rules §3: every movement takes the time it is posted; the approval posts the stock now (S4 audit finding 4).
   SELECT csl.variant_id, -csl.quantity, 'counter_sale', 'counter_sale', p_id::text, p_id, now(), p_session_user
   FROM public.counter_sale_lines csl
   JOIN public.product_variants pv ON pv.id = csl.variant_id
@@ -13903,9 +14096,24 @@ $function$
 function | trg_counter_sale_payments_immutable() | CREATE OR REPLACE FUNCTION public.trg_counter_sale_payments_immutable()
  RETURNS trigger
  LANGUAGE plpgsql
- SET search_path TO 'public', 'extensions', 'pg_temp'
+ SET search_path TO ''
 AS $function$
 BEGIN
+  IF TG_OP = 'UPDATE'
+     AND current_setting('satio.refresh_pending_commission', true) = NEW.sale_id::text
+     AND NEW.sale_id = OLD.sale_id
+     AND NEW.store_id = OLD.store_id
+     AND NEW.method = OLD.method
+     AND NEW.amount = OLD.amount
+     AND NEW.created_at = OLD.created_at
+     AND NEW.channel_id IS NOT DISTINCT FROM OLD.channel_id
+     AND NEW.markup_amount = OLD.markup_amount
+     AND EXISTS (
+       SELECT 1 FROM public.counter_sales cs
+       WHERE cs.id = NEW.sale_id AND cs.status = 'needs_owner'
+     ) THEN
+    RETURN NEW;
+  END IF;
   RAISE EXCEPTION 'counter_sale_payments is immutable: updates and deletes are forbidden' USING ERRCODE = '2BP01';
 END;
 $function$
@@ -15643,6 +15851,7 @@ grant function | has_permission(p_user uuid, p_permission text) | postgres:EXECU
 grant function | header_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | increment_stock(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | installment_limit_months(p_variant_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | installment_quote(p_channel_id uuid, p_amount numeric, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | is_admin() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE
 grant function | is_delivery_city(p_name text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | is_delivery_working_day(p_store uuid, p_day date) | authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE

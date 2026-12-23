@@ -1,11 +1,12 @@
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n/context";
-import { LEG_METHODS, splitRemaining, toCents, type LegMethod, type SplitAmounts } from "./payments";
+import { SPLIT_METHODS, splitRemaining, toCents, type LegMethod, type SplitAmounts } from "./payments";
 
 export const LEG_LABEL_KEYS: Record<LegMethod, string> = {
   cash: "Admin.Counter.paymentCash",
   card: "Admin.Counter.paymentCard",
+  installment: "Admin.Counter.paymentInstallment",
   card_to_card: "Admin.Counter.paymentCardToCard",
   debt: "Admin.Counter.paymentDebt",
 };
@@ -23,7 +24,7 @@ export function SplitPaymentEditor({ total, split, onChange, disabled }: {
     <fieldset className="space-y-2 rounded-lg border border-border p-2.5 text-sm" disabled={disabled}>
       <legend className="px-1 text-xs font-semibold uppercase text-muted-foreground">{t("Admin.Counter.splitTitle")}</legend>
       <div className="grid grid-cols-2 gap-2">
-        {LEG_METHODS.map((m) => (
+        {SPLIT_METHODS.map((m) => (
           <Field key={m} label={t(LEG_LABEL_KEYS[m])}
             error={toCents(split[m]) === null ? t("Admin.Counter.splitBadAmount") : undefined}>
             <Input type="text" inputMode="decimal" autoComplete="off" placeholder="0.00" value={split[m] ?? ""}

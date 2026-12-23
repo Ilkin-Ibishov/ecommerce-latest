@@ -105,9 +105,17 @@ export function PaymentConfirmationModal({
               {till.legs.map((l) => (
                 <li key={l.method} className="flex justify-between py-2.5">
                   <span>{t(LEG_LABEL_KEYS[l.method])}</span>
-                  <span className="tabular-nums font-semibold text-ink">{l.amount.toFixed(2)} AZN</span>
+                  <span className="tabular-nums font-semibold text-ink">
+                    {(l.method === "installment" ? l.amount + till.markupAmount : l.amount).toFixed(2)} AZN
+                  </span>
                 </li>
               ))}
+              {till.markupAmount > 0 && (
+                <li className="flex justify-between py-2 text-xs text-muted-foreground">
+                  <span>{t("Admin.Counter.installmentMarkupLabel")}</span>
+                  <span className="tabular-nums">+{till.markupAmount.toFixed(2)} AZN</span>
+                </li>
+              )}
               {till.customer && till.debtAmount > 0 && (
                 <li className="py-2.5 text-muted-foreground">
                   {t("Admin.Counter.debtOn").replace("{name}", till.customer.name).replace("{phone}", till.customer.phone)}

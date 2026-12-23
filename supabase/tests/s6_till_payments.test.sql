@@ -97,8 +97,9 @@ select throws_ok($$select pg_temp.sell(gen_random_uuid(), pg_temp.owner(), 4, 10
   '{"payments":[{"method":"cash","amount":"40"}]}')$$, 'ST084', null, 'AC 3: an amount that is not a number is refused');
 
 -- AC 4: without payments the old payment_method is one leg.
-select is((pg_temp.sell('00000000-0000-4000-8000-0000000e6d02', pg_temp.owner(), 2, 10, 0, '{"payment_method":"card"}'))
-  ->'payments', '[{"method":"card","amount":20.00}]'::jsonb, 'AC 4: payment_method alone pays the whole total');
+select is((select jsonb_agg(jsonb_build_object('method', p->'method', 'amount', p->'amount'))
+  from jsonb_array_elements((pg_temp.sell('00000000-0000-4000-8000-0000000e6d02', pg_temp.owner(), 2, 10, 0, '{"payment_method":"card"}'))->'payments') p),
+  '[{"method":"card","amount":20.00}]'::jsonb, 'AC 4: payment_method alone pays the whole total');
 
 -- AC 5: a debt leg needs a till customer of the store.
 select throws_ok($$select pg_temp.sell(gen_random_uuid(), pg_temp.owner(), 2, 10, 0,

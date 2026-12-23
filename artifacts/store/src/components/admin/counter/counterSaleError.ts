@@ -22,6 +22,9 @@ export function counterSaleErrorKey(status: number, code?: string, message?: str
   if (code === "ST095") return "Admin.Counter.zeroSaleNoteRequired";
   if (code === "ST096") return "Admin.Counter.lineDiscountRefused";
   if (code === "ST097") return "Admin.Counter.lineDiscountBox";
+  if (code === "ST206") return "Admin.Counter.channelRequiredError";
+  if (code === "ST207") return "Admin.Counter.installmentNotEligibleError";
+  if (code === "ST208") return "Admin.Counter.channelUnavailableError";
   if (status === 403) return "Admin.Counter.notAllowed";
   if (!code && /bundle/i.test(message ?? "")) return "Admin.Counter.bundleInvalid";
   return "Admin.Counter.errorFallback";

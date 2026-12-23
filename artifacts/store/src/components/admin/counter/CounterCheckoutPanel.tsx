@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n/context";
-import type { Outcome } from "./types";
+import type { CartLine, Outcome } from "./types";
 import type { ReservedTake } from "./till-checks";
 import { ReservedTakeConfirm } from "./ReservedTakeConfirm";
 import { TillPaymentSection } from "./TillPaymentSection";
@@ -31,6 +31,8 @@ export function CounterCheckoutPanel({
   onReservedConfirmedChange = () => {},
   hasZeroLine = false,
   lineDiscountTooLarge = false,
+  lines = [],
+  nets = [],
 }: {
   priced: { bundle_discount: number; total_amount: number };
   /** #541: discounts.override lifts the seller limits (0.00 line, debt over limit). */
@@ -57,6 +59,8 @@ export function CounterCheckoutPanel({
   hasZeroLine?: boolean;
   /** A line discount is more than its line: Complete waits until the seller fixes it. */
   lineDiscountTooLarge?: boolean;
+  lines?: CartLine[];
+  nets?: number[];
 }) {
   const { t } = useI18n();
   // Taking reserved units waits for the seller's confirm (S4 AC 13).
@@ -87,12 +91,20 @@ export function CounterCheckoutPanel({
       </label>
       <p className="flex items-baseline justify-between gap-3 border-t border-input pt-4 text-ink">
         <span className="text-base font-semibold">{t("Admin.Counter.total")}</span>
-        <span key={priced.total_amount} className="d-pop tabular text-[28px] font-semibold leading-none tracking-[-0.02em] md:text-[32px]">
-          {priced.total_amount.toFixed(2)} <span className="text-base font-medium text-muted-foreground">AZN</span>
+        <span key={till.displayTotal ?? priced.total_amount} className="d-pop tabular text-[28px] font-semibold leading-none tracking-[-0.02em] md:text-[32px]">
+          {(till.displayTotal ?? priced.total_amount).toFixed(2)} <span className="text-base font-medium text-muted-foreground">AZN</span>
         </span>
       </p>
 
-      <TillPaymentSection till={till} total={priced.total_amount} overridesLimits={overridesLimits} disabled={pending} />
+      <TillPaymentSection
+        till={till}
+        total={priced.total_amount}
+        lines={lines}
+        nets={nets}
+        discount={Number(discount) || 0}
+        overridesLimits={overridesLimits}
+        disabled={pending}
+      />
 
       {/* Cash Change Calculator */}
       {till.choice === "cash" && (
@@ -128,6 +140,10 @@ export function CounterCheckoutPanel({
         <Notice tone={!overridesLimits ? "danger" : till.allowZeroPriceSale ? "info" : "warning"}>
           {t(!overridesLimits ? "Admin.Counter.zeroSaleSellerBlocked" : till.allowZeroPriceSale ? "Admin.Counter.zeroSaleOwnerWarning" : "Admin.Counter.zeroSaleDisabledHint")}
         </Notice>
+      )}
+
+      {till.usesTerminal && hasLines && (
+        <Notice tone="info">{t("Admin.Counter.terminalConfirmReminder")}</Notice>
       )}
 
       <button

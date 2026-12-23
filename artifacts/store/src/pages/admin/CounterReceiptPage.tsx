@@ -16,7 +16,9 @@ export default function CounterReceiptPage() {
   const { id } = useParams<{ id: string }>();
   const { t, locale } = useI18n();
   // #541: a return from this receipt (POST /admin/returns) needs orders.manage|counter.manage.
-  const canReturn = useAdminRole().allows("orders.manage|counter.manage");
+  const role = useAdminRole();
+  const canReturn = role.allows("orders.manage|counter.manage");
+  const isOwner = role.isOwner;
   const [sale, setSale] = useState<ReceiptSaleData | null>(null);
   const [shop, setShop] = useState<{ name: string; phone: string }>({ name: "", phone: "" });
 
@@ -76,11 +78,15 @@ export default function CounterReceiptPage() {
           paymentMethods: {
             cash: t("Admin.Counter.paymentCash"),
             card: t("Admin.Counter.paymentCard"),
+            installment: t("Admin.Counter.paymentInstallment"),
             other: t("Admin.Counter.paymentOther"),
             card_to_card: t("Admin.Counter.paymentCardToCard"),
             debt: t("Admin.Counter.paymentDebt"),
             split: t("Admin.Counter.paymentSplit"),
           },
+          markupLabel: t("Admin.Counter.installmentMarkupLabel"),
+          monthsShort: t("Admin.Money.monthsShort"),
+          internalNote: t("Admin.Counter.receiptInternalNote"),
           thankYou: t("Admin.Counter.thankYou"),
           currencyCode: "AZN",
           showLineCurrency: false,
@@ -88,6 +94,45 @@ export default function CounterReceiptPage() {
       />
     </div>
     </div>
+    {isOwner && (sale.counter_sale_payments ?? []).some((p) => p.method === "card" || p.method === "installment") && (() => {
+      const payments = sale.counter_sale_payments ?? [];
+      const cardOrInst = payments.filter((p) => p.method === "card" || p.method === "installment");
+      const anyUnrated = cardOrInst.some((p) => p.commission_est == null);
+      const knownSum = cardOrInst.filter((p) => p.commission_est != null).reduce((s, p) => s + Number(p.commission_est), 0);
+      const labelFor = (m: string) =>
+        t(m === "installment" ? "Admin.Counter.paymentInstallment"
+          : m === "card" ? "Admin.Counter.paymentCard"
+          : m === "card_to_card" ? "Admin.Counter.paymentCardToCard"
+          : m === "debt" ? "Admin.Counter.paymentDebt"
+          : "Admin.Counter.paymentCash");
+      return (
+        <section className="mx-auto max-w-md space-y-2 rounded-2xl border border-border bg-card p-4 text-sm print:hidden">
+          <h2 className="font-semibold text-ink">{t("Admin.Counter.ownerCommissionTitle")}</h2>
+          <ul className="divide-y divide-border tabular-nums">
+            {payments.map((p) => (
+              <li key={p.method} className="flex justify-between gap-3 py-1.5">
+                <span className="text-muted-foreground">
+                  {labelFor(p.method)}
+                  {(p.method === "card" || p.method === "installment") && p.commission_pct != null
+                    ? `, ${Number(p.amount).toFixed(2)} × ${Number(p.commission_pct).toFixed(2)}%${Number(p.commission_fixed ?? 0) > 0 ? ` + ${Number(p.commission_fixed).toFixed(2)}` : ""}`
+                    : ""}
+                </span>
+                <span className="font-medium text-ink">
+                  {p.method === "card" || p.method === "installment"
+                    ? (p.commission_est != null ? `${Number(p.commission_est).toFixed(2)} AZN` : t("Admin.Counter.ownerCommissionNotSet"))
+                    : "0.00 AZN"}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="flex justify-between border-t border-border pt-2 font-semibold tabular-nums">
+            <span>{t("Admin.Counter.ownerCommissionTotal")}</span>
+            <span>{anyUnrated ? t("Admin.Counter.ownerCommissionNotSet") : `${knownSum.toFixed(2)} AZN`}</span>
+          </p>
+          <p className="text-xs text-muted-foreground">{t("Admin.Counter.ownerCommissionNote")}</p>
+        </section>
+      );
+    })()}
     </div>
   );
 }

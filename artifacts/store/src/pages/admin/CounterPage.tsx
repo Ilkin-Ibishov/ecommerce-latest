@@ -59,7 +59,8 @@ export default function CounterPage() {
     [], // S13: gift boxes replace the old till bundles; a box is one line at its own price.
     Number(discount) || 0,
   ), [lines, discount]);
-  const till = useTillPayment(priced.total_amount);
+  const nets = useMemo(() => priced.lines.map((l) => l.net_line_total), [priced.lines]);
+  const till = useTillPayment(priced.total_amount, lines, nets);
   const hasZeroLine = lines.some(isZeroLine);
   const allowZeroPrice = overridesLimits && till.allowZeroPriceSale;
   const requiresZeroReason = allowZeroPrice && lines.length > 0 && (hasZeroLine || priced.total_amount <= 0);
@@ -68,11 +69,12 @@ export default function CounterPage() {
     saleId, pending, outcome, setOutcome, showConfirm, setShowConfirm, completedReceipt, setCompletedReceipt,
     canDiscard, complete, handleOpenConfirm, discardAttempt, withdraw,
   } = useCounterSale({
-    lines, displayedTotal: priced.total_amount, legs: till.legs,
+    lines, displayedTotal: till.displayTotal, legs: till.legs,
     // S6 audit m3: the customer goes with the sale only when it has a debt leg.
     customerId: till.needsCustomer ? till.customer?.customer_id ?? null : null,
     discount, tenderedAmount, note: requiresZeroReason ? zeroReason : undefined,
     onPosted: () => {
+      till.rememberTerminal();
       setLines([]);
       setConfirmedTakes(null);
       setDiscount("");
@@ -95,6 +97,7 @@ export default function CounterPage() {
         quantity: addQuantity(0, item.pack_quantity), unit_price: item.price, list_price: item.price, on_hand: item.on_hand, available: item.available,
         reserved_quantity: item.reserved_quantity, reservations: item.reservations, bundle_id: null,
         box_parts: item.box_parts ?? null,
+        installment_max_months: item.installment_max_months ?? null,
       }];
     });
   };
@@ -149,7 +152,7 @@ export default function CounterPage() {
           <StickyActionBar className="lg:hidden">
             <a href="#till-checkout" className={cn(dButtonVariants(), "min-h-12 w-full justify-between text-base md:min-h-12")}>
               <span>{t("Admin.SellUi.goToPayment")}</span>
-              <Money value={priced.total_amount} />
+              <Money value={till.displayTotal} />
             </a>
           </StickyActionBar>
         )}
@@ -181,6 +184,8 @@ export default function CounterPage() {
           onReservedConfirmedChange={(ok) => setConfirmedTakes(ok ? takesSig : null)}
           hasZeroLine={hasZeroLine}
           lineDiscountTooLarge={lines.some(lineDiscountTooLarge)}
+          lines={lines}
+          nets={nets}
         />}
         {allows("orders.manage|counter.manage") && <PickupPanel />}
       </aside>
@@ -196,7 +201,7 @@ export default function CounterPage() {
         open={showConfirm}
         onClose={() => setShowConfirm(false)}
         onConfirm={() => void complete()}
-        totalAmount={priced.total_amount}
+        totalAmount={till.displayTotal}
         till={till}
         tenderedAmount={tenderedAmount}
         onTenderedAmountChange={setTenderedAmount}
