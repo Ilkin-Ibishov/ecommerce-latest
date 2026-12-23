@@ -45,11 +45,11 @@ BEGIN
   IF p_fee IS NOT NULL THEN
     RETURN QUERY
     SELECT r.old_status, r.new_status, r.delivery_fee_azn, r.total_azn, r.restocked_count, r.old_fee
-    FROM public.set_order_status_with_fee(p_order, 'phone_verified'::public.order_status, p_actor, p_fee, '[]'::jsonb) AS r;
+    FROM public.set_order_status_with_fee(p_order, 'phone_verified'::public.order_status, p_actor, p_fee, NULL) AS r;
   ELSE
     RETURN QUERY
     SELECT r.old_status, r.new_status, r.delivery_fee_azn, r.total_azn, r.restocked_count, NULL::numeric
-    FROM public.set_order_status(p_order, 'phone_verified'::public.order_status, p_actor, '[]'::jsonb) AS r;
+    FROM public.set_order_status(p_order, 'phone_verified'::public.order_status, p_actor, NULL) AS r;
   END IF;
 END;
 $function$;

@@ -1,6 +1,6 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT plan(14);
+SELECT plan(16);
 
 INSERT INTO public.stores (id, slug)
 VALUES ('eeeeeeee-0000-4000-8000-000000000614', 'other-win-614');
@@ -150,6 +150,26 @@ SELECT is(
   (SELECT status::text FROM public.orders WHERE id = 'aaaaaaaa-0000-4000-8000-000000000614'),
   'pending',
   'order stays pending when confirm_order_with_window fails'
+);
+
+-- Atomic confirm: a valid window confirms the order and records the window in one step.
+SELECT is(
+  (SELECT new_status FROM public.confirm_order_with_window(
+    'aaaaaaaa-0000-4000-8000-000000000614',
+    'dddddddd-0000-4000-8000-000000000614',
+    ((now() AT TIME ZONE 'Asia/Baku')::date + 2),
+    '10:00'::time(0),
+    '12:00'::time(0)
+  )),
+  'phone_verified',
+  'confirm_order_with_window confirms a pending order'
+);
+
+SELECT is(
+  (SELECT row(status::text, promised_from = ((now() AT TIME ZONE 'Asia/Baku')::date + 2), delivery_slot_start::text)::text
+   FROM public.orders WHERE id = 'aaaaaaaa-0000-4000-8000-000000000614'),
+  '(phone_verified,t,10:00:00)',
+  'the confirmed order carries the agreed window'
 );
 
 -- Cross-store isolation: another store cannot read order_window_changes.
