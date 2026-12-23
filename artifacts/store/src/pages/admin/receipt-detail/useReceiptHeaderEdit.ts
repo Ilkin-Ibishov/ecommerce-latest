@@ -17,7 +17,7 @@ interface Params {
   receipt: ReceiptDetailResponse | null;
   receiptId: string | undefined;
   seesCost: boolean;
-  fetchReceipt: () => Promise<void>;
+  fetchReceipt: () => Promise<unknown>;
   setErrorMsg: Dispatch<SetStateAction<string | null>>;
   setActionLoading: Dispatch<SetStateAction<boolean>>;
 }

@@ -13,8 +13,7 @@ House rules and scoped files: `AGENTS.md`. Business rules: `docs/business-rules.
 2. `docs/decisions.md`: the owner's decisions. `docs/knowledgebase/`: operational facts (index in its `README.md`).
    Tool and environment gotchas for agents: `docs/knowledgebase/agent-ops-gotchas.md`.
 3. `docs/archive/`: merged phases and fixed findings. `.rgignore` hides it from search, so search it by path. When a
-   phase merges, `git mv` its spec, note and audits there in the same PR and run `pnpm run docs:index`. Delete
-   launch prompts once their round merges, because git history keeps them.
+   phase merges, archive its docs in the same PR (skill `docs-archive`).
 
 ## The pipeline
 
@@ -75,17 +74,24 @@ Rules from 2026-12-06, when five parallel `High` builders plus five full-diff au
 
 How to launch it, its quirks and its open security items: `docs/knowledgebase/agy-builder.md`.
 
+## Safety hooks
+
+`scripts/agent/hooks/` holds two hooks that both agents run: `pre-tool-guard.mjs` refuses a push to `main`, a
+force-push, reading `.env` and commands on the production Supabase project; `stop-invariants.mjs` runs the
+invariant and docs checks when a turn ends with changes. Antigravity loads them from `.agents/hooks.json`, Claude
+Code from `.claude/settings.json`. A new rule goes into the script once, with a case in
+`artifacts/api-server/tests/unit/agent-hooks.test.ts`.
+
 ## Branches
 
-Trunk-based: `main` plus short-lived PR branches named `<type>/<scope>`. No `develop`, no release
-branches. Since 2026-11-28 GitHub enforces the rules that were only written down before:
+`main` plus short-lived PR branches named `<type>/<scope>`; work of several PRs goes through a feature branch
+(rule and checks: `AGENTS.md` › How work is organised). `production` is the deploy branch for the production
+storefront and database (`docs/knowledgebase/test-deployment.md`). No `develop`. GitHub enforces:
 
 - **Ruleset `main`**: changes arrive only through a PR, merged as a merge commit, with `unit` and
-  `integration-e2e` green (`unit` also runs the invariants since 2026-12-14; a ruleset that still
-  lists `invariants` must drop it). No force-push, no deletion. Repository admins may bypass on a
+  `integration-e2e` green (`unit` also runs the invariants). No force-push, no deletion. Repository admins may bypass on a
   PR only (a cancelled `integration-e2e` run, a Supabase quota outage) — say why in the PR.
-  Since the repo went private (2026-12-14) GitHub Free does not enforce rulesets: check CI before
-  every merge yourself.
+  The ruleset covers `main` only, so a feature branch has no required checks: run them as `AGENTS.md` says.
 - **Automatically delete head branches** is on; squash and rebase merges are off.
 - **Audit and prompt notes merge with their phase branch** (or a docs PR); design notes get their
   own PR as soon as they are written. Side branches that never merge are how records got lost.

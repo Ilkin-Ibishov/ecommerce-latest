@@ -12,8 +12,9 @@ router.get("/admin/receipts/:id", requireTeam, guard("GET /admin/receipts/:id"),
   const { data: rawReceipt, error } = await admin
     .from("goods_receipts")
     .select(`
-      id, receipt_number, supplier_id, posting_date, reference_note, note, status, transaction_id, created_at, updated_at,
+      id, receipt_number, supplier_id, posting_date, reference_note, note, status, transaction_id, created_at, updated_at, posted_at,
       suppliers (id, name),
+      posted_by_user:users!goods_receipts_posted_by_fkey (full_name),
       goods_receipt_lines (
         id, receipt_id, variant_id, quantity, sort_order, created_at,
         product_variants (
@@ -35,33 +36,35 @@ router.get("/admin/receipts/:id", requireTeam, guard("GET /admin/receipts/:id"),
     return;
   }
 
+  const isDraft = receipt.status === "draft";
   let addlCosts = 0;
-  const lineCostsMap = new Map<string, number>();
+  const lineCosts = new Map<string, number>();
+  const lastCosts = new Map<string, { cost: number; at: string }>();
+  const landedCosts = new Map<string, number>();
 
   if (seesCost) {
-    const { data: ac, error: acErr } = await admin
-      .from("goods_receipt_costs")
-      .select("additional_costs")
-      .eq("receipt_id", id)
-      .maybeSingle();
-    if (acErr) {
-      sendDbError(req, res, acErr);
+    const rows = receipt.goods_receipt_lines ?? [];
+    const lineIds = rows.map((l) => l.id);
+    const none = Promise.resolve({ data: null, error: null });
+    const [ac, lcs, last, landed] = await Promise.all([
+      admin.from("goods_receipt_costs").select("additional_costs").eq("receipt_id", id).maybeSingle(),
+      lineIds.length > 0
+        ? admin.from("goods_receipt_line_costs").select("line_id, unit_cost").in("line_id", lineIds)
+        : none,
+      isDraft && lineIds.length > 0
+        ? admin.rpc("last_purchase_costs", { p_variant_ids: [...new Set(rows.map((l) => l.variant_id))] })
+        : none,
+      isDraft ? none : admin.rpc("receipt_landed_costs", { p_receipt_id: id }),
+    ]);
+    const failed = ac.error ?? lcs.error ?? last.error ?? landed.error;
+    if (failed) {
+      sendDbError(req, res, failed);
       return;
     }
-    if (ac?.additional_costs != null) addlCosts = Number(ac.additional_costs);
-
-    const lineIds = (receipt.goods_receipt_lines ?? []).map((l) => l.id);
-    if (lineIds.length > 0) {
-      const { data: lcs, error: lcErr } = await admin
-        .from("goods_receipt_line_costs")
-        .select("line_id, unit_cost")
-        .in("line_id", lineIds);
-      if (lcErr) {
-        sendDbError(req, res, lcErr);
-        return;
-      }
-      (lcs ?? []).forEach((lc) => lineCostsMap.set(lc.line_id, Number(lc.unit_cost)));
-    }
+    if (ac.data?.additional_costs != null) addlCosts = Number(ac.data.additional_costs);
+    lcs.data?.forEach((c) => lineCosts.set(c.line_id, Number(c.unit_cost)));
+    last.data?.forEach((c) => lastCosts.set(c.variant_id, { cost: Number(c.unit_cost), at: c.posted_at }));
+    landed.data?.forEach((c) => landedCosts.set(c.line_id, Number(c.landed_unit_cost)));
   }
 
   let totalQty = 0;
@@ -77,7 +80,7 @@ router.get("/admin/receipts/:id", requireTeam, guard("GET /admin/receipts/:id"),
       const qty = Number(l.quantity);
       totalQty += qty;
 
-      const unitCost = seesCost ? (lineCostsMap.get(l.id) ?? null) : null;
+      const unitCost = seesCost ? (lineCosts.get(l.id) ?? null) : null;
       const lineTotalCost = unitCost != null ? Number((qty * unitCost).toFixed(2)) : null;
       if (lineTotalCost != null) totalCostSum += lineTotalCost;
 
@@ -90,7 +93,12 @@ router.get("/admin/receipts/:id", requireTeam, guard("GET /admin/receipts/:id"),
         product_title: title,
         quantity: qty,
         sort_order: l.sort_order,
+        ...(pv ? { sale_price: Number(pv.price) } : {}),
         ...(seesCost ? { unit_cost: unitCost, total_cost: lineTotalCost } : {}),
+        ...(seesCost && isDraft
+          ? { last_unit_cost: lastCosts.get(l.variant_id)?.cost ?? null, last_cost_at: lastCosts.get(l.variant_id)?.at ?? null }
+          : {}),
+        ...(seesCost && !isDraft ? { landed_unit_cost: landedCosts.get(l.id) ?? null } : {}),
         created_at: l.created_at,
       };
     });
@@ -105,6 +113,7 @@ router.get("/admin/receipts/:id", requireTeam, guard("GET /admin/receipts/:id"),
     note: receipt.note,
     status: receipt.status,
     transaction_id: receipt.transaction_id,
+    ...(isDraft ? {} : { posted_at: receipt.posted_at, posted_by_name: receipt.posted_by_user?.full_name ?? null }),
     total_quantity: totalQty,
     ...(seesCost
       ? { total_cost: Number((totalCostSum + addlCosts).toFixed(2)), additional_costs: addlCosts }

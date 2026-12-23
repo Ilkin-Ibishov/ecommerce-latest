@@ -19,6 +19,11 @@ export interface LookupBoxHandle {
   focus: () => void;
 }
 
+// The text travels in the body: the browser asks the API's permission (CORS) once per address, so with the text in the
+// address it would ask again before every search.
+const askLookup = (query: { q: string } | { product_id: string }) =>
+  adminFetch(apiUrl("/admin/counter/lookup"), { method: "POST", body: JSON.stringify(query) });
+
 /**
  * A phone or a tablet: the finger is the main pointer. Pulling focus back to the box there opens the on-screen
  * keyboard and throws the page to the top, so the box keeps focus only where a mouse or a till keyboard is used.
@@ -128,7 +133,7 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
     suggestTimer.current = setTimeout(async () => {
       let items: LookupItem[] | null = null;
       try {
-        const res = await adminFetch(apiUrl(`/admin/counter/lookup?q=${encodeURIComponent(q)}`));
+        const res = await askLookup({ q });
         if (res.ok) items = (await res.json()).items;
       } catch {
         // items stays null: shown as a failed lookup below
@@ -152,7 +157,7 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
     setInFlight((n) => n + 1);
     setMiss(null);
     try {
-      const res = await adminFetch(apiUrl(`/admin/counter/lookup?q=${encodeURIComponent(q)}`));
+      const res = await askLookup({ q });
       if (!res.ok) {
         setMiss({ key: "Admin.Counter.lookupFailed", query: q, fromCamera }); // keep the text so the cashier can retry
         if (fromCamera) setScannerOpen(false);
@@ -184,7 +189,7 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
     if (document.activeElement !== input.current) refocus();
     setInFlight((n) => n + 1);
     try {
-      const res = await adminFetch(apiUrl(`/admin/counter/lookup?product_id=${productId}`));
+      const res = await askLookup({ product_id: productId });
       const items: LookupItem[] | null = res.ok ? (await res.json()).items : null;
       if (items?.length) onResults(items);
       else setMiss({ key: items ? "Admin.Counter.notFound" : "Admin.Counter.lookupFailed", query: "", fromCamera: false });

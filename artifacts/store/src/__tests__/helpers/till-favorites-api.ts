@@ -46,11 +46,13 @@ const lookupItems = (id: ProductId) => (api.shop[id]?.variants ?? []).map((v) =>
 export const adminFetch = vi.fn(async (url: string, init: { method?: string; body?: string } = {}): Promise<Response> => {
   const { pathname, searchParams } = new URL(url, "http://x");
   if (pathname.endsWith("/counter/lookup")) {
-    api.lookups.push(searchParams.toString());
-    const product = searchParams.get("product_id") as ProductId | null;
+    // The till sends its search in the body (POST).
+    const query = new URLSearchParams(init.method === "POST" ? JSON.parse(init.body!) : searchParams);
+    api.lookups.push(query.toString());
+    const product = query.get("product_id") as ProductId | null;
     if (product) await api.slow;
     if (api.fails.has("lookup")) return failed();
-    return json({ items: lookupItems(product ?? (searchParams.get("q") as ProductId)) });
+    return json({ items: lookupItems(product ?? (query.get("q") as ProductId)) });
   }
   if (pathname.includes("/counter/favorites")) {
     const method = init.method ?? "GET";

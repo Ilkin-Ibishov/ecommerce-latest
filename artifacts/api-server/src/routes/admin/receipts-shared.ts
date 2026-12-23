@@ -58,6 +58,8 @@ export interface RawReceiptDetailRow {
   transaction_id: string | null;
   created_at: string;
   updated_at: string;
+  posted_at: string | null;
+  posted_by_user?: { full_name: string | null } | null;
   suppliers?: { id: string; name: string } | null;
   goods_receipt_lines?: RawReceiptDetailLine[] | null;
 }

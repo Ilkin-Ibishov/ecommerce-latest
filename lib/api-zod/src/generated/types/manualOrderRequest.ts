@@ -6,18 +6,20 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AddressDetails } from './addressDetails';
+import type { DeliveryTime } from './deliveryTime';
 import type { ManualOrderItem } from './manualOrderItem';
 import type { ManualOrderRequestDeliveryLocation } from './manualOrderRequestDeliveryLocation';
 import type { ManualOrderRequestSource } from './manualOrderRequestSource';
 
 export interface ManualOrderRequest {
   /**
-     * S10. A name from GET /delivery-cities. Required when the store has delivery methods.
+     * S10. A name from GET /delivery-cities. Required when the store has delivery methods, except for pickup (#508).
      * @maxLength 60
      */
   city?: string;
   /** S10. A delivery method that reaches the city. Required when the store has delivery methods. */
   delivery_method_id?: string;
+  delivery_time?: DeliveryTime;
   source: ManualOrderRequestSource;
   /**
      * @minLength 1
@@ -30,10 +32,11 @@ export interface ManualOrderRequest {
      */
   customer_phone: string;
   /**
+     * Required unless the chosen method is pickup (400 address_required).
      * @minLength 1
      * @maxLength 500
      */
-  delivery_address: string;
+  delivery_address?: string;
   address_details?: AddressDetails | null;
   /** #505. The pin read from the customer's location link (POST /admin/location-link), inside Azerbaijan. */
   delivery_location?: ManualOrderRequestDeliveryLocation;

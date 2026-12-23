@@ -4,7 +4,7 @@
 
 Specs of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-43 files. The subject column is the file's own first sentence, so a
+44 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -16,6 +16,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`delivery-fee.md`](delivery-fee.md) | Delivery fee: a setting the shop owns | Spec, 2026-11-15. Written by the architect after the owner's decision of the same day: a delivery fee can exist, and it must be something each shop can change or switch off. | 9 KB |
 | [`m4b-store-notifications.md`](m4b-store-notifications.md) | M4b — Notifications: the admin's inbox | Spec, 2026-11-15. Written by the architect after the owner asked for a notification system in the product (recorded in `docs/archive/audits/m4-design-note-review.md`, "Owner's decision on D1"). | 10 KB |
 | [`mobile-app.md`](mobile-app.md) | Native Mobile Shopping App (Expo) | Azerbaijan is a mobile-first market — over 75% of e-commerce browsing happens on phones. | 3 KB |
+| [`nav-1-admin-modules.md`](nav-1-admin-modules.md) | Slice NAV-1 — Admin navigation by module, and a calmer "Bu gün" | Repo: `ecommerce-latest`, front end only (`artifacts/store`). | 11 KB |
 | [`p-design-system-base.md`](p-design-system-base.md) | Slice P: design system base | Plan row: `docs/planning/v1-slices.md` P. | 3 KB |
 | [`product-comparison.md`](product-comparison.md) | Product Comparison Tool | Major Azerbaijani electronics competitors (Kontakt, Texnomart) all have product comparison. | 3 KB |
 | [`reproducible-database.md`](reproducible-database.md) | One command builds the database from the repository | Spec, 2026-11-29. Written by the architect. | 9 KB |

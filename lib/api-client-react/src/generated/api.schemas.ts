@@ -45,10 +45,113 @@ export interface DeliveryMethod {
 
 export type DeliveryMethodList = DeliveryMethod[];
 
+export type PublicDeliveryMethod = DeliveryMethod & ({
+  /** #506. The first day an order placed now would arrive or be ready (YYYY-MM-DD, Baku); null for a method without days. */
+  promised_from: string | null;
+  promised_to: string | null;
+});
+
+export type DeliveryTimeChoice = typeof DeliveryTimeChoice[keyof typeof DeliveryTimeChoice];
+
+
+export const DeliveryTimeChoice = {
+  asap: 'asap',
+  date: 'date',
+} as const;
+
+/**
+ * #508. When the customer wants the order: as soon as possible, or a day (with hours when the store has set them).
+ */
+export interface DeliveryTime {
+  choice: DeliveryTimeChoice;
+  /**
+     * Required with choice date. One of the days of GET /delivery-methods/{id}/days.
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  date?: string;
+  /** Required with choice date when the store has hours of that kind. */
+  slot_id?: string;
+}
+
+export interface DeliveryDaySlot {
+  id: string;
+  /** HH:MM */
+  start: string;
+  /** HH:MM */
+  end: string;
+  /** No place left on this day; it cannot be chosen. */
+  full: boolean;
+}
+
+export interface DeliveryDay {
+  /** YYYY-MM-DD, a day in Baku */
+  date: string;
+  /** Null when the store has no hours of this kind. */
+  slots: DeliveryDaySlot[] | null;
+}
+
+export interface DeliveryDays {
+  days: DeliveryDay[];
+}
+
+export interface DeliveryClosedDay {
+  day: string;
+  note: string | null;
+}
+
+export interface DeliveryClosedDayInput {
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  day: string;
+  /** @maxLength 100 */
+  note?: string | null;
+}
+
+export interface DeliverySlot {
+  id: string;
+  is_pickup: boolean;
+  start: string;
+  end: string;
+  /** Orders a day; null for no limit. */
+  capacity: number | null;
+}
+
+export interface DeliverySlotUpdate {
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  start: string;
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  end: string;
+  /**
+     * @minimum 1
+     * @maximum 999
+     */
+  capacity?: number | null;
+}
+
+export interface DeliverySlotInput {
+  /** Hours for pickup, or for delivery. Fixed once the slot exists. */
+  is_pickup: boolean;
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  start: string;
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  end: string;
+  /**
+     * @minimum 1
+     * @maximum 999
+     */
+  capacity?: number | null;
+}
+
+export interface DeliverySchedule {
+  closed_days: DeliveryClosedDay[];
+  slots: DeliverySlot[];
+  /** Only after a day was closed. Open orders whose customer chose it. */
+  affected_orders?: number;
+}
+
 export interface PublicDeliveryMethods {
   /** False when the store has set up no delivery method; checkout then keeps the old fee rule. */
   has_methods: boolean;
-  methods: DeliveryMethod[];
+  methods: PublicDeliveryMethod[];
 }
 
 export interface DeliveryMethodInput {
@@ -349,6 +452,16 @@ export interface CourierOrder {
   address_changed_at?: string | null;
   city: string | null;
   delivery_method_name: string | null;
+  /** #506. The dates the order was promised (YYYY-MM-DD); equal when the customer chose a day. */
+  promised_from?: string | null;
+  promised_to?: string | null;
+  /** #508. asap or date; null for an order nobody asked. */
+  delivery_time_choice?: string | null;
+  /** HH:MM */
+  delivery_slot_start?: string | null;
+  delivery_slot_end?: string | null;
+  /** #496. The new day after a failed attempt; it replaces the promised dates. */
+  next_delivery_date?: string | null;
   notes: string | null;
   courier_note: string | null;
   total: number;
@@ -1030,12 +1143,13 @@ export type ManualOrderRequestDeliveryLocation = {
 
 export interface ManualOrderRequest {
   /**
-     * S10. A name from GET /delivery-cities. Required when the store has delivery methods.
+     * S10. A name from GET /delivery-cities. Required when the store has delivery methods, except for pickup (#508).
      * @maxLength 60
      */
   city?: string;
   /** S10. A delivery method that reaches the city. Required when the store has delivery methods. */
   delivery_method_id?: string;
+  delivery_time?: DeliveryTime;
   source: ManualOrderRequestSource;
   /**
      * @minLength 1
@@ -1048,10 +1162,11 @@ export interface ManualOrderRequest {
      */
   customer_phone: string;
   /**
+     * Required unless the chosen method is pickup (400 address_required).
      * @minLength 1
      * @maxLength 500
      */
-  delivery_address: string;
+  delivery_address?: string;
   address_details?: AddressDetails | null;
   /** #505. The pin read from the customer's location link (POST /admin/location-link), inside Azerbaijan. */
   delivery_location?: ManualOrderRequestDeliveryLocation;
@@ -1461,6 +1576,16 @@ export interface UpdateStoreSettingsRequest {
      * @pattern ^[1-9][0-9]?$
      */
   delivery_max_attempts?: string;
+  /**
+     * #506. HH:MM in Baku. An order placed at or after it counts from the next working day, for pickup and delivery. 15:00 when unset.
+     * @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$
+     */
+  delivery_cutoff_time?: string;
+  /**
+     * #506. The weekdays the store delivers and hands over orders, Monday is 1, such as 1,2,3,4,5. All seven when unset.
+     * @pattern ^[1-7](,[1-7])*$
+     */
+  delivery_working_days?: string;
   /** #496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset. */
   delivery_failed_owner_whatsapp?: UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp;
 }
@@ -2817,12 +2942,13 @@ export type CreateOrderRequestItemsItem = {
 
 export interface CreateOrderRequest {
   /**
-     * S10. A name from GET /delivery-cities. Required when the store has delivery methods.
+     * S10. A name from GET /delivery-cities. Required when the store has delivery methods, except for pickup (#508).
      * @maxLength 60
      */
   city?: string;
   /** S10. A delivery method that reaches the city. Required when the store has delivery methods. */
   delivery_method_id?: string;
+  delivery_time?: DeliveryTime;
   /**
      * @minItems 1
      * @maxItems 50
@@ -2839,10 +2965,11 @@ export interface CreateOrderRequest {
      */
   customer_phone?: string;
   /**
+     * Required unless the chosen method is pickup (400 address_required).
      * @minLength 1
      * @maxLength 500
      */
-  delivery_address: string;
+  delivery_address?: string;
   address_details?: AddressDetails | null;
   /** #501. The saved address the customer picked; the order still carries its own address text and details. */
   customer_address_id?: string;
@@ -2969,8 +3096,22 @@ export interface GoodsReceiptLine {
   sort_order: number;
   unit_cost?: number | null;
   total_cost?: number | null;
+  /** The variant's sale price. */
+  sale_price?: number;
+  /** Invoice cost on the newest confirmed receipt of this variant. Draft receipts, money.view only. */
+  last_unit_cost?: number | null;
+  last_cost_at?: string | null;
+  /** Unit cost with its share of the extra costs. Confirmed and reversed receipts, money.view only. */
+  landed_unit_cost?: number | null;
   created_at: string;
 }
+
+export type GoodsReceiptLineAdded = GoodsReceiptLine & ({
+  /** The line's quantity before this entry joined it. Null when the entry made a new line. */
+  previous_quantity: number | null;
+  /** This entry was already on the receipt and changed nothing. */
+  repeated: boolean;
+});
 
 export interface GoodsReceiptLineInput {
   variant_id: string;
@@ -2989,6 +3130,8 @@ export interface GoodsReceiptLineInput {
      * @maximum 99999
      */
   sort_order?: number;
+  /** One id per scan or typed line, the same on a retry. With it the entry can join a line of the same variant and cost; without it every call makes a line. */
+  entry_id?: string;
 }
 
 export interface GoodsReceiptLineUpdateInput {
@@ -3028,6 +3171,9 @@ export interface GoodsReceipt {
   note?: string | null;
   status: GoodsReceiptStatus;
   transaction_id?: string | null;
+  posted_at?: string | null;
+  /** Who confirmed the receipt. */
+  posted_by_name?: string | null;
   additional_costs?: number | null;
   total_quantity?: number;
   total_cost?: number | null;

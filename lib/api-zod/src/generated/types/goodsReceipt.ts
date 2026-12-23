@@ -18,6 +18,9 @@ export interface GoodsReceipt {
   note?: string | null;
   status: GoodsReceiptStatus;
   transaction_id?: string | null;
+  posted_at?: string | null;
+  /** Who confirmed the receipt. */
+  posted_by_name?: string | null;
   additional_costs?: number | null;
   total_quantity?: number;
   total_cost?: number | null;

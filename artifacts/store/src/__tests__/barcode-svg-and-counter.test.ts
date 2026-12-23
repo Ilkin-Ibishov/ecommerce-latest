@@ -150,7 +150,8 @@ describe("Counter LookupBox camera & unknown barcode CTA", () => {
     fireEvent.change(input, { target: { value: "mug" } });
 
     const match = await screen.findByRole("button", { name: /Gift Mug/ });
-    expect(mocks.adminFetchSpy).toHaveBeenCalledTimes(1);
+    // One address for every search, so the browser asks the API's permission once.
+    expect(mocks.adminFetchSpy).toHaveBeenCalledExactlyOnceWith("/api/admin/counter/lookup", { method: "POST", body: '{"q":"mug"}' });
     expect(onResults).not.toHaveBeenCalled();
 
     fireEvent.click(match);

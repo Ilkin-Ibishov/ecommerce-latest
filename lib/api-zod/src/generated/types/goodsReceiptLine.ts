@@ -16,5 +16,12 @@ export interface GoodsReceiptLine {
   sort_order: number;
   unit_cost?: number | null;
   total_cost?: number | null;
+  /** The variant's sale price. */
+  sale_price?: number;
+  /** Invoice cost on the newest confirmed receipt of this variant. Draft receipts, money.view only. */
+  last_unit_cost?: number | null;
+  last_cost_at?: string | null;
+  /** Unit cost with its share of the extra costs. Confirmed and reversed receipts, money.view only. */
+  landed_unit_cost?: number | null;
   created_at: string;
 }
