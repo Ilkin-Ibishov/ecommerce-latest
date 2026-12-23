@@ -9,7 +9,7 @@
 -- call changes).
 -- The API on the test server is deployed by hand after a merge, so for a while it still calls save_gift_box and
 -- break_gift_boxes. Two thin wrappers keep those names working until the API that calls the new names is deployed
--- everywhere; a later migration drops them (follow-up issue named in the PR). They run as the caller (service_role
+-- everywhere; a later migration drops them (#640). They run as the caller (service_role
 -- only) and carry no 'perm:' comment, so the renamed function still does every check. No rows change: applies the
 -- same to an empty database and to one with data.
 -- Rollback: supabase/rollbacks/20261223150100_bundle_function_names.down.sql
