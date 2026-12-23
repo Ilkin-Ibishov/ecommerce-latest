@@ -13,6 +13,7 @@ vi.mock("@/lib/i18n/context");
 vi.mock("@/lib/maps/maplibre-map", () => ({ OPENFREEMAP_STYLE_URL: "https://tiles.example/style", loadMapLibre: state.load }));
 vi.mock("@/lib/maps/geoapify", () => ({
   mapSearchKey: () => "geo-key",
+  preconnectMapSearch: () => {},
   searchPlaces: state.searchPlaces,
   reverseGeocode: vi.fn(),
 }));
@@ -80,5 +81,19 @@ describe("MapPinPicker without WebGL2", () => {
     expect(onChange).toHaveBeenCalledWith({ lat: 40.4093, lng: 49.8671, source: "autocomplete", placeId: "p1" });
     expect(onAddressPicked).toHaveBeenCalledWith("Nizami küçəsi 3, Bakı");
     expect(onAddressSuggested).not.toHaveBeenCalled();
+  });
+
+  it("says it is searching at once and says so when nothing is found (#628)", async () => {
+    state.load.mockResolvedValue(noWebGlMapLibre());
+    let answer: (v: unknown[]) => void = () => {};
+    state.searchPlaces.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    render(h(MapPinPicker, { idPrefix: "t", value: null, onChange: vi.fn() }));
+    fireEvent.click(screen.getByText("Delivery.mapOpen"));
+    const search = await screen.findByPlaceholderText("Delivery.mapSearchPlaceholder");
+    fireEvent.change(search, { target: { value: "xyzxyz" } });
+    expect(screen.getByText("Delivery.mapSearching")).toBeTruthy();
+    await vi.waitFor(() => expect(state.searchPlaces).toHaveBeenCalled());
+    answer([]);
+    expect(await screen.findByText("Delivery.mapSearchEmpty")).toBeTruthy();
   });
 });

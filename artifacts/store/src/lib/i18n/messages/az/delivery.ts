@@ -33,6 +33,8 @@ export default {
     mapTitle: "Çatdırılma yeri xəritədə",
     mapSearchPlaceholder: "Ünvanı axtarın",
     mapSearchAttribution: "Powered by Geoapify",
+    mapSearching: "Axtarılır…",
+    mapSearchEmpty: "Bu ünvan tapılmadı. Başqa cür yazın və ya pini xəritədə özünüz qoyun.",
     mapHint: "Kuryerin dəqiq tapması üçün pini evin üstünə çəkin.",
     mapLoading: "Xəritə açılır…",
     mapFailed: "Xəritə açılmadı. Ünvanı mətnlə yazmağınız kifayətdir.",

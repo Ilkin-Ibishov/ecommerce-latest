@@ -35,6 +35,8 @@ const part = {
     mapTitle: "Delivery location on the map",
     mapSearchPlaceholder: "Search for the address",
     mapSearchAttribution: "Powered by Geoapify",
+    mapSearching: "Searching…",
+    mapSearchEmpty: "No place found. Try other words or place the pin on the map yourself.",
     mapHint: "Drag the pin onto the building so the courier finds it exactly.",
     mapLoading: "Opening the map…",
     mapFailed: "The map did not open. Typing the address is enough.",

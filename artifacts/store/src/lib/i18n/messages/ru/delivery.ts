@@ -35,6 +35,8 @@ const part = {
     mapTitle: "Место доставки на карте",
     mapSearchPlaceholder: "Найдите адрес",
     mapSearchAttribution: "Powered by Geoapify",
+    mapSearching: "Ищем…",
+    mapSearchEmpty: "Адрес не найден. Напишите иначе или поставьте метку на карте сами.",
     mapHint: "Перетащите метку на дом, чтобы курьер нашёл его точно.",
     mapLoading: "Карта открывается…",
     mapFailed: "Карта не открылась. Достаточно написать адрес.",
