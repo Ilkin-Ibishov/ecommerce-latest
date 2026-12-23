@@ -115,6 +115,7 @@ export default {
       bulk_flag_products: "Məhsul işarələri toplu yeniləndi",
       cancel_restock: "Ləğv edilmiş sifariş stoka qaytarıldı",
       change_user_role: "İstifadəçi rolu dəyişdirildi",
+      copy_goods_receipt: "Ləğv edilmiş qəbzdən qaralama yaradıldı",
       create_banner: "Banner yaradıldı",
       create_brand: "Brend yaradıldı",
       create_bundle: "Dəst yaradıldı",

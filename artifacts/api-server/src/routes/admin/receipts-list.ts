@@ -24,8 +24,7 @@ router.get("/admin/receipts", requireTeam, guard("GET /admin/receipts"), async (
     .select(
       `
       id, receipt_number, posting_date, reference_note, note, status, transaction_id, created_at, updated_at,
-      suppliers (id, name),
-      goods_receipt_lines (id, quantity)
+      suppliers (id, name)
     `,
       { count: "exact" },
     );
@@ -56,48 +55,26 @@ router.get("/admin/receipts", requireTeam, guard("GET /admin/receipts"), async (
   }
 
   const receipts = (rawReceipts ?? []) as unknown as RawReceiptListRow[];
-  const costsMap = new Map<string, number>();
-  const additionalCostsMap = new Map<string, number>();
-
-  if (seesCost && receipts.length > 0) {
-    const ids = receipts.map((r) => r.id);
-    const { data: addlCosts, error: addlErr } = await admin
-      .from("goods_receipt_costs")
-      .select("receipt_id, additional_costs")
-      .in("receipt_id", ids);
-    if (addlErr) {
-      sendDbError(req, res, addlErr);
-      return;
-    }
-    (addlCosts ?? []).forEach((c) =>
-      additionalCostsMap.set(c.receipt_id, Number(c.additional_costs ?? 0)),
-    );
-
-    const allLineIds = receipts.flatMap((r) => (r.goods_receipt_lines ?? []).map((l) => l.id));
-    if (allLineIds.length > 0) {
-      const { data: lineCosts, error: lineCostErr } = await admin
-        .from("goods_receipt_line_costs")
-        .select("line_id, unit_cost")
-        .in("line_id", allLineIds);
-      if (lineCostErr) {
-        sendDbError(req, res, lineCostErr);
-        return;
-      }
-      (lineCosts ?? []).forEach((lc) => costsMap.set(lc.line_id, Number(lc.unit_cost ?? 0)));
-    }
+  const ids = receipts.map((r) => r.id);
+  const none = Promise.resolve({ data: null, error: null });
+  // Counted and added up in the database: line ids in the address would grow with the invoices on the page.
+  const [totals, extra] = await Promise.all([
+    ids.length > 0 ? admin.rpc("goods_receipt_totals", { p_receipt_ids: ids }) : none,
+    seesCost && ids.length > 0
+      ? admin.from("goods_receipt_costs").select("receipt_id, additional_costs").in("receipt_id", ids)
+      : none,
+  ]);
+  const failed = totals.error ?? extra.error;
+  if (failed) {
+    sendDbError(req, res, failed);
+    return;
   }
+  const totalsOf = new Map(totals.data?.map((row) => [row.receipt_id, row]));
+  const extraOf = new Map(extra.data?.map((row) => [row.receipt_id, Number(row.additional_costs ?? 0)]));
 
   const results = receipts.map((r) => {
-    const lines = r.goods_receipt_lines ?? [];
-    const totalQty = lines.reduce((sum, l) => sum + Number(l.quantity ?? 0), 0);
-    let totalCost: number | null = null;
-    if (seesCost) {
-      const lineCostSum = lines.reduce(
-        (sum, l) => sum + Number(l.quantity ?? 0) * (costsMap.get(l.id) ?? 0),
-        0,
-      );
-      totalCost = Number((lineCostSum + (additionalCostsMap.get(r.id) ?? 0)).toFixed(2));
-    }
+    const lines = totalsOf.get(r.id);
+    const additionalCosts = extraOf.get(r.id) ?? 0;
     return {
       id: r.id,
       receipt_number: r.receipt_number,
@@ -108,9 +85,10 @@ router.get("/admin/receipts", requireTeam, guard("GET /admin/receipts"), async (
       note: r.note,
       status: r.status,
       transaction_id: r.transaction_id,
-      total_quantity: totalQty,
+      line_count: Number(lines?.line_count ?? 0),
+      total_quantity: Number(lines?.total_quantity ?? 0),
       ...(seesCost
-        ? { total_cost: totalCost, additional_costs: additionalCostsMap.get(r.id) ?? 0 }
+        ? { total_cost: Number((Number(lines?.lines_cost ?? 0) + additionalCosts).toFixed(2)), additional_costs: additionalCosts }
         : {}),
       created_at: r.created_at,
       updated_at: r.updated_at,
@@ -133,11 +111,10 @@ router.post("/admin/receipts", requireTeam, guard("POST /admin/receipts"), async
 
   const { supplier_id, posting_date, reference_note, note, additional_costs } = parsed.data;
 
-  const receiptNumber = `GR-${Date.now().toString(36).toUpperCase()}`;
+  // The database gives the number (GR-2026-0005).
   const { data: receipt, error } = await admin
     .from("goods_receipts")
     .insert({
-      receipt_number: receiptNumber,
       supplier_id: supplier_id || null,
       posting_date: posting_date || new Date().toISOString(),
       reference_note: reference_note ? reference_note.trim() || null : null,
