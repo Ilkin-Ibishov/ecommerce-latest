@@ -92,6 +92,8 @@ const part = {
     agreedWindowChange: "Изменить время",
     agreedWindowSave: "Сохранить",
     agreedWindowCancel: "Отмена",
+    agreedWindowClear: "Очистить",
+    agreedWindowUnknownActor: "Неизвестный сотрудник",
     agreedWindowHint: "День и необязательный интервал часов (Баку).",
     agreedWindowFrom: "С",
     agreedWindowTo: "До",

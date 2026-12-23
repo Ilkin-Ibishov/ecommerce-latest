@@ -1,5 +1,8 @@
+import { bakuTodayIso } from "@workspace/common";
 import type { Json } from "@workspace/supabase-types";
 import type { DbHandle } from "./store-db";
+
+export { bakuTodayIso };
 
 // #506, #508 (docs/design-notes/delivery-v2-phase-3.md): the customer's answer to "when", and the promised dates as the
 // API returns them. The database decides which days and hours are possible (OR020 to OR022).
@@ -27,20 +30,6 @@ export interface OrderSchedule {
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-/** Current calendar date (YYYY-MM-DD) in Asia/Baku. */
-export function bakuTodayIso(now: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Baku",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
-  const y = parts.find((p) => p.type === "year")?.value ?? "0000";
-  const m = parts.find((p) => p.type === "month")?.value ?? "01";
-  const d = parts.find((p) => p.type === "day")?.value ?? "01";
-  return `${y}-${m}-${d}`;
-}
 
 /** A YYYY-MM-DD that is on the calendar (not 31 February). */
 export function isCalendarDate(value: string): boolean {
@@ -71,6 +60,48 @@ export function scheduleArg(time: DeliveryTimeInput | null | undefined): Json | 
   if (!time) return undefined;
   if (time.choice === "asap") return { choice: "asap" };
   return { choice: "date", date: time.date ?? null, ...(time.slot_id ? { slot_id: time.slot_id } : {}) };
+}
+
+/** The p_window argument for atomic manual order placement, or undefined when omitted. */
+export function windowArg(win: DeliveryWindowInput | null | undefined): Json | undefined {
+  if (!win) return undefined;
+  return { date: win.date, start: win.start ?? null, end: win.end ?? null };
+}
+
+/** Single API helper for calling set_order_delivery_window. */
+export async function setDeliveryWindow(
+  db: DbHandle,
+  orderId: string,
+  actorId: string,
+  win: DeliveryWindowInput,
+) {
+  return db.rpc("set_order_delivery_window", {
+    p_order: orderId,
+    p_actor: actorId,
+    p_day: win.date,
+    p_start: win.start ?? undefined,
+    p_end: win.end ?? undefined,
+  });
+}
+
+/** Atomically confirms a pending order (pending -> phone_verified) and saves its agreed window. */
+export async function confirmOrderWithWindow(
+  db: DbHandle,
+  orderId: string,
+  actorId: string,
+  win: DeliveryWindowInput,
+  fee?: number,
+) {
+  const { data, error } = await db.rpc("confirm_order_with_window", {
+    p_order: orderId,
+    p_actor: actorId,
+    p_day: win.date,
+    p_start: win.start ?? undefined,
+    p_end: win.end ?? undefined,
+    p_fee: fee,
+  });
+  const row = Array.isArray(data) ? data[0] : data;
+  return { data: row ?? null, error };
 }
 
 const clock = (v: string | null | undefined): string | null => (v ? v.slice(0, 5) : null);

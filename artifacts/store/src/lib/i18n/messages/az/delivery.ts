@@ -90,6 +90,8 @@ export default {
     agreedWindowChange: "Vaxtı dəyiş",
     agreedWindowSave: "Saxla",
     agreedWindowCancel: "Ləğv et",
+    agreedWindowClear: "Təmizlə",
+    agreedWindowUnknownActor: "Naməlum əməkdaş",
     agreedWindowHint: "Gün və istəyə bağlı saat aralığı (Bakı vaxtı).",
     agreedWindowFrom: "Başlanğıc saatı",
     agreedWindowTo: "Bitmə saatı",

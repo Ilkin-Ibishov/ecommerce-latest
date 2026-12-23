@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { Printer } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
@@ -57,6 +58,12 @@ export default function OrderDetailPage({ id }: { id: string }) {
   const linked = new URLSearchParams(window.location.search).get("linked") === "1";
   // Sellers move orders into preparing too, so they read the step from a route open to them.
   const preparingEnabled = usePreparingStep(!roleLoading);
+  // #614: refresh the late warning once a minute while the page stays open.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   if (loading) return <OrderDetailSkeleton label={t("Admin.Common.loading")} />;
   if (loadError) return (
@@ -138,7 +145,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       )}
 
       {linked && <Notice tone="info" className="no-print">{t("Admin.OrderDesk.customerLinked")}</Notice>}
-      {isOrderWindowLate(order) && (
+      {isOrderWindowLate(order, now) && (
         <Notice tone="danger" role="status" className="no-print">
           {t(order.is_pickup ? "DeliveryTime.latePickupNotice" : "DeliveryTime.lateNotice")}
         </Notice>

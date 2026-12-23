@@ -1141,6 +1141,18 @@ export type ManualOrderRequestDeliveryLocation = {
   lng: number;
 } | null;
 
+/**
+ * #614. Agreed delivery or pickup day (Asia/Baku YYYY-MM-DD) and optional time range (HH:MM).
+ */
+export interface DeliveryWindowInput {
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  date: string;
+  /** @pattern ^\d{2}:\d{2}$ */
+  start?: string | null;
+  /** @pattern ^\d{2}:\d{2}$ */
+  end?: string | null;
+}
+
 export interface ManualOrderRequest {
   /**
      * S10. A name from GET /delivery-cities. Required when the store has delivery methods, except for pickup (#508).
@@ -1150,6 +1162,7 @@ export interface ManualOrderRequest {
   /** S10. A delivery method that reaches the city. Required when the store has delivery methods. */
   delivery_method_id?: string;
   delivery_time?: DeliveryTime;
+  delivery_window?: DeliveryWindowInput;
   source: ManualOrderRequestSource;
   /**
      * @minLength 1
@@ -1370,6 +1383,7 @@ export interface UpdateOrderStatusRequest {
      * @maxLength 500
      */
   cancel_reason?: string;
+  delivery_window?: DeliveryWindowInput;
 }
 
 export interface ShortOnHandItem {
@@ -2896,6 +2910,15 @@ export interface ChangeOrderAddressResult {
   notify_courier: boolean;
 }
 
+export interface DeliveryWindowResult {
+  changed: boolean;
+  promised_from: string;
+  promised_to: string;
+  delivery_time_choice: string;
+  delivery_slot_start: string | null;
+  delivery_slot_end: string | null;
+}
+
 /**
  * autocomplete: a picked Google suggestion; pin: placed or moved on the map, or the customer's own location.
  */
@@ -2949,6 +2972,7 @@ export interface CreateOrderRequest {
   /** S10. A delivery method that reaches the city. Required when the store has delivery methods. */
   delivery_method_id?: string;
   delivery_time?: DeliveryTime;
+  delivery_window?: DeliveryWindowInput;
   /**
      * @minItems 1
      * @maxItems 50

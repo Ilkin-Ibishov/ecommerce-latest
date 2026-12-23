@@ -7,6 +7,7 @@
  */
 import type { AddressDetails } from './addressDetails';
 import type { DeliveryTime } from './deliveryTime';
+import type { DeliveryWindowInput } from './deliveryWindowInput';
 import type { ManualOrderItem } from './manualOrderItem';
 import type { ManualOrderRequestDeliveryLocation } from './manualOrderRequestDeliveryLocation';
 import type { ManualOrderRequestSource } from './manualOrderRequestSource';
@@ -20,6 +21,7 @@ export interface ManualOrderRequest {
   /** S10. A delivery method that reaches the city. Required when the store has delivery methods. */
   delivery_method_id?: string;
   delivery_time?: DeliveryTime;
+  delivery_window?: DeliveryWindowInput;
   source: ManualOrderRequestSource;
   /**
      * @minLength 1

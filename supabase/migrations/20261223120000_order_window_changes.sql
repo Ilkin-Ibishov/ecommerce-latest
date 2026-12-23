@@ -23,7 +23,8 @@ CREATE TABLE public.order_window_changes (
 CREATE INDEX order_window_changes_order_idx ON public.order_window_changes (store_id, order_id, changed_at);
 
 ALTER TABLE public.order_window_changes ENABLE ROW LEVEL SECURITY;
-SELECT public.add_store_isolation('public.order_window_changes');
+-- Append-only isolation creates store_isolation (RESTRICTIVE SELECT) and store_api_scope (SELECT) and grants SELECT to store_api.
+SELECT public.add_store_isolation('public.order_window_changes', true);
 REVOKE ALL ON TABLE public.order_window_changes FROM anon, authenticated, store_api;
 GRANT SELECT ON TABLE public.order_window_changes TO authenticated, store_api;
 GRANT ALL ON TABLE public.order_window_changes TO service_role;
@@ -31,10 +32,6 @@ GRANT ALL ON TABLE public.order_window_changes TO service_role;
 CREATE POLICY "OrderWindowChanges: team read" ON public.order_window_changes
   FOR SELECT TO authenticated
   USING ((SELECT public.has_my_permission('orders.view')));
-
-CREATE POLICY store_api_scope ON public.order_window_changes
-  FOR SELECT TO store_api
-  USING (store_id = (SELECT public.current_store_id()));
 
 CREATE TRIGGER trg_order_window_changes_guard_store_id BEFORE UPDATE ON public.order_window_changes
   FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable();

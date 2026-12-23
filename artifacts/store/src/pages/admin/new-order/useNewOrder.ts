@@ -9,6 +9,7 @@ import { useDeliveryOptions } from "@/lib/delivery";
 import { isOrderPhoneOk } from "@/lib/order-phone";
 import { addressDetailsBody, EMPTY_ADDRESS_DETAILS, type AddressDetails } from "@/lib/address-details";
 import type { MapPoint } from "@/lib/maps/map-links";
+import { EMPTY_DELIVERY_WINDOW, validateDeliveryWindow, type DeliveryWindowInput } from "@/lib/delivery-time";
 
 export type ManualSource = "phone" | "whatsapp";
 
@@ -40,7 +41,7 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
   const [pin, setPin] = useState<MapPoint | null>(null);
   const [notes, setNotes] = useState("");
   // #614: optional agreed delivery/pickup window (Asia/Baku day + optional hours).
-  const [windowInput, setWindowInput] = useState({ date: "", start: "", end: "" });
+  const [windowInput, setWindowInput] = useState<DeliveryWindowInput>({ ...EMPTY_DELIVERY_WINDOW });
   // S10: city and delivery method, once the store has methods; the fee then comes from the method.
   const [city, setCityState] = useState("");
   const [methodId, setMethodIdState] = useState("");
@@ -83,7 +84,7 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
     const agreedWindow = windowInput.date
       ? { date: windowInput.date, start: windowInput.start || null, end: windowInput.end || null }
       : undefined;
-    if (agreedWindow && ((windowInput.start === "") !== (windowInput.end === "") || (windowInput.start !== "" && windowInput.end <= windowInput.start))) {
+    if (agreedWindow && validateDeliveryWindow(windowInput)) {
       setError(t("DeliveryTime.agreedWindowInvalid"));
       return;
     }

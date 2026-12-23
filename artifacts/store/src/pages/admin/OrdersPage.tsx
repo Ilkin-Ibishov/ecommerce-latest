@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ORDER_STATUS_KEYS } from "@/lib/order-status-keys";
 import { Link, useLocation, useSearch } from "wouter";
 import { createClient } from "@/lib/supabase/client";
@@ -93,6 +93,12 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
     deps: [status, fromDate, toDate],
   });
   const marks = useOrderMarks(rows.map((o) => String(o.id)));
+  // #614: refresh late badges once a minute while the list stays open.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const buildHref = (p: number, s?: string, q?: string, f = fromDate, td = toDate) => ordersHref(p, s, q, f, td);
 
@@ -147,7 +153,7 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
                 {when && o.delivery_time_choice === "date" && (
                   <Badge variant="neutral">{t("DeliveryTime.scheduledFor").replace("{day}", when)}</Badge>
                 )}
-                {isOrderWindowLate(o) && (
+                {isOrderWindowLate(o, now) && (
                   <Badge variant="danger">{t("DeliveryTime.late")}</Badge>
                 )}
               </>

@@ -218,6 +218,8 @@ export * from './deliverySlotInput';
 export * from './deliverySlotUpdate';
 export * from './deliveryTime';
 export * from './deliveryTimeChoice';
+export * from './deliveryWindowInput';
+export * from './deliveryWindowResult';
 export * from './editOrderContact';
 export * from './editOrderLine';
 export * from './editOrderPacking';

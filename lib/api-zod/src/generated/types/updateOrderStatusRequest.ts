@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { DeliveryWindowInput } from './deliveryWindowInput';
 import type { OrderStatus } from './orderStatus';
 import type { RefusedLine } from './refusedLine';
 import type { UpdateOrderStatusRequestPickupPaymentMethod } from './updateOrderStatusRequestPickupPaymentMethod';
@@ -25,4 +26,5 @@ export interface UpdateOrderStatusRequest {
      * @maxLength 500
      */
   cancel_reason?: string;
+  delivery_window?: DeliveryWindowInput;
 }

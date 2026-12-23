@@ -1,5 +1,14 @@
 BEGIN;
-SELECT plan(10);
+SELECT plan(14);
+
+INSERT INTO public.stores (id, slug, name)
+VALUES ('eeeeeeee-0000-4000-8000-000000000614', 'other-win-614', 'Other Store 614');
+
+INSERT INTO public.users (id, email, phone, full_name, role)
+VALUES ('dddddddd-0000-4000-8000-000000000614', 'owner614@test.local', '+994509990614', 'Owner 614', 'admin');
+
+INSERT INTO public.delivery_slots (id, is_pickup, start_time, end_time, capacity)
+VALUES ('ffffffff-0000-4000-8000-000000000614', false, '14:00'::time(0), '18:00'::time(0), 5);
 
 INSERT INTO public.orders (id, status, customer_name, customer_phone, delivery_address, subtotal_azn, discount_azn, delivery_fee_azn, total_azn, is_pickup)
 VALUES
@@ -19,15 +28,21 @@ SELECT ok(
 );
 
 SELECT is(
+  (SELECT delivery_slot_id FROM public.orders WHERE id = 'aaaaaaaa-0000-4000-8000-000000000614'),
+  'ffffffff-0000-4000-8000-000000000614'::uuid,
+  'keeps delivery_slot_id when hours match a store slot'
+);
+
+SELECT is(
   (SELECT delivery_slot_start::text || '-' || delivery_slot_end::text FROM public.orders WHERE id = 'aaaaaaaa-0000-4000-8000-000000000614'),
   '14:00:00-18:00:00',
   'orders stores delivery_slot_start and delivery_slot_end'
 );
 
 SELECT is(
-  (SELECT count(*)::int FROM public.order_window_changes WHERE order_id = 'aaaaaaaa-0000-4000-8000-000000000614'),
+  (SELECT count(*)::int FROM public.order_window_changes WHERE order_id = 'aaaaaaaa-0000-4000-8000-000000000614' AND changed_by = 'dddddddd-0000-4000-8000-000000000614'),
   1,
-  'setting a window appends a row to order_window_changes'
+  'setting a window appends a row to order_window_changes with changed_by'
 );
 
 SELECT ok(
@@ -109,6 +124,36 @@ SELECT throws_ok(
   NULL,
   'delivery order window is closed once shipped'
 );
+
+-- Atomic confirm: refused window rolls back status change.
+SELECT throws_ok(
+  $$SELECT * FROM public.confirm_order_with_window(
+    'aaaaaaaa-0000-4000-8000-000000000614',
+    'dddddddd-0000-4000-8000-000000000614',
+    ((now() AT TIME ZONE 'Asia/Baku')::date - 1),
+    '10:00'::time(0),
+    '12:00'::time(0)
+  )$$,
+  'OR024',
+  NULL,
+  'confirm_order_with_window refuses past day'
+);
+
+SELECT is(
+  (SELECT status::text FROM public.orders WHERE id = 'aaaaaaaa-0000-4000-8000-000000000614'),
+  'pending',
+  'order stays pending when confirm_order_with_window fails'
+);
+
+-- Cross-store isolation: another store cannot read order_window_changes.
+SET LOCAL request.headers = '{"x-store-id":"eeeeeeee-0000-4000-8000-000000000614"}';
+SET LOCAL ROLE store_api;
+SELECT is(
+  (SELECT count(*)::int FROM public.order_window_changes WHERE order_id = 'aaaaaaaa-0000-4000-8000-000000000614'),
+  0,
+  'another store cannot read order_window_changes'
+);
+RESET ROLE;
 
 SELECT * FROM finish();
 ROLLBACK;

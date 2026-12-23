@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { UpdateOrderNotesBody, UpdateOrderStatusBody as GeneratedUpdateOrderStatusBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
-import { isDeliveryWindowOk } from "../../lib/delivery-time";
+import { confirmOrderWithWindow, isDeliveryWindowOk } from "../../lib/delivery-time";
 import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
@@ -222,9 +222,15 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
     return;
   }
   const { status, delivery_fee_azn, refused_lines, pickup_payment_method, cancel_reason, delivery_window } = parsed.data;
-  if (delivery_window !== undefined && !isDeliveryWindowOk(delivery_window)) {
-    res.status(400).json({ error: "invalid_delivery_window" });
-    return;
+  if (delivery_window !== undefined) {
+    if (status !== "phone_verified") {
+      res.status(400).json({ error: "delivery_window_only_at_acceptance" });
+      return;
+    }
+    if (!isDeliveryWindowOk(delivery_window)) {
+      res.status(400).json({ error: "invalid_delivery_window" });
+      return;
+    }
   }
   // #493: a failed delivery attempt needs its reason, which the attempt endpoint records (#496), not a bare status.
   if (status === "delivery_failed") {
@@ -243,8 +249,8 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
   }
   const admin = ctx.admin;
 
-  // Pre-validate status transition before committing delivery_fee_azn when both are sent.
-  if (delivery_fee_azn !== undefined && status !== undefined) {
+  // Pre-validate status transition before committing delivery_fee_azn or delivery_window.
+  if (status !== undefined && (delivery_fee_azn !== undefined || delivery_window !== undefined)) {
     const { data: current, error: curErr } = await admin
       .from("orders")
       .select("id, status, is_pickup")
@@ -261,6 +267,10 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
     }
     if (!current) {
       res.status(404).json({ error: "not_found" });
+      return;
+    }
+    if (delivery_window !== undefined && current.status !== "pending") {
+      res.status(400).json({ error: "delivery_window_only_at_acceptance" });
       return;
     }
     // The store's preparing setting is the database's to check; the pre-check only knows the order's own kind.
@@ -311,16 +321,30 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
   let currentTotal: number | null = null;
 
   if (status !== undefined) {
-    const withFee = delivery_fee_azn !== undefined
+    const withWindow = delivery_window !== undefined
+      ? await confirmOrderWithWindow(
+          admin,
+          rawId,
+          ctx.user.id,
+          delivery_window,
+          delivery_fee_azn !== undefined ? Number(delivery_fee_azn) : undefined,
+        )
+      : null;
+    const withFee = !withWindow && delivery_fee_azn !== undefined
       ? await setOrderStatusWithFee(admin, rawId, status, ctx.user.id, Number(delivery_fee_azn), refused_lines)
       : null;
-    const { data: statusRes, error: statusErr } = withFee
+    const { data: statusRes, error: statusErr } = withWindow
+      ?? withFee
       ?? (pickup_payment_method !== undefined
         ? await setPickupOrderDelivered(admin, rawId, pickup_payment_method, ctx.user.id)
         : status === "cancelled" && cancel_reason !== undefined
           ? await cancelOrder(admin, rawId, ctx.user.id, cancel_reason.trim())
           : await setOrderStatus(admin, rawId, status, ctx.user.id, refused_lines));
-    if (withFee?.data) feeChanged = toQ(withFee.data.old_fee) !== toQ(withFee.data.new_fee);
+    if (withWindow?.data && delivery_fee_azn !== undefined) {
+      feeChanged = toQ(withWindow.data.old_fee) !== toQ(withWindow.data.delivery_fee_azn);
+    } else if (withFee?.data) {
+      feeChanged = toQ(withFee.data.old_fee) !== toQ(withFee.data.new_fee);
+    }
 
     if (statusErr) {
       const code = statusErr.code ?? "";
@@ -407,20 +431,6 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
   }
 
   // Read order contact/totals for notifications (and response when only fee changed)
-  if (delivery_window !== undefined) {
-    const { error: winErr } = await admin.rpc("set_order_delivery_window", {
-      p_order: rawId,
-      p_actor: ctx.user.id,
-      p_day: delivery_window.date,
-      p_start: delivery_window.start ?? undefined,
-      p_end: delivery_window.end ?? undefined,
-    });
-    if (winErr) {
-      sendDbError(req, res, winErr, { logMessage: "Failed to set order delivery window" });
-      return;
-    }
-  }
-
   const { data: order, error: fetchErr } = await admin
     .from("orders")
     .select("id, customer_phone, status, delivery_fee_azn, total_azn")

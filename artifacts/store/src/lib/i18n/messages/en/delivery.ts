@@ -92,6 +92,8 @@ const part = {
     agreedWindowChange: "Change window",
     agreedWindowSave: "Save",
     agreedWindowCancel: "Cancel",
+    agreedWindowClear: "Clear",
+    agreedWindowUnknownActor: "Unknown staff member",
     agreedWindowHint: "Day and optional time range (Asia/Baku).",
     agreedWindowFrom: "From",
     agreedWindowTo: "To",

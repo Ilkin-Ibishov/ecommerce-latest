@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
+import { bakuNow } from "@workspace/common";
 import { apiJson } from "@/lib/api-client";
 import { AZ_MONTHS, AZ_WEEKDAYS } from "@/lib/az-dates";
+
+export { bakuNow };
 
 // #506, #508 (docs/design-notes/delivery-v2-phase-3.md): when the customer gets the order. Days are "YYYY-MM-DD" in
 // Asia/Baku and come from the API; this file only formats them, so the device's clock and time zone change nothing.
@@ -22,22 +25,45 @@ export interface OrderSchedule {
   delivery_slot_end?: string | null;
 }
 
+/** Editable agreed window form state (empty strings when unset). */
+export interface DeliveryWindowInput {
+  date: string;
+  start: string;
+  end: string;
+}
+
+export const EMPTY_DELIVERY_WINDOW: DeliveryWindowInput = { date: "", start: "", end: "" };
+
 const clock = (v: string | null | undefined): string | null => (v ? v.slice(0, 5) : null);
 
-/** Current Asia/Baku wall clock as { day: "YYYY-MM-DD", time: "HH:MM" }, independent of the browser's time zone. */
-export function bakuNow(now: Date = new Date()): { day: string; time: string } {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Baku",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(now);
-  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
-  const hour = get("hour") === "24" ? "00" : get("hour");
-  return { day: `${get("year")}-${get("month")}-${get("day")}`, time: `${hour}:${get("minute")}` };
+/** Pre-fills the confirm form ONLY from a real customer day choice (never from an ASAP estimate). */
+export function initialDeliveryWindow(order: OrderSchedule | null | undefined): DeliveryWindowInput {
+  if (!order || order.delivery_time_choice !== "date" || !order.promised_from) {
+    return { ...EMPTY_DELIVERY_WINDOW };
+  }
+  return {
+    date: order.promised_from,
+    start: clock(order.delivery_slot_start) ?? "",
+    end: clock(order.delivery_slot_end) ?? "",
+  };
+}
+
+/** True when two window form states hold the same day and hours. */
+export function sameDeliveryWindow(a: DeliveryWindowInput, b: DeliveryWindowInput): boolean {
+  return a.date === b.date && a.start === b.start && a.end === b.end;
+}
+
+/**
+ * Single client-side validator for an agreed window (#614).
+ * Returns "invalid" when date is empty/past (Asia/Baku), only one hour is filled, or end <= start.
+ */
+export function validateDeliveryWindow(win: DeliveryWindowInput, now: Date = new Date()): "invalid" | null {
+  if (!win.date || win.date < bakuNow(now).day) return "invalid";
+  const hasStart = win.start !== "";
+  const hasEnd = win.end !== "";
+  if (hasStart !== hasEnd) return "invalid";
+  if (hasStart && win.end <= win.start) return "invalid";
+  return null;
 }
 
 /** "14:00–18:00" when both hours are set, otherwise "". */
@@ -52,18 +78,19 @@ const LATE_DONE_PICKUP = new Set(["ready_for_dispatch", "shipped", "delivered", 
 
 /**
  * #614: true when an order's agreed window has started (in Asia/Baku) and the order has not yet left
- * (delivery: not shipped; pickup: not ready_for_dispatch).
+ * (delivery: not shipped; pickup: not ready_for_dispatch). A day-only window is late once that day has passed.
  */
 export function isOrderWindowLate(
   order: OrderSchedule & { status: string; is_pickup?: boolean | null },
   now: Date = new Date(),
 ): boolean {
-  const start = clock(order.delivery_slot_start);
-  if (!order.promised_from || !start) return false;
+  if (!order.promised_from || order.delivery_time_choice !== "date") return false;
   const done = order.is_pickup ? LATE_DONE_PICKUP : LATE_DONE_DELIVERY;
   if (done.has(order.status)) return false;
   const { day, time } = bakuNow(now);
-  return day > order.promised_from || (day === order.promised_from && time >= start);
+  if (day > order.promised_from) return true;
+  const start = clock(order.delivery_slot_start);
+  return Boolean(start && day === order.promised_from && time >= start);
 }
 
 /** True when staff can still set or change the agreed window (delivery: before shipped; pickup: before delivered). */

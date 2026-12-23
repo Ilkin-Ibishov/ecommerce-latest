@@ -2,7 +2,8 @@ import { useI18n } from "@/lib/i18n/context";
 import { getStatusLabelFactory } from "./status-label";
 import { RefusedLinesInput } from "./RefusedLinesInput";
 import { Notice } from "@/components/ui/notice";
-import { bakuNow } from "@/lib/delivery-time";
+import { DeliveryWindowFields } from "@/components/delivery/DeliveryWindowFields";
+import type { DeliveryWindowInput } from "@/lib/delivery-time";
 
 import { dButtonVariants } from "@/components/ui/button";
 export function OrderStatusPanel({
@@ -34,8 +35,8 @@ export function OrderStatusPanel({
   cancelReason: string;
   setCancelReason: (value: string) => void;
   /** #614: optional agreed delivery/pickup window when confirming pending -> phone_verified. */
-  windowInput: { date: string; start: string; end: string };
-  setWindowInput: (value: { date: string; start: string; end: string }) => void;
+  windowInput: DeliveryWindowInput;
+  setWindowInput: (value: DeliveryWindowInput) => void;
 }) {
   const { t } = useI18n();
   const getStatusLabel = getStatusLabelFactory(t, order?.is_pickup === true);
@@ -99,18 +100,7 @@ export function OrderStatusPanel({
             <p className="text-sm font-medium text-ink">
               {t(order.is_pickup ? "DeliveryTime.agreedWindowPickupTitle" : "DeliveryTime.agreedWindowTitle")}
             </p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <input type="date" aria-label={t("DeliveryTime.dayLabel")} min={bakuNow().day} value={windowInput.date} disabled={saving}
-                onChange={(e) => setWindowInput({ ...windowInput, date: e.target.value })}
-                className="h-10 rounded-[10px] border border-input bg-background px-2 text-sm text-ink" />
-              <input type="time" aria-label={t("DeliveryTime.agreedWindowFrom")} value={windowInput.start} disabled={saving}
-                onChange={(e) => setWindowInput({ ...windowInput, start: e.target.value })}
-                className="h-10 rounded-[10px] border border-input bg-background px-2 text-sm text-ink" />
-              <input type="time" aria-label={t("DeliveryTime.agreedWindowTo")} value={windowInput.end} disabled={saving}
-                onChange={(e) => setWindowInput({ ...windowInput, end: e.target.value })}
-                className="h-10 rounded-[10px] border border-input bg-background px-2 text-sm text-ink" />
-            </div>
-            <p className="text-xs text-muted-foreground">{t("DeliveryTime.agreedWindowHint")}</p>
+            <DeliveryWindowFields value={windowInput} onChange={setWindowInput} disabled={saving} allowClear />
           </div>
         )}
         {newStatus === "cancelled" && newStatus !== order.status && (

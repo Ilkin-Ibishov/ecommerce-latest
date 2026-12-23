@@ -150,6 +150,8 @@ import type {
   DeliverySchedule,
   DeliverySlotInput,
   DeliverySlotUpdate,
+  DeliveryWindowInput,
+  DeliveryWindowResult,
   EditOrderRequest,
   EditOrderResult,
   ErrorResponse,
@@ -13338,6 +13340,79 @@ export const useChangeOrderAddress = <TError = ErrorType<ErrorResponse | void>,
         TContext
       > => {
       return useMutation(getChangeOrderAddressMutationOptions(options));
+    }
+
+export const getSetOrderDeliveryWindowUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/delivery-window`
+}
+
+/**
+ * #614. Staff and owner until shipped (pickup: until delivered). Replaces promised_from and promised_to with the agreed day, stores optional start/end hours, and appends to order_window_changes.
+ * @summary Set or change the agreed delivery or pickup window
+ */
+export const setOrderDeliveryWindow = async (id: string,
+    deliveryWindowInput: DeliveryWindowInput, options?: RequestInit): Promise<DeliveryWindowResult> => {
+
+  return customFetch<DeliveryWindowResult>(getSetOrderDeliveryWindowUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      deliveryWindowInput,)
+  }
+);}
+
+
+
+
+export const getSetOrderDeliveryWindowMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOrderDeliveryWindow>>, TError,{id: string;data: BodyType<DeliveryWindowInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setOrderDeliveryWindow>>, TError,{id: string;data: BodyType<DeliveryWindowInput>}, TContext> => {
+
+const mutationKey = ['setOrderDeliveryWindow'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setOrderDeliveryWindow>>, {id: string;data: BodyType<DeliveryWindowInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setOrderDeliveryWindow(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetOrderDeliveryWindowMutationResult = NonNullable<Awaited<ReturnType<typeof setOrderDeliveryWindow>>>
+    export type SetOrderDeliveryWindowMutationBody = BodyType<DeliveryWindowInput>
+    export type SetOrderDeliveryWindowMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Set or change the agreed delivery or pickup window
+ */
+export const useSetOrderDeliveryWindow = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOrderDeliveryWindow>>, TError,{id: string;data: BodyType<DeliveryWindowInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setOrderDeliveryWindow>>,
+        TError,
+        {id: string;data: BodyType<DeliveryWindowInput>},
+        TContext
+      > => {
+      return useMutation(getSetOrderDeliveryWindowMutationOptions(options));
     }
 
 export const getLogOrderCallUrl = (id: string,) => {

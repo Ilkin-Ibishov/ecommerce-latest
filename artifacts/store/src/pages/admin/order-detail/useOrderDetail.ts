@@ -7,6 +7,13 @@ import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { makeApiError } from "./constants";
 import { refusedLinesPayload } from "./RefusedLinesInput";
+import {
+  EMPTY_DELIVERY_WINDOW,
+  initialDeliveryWindow,
+  sameDeliveryWindow,
+  validateDeliveryWindow,
+  type DeliveryWindowInput,
+} from "@/lib/delivery-time";
 
 export function useOrderDetail(id: string) {
   const { t } = useI18n();
@@ -25,8 +32,9 @@ export function useOrderDetail(id: string) {
   // #497 (BR-16): every cancel from the order page says why.
   const [cancelReason, setCancelReason] = useState("");
   const [cancellation, setCancellation] = useState<{ reason: string | null; cancelled_by_role: string } | null>(null);
-  // #614: agreed delivery/pickup window pre-filled from checkout answer when confirming (pending -> phone_verified).
-  const [windowInput, setWindowInput] = useState({ date: "", start: "", end: "" });
+  // #614: agreed delivery/pickup window pre-filled ONLY from a real customer day choice (never from ASAP).
+  const [initialWindow, setInitialWindow] = useState<DeliveryWindowInput>({ ...EMPTY_DELIVERY_WINDOW });
+  const [windowInput, setWindowInput] = useState<DeliveryWindowInput>({ ...EMPTY_DELIVERY_WINDOW });
 
   // Delivery fee state
   const [deliveryFeeInput, setDeliveryFeeInput] = useState("");
@@ -57,11 +65,9 @@ export function useOrderDetail(id: string) {
 
       setOrder(data);
       setNewStatus(data?.status ?? "");
-      setWindowInput({
-        date: data?.promised_from ?? "",
-        start: data?.delivery_slot_start ? String(data.delivery_slot_start).slice(0, 5) : "",
-        end: data?.delivery_slot_end ? String(data.delivery_slot_end).slice(0, 5) : "",
-      });
+      const initWin = initialDeliveryWindow(data);
+      setInitialWindow(initWin);
+      setWindowInput(initWin);
       if (data?.status === "cancelled") {
         // The owner reads why; for a seller the row is not visible and nothing shows.
         try {
@@ -117,15 +123,13 @@ export function useOrderDetail(id: string) {
     try {
       const refusedLines = newStatus === "delivered" ? refusedLinesPayload(refused) : [];
       const confirmWindow =
-        newStatus === "phone_verified" && order.status === "pending" && windowInput.date
+        newStatus === "phone_verified" &&
+        order.status === "pending" &&
+        windowInput.date !== "" &&
+        !sameDeliveryWindow(windowInput, initialWindow)
           ? { date: windowInput.date, start: windowInput.start || null, end: windowInput.end || null }
           : undefined;
-      if (confirmWindow && (windowInput.start === "") !== (windowInput.end === "")) {
-        setError(t("DeliveryTime.agreedWindowInvalid"));
-        setSaving(false);
-        return;
-      }
-      if (confirmWindow && windowInput.start && windowInput.end <= windowInput.start) {
+      if (confirmWindow && validateDeliveryWindow(windowInput)) {
         setError(t("DeliveryTime.agreedWindowInvalid"));
         setSaving(false);
         return;
