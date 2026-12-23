@@ -11,6 +11,7 @@ import { buildQueue, lowStockCount } from "./dashboard/queue-items";
 import { TodayHeader } from "./dashboard/TodayHeader";
 import { TodayQueue } from "./dashboard/TodayQueue";
 import { TodayTiles } from "./dashboard/TodayTiles";
+import { useTodayBank } from "./dashboard/useTodayBank";
 import { useTodaySales } from "./dashboard/useTodaySales";
 
 // ─── Today (Bu gün) ───────────────────────────────────────────
@@ -26,10 +27,16 @@ export default function DashboardPage() {
     loading, loadError, kpis, recentOrders, lowStockSignals, signals, agedOrderHoldsCount, signalsFailed, signalsLoading,
   } = useDashboardData(t, dateRange, reloadNonce);
   const sales = useTodaySales(reloadNonce);
+  const todayBank = useTodayBank(reloadNonce, isOwner);
 
   const queue = useMemo(
-    () => buildQueue(t, kpis, recentOrders, signals, lowStockSignals, agedOrderHoldsCount),
-    [t, kpis, recentOrders, signals, lowStockSignals, agedOrderHoldsCount],
+    () =>
+      buildQueue(t, kpis, recentOrders, signals, lowStockSignals, agedOrderHoldsCount, {
+        isOwner,
+        channelsMissingRate: todayBank.bank?.channels_missing_rate,
+        todayBank: todayBank.bank?.today_bank,
+      }),
+    [t, kpis, recentOrders, signals, lowStockSignals, agedOrderHoldsCount, isOwner, todayBank.bank],
   );
   const lowStock = lowStockCount(signals, lowStockSignals);
 
