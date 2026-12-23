@@ -6535,15 +6535,6 @@ export type Database = {
         };
         Returns: Json;
       };
-      break_gift_boxes: {
-        Args: {
-          p_actor_id: string;
-          p_box_product_id: string;
-          p_boxes: number;
-          p_note: string;
-        };
-        Returns: Json;
-      };
       bundle_max_boxes: { Args: { p_product_id: string }; Returns: number };
       cash_box_expected: { Args: { p_store_id: string }; Returns: Json };
       cash_box_lock: { Args: { p_store_id: string }; Returns: undefined };
@@ -7411,10 +7402,6 @@ export type Database = {
       };
       save_delivery_method: {
         Args: { p_data: Json; p_id?: string };
-        Returns: string;
-      };
-      save_gift_box: {
-        Args: { p_actor_id: string; p_payload: Json; p_product_id: string };
         Returns: string;
       };
       save_store_role: {
