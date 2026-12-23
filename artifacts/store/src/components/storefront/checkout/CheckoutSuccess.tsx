@@ -16,6 +16,10 @@ interface CheckoutSuccessProps {
   fee: number | null;
   /** Snapshot of the items ordered, captured before clearing the cart. */
   items?: CartItem[];
+  /** #508: the customer collects the order, so no courier calls or comes. */
+  isPickup?: boolean;
+  /** #506, #508: the day or the dates the order was saved with. */
+  when?: string | null;
 }
 
 const NEXT_STEPS = ["received", "confirm", "courier", "delivered"] as const;
@@ -24,7 +28,7 @@ const NEXT_STEPS = ["received", "confirm", "courier", "delivered"] as const;
  * "Order received" screen (MShopSuccess board): a check that draws itself, the order chips, what happens
  * next as a short timeline, and two ways on. With reduced motion the check is simply there.
  */
-export function CheckoutSuccess({ locale, name, phone, orderId, total, fee, items = [] }: CheckoutSuccessProps) {
+export function CheckoutSuccess({ locale, name, phone, orderId, total, fee, items = [], isPickup = false, when = null }: CheckoutSuccessProps) {
   const { t } = useI18n();
   const [drawn, setDrawn] = useState(false);
 
@@ -35,6 +39,7 @@ export function CheckoutSuccess({ locale, name, phone, orderId, total, fee, item
 
   const shortId = orderId.slice(0, 8).toUpperCase();
   const trackHref = orderId ? `/${locale}/orders/${orderId.slice(0, 8)}` : `/${locale}/profile`;
+  const steps = isPickup ? NEXT_STEPS.slice(0, 2) : NEXT_STEPS;
   const totalQty = items.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
@@ -63,29 +68,32 @@ export function CheckoutSuccess({ locale, name, phone, orderId, total, fee, item
             {t("Checkout.thankYou").replace("{name}", name)}
           </p>
           <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">
-            {t(fee === null ? "Checkout.courierWillCallGoods" : "Checkout.courierWillCall").replace("{phone}", phone).replace("{amount}", total.toFixed(2))}
+            {t(isPickup ? "DeliveryTime.payAtPickup" : fee === null ? "Checkout.courierWillCallGoods" : "Checkout.courierWillCall").replace("{phone}", phone).replace("{amount}", total.toFixed(2))}
           </p>
           <div className="mt-4 flex flex-wrap gap-1.5 text-[13px] text-ink">
             <span className="rounded-full bg-secondary px-3 py-1.5">
               {t("Checkout.orderId")} <span className="font-mono font-semibold">#{shortId}</span>
             </span>
-            <span className="tabular rounded-full bg-secondary px-3 py-1.5">
-              {t("StoreBuy.checkout.payOnDeliveryChip").replace("{amount}", total.toFixed(2))}
-            </span>
+            {when && <span className="rounded-full bg-secondary px-3 py-1.5">{t("DeliveryTime.when")}: <span className="font-semibold">{when}</span></span>}
+            {!isPickup && (
+              <span className="tabular rounded-full bg-secondary px-3 py-1.5">
+                {t("StoreBuy.checkout.payOnDeliveryChip").replace("{amount}", total.toFixed(2))}
+              </span>
+            )}
           </div>
         </div>
 
         <section aria-labelledby="checkout-next" className="d-rise rounded-2xl bg-background px-5 pb-2 pt-5 sm:px-8" style={{ "--i": 2 } as React.CSSProperties}>
           <h2 id="checkout-next" className="mb-4 text-base font-semibold text-ink">{t("StoreBuy.checkout.nextTitle")}</h2>
           <ol>
-            {NEXT_STEPS.map((key, i) => {
+            {steps.map((key, i) => {
               const done = i === 0;
               const current = i === 1;
               return (
                 <li key={key} className="grid min-h-[58px] grid-cols-[24px_1fr] gap-3" aria-current={current ? "step" : undefined}>
                   <span className="flex flex-col items-center" aria-hidden="true">
                     <span className={cn("mt-1 size-3.5 rounded-full border-2", done ? "border-ink bg-ink" : current ? "border-ink bg-background" : "border-input bg-background")} />
-                    {i < NEXT_STEPS.length - 1 && <span className={cn("w-0.5 flex-1", done ? "bg-primary" : "bg-border")} />}
+                    {i < steps.length - 1 && <span className={cn("w-0.5 flex-1", done ? "bg-primary" : "bg-border")} />}
                   </span>
                   <span className="flex flex-col gap-0.5 pb-3">
                     <span className={cn("text-[15px]", current ? "font-bold text-ink" : done ? "font-medium text-ink" : "font-medium text-muted-foreground")}>

@@ -10,8 +10,9 @@ import { DeliveryAttemptForm } from "../order-detail/DeliveryAttemptForm";
 
 import { Badge } from "@/components/ui/badge";
 import { formatAddressDetails } from "@/lib/address-details";
+import { formatDeliveryDay, orderTimeText, type OrderSchedule } from "@/lib/delivery-time";
 import { directionsUrl, type MapPoint } from "@/lib/maps/map-links";
-export interface CourierOrder {
+export interface CourierOrder extends OrderSchedule {
   id: string;
   status: string;
   customer_name: string;
@@ -25,6 +26,8 @@ export interface CourierOrder {
   address_changed_at?: string | null;
   city: string | null;
   delivery_method_name: string | null;
+  /** #496: the new day after a failed attempt; it replaces the promised one. */
+  next_delivery_date?: string | null;
   notes: string | null;
   courier_note: string | null;
   total: number;
@@ -36,7 +39,8 @@ type Act = (id: string, path: string, init: RequestInit) => Promise<string | nul
 
 /** One open delivery on the courier's screen. Delivered and refused ask once before they are saved. */
 export function CourierDeliveryCard({ order, statusLabel, act }: { order: CourierOrder; statusLabel: (s: string) => string; act: Act }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const when = order.next_delivery_date ? formatDeliveryDay(order.next_delivery_date, locale) : orderTimeText(order, locale, t);
   const mapDialogRef = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,6 +96,7 @@ export function CourierDeliveryCard({ order, statusLabel, act }: { order: Courie
             </button>
           )}
           {details && <p className="mt-1 text-sm text-ink">{details}</p>}
+          {when && <p className="mt-1 text-sm text-ink"><span className="text-muted-foreground">{t("DeliveryTime.when")}:</span> {when}</p>}
           {order.address_changed_at && <p className="mt-1 text-sm font-medium text-warning">{t("Admin.Delivery.addressChanged")}</p>}
         </div>
         <Badge variant={order.status === "shipped" ? "warning" : "neutral"} className="shrink-0">{statusLabel(order.status)}</Badge>

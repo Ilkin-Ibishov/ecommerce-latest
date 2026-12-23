@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { cn } from "@/lib/utils";
 import { Check, LogIn, RotateCw, SearchX, WifiOff, X } from "lucide-react";
+import type { OrderSchedule } from "@/lib/delivery-time";
 import type { StatusHistoryEntry } from "@/lib/order-tracking/deriveStepStates";
 
 import { dButtonVariants } from "@/components/ui/button";
@@ -27,7 +28,7 @@ interface OrderItem {
   line_total: number;
 }
 
-interface OrderData {
+interface OrderData extends OrderSchedule {
   id: string;
   status: string;
   customer_name: string;
@@ -42,6 +43,7 @@ interface OrderData {
   order_items: OrderItem[];
   status_history: StatusHistoryEntry[];
   is_pickup?: boolean;
+  delivery_method_name?: string | null;
 }
 
 const LOCALE_MAP: Record<string, string> = {

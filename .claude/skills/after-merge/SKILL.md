@@ -1,6 +1,6 @@
 ---
 name: after-merge
-description: "What to check and deploy after a PR merges into main: the migration workflow, the API on Railway, the storefront build on Cloudflare, and open feature branches. Use right after a merge to main, when asked whether a deploy is needed, or when the test site misbehaves after a merge."
+description: "What to check and deploy after a merge into main: migrations, the API on Railway, the Cloudflare build, open feature branches. Use right after a merge or when the test site misbehaves."
 ---
 
 # After a merge to `main`

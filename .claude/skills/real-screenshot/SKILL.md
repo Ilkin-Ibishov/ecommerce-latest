@@ -1,6 +1,6 @@
 ---
 name: real-screenshot
-description: "Takes real screenshots of a changed screen from the app running on localhost with Playwright, desktop and phone width, and puts them in the PR. Use for every PR that changes what a screen looks like or does, before asking the owner to review it, and never instead with a mock or a drawing."
+description: "Real localhost screenshots of a changed screen (Playwright, desktop and phone) for the PR, never a mock. Use for every PR that changes how a screen looks or behaves."
 ---
 
 # Real screenshots for a UI PR

@@ -3,7 +3,7 @@
 Phase 3 lets a customer say how and when they get an order, and keeps the promised dates on it. The owner approved the
 technical document on 2026-12-22; this note keeps what the code cannot say.
 
-Status: steps 1 (database) and 2 (API) are built. Steps 3 to 6 follow in their own PRs.
+Status: steps 1 (database), 2 (API) and 4 (checkout and order pages) are built. Step 3 was dropped.
 
 ## 1. Decisions
 
@@ -25,6 +25,11 @@ Status: steps 1 (database) and 2 (API) are built. Steps 3 to 6 follow in their o
 - **Every write on `/admin/delivery-schedule` answers the whole schedule** (owner only). A slot's kind (pickup or
   delivery) is fixed; closing a day also answers how many open orders chose it.
 
+- **No settings screen and no hours, for now** (owner, 2026-12-22): the cutoff stays 15:00 and every day is a working day.
+  The tables, the settings keys and the API for closed days and slots stay unused. A store with a weekly day off gets
+  seven weekday checkboxes in the Delivery settings when one needs it.
+- **Checkout offers the day as a plain list** of the days from the API, not a calendar, so no impossible day can be chosen.
+
 ## 2. Limits kept on purpose
 
 - One cutoff for pickup and delivery; a slot repeats on every working day (peak days: #509).
@@ -38,9 +43,9 @@ Status: steps 1 (database) and 2 (API) are built. Steps 3 to 6 follow in their o
 |---|---|
 | 1 | Database: migrations `20261223090000` to `20261223090600` |
 | 2 | API: accepts `delivery_time`, not required yet; deployed by hand |
-| 3 | Settings: cutoff, weekdays, closed days, slots |
-| 4 | Checkout and phone orders, only after step 2 is live |
-| 5 | Order pages, lists, courier card |
+| 3 | Dropped: settings for the cutoff, weekdays, closed days, slots |
+| 4 | Checkout; the dates on the customer's, admin and courier pages. Only after step 2 is live |
+| 5 | Phone orders take the same answer |
 | 6 | API: a missing time answer is refused |
 
 ## 4. Migrations and existing data

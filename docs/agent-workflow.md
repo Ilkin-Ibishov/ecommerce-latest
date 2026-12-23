@@ -64,8 +64,8 @@ Rules from 2026-12-06, when five parallel `High` builders plus five full-diff au
   (`supabase/schema.snapshot.txt`, `remote_schema.sql`) into a sub-agent context — grep for the
   table/function and read only the matching line range.
 - **Run targeted tests during iteration; run the full suite once.** While coding, run only the
-  touched test files (`pnpm exec vitest run --project store-unit <file>`). Run full
-  `pnpm test:unit -- --maxWorkers=2` once at final verification (or once on the integrated branch).
+  touched test files (`pnpm exec vitest run --project store-unit <file>`). Run `pnpm run verify` once at
+  final verification (or once on the integrated branch).
 - **Audit selectively.** Which reviewer runs on which diff: § Roles on a PR.
 - **Claude sub-agents as builders** (owner, 2026-11-28): Sonnet for normal rounds (~150k tokens each), Haiku for
   mechanical work. Put "no new `as any`" and "never show server text" in the prompt.

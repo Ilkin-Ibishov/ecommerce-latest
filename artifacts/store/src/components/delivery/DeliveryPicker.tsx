@@ -3,6 +3,7 @@ import { ChevronDown, Search } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { feeOf, type DeliveryOptions } from "@/lib/delivery";
+import { RadioCard } from "./RadioCard";
 
 interface DeliveryPickerProps {
   options: DeliveryOptions;
@@ -15,6 +16,8 @@ interface DeliveryPickerProps {
   cityError?: string;
   methodError?: string;
   disabled?: boolean;
+  /** #508: a pickup needs no city, so only the methods are listed. */
+  withoutCity?: boolean;
 }
 
 const FIELD =
@@ -39,7 +42,7 @@ function normalizeCityQuery(text: string): string {
  * S10: the city (one fixed list) and the delivery method, with each method's fee for these goods. Used at checkout,
  * on the phone-order form and in the order edit. A store with no method shows nothing: its old fee rule applies.
  */
-export function DeliveryPicker({ options, city, methodId, goods, onCityChange, onMethodChange, cityError, methodError, disabled }: DeliveryPickerProps) {
+export function DeliveryPicker({ options, city, methodId, goods, onCityChange, onMethodChange, cityError, methodError, disabled, withoutCity = false }: DeliveryPickerProps) {
   const { t } = useI18n();
   const cityId = useId();
   const cityErrId = useId();
@@ -47,6 +50,7 @@ export function DeliveryPicker({ options, city, methodId, goods, onCityChange, o
   const [cityQuery, setCityQuery] = useState("");
   if (!options.hasMethods && !options.failed) return null;
 
+  const ready = withoutCity || Boolean(city);
   const showCityFilter = options.cities.length > CITY_FILTER_THRESHOLD;
   const normalizedQuery = showCityFilter ? normalizeCityQuery(cityQuery.trim()) : "";
   const visibleCities = normalizedQuery
@@ -61,7 +65,7 @@ export function DeliveryPicker({ options, city, methodId, goods, onCityChange, o
 
   return (
     <div className="space-y-5" data-testid="delivery-picker">
-      <div className="space-y-1.5">
+      {!withoutCity && <div className="space-y-1.5">
         <label htmlFor={cityId} className="block text-sm font-medium text-ink">
           {t("Delivery.cityLabel")} <span aria-hidden="true" className="text-destructive">*</span>
         </label>
@@ -106,51 +110,37 @@ export function DeliveryPicker({ options, city, methodId, goods, onCityChange, o
           <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-subtle" />
         </div>
         {cityError && <p id={cityErrId} className="text-xs text-destructive">{cityError}</p>}
-      </div>
+      </div>}
 
       <fieldset className="space-y-2" aria-describedby={methodError ? methodErrId : undefined} disabled={disabled}>
         <legend className="mb-2 text-sm font-medium text-ink">{t("Delivery.methodLegend")}</legend>
         {options.failed && <p className="text-sm text-destructive">{t("Delivery.loadFailed")}</p>}
-        {!options.failed && !city && <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">{t("Delivery.chooseCityFirst")}</p>}
-        {!options.failed && city && !options.loading && options.methods.length === 0 && (
+        {!options.failed && !ready && <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">{t("Delivery.chooseCityFirst")}</p>}
+        {!options.failed && ready && !options.loading && options.methods.length === 0 && (
           <p className="text-sm text-muted-foreground" role="status">{t("Delivery.noMethodForCity")}</p>
         )}
-        {city && options.methods.map((m, i) => {
+        {ready && options.methods.map((m, i) => {
           const { fee, remaining } = feeOf(m, goods);
           const when = eta(m.eta_min_days, m.eta_max_days);
           return (
-            <label
+            <RadioCard
               key={m.id}
-              style={{ "--i": i } as React.CSSProperties}
-              className={cn(
-                "d-rise flex cursor-pointer items-center gap-3.5 rounded-xl border bg-background p-4 transition-[border-color,box-shadow,background-color] duration-[120ms] ease-d",
-                "hover:border-ink/40 has-[:checked]:border-ink has-[:checked]:shadow-[inset_0_0_0_1px_hsl(var(--foreground))]",
-                "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2",
-                methodError ? "border-destructive" : "border-input",
-              )}
-            >
-              <input
-                type="radio"
-                name={`delivery-method-${cityId}`}
-                value={m.id}
-                checked={methodId === m.id}
-                onChange={() => onMethodChange(m.id)}
-                className="size-5 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-subtle bg-background transition-[border-width,border-color] duration-[120ms] ease-d checked:border-[6px] checked:border-primary focus:outline-none"
-              />
-              <span className="min-w-0 flex-1">
-                <span className="flex items-baseline justify-between gap-3">
-                  <span className="text-[15px] font-medium text-ink">{m.name}</span>
-                  <span className={cn("tabular shrink-0 text-[15px] font-semibold", fee === 0 ? "text-success" : "text-ink")}>
-                    {fee === 0 ? t("Delivery.free") : `${fee.toFixed(2)} AZN`}
-                  </span>
+              name={`delivery-method-${cityId}`}
+              value={m.id}
+              checked={methodId === m.id}
+              onChange={() => onMethodChange(m.id)}
+              index={i}
+              invalid={Boolean(methodError)}
+              title={m.name}
+              aside={
+                <span className={cn("tabular shrink-0 text-[15px] font-semibold", fee === 0 ? "text-success" : "text-ink")}>
+                  {fee === 0 ? t("Delivery.free") : `${fee.toFixed(2)} AZN`}
                 </span>
-                <span className="mt-0.5 block text-[13px] text-muted-foreground">
-                  {[m.is_pickup ? t("Delivery.pickup") : null, when,
-                    remaining !== null ? t("Delivery.freeRemaining").replace("{amount}", remaining.toFixed(2)) : null]
-                    .filter(Boolean).join(" · ")}
-                </span>
-              </span>
-            </label>
+              }
+              description={[m.is_pickup ? t("Delivery.pickup") : null, when,
+                remaining !== null ? t("Delivery.freeRemaining").replace("{amount}", remaining.toFixed(2)) : null]
+                .filter(Boolean).join(" · ")}
+            />
           );
         })}
         {methodError && <p id={methodErrId} className="text-xs text-destructive">{methodError}</p>}
