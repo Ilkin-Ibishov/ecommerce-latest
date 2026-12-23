@@ -28,6 +28,7 @@ vi.mock("@/lib/maps/maplibre-map", () => ({
 }));
 vi.mock("@/lib/maps/geoapify", () => ({
   mapSearchKey: () => state.searchKey,
+  preconnectMapSearch: () => {},
   searchPlaces: state.searchPlaces,
   reverseGeocode: state.reverseGeocode,
 }));

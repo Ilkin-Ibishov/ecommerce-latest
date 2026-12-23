@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { AdminMenuContext } from "@/components/admin/admin-menu-context";
 import { Link } from "wouter";
 import { priceCounterSale } from "@workspace/counter-pricing";
 import { Notice } from "@/components/ui/notice";
@@ -6,6 +7,7 @@ import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { LookupBox, type LookupBoxHandle } from "@/components/admin/counter/LookupBox";
 import { FavoritesRow } from "@/components/admin/counter/FavoritesRow";
 import { FavoritesDialog } from "@/components/admin/counter/FavoritesDialog";
+import { ExpenseDialog } from "@/components/admin/counter/ExpenseDialog";
 import { useCounterFavorites } from "@/components/admin/counter/useCounterFavorites";
 import { VariantPicker } from "@/components/admin/counter/VariantPicker";
 import { CartLines } from "@/components/admin/counter/CartLines";
@@ -24,7 +26,7 @@ import { cn } from "@/lib/utils";
 import { Money } from "@/components/ui/money";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
-import { dButtonVariants } from "@/components/ui/button";
+import { Button, dButtonVariants } from "@/components/ui/button";
 import { D_PANEL, D_PANEL_TITLE } from "@/lib/design/d-classes";
 import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 // The till (M3a). The cart lives here until Complete; posting the sale, its retry and outcome
@@ -42,12 +44,22 @@ export default function CounterPage() {
   // went into the already-sent cart and was cleared with it on success.
   const [lookupBusy, setLookupBusy] = useState(false);
   const lookup = useRef<LookupBoxHandle>(null);
+  const { menuHidden } = useContext(AdminMenuContext);
+  const prevMenuHiddenRef = useRef(menuHidden);
+  useEffect(() => {
+    if (prevMenuHiddenRef.current === menuHidden) return;
+    prevMenuHiddenRef.current = menuHidden;
+    lookup.current?.focus();
+  }, [menuHidden]);
   const favorites = useCounterFavorites();
   const [editingFavorites, setEditingFavorites] = useState(false);
   const [discount, setDiscount] = useState("");
   const [tenderedAmount, setTenderedAmount] = useState("");
   const [zeroReason, setZeroReason] = useState("");
-  const { can, allows } = useAdminRole();
+  const { can, allows, userId } = useAdminRole();
+  // #613: a cash expense from the till, in a dialog; the cart stays as it is.
+  const [expenseOpen, setExpenseOpen] = useState(false);
+  const [expenseSaved, setExpenseSaved] = useState(false);
   // #541: seller limits (0.00 line, debt over limit) lift with discounts.override; selling needs counter.manage;
   // a new product from the till needs products.manage.
   const overridesLimits = can("discounts.override");
@@ -55,7 +67,7 @@ export default function CounterPage() {
   const [confirmedTakes, setConfirmedTakes] = useState<string | null>(null);
 
   const priced = useMemo(() => priceCounterSale(
-    lines.map((l, i) => ({ line_no: i + 1, variant_id: l.variant_id, quantity: l.quantity, charged_unit_price: l.unit_price, bundle_id: l.bundle_id, no_sale_discount: !!l.box_parts, discount: l.discount })),
+    lines.map((l, i) => ({ line_no: i + 1, variant_id: l.variant_id, quantity: l.quantity, charged_unit_price: l.unit_price, no_sale_discount: !!l.box_parts, discount: l.discount })),
     [], // S13: gift boxes replace the old till bundles; a box is one line at its own price.
     Number(discount) || 0,
   ), [lines, discount]);
@@ -87,13 +99,14 @@ export default function CounterPage() {
   const addItem = (item: LookupItem) => {
     if (pending || showConfirm) return;
     setOutcome(null);
+    setExpenseSaved(false);
     setLines((cur) => {
-      const existing = cur.find((l) => l.variant_id === item.variant_id && !l.bundle_id);
+      const existing = cur.find((l) => l.variant_id === item.variant_id);
       if (existing) return cur.map((l) => (l === existing ? { ...l, quantity: addQuantity(l.quantity, item.pack_quantity) } : l));
       return [...cur, {
         key: crypto.randomUUID(), variant_id: item.variant_id, title: item.title, options: optionLabel(item.options),
         quantity: addQuantity(0, item.pack_quantity), unit_price: item.price, list_price: item.price, on_hand: item.on_hand, available: item.available,
-        reserved_quantity: item.reserved_quantity, reservations: item.reservations, bundle_id: null,
+        reserved_quantity: item.reserved_quantity, reservations: item.reservations,
         box_parts: item.box_parts ?? null,
       }];
     });
@@ -104,7 +117,7 @@ export default function CounterPage() {
   const { sufficient, change: changeAmount } = computeChange(tenderedAmount, priced.total_amount);
   const hasValidCashTender = till.choice !== "cash" || sufficient;
 
-  const lookupDisabled = pending || !!picker || showConfirm || !!completedReceipt || editingFavorites;
+  const lookupDisabled = pending || !!picker || showConfirm || !!completedReceipt || editingFavorites || expenseOpen;
   const itemCount = lines.reduce((sum, l) => sum + l.quantity, 0);
 
   return (
@@ -113,10 +126,18 @@ export default function CounterPage() {
         <AdminPageHeader
           title={t("Admin.Counter.title")}
           subtitle={t("Admin.SellUi.counterSubtitle")}
-          actions={pending
-            ? <span className="text-sm text-muted-foreground">{t("Admin.Counter.salesLink")}</span>
-            : <Link href="/admin/counter/sales" className={dButtonVariants({ variant: "outline" })}>{t("Admin.Counter.salesLink")}</Link>}
+          actions={<>
+            {pending
+              ? <span className="text-sm text-muted-foreground">{t("Admin.Counter.salesLink")}</span>
+              : <Link href="/admin/counter/sales" className={dButtonVariants({ variant: "outline" })}>{t("Admin.Counter.salesLink")}</Link>}
+            {allows("counter.manage|money.out") && (
+              <Button type="button" variant="outline" disabled={pending} onClick={() => { setExpenseSaved(false); setExpenseOpen(true); }}>
+                {t("Admin.Money.cashExpenseTitle")}
+              </Button>
+            )}
+          </>}
         />
+        {expenseSaved && <Notice tone="success">{t("Admin.Money.expenseSaved")}</Notice>}
         <LookupBox
           ref={lookup}
           disabled={lookupDisabled}
@@ -190,6 +211,11 @@ export default function CounterPage() {
       {editingFavorites && favorites.items && (
         <FavoritesDialog items={favorites.items} onAdd={favorites.add} onRemove={favorites.remove}
           onClose={() => setEditingFavorites(false)} onClosed={() => lookup.current?.focus()} />
+      )}
+
+      {expenseOpen && (
+        <ExpenseDialog userId={userId} onSaved={() => { setExpenseOpen(false); setExpenseSaved(true); }}
+          onClose={() => setExpenseOpen(false)} onClosed={() => lookup.current?.focus()} />
       )}
 
       <PaymentConfirmationModal

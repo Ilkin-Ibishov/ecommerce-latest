@@ -6,6 +6,8 @@ import { isOwner } from "@/lib/admin-access";
 import { canOpen, firstVisibleHref } from "./admin-layout/modules";
 import { useAdminSession } from "./admin-layout/useAdminSession";
 import { useMobileDrawer } from "./admin-layout/useMobileDrawer";
+import { useAdminMenu } from "./admin-layout/useAdminMenu";
+import { AdminMenuContext } from "@/components/admin/admin-menu-context";
 import { useStoreBrand } from "./admin-layout/useStoreBrand";
 import { AdminSidebar } from "./admin-layout/AdminSidebar";
 import { AdminTopBar } from "./admin-layout/AdminTopBar";
@@ -68,6 +70,9 @@ function AdminLayoutInner({
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
   const [subtitleSlot, setSubtitleSlot] = useState<HTMLElement | null>(null);
   const drawer = useMobileDrawer(location);
+  const menu = useAdminMenu(location, drawer.isMobile);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const menuContextValue = useMemo(() => ({ menuHidden: menu.hidden }), [menu.hidden]);
   // The shop's own name, logo and accent (see useStoreBrand).
   const { storeName, logoUrl } = useStoreBrand(adminLocale);
 
@@ -168,6 +173,11 @@ function AdminLayoutInner({
           isMobile={drawer.isMobile}
           sidebarOpen={drawer.open}
           setSidebarOpen={drawer.setOpen}
+          desktopHidden={menu.hidden}
+          onHide={() => {
+            menu.toggle();
+            menuToggleRef.current?.focus();
+          }}
           storeName={storeName}
           logoUrl={logoUrl}
           access={access}
@@ -183,24 +193,29 @@ function AdminLayoutInner({
             logoUrl={logoUrl}
             location={location}
             inboxCount={inboxCount}
+            menuHidden={menu.hidden}
+            onToggleMenu={menu.toggle}
+            menuToggleRef={menuToggleRef}
             onOpenSearch={() => setPaletteOpen(true)}
           />
 
           <main
             id="admin-main"
             tabIndex={-1}
-            className="mx-auto w-full min-w-0 max-w-[1296px] flex-1 px-4 pb-28 pt-5 focus:outline-none md:px-6 md:pb-10 md:pt-6 lg:px-8 lg:pt-7"
+            className={`mx-auto w-full min-w-0 flex-1 px-4 pb-28 pt-5 focus:outline-none md:px-6 md:pb-10 md:pt-6 lg:px-8 lg:pt-7 ${menu.hidden && menu.isTill ? "max-w-none" : "max-w-[1296px]"}`}
           >
             {redirectHome ? null : home === null && !isOwner(access) ? (
               <AdminEmptyRoleScreen />
             ) : !canOpen(access, location) ? (
               <AdminOwnerOnlyScreen homeHref={home} />
             ) : (
-              <ModuleChromeContext.Provider value={chrome}>
-                {header && <ModuleHeader route={header} setActionsSlot={setActionsSlot} setSubtitleSlot={setSubtitleSlot} />}
-                {isOwner(access) && <PlanBanner />}
-                {children}
-              </ModuleChromeContext.Provider>
+              <AdminMenuContext.Provider value={menuContextValue}>
+                <ModuleChromeContext.Provider value={chrome}>
+                  {header && <ModuleHeader route={header} setActionsSlot={setActionsSlot} setSubtitleSlot={setSubtitleSlot} />}
+                  {isOwner(access) && <PlanBanner />}
+                  {children}
+                </ModuleChromeContext.Provider>
+              </AdminMenuContext.Provider>
             )}
           </main>
 

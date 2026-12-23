@@ -12,10 +12,12 @@ export type ExpenseRequestCategory = typeof ExpenseRequestCategory[keyof typeof 
 export const ExpenseRequestCategory = {
   rent: 'rent',
   utilities: 'utilities',
+  office: 'office',
   salary: 'salary',
+  salary_advance: 'salary_advance',
+  courier: 'courier',
   transport: 'transport',
   marketing: 'marketing',
-  packaging: 'packaging',
   tax: 'tax',
   other: 'other',
 } as const;

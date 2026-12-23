@@ -1,5 +1,5 @@
 import { isOwner, type AdminAccess } from "@/lib/admin-access";
-import { ArrowUpRight, LogOut, X } from "lucide-react";
+import { ArrowUpRight, LogOut, PanelLeftClose, X } from "lucide-react";
 import { MotionConfig } from "framer-motion";
 import { LocaleSwitcher } from "@/components/admin/LocaleSwitcher";
 import { LOCALE_STORAGE_KEY } from "@/lib/admin-locale";
@@ -19,6 +19,8 @@ export function AdminSidebar({
   isMobile,
   sidebarOpen,
   setSidebarOpen,
+  desktopHidden,
+  onHide,
   storeName,
   logoUrl,
   access,
@@ -32,6 +34,8 @@ export function AdminSidebar({
   isMobile: boolean;
   sidebarOpen: boolean;
   setSidebarOpen: (open: boolean) => void;
+  desktopHidden?: boolean;
+  onHide?: () => void;
   storeName: string;
   logoUrl?: string | null;
   access: AdminAccess;
@@ -57,6 +61,7 @@ export function AdminSidebar({
         "max-md:transition-transform max-md:duration-(--d-change) max-md:ease-d max-md:motion-reduce:transition-none",
         sidebarOpen ? "max-md:translate-y-0 max-md:shadow-xl" : "max-md:translate-y-full",
         "md:sticky md:top-0 md:h-dvh md:w-56 md:shrink-0 md:border-r md:border-border md:bg-card lg:w-[248px]",
+        desktopHidden && "md:hidden",
       )}
     >
       <MotionConfig reducedMotion="user">
@@ -72,6 +77,19 @@ export function AdminSidebar({
             <span className="truncate text-[17px] font-semibold tracking-[-0.02em] text-ink md:text-base">{storeName}</span>
             <span className="truncate text-xs text-muted-foreground max-md:text-[13px]">{roleLabel}</span>
           </span>
+          {onHide && (
+            <button
+              type="button"
+              onClick={onHide}
+              aria-label={t("Admin.Layout.hideMenu")}
+              aria-controls="admin-sidebar"
+              aria-expanded={!desktopHidden}
+              title={t("Admin.Layout.hideMenu")}
+              className="d-press hidden size-11 shrink-0 items-center justify-center rounded-[10px] text-muted-foreground outline-none hover:bg-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-ring md:flex lg:size-9"
+            >
+              <PanelLeftClose size={18} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          )}
           <a
             href={storeHref}
             target="_blank"

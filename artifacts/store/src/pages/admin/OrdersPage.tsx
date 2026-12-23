@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ORDER_STATUS_KEYS } from "@/lib/order-status-keys";
 import { Link, useLocation, useSearch } from "wouter";
 import { createClient } from "@/lib/supabase/client";
@@ -10,6 +10,7 @@ import { Pagination } from "@/components/admin/Pagination";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { formatDate } from "@/lib/format-date";
+import { pendingOrderAgeDays } from "@/lib/pending-order-age";
 import { formatDeliveryDay } from "@/lib/delivery-time";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Money } from "@/components/ui/money";
@@ -93,6 +94,7 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
     deps: [status, fromDate, toDate],
   });
   const marks = useOrderMarks(rows.map((o) => String(o.id)));
+  const loadedAt = useMemo(() => new Date(), [rows]);
 
   const buildHref = (p: number, s?: string, q?: string, f = fromDate, td = toDate) => ordersHref(p, s, q, f, td);
 
@@ -136,6 +138,15 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
           <Badge variant={orderStatusTone(o.status)}>
             {STATUS_KEYS[o.status] ? t(STATUS_KEYS[o.status]) : String(o.status).replace(/_/g, " ")}
           </Badge>
+          {o.status === "pending" && (() => {
+            const ageDays = pendingOrderAgeDays(o.created_at, loadedAt);
+            if (ageDays === null) return null;
+            if (ageDays === 0) return <Badge variant="info">{t("Admin.Orders.pendingNew")}</Badge>;
+            const label = ageDays === 1
+              ? t("Admin.Orders.pendingWaitingOne")
+              : t("Admin.Orders.pendingWaitingDays").replace("{count}", String(ageDays));
+            return <Badge variant="danger">{label}</Badge>;
+          })()}
           {o.delivery_fee_azn === null && o.status !== "pending" && (
             <Badge variant="warning">{t("Admin.Orders.feeNotSet")}</Badge>
           )}

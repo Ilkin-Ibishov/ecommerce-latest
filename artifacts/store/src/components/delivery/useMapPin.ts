@@ -69,14 +69,22 @@ export function useMapPin(options: {
     const initialZoom = pendingZoom.current ?? (pin ? 17 : 12);
     pendingZoom.current = null;
 
-    const m = new api.Map({
-      container: container.current,
-      style: OPENFREEMAP_STYLE_URL,
-      center: [start.lng, start.lat],
-      zoom: initialZoom,
-      attributionControl: { compact: true },
-    });
-    m.addControl(new api.NavigationControl({ showCompass: false }), "top-right");
+    // #626: a device without WebGL2 makes the constructor throw. Uncaught inside an effect, that took the whole checkout
+    // down; show the "map did not load" notice instead and keep search and "my location" working.
+    let m: LibreMap;
+    try {
+      m = new api.Map({
+        container: container.current,
+        style: OPENFREEMAP_STYLE_URL,
+        center: [start.lng, start.lat],
+        zoom: initialZoom,
+        attributionControl: { compact: true },
+      });
+      m.addControl(new api.NavigationControl({ showCompass: false }), "top-right");
+    } catch {
+      setStatus("failed");
+      return;
+    }
 
     const mk = new api.Marker({ draggable: true });
     map.current = m;
