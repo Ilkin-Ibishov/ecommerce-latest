@@ -572,6 +572,7 @@ export * from './updateStoreSettingsRequestBrandBannerEnabled';
 export * from './updateStoreSettingsRequestDeliveryFailedOwnerWhatsapp';
 export * from './updateStoreSettingsRequestDeliveryPreparingStep';
 export * from './updateStoreSettingsRequestDeliverySelfDelivery';
+export * from './updateStoreSettingsRequestDeliverySlotsEnabled';
 export * from './updateUserRoleRequest';
 export * from './updateUserRoleRequestRole';
 export * from './updateVariantRequest';

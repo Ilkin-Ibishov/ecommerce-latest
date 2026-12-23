@@ -3102,6 +3102,7 @@ export const updateStoreSettingsBodyReorderMinSalesRegExp = new RegExp('^[1-9][0
 export const updateStoreSettingsBodyDeliveryMaxAttemptsRegExp = new RegExp('^[1-9][0-9]?$');
 export const updateStoreSettingsBodyDeliveryCutoffTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const updateStoreSettingsBodyDeliveryWorkingDaysRegExp = new RegExp('^[1-7](,[1-7])\*$');
+export const updateStoreSettingsBodyDeliverySlotLeadMinutesRegExp = new RegExp('^(0|[1-9][0-9]?|[1-6][0-9]{2}|7[01][0-9]|720)$');
 
 
 export const UpdateStoreSettingsBody = zod.object({
@@ -3116,7 +3117,9 @@ export const UpdateStoreSettingsBody = zod.object({
   "delivery_max_attempts": zod.string().regex(updateStoreSettingsBodyDeliveryMaxAttemptsRegExp).optional().describe('#496. Failed delivery attempts after which only the owner sends an order out again. 3 when unset.'),
   "delivery_cutoff_time": zod.string().regex(updateStoreSettingsBodyDeliveryCutoffTimeRegExp).optional().describe('#506. HH:MM in Baku. An order placed at or after it counts from the next working day, for pickup and delivery. 15:00 when unset.'),
   "delivery_working_days": zod.string().regex(updateStoreSettingsBodyDeliveryWorkingDaysRegExp).optional().describe('#506. The weekdays the store delivers and hands over orders, Monday is 1, such as 1,2,3,4,5. All seven when unset.'),
-  "delivery_failed_owner_whatsapp": zod.enum(['true', 'false']).optional().describe('#496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset.')
+  "delivery_failed_owner_whatsapp": zod.enum(['true', 'false']).optional().describe('#496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset.'),
+  "delivery_slots_enabled": zod.enum(['true', 'false']).optional().describe('#617. The customer picks one of the store\'s delivery or pickup hours after the day. Off when unset.'),
+  "delivery_slot_lead_minutes": zod.string().regex(updateStoreSettingsBodyDeliverySlotLeadMinutesRegExp).optional().describe('#617. Minutes from now before a window may start, 0 to 720. 120 when unset.')
 })
 
 export const UpdateStoreSettingsResponse = zod.object({

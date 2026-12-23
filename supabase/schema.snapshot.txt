@@ -2978,15 +2978,18 @@ BEGIN
     RAISE EXCEPTION 'The day cannot be chosen: %', v_day USING ERRCODE = 'OR021';
   END IF;
 
-  IF EXISTS (SELECT 1 FROM public.delivery_slots AS s
-             WHERE s.store_id = v_order.store_id AND s.is_pickup = v_order.is_pickup) THEN
+  IF public.delivery_slots_enabled(v_order.store_id)
+     AND EXISTS (SELECT 1 FROM public.delivery_slots AS s
+                 WHERE s.store_id = v_order.store_id AND s.is_pickup = v_order.is_pickup) THEN
     -- The row lock makes a second order for the slot wait and count again. It is the last lock of a placement
     -- (after the coupon and the variants), so two placements cannot wait for each other.
     SELECT s.id, s.start_time, s.end_time, s.capacity INTO v_slot
     FROM public.delivery_slots AS s
     WHERE s.id::text = p_schedule->>'slot_id' AND s.store_id = v_order.store_id AND s.is_pickup = v_order.is_pickup
     FOR UPDATE;
-    IF NOT FOUND OR (v_day = v_now::date AND v_slot.start_time <= v_now::time) THEN
+    -- #617: the hours must start more than the store's lead time after the order is placed.
+    IF NOT FOUND OR v_day + v_slot.start_time
+                    <= v_now + make_interval(mins => public.delivery_slot_lead_minutes(v_order.store_id)) THEN
       RAISE EXCEPTION 'The hours cannot be chosen' USING ERRCODE = 'OR021';
     END IF;
     IF public.delivery_slot_taken(v_order.store_id, v_slot.id, v_day) >= v_slot.capacity THEN
@@ -5956,9 +5959,11 @@ function | delivery_day_options(p_method uuid) | CREATE OR REPLACE FUNCTION publ
  SET search_path TO ''
 AS $function$
   WITH base AS (
-    SELECT m.store_id, m.is_pickup, w.earliest, l.t::date AS today, l.t::time AS clock,
-           EXISTS (SELECT 1 FROM public.delivery_slots AS s
-                   WHERE s.store_id = m.store_id AND s.is_pickup = m.is_pickup) AS has_slots
+    SELECT m.store_id, m.is_pickup, w.earliest, l.t::date AS today,
+           l.t + make_interval(mins => public.delivery_slot_lead_minutes(m.store_id)) AS first_start,
+           public.delivery_slots_enabled(m.store_id)
+             AND EXISTS (SELECT 1 FROM public.delivery_slots AS s
+                         WHERE s.store_id = m.store_id AND s.is_pickup = m.is_pickup) AS has_slots
     FROM public.delivery_methods AS m
     CROSS JOIN LATERAL public.compute_delivery_window(m.store_id, m.id, now()) AS w
     CROSS JOIN (SELECT now() AT TIME ZONE 'Asia/Baku' AS t) AS l
@@ -5976,8 +5981,8 @@ AS $function$
              'full', s.capacity IS NOT NULL AND public.delivery_slot_taken(s.store_id, s.id, d.day) >= s.capacity
            ) ORDER BY s.start_time, s.end_time) AS slots
     FROM public.delivery_slots AS s
-    WHERE s.store_id = d.store_id AND s.is_pickup = d.is_pickup
-      AND (d.day > d.today OR s.start_time > d.clock)
+    WHERE d.has_slots AND s.store_id = d.store_id AND s.is_pickup = d.is_pickup
+      AND d.day + s.start_time > d.first_start
   ) AS o ON true
   WHERE NOT d.has_slots OR o.slots IS NOT NULL
   ORDER BY d.day;
@@ -6029,6 +6034,17 @@ AS $function$
     AND h.created_at >= p_start_date AND h.created_at < p_end_date
 $function$
 
+function | delivery_slot_lead_minutes(p_store uuid) | CREATE OR REPLACE FUNCTION public.delivery_slot_lead_minutes(p_store uuid)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE((SELECT s.value::integer FROM public.store_settings AS s
+                   WHERE s.store_id = p_store AND s.key = 'delivery_slot_lead_minutes'
+                     AND s.value ~ '^[0-9]{1,3}$' AND s.value::integer <= 720), 120);
+$function$
+
 function | delivery_slot_taken(p_store uuid, p_slot uuid, p_day date) | CREATE OR REPLACE FUNCTION public.delivery_slot_taken(p_store uuid, p_slot uuid, p_day date)
  RETURNS bigint
  LANGUAGE sql
@@ -6038,6 +6054,16 @@ AS $function$
   SELECT count(*) FROM public.orders AS o
   WHERE o.store_id = p_store AND o.delivery_slot_id = p_slot AND o.promised_from = p_day
     AND o.status <> 'cancelled'::public.order_status;
+$function$
+
+function | delivery_slots_enabled(p_store uuid) | CREATE OR REPLACE FUNCTION public.delivery_slots_enabled(p_store uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT EXISTS (SELECT 1 FROM public.store_settings AS s
+                 WHERE s.store_id = p_store AND s.key = 'delivery_slots_enabled' AND s.value = 'true');
 $function$
 
 function | delivery_working_weekdays(p_store uuid) | CREATE OR REPLACE FUNCTION public.delivery_working_weekdays(p_store uuid)
@@ -14980,7 +15006,9 @@ grant function | delivery_fee_for(p_price numeric, p_free_over numeric, p_goods 
 grant function | delivery_max_attempts(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delivery_method_windows() | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delivery_service_cost(p_start_date timestamp with time zone, p_end_date timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | delivery_slot_lead_minutes(p_store uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | delivery_slot_taken(p_store uuid, p_slot uuid, p_day date) | postgres:EXECUTE, service_role:EXECUTE
+grant function | delivery_slots_enabled(p_store uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | delivery_working_weekdays(p_store uuid) | authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | edit_order(p_order uuid, p_actor uuid, p_contact jsonb, p_items jsonb, p_subtotal numeric, p_discount numeric, p_set_fee boolean, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | edit_order_with_delivery(p_order uuid, p_actor uuid, p_contact jsonb, p_items jsonb, p_subtotal numeric, p_discount numeric, p_city text, p_method uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE

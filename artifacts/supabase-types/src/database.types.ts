@@ -6849,10 +6849,12 @@ export type Database = {
           promised_to: string;
         }[];
       };
+      delivery_slot_lead_minutes: { Args: { p_store: string }; Returns: number };
       delivery_slot_taken: {
         Args: { p_day: string; p_slot: string; p_store: string };
         Returns: number;
       };
+      delivery_slots_enabled: { Args: { p_store: string }; Returns: boolean };
       delivery_working_weekdays: {
         Args: { p_store: string };
         Returns: number[];

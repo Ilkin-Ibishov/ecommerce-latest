@@ -1569,6 +1569,17 @@ export const UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp = {
   false: 'false',
 } as const;
 
+/**
+ * #617. The customer picks one of the store's delivery or pickup hours after the day. Off when unset.
+ */
+export type UpdateStoreSettingsRequestDeliverySlotsEnabled = typeof UpdateStoreSettingsRequestDeliverySlotsEnabled[keyof typeof UpdateStoreSettingsRequestDeliverySlotsEnabled];
+
+
+export const UpdateStoreSettingsRequestDeliverySlotsEnabled = {
+  true: 'true',
+  false: 'false',
+} as const;
+
 export interface UpdateStoreSettingsRequest {
   brand_banner_enabled?: UpdateStoreSettingsRequestBrandBannerEnabled;
   /** @pattern ^[1-9][0-9]*$ */
@@ -1602,6 +1613,13 @@ export interface UpdateStoreSettingsRequest {
   delivery_working_days?: string;
   /** #496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset. */
   delivery_failed_owner_whatsapp?: UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp;
+  /** #617. The customer picks one of the store's delivery or pickup hours after the day. Off when unset. */
+  delivery_slots_enabled?: UpdateStoreSettingsRequestDeliverySlotsEnabled;
+  /**
+     * #617. Minutes from now before a window may start, 0 to 720. 120 when unset.
+     * @pattern ^(0|[1-9][0-9]?|[1-6][0-9]{2}|7[01][0-9]|720)$
+     */
+  delivery_slot_lead_minutes?: string;
 }
 
 export interface WhatsappCredentialsInput {
