@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { selectProductBySlug, selectApprovedComments, selectProductAvailability } from "@/lib/queries/storefront-reads";
 import ProductDetail from "@/components/storefront/ProductDetail";
 import { trackView } from "@/components/storefront/RecentlyViewed";
+import { captureEvent } from "@/lib/posthog";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
 import { useDocumentHead } from "@/lib/useDocumentHead";
@@ -82,6 +83,7 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
       setLoading(false);
 
       trackView(data.id);
+      captureEvent("product_viewed", { product_id: data.id, slug, price: data.price });
 
       // Resolve breadcrumb from category tree
       const categoryId = (data.product_categories as any[])?.[0]?.category_id;

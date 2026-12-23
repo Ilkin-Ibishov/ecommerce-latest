@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { classifyHost, ownDomainApex } from "@/lib/host-store";
 import { setCanonicalOrigin, setStoreId } from "@/lib/store-context";
+import { syncPostHogStore } from "@/lib/posthog";
 
 type State = "loading" | "active" | "paused" | "not-found" | "coming-soon" | "error";
 
@@ -22,6 +23,7 @@ declare global {
 
 function applyStorePayload(body: BootstrapStore): State {
   setStoreId(body.id);
+  syncPostHogStore(body.id);
   setCanonicalOrigin(body.primary_origin);
   if (body.status !== "active") return "coming-soon";
   return body.paused ? "paused" : "active";
