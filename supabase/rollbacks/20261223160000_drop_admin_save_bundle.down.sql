@@ -1,4 +1,4 @@
--- Rollback of 20261223150000_drop_admin_save_bundle.sql: admin_save_bundle as in 20261207210100_t2_store_row_asserts_admin_rpcs.sql,
+-- Rollback of 20261223160000_drop_admin_save_bundle.sql: admin_save_bundle as in 20261207210100_t2_store_row_asserts_admin_rpcs.sql,
 -- grants as in 20261207000400 and 20261207210200.
 CREATE FUNCTION public.admin_save_bundle(p_bundle_id uuid, p_name text, p_bundle_price numeric, p_is_active boolean, p_actor_id uuid, p_lines jsonb)
  RETURNS uuid

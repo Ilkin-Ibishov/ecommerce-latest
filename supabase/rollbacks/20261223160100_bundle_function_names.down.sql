@@ -1,4 +1,4 @@
--- Rollback of 20261223150100_bundle_function_names.sql: drop the two wrappers, rename back, and restore
+-- Rollback of 20261223160100_bundle_function_names.sql: drop the two wrappers, rename back, and restore
 -- plan_assembly_batch as in 20261221110900_rbac_assembly_functions.sql.
 DROP FUNCTION public.save_gift_box(uuid, uuid, jsonb);
 DROP FUNCTION public.break_gift_boxes(uuid, integer, text, uuid);

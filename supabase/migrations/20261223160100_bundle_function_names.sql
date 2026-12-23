@@ -12,7 +12,7 @@
 -- everywhere; a later migration drops them (#640). They run as the caller (service_role
 -- only) and carry no 'perm:' comment, so the renamed function still does every check. No rows change: applies the
 -- same to an empty database and to one with data.
--- Rollback: supabase/rollbacks/20261223150100_bundle_function_names.down.sql
+-- Rollback: supabase/rollbacks/20261223160100_bundle_function_names.down.sql
 
 ALTER FUNCTION public.save_gift_box(uuid, uuid, jsonb) RENAME TO save_bundle;
 ALTER FUNCTION public.gift_box_max_boxes(uuid) RENAME TO bundle_max_boxes;
