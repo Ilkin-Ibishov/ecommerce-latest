@@ -1,11 +1,11 @@
 import { Router, type Request, type Response } from "express";
 import { createHash } from "node:crypto";
-import { PostCounterSaleBody, VoidCounterSaleBody } from "@workspace/api-zod";
+import { GetInstallmentQuoteBody, PostCounterSaleBody, VoidCounterSaleBody } from "@workspace/api-zod";
 import { priceCounterSale, type BundleDefinition, type PricingLine } from "@workspace/counter-pricing";
 import type { Json } from "@workspace/supabase-types";
 import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
-import { sendDbError } from "../../lib/db-error";
+import { callAdminRpc, sendDbError } from "../../lib/db-error";
 import { parsePaginationQuery } from "../../lib/pagination";
 import { bakuDayEnd, bakuDayStart } from "../../lib/baku-day";
 
@@ -17,11 +17,18 @@ const router = Router();
 type Obj = { [k: string]: Json | undefined };
 const asObj = (j: Json | null | undefined): Obj => (j && typeof j === "object" && !Array.isArray(j) ? j : {});
 const OWNER_ONLY = ["total_mismatch", "price_mismatch", "reservation_override", "posted_after_count", "list_unit_price"];
+const OWNER_PAYMENT_KEYS = ["commission_pct", "commission_fixed", "commission_est"];
 function forViewer(sale: Obj, req: Request): Obj {
-  if (can(req, "money.view")) return sale;
+  const seesMoney = can(req, "money.view");
+  const stripPayment = (p: Obj) =>
+    seesMoney ? p : Object.fromEntries(Object.entries(p).filter(([k]) => !OWNER_PAYMENT_KEYS.includes(k)));
+  const payments = Array.isArray(sale.counter_sale_payments)
+    ? sale.counter_sale_payments.map((p) => stripPayment(asObj(p)))
+    : sale.counter_sale_payments;
+  if (seesMoney) return payments !== undefined ? { ...sale, counter_sale_payments: payments } : sale;
   const strip = (o: Obj) => Object.fromEntries(Object.entries(o).filter(([k]) => !OWNER_ONLY.includes(k)));
   const lines = Array.isArray(sale.lines) ? sale.lines.map((l) => strip(asObj(l))) : sale.lines;
-  return { ...strip(sale), lines };
+  return { ...strip(sale), lines, ...(payments !== undefined ? { counter_sale_payments: payments } : {}) };
 }
 
 const LIST_COLUMNS =
@@ -32,6 +39,24 @@ const NOTED_LINES =
 const ANY_FLAG = "price_mismatch.eq.true,reservation_override.eq.true,posted_after_count.eq.true";
 // A line discount is shown on the Sales page but is not a flag, so /admin/counter/flagged does not return it.
 const ANY_NOTE = `${ANY_FLAG},line_discount.gt.0`;
+
+router.post("/admin/counter/installment-quote", requireTeam, guard("POST /admin/counter/installment-quote"), async (req: Request, res: Response): Promise<void> => {
+  const parsed = GetInstallmentQuoteBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "invalid_payment_channel" });
+    return;
+  }
+  const { data, error } = await callAdminRpc(req.admin!, "installment_quote", {
+    p_channel_id: parsed.data.channel_id,
+    p_amount: parsed.data.amount,
+    p_session_user: req.user!.id,
+  });
+  if (error) {
+    sendDbError(req, res, error);
+    return;
+  }
+  res.json(data);
+});
 
 router.post("/admin/counter/sales", requireTeam, guard("POST /admin/counter/sales"), async (req: Request, res: Response): Promise<void> => {
   const parsed = PostCounterSaleBody.safeParse(req.body);
@@ -165,7 +190,7 @@ router.get("/admin/counter/sales/:id", requireTeam, guard("GET /admin/counter/sa
   const admin = req.admin!;
   const id = String(req.params.id);
   let saleQuery = admin.from("counter_sales").select(
-    "*, cashier:users!counter_sales_cashier_id_fkey ( full_name ), customer:counter_customers!counter_sales_customer_id_fkey ( name, phone ), counter_sale_payments ( method, amount )",
+    "*, cashier:users!counter_sales_cashier_id_fkey ( full_name ), customer:counter_customers!counter_sales_customer_id_fkey ( name, phone ), counter_sale_payments ( method, amount, channel_id, markup_amount, commission_pct, commission_fixed, commission_est, payment_channels ( label, bank_name, term_months ) )",
   ).eq("id", id);
   // §6: another cashier's sale is "not found" without money.view, so its lines are never sent.
   if (!can(req, "money.view")) saleQuery = saleQuery.eq("cashier_id", req.user!.id);

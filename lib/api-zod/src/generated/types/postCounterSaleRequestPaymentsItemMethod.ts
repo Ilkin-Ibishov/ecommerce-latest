@@ -12,6 +12,7 @@ export type PostCounterSaleRequestPaymentsItemMethod = typeof PostCounterSaleReq
 export const PostCounterSaleRequestPaymentsItemMethod = {
   cash: 'cash',
   card: 'card',
+  installment: 'installment',
   card_to_card: 'card_to_card',
   debt: 'debt',
 } as const;

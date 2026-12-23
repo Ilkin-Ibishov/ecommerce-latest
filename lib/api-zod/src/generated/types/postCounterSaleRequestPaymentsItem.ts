@@ -11,4 +11,5 @@ export type PostCounterSaleRequestPaymentsItem = {
   method: PostCounterSaleRequestPaymentsItemMethod;
   /** @minimum 0 */
   amount: number;
+  channel_id?: string;
 };

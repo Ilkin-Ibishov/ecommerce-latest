@@ -174,6 +174,7 @@ const STORE_AWARE: Record<string, boolean> = {
   add_payment_channel_rate: true,
   payment_channel_rate_history: true,
   set_installment_default: true,
+  installment_quote: true,
   record_bank_payout: true,
   reverse_bank_payout: true,
   record_bank_movement: true,

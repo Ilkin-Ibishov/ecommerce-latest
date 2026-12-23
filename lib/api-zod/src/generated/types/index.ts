@@ -241,6 +241,8 @@ export * from './getDashboardSummaryParams';
 export * from './getGiftBox200';
 export * from './getGiftBox409';
 export * from './getInboxCount200';
+export * from './getInstallmentQuote200';
+export * from './getInstallmentQuoteRequest';
 export * from './getLossReportParams';
 export * from './getMarginReportAliasParams';
 export * from './getMarginReportParams';

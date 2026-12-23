@@ -67,6 +67,7 @@ export const RPC_PERMISSIONS: Record<string, string> = {
   // record_counter_debt_entry: a repayment needs counter.manage, a write-off money.out.
   post_counter_sale: "counter.manage",
   post_pending_counter_sale: "discounts.override",
+  installment_quote: "counter.view|counter.manage",
   void_counter_sale: "refunds.approve",
   withdraw_counter_sale: "counter.manage",
   record_counter_debt_entry: "counter.manage|money.out",

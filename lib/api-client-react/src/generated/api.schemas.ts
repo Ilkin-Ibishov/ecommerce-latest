@@ -2079,6 +2079,12 @@ export interface CategoryDeleteResponse {
   promoted_subcategories: number;
 }
 
+export interface GetInstallmentQuoteRequest {
+  channel_id: string;
+  /** @minimum 0 */
+  amount: number;
+}
+
 /**
  * One method paying the whole total. Give this or payments.
  */
@@ -2088,6 +2094,7 @@ export type PostCounterSaleRequestPaymentMethod = typeof PostCounterSaleRequestP
 export const PostCounterSaleRequestPaymentMethod = {
   cash: 'cash',
   card: 'card',
+  installment: 'installment',
   card_to_card: 'card_to_card',
   debt: 'debt',
 } as const;
@@ -2098,6 +2105,7 @@ export type PostCounterSaleRequestPaymentsItemMethod = typeof PostCounterSaleReq
 export const PostCounterSaleRequestPaymentsItemMethod = {
   cash: 'cash',
   card: 'card',
+  installment: 'installment',
   card_to_card: 'card_to_card',
   debt: 'debt',
 } as const;
@@ -2106,6 +2114,7 @@ export type PostCounterSaleRequestPaymentsItem = {
   method: PostCounterSaleRequestPaymentsItemMethod;
   /** @minimum 0 */
   amount: number;
+  channel_id?: string;
 };
 
 /**
@@ -2151,9 +2160,9 @@ export interface PostCounterSaleRequest {
   /** One method paying the whole total. Give this or payments. */
   payment_method?: PostCounterSaleRequestPaymentMethod;
   /**
-     * Payment legs (S6): cash, card, card_to_card and debt, each at most once, summing to the total. A debt leg needs customer_id.
+     * Payment legs (S6, #407): cash, card, installment, card_to_card and debt, each at most once, summing to the goods total (before installment markup). A debt leg needs customer_id; card/installment take channel_id.
      * @minItems 1
-     * @maxItems 4
+     * @maxItems 5
      */
   payments?: PostCounterSaleRequestPaymentsItem[];
   /** The till customer (S6); needed for a debt leg. */
@@ -4462,6 +4471,12 @@ export type UpdatePaymentChannel200 = { [key: string]: unknown };
 export type GetPaymentChannelRateHistory200 = { [key: string]: unknown };
 
 export type AddPaymentChannelRate201 = { [key: string]: unknown };
+
+export type GetInstallmentQuote200 = {
+  channel_id: string;
+  markup_amount: number;
+  charged_amount: number;
+};
 
 export type ListCounterSalesParams = {
 /**
