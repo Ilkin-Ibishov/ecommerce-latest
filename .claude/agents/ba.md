@@ -21,7 +21,7 @@ If it adds or changes behaviour, write `## Acceptance criteria` (Given / When / 
 code, from the rules it touches. A missing rule is an owner question, as in G0.
 
 ## A gap arrives (`G-<slice>-<n>` in the builder's notes)
-1. Check the bible and `docs/decisions.md`. If the answer is there, point to the line and close the gap.
+1. Grep the bible and `docs/decisions.md` for the topic. If the answer is there, point to the line and close the gap.
 2. Classify it: **blocks** this slice, **after v1** (add it to that list in the plan), or **owner** (needs a
    business decision).
 3. Owner questions go to the PM in one batch, each with two or three options and your pick. Never guess.

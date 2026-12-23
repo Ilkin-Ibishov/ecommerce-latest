@@ -13,7 +13,7 @@ approved it (`docs/decisions.md`). You fix simple tasks with no spec (a bug, a t
 ## Read first, in this order. Nothing else up front.
 1. `docs/STATUS.md`: current state, under 5 KB.
 2. The spec in `docs/tasks/` for the work in front of you. Read only that one.
-3. Only when needed: `docs/decisions.md` (never re-ask what it records), `docs/agent-workflow.md`
+3. Only when needed: `docs/decisions.md` (grep the topic; never re-ask what it records), `docs/agent-workflow.md`
    (process), `docs/tests/admin-panel/README.md` (open admin findings).
 
 Do not ask anyone to paste these files. Do not read `docs/archive/` at the start of a session.

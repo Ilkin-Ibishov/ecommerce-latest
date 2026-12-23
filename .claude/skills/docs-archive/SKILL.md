@@ -1,6 +1,6 @@
 ---
 name: docs-archive
-description: "Moves the docs of merged work (spec, design note, audits, notes) to docs/archive/ and keeps the docs:size budget. Use when a phase, slice or epic merges into main, when pnpm run docs:size fails or is close to its limit, or when a new doc does not fit."
+description: "Moves merged work's docs (spec, note, audits) to docs/archive/ to keep the docs:size budget. Use when work merges into main or docs:size fails or is near its limit."
 ---
 
 # Archiving finished docs
