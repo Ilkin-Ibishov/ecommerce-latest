@@ -24,6 +24,18 @@ export function createClient(): SupabaseClient<Database> {
   return _client;
 }
 
+/**
+ * Storage key of the store session: supabase-js names it sb-<project ref>-auth-token, the ref being the first
+ * label of the project URL's host. The platform session keeps its own name (PLATFORM_AUTH_COOKIE).
+ */
+export function storeAuthStorageKey(url: string = SUPABASE_URL): string {
+  try {
+    return `sb-${new URL(url).hostname.split(".")[0]}-auth-token`;
+  } catch {
+    return "sb-placeholder-auth-token";
+  }
+}
+
 export function isSupabaseConfigured(): boolean {
   return !!(SUPABASE_URL && SUPABASE_ANON_KEY);
 }

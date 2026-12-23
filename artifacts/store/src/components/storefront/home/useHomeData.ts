@@ -74,7 +74,8 @@ export function useHomeData(configured: boolean) {
         setDealOfDay(dealData ? enrich([dealData])[0] : null);
       }
     }
-    load();
+    // A failed read shows the page without shelves rather than a loading skeleton that never ends.
+    load().catch(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [configured]);
 

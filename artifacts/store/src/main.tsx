@@ -9,6 +9,8 @@ import {
   tryHandleChunkError,
 } from "@/lib/sentry";
 import { initPostHog } from "@/lib/posthog";
+import { createClient, isSupabaseConfigured, storeAuthStorageKey } from "@/lib/supabase/client";
+import { guardStoredSession } from "@/lib/supabase/session-guard";
 
 if (typeof window !== "undefined") {
   window.addEventListener("vite:preloadError", handleVitePreloadError);
@@ -16,6 +18,23 @@ if (typeof window !== "undefined") {
 
 void initSentry();
 void initPostHog();
+
+// A stored sign-in that never finishes loading would leave every page waiting (storefront and admin alike).
+if (typeof window !== "undefined" && isSupabaseConfigured()) {
+  // Reading window.localStorage throws where the browser blocks storage; the guard then works without it.
+  const storage = (pick: () => Storage): Storage | undefined => {
+    try { return pick(); } catch { return undefined; }
+  };
+  void guardStoredSession({
+    getSession: () => createClient().auth.getSession(),
+    authKey: storeAuthStorageKey(),
+    doc: document,
+    local: storage(() => window.localStorage),
+    flags: storage(() => window.sessionStorage),
+    reload: () => window.location.reload(),
+    report: reportReactError,
+  });
+}
 
 createRoot(document.getElementById("root")!, {
   onUncaughtError: (error) => {
