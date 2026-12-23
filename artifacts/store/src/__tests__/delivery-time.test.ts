@@ -1,5 +1,16 @@
 import { describe, it, expect, vi } from "vitest";
-import { deliveryTimeBody, formatDeliveryDay, formatDeliveryWindow, orderTimeText } from "@/lib/delivery-time";
+import {
+  canEditDeliveryWindow,
+  deliveryTimeBody,
+  formatDeliveryDay,
+  formatDeliveryHours,
+  formatDeliveryWindow,
+  initialDeliveryWindow,
+  isOrderWindowLate,
+  orderTimeText,
+  sameDeliveryWindow,
+  validateDeliveryWindow,
+} from "@/lib/delivery-time";
 
 // #506, #508: how an order's dates read. TZ of the device must not move a day (E-01).
 const t = () => "Tez";
@@ -50,5 +61,65 @@ describe("delivery dates", () => {
     expect(deliveryTimeBody({ choice: "asap", date: "2026-12-24" })).toEqual({ choice: "asap" });
     expect(deliveryTimeBody({ choice: "date", date: "" })).toBeUndefined();
     expect(deliveryTimeBody({ choice: "date", date: "2026-12-24" })).toEqual({ choice: "date", date: "2026-12-24" });
+  });
+
+  it("includes agreed hours in orderTimeText (#614)", () => {
+    expect(formatDeliveryHours("14:00:00", "18:00:00")).toBe("14:00–18:00");
+    expect(formatDeliveryHours("14:00", null)).toBe("");
+    expect(orderTimeText({
+      promised_from: "2026-12-24",
+      promised_to: "2026-12-24",
+      delivery_time_choice: "date",
+      delivery_slot_start: "14:00:00",
+      delivery_slot_end: "18:00:00",
+    }, "az", t)).toBe("24 dekabr, cümə axşamı · 14:00–18:00");
+  });
+
+  it("marks late orders by Asia/Baku wall clock, independent of device TZ (#614)", () => {
+    const order = {
+      status: "ready_for_dispatch",
+      is_pickup: false,
+      delivery_time_choice: "date",
+      promised_from: "2026-12-24",
+      delivery_slot_start: "14:00",
+    };
+    // 2026-12-24 10:00 UTC === 14:00 Asia/Baku
+    const atStart = new Date("2026-12-24T10:00:00Z");
+    const beforeStart = new Date("2026-12-24T09:59:00Z");
+    const before = process.env.TZ;
+    try {
+      for (const tz of ["America/Los_Angeles", "UTC", "Asia/Baku", "Pacific/Auckland"]) {
+        process.env.TZ = tz;
+        expect(isOrderWindowLate(order, beforeStart)).toBe(false);
+        expect(isOrderWindowLate(order, atStart)).toBe(true);
+      }
+    } finally {
+      if (before === undefined) delete process.env.TZ; else process.env.TZ = before;
+    }
+    expect(isOrderWindowLate({ ...order, status: "shipped" }, atStart)).toBe(false);
+    expect(isOrderWindowLate({ ...order, is_pickup: true, status: "ready_for_dispatch" }, atStart)).toBe(false);
+    expect(isOrderWindowLate({ ...order, is_pickup: true, status: "phone_verified" }, atStart)).toBe(true);
+    expect(canEditDeliveryWindow({ status: "ready_for_dispatch", is_pickup: false })).toBe(true);
+    expect(canEditDeliveryWindow({ status: "shipped", is_pickup: false })).toBe(false);
+    expect(canEditDeliveryWindow({ status: "ready_for_dispatch", is_pickup: true })).toBe(true);
+    expect(canEditDeliveryWindow({ status: "delivered", is_pickup: true })).toBe(false);
+  });
+
+  it("pre-fills only real customer date choices and marks day-only late after the day passes (#614)", () => {
+    expect(initialDeliveryWindow({ delivery_time_choice: "asap", promised_from: "2026-12-23", promised_to: "2026-12-24" }))
+      .toEqual({ date: "", start: "", end: "" });
+    const real = { delivery_time_choice: "date", promised_from: "2026-12-24", delivery_slot_start: "14:00:00", delivery_slot_end: "18:00:00" };
+    expect(initialDeliveryWindow(real)).toEqual({ date: "2026-12-24", start: "14:00", end: "18:00" });
+    expect(sameDeliveryWindow(initialDeliveryWindow(real), { date: "2026-12-24", start: "14:00", end: "18:00" })).toBe(true);
+    expect(validateDeliveryWindow({ date: "2026-12-23", start: "", end: "" }, new Date("2026-12-24T10:00:00Z"))).toBe("invalid");
+    expect(validateDeliveryWindow({ date: "2026-12-24", start: "14:00", end: "" }, new Date("2026-12-24T10:00:00Z"))).toBe("invalid");
+    expect(validateDeliveryWindow({ date: "2026-12-24", start: "18:00", end: "14:00" }, new Date("2026-12-24T10:00:00Z"))).toBe("invalid");
+    expect(validateDeliveryWindow({ date: "2026-12-24", start: "14:00", end: "18:00" }, new Date("2026-12-24T10:00:00Z"))).toBeNull();
+    // Day-only window is not late during the day, late the next day (Asia/Baku).
+    const dayOnly = { status: "ready_for_dispatch", is_pickup: false, delivery_time_choice: "date", promised_from: "2026-12-24" };
+    expect(isOrderWindowLate(dayOnly, new Date("2026-12-24T19:59:00Z"))).toBe(false); // 23:59 Baku
+    expect(isOrderWindowLate(dayOnly, new Date("2026-12-24T20:00:00Z"))).toBe(true); // 00:00 Dec 25 Baku
+    // ASAP estimate is never marked late.
+    expect(isOrderWindowLate({ ...dayOnly, delivery_time_choice: "asap" }, new Date("2026-12-25T10:00:00Z"))).toBe(false);
   });
 });

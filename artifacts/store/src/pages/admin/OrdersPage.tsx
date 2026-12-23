@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ORDER_STATUS_KEYS } from "@/lib/order-status-keys";
 import { Link, useLocation, useSearch } from "wouter";
 import { createClient } from "@/lib/supabase/client";
@@ -11,7 +11,7 @@ import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { formatDate } from "@/lib/format-date";
 import { pendingOrderAgeDays } from "@/lib/pending-order-age";
-import { formatDeliveryDay } from "@/lib/delivery-time";
+import { isOrderWindowLate, orderTimeText } from "@/lib/delivery-time";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Money } from "@/components/ui/money";
 import { OrderMarkBadges, useOrderMarks } from "@/components/admin/order-desk/OrderMarkBadges";
@@ -95,6 +95,12 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
   });
   const marks = useOrderMarks(rows.map((o) => String(o.id)));
   const loadedAt = useMemo(() => new Date(), [rows]);
+  // #614: refresh late badges once a minute while the list stays open.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const buildHref = (p: number, s?: string, q?: string, f = fromDate, td = toDate) => ordersHref(p, s, q, f, td);
 
@@ -150,10 +156,20 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
           {o.delivery_fee_azn === null && o.status !== "pending" && (
             <Badge variant="warning">{t("Admin.Orders.feeNotSet")}</Badge>
           )}
-          {/* #508: the day the customer chose, while the order is still to be handed over. */}
-          {o.delivery_time_choice === "date" && o.promised_from && !FINISHED.has(o.status) && (
-            <Badge variant="neutral">{t("DeliveryTime.scheduledFor").replace("{day}", formatDeliveryDay(o.promised_from, locale))}</Badge>
-          )}
+          {/* #508, #614: the agreed/chosen day and hours, plus late warning if started and not yet left. */}
+          {!FINISHED.has(o.status) && (() => {
+            const when = orderTimeText(o, locale, t);
+            return (
+              <>
+                {when && o.delivery_time_choice === "date" && (
+                  <Badge variant="neutral">{t("DeliveryTime.scheduledFor").replace("{day}", when)}</Badge>
+                )}
+                {isOrderWindowLate(o, now) && (
+                  <Badge variant="danger">{t("DeliveryTime.late")}</Badge>
+                )}
+              </>
+            );
+          })()}
           <OrderMarkBadges mark={marks.get(String(o.id))} />
         </div>
       ),

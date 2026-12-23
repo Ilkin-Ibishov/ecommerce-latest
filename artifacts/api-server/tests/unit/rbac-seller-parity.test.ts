@@ -57,6 +57,9 @@ const NEW_ROUTES: Record<string, string> = {
   "POST /admin/counter/lookup": "counter.view",
   // A new draft from a reversed goods receipt: whoever may type a receipt may take its lines over (owner, 2026-12-23).
   "POST /admin/receipts/:id/copy": "stock.manage",
+  // #614: agreed delivery or pickup window set/edited by staff managing orders until shipped (pickup: delivered).
+  "PATCH /admin/orders/:id/delivery-window": "orders.manage",
+  "GET /admin/orders/:id/delivery-window/history": "orders.view",
   // #506, #508: closed days and hours are store settings, so they stay with the owner.
   "GET /admin/delivery-schedule": "OWNER",
   "POST /admin/delivery-schedule/closed-days": "OWNER",
@@ -87,7 +90,7 @@ describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
       Object.entries(NEW_ROUTES).map(([k, e]) => `${k}: ${e === "§13.1 session, TEAM" ? "TEAM" : e}`),
     );
     const opened = Object.keys(NEW_ROUTES).filter((k) => permits(ROUTE_PERMISSIONS[k], holder(SELLER)));
-    expect(opened).toEqual(["GET /admin/me", "GET /admin/counter/favorites", "POST /admin/counter/lookup", "POST /admin/receipts/:id/copy"]);
+    expect(opened).toEqual(["GET /admin/me", "GET /admin/counter/favorites", "POST /admin/counter/lookup", "POST /admin/receipts/:id/copy", "PATCH /admin/orders/:id/delivery-window", "GET /admin/orders/:id/delivery-window/history"]);
   });
 
   it("loses no route a staff member could call (0 losses)", () => {

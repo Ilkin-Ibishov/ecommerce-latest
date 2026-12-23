@@ -12,7 +12,7 @@ import { isStErrorCode, sendDbError } from "../../lib/db-error";
 import type { DbHandle } from "../../lib/store-db";
 import { storeIdOf } from "../../lib/store-scope";
 import { addressArg } from "../../lib/address-details";
-import { isDeliveryTimeOk, scheduleArg } from "../../lib/delivery-time";
+import { isDeliveryTimeOk, isDeliveryWindowOk, scheduleArg, windowArg } from "../../lib/delivery-time";
 
 // S9 (rules §4, design note s9-manual-orders §3): staff type a phone or WhatsApp order. Priced like checkout with the
 // current list prices and the store's fee rule or the chosen delivery method (S10) (no coupon), placed by place_manual_order in one transaction that holds
@@ -83,6 +83,10 @@ router.post("/admin/orders/manual", requireTeam, guard("POST /admin/orders/manua
     res.status(400).json({ error: "invalid_input" });
     return;
   }
+  if (!isDeliveryWindowOk(parsed.data.delivery_window)) {
+    res.status(400).json({ error: "invalid_delivery_window" });
+    return;
+  }
   const body = parsed.data;
   if (!isValidTypedPhone(body.customer_phone)) {
     res.status(400).json({ error: "invalid_phone" });
@@ -146,9 +150,17 @@ router.post("/admin/orders/manual", requireTeam, guard("POST /admin/orders/manua
     p_address: addressArg(body.address_details, null, body.delivery_location ? { ...body.delivery_location, source: "pin" } : null),
   };
   // S10: on a store with delivery methods the order also takes its city and method (the database prices the fee again).
+  // #614: p_window is written in the same transaction so a refused window rolls back the entire order.
+  const pWindow = windowArg(body.delivery_window);
   const { error } = delivery
-    ? await db.rpc("place_manual_order_with_delivery", { ...args, p_city: delivery.city, p_method: delivery.methodId, p_schedule: scheduleArg(body.delivery_time) })
-    : await db.rpc("place_manual_order", args);
+    ? await db.rpc("place_manual_order_with_delivery", {
+        ...args,
+        p_city: delivery.city,
+        p_method: delivery.methodId,
+        p_schedule: scheduleArg(body.delivery_time),
+        p_window: pWindow,
+      })
+    : await db.rpc("place_manual_order", { ...args, p_window: pWindow });
   if (error) {
     if (idem.key && isDuplicateOf(error, "orders_pkey")) {
       const prior = await findReplay(db, orderId, actorId);

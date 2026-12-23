@@ -9,6 +9,7 @@ import type { AddressDetails } from './addressDetails';
 import type { CreateOrderRequestItemsItem } from './createOrderRequestItemsItem';
 import type { DeliveryLocation } from './deliveryLocation';
 import type { DeliveryTime } from './deliveryTime';
+import type { DeliveryWindowInput } from './deliveryWindowInput';
 
 export interface CreateOrderRequest {
   /**
@@ -19,6 +20,7 @@ export interface CreateOrderRequest {
   /** S10. A delivery method that reaches the city. Required when the store has delivery methods. */
   delivery_method_id?: string;
   delivery_time?: DeliveryTime;
+  delivery_window?: DeliveryWindowInput;
   /**
      * @minItems 1
      * @maxItems 50

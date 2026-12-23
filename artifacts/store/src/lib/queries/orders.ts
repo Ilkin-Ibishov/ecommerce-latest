@@ -5,7 +5,7 @@ import { escapeIlike, quotePostgrestValue } from "@workspace/common";
 // The orders list select string, reproduced exactly from the inline admin query
 // so the returned column set is unchanged.
 const ORDERS_SELECT =
-  "id, status, total_azn, discount_azn, customer_name, customer_phone, delivery_address, delivery_fee_azn, created_at, city, delivery_method_name, delivery_time_choice, promised_from";
+  "id, status, total_azn, discount_azn, customer_name, customer_phone, delivery_address, delivery_fee_azn, created_at, city, delivery_method_name, is_pickup, delivery_time_choice, promised_from, promised_to, delivery_slot_start, delivery_slot_end";
 
 /**
  * An order row as selected by the admin orders list — the subset of columns the
@@ -22,8 +22,12 @@ export type OrderRow = Pick<
   | "delivery_address"
   | "city"
   | "delivery_method_name"
+  | "is_pickup"
   | "delivery_time_choice"
   | "promised_from"
+  | "promised_to"
+  | "delivery_slot_start"
+  | "delivery_slot_end"
   | "delivery_fee_azn"
   | "created_at"
 >;
