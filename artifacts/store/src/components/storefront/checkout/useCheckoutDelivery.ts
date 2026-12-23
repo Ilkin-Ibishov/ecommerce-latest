@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useDeliveryOptions, type DeliveryOptions, type PublicDeliveryMethod } from "@/lib/delivery";
-import { deliveryTimeBody, useDeliveryDays, type DeliveryDays, type DeliveryTimeAnswer } from "@/lib/delivery-time";
+import { deliveryTimeBody, needsSlot, slotsOfDay, useDeliveryDays, type DeliveryDays, type DeliveryTimeAnswer } from "@/lib/delivery-time";
 import type { DeliveryWay } from "@/components/delivery/DeliveryKindPicker";
 import type { MessageKey } from "@/lib/i18n/messages/schema";
 import type { CheckoutDraft } from "./checkout-draft";
@@ -8,7 +8,7 @@ import type { CheckoutDraft } from "./checkout-draft";
 const reaches = (m: PublicDeliveryMethod, city: string) => m.reach_all || m.cities.includes(city);
 
 /** The server refused the day: it passed, or the cutoff did, while the page was open. */
-const DAY_REFUSED = new Set(["delivery_date_unavailable", "delivery_date_too_far", "delivery_slot_full"]);
+const DAY_REFUSED = new Set(["delivery_date_unavailable", "delivery_date_too_far"]);
 
 /**
  * How and when the customer gets the order (#508): pickup or delivery, the city and method, and the time. A store that
@@ -37,10 +37,16 @@ export function useCheckoutDelivery(draft: Pick<CheckoutDraft, "way" | "city" | 
     : onlyPickup ?? (way === "delivery" && !city ? null : options.methods.find((m) => m.id === methodId) ?? null);
 
   const days: DeliveryDays = useDeliveryDays(method?.id ?? "");
-  // A day that this method does not offer (any more) is not kept.
+  // A day that this method does not offer (any more) is not kept, nor hours that the day does not offer free (#617).
   useEffect(() => {
-    if (days.days && time.date && !days.days.includes(time.date)) setTime((v) => ({ ...v, date: "" }));
-  }, [days.days, time.date]);
+    if (!days.days || !time.date) return;
+    if (!days.days.includes(time.date)) {
+      setTime((v) => ({ choice: v.choice, date: "" }));
+      return;
+    }
+    const slots = slotsOfDay(days, time.date);
+    if (time.slot_id && !slots?.some((s) => s.id === time.slot_id && !s.full)) setTime((v) => ({ choice: v.choice, date: v.date }));
+  }, [days, time.date, time.slot_id]);
 
   /** The fields that still need an answer, with the text each one shows. */
   const missing = (): Partial<Record<"delivery_way" | "city" | "delivery_method" | "delivery_time", MessageKey>> => {
@@ -48,12 +54,19 @@ export function useCheckoutDelivery(draft: Pick<CheckoutDraft, "way" | "city" | 
     if (way === "") return { delivery_way: "DeliveryTime.howRequired" };
     if (way === "delivery" && !city) return { city: "Delivery.cityRequired" };
     if (!method) return { delivery_method: "Delivery.methodRequired" };
-    return deliveryTimeBody(time) ? {} : { delivery_time: time.choice === "date" ? "DeliveryTime.dayRequired" : "DeliveryTime.whenRequired" };
+    if (!deliveryTimeBody(time)) return { delivery_time: time.choice === "date" ? "DeliveryTime.dayRequired" : "DeliveryTime.whenRequired" };
+    return needsSlot(time, days) ? { delivery_time: "DeliveryTime.slotRequired" } : {};
   };
 
   /** Clears the refused answer and says what to choose again; null when the error is about something else. */
   const refusal = (error: unknown): MessageKey | null => {
     if (typeof error !== "string") return null;
+    // #617: the last place in the hours went to another order; the day stays, the hours are chosen again.
+    if (error === "delivery_slot_full") {
+      setTime((v) => ({ choice: "date", date: v.date }));
+      days.reload();
+      return "DeliveryTime.slotUnavailable";
+    }
     if (DAY_REFUSED.has(error)) {
       setTime({ choice: "date", date: "" });
       days.reload();
