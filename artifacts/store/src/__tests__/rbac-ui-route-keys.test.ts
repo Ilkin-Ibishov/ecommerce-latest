@@ -127,9 +127,12 @@ describe("#541 the UI uses the API's keys", () => {
   it("the inbox map and the order statuses are the API's", () => {
     expect(NEEDS_YOU_PERMISSIONS).toEqual(API_NEEDS_YOU);
     const orders = readFileSync(new URL("../../../api-server/src/routes/admin/orders.ts", import.meta.url), "utf8");
-    const set = orders.match(/const SELLER_STATUSES = new Set\(\[([^\]]+)\]\)/);
-    expect(set).not.toBeNull();
-    expect([...set![1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1])).toEqual([...MANAGE_ORDER_STATUSES]);
+    // #543: one list in @workspace/common; the status route must read it, not keep a copy of its own.
+    expect(orders).toMatch(/new Set\(MANAGE_ORDER_STATUSES\)/);
+    expect(orders).not.toMatch(/new Set\(\["phone_verified"/);
+    expect(MANAGE_ORDER_STATUSES).toEqual([
+      "phone_verified", "preparing", "ready_for_dispatch", "shipped", "delivered", "refused_at_delivery",
+    ]);
   });
 
   it("permits() answers like the API registry's for every key set and expression", () => {

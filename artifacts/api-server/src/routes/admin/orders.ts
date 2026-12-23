@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { MANAGE_ORDER_STATUSES } from "@workspace/common";
 import { UpdateOrderNotesBody, UpdateOrderStatusBody as GeneratedUpdateOrderStatusBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { confirmOrderWithWindow, isDeliveryWindowOk } from "../../lib/delivery-time";
@@ -210,8 +211,8 @@ const UpdateOrderStatusBody = GeneratedUpdateOrderStatusBody.refine((data) => da
   });
 
 // S10 (rules §1): orders.manage moves an order along its delivery; any other status (a cancel, back to pending) needs
-// orders.cancel and a typed fee needs orders.delivery_fee (#538 §4.3, §9.2).
-const SELLER_STATUSES = new Set(["phone_verified", "preparing", "ready_for_dispatch", "shipped", "delivered", "refused_at_delivery"]);
+// orders.cancel and a typed fee needs orders.delivery_fee (#538 §4.3, §9.2). The admin UI reads the same list (#543).
+const MANAGE_STATUSES: ReadonlySet<string> = new Set(MANAGE_ORDER_STATUSES);
 
 router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders/:id/status"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
@@ -238,7 +239,7 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
     return;
   }
   if ((delivery_fee_azn !== undefined && !can(req, "orders.delivery_fee"))
-    || (status !== undefined && !SELLER_STATUSES.has(status) && !can(req, "orders.cancel"))) {
+    || (status !== undefined && !MANAGE_STATUSES.has(status) && !can(req, "orders.cancel"))) {
     res.status(403).json({ error: "missing_permission" });
     return;
   }
