@@ -40,7 +40,6 @@ export const MONEY_ROUTES: Record<string, string> = {
   "GET /admin/counter/lookup": "counter.view",
   // A read: the text travels in the body.
   "POST /admin/counter/lookup": "counter.view",
-  "GET /admin/counter/bundles": "counter.view",
   // admin/counter-sales.ts
   "POST /admin/counter/sales": "counter.manage",
   "GET /admin/counter/sales": "counter.view",

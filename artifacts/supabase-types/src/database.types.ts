@@ -6443,17 +6443,6 @@ export type Database = {
         Args: { p_ids: string[]; p_parent_id: string };
         Returns: undefined;
       };
-      admin_save_bundle: {
-        Args: {
-          p_actor_id: string;
-          p_bundle_id: string;
-          p_bundle_price: number;
-          p_is_active: boolean;
-          p_lines: Json;
-          p_name: string;
-        };
-        Returns: string;
-      };
       admin_save_category: {
         Args: {
           p_category_id: string;
@@ -6534,6 +6523,15 @@ export type Database = {
         Returns: string;
       };
       auth_ip_blocked: { Args: { p_ip: string }; Returns: boolean };
+      break_bundles: {
+        Args: {
+          p_actor_id: string;
+          p_box_product_id: string;
+          p_boxes: number;
+          p_note: string;
+        };
+        Returns: Json;
+      };
       break_gift_boxes: {
         Args: {
           p_actor_id: string;
@@ -6543,6 +6541,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      bundle_max_boxes: { Args: { p_product_id: string }; Returns: number };
       cash_box_expected: { Args: { p_store_id: string }; Returns: Json };
       cash_box_lock: { Args: { p_store_id: string }; Returns: undefined };
       cash_box_state: { Args: { p_session_user: string }; Returns: Json };
@@ -7034,11 +7033,6 @@ export type Database = {
           store_role_name: string;
         }[];
       };
-      gift_box_max_boxes: { Args: { p_product_id: string }; Returns: number };
-      has_my_permission: {
-        Args: { p_permission: string };
-        Returns: boolean;
-      };
       has_permission: {
         Args: { p_permission: string; p_user: string };
         Returns: boolean;
@@ -7404,6 +7398,10 @@ export type Database = {
         Returns: undefined;
       };
       revoke_user_sessions: { Args: { p_user_id: string }; Returns: number };
+      save_bundle: {
+        Args: { p_actor_id: string; p_payload: Json; p_product_id: string };
+        Returns: string;
+      };
       save_customer_address: {
         Args: { p_data: Json; p_id?: string; p_user: string };
         Returns: string;

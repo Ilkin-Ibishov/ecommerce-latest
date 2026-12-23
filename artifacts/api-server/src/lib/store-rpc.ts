@@ -68,12 +68,12 @@ const STORE_AWARE: Record<string, boolean> = {
   record_order_transfer: true,
   void_order_transfer: true,
   // S13 gift boxes: each calls assert_row_in_store on the box product or the batch first.
-  save_gift_box: true,
+  save_bundle: true,
   plan_assembly_batch: true,
   confirm_assembly: true,
   damage_assembly_part: true,
   end_assembly_batch: true,
-  break_gift_boxes: true,
+  break_bundles: true,
   // S10 delivery: each calls assert_row_in_store on the order or user first, or works only in default_store_id().
   place_order_with_delivery: true,
   place_manual_order_with_delivery: true,
@@ -117,7 +117,6 @@ const STORE_AWARE: Record<string, boolean> = {
   delivery_cities: true,
   admin_duplicate_product: true,
   admin_reorder_brands: true,
-  admin_save_bundle: true,
   admin_save_category: true,
   admin_reorder_categories: true,
   admin_delete_category: true,

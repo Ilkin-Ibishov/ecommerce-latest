@@ -1597,13 +1597,6 @@ export const RemoveCounterFavoriteResponse = zod.object({
 
 
 /**
- * @summary Active bundles with their lines (staff)
- */
-export const ListCounterBundlesResponseItem = zod.record(zod.string(), zod.unknown())
-export const ListCounterBundlesResponse = zod.array(ListCounterBundlesResponseItem)
-
-
-/**
  * @summary List counter sales; flags and flagged lines (counter_sale_lines) only for the owner
  */
 export const listCounterSalesQueryLimitDefault = 50;
@@ -2534,91 +2527,6 @@ export const CancelAssemblyBatchParams = zod.object({
 })
 
 export const CancelAssemblyBatchResponse = zod.record(zod.string(), zod.unknown())
-
-
-/**
- * @summary All bundles including inactive (owner only)
- */
-export const listBundlesQueryLimitDefault = 50;
-export const listBundlesQueryLimitMax = 200;
-
-export const listBundlesQueryOffsetDefault = 0;
-export const listBundlesQueryOffsetMin = 0;
-
-
-
-export const ListBundlesQueryParams = zod.object({
-  "limit": zod.coerce.number().min(1).max(listBundlesQueryLimitMax).default(listBundlesQueryLimitDefault).describe('Page size, 1 to 200'),
-  "offset": zod.coerce.number().min(listBundlesQueryOffsetMin).default(listBundlesQueryOffsetDefault),
-  "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)')
-})
-
-export const ListBundlesResponse = zod.object({
-  "items": zod.array(zod.record(zod.string(), zod.unknown())),
-  "total": zod.number()
-})
-
-
-/**
- * @summary Create a bundle (owner only)
- */
-export const createBundleBodyNameMax = 200;
-
-export const createBundleBodyBundlePriceMin = 0;
-
-export const createBundleBodyIsActiveDefault = true;
-export const createBundleBodyLinesMax = 50;
-
-
-
-export const CreateBundleBody = zod.object({
-  "name": zod.string().min(1).max(createBundleBodyNameMax),
-  "bundle_price": zod.number().min(createBundleBodyBundlePriceMin).nullish(),
-  "is_active": zod.boolean().default(createBundleBodyIsActiveDefault),
-  "lines": zod.array(zod.object({
-  "variant_id": zod.string().uuid(),
-  "quantity": zod.number().min(1)
-})).min(1).max(createBundleBodyLinesMax)
-})
-
-
-/**
- * @summary Replace a bundle's fields and lines (owner only)
- */
-export const UpdateBundleParams = zod.object({
-  "id": zod.coerce.string()
-})
-
-export const updateBundleBodyNameMax = 200;
-
-export const updateBundleBodyBundlePriceMin = 0;
-
-export const updateBundleBodyIsActiveDefault = true;
-export const updateBundleBodyLinesMax = 50;
-
-
-
-export const UpdateBundleBody = zod.object({
-  "name": zod.string().min(1).max(updateBundleBodyNameMax),
-  "bundle_price": zod.number().min(updateBundleBodyBundlePriceMin).nullish(),
-  "is_active": zod.boolean().default(updateBundleBodyIsActiveDefault),
-  "lines": zod.array(zod.object({
-  "variant_id": zod.string().uuid(),
-  "quantity": zod.number().min(1)
-})).min(1).max(updateBundleBodyLinesMax)
-})
-
-export const UpdateBundleResponse = zod.record(zod.string(), zod.unknown())
-
-
-/**
- * @summary Deactivate a bundle (owner only)
- */
-export const DeleteBundleParams = zod.object({
-  "id": zod.coerce.string()
-})
-
-export const DeleteBundleResponse = zod.record(zod.string(), zod.unknown())
 
 
 /**

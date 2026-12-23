@@ -34,7 +34,6 @@ import couponsRouter from "../../src/routes/admin/coupons";
 import reservationsRouter from "../../src/routes/admin/reservations";
 import counterSalesRouter from "../../src/routes/admin/counter-sales";
 import brandsRouter from "../../src/routes/admin/brands-management";
-import bundlesRouter from "../../src/routes/admin/bundles";
 import receiptsRouter from "../../src/routes/admin/receipts";
 import suppliersRouter from "../../src/routes/admin/suppliers";
 import stocktakesRouter from "../../src/routes/admin/stocktakes";
@@ -110,7 +109,6 @@ describe("Round B: pagination, search escaping, and bounded queries", () => {
       [reservationsRouter, "/admin/reservations", "items"],
       [counterSalesRouter, "/admin/counter/sales", "items"],
       [brandsRouter, "/admin/brands", "items"],
-      [bundlesRouter, "/admin/bundles", "items"],
       [receiptsRouter, "/admin/receipts", "items"],
       [suppliersRouter, "/admin/suppliers", "items"],
       [stocktakesRouter, "/admin/stocktakes", "stocktakes"],

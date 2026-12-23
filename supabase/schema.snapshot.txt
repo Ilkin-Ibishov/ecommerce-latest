@@ -2474,45 +2474,6 @@ BEGIN
 END;
 $function$
 
-function | admin_save_bundle(p_bundle_id uuid, p_name text, p_bundle_price numeric, p_is_active boolean, p_actor_id uuid, p_lines jsonb) | CREATE OR REPLACE FUNCTION public.admin_save_bundle(p_bundle_id uuid, p_name text, p_bundle_price numeric, p_is_active boolean, p_actor_id uuid, p_lines jsonb)
- RETURNS uuid
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-DECLARE
-  v_id uuid;
-  v_store_id uuid;
-BEGIN
-  PERFORM public.assert_row_in_store('bundles', p_bundle_id);
-  IF p_bundle_id IS NULL THEN
-    INSERT INTO public.bundles (name, bundle_price, is_active, created_by)
-    VALUES (p_name, p_bundle_price, COALESCE(p_is_active, true), p_actor_id)
-    RETURNING id, store_id INTO v_id, v_store_id;
-  ELSE
-    UPDATE public.bundles
-    SET name = p_name,
-        bundle_price = p_bundle_price,
-        is_active = COALESCE(p_is_active, true),
-        updated_at = now()
-    WHERE id = p_bundle_id
-    RETURNING id, store_id INTO v_id, v_store_id;
-
-    IF v_id IS NULL THEN
-      RAISE EXCEPTION 'Bundle not found' USING ERRCODE = 'ST016';
-    END IF;
-
-    DELETE FROM public.bundle_lines WHERE bundle_id = v_id;
-  END IF;
-
-  INSERT INTO public.bundle_lines (bundle_id, store_id, variant_id, quantity)
-  SELECT v_id, v_store_id, (line->>'variant_id')::uuid, (line->>'quantity')::integer
-  FROM jsonb_array_elements(COALESCE(p_lines, '[]'::jsonb)) AS line;
-
-  RETURN v_id;
-END;
-$function$
-
 function | admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb, p_is_active boolean, p_position integer) | CREATE OR REPLACE FUNCTION public.admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb, p_is_active boolean DEFAULT NULL::boolean, p_position integer DEFAULT NULL::integer)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -3593,7 +3554,7 @@ AS $function$
   )
 $function$
 
-function | break_gift_boxes(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.break_gift_boxes(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid)
+function | break_bundles(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.break_bundles(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -3656,6 +3617,28 @@ BEGIN
   RETURN jsonb_build_object('id', v_break, 'boxes', p_boxes, 'box_cost_out', v_out, 'parts_value_in', v_in,
                             'loss', v_out - v_in);
 END;
+$function$
+
+function | break_gift_boxes(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.break_gift_boxes(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+  SELECT public.break_bundles(p_box_product_id, p_boxes, p_note, p_actor_id);
+$function$
+
+function | bundle_max_boxes(p_product_id uuid) | CREATE OR REPLACE FUNCTION public.bundle_max_boxes(p_product_id uuid)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE(min(floor(GREATEST(pv.on_hand - COALESCE((
+           SELECT sum(r.quantity) FROM public.reservations r
+           WHERE r.variant_id = pv.id AND r.status = 'active'), 0), 0) / bp.quantity))::integer, 0)
+  FROM public.bundle_parts bp
+  JOIN public.product_variants pv ON pv.id = bp.variant_id
+  WHERE bp.box_product_id = p_product_id AND pv.track_stock;
 $function$
 
 function | cancel_failed_delivery(p_order uuid, p_fault text, p_actor uuid, p_reason text) | CREATE OR REPLACE FUNCTION public.cancel_failed_delivery(p_order uuid, p_fault text, p_actor uuid, p_reason text DEFAULT NULL::text)
@@ -7532,20 +7515,6 @@ AS $function$
   WHERE u.id = p_user AND u.store_id = public.default_store_id()
 $function$
 
-function | gift_box_max_boxes(p_product_id uuid) | CREATE OR REPLACE FUNCTION public.gift_box_max_boxes(p_product_id uuid)
- RETURNS integer
- LANGUAGE sql
- STABLE
- SET search_path TO ''
-AS $function$
-  SELECT COALESCE(min(floor(GREATEST(pv.on_hand - COALESCE((
-           SELECT sum(r.quantity) FROM public.reservations r
-           WHERE r.variant_id = pv.id AND r.status = 'active'), 0), 0) / bp.quantity))::integer, 0)
-  FROM public.bundle_parts bp
-  JOIN public.product_variants pv ON pv.id = bp.variant_id
-  WHERE bp.box_product_id = p_product_id AND pv.track_stock;
-$function$
-
 function | goods_receipt_totals(p_receipt_ids uuid[]) | CREATE OR REPLACE FUNCTION public.goods_receipt_totals(p_receipt_ids uuid[])
  RETURNS TABLE(receipt_id uuid, line_count bigint, total_quantity numeric, lines_cost numeric)
  LANGUAGE sql
@@ -8863,7 +8832,7 @@ BEGIN
     END IF;
   END LOOP;
   IF jsonb_array_length(v_short) > 0 THEN
-    v_max := public.gift_box_max_boxes(p_box_product_id);
+    v_max := public.bundle_max_boxes(p_box_product_id);
     RAISE EXCEPTION 'Not enough parts for % boxes', p_planned USING ERRCODE = 'ST132',
       DETAIL = jsonb_build_object('max_boxes', v_max, 'short', v_short)::text;
   END IF;
@@ -11718,6 +11687,140 @@ BEGIN
 END;
 $function$
 
+function | save_bundle(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | CREATE OR REPLACE FUNCTION public.save_bundle(p_product_id uuid, p_actor_id uuid, p_payload jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_id uuid := p_product_id;
+  v_var uuid;
+  v_name text := NULLIF(trim(COALESCE(p_payload->>'name', '')), '');
+  v_price numeric;
+  v_sku text := NULLIF(trim(COALESCE(p_payload->>'sku', '')), '');
+  v_barcode text := NULLIF(trim(COALESCE(p_payload->>'barcode', '')), '');
+  v_parts jsonb := p_payload->'parts';
+  v_part jsonb;
+  v_n integer;
+  v_line integer := 0;
+  v_vid uuid;
+  v_qty integer;
+  v_track boolean;
+  v_kind text;
+  v_stocked integer := 0;
+  v_cost_ok boolean;
+  v_same boolean;
+BEGIN
+  PERFORM public.assert_row_in_store('products', p_product_id);
+  PERFORM public.require_permission(p_actor_id, ARRAY['products.manage']);
+  IF v_name IS NULL OR char_length(v_name) > 200 THEN
+    RAISE EXCEPTION 'A gift box needs a name' USING ERRCODE = 'ST130';
+  END IF;
+  IF jsonb_typeof(p_payload->'price') <> 'number' THEN
+    RAISE EXCEPTION 'A gift box needs a price above 0' USING ERRCODE = 'ST130';
+  END IF;
+  v_price := (p_payload->>'price')::numeric;
+  IF v_price <= 0 OR v_price <> round(v_price, 2) OR v_price >= 100000000 THEN
+    RAISE EXCEPTION 'A gift box needs a price above 0 with at most two decimals' USING ERRCODE = 'ST130';
+  END IF;
+
+  -- The parts list: checked in full before anything is written.
+  IF p_product_id IS NULL AND jsonb_typeof(v_parts) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'A gift box needs its parts' USING ERRCODE = 'ST130';
+  END IF;
+  IF jsonb_typeof(v_parts) = 'array' THEN
+    v_n := jsonb_array_length(v_parts);
+    IF v_n < 2 OR v_n > 20 THEN
+      RAISE EXCEPTION 'A gift box has 2 to 20 parts, not %', v_n USING ERRCODE = 'ST130';
+    END IF;
+    FOR v_part IN SELECT e FROM jsonb_array_elements(v_parts) e LOOP
+      IF jsonb_typeof(v_part->'quantity') <> 'number' OR jsonb_typeof(v_part->'variant_id') <> 'string' THEN
+        RAISE EXCEPTION 'Each part needs a variant and a quantity' USING ERRCODE = 'ST130';
+      END IF;
+      v_vid := (v_part->>'variant_id')::uuid;
+      IF (v_part->>'quantity')::numeric NOT BETWEEN 1 AND 99
+         OR (v_part->>'quantity')::numeric <> trunc((v_part->>'quantity')::numeric) THEN
+        RAISE EXCEPTION 'A part quantity is a whole number from 1 to 99' USING ERRCODE = 'ST130';
+      END IF;
+      SELECT pv.track_stock, p.kind INTO v_track, v_kind
+      FROM public.product_variants pv JOIN public.products p ON p.id = pv.product_id
+      WHERE pv.id = v_vid AND pv.store_id = v_store;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'Part not found: %', v_vid USING ERRCODE = 'ST130';
+      END IF;
+      IF v_kind = 'bundle' THEN
+        RAISE EXCEPTION 'A gift box cannot be a part of a box' USING ERRCODE = 'ST130';
+      END IF;
+      IF (SELECT count(*) FROM jsonb_array_elements(v_parts) e WHERE (e->>'variant_id')::uuid = v_vid) > 1 THEN
+        RAISE EXCEPTION 'A part is listed twice' USING ERRCODE = 'ST130';
+      END IF;
+      IF v_track THEN
+        v_stocked := v_stocked + 1;
+      ELSE
+        -- A service part (no stock) is costed from its kept cost: above 0, or 0 with the "pulsuz" tick.
+        SELECT (COALESCE(vc.avg_cost, vc.cost_price, 0) > 0 OR vc.cost_is_free) INTO v_cost_ok
+        FROM public.variant_costs vc WHERE vc.variant_id = v_vid;
+        IF NOT COALESCE(v_cost_ok, false) THEN
+          RAISE EXCEPTION 'Service part % has no cost', v_vid USING ERRCODE = 'ST130';
+        END IF;
+      END IF;
+    END LOOP;
+    IF v_stocked = 0 THEN
+      RAISE EXCEPTION 'A gift box needs at least one stocked part' USING ERRCODE = 'ST130';
+    END IF;
+  END IF;
+
+  IF p_product_id IS NULL THEN
+    v_id := pg_catalog.gen_random_uuid();
+    INSERT INTO public.products (id, store_id, kind, sku, slug, price, stock)
+    VALUES (v_id, v_store, 'bundle', v_sku, 'gift-box-' || replace(v_id::text, '-', ''), v_price, 0);
+    INSERT INTO public.product_variants (product_id, store_id, sku, barcode, price, track_stock, is_default, sort_order)
+    VALUES (v_id, v_store, v_sku, v_barcode, v_price, true, true, 0)
+    RETURNING id INTO v_var;
+  ELSE
+    UPDATE public.products SET sku = v_sku, price = v_price, updated_at = now()
+    WHERE id = p_product_id AND kind = 'bundle';
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Gift box not found' USING ERRCODE = 'ST016';
+    END IF;
+    UPDATE public.product_variants SET sku = v_sku, barcode = v_barcode, price = v_price, updated_at = now()
+    WHERE product_id = p_product_id
+    RETURNING id INTO v_var;
+    DELETE FROM public.product_translations WHERE product_id = p_product_id;
+  END IF;
+  -- The till scans variant_barcodes (counter lookup), so the box's barcode lives there too.
+  DELETE FROM public.variant_barcodes WHERE variant_id = v_var AND is_primary;
+  IF v_barcode IS NOT NULL THEN
+    INSERT INTO public.variant_barcodes (store_id, variant_id, barcode, is_primary, pack_quantity)
+    VALUES (v_store, v_var, v_barcode, true, 1);
+  END IF;
+  INSERT INTO public.product_translations (product_id, store_id, lang_code, title)
+  SELECT v_id, v_store, l, v_name FROM unnest(ARRAY['az', 'en', 'ru']) l;
+
+  IF jsonb_typeof(v_parts) = 'array' THEN
+    SELECT COALESCE(array_agg(bp.variant_id::text || ':' || bp.quantity || ':' || bp.returnable ORDER BY bp.line_no), '{}')
+       = COALESCE((SELECT array_agg((e->>'variant_id') || ':' || ((e->>'quantity')::numeric)::integer || ':'
+                                    || COALESCE((e->>'returnable')::boolean, true) ORDER BY o)
+                   FROM jsonb_array_elements(v_parts) WITH ORDINALITY AS x(e, o)), '{}')
+      INTO v_same
+    FROM public.bundle_parts bp WHERE bp.box_product_id = v_id;
+    IF NOT v_same THEN
+      DELETE FROM public.bundle_parts WHERE box_product_id = v_id;
+      FOR v_part IN SELECT e FROM jsonb_array_elements(v_parts) e LOOP
+        v_line := v_line + 1;
+        v_qty := (v_part->>'quantity')::numeric::integer;
+        INSERT INTO public.bundle_parts (store_id, box_product_id, line_no, variant_id, quantity, returnable)
+        VALUES (v_store, v_id, v_line, (v_part->>'variant_id')::uuid, v_qty,
+                COALESCE((v_part->>'returnable')::boolean, true));
+      END LOOP;
+    END IF;
+  END IF;
+  RETURN v_id;
+END;
+$function$
+
 function | save_customer_address(p_user uuid, p_data jsonb, p_id uuid) | CREATE OR REPLACE FUNCTION public.save_customer_address(p_user uuid, p_data jsonb, p_id uuid DEFAULT NULL::uuid)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -11889,136 +11992,10 @@ $function$
 
 function | save_gift_box(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | CREATE OR REPLACE FUNCTION public.save_gift_box(p_product_id uuid, p_actor_id uuid, p_payload jsonb)
  RETURNS uuid
- LANGUAGE plpgsql
- SECURITY DEFINER
+ LANGUAGE sql
  SET search_path TO ''
 AS $function$
-DECLARE
-  v_store uuid := public.default_store_id();
-  v_id uuid := p_product_id;
-  v_var uuid;
-  v_name text := NULLIF(trim(COALESCE(p_payload->>'name', '')), '');
-  v_price numeric;
-  v_sku text := NULLIF(trim(COALESCE(p_payload->>'sku', '')), '');
-  v_barcode text := NULLIF(trim(COALESCE(p_payload->>'barcode', '')), '');
-  v_parts jsonb := p_payload->'parts';
-  v_part jsonb;
-  v_n integer;
-  v_line integer := 0;
-  v_vid uuid;
-  v_qty integer;
-  v_track boolean;
-  v_kind text;
-  v_stocked integer := 0;
-  v_cost_ok boolean;
-  v_same boolean;
-BEGIN
-  PERFORM public.assert_row_in_store('products', p_product_id);
-  PERFORM public.require_permission(p_actor_id, ARRAY['products.manage']);
-  IF v_name IS NULL OR char_length(v_name) > 200 THEN
-    RAISE EXCEPTION 'A gift box needs a name' USING ERRCODE = 'ST130';
-  END IF;
-  IF jsonb_typeof(p_payload->'price') <> 'number' THEN
-    RAISE EXCEPTION 'A gift box needs a price above 0' USING ERRCODE = 'ST130';
-  END IF;
-  v_price := (p_payload->>'price')::numeric;
-  IF v_price <= 0 OR v_price <> round(v_price, 2) OR v_price >= 100000000 THEN
-    RAISE EXCEPTION 'A gift box needs a price above 0 with at most two decimals' USING ERRCODE = 'ST130';
-  END IF;
-
-  -- The parts list: checked in full before anything is written.
-  IF p_product_id IS NULL AND jsonb_typeof(v_parts) IS DISTINCT FROM 'array' THEN
-    RAISE EXCEPTION 'A gift box needs its parts' USING ERRCODE = 'ST130';
-  END IF;
-  IF jsonb_typeof(v_parts) = 'array' THEN
-    v_n := jsonb_array_length(v_parts);
-    IF v_n < 2 OR v_n > 20 THEN
-      RAISE EXCEPTION 'A gift box has 2 to 20 parts, not %', v_n USING ERRCODE = 'ST130';
-    END IF;
-    FOR v_part IN SELECT e FROM jsonb_array_elements(v_parts) e LOOP
-      IF jsonb_typeof(v_part->'quantity') <> 'number' OR jsonb_typeof(v_part->'variant_id') <> 'string' THEN
-        RAISE EXCEPTION 'Each part needs a variant and a quantity' USING ERRCODE = 'ST130';
-      END IF;
-      v_vid := (v_part->>'variant_id')::uuid;
-      IF (v_part->>'quantity')::numeric NOT BETWEEN 1 AND 99
-         OR (v_part->>'quantity')::numeric <> trunc((v_part->>'quantity')::numeric) THEN
-        RAISE EXCEPTION 'A part quantity is a whole number from 1 to 99' USING ERRCODE = 'ST130';
-      END IF;
-      SELECT pv.track_stock, p.kind INTO v_track, v_kind
-      FROM public.product_variants pv JOIN public.products p ON p.id = pv.product_id
-      WHERE pv.id = v_vid AND pv.store_id = v_store;
-      IF NOT FOUND THEN
-        RAISE EXCEPTION 'Part not found: %', v_vid USING ERRCODE = 'ST130';
-      END IF;
-      IF v_kind = 'bundle' THEN
-        RAISE EXCEPTION 'A gift box cannot be a part of a box' USING ERRCODE = 'ST130';
-      END IF;
-      IF (SELECT count(*) FROM jsonb_array_elements(v_parts) e WHERE (e->>'variant_id')::uuid = v_vid) > 1 THEN
-        RAISE EXCEPTION 'A part is listed twice' USING ERRCODE = 'ST130';
-      END IF;
-      IF v_track THEN
-        v_stocked := v_stocked + 1;
-      ELSE
-        -- A service part (no stock) is costed from its kept cost: above 0, or 0 with the "pulsuz" tick.
-        SELECT (COALESCE(vc.avg_cost, vc.cost_price, 0) > 0 OR vc.cost_is_free) INTO v_cost_ok
-        FROM public.variant_costs vc WHERE vc.variant_id = v_vid;
-        IF NOT COALESCE(v_cost_ok, false) THEN
-          RAISE EXCEPTION 'Service part % has no cost', v_vid USING ERRCODE = 'ST130';
-        END IF;
-      END IF;
-    END LOOP;
-    IF v_stocked = 0 THEN
-      RAISE EXCEPTION 'A gift box needs at least one stocked part' USING ERRCODE = 'ST130';
-    END IF;
-  END IF;
-
-  IF p_product_id IS NULL THEN
-    v_id := pg_catalog.gen_random_uuid();
-    INSERT INTO public.products (id, store_id, kind, sku, slug, price, stock)
-    VALUES (v_id, v_store, 'bundle', v_sku, 'gift-box-' || replace(v_id::text, '-', ''), v_price, 0);
-    INSERT INTO public.product_variants (product_id, store_id, sku, barcode, price, track_stock, is_default, sort_order)
-    VALUES (v_id, v_store, v_sku, v_barcode, v_price, true, true, 0)
-    RETURNING id INTO v_var;
-  ELSE
-    UPDATE public.products SET sku = v_sku, price = v_price, updated_at = now()
-    WHERE id = p_product_id AND kind = 'bundle';
-    IF NOT FOUND THEN
-      RAISE EXCEPTION 'Gift box not found' USING ERRCODE = 'ST016';
-    END IF;
-    UPDATE public.product_variants SET sku = v_sku, barcode = v_barcode, price = v_price, updated_at = now()
-    WHERE product_id = p_product_id
-    RETURNING id INTO v_var;
-    DELETE FROM public.product_translations WHERE product_id = p_product_id;
-  END IF;
-  -- The till scans variant_barcodes (counter lookup), so the box's barcode lives there too.
-  DELETE FROM public.variant_barcodes WHERE variant_id = v_var AND is_primary;
-  IF v_barcode IS NOT NULL THEN
-    INSERT INTO public.variant_barcodes (store_id, variant_id, barcode, is_primary, pack_quantity)
-    VALUES (v_store, v_var, v_barcode, true, 1);
-  END IF;
-  INSERT INTO public.product_translations (product_id, store_id, lang_code, title)
-  SELECT v_id, v_store, l, v_name FROM unnest(ARRAY['az', 'en', 'ru']) l;
-
-  IF jsonb_typeof(v_parts) = 'array' THEN
-    SELECT COALESCE(array_agg(bp.variant_id::text || ':' || bp.quantity || ':' || bp.returnable ORDER BY bp.line_no), '{}')
-       = COALESCE((SELECT array_agg((e->>'variant_id') || ':' || ((e->>'quantity')::numeric)::integer || ':'
-                                    || COALESCE((e->>'returnable')::boolean, true) ORDER BY o)
-                   FROM jsonb_array_elements(v_parts) WITH ORDINALITY AS x(e, o)), '{}')
-      INTO v_same
-    FROM public.bundle_parts bp WHERE bp.box_product_id = v_id;
-    IF NOT v_same THEN
-      DELETE FROM public.bundle_parts WHERE box_product_id = v_id;
-      FOR v_part IN SELECT e FROM jsonb_array_elements(v_parts) e LOOP
-        v_line := v_line + 1;
-        v_qty := (v_part->>'quantity')::numeric::integer;
-        INSERT INTO public.bundle_parts (store_id, box_product_id, line_no, variant_id, quantity, returnable)
-        VALUES (v_store, v_id, v_line, (v_part->>'variant_id')::uuid, v_qty,
-                COALESCE((v_part->>'returnable')::boolean, true));
-      END LOOP;
-    END IF;
-  END IF;
-  RETURN v_id;
-END;
+  SELECT public.save_bundle(p_product_id, p_actor_id, p_payload);
 $function$
 
 function | save_store_role(p_actor uuid, p_role_id uuid, p_name text, p_description text, p_permissions text[]) | CREATE OR REPLACE FUNCTION public.save_store_role(p_actor uuid, p_role_id uuid, p_name text, p_description text, p_permissions text[])
@@ -14940,7 +14917,6 @@ grant function | admin_delete_category(p_category_id uuid, p_target_category_id 
 grant function | admin_duplicate_product(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_reorder_brands(p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_reorder_categories(p_parent_id uuid, p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | admin_save_bundle(p_bundle_id uuid, p_name text, p_bundle_price numeric, p_is_active boolean, p_actor_id uuid, p_lines jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb, p_is_active boolean, p_position integer) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_save_product(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | apply_order_address(p_order uuid, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE
@@ -14965,7 +14941,9 @@ grant function | bank_money_items(p_store_id uuid) | postgres:EXECUTE
 grant function | bank_payout_days(p_store_id uuid) | postgres:EXECUTE
 grant function | bank_state(p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | bank_totals(p_store_id uuid) | postgres:EXECUTE
+grant function | break_bundles(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | break_gift_boxes(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | bundle_max_boxes(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | cancel_failed_delivery(p_order uuid, p_fault text, p_actor uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | cancel_order(p_order uuid, p_actor uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | cash_box_expected(p_store_id uuid) | postgres:EXECUTE
@@ -15047,7 +15025,6 @@ grant function | get_margin_report(p_start_date timestamp with time zone, p_end_
 grant function | get_reorder_suggestions(p_window_days integer, p_target_days integer, p_min_sales integer) | service_role:EXECUTE, store_api:EXECUTE
 grant function | get_store_metrics_orders(p_from timestamp with time zone, p_to timestamp with time zone) | service_role:EXECUTE, store_api:EXECUTE
 grant function | get_team_access(p_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | gift_box_max_boxes(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | goods_receipt_totals(p_receipt_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | guard_delivery_method_kind() | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_delivery_steps() | postgres:EXECUTE, service_role:EXECUTE
@@ -15141,6 +15118,7 @@ grant function | reverse_counter_debt_entry(p_entry_id uuid, p_reason text, p_se
 grant function | reverse_expense(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | reverse_goods_receipt(p_receipt_id uuid, p_actor_id uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | revoke_user_sessions(p_user_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | save_bundle(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE
 grant function | save_customer_address(p_user uuid, p_data jsonb, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | save_delivery_method(p_data jsonb, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | save_gift_box(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE

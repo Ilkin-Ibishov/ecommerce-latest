@@ -18,6 +18,7 @@ import { CategoryForm, EMPTY_CATEGORY_FORM, type CategoryFormState } from "./cat
 import { CategoryRows, type RowHandlers } from "./categories/CategoryRows";
 import { checkCategoryForm, categorySaveIssue } from "./categories/category-save";
 import { useUncategorizedCount } from "./categories/useUncategorizedCount";
+import { useRevealSavedCategory } from "./categories/useRevealSavedCategory";
 import { cn } from "@/lib/utils";
 
 import { dButtonVariants } from "@/components/ui/button";
@@ -69,8 +70,11 @@ export default function AdminCategoriesPage() {
     [locale],
   );
 
-  const { rows: categories, loading, error: loadError, refetch, page, totalPages, searchInput, setSearchInput } =
+  const { rows: categories, loading, error: loadError, refetch, page, setPage, totalPages, search, searchInput, setSearchInput } =
     useAdminList<CategoryNode>({ fetcher, basePath: "/admin/categories", pageSize: PAGE_SIZE });
+  const revealSaved = useRevealSavedCategory({
+    roots: allRoots, rows: categories, search, clearSearch: () => setSearchInput(""), page, setPage, pageSize: PAGE_SIZE,
+  });
   const uncategorized = useUncategorizedCount(reloads);
   const load = async () => { await refetch(); setReloads((n) => n + 1); };
   const fail = (err: unknown) => setActionError(err instanceof Error ? err.message : t("Admin.Common.error"));
@@ -106,8 +110,13 @@ export default function AdminCategoriesPage() {
     setSaving(true);
     const body = { slug, icon_url: form.icon_url.trim() || null, parent_id: form.parent_id ?? null, translations, is_active: form.is_active };
     try {
-      if (editing) await adminJson(apiUrl(`/admin/categories/${editing.id}`), { method: "PATCH", body: JSON.stringify(body) });
-      else await adminJson(apiUrl("/admin/categories"), { method: "POST", body: JSON.stringify(body) });
+      if (editing) {
+        await adminJson(apiUrl(`/admin/categories/${editing.id}`), { method: "PATCH", body: JSON.stringify(body) });
+        revealSaved(editing.id);
+      } else {
+        const created = await adminJson<{ id: string }>(apiUrl("/admin/categories"), { method: "POST", body: JSON.stringify(body) });
+        revealSaved(created.id);
+      }
       setShowForm(false);
       await load();
     } catch (err) {
