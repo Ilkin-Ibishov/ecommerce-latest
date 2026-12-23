@@ -1,0 +1,114 @@
+BEGIN;
+SELECT plan(10);
+
+INSERT INTO public.orders (id, status, customer_name, customer_phone, delivery_address, subtotal_azn, discount_azn, delivery_fee_azn, total_azn, is_pickup)
+VALUES
+  ('aaaaaaaa-0000-4000-8000-000000000614', 'pending', 'Test Delivery', '+994501112233', 'Baku 1', 10.00, 0, 0, 10.00, false),
+  ('bbbbbbbb-0000-4000-8000-000000000614', 'ready_for_dispatch', 'Test Pickup', '+994501112244', 'Shop', 10.00, 0, 0, 10.00, true),
+  ('cccccccc-0000-4000-8000-000000000614', 'shipped', 'Test Shipped', '+994501112255', 'Baku 2', 10.00, 0, 0, 10.00, false);
+
+SELECT ok(
+  (public.set_order_delivery_window(
+    'aaaaaaaa-0000-4000-8000-000000000614',
+    'dddddddd-0000-4000-8000-000000000614',
+    ((now() AT TIME ZONE 'Asia/Baku')::date + 1),
+    '14:00'::time(0),
+    '18:00'::time(0)
+  )->>'changed')::boolean,
+  'setting an agreed window returns changed=true'
+);
+
+SELECT is(
+  (SELECT delivery_slot_start::text || '-' || delivery_slot_end::text FROM public.orders WHERE id = 'aaaaaaaa-0000-4000-8000-000000000614'),
+  '14:00:00-18:00:00',
+  'orders stores delivery_slot_start and delivery_slot_end'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM public.order_window_changes WHERE order_id = 'aaaaaaaa-0000-4000-8000-000000000614'),
+  1,
+  'setting a window appends a row to order_window_changes'
+);
+
+SELECT ok(
+  NOT (public.set_order_delivery_window(
+    'aaaaaaaa-0000-4000-8000-000000000614',
+    'dddddddd-0000-4000-8000-000000000614',
+    ((now() AT TIME ZONE 'Asia/Baku')::date + 1),
+    '14:00'::time(0),
+    '18:00'::time(0)
+  )->>'changed')::boolean,
+  'saving the identical window is a no-op'
+);
+
+SELECT is(
+  (SELECT count(*)::int FROM public.order_window_changes WHERE order_id = 'aaaaaaaa-0000-4000-8000-000000000614'),
+  1,
+  'a no-op save does not add a duplicate history row'
+);
+
+SELECT throws_ok(
+  $$SELECT public.set_order_delivery_window(
+    'aaaaaaaa-0000-4000-8000-000000000614',
+    'dddddddd-0000-4000-8000-000000000614',
+    ((now() AT TIME ZONE 'Asia/Baku')::date + 1),
+    '18:00'::time(0),
+    '14:00'::time(0)
+  )$$,
+  'OR024',
+  NULL,
+  'refuses start time after end time'
+);
+
+SELECT throws_ok(
+  $$SELECT public.set_order_delivery_window(
+    'aaaaaaaa-0000-4000-8000-000000000614',
+    'dddddddd-0000-4000-8000-000000000614',
+    ((now() AT TIME ZONE 'Asia/Baku')::date - 1),
+    '10:00'::time(0),
+    '12:00'::time(0)
+  )$$,
+  'OR024',
+  NULL,
+  'refuses a day in the past (Asia/Baku)'
+);
+
+SELECT throws_ok(
+  $$SELECT public.set_order_delivery_window(
+    'aaaaaaaa-0000-4000-8000-000000000614',
+    'dddddddd-0000-4000-8000-000000000614',
+    ((now() AT TIME ZONE 'Asia/Baku')::date + 1),
+    '10:00'::time(0),
+    NULL
+  )$$,
+  'OR024',
+  NULL,
+  'refuses a half-specified time range'
+);
+
+SELECT ok(
+  (public.set_order_delivery_window(
+    'bbbbbbbb-0000-4000-8000-000000000614',
+    'dddddddd-0000-4000-8000-000000000614',
+    ((now() AT TIME ZONE 'Asia/Baku')::date + 1),
+    '11:00'::time(0),
+    '13:00'::time(0)
+  )->>'changed')::boolean,
+  'pickup order window remains editable at ready_for_dispatch'
+);
+
+SELECT throws_ok(
+  $$SELECT public.set_order_delivery_window(
+    'cccccccc-0000-4000-8000-000000000614',
+    'dddddddd-0000-4000-8000-000000000614',
+    ((now() AT TIME ZONE 'Asia/Baku')::date + 1),
+    '10:00'::time(0),
+    '12:00'::time(0)
+  )$$,
+  'OR023',
+  NULL,
+  'delivery order window is closed once shipped'
+);
+
+SELECT * FROM finish();
+ROLLBACK;

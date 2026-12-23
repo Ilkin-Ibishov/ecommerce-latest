@@ -100,3 +100,12 @@ export function selectOrderAddressChanges(supabase: Client, orderId: string) {
     .eq("order_id", orderId)
     .order("changed_at", { ascending: false });
 }
+
+/** #614: an order's agreed delivery/pickup window changes, newest first (team read via RLS). */
+export function selectOrderWindowChanges(supabase: Client, orderId: string) {
+  return (supabase as any)
+    .from("order_window_changes")
+    .select("id, changed_by, old_value, new_value, changed_at")
+    .eq("order_id", orderId)
+    .order("changed_at", { ascending: false });
+}

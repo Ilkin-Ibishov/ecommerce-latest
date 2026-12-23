@@ -172,6 +172,9 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   OR020: { status: 400, error: "delivery_date_too_far" },
   OR021: { status: 409, error: "delivery_date_unavailable" },
   OR022: { status: 409, error: "delivery_slot_full" },
+  // #614: agreed delivery or pickup window set by staff.
+  OR023: { status: 409, error: "delivery_window_closed" },
+  OR024: { status: 400, error: "invalid_delivery_window" },
   // S10 delivery methods, the order's delivery and couriers.
   DL001: { status: 400, error: "unknown_city" },
   DL002: { status: 400, error: "delivery_method_unavailable" },

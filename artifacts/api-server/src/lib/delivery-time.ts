@@ -10,6 +10,12 @@ export interface DeliveryTimeInput {
   slot_id?: string;
 }
 
+export interface DeliveryWindowInput {
+  date: string;
+  start?: string | null;
+  end?: string | null;
+}
+
 export interface OrderSchedule {
   promised_from: string | null;
   promised_to: string | null;
@@ -20,12 +26,39 @@ export interface OrderSchedule {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Current calendar date (YYYY-MM-DD) in Asia/Baku. */
+export function bakuTodayIso(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Baku",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const y = parts.find((p) => p.type === "year")?.value ?? "0000";
+  const m = parts.find((p) => p.type === "month")?.value ?? "01";
+  const d = parts.find((p) => p.type === "day")?.value ?? "01";
+  return `${y}-${m}-${d}`;
+}
 
 /** A YYYY-MM-DD that is on the calendar (not 31 February). */
 export function isCalendarDate(value: string): boolean {
   if (!DATE.test(value)) return false;
   const at = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === value;
+}
+
+/** True when an agreed window has a real date >= today (Asia/Baku) and either no hours or a valid start < end pair. */
+export function isDeliveryWindowOk(win: DeliveryWindowInput | null | undefined, now: Date = new Date()): boolean {
+  if (!win) return true;
+  if (!isCalendarDate(win.date) || win.date < bakuTodayIso(now)) return false;
+  const hasStart = typeof win.start === "string" && win.start.length > 0;
+  const hasEnd = typeof win.end === "string" && win.end.length > 0;
+  if (hasStart !== hasEnd) return false;
+  if (!hasStart) return true;
+  if (!CLOCK.test(win.start!) || !CLOCK.test(win.end!)) return false;
+  return win.end! > win.start!;
 }
 
 /** A chosen day must name a real day; "as soon as possible" needs nothing more. No answer at all is allowed for now. */

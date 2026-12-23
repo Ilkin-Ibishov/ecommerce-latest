@@ -39,6 +39,8 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
   // #505: the pin read from the customer's WhatsApp location link.
   const [pin, setPin] = useState<MapPoint | null>(null);
   const [notes, setNotes] = useState("");
+  // #614: optional agreed delivery/pickup window (Asia/Baku day + optional hours).
+  const [windowInput, setWindowInput] = useState({ date: "", start: "", end: "" });
   // S10: city and delivery method, once the store has methods; the fee then comes from the method.
   const [city, setCityState] = useState("");
   const [methodId, setMethodIdState] = useState("");
@@ -78,6 +80,13 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
       setPhoneError(t("Admin.OrderDesk.err_invalid_phone"));
       return;
     }
+    const agreedWindow = windowInput.date
+      ? { date: windowInput.date, start: windowInput.start || null, end: windowInput.end || null }
+      : undefined;
+    if (agreedWindow && ((windowInput.start === "") !== (windowInput.end === "") || (windowInput.start !== "" && windowInput.end <= windowInput.start))) {
+      setError(t("DeliveryTime.agreedWindowInvalid"));
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -96,6 +105,7 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
           displayed_total: serverTotals?.subtotal ?? subtotal,
           ...(serverTotals ? { displayed_delivery_fee: serverTotals.delivery_fee } : {}),
           ...(method ? { city, delivery_method_id: method.id } : {}),
+          ...(agreedWindow ? { delivery_window: agreedWindow } : {}),
         }),
       });
       const body = await res.json().catch(() => ({}));
@@ -125,7 +135,7 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
 
   return {
     source, setSource, name, setName, phone, setPhone, phoneError, address, setAddress, details, setDetails, pin, setPin, notes, setNotes,
-    city, setCity, methodId, setMethodId, delivery, method,
+    city, setCity, methodId, setMethodId, delivery, method, windowInput, setWindowInput,
     lines, setLines, subtotal, serverTotals, saving, error, submit,
   };
 }

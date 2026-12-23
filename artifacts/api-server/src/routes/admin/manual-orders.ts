@@ -13,7 +13,7 @@ import { isStErrorCode, sendDbError } from "../../lib/db-error";
 import type { DbHandle } from "../../lib/store-db";
 import { storeIdOf } from "../../lib/store-scope";
 import { addressArg } from "../../lib/address-details";
-import { isDeliveryTimeOk, scheduleArg } from "../../lib/delivery-time";
+import { isDeliveryTimeOk, isDeliveryWindowOk, scheduleArg } from "../../lib/delivery-time";
 
 // S9 (rules §4, design note s9-manual-orders §3): staff type a phone or WhatsApp order. Priced like checkout with the
 // current list prices and the store's fee rule or the chosen delivery method (S10) (no coupon), placed by place_manual_order in one transaction that holds
@@ -82,6 +82,10 @@ router.post("/admin/orders/manual", requireTeam, guard("POST /admin/orders/manua
   const parsed = CreateManualOrderBody.safeParse(req.body);
   if (!parsed.success || parsed.data.items.some((i) => !Number.isInteger(i.quantity)) || !isDeliveryTimeOk(parsed.data.delivery_time)) {
     res.status(400).json({ error: "invalid_input" });
+    return;
+  }
+  if (!isDeliveryWindowOk(parsed.data.delivery_window)) {
+    res.status(400).json({ error: "invalid_delivery_window" });
     return;
   }
   const body = parsed.data;
@@ -166,6 +170,21 @@ router.post("/admin/orders/manual", requireTeam, guard("POST /admin/orders/manua
     }
     sendDbError(req, res, error, { logMessage: "Failed to place a manual order" });
     return;
+  }
+
+  // #614: record the agreed delivery window on the new phone/WhatsApp order (and in order_window_changes).
+  if (body.delivery_window) {
+    const { error: winErr } = await db.rpc("set_order_delivery_window", {
+      p_order: orderId,
+      p_actor: actorId,
+      p_day: body.delivery_window.date,
+      p_start: body.delivery_window.start ?? undefined,
+      p_end: body.delivery_window.end ?? undefined,
+    });
+    if (winErr) {
+      sendDbError(req, res, winErr, { logMessage: "Failed to save agreed delivery window on manual order" });
+      return;
+    }
   }
 
   writeAudit({

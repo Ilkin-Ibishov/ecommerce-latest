@@ -2,12 +2,13 @@ import { useI18n } from "@/lib/i18n/context";
 import { getStatusLabelFactory } from "./status-label";
 import { RefusedLinesInput } from "./RefusedLinesInput";
 import { Notice } from "@/components/ui/notice";
+import { bakuNow } from "@/lib/delivery-time";
 
 import { dButtonVariants } from "@/components/ui/button";
 export function OrderStatusPanel({
   order, canSetFee, canSetStatus, newStatus, setNewStatus, saving, saved, deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved,
   selectableStatuses, isTerminalStatus, stockNoticeKey, handleSaveFee, handleSaveStatus, refused, setRefused,
-  cancelReason, setCancelReason,
+  cancelReason, setCancelReason, windowInput, setWindowInput,
 }: {
   order: any;
   /** #541: the delivery fee needs orders.delivery_fee (S13); the status orders.manage. */
@@ -32,6 +33,9 @@ export function OrderStatusPanel({
   /** #497 (BR-16): why the order is cancelled, asked when cancelled is picked. */
   cancelReason: string;
   setCancelReason: (value: string) => void;
+  /** #614: optional agreed delivery/pickup window when confirming pending -> phone_verified. */
+  windowInput: { date: string; start: string; end: string };
+  setWindowInput: (value: { date: string; start: string; end: string }) => void;
 }) {
   const { t } = useI18n();
   const getStatusLabel = getStatusLabelFactory(t, order?.is_pickup === true);
@@ -90,6 +94,25 @@ export function OrderStatusPanel({
             {saving ? t("Admin.Common.saving") : saved ? t("Admin.OrderDetail.saved") : t("Admin.OrderDetail.saveStatus")}
           </button>
         </div>
+        {newStatus === "phone_verified" && order.status === "pending" && (
+          <div className="space-y-2 border-t border-border pt-3">
+            <p className="text-sm font-medium text-ink">
+              {t(order.is_pickup ? "DeliveryTime.agreedWindowPickupTitle" : "DeliveryTime.agreedWindowTitle")}
+            </p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <input type="date" aria-label={t("DeliveryTime.dayLabel")} min={bakuNow().day} value={windowInput.date} disabled={saving}
+                onChange={(e) => setWindowInput({ ...windowInput, date: e.target.value })}
+                className="h-10 rounded-[10px] border border-input bg-background px-2 text-sm text-ink" />
+              <input type="time" aria-label={t("DeliveryTime.agreedWindowFrom")} value={windowInput.start} disabled={saving}
+                onChange={(e) => setWindowInput({ ...windowInput, start: e.target.value })}
+                className="h-10 rounded-[10px] border border-input bg-background px-2 text-sm text-ink" />
+              <input type="time" aria-label={t("DeliveryTime.agreedWindowTo")} value={windowInput.end} disabled={saving}
+                onChange={(e) => setWindowInput({ ...windowInput, end: e.target.value })}
+                className="h-10 rounded-[10px] border border-input bg-background px-2 text-sm text-ink" />
+            </div>
+            <p className="text-xs text-muted-foreground">{t("DeliveryTime.agreedWindowHint")}</p>
+          </div>
+        )}
         {newStatus === "cancelled" && newStatus !== order.status && (
           <div className="space-y-1">
             <label htmlFor="order-cancel-reason" className="block text-sm font-medium text-ink">{t("Admin.OrderDetail.cancelReasonLabel")}</label>

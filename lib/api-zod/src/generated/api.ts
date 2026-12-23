@@ -3832,6 +3832,11 @@ export const CreateManualOrderBody = zod.object({
   "date": zod.string().regex(createManualOrderBodyDeliveryTimeDateRegExp).optional().describe('Required with choice date. One of the days of GET \/delivery-methods\/{id}\/days.'),
   "slot_id": zod.string().uuid().optional().describe('Required with choice date when the store has hours of that kind.')
 }).optional().describe('#508. When the customer wants the order: as soon as possible, or a day (with hours when the store has set them).'),
+  "delivery_window": zod.object({
+  "date": zod.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  "start": zod.string().regex(/^\d{2}:\d{2}$/).nullish(),
+  "end": zod.string().regex(/^\d{2}:\d{2}$/).nullish()
+}).optional().describe('#614. Agreed delivery or pickup day (Asia/Baku YYYY-MM-DD) and optional time range (HH:MM).'),
   "source": zod.enum(['phone', 'whatsapp']),
   "customer_name": zod.string().min(1).max(createManualOrderBodyCustomerNameMax),
   "customer_phone": zod.string().min(1).max(createManualOrderBodyCustomerPhoneMax),
@@ -3987,6 +3992,25 @@ export const ChangeOrderAddressResponse = zod.object({
   "notify_courier": zod.boolean().describe('A courier already has the order and sees the change on their screen.')
 })
 
+export const SetOrderDeliveryWindowParams = zod.object({
+  "id": zod.string()
+})
+
+export const SetOrderDeliveryWindowBody = zod.object({
+  "date": zod.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  "start": zod.string().regex(/^\d{2}:\d{2}$/).nullish(),
+  "end": zod.string().regex(/^\d{2}:\d{2}$/).nullish()
+})
+
+export const SetOrderDeliveryWindowResponse = zod.object({
+  "changed": zod.boolean(),
+  "promised_from": zod.string(),
+  "promised_to": zod.string(),
+  "delivery_time_choice": zod.string(),
+  "delivery_slot_start": zod.string().nullable(),
+  "delivery_slot_end": zod.string().nullable()
+})
+
 
 /**
  * S9. Staff and owner. Kept as written. An answered call clears "confirm again"; confirm also moves a pending order to phone_verified.
@@ -4079,7 +4103,12 @@ export const UpdateOrderStatusBody = zod.object({
   "quantity": zod.number().min(1)
 })).optional().describe('S4. Only with status delivered. Units of tracked lines the customer refused; they stay with the courier until received.'),
   "pickup_payment_method": zod.enum(['cash', 'card']).optional().describe('S7 (#346). Only with status delivered on a pickup order; how the customer paid at the shop. Cash counts into the cash box.'),
-  "cancel_reason": zod.string().max(updateOrderStatusBodyCancelReasonMax).optional().describe('#497. Only with status cancelled, by the owner. Why the order is cancelled; required with every cancel.')
+  "cancel_reason": zod.string().max(updateOrderStatusBodyCancelReasonMax).optional().describe('#497. Only with status cancelled, by the owner. Why the order is cancelled; required with every cancel.'),
+  "delivery_window": zod.object({
+  "date": zod.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  "start": zod.string().regex(/^\d{2}:\d{2}$/).nullish(),
+  "end": zod.string().regex(/^\d{2}:\d{2}$/).nullish()
+}).optional().describe('#614. Agreed delivery or pickup day (Asia/Baku YYYY-MM-DD) and optional time range (HH:MM).')
 })
 
 export const UpdateOrderStatusResponse = zod.object({

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { UpdateOrderNotesBody, UpdateOrderStatusBody as GeneratedUpdateOrderStatusBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
+import { isDeliveryWindowOk } from "../../lib/delivery-time";
 import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
@@ -220,7 +221,11 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
     res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
-  const { status, delivery_fee_azn, refused_lines, pickup_payment_method, cancel_reason } = parsed.data;
+  const { status, delivery_fee_azn, refused_lines, pickup_payment_method, cancel_reason, delivery_window } = parsed.data;
+  if (delivery_window !== undefined && !isDeliveryWindowOk(delivery_window)) {
+    res.status(400).json({ error: "invalid_delivery_window" });
+    return;
+  }
   // #493: a failed delivery attempt needs its reason, which the attempt endpoint records (#496), not a bare status.
   if (status === "delivery_failed") {
     res.status(409).json({ error: "invalid_status_transition" });
@@ -402,6 +407,20 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
   }
 
   // Read order contact/totals for notifications (and response when only fee changed)
+  if (delivery_window !== undefined) {
+    const { error: winErr } = await admin.rpc("set_order_delivery_window", {
+      p_order: rawId,
+      p_actor: ctx.user.id,
+      p_day: delivery_window.date,
+      p_start: delivery_window.start ?? undefined,
+      p_end: delivery_window.end ?? undefined,
+    });
+    if (winErr) {
+      sendDbError(req, res, winErr, { logMessage: "Failed to set order delivery window" });
+      return;
+    }
+  }
+
   const { data: order, error: fetchErr } = await admin
     .from("orders")
     .select("id, customer_phone, status, delivery_fee_azn, total_azn")

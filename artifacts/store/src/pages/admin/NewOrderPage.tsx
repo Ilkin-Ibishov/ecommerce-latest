@@ -12,6 +12,7 @@ import { DeliveryPicker } from "@/components/delivery/DeliveryPicker";
 import { LocationLinkField } from "@/components/admin/order-desk/LocationLinkField";
 import { AddressDetailsFields } from "@/components/delivery/AddressDetailsFields";
 import { feeOf } from "@/lib/delivery";
+import { bakuNow } from "@/lib/delivery-time";
 import { cn } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StickyActionBar } from "@/components/ui/sticky-action-bar";
@@ -92,6 +93,20 @@ export default function NewOrderPage() {
             onMethodChange={form.setMethodId}
             disabled={form.saving}
           />
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label={t("DeliveryTime.dayLabel")} hint={t("DeliveryTime.agreedWindowHint")}>
+              <Input type="date" min={bakuNow().day} value={form.windowInput.date} disabled={form.saving}
+                onChange={(e) => form.setWindowInput({ ...form.windowInput, date: e.target.value })} />
+            </Field>
+            <Field label={t("DeliveryTime.agreedWindowFrom")}>
+              <Input type="time" value={form.windowInput.start} disabled={form.saving}
+                onChange={(e) => form.setWindowInput({ ...form.windowInput, start: e.target.value })} />
+            </Field>
+            <Field label={t("DeliveryTime.agreedWindowTo")}>
+              <Input type="time" value={form.windowInput.end} disabled={form.saving}
+                onChange={(e) => form.setWindowInput({ ...form.windowInput, end: e.target.value })} />
+            </Field>
+          </div>
           <Field label={t("Admin.OrderDesk.notes")} hint={t("Admin.OrderDesk.notesHint")}>
             <Textarea rows={2} value={form.notes} onChange={(e) => form.setNotes(e.target.value)} maxLength={1000} />
           </Field>

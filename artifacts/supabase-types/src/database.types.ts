@@ -7423,6 +7423,16 @@ export type Database = {
           total_azn: number;
         }[];
       };
+      set_order_delivery_window: {
+        Args: {
+          p_actor: string;
+          p_day: string;
+          p_end?: string;
+          p_order: string;
+          p_start?: string;
+        };
+        Returns: Json;
+      };
       set_order_status: {
         Args: {
           p_actor: string;
