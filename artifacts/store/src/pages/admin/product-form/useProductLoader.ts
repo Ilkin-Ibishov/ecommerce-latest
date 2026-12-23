@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { selectCategoryOptions, selectProductForEdit, selectProductSpecs } from "@/lib/queries/admin-reads";
+import { orderCategoryOptions } from "./category-options";
 import { isNoRowError, readErrorText } from "@/lib/supabase/read-error";
 import { LANGS, defaultTranslations } from "./constants";
 import type { ImageItem, SpecRow } from "./constants";
@@ -30,23 +31,6 @@ export interface ProductLoaderSetters {
   setCategoryIds: (v: string[]) => void;
   setSpecs: (v: SpecRow[]) => void;
   setInitialSnapshot: (v: string | null) => void;
-}
-
-/** Main categories in their manual order, each followed by its subcategories (S12c); a sub carries its parent's names. */
-type CategoryOptionRow = { id: string; slug: string; parent_id: string | null; position: number | null; category_translations: unknown };
-type CategoryOption = CategoryOptionRow & { parent_translations?: unknown; parent_slug?: string };
-
-function orderCategoryOptions(rows: CategoryOptionRow[]): CategoryOption[] {
-  const byPosition = (a: CategoryOptionRow, b: CategoryOptionRow) => (a.position ?? 0) - (b.position ?? 0) || String(a.slug).localeCompare(String(b.slug));
-  const roots = rows.filter((r) => !r.parent_id).sort(byPosition);
-  const out: CategoryOption[] = [];
-  for (const root of roots) {
-    out.push(root);
-    for (const sub of rows.filter((r) => r.parent_id === root.id).sort(byPosition)) {
-      out.push({ ...sub, parent_translations: root.category_translations, parent_slug: root.slug });
-    }
-  }
-  return out;
 }
 
 export function useProductLoader(productId: string | undefined, retryCount: number, s: ProductLoaderSetters) {

@@ -87,7 +87,13 @@ export function useReceiptEntries(params: Params) {
     queue.push(entry);
   }, [queue]);
 
+  /** A code that was not found is a product now: its line goes on, in its own place, with the numbers just agreed. */
+  const resolve = useCallback(({ reason: _reason, ...entry }: FailedEntry, product: EntryProduct, quantity: number, unitCost: number) => {
+    setFailed((all) => all.filter((e) => e.key !== entry.key));
+    queue.push({ ...entry, name: product.title, product, quantity, unitCost });
+  }, [queue]);
+
   const forgetGrown = useCallback(() => setGrown(null), []);
 
-  return { pending, failed, grown, add, remove, retry, forgetGrown };
+  return { pending, failed, grown, add, remove, retry, resolve, forgetGrown };
 }

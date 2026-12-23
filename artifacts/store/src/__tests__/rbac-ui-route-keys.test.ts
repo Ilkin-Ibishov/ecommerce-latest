@@ -63,6 +63,8 @@ describe("#541 the UI uses the API's keys", () => {
     ["New receipt", "POST /admin/receipts", "stock.manage", "pages/admin/ReceiptsPage.tsx"],
     ["New stocktake", "POST /admin/stocktakes", "stock.manage", "pages/admin/StocktakesPage.tsx"],
     ["Supplier add", "POST /admin/suppliers", "stock.manage", "pages/admin/SuppliersPage.tsx"],
+    ["Product created from a receipt", "POST /admin/products", "products.manage", "pages/admin/ReceiptDetailPage.tsx"],
+    ["Supplier add from a receipt", "POST /admin/suppliers", "stock.manage", "pages/admin/ReceiptDetailPage.tsx"],
     ["Supplier delete", "DELETE /admin/suppliers/:id", "stock.adjust", "pages/admin/SuppliersPage.tsx"],
     ["Quick stock set", "PATCH /admin/products/:id/stock", "stock.adjust", "pages/admin/InventoryPage.tsx"],
     ["Inventory hold", "POST /admin/reservations", "orders.manage|counter.manage", "pages/admin/InventoryPage.tsx"],

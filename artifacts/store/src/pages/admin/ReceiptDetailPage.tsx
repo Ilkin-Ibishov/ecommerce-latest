@@ -241,6 +241,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
             key={receipt.id}
             seesCost={seesCost}
             canLookup={can("counter.view")}
+            canCreateProduct={can("products.manage")}
             disabled={actionLoading}
             nextSortOrder={lines.reduce((max, l) => Math.max(max, l.sort_order ?? 0), 0) + 1}
             onAddLine={handleAddLine}

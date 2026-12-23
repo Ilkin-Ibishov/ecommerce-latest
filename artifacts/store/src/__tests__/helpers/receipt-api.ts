@@ -30,6 +30,10 @@ export function receiptApi() {
     failUpdate: false,
     calls: [] as string[],
     failSave: false,
+    /** Bodies of POST /admin/products, and the error it answers with instead of a product. */
+    products: [] as Array<Record<string, unknown>>,
+    productError: null as Error | null,
+    failVariants: false,
     failRead: false,
     /** Holds every lookup until it is released, for tests of a slow answer. */
     hold: null as Promise<void> | null,
@@ -85,6 +89,17 @@ export function receiptApi() {
       return { success: true };
     }
     if (pathname === "/api/admin/receipts/r-1/copy") return { id: "r-2", receipt_number: "GR-2026-0006", created: true };
+    if (pathname === "/api/admin/products") {
+      if (state.productError) throw state.productError;
+      const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      state.products.push(body);
+      return { id: "p-new" };
+    }
+    if (pathname === "/api/admin/products/p-new/variants") {
+      if (state.failVariants) throw new Error("offline");
+      return { variants: [{ id: "v-new", sku: null, price: state.products.at(-1)!.price, is_default: true }] };
+    }
+    if (pathname === "/api/admin/suppliers" && init?.method === "POST") return { id: "s-new", ...JSON.parse(String(init.body)) };
     if (pathname === "/api/admin/suppliers") {
       if (state.suppliers instanceof Error) throw state.suppliers;
       return state.suppliers;

@@ -104,6 +104,13 @@ export default {
     makeCopy: "Yeni qaralama yarat",
     copyLink: "Yeni qəbz",
     copiedFrom: "Əvəz etdiyi qəbz",
+    createProduct: "Məhsul yarat",
+    createAndAdd: "Yarat və əlavə et",
+    productHint: "Məhsul müştəriyə dərhal görünür, qəbz təsdiqlənənə qədər stokda yoxdur. Şəkli məhsul səhifəsində əlavə edin.",
+    nameRequired: "Məhsulun adını yazın.",
+    productNameTaken: "Bu adda məhsul artıq var. Adı dəyişin və ya onu axtarışla tapın.",
+    productPlanLimit: "Tarifinizdəki məhsul sayı dolub.",
+    productNotCreated: "Məhsul yaradılmadı. Yenidən cəhd edin.",
   },
   Stocktakes: {
     loadingCounter: "Sayğac yüklənir…",
