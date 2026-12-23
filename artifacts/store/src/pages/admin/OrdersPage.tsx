@@ -11,7 +11,8 @@ import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { formatDate } from "@/lib/format-date";
 import { pendingOrderAgeDays } from "@/lib/pending-order-age";
-import { isOrderWindowLate, orderTimeText } from "@/lib/delivery-time";
+import { orderTimeText } from "@/lib/delivery-time";
+import { isOrderLate, ORDER_DUE_FILTERS, parseOrderDueFilter, type OrderDueFilter } from "@/lib/order-due";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Money } from "@/components/ui/money";
 import { OrderMarkBadges, useOrderMarks } from "@/components/admin/order-desk/OrderMarkBadges";
@@ -54,20 +55,35 @@ function toEndOfDayIso(dateStr: string): string | undefined {
   return new Date(`${dateStr}T23:59:59.999+04:00`).toISOString();
 }
 
-// Preserves the prior URL-state behavior, including `status`, `from`, `to` params:
-// page omitted when 1, status/q/from/to omitted when empty.
-function ordersHref(p: number, s: string | undefined, q: string | undefined, f: string, td: string) {
+interface OrdersQuery {
+  page?: number;
+  status?: string;
+  q?: string;
+  from?: string;
+  to?: string;
+  due?: OrderDueFilter | "";
+}
+
+// URL state: page omitted when 1, status/q/from/to/due omitted when empty.
+function ordersHref({ page = 1, status, q, from, to, due }: OrdersQuery) {
   const ps = new URLSearchParams();
-  if (p > 1) ps.set("page", String(p));
-  if (s) ps.set("status", s);
+  if (page > 1) ps.set("page", String(page));
+  if (status) ps.set("status", status);
   if (q) ps.set("q", q);
-  if (f) ps.set("from", f);
-  if (td) ps.set("to", td);
+  if (from) ps.set("from", from);
+  if (to) ps.set("to", to);
+  if (due) ps.set("due", due);
   const qs = ps.toString();
   return `/admin/orders${qs ? `?${qs}` : ""}`;
 }
 
-function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate: string; toDate: string }) {
+const DUE_KEYS = {
+  today: "Admin.Orders.dueToday",
+  tomorrow: "Admin.Orders.dueTomorrow",
+  late: "Admin.Orders.dueLate",
+} as const;
+
+function OrdersListView({ status, fromDate, toDate, due }: { status: string; fromDate: string; toDate: string; due: OrderDueFilter | "" }) {
   const { t, locale } = useI18n();
   const [, navigate] = useLocation();
 
@@ -83,15 +99,16 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
         status,
         from: fromIso,
         to: toIso,
+        due,
       }),
-    [status, fromIso, toIso],
+    [status, fromIso, toIso, due],
   );
 
   const { rows, count, loading, error, refetch, page, totalPages, search, searchInput, setSearchInput } = useAdminList<OrderRow>({
     fetcher,
     basePath: "/admin/orders",
     pageSize: PAGE_SIZE,
-    deps: [status, fromDate, toDate],
+    deps: [status, fromDate, toDate, due],
   });
   const marks = useOrderMarks(rows.map((o) => String(o.id)));
   const loadedAt = useMemo(() => new Date(), [rows]);
@@ -102,7 +119,8 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
     return () => window.clearInterval(id);
   }, []);
 
-  const buildHref = (p: number, s?: string, q?: string, f = fromDate, td = toDate) => ordersHref(p, s, q, f, td);
+  const buildHref = (page: number, q: string | undefined, from = fromDate, to = toDate) =>
+    ordersHref({ page, status, q, from, to, due });
 
   // Column set / labels preserved from the prior hand-rolled table (R6.3, R6.5, R6.6); the cells wear design D.
   const columns: Column<OrderRow>[] = [
@@ -156,7 +174,7 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
           {o.delivery_fee_azn === null && o.status !== "pending" && (
             <Badge variant="warning">{t("Admin.Orders.feeNotSet")}</Badge>
           )}
-          {/* #508, #614: the agreed/chosen day and hours, plus late warning if started and not yet left. */}
+          {/* #508, #614, #507: the agreed/chosen day and hours, plus the late warning (one rule with the Late list). */}
           {!FINISHED.has(o.status) && (() => {
             const when = orderTimeText(o, locale, t);
             return (
@@ -164,7 +182,7 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
                 {when && o.delivery_time_choice === "date" && (
                   <Badge variant="neutral">{t("DeliveryTime.scheduledFor").replace("{day}", when)}</Badge>
                 )}
-                {isOrderWindowLate(o, now) && (
+                {isOrderLate(o, now) && (
                   <Badge variant="danger">{t("DeliveryTime.late")}</Badge>
                 )}
               </>
@@ -206,7 +224,7 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
             type="date"
             aria-label={t("Admin.Orders.fromDate")}
             value={fromDate}
-            onChange={(e) => navigate(buildHref(1, status, search, e.target.value, toDate), { replace: true })}
+            onChange={(e) => navigate(buildHref(1, search, e.target.value, toDate), { replace: true })}
             className={DATE_INPUT}
           />
           <span aria-hidden="true" className="text-subtle">–</span>
@@ -214,7 +232,7 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
             type="date"
             aria-label={t("Admin.Orders.toDate")}
             value={toDate}
-            onChange={(e) => navigate(buildHref(1, status, search, fromDate, e.target.value), { replace: true })}
+            onChange={(e) => navigate(buildHref(1, search, fromDate, e.target.value), { replace: true })}
             className={DATE_INPUT}
           />
         </div>
@@ -242,7 +260,7 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
         }
       />
 
-      <Pagination page={page} totalPages={totalPages} buildHref={(p) => buildHref(p, status, search)} />
+      <Pagination page={page} totalPages={totalPages} buildHref={(p) => buildHref(p, search)} />
     </div>
   );
 }
@@ -258,6 +276,7 @@ export default function AdminOrdersPage() {
   const fromDate = params.get("from") ?? "";
   const toDate = params.get("to") ?? "";
   const q = params.get("q") ?? "";
+  const due = parseOrderDueFilter(params.get("due"));
   // S9: sellers see the list and take orders; export stays the owner's (GET /admin/orders/export: OWNER, §4.4).
   // #541: moving a courier's orders needs orders.manage (POST /admin/couriers/:id/reassign).
   const { isOwner, can } = useAdminRole();
@@ -266,11 +285,11 @@ export default function AdminOrdersPage() {
   const [reassignOpen, setReassignOpen] = useState(false);
 
   const tabs = [
-    { key: "", label: t("Admin.Orders.statusAll"), href: ordersHref(1, "", q, fromDate, toDate) },
+    { key: "", label: t("Admin.Orders.statusAll"), href: ordersHref({ q, from: fromDate, to: toDate, due }) },
     ...STATUSES.map((s) => ({
       key: s,
       label: STATUS_KEYS[s] ? t(STATUS_KEYS[s]) : s.replace(/_/g, " "),
-      href: ordersHref(1, s, q, fromDate, toDate),
+      href: ordersHref({ status: s, q, from: fromDate, to: toDate, due }),
     })),
     {
       key: "aged_holds",
@@ -279,6 +298,16 @@ export default function AdminOrdersPage() {
     },
   ];
   const activeTab = isAgedHolds ? "aged_holds" : status;
+  // #507: open orders by the day they are due; kept with the status tab, search and dates.
+  const dueTabs = [
+    { key: "", label: t("Admin.Orders.dueAny"), href: ordersHref({ status, q, from: fromDate, to: toDate }) },
+    ...ORDER_DUE_FILTERS.map((d) => ({
+      key: d,
+      label: t(DUE_KEYS[d]),
+      href: ordersHref({ status, q, from: fromDate, to: toDate, due: d }),
+      testId: `orders-due-${d}`,
+    })),
+  ];
 
   return (
     <div className="space-y-5 md:space-y-6">
@@ -299,11 +328,12 @@ export default function AdminOrdersPage() {
       {reassignOpen && can("orders.manage") && <CourierReassignPanel />}
       {exporter.error}
       <ChipLinks items={tabs} active={activeTab} ariaLabel={t("Admin.Orders.columnStatus")} />
+      {!isAgedHolds && <ChipLinks items={dueTabs} active={due} ariaLabel={t("Admin.Orders.dueAria")} />}
       {/* Remount on status/view change so the bound fetcher refetches. */}
       {isAgedHolds ? (
         <AgedOrderHoldsView key={`aged-${agedHours}`} hours={agedHours} />
       ) : (
-        <OrdersListView key={status} status={status} fromDate={fromDate} toDate={toDate} />
+        <OrdersListView key={`${status}:${due}`} status={status} fromDate={fromDate} toDate={toDate} due={due} />
       )}
     </div>
   );
