@@ -2114,6 +2114,63 @@ BEGIN
 END;
 $function$
 
+function | add_payment_channel_rate(p_channel_id uuid, p_pct numeric, p_fixed_fee numeric, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.add_payment_channel_rate(p_channel_id uuid, p_pct numeric, p_fixed_fee numeric, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_ch public.payment_channels%ROWTYPE;
+  v_fixed numeric := COALESCE(p_fixed_fee, 0);
+  v_max_pct numeric;
+  v_rate public.payment_channel_rates%ROWTYPE;
+  v_rate_at timestamptz;
+BEGIN
+  v_store := public.rbac_require_owner(p_session_user);
+
+  PERFORM public.bank_lock(v_store);
+
+  SELECT pc.* INTO v_ch
+  FROM public.payment_channels pc
+  WHERE pc.store_id = v_store AND pc.id = p_channel_id
+  FOR SHARE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Payment channel not found' USING ERRCODE = 'ST016';
+  END IF;
+
+  v_max_pct := CASE WHEN v_ch.kind = 'pos' THEN 10 ELSE 30 END;
+  IF p_pct IS NULL OR p_pct < 0 OR p_pct > v_max_pct OR p_pct <> round(p_pct, 2) THEN
+    RAISE EXCEPTION 'Commission rate must be from 0 to % with at most two decimals', v_max_pct USING ERRCODE = 'ST177';
+  END IF;
+  IF v_fixed < 0 OR v_fixed > 100 OR v_fixed <> round(v_fixed, 2) THEN
+    RAISE EXCEPTION 'Fixed fee must be from 0 to 100 with at most two decimals' USING ERRCODE = 'ST177';
+  END IF;
+
+  SELECT GREATEST(
+    clock_timestamp(),
+    COALESCE(max(r.created_at) + interval '1 microsecond', clock_timestamp())
+  )
+  INTO v_rate_at
+  FROM public.payment_channel_rates r
+  WHERE r.store_id = v_store AND r.channel_id = v_ch.id;
+
+  INSERT INTO public.payment_channel_rates (store_id, channel_id, pct, fixed_fee, created_by, created_at)
+  VALUES (v_store, v_ch.id, p_pct, v_fixed, p_session_user, v_rate_at)
+  RETURNING * INTO v_rate;
+
+  RETURN jsonb_build_object(
+    'id', v_rate.id,
+    'channel_id', v_rate.channel_id,
+    'pct', v_rate.pct,
+    'fixed_fee', v_rate.fixed_fee,
+    'created_by', v_rate.created_by,
+    'created_at', v_rate.created_at
+  );
+END;
+$function$
+
 function | add_store_isolation(p_table regclass, p_append_only boolean) | CREATE OR REPLACE FUNCTION public.add_store_isolation(p_table regclass, p_append_only boolean DEFAULT false)
  RETURNS void
  LANGUAGE plpgsql
@@ -3420,16 +3477,109 @@ DECLARE
   v_val text;
   v_delta numeric;
   v_rate numeric;
+  v_installment_default integer;
+  v_missing_rate jsonb;
+  v_today date := public.money_day(now());
+  v_today_bank jsonb;
+  v_today_by_channel jsonb;
   v_days jsonb;
   v_transit numeric;
   v_transit_comm numeric;
 BEGIN
   SELECT c.* INTO v_start FROM public.bank_checks c WHERE c.store_id = p_store_id AND c.kind = 'start';
-  SELECT s.commission_pct INTO v_rate FROM public.bank_settings s WHERE s.store_id = p_store_id;
+  SELECT s.commission_pct, s.installment_default_months
+  INTO v_rate, v_installment_default
+  FROM public.bank_settings s
+  WHERE s.store_id = p_store_id;
   v_rate := COALESCE(v_rate, 0);
+
+  -- BR-19: active channels with no rate row belong in the owner's Today queue (0 % is a rate row, not missing).
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+    'id', pc.id,
+    'kind', pc.kind,
+    'label', pc.label,
+    'bank_name', pc.bank_name,
+    'term_months', pc.term_months
+  ) ORDER BY (pc.kind <> 'pos'), pc.created_at ASC, pc.term_months ASC NULLS FIRST, pc.id ASC), '[]'::jsonb)
+  INTO v_missing_rate
+  FROM public.payment_channels pc
+  WHERE pc.store_id = p_store_id
+    AND pc.active
+    AND NOT EXISTS (
+      SELECT 1 FROM public.payment_channel_rates r
+      WHERE r.store_id = p_store_id AND r.channel_id = pc.id
+    );
+
+  -- Today's expected bank summary (Asia/Baku) from stored payment estimates (legacy fallback only for channel_id NULL).
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+    'channel_id', ch.channel_id,
+    'label', ch.label,
+    'bank_name', ch.bank_name,
+    'kind', ch.kind,
+    'term_months', ch.term_months,
+    'gross', ch.gross::numeric(14,2),
+    'estimated_commission', CASE WHEN ch.has_missing_rate THEN NULL ELSE ch.est_comm::numeric(14,2) END,
+    'expected_net', CASE WHEN ch.has_missing_rate THEN NULL ELSE round(ch.gross - ch.est_comm, 2)::numeric(14,2) END,
+    'has_missing_rate', ch.has_missing_rate
+  ) ORDER BY ch.gross DESC, ch.label ASC NULLS LAST), '[]'::jsonb)
+  INTO v_today_by_channel
+  FROM (
+    SELECT
+      i.channel_id,
+      pc.label,
+      pc.bank_name,
+      pc.kind,
+      pc.term_months,
+      COALESCE(sum(i.amount), 0) AS gross,
+      COALESCE(bool_or(i.channel_id IS NOT NULL AND i.commission_est IS NULL AND i.source <> 'return_refund'), false) AS has_missing_rate,
+      COALESCE(sum(CASE
+        WHEN i.channel_id IS NOT NULL THEN i.commission_est
+        WHEN i.source <> 'return_refund' THEN round(i.amount * v_rate / 100, 2)
+        ELSE 0
+      END), 0) AS est_comm
+    FROM public.bank_money_items(p_store_id) i
+    LEFT JOIN public.payment_channels pc ON pc.store_id = p_store_id AND pc.id = i.channel_id
+    WHERE i.business_date = v_today AND i.method IN ('card', 'installment')
+    GROUP BY i.channel_id, pc.label, pc.bank_name, pc.kind, pc.term_months
+  ) ch;
+
+  SELECT jsonb_build_object(
+    'day', v_today,
+    'card_gross', t.card_gross::numeric(14,2),
+    'known_commission', t.known_comm::numeric(14,2),
+    'estimated_commission', CASE WHEN t.has_missing_rate THEN NULL ELSE t.known_comm::numeric(14,2) END,
+    'expected_net', CASE WHEN t.has_missing_rate THEN NULL ELSE round(t.card_gross - t.known_comm, 2)::numeric(14,2) END,
+    'card_to_card', t.card_to_card::numeric(14,2),
+    'total_expected', CASE WHEN t.has_missing_rate THEN NULL ELSE round(t.card_gross - t.known_comm + t.card_to_card, 2)::numeric(14,2) END,
+    'has_missing_rate', t.has_missing_rate,
+    'by_channel', v_today_by_channel
+  )
+  INTO v_today_bank
+  FROM (
+    SELECT
+      COALESCE(sum(i.amount) FILTER (WHERE i.method IN ('card', 'installment')), 0) AS card_gross,
+      COALESCE(sum(i.amount) FILTER (WHERE i.method = 'card_to_card'), 0) AS card_to_card,
+      COALESCE(bool_or(i.channel_id IS NOT NULL AND i.commission_est IS NULL AND i.source <> 'return_refund')
+        FILTER (WHERE i.method IN ('card', 'installment')), false) AS has_missing_rate,
+      COALESCE(sum(CASE
+        WHEN i.channel_id IS NOT NULL THEN i.commission_est
+        WHEN i.source <> 'return_refund' THEN round(i.amount * v_rate / 100, 2)
+        ELSE 0
+      END) FILTER (WHERE i.method IN ('card', 'installment')), 0) AS known_comm
+    FROM public.bank_money_items(p_store_id) i
+    WHERE i.business_date = v_today
+  ) t;
+
   IF v_start.id IS NULL THEN
-    RETURN jsonb_build_object('started', false, 'commission_pct', v_rate);
+    RETURN jsonb_build_object(
+      'started', false,
+      'commission_pct', v_rate,
+      'installment_default_months', v_installment_default,
+      'channels_missing_rate', v_missing_rate,
+      'today_bank', v_today_bank
+    );
   END IF;
+
   SELECT c.* INTO v_last FROM public.bank_checks c
   WHERE c.store_id = p_store_id
     AND NOT EXISTS (SELECT 1 FROM public.bank_checks n WHERE n.prev_check_id = c.id);
@@ -3482,6 +3632,9 @@ BEGIN
   RETURN jsonb_build_object(
     'started', true,
     'commission_pct', v_rate,
+    'installment_default_months', v_installment_default,
+    'channels_missing_rate', v_missing_rate,
+    'today_bank', v_today_bank,
     'started_at', v_start.created_at,
     'first_card_day', public.money_day(v_start.created_at) - 5,
     'last_check_id', v_last.id,
@@ -3597,9 +3750,22 @@ function | bank_state(p_session_user uuid) | CREATE OR REPLACE FUNCTION public.b
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
+DECLARE
+  v_res jsonb;
+  v_is_owner boolean;
 BEGIN
   PERFORM public.require_permission(p_session_user, ARRAY['money.view']);
-  RETURN public.bank_expected(public.default_store_id());
+  v_res := public.bank_expected(public.default_store_id());
+  BEGIN
+    PERFORM public.rbac_require_owner(p_session_user);
+    v_is_owner := true;
+  EXCEPTION WHEN SQLSTATE 'RB002' THEN
+    v_is_owner := false;
+  END;
+  IF NOT v_is_owner THEN
+    RETURN v_res - 'channels_missing_rate' - 'installment_default_months' - 'today_bank';
+  END IF;
+  RETURN v_res;
 END;
 $function$
 
@@ -5004,6 +5170,202 @@ BEGIN
     PERFORM public.customer_return_post(v_id, p_actor);
   END IF;
   RETURN public.customer_return_json(v_id) || jsonb_build_object('replayed', false);
+END;
+$function$
+
+function | create_payment_channels(p_payload jsonb, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.create_payment_channels(p_payload jsonb, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_kind text;
+  v_label text;
+  v_bank_name text;
+  v_active boolean;
+  v_refund_returns boolean;
+  v_pos_id uuid;
+  v_pos_kind text;
+  v_pos_active boolean;
+  v_plans jsonb;
+  v_item jsonb;
+  v_term_num numeric;
+  v_term integer;
+  v_pct numeric;
+  v_fixed numeric;
+  v_markup numeric;
+  v_ch public.payment_channels%ROWTYPE;
+  v_rate public.payment_channel_rates%ROWTYPE;
+  v_rate_at timestamptz;
+  v_created jsonb := '[]'::jsonb;
+BEGIN
+  v_store := public.rbac_require_owner(p_session_user);
+  IF p_payload IS NULL OR jsonb_typeof(p_payload) <> 'object' THEN
+    RAISE EXCEPTION 'Invalid payment channel payload' USING ERRCODE = 'ST208';
+  END IF;
+
+  PERFORM public.bank_lock(v_store);
+
+  v_kind := p_payload ->> 'kind';
+  v_label := btrim(COALESCE(p_payload ->> 'label', ''));
+  v_bank_name := btrim(COALESCE(p_payload ->> 'bank_name', ''));
+  v_active := COALESCE((p_payload ->> 'active')::boolean, true);
+
+  IF v_kind NOT IN ('pos', 'installment') THEN
+    RAISE EXCEPTION 'Payment channel kind must be pos or installment' USING ERRCODE = 'ST208';
+  END IF;
+  IF char_length(v_label) NOT BETWEEN 1 AND 80 OR char_length(v_bank_name) NOT BETWEEN 1 AND 80 THEN
+    RAISE EXCEPTION 'Label and bank name must be 1 to 80 characters' USING ERRCODE = 'ST208';
+  END IF;
+
+  IF v_kind = 'pos' THEN
+    IF v_active AND EXISTS (
+      SELECT 1 FROM public.payment_channels existing
+      WHERE existing.store_id = v_store
+        AND existing.kind = 'pos'
+        AND existing.active
+        AND lower(btrim(existing.label)) = lower(v_label)
+    ) THEN
+      RAISE EXCEPTION 'An active POS terminal with this name already exists' USING ERRCODE = 'ST208';
+    END IF;
+    v_refund_returns := COALESCE((p_payload ->> 'refund_returns_commission')::boolean, false);
+    IF (p_payload ? 'pct') AND jsonb_typeof(p_payload -> 'pct') <> 'null' THEN
+      v_pct := (p_payload ->> 'pct')::numeric;
+      IF v_pct < 0 OR v_pct > 10 OR v_pct <> round(v_pct, 2) THEN
+        RAISE EXCEPTION 'POS terminal commission rate must be from 0 to 10 with at most two decimals' USING ERRCODE = 'ST177';
+      END IF;
+      v_fixed := COALESCE((p_payload ->> 'fixed_fee')::numeric, 0);
+      IF v_fixed < 0 OR v_fixed > 100 OR v_fixed <> round(v_fixed, 2) THEN
+        RAISE EXCEPTION 'Fixed fee must be from 0 to 100 with at most two decimals' USING ERRCODE = 'ST177';
+      END IF;
+    ELSE
+      v_pct := NULL;
+      v_fixed := COALESCE((p_payload ->> 'fixed_fee')::numeric, 0);
+      IF v_fixed <> 0 THEN
+        RAISE EXCEPTION 'Fixed fee requires a commission percentage' USING ERRCODE = 'ST177';
+      END IF;
+    END IF;
+
+    INSERT INTO public.payment_channels (
+      store_id, kind, label, bank_name, refund_returns_commission, markup_pct, active, created_by
+    ) VALUES (
+      v_store, 'pos', v_label, v_bank_name, v_refund_returns, 0, v_active, p_session_user
+    ) RETURNING * INTO v_ch;
+
+    v_rate := NULL;
+    IF v_pct IS NOT NULL THEN
+      v_rate_at := clock_timestamp();
+      INSERT INTO public.payment_channel_rates (store_id, channel_id, pct, fixed_fee, created_by, created_at)
+      VALUES (v_store, v_ch.id, v_pct, v_fixed, p_session_user, v_rate_at)
+      RETURNING * INTO v_rate;
+    END IF;
+
+    v_created := jsonb_build_array(jsonb_build_object(
+      'id', v_ch.id, 'kind', v_ch.kind, 'label', v_ch.label, 'bank_name', v_ch.bank_name,
+      'term_months', v_ch.term_months, 'pos_channel_id', v_ch.pos_channel_id,
+      'refund_returns_commission', v_ch.refund_returns_commission, 'markup_pct', v_ch.markup_pct,
+      'active', v_ch.active, 'created_at', v_ch.created_at,
+      'rate_set', (v_rate.id IS NOT NULL), 'current_pct', v_rate.pct,
+      'current_fixed_fee', v_rate.fixed_fee, 'rate_updated_at', v_rate.created_at
+    ));
+    RETURN jsonb_build_object('channels', v_created);
+  END IF;
+
+  -- Installment plan group (U1): one linked POS terminal, 1..24 term rows created atomically.
+  IF NOT (p_payload ? 'pos_channel_id') OR jsonb_typeof(p_payload -> 'pos_channel_id') <> 'string' THEN
+    RAISE EXCEPTION 'Installment plan requires a POS terminal' USING ERRCODE = 'ST208';
+  END IF;
+  v_pos_id := (p_payload ->> 'pos_channel_id')::uuid;
+  SELECT c.kind, c.active INTO v_pos_kind, v_pos_active
+  FROM public.payment_channels c
+  WHERE c.store_id = v_store AND c.id = v_pos_id
+  FOR SHARE;
+  IF NOT FOUND OR v_pos_kind <> 'pos' THEN
+    RAISE EXCEPTION 'Installment plan must link to a POS terminal in this store' USING ERRCODE = 'ST208';
+  END IF;
+  IF v_active AND NOT v_pos_active THEN
+    RAISE EXCEPTION 'Installment plan cannot be active while its POS terminal is inactive' USING ERRCODE = 'ST208';
+  END IF;
+
+  v_plans := p_payload -> 'plans';
+  IF v_plans IS NULL OR jsonb_typeof(v_plans) <> 'array' OR jsonb_array_length(v_plans) NOT BETWEEN 1 AND 24 THEN
+    RAISE EXCEPTION 'Provide between 1 and 24 installment terms' USING ERRCODE = 'ST208';
+  END IF;
+
+  FOR v_item IN SELECT e.value FROM jsonb_array_elements(v_plans) AS e(value) LOOP
+    IF jsonb_typeof(v_item) <> 'object' THEN
+      RAISE EXCEPTION 'Each installment term must be an object' USING ERRCODE = 'ST208';
+    END IF;
+    IF NOT (v_item ? 'term_months') OR jsonb_typeof(v_item -> 'term_months') <> 'number' THEN
+      RAISE EXCEPTION 'Installment term_months must be an integer from 1 to 36' USING ERRCODE = 'ST208';
+    END IF;
+    v_term_num := (v_item ->> 'term_months')::numeric;
+    IF v_term_num <> trunc(v_term_num) OR v_term_num < 1 OR v_term_num > 36 THEN
+      RAISE EXCEPTION 'Installment term_months must be an integer from 1 to 36' USING ERRCODE = 'ST208';
+    END IF;
+    v_term := v_term_num::integer;
+
+    IF EXISTS (
+      SELECT 1 FROM public.payment_channels existing
+      WHERE existing.store_id = v_store
+        AND existing.pos_channel_id = v_pos_id
+        AND lower(btrim(existing.label)) = lower(v_label)
+        AND existing.term_months = v_term
+    ) THEN
+      RAISE EXCEPTION 'Installment plan for this card and term already exists on this terminal' USING ERRCODE = 'ST208';
+    END IF;
+
+    v_markup := COALESCE((v_item ->> 'markup_pct')::numeric, 0);
+    IF v_markup < 0 OR v_markup > 50 OR v_markup <> round(v_markup, 2) THEN
+      RAISE EXCEPTION 'Installment markup must be from 0 to 50 with at most two decimals' USING ERRCODE = 'ST177';
+    END IF;
+
+    IF (v_item ? 'pct') AND jsonb_typeof(v_item -> 'pct') <> 'null' THEN
+      v_pct := (v_item ->> 'pct')::numeric;
+      IF v_pct < 0 OR v_pct > 30 OR v_pct <> round(v_pct, 2) THEN
+        RAISE EXCEPTION 'Installment commission rate must be from 0 to 30 with at most two decimals' USING ERRCODE = 'ST177';
+      END IF;
+      v_fixed := COALESCE((v_item ->> 'fixed_fee')::numeric, 0);
+      IF v_fixed < 0 OR v_fixed > 100 OR v_fixed <> round(v_fixed, 2) THEN
+        RAISE EXCEPTION 'Fixed fee must be from 0 to 100 with at most two decimals' USING ERRCODE = 'ST177';
+      END IF;
+    ELSE
+      v_pct := NULL;
+      v_fixed := COALESCE((v_item ->> 'fixed_fee')::numeric, 0);
+      IF v_fixed <> 0 THEN
+        RAISE EXCEPTION 'Fixed fee requires a commission percentage' USING ERRCODE = 'ST177';
+      END IF;
+    END IF;
+
+    INSERT INTO public.payment_channels (
+      store_id, kind, label, bank_name, term_months, pos_channel_id,
+      refund_returns_commission, markup_pct, active, created_by
+    ) VALUES (
+      v_store, 'installment', v_label, v_bank_name, v_term, v_pos_id,
+      false, v_markup, v_active, p_session_user
+    ) RETURNING * INTO v_ch;
+
+    v_rate := NULL;
+    IF v_pct IS NOT NULL THEN
+      v_rate_at := clock_timestamp();
+      INSERT INTO public.payment_channel_rates (store_id, channel_id, pct, fixed_fee, created_by, created_at)
+      VALUES (v_store, v_ch.id, v_pct, v_fixed, p_session_user, v_rate_at)
+      RETURNING * INTO v_rate;
+    END IF;
+
+    v_created := v_created || jsonb_build_array(jsonb_build_object(
+      'id', v_ch.id, 'kind', v_ch.kind, 'label', v_ch.label, 'bank_name', v_ch.bank_name,
+      'term_months', v_ch.term_months, 'pos_channel_id', v_ch.pos_channel_id,
+      'refund_returns_commission', v_ch.refund_returns_commission, 'markup_pct', v_ch.markup_pct,
+      'active', v_ch.active, 'created_at', v_ch.created_at,
+      'rate_set', (v_rate.id IS NOT NULL), 'current_pct', v_rate.pct,
+      'current_fixed_fee', v_rate.fixed_fee, 'rate_updated_at', v_rate.created_at
+    ));
+  END LOOP;
+
+  RETURN jsonb_build_object('channels', v_created);
 END;
 $function$
 
@@ -7855,6 +8217,98 @@ AS $function$
   ) c
 $function$
 
+function | list_payment_channels(p_session_user uuid) | CREATE OR REPLACE FUNCTION public.list_payment_channels(p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_is_owner boolean;
+  v_default_months integer;
+  v_active_pos_count integer;
+  v_channels jsonb;
+BEGIN
+  PERFORM public.require_permission(p_session_user, ARRAY['counter.view', 'orders.view', 'money.view']);
+
+  BEGIN
+    PERFORM public.rbac_require_owner(p_session_user);
+    v_is_owner := true;
+  EXCEPTION WHEN SQLSTATE 'RB002' THEN
+    v_is_owner := false;
+  END;
+
+  IF v_is_owner THEN
+    SELECT bs.installment_default_months INTO v_default_months
+    FROM public.bank_settings bs
+    WHERE bs.store_id = v_store;
+
+    SELECT COALESCE(jsonb_agg(jsonb_build_object(
+      'id', pc.id,
+      'kind', pc.kind,
+      'label', pc.label,
+      'bank_name', pc.bank_name,
+      'term_months', pc.term_months,
+      'pos_channel_id', pc.pos_channel_id,
+      'refund_returns_commission', pc.refund_returns_commission,
+      'markup_pct', pc.markup_pct,
+      'active', pc.active,
+      'created_at', pc.created_at,
+      'rate_set', (r.id IS NOT NULL),
+      'current_pct', r.pct,
+      'current_fixed_fee', r.fixed_fee,
+      'rate_updated_at', r.created_at
+    ) ORDER BY (pc.kind <> 'pos'), pc.active DESC, pc.created_at ASC, pc.term_months ASC NULLS FIRST, pc.id ASC), '[]'::jsonb)
+    INTO v_channels
+    FROM public.payment_channels pc
+    LEFT JOIN LATERAL (
+      SELECT pcr.id, pcr.pct, pcr.fixed_fee, pcr.created_at
+      FROM public.payment_channel_rates pcr
+      WHERE pcr.store_id = v_store AND pcr.channel_id = pc.id
+      ORDER BY pcr.created_at DESC, pcr.id DESC
+      LIMIT 1
+    ) r ON true
+    WHERE pc.store_id = v_store;
+
+    RETURN jsonb_build_object(
+      'owner', true,
+      'installment_default_months', v_default_months,
+      'channels', v_channels
+    );
+  END IF;
+
+  -- BR-13 & BR-19 (§11 decision 1): non-owners never see pct, fixed_fee or markup_pct, and see only active channels
+  -- that have a rate set (plus the store's sole active POS terminal if no rate is set yet so card sales never stop).
+  SELECT count(*)::integer INTO v_active_pos_count
+  FROM public.payment_channels pc
+  WHERE pc.store_id = v_store AND pc.kind = 'pos' AND pc.active;
+
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+    'id', pc.id,
+    'kind', pc.kind,
+    'label', pc.label,
+    'bank_name', pc.bank_name,
+    'term_months', pc.term_months,
+    'pos_channel_id', pc.pos_channel_id,
+    'active', pc.active
+  ) ORDER BY (pc.kind <> 'pos'), pc.created_at ASC, pc.term_months ASC NULLS FIRST, pc.id ASC), '[]'::jsonb)
+  INTO v_channels
+  FROM public.payment_channels pc
+  WHERE pc.store_id = v_store
+    AND pc.active
+    AND (
+      EXISTS (
+        SELECT 1 FROM public.payment_channel_rates pcr
+        WHERE pcr.store_id = v_store AND pcr.channel_id = pc.id
+      )
+      OR (pc.kind = 'pos' AND v_active_pos_count = 1)
+    );
+
+  RETURN jsonb_build_object('owner', false, 'channels', v_channels);
+END;
+$function$
+
 function | lock_courier_line(p_item_id uuid, p_actor_id uuid, p_permission text, OUT order_id uuid, OUT store_id uuid, OUT variant_id uuid, OUT line_quantity integer, OUT line_total numeric, OUT outstanding integer, OUT owed numeric) | CREATE OR REPLACE FUNCTION public.lock_courier_line(p_item_id uuid, p_actor_id uuid, p_permission text, OUT order_id uuid, OUT store_id uuid, OUT variant_id uuid, OUT line_quantity integer, OUT line_total numeric, OUT outstanding integer, OUT owed numeric)
  RETURNS record
  LANGUAGE plpgsql
@@ -8479,6 +8933,57 @@ AS $function$
   WHERE r.channel_id = p_channel_id
   ORDER BY r.created_at DESC, r.id DESC
   LIMIT 1
+$function$
+
+function | payment_channel_rate_history(p_channel_id uuid, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.payment_channel_rate_history(p_channel_id uuid, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_items jsonb;
+BEGIN
+  v_store := public.rbac_require_owner(p_session_user);
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.payment_channels pc
+    WHERE pc.store_id = v_store AND pc.id = p_channel_id
+  ) THEN
+    RAISE EXCEPTION 'Payment channel not found' USING ERRCODE = 'ST016';
+  END IF;
+
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+    'id', h.id,
+    'pct', h.pct,
+    'fixed_fee', h.fixed_fee,
+    'prev_pct', h.prev_pct,
+    'prev_fixed_fee', h.prev_fixed_fee,
+    'created_by', h.created_by,
+    'actor_name', h.actor_name,
+    'created_at', h.created_at
+  ) ORDER BY h.created_at DESC, h.id DESC), '[]'::jsonb)
+  INTO v_items
+  FROM (
+    SELECT
+      r.id,
+      r.pct,
+      r.fixed_fee,
+      lag(r.pct) OVER (ORDER BY r.created_at ASC, r.id ASC) AS prev_pct,
+      lag(r.fixed_fee) OVER (ORDER BY r.created_at ASC, r.id ASC) AS prev_fixed_fee,
+      r.created_by,
+      COALESCE(NULLIF(btrim(u.full_name), ''), u.phone) AS actor_name,
+      r.created_at
+    FROM public.payment_channel_rates r
+    LEFT JOIN public.users u ON u.store_id = r.store_id AND u.id = r.created_by
+    WHERE r.store_id = v_store AND r.channel_id = p_channel_id
+    ORDER BY r.created_at DESC, r.id DESC
+    LIMIT 100
+  ) h;
+
+  RETURN jsonb_build_object('channel_id', p_channel_id, 'items', v_items);
+END;
 $function$
 
 function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb) | CREATE OR REPLACE FUNCTION public.place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid DEFAULT NULL::uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_address jsonb DEFAULT NULL::jsonb)
@@ -12004,6 +12509,9 @@ AS $function$
 DECLARE
   v_store uuid := public.default_store_id();
   v_row public.bank_settings%ROWTYPE;
+  v_pos_id uuid;
+  v_fixed numeric(12,2);
+  v_rate_at timestamptz;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p_session_user
                  AND u.store_id = public.default_store_id() AND u.role = 'admin') THEN
@@ -12012,11 +12520,35 @@ BEGIN
   IF p_pct IS NULL OR p_pct < 0 OR p_pct > 10 OR p_pct <> round(p_pct, 2) THEN
     RAISE EXCEPTION 'The commission rate must be from 0 to 10 with at most two decimals' USING ERRCODE = 'ST177';
   END IF;
+
+  PERFORM public.bank_lock(v_store);
+
   INSERT INTO public.bank_settings (store_id, commission_pct, updated_by, updated_at)
   VALUES (v_store, p_pct, p_session_user, now())
   ON CONFLICT (store_id) DO UPDATE
     SET commission_pct = EXCLUDED.commission_pct, updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at
   RETURNING * INTO v_row;
+
+  SELECT pc.id INTO v_pos_id
+  FROM public.payment_channels pc
+  WHERE pc.store_id = v_store AND pc.kind = 'pos'
+  ORDER BY pc.created_at ASC, pc.id ASC
+  LIMIT 1;
+
+  IF v_pos_id IS NOT NULL THEN
+    SELECT r.fixed_fee INTO v_fixed FROM public.payment_channel_rate(v_pos_id) r;
+    SELECT GREATEST(
+      clock_timestamp(),
+      COALESCE(max(r.created_at) + interval '1 microsecond', clock_timestamp())
+    )
+    INTO v_rate_at
+    FROM public.payment_channel_rates r
+    WHERE r.store_id = v_store AND r.channel_id = v_pos_id;
+
+    INSERT INTO public.payment_channel_rates (store_id, channel_id, pct, fixed_fee, created_by, created_at)
+    VALUES (v_store, v_pos_id, p_pct, COALESCE(v_fixed, 0), p_session_user, v_rate_at);
+  END IF;
+
   RETURN to_jsonb(v_row);
 END;
 $function$
@@ -12044,6 +12576,38 @@ BEGIN
   WHERE a.store_id = v_store AND a.user_id = p_user AND a.is_default AND a.id <> p_id;
   UPDATE public.customer_addresses AS a SET is_default = true, updated_at = now()
   WHERE a.id = p_id AND NOT a.is_default;
+END;
+$function$
+
+function | set_installment_default(p_months integer, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.set_installment_default(p_months integer, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_row public.bank_settings%ROWTYPE;
+BEGIN
+  v_store := public.rbac_require_owner(p_session_user);
+  IF p_months IS NOT NULL AND (p_months < 1 OR p_months > 36) THEN
+    RAISE EXCEPTION 'Default installment limit must be null or from 1 to 36 months' USING ERRCODE = 'ST208';
+  END IF;
+
+  PERFORM public.bank_lock(v_store);
+
+  INSERT INTO public.bank_settings (store_id, commission_pct, installment_default_months, updated_by, updated_at)
+  VALUES (v_store, 0, p_months, p_session_user, now())
+  ON CONFLICT (store_id) DO UPDATE
+    SET installment_default_months = EXCLUDED.installment_default_months,
+        updated_by = EXCLUDED.updated_by,
+        updated_at = EXCLUDED.updated_at
+  RETURNING * INTO v_row;
+
+  RETURN jsonb_build_object(
+    'installment_default_months', v_row.installment_default_months,
+    'updated_at', v_row.updated_at
+  );
 END;
 $function$
 
@@ -14335,6 +14899,170 @@ BEGIN
 END;
 $function$
 
+function | update_payment_channel(p_channel_id uuid, p_patch jsonb, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.update_payment_channel(p_channel_id uuid, p_patch jsonb, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_row public.payment_channels%ROWTYPE;
+  v_rate public.payment_channel_rates%ROWTYPE;
+  v_label text;
+  v_bank_name text;
+  v_active boolean;
+  v_refund_returns boolean;
+  v_markup numeric;
+  v_deactivated_plans integer := 0;
+BEGIN
+  v_store := public.rbac_require_owner(p_session_user);
+  IF p_patch IS NULL OR jsonb_typeof(p_patch) <> 'object' THEN
+    RAISE EXCEPTION 'Invalid payment channel update payload' USING ERRCODE = 'ST208';
+  END IF;
+
+  PERFORM public.bank_lock(v_store);
+
+  SELECT pc.* INTO v_row
+  FROM public.payment_channels pc
+  WHERE pc.store_id = v_store AND pc.id = p_channel_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Payment channel not found' USING ERRCODE = 'ST016';
+  END IF;
+
+  IF (p_patch ? 'kind') AND (p_patch ->> 'kind') IS DISTINCT FROM v_row.kind THEN
+    RAISE EXCEPTION 'Payment channel kind cannot change' USING ERRCODE = 'ST208';
+  END IF;
+  IF (p_patch ? 'pos_channel_id') AND (p_patch ->> 'pos_channel_id')::uuid IS DISTINCT FROM v_row.pos_channel_id THEN
+    RAISE EXCEPTION 'Linked POS terminal cannot change' USING ERRCODE = 'ST208';
+  END IF;
+  IF (p_patch ? 'term_months') AND (p_patch ->> 'term_months')::integer IS DISTINCT FROM v_row.term_months THEN
+    RAISE EXCEPTION 'Installment term cannot change' USING ERRCODE = 'ST208';
+  END IF;
+
+  v_label := v_row.label;
+  IF p_patch ? 'label' THEN
+    IF jsonb_typeof(p_patch -> 'label') <> 'string' THEN
+      RAISE EXCEPTION 'Label must be 1 to 80 characters' USING ERRCODE = 'ST208';
+    END IF;
+    v_label := btrim(p_patch ->> 'label');
+    IF char_length(v_label) NOT BETWEEN 1 AND 80 THEN
+      RAISE EXCEPTION 'Label must be 1 to 80 characters' USING ERRCODE = 'ST208';
+    END IF;
+  END IF;
+
+  v_bank_name := v_row.bank_name;
+  IF p_patch ? 'bank_name' THEN
+    IF jsonb_typeof(p_patch -> 'bank_name') <> 'string' THEN
+      RAISE EXCEPTION 'Bank name must be 1 to 80 characters' USING ERRCODE = 'ST208';
+    END IF;
+    v_bank_name := btrim(p_patch ->> 'bank_name');
+    IF char_length(v_bank_name) NOT BETWEEN 1 AND 80 THEN
+      RAISE EXCEPTION 'Bank name must be 1 to 80 characters' USING ERRCODE = 'ST208';
+    END IF;
+  END IF;
+
+  v_active := v_row.active;
+  IF p_patch ? 'active' THEN
+    IF jsonb_typeof(p_patch -> 'active') <> 'boolean' THEN
+      RAISE EXCEPTION 'Active flag must be boolean' USING ERRCODE = 'ST208';
+    END IF;
+    v_active := (p_patch ->> 'active')::boolean;
+  END IF;
+
+  v_refund_returns := v_row.refund_returns_commission;
+  IF p_patch ? 'refund_returns_commission' THEN
+    IF jsonb_typeof(p_patch -> 'refund_returns_commission') <> 'boolean' THEN
+      RAISE EXCEPTION 'refund_returns_commission must be boolean' USING ERRCODE = 'ST208';
+    END IF;
+    v_refund_returns := (p_patch ->> 'refund_returns_commission')::boolean;
+    IF v_row.kind <> 'pos' AND v_refund_returns THEN
+      RAISE EXCEPTION 'Only POS terminals carry refund_returns_commission' USING ERRCODE = 'ST208';
+    END IF;
+  END IF;
+
+  v_markup := v_row.markup_pct;
+  IF p_patch ? 'markup_pct' THEN
+    IF jsonb_typeof(p_patch -> 'markup_pct') <> 'number' THEN
+      RAISE EXCEPTION 'Installment markup must be from 0 to 50 with at most two decimals' USING ERRCODE = 'ST177';
+    END IF;
+    v_markup := (p_patch ->> 'markup_pct')::numeric;
+    IF v_row.kind <> 'installment' AND v_markup <> 0 THEN
+      RAISE EXCEPTION 'Only installment plans carry markup_pct' USING ERRCODE = 'ST208';
+    END IF;
+    IF v_markup < 0 OR v_markup > 50 OR v_markup <> round(v_markup, 2) THEN
+      RAISE EXCEPTION 'Installment markup must be from 0 to 50 with at most two decimals' USING ERRCODE = 'ST177';
+    END IF;
+  END IF;
+
+  IF v_row.kind = 'pos' AND v_active THEN
+    IF EXISTS (
+      SELECT 1 FROM public.payment_channels existing
+      WHERE existing.store_id = v_store
+        AND existing.id <> v_row.id
+        AND existing.kind = 'pos'
+        AND existing.active
+        AND lower(btrim(existing.label)) = lower(v_label)
+    ) THEN
+      RAISE EXCEPTION 'An active POS terminal with this name already exists' USING ERRCODE = 'ST208';
+    END IF;
+  END IF;
+
+  IF v_row.kind = 'installment' AND lower(btrim(v_label)) <> lower(btrim(v_row.label)) THEN
+    IF EXISTS (
+      SELECT 1 FROM public.payment_channels existing
+      WHERE existing.store_id = v_store
+        AND existing.id <> v_row.id
+        AND existing.pos_channel_id = v_row.pos_channel_id
+        AND lower(btrim(existing.label)) = lower(v_label)
+        AND existing.term_months = v_row.term_months
+    ) THEN
+      RAISE EXCEPTION 'Installment plan for this card and term already exists on this terminal' USING ERRCODE = 'ST208';
+    END IF;
+  END IF;
+
+  IF v_row.kind = 'pos' AND v_row.active AND NOT v_active THEN
+    SELECT count(*)::integer INTO v_deactivated_plans
+    FROM public.payment_channels child
+    WHERE child.store_id = v_store AND child.pos_channel_id = v_row.id AND child.active;
+  END IF;
+
+  UPDATE public.payment_channels pc
+  SET label = v_label,
+      bank_name = v_bank_name,
+      active = v_active,
+      refund_returns_commission = v_refund_returns,
+      markup_pct = v_markup
+  WHERE pc.store_id = v_store AND pc.id = p_channel_id
+  RETURNING * INTO v_row;
+
+  SELECT pcr.* INTO v_rate
+  FROM public.payment_channel_rates pcr
+  WHERE pcr.store_id = v_store AND pcr.channel_id = v_row.id
+  ORDER BY pcr.created_at DESC, pcr.id DESC
+  LIMIT 1;
+
+  RETURN jsonb_build_object(
+    'id', v_row.id,
+    'kind', v_row.kind,
+    'label', v_row.label,
+    'bank_name', v_row.bank_name,
+    'term_months', v_row.term_months,
+    'pos_channel_id', v_row.pos_channel_id,
+    'refund_returns_commission', v_row.refund_returns_commission,
+    'markup_pct', v_row.markup_pct,
+    'active', v_row.active,
+    'created_at', v_row.created_at,
+    'rate_set', (v_rate.id IS NOT NULL),
+    'current_pct', v_rate.pct,
+    'current_fixed_fee', v_rate.fixed_fee,
+    'rate_updated_at', v_rate.created_at,
+    'deactivated_plans_count', v_deactivated_plans
+  );
+END;
+$function$
+
 function | update_product_search_vector() | CREATE OR REPLACE FUNCTION public.update_product_search_vector()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -14790,6 +15518,7 @@ $function$
 grant column | users.default_address | authenticated:UPDATE
 grant column | users.full_name | authenticated:UPDATE
 grant function | add_delivery_preset() | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | add_payment_channel_rate(p_channel_id uuid, p_pct numeric, p_fixed_fee numeric, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | add_store_isolation(p_table regclass, p_append_only boolean) | postgres:EXECUTE
 grant function | admin_delete_category(p_category_id uuid, p_target_category_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_duplicate_product(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -14856,6 +15585,7 @@ grant function | courier_order_due(p_order_id uuid) | postgres:EXECUTE
 grant function | courier_orders_to_settle(p_courier_id uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | courier_set_order_status(p_order uuid, p_courier uuid, p_status public.order_status, p_refused jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | create_customer_return(p_payload jsonb, p_request_key text, p_payload_hash text, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | create_payment_channels(p_payload jsonb, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric, p_hold_type text, p_notes text, p_expires_at timestamp with time zone, p_actor_id uuid, p_reservation_number text, p_payment_method text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | create_store_role(p_actor uuid, p_name text, p_description text, p_template_key text, p_source_role_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | current_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -14918,6 +15648,7 @@ grant function | is_delivery_city(p_name text) | anon:EXECUTE, authenticated:EXE
 grant function | is_delivery_working_day(p_store uuid, p_day date) | authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | is_store_admin(p_store_id uuid) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | jwt_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | list_payment_channels(p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | lock_courier_line(p_item_id uuid, p_actor_id uuid, p_permission text, OUT order_id uuid, OUT store_id uuid, OUT variant_id uuid, OUT line_quantity integer, OUT line_total numeric, OUT outstanding integer, OUT owed numeric) | postgres:EXECUTE
 grant function | log_order_call(p_order uuid, p_actor uuid, p_outcome text, p_confirm boolean, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | mark_courier_units_not_returned(p_item_id uuid, p_quantity integer, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -14937,6 +15668,7 @@ grant function | otp_ip_gate(p_store_id uuid, p_ip text, p_max integer) | postgr
 grant function | password_login_blocked_until(p_store_id uuid, p_phone text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | password_login_record(p_store_id uuid, p_phone text, p_ok boolean) | postgres:EXECUTE, service_role:EXECUTE
 grant function | payment_channel_rate(p_channel_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | payment_channel_rate_history(p_channel_id uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb, p_schedule jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | place_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -14998,6 +15730,7 @@ grant function | search_products(query_text text, lang_code text) | anon:EXECUTE
 grant function | self_delivery_enabled(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | set_bank_commission(p_pct numeric, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | set_default_customer_address(p_user uuid, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | set_installment_default(p_months integer, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | set_opening_cost(p_variant_id uuid, p_cost numeric, p_is_free boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_courier_note(p_order uuid, p_courier uuid, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_delivery_fee(p_actor uuid, p_order uuid, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -15079,6 +15812,7 @@ grant function | trg_users_courier_left() | postgres:EXECUTE, service_role:EXECU
 grant function | trg_users_store_role_sync() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_variant_costs_fill() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_variant_costs_guard_cost() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | update_payment_channel(p_channel_id uuid, p_patch jsonb, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | update_product_search_vector() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | update_reservation_price(p_reservation_id uuid, p_agreed_price numeric, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | verify_stock_integrity() | service_role:EXECUTE, store_api:EXECUTE
