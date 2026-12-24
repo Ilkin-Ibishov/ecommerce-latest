@@ -11205,6 +11205,10 @@ components:
         value:
           type: string
           nullable: true
+        state:
+          type: string
+          enum: [found, missing, error]
+          description: What the last look saw for this record; absent when nobody has looked yet.
       required: [type, name, value]
     OwnDomain:
       type: object
@@ -11223,9 +11227,17 @@ components:
       properties:
         allowed:
           type: boolean
+        can_add:
+          type: boolean
+          description: A new own domain needs a paid Pro period in force (a store from before plans keeps only one it has).
         until:
           type: string
           nullable: true
+        status:
+          type: string
+          nullable: true
+          enum: [waiting_for_txt, hosting_not_configured, hosting_add_failed, waiting_for_dns, issuing_certificate, hosting_error, active, null]
+          description: Known without asking hosting (active, or TXT not yet found); null until the owner presses Check.
         domain:
           allOf:
             - $ref: "#/components/schemas/OwnDomain"

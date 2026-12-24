@@ -13,7 +13,7 @@ import { Money } from "@/components/ui/money";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/format-date";
 import { choosePlan, loadPlan, markInvoicePaid, refusal, type Interval, type PlanId } from "@/lib/admin-plan";
-import { OwnDomainSection } from "@/components/admin/OwnDomainSection";
+import { Link } from "wouter";
 import { AdminApiError } from "@/lib/admin-fetch";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Panel } from "@/components/ui/panel";
@@ -178,8 +178,16 @@ export default function PlanPage() {
         </div>
       </section>
 
-      {/* A store from before plans keeps a domain it has, but adding one needs paid Pro (the API refuses it). */}
-      <OwnDomainSection allowed={!!s.own_domain?.allowed && s.state !== "none"} until={s.own_domain?.until ?? null} />
+      {/* The own domain has its own page (#415); this card only points there. */}
+      <section className="flex flex-col gap-2 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold">{t("Admin.Domain.title")}</h2>
+          <p className="text-sm text-muted-foreground">{t("Admin.Domain.planLinkText")}</p>
+        </div>
+        <Link href="/admin/domain" className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-border px-4 text-sm font-semibold">
+          {t("Admin.Domain.planLinkAction")}
+        </Link>
+      </section>
     </div>
   );
 }

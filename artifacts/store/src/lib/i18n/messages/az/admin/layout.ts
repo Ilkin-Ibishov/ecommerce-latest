@@ -40,6 +40,7 @@ export default {
     tabSummary: "Xülasə",
     tabReports: "Hesabat",
     tabStore: "Mağaza",
+    domain: "Öz domen",
     actionNewSale: "Yeni satış",
     moduleTabsAria: "Bölmənin səhifələri",
   },

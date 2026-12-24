@@ -2,7 +2,8 @@
 
 A Pro shop connects its own domain (`gulnar.az`) and its `www`. Both become **custom hostnames** on the Cloudflare
 zone `satio.website`, which serves the storefront Worker. Code: `artifacts/api-server/src/lib/platform/own-domain-cloudflare.ts`,
-routes `artifacts/api-server/src/routes/admin/domain.ts`. Earlier Vercel design: `docs/archive/design-notes/custom-domains.md`.
+routes `artifacts/api-server/src/routes/admin/domain.ts`, owner screen Settings › Own domain (`/admin/domain`,
+`artifacts/store/src/pages/admin/DomainPage.tsx`; design: canvas artboard AdminDomain). Earlier Vercel design: `docs/archive/design-notes/custom-domains.md`.
 
 ## Cost
 Cloudflare for SaaS on the Free zone plan: 100 custom hostnames included, then $0.10 a hostname a month, at most

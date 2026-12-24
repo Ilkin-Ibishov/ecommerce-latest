@@ -10,8 +10,8 @@ import type { UpdateSiteSettingsRequestColors } from './updateSiteSettingsReques
 import type { UpdateSiteSettingsRequestContact } from './updateSiteSettingsRequestContact';
 import type { UpdateSiteSettingsRequestFonts } from './updateSiteSettingsRequestFonts';
 import type { UpdateSiteSettingsRequestFooterText } from './updateSiteSettingsRequestFooterText';
-import type { UpdateSiteSettingsRequestStoreName } from './updateSiteSettingsRequestStoreName';
 import type { UpdateSiteSettingsRequestStorefrontTheme } from './updateSiteSettingsRequestStorefrontTheme';
+import type { UpdateSiteSettingsRequestStoreName } from './updateSiteSettingsRequestStoreName';
 
 /**
  * Send only the fields to change. colors and fonts keep their own key and contrast checks in the handler.

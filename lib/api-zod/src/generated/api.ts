@@ -3283,7 +3283,9 @@ export const MarkStorePlanInvoicePaidResponse = zod.object({
 export const GetOwnDomainResponse = zod.object({
   "data": zod.object({
   "allowed": zod.boolean(),
+  "can_add": zod.boolean().optional().describe('A new own domain needs a paid Pro period in force (a store from before plans keeps only one it has).'),
   "until": zod.string().nullish(),
+  "status": zod.union([zod.literal('waiting_for_txt'),zod.literal('hosting_not_configured'),zod.literal('hosting_add_failed'),zod.literal('waiting_for_dns'),zod.literal('issuing_certificate'),zod.literal('hosting_error'),zod.literal('active'),zod.literal(null)]).nullish().describe('Known without asking hosting (active, or TXT not yet found); null until the owner presses Check.'),
   "domain": zod.object({
   "hostname": zod.string(),
   "www": zod.string(),
@@ -3293,7 +3295,8 @@ export const GetOwnDomainResponse = zod.object({
   "records": zod.array(zod.object({
   "type": zod.enum(['A', 'CNAME', 'TXT']),
   "name": zod.string(),
-  "value": zod.string().nullable()
+  "value": zod.string().nullable(),
+  "state": zod.enum(['found', 'missing', 'error']).optional().describe('What the last look saw for this record; absent when nobody has looked yet.')
 }))
 }).optional()
 })
@@ -3336,7 +3339,8 @@ export const CheckOwnDomainResponse = zod.object({
   "records": zod.array(zod.object({
   "type": zod.enum(['A', 'CNAME', 'TXT']),
   "name": zod.string(),
-  "value": zod.string().nullable()
+  "value": zod.string().nullable(),
+  "state": zod.enum(['found', 'missing', 'error']).optional().describe('What the last look saw for this record; absent when nobody has looked yet.')
 }))
 }).optional()
 })
@@ -5327,7 +5331,7 @@ export const UpdateSiteSettingsBody = zod.object({
   "allow_negative_stock": zod.boolean().optional(),
   "delivery_fee_azn": zod.number().min(updateSiteSettingsBodyDeliveryFeeAznMin).max(updateSiteSettingsBodyDeliveryFeeAznMax).nullish(),
   "free_delivery_threshold_azn": zod.number().min(updateSiteSettingsBodyFreeDeliveryThresholdAznMin).max(updateSiteSettingsBodyFreeDeliveryThresholdAznMax).nullish(),
-  "storefront_theme": zod.enum(['d', 'bayram']).optional().describe('Shop window theme (docs/design-notes/storefront-themes.md): d is design D, the free default; bayram is the gift and celebration theme.')
+  "storefront_theme": zod.enum(['d', 'bayram']).optional().describe('Shop window theme (docs\/design-notes\/storefront-themes.md): d is design D, the free default; bayram is the gift and celebration theme.')
 }).describe('Send only the fields to change. colors and fonts keep their own key and contrast checks in the handler.')
 
 export const UpdateSiteSettingsResponse = zod.record(zod.string(), zod.unknown())
