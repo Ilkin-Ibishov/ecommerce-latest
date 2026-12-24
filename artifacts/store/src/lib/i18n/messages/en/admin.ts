@@ -14,6 +14,7 @@ import adminGiftBoxes from "./admin/gift-boxes";
 import adminReturns from "./admin/returns";
 import adminCash from "./admin/cash";
 import adminMoney from "./admin/money";
+import adminMoneyV2 from "./admin/money-v2";
 import adminSellUi from "./admin/sell-ui";
 import adminDelivery from "./admin/delivery";
 import adminDeliverySlots from "./admin/delivery-slots";
@@ -44,6 +45,7 @@ const enAdmin = {
   ...adminCash,
   ...adminReturns,
   ...adminMoney,
+  ...adminMoneyV2,
   ...adminShell,
   ...adminSellUi,
   ...adminStockUi,
