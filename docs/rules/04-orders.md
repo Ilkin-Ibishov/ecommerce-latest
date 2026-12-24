@@ -90,6 +90,7 @@ Status letters and sources: `docs/business-rules.md`.
   `phone_verified` or `preparing` whose active `order_hold` reservations are older than 48 hours (configurable) surface in a
   read-time list on Today and Orders for owner and sellers (cancel stays owner-only) [Ilkin 2026-12-16, #440].
 - D Gift orders: recipient, card text and "hide prices on the packing slip" exist only when the Gift module is on.
+  Who pays, who the courier calls and the data are in `docs/design-notes/gift-flow-287.md` [Claude, delegated 2026-12-24].
   The "remind me next year" feature is cut from v1 [owner agreed 2026-12-09, delegated 2026-12-13].
 - D Prices are fixed when the order is placed; a later price change never touches an open order. Order numbers are
   one sequence per store and never reused [delegated 2026-12-13].
