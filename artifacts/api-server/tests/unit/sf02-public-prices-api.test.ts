@@ -23,12 +23,13 @@ describe("SF-02 API: POST /api/products/prices", () => {
         if (table === "products") {
           return {
             select: () => withStoreEq({
-              in: async () => ({
+              // #658: only active products get a price.
+              in: () => ({ eq: async () => ({
                 data: [
                   { id: "00000000-0000-4000-8000-000000000001", price: 0, stock: 5, slug: "z", product_variants: [{ id: "v0", price: 0, is_default: true }] },
                   { id: "00000000-0000-4000-8000-000000000002", price: 19.99, stock: 5, slug: "ok", product_variants: [{ id: "v1", price: 19.99, is_default: true }] },
                 ],
-              }),
+              }) }),
             }),
           };
         }
