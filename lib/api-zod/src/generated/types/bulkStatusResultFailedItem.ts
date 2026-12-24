@@ -9,6 +9,5 @@
 export type BulkStatusResultFailedItem = {
   id: string;
   error: string;
-  /** @nullable */
   detail?: string | null;
 };
