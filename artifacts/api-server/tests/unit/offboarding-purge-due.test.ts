@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { readFileSync } from "node:fs";
 import express from "express";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -59,7 +60,7 @@ vi.mock("../../src/lib/platform/audit", () => ({
   writePlatformAudit: mocks.writePlatformAuditSpy,
 }));
 
-import purgeDueRouter from "../../src/routes/platform/offboarding-purge-due";
+import purgeDueRouter, { PURGE_DUE_MONITOR_CONFIG } from "../../src/routes/platform/offboarding-purge-due";
 
 const STORE_OK = "00000000-0000-4000-8000-0000000000a1";
 const STORE_ERR = "00000000-0000-4000-8000-0000000000a2";
@@ -137,12 +138,12 @@ describe("POST /api/platform/offboarding/purge-due", () => {
     expect(mocks.captureCheckInSpy).toHaveBeenNthCalledWith(
       1,
       { monitorSlug: "platform-purge-due", status: "in_progress" },
-      expect.objectContaining({ schedule: { type: "crontab", value: "17 3 * * *" }, timezone: "UTC" }),
+      expect.objectContaining({ schedule: { type: "crontab", value: "17 3 * * *" }, checkinMargin: 900, timezone: "UTC" }),
     );
     expect(mocks.captureCheckInSpy).toHaveBeenNthCalledWith(
       2,
       { checkInId: "checkin-1", monitorSlug: "platform-purge-due", status: "error" },
-      expect.objectContaining({ schedule: { type: "crontab", value: "17 3 * * *" }, timezone: "UTC" }),
+      expect.objectContaining({ schedule: { type: "crontab", value: "17 3 * * *" }, checkinMargin: 900, timezone: "UTC" }),
     );
   });
 
@@ -157,7 +158,15 @@ describe("POST /api/platform/offboarding/purge-due", () => {
     expect(res.status).toBe(200);
     expect(mocks.captureCheckInSpy).toHaveBeenLastCalledWith(
       { checkInId: "checkin-1", monitorSlug: "platform-purge-due", status: "ok" },
-      expect.objectContaining({ schedule: { type: "crontab", value: "17 3 * * *" }, timezone: "UTC" }),
+      expect.objectContaining({ schedule: { type: "crontab", value: "17 3 * * *" }, checkinMargin: 900, timezone: "UTC" }),
     );
+  });
+
+  it("keeps PURGE_DUE_MONITOR_CONFIG.schedule.value in sync with .github/workflows/purge-due.yml", () => {
+    const workflowUrl = new URL("../../../../.github/workflows/purge-due.yml", import.meta.url);
+    const workflowContent = readFileSync(workflowUrl, "utf8");
+    const match = workflowContent.match(/^\s*-\s*cron:\s*["']([^"']+)["']/m);
+    expect(match?.[1]).toBe(PURGE_DUE_MONITOR_CONFIG.schedule.value);
+    expect(PURGE_DUE_MONITOR_CONFIG.checkinMargin).toBe(900);
   });
 });
