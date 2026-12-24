@@ -3,9 +3,11 @@
  *
  * Every Supabase query waits for the client to read the stored session first. When that read never settles
  * (seen on an Android phone on Dec 23: the API answered, yet the page sent no database request for minutes and
- * the home page stayed on its loading skeleton), the whole storefront or admin hangs. The guard times the read;
- * when it is stuck, it removes this store's saved session and reloads once, so the page opens as a guest and the
- * person can sign in again. A second stuck read within the cool-down starts no reload, so the page never loops.
+ * the home page stayed on its loading skeleton), the whole storefront or admin hangs. The guard times the read.
+ * First stuck read: it removes this store's saved session and reloads once. Stuck again within the cool-down
+ * (the cause was not the session, #670): it turns on guest mode for this tab, in which the client keeps no session
+ * and takes no lock, and reloads once more, so the page opens as a guest. Stuck even then: nothing more is done, so
+ * the page never loops. Each step is reported.
  */
 
 /**
@@ -16,8 +18,10 @@ export const SESSION_READ_TIMEOUT_MS = 10_000;
 /** A reset within this window starts no second reload. */
 export const SESSION_RESET_COOLDOWN_MS = 60_000;
 const RESET_FLAG_KEY = "satio:auth-session-reset";
+/** Session-storage key that makes this tab's Supabase client a guest client (read by lib/supabase/client.ts). */
+export const GUEST_MODE_FLAG_KEY = "satio:auth-guest";
 
-export type SessionGuardResult = "ok" | "reset" | "skipped";
+export type SessionGuardResult = "ok" | "reset" | "guest" | "skipped";
 
 export interface SessionGuardDeps {
   /** Reads the stored session; the guard only waits on it. */
@@ -62,8 +66,9 @@ export function clearStoredSession(authKey: string, doc?: Pick<Document, "cookie
 
 /**
  * Waits up to `timeoutMs` for the stored session. "ok": it settled (with or without a session, or with an
- * error). "reset": it was stuck, the session was removed and the page reloads. "skipped": it was stuck again
- * right after a reset, so nothing more is done.
+ * error). "reset": it was stuck, the session was removed and the page reloads. "guest": stuck again right after a
+ * reset, so the tab reloads in guest mode. "skipped": stuck in guest mode too, or no session storage, so nothing
+ * more is done.
  */
 export async function guardStoredSession(deps: SessionGuardDeps): Promise<SessionGuardResult> {
   const timeoutMs = deps.timeoutMs ?? SESSION_READ_TIMEOUT_MS;
@@ -84,8 +89,14 @@ export async function guardStoredSession(deps: SessionGuardDeps): Promise<Sessio
   try {
     const last = Number(deps.flags.getItem(RESET_FLAG_KEY) ?? 0);
     if (last && now() - last < SESSION_RESET_COOLDOWN_MS) {
-      deps.report?.(new Error("Stored session still stuck after a reset"));
-      return "skipped";
+      if (deps.flags.getItem(GUEST_MODE_FLAG_KEY) !== null) {
+        deps.report?.(new Error("Supabase client still stuck in guest mode"));
+        return "skipped";
+      }
+      deps.flags.setItem(GUEST_MODE_FLAG_KEY, String(now()));
+      deps.report?.(new Error("Stored session still stuck after a reset; opening this tab as a guest"));
+      deps.reload?.();
+      return "guest";
     }
     // The flag is written before anything is removed, so a storage that refuses it starts no reload.
     deps.flags.setItem(RESET_FLAG_KEY, String(now()));

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   clearStoredSession,
+  GUEST_MODE_FLAG_KEY,
   guardStoredSession,
   isSessionCookieName,
   SESSION_READ_TIMEOUT_MS,
@@ -72,7 +73,29 @@ describe("guardStoredSession", () => {
     expect(report).toHaveBeenCalledTimes(1);
   });
 
-  it("starts no second reload when the session is stuck again right after a reset", async () => {
+  it("opens the tab as a guest when it is stuck again right after a reset, then stops", async () => {
+    const flags = memoryStorage();
+    const reload = vi.fn();
+    let clock = 1_000;
+    const run = () => guardStoredSession({ getSession: never, authKey: KEY, flags, reload, now: () => clock });
+
+    const first = run();
+    await vi.advanceTimersByTimeAsync(SESSION_READ_TIMEOUT_MS);
+    await expect(first).resolves.toBe("reset");
+
+    clock += SESSION_RESET_COOLDOWN_MS - 1;
+    const second = run();
+    await vi.advanceTimersByTimeAsync(SESSION_READ_TIMEOUT_MS);
+    await expect(second).resolves.toBe("guest");
+    expect(flags.getItem(GUEST_MODE_FLAG_KEY)).not.toBeNull();
+
+    const third = run();
+    await vi.advanceTimersByTimeAsync(SESSION_READ_TIMEOUT_MS);
+    await expect(third).resolves.toBe("skipped");
+    expect(reload).toHaveBeenCalledTimes(2);
+  });
+
+  it("resets the session again, not guest mode, once the cool-down has passed", async () => {
     const flags = memoryStorage();
     const reload = vi.fn();
     let clock = 1_000;
@@ -80,11 +103,11 @@ describe("guardStoredSession", () => {
     await vi.advanceTimersByTimeAsync(SESSION_READ_TIMEOUT_MS);
     await expect(first).resolves.toBe("reset");
 
-    clock += SESSION_RESET_COOLDOWN_MS - 1;
-    const second = guardStoredSession({ getSession: never, authKey: KEY, flags, reload, now: () => clock });
+    clock += SESSION_RESET_COOLDOWN_MS + 1;
+    const later = guardStoredSession({ getSession: never, authKey: KEY, flags, reload, now: () => clock });
     await vi.advanceTimersByTimeAsync(SESSION_READ_TIMEOUT_MS);
-    await expect(second).resolves.toBe("skipped");
-    expect(reload).toHaveBeenCalledTimes(1);
+    await expect(later).resolves.toBe("reset");
+    expect(flags.getItem(GUEST_MODE_FLAG_KEY)).toBeNull();
   });
 
   it("does not reload when it has nowhere to remember the reset", async () => {
