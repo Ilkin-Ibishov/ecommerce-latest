@@ -195,11 +195,11 @@ describe("frontend PostHog wrapper", () => {
     vi.stubGlobal("fetch", fetchSpy);
 
     const wrapper = ({ children }: { children: React.ReactNode }) =>
-      React.createElement(I18nProvider, { initialLocale: "az" }, children);
+      React.createElement(I18nProvider, { locale: "az", children });
     const { result } = renderHook(
       () =>
         useCounterSale({
-          lines: [{ key: "v1", variant_id: "v1", product_id: "p1", title: "Gül", quantity: 2, unit_price: 12.5, track_stock: true, available: 10 }],
+          lines: [{ key: "v1", variant_id: "v1", title: "Gül", options: "", quantity: 2, unit_price: 12.5, list_price: 12.5, on_hand: 10, available: 10, reserved_quantity: 0, reservations: [] }],
           displayedTotal: 25,
           legs: [{ method: "cash", amount: 25 }],
           customerId: null,
