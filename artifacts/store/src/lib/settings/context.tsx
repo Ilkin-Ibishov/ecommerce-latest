@@ -1,3 +1,4 @@
+import type { GiftModule } from "@/lib/checkout-gift";
 import { apiFetch } from "@/lib/api-client";
 import {
   createContext,
@@ -52,6 +53,8 @@ export interface SiteSettings {
   free_delivery_threshold_azn: number | null;
   /** Shop window theme (docs/design-notes/storefront-themes.md); missing on old cached settings. */
   storefront_theme?: StorefrontThemeId;
+  /** #287: the gift module switches (GET /site-settings); missing on old cached settings, so off. */
+  gift?: GiftModule;
   updated_at: string;
 }
 

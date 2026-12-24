@@ -43,6 +43,10 @@ export function orderErrorText(t: T, data: Body): string {
   if (couponCase(data)) return couponErrorText(t, data, "StoreBuy.checkout.placeFailed");
   const text = typeof data?.error === "string" ? data.error : "";
   if (text === "Insufficient stock" || text === "Out of stock") return t("Checkout.outOfStock");
+  // #287: the shop turned gift orders off meanwhile, a gift field is wrong, or pickup was picked for a gift.
+  if (text === "recipient_order_unavailable") return t("StoreBuy.gift.errors.unavailable");
+  if (text === "recipient_invalid") return t("StoreBuy.gift.errors.invalid");
+  if (text === "recipient_needs_delivery") return t("StoreBuy.gift.errors.needsDelivery");
   if (text === "Product is unavailable for purchase" || text.startsWith("Product not found")) {
     return t("Checkout.productUnavailable");
   }

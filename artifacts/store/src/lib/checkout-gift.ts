@@ -1,0 +1,61 @@
+import { formatPhone, isValidPhone } from "@/components/auth/login-flow";
+
+/** #287: what the buyer fills in when the order is a gift (docs/design-notes/gift-flow-287.md). */
+export interface GiftForm {
+  on: boolean;
+  recipientName: string;
+  recipientPhone: string;
+  cardText: string;
+  cardFrom: string;
+  anonymous: boolean;
+  payer: "sender" | "recipient";
+  callFirst: "sender" | "recipient";
+  hidePrices: boolean;
+}
+
+export const CARD_TEXT_MAX = 150;
+export const CARD_FROM_MAX = 60;
+
+export const EMPTY_GIFT: GiftForm = {
+  on: false, recipientName: "", recipientPhone: "", cardText: "", cardFrom: "", anonymous: false,
+  payer: "sender", callFirst: "sender", hidePrices: true,
+};
+
+/** The gift module switches from GET /site-settings; missing on old cached settings, so off. */
+export interface GiftModule {
+  enabled: boolean;
+  recipient_can_pay: boolean;
+}
+
+/** Prices can stay hidden only while the sender pays. */
+export function pricesHidden(gift: GiftForm): boolean {
+  return gift.payer === "sender" && gift.hidePrices;
+}
+
+/** The field errors as i18n keys, keyed like the checkout's other fields. */
+export function giftErrors(gift: GiftForm): Record<string, string> {
+  if (!gift.on) return {};
+  const errors: Record<string, string> = {};
+  if (!gift.recipientName.trim()) errors.gift_recipient_name = "Checkout.fieldRequired";
+  if (!gift.recipientPhone.trim()) errors.gift_recipient_phone = "Checkout.fieldRequired";
+  else if (!isValidPhone(formatPhone(gift.recipientPhone))) errors.gift_recipient_phone = "Checkout.invalidPhone";
+  return errors;
+}
+
+/**
+ * The `gift` field of POST /orders, or undefined for an ordinary order. The card is signed with the buyer's name
+ * unless they typed another one or chose to stay anonymous, as the preview shows it.
+ */
+export function giftBody(gift: GiftForm, module: GiftModule | undefined, buyerName = "") {
+  if (!gift.on || !module?.enabled) return undefined;
+  const payer = module.recipient_can_pay ? gift.payer : "sender";
+  return {
+    recipient_name: gift.recipientName.trim(),
+    recipient_phone: formatPhone(gift.recipientPhone),
+    card_text: gift.cardText.trim() || null,
+    card_from: gift.anonymous ? null : gift.cardFrom.trim() || buyerName.trim() || null,
+    payer,
+    hide_prices: payer === "sender" && gift.hidePrices,
+    call_first: gift.callFirst,
+  };
+}
