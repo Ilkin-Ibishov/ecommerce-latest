@@ -33,5 +33,9 @@ export default {
     slipNote: "Qiymətsiz vərəq, qutuya qoyun.",
     printHint: "Çap pəncərəsi açılmadısa, brauzerin çap düyməsini basın.",
     notGift: "Sifariş hədiyyə deyil.",
+    courierFirstSender: "Əvvəl göndərənə zəng edin, sonra alana.",
+    courierFirstRecipient: "Birbaşa alana zəng edin.",
+    courierSurprise: "Sürpriz: alana qiymət və məbləğ deməyin.",
+    courierCallRecipient: "Alana zəng et",
   },
 };

@@ -33,5 +33,9 @@ export default {
     slipNote: "Slip without prices, for the box.",
     printHint: "If the print window did not open, use the browser’s print button.",
     notGift: "This order is not a gift.",
+    courierFirstSender: "Call the sender first, then the recipient.",
+    courierFirstRecipient: "Call the recipient directly.",
+    courierSurprise: "A surprise: tell the recipient no price or amount.",
+    courierCallRecipient: "Call recipient",
   },
 };

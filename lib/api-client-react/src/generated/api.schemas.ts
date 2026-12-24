@@ -437,6 +437,34 @@ export interface MapPoint {
   lng: number;
 }
 
+export type CourierOrderGiftCallFirst = typeof CourierOrderGiftCallFirst[keyof typeof CourierOrderGiftCallFirst];
+
+
+export const CourierOrderGiftCallFirst = {
+  sender: 'sender',
+  recipient: 'recipient',
+} as const;
+
+export type CourierOrderGiftPayer = typeof CourierOrderGiftPayer[keyof typeof CourierOrderGiftPayer];
+
+
+export const CourierOrderGiftPayer = {
+  sender: 'sender',
+  recipient: 'recipient',
+} as const;
+
+/**
+ * #287. The gift's recipient. customer_name and customer_phone stay the sender's.
+ */
+export interface CourierOrderGift {
+  recipient_name: string;
+  recipient_phone: string;
+  call_first: CourierOrderGiftCallFirst;
+  /** A surprise; the courier names no amount to the recipient. */
+  hide_prices: boolean;
+  payer: CourierOrderGiftPayer;
+}
+
 export interface CourierOrder {
   id: string;
   status: string;
@@ -467,6 +495,8 @@ export interface CourierOrder {
   total: number;
   /** The total minus transfers recorded on the order. */
   to_collect: number;
+  /** #287. Set on a gift order while the delivery is open; null otherwise. */
+  gift?: CourierOrderGift | null;
   created_at: string;
   updated_at: string;
   items: CourierOrderLine[];
