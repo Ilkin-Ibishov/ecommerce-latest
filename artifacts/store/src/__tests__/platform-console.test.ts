@@ -88,7 +88,7 @@ describe("StoreDashboardPage (board 44)", () => {
     render(React.createElement(StoreDashboardPage));
     const evim = await screen.findByRole("button", { name: /Evim/ });
     expect(evim.textContent).toContain("PlatformConsole.state.trialing");
-    expect(evim.textContent).toContain("1250.50 AZN");
+    expect(evim.textContent).toContain("1\u00a0250.50 AZN");
     const lumo = screen.getByRole("button", { name: /Lumo/ });
     expect(lumo.textContent).toContain("PlatformConsole.state.suspended");
     expect(lumo.textContent).toContain("—");

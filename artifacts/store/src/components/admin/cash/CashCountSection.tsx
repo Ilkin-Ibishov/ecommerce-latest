@@ -4,7 +4,9 @@ import { Money } from "@/components/ui/money";
 import { Notice } from "@/components/ui/notice";
 import { useI18n } from "@/lib/i18n/context";
 import { DenominationCount } from "./DenominationCount";
-import { cashPost, countIsValid, countsOf, type CashCount, type CountDraft } from "./cash-api";
+import { cashPost, countIsValid, countsOf, countTotal, type CashCount, type CountDraft } from "./cash-api";
+import { useConfirm } from "@/lib/hooks/useConfirm";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useCashAction } from "./use-cash-action";
 
 // A blind count (S7 AC 2-4, rules §6): the person counts before they see what was expected. After the count
@@ -13,11 +15,16 @@ export function CashCountSection({ counts, onCounted }: { counts: CashCount[]; o
   const { t } = useI18n();
   const [draft, setDraft] = useState<CountDraft>({});
   const { busy, message, run } = useCashAction();
+  const { confirm, dialogProps } = useConfirm();
   const last = counts.at(-1);
   const save = () => run(() => cashPost("/admin/cash/counts", { counts: countsOf(draft) }), () => {
     setDraft({});
     onCounted();
     return { tone: "success", text: t("Admin.Cash.countSaved") };
+  });
+  // Pul audit B5: an empty count reads as "the box is empty" and shows the whole expected cash as a shortfall, so ask.
+  const submit = () => countTotal(draft) > 0 ? save() : confirm({
+    title: t("Admin.Cash.emptyCountTitle"), message: t("Admin.Cash.emptyCountMessage"), onConfirm: () => void save(),
   });
   let advice: string | null = null;
   if (last) {
@@ -29,7 +36,8 @@ export function CashCountSection({ counts, onCounted }: { counts: CashCount[]; o
     <section className="space-y-4 rounded-2xl border border-border bg-card p-4 md:p-6">
       <DenominationCount value={draft} onChange={setDraft} disabled={busy} />
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
-      <Button type="button" variant="accent" size="md" className="w-full rounded-[10px] sm:w-auto" onClick={save} disabled={busy || !countIsValid(draft)}>{t("Admin.Cash.countButton")}</Button>
+      <Button type="button" variant="accent" size="md" className="w-full rounded-[10px] sm:w-auto" onClick={submit} disabled={busy || !countIsValid(draft)}>{t("Admin.Cash.countButton")}</Button>
+      <ConfirmDialog {...dialogProps} confirmLabel={t("Admin.Cash.emptyCountConfirm")} cancelLabel={t("Admin.Common.cancel")} />
       {last && (
         <div className="space-y-2 border-t border-border pt-3 text-sm" aria-live="polite">
           <dl className="grid grid-cols-3 gap-2">
