@@ -119,13 +119,15 @@ describe("frontend PostHog wrapper", () => {
     expect(fake.reset).toHaveBeenCalledTimes(1);
   });
 
-  it("allows PostHog EU Cloud origins in both _headers and cloudflare/worker.ts CSP", () => {
+  it("routes browser traffic via /ingest/* in wrangler.jsonc and keeps CSP free of external PostHog hosts", () => {
     const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
     const headers = readFileSync(resolve(root, "artifacts/store/public/_headers"), "utf8");
     const worker = readFileSync(resolve(root, "cloudflare/worker.ts"), "utf8");
+    const wrangler = readFileSync(resolve(root, "wrangler.jsonc"), "utf8");
+    expect(wrangler).toContain('"/ingest/*"');
     for (const content of [headers, worker]) {
-      expect(content).toContain("https://eu.i.posthog.com");
-      expect(content).toContain("https://eu-assets.i.posthog.com");
+      expect(content).not.toContain("https://eu.i.posthog.com");
+      expect(content).not.toContain("https://eu-assets.i.posthog.com");
     }
   });
 

@@ -227,4 +227,89 @@ describe("Cloudflare storefront worker", () => {
     expect(body).toContain("window.__SATIO_STORE__=");
     expect(body).toContain("00000000-0000-4000-8000-000000000001");
   });
+
+  it("proxies /ingest/static/* and /ingest/array/* to eu-assets and other /ingest/* paths to eu.i.posthog.com while stripping cookies", async () => {
+    const { env, assetFetch } = makeEnv();
+    const seen: Array<{ url: string; method: string; headers: Headers; body: string }> = [];
+    const upstreamFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const req = input instanceof Request ? input : new Request(input, init);
+      seen.push({
+        url: req.url,
+        method: req.method,
+        headers: new Headers(req.headers),
+        body: req.method === "POST" ? await req.text() : "",
+      });
+      return new Response("ok-ph", {
+        status: 200,
+        headers: {
+          "Content-Type": "application/javascript",
+          "Cache-Control": "public, max-age=3600",
+          "Set-Cookie": "ph_upstream=1; Path=/",
+        },
+      });
+    });
+
+    const staticRes = await handleRequest(
+      new Request("https://satio.website/ingest/static/array.js?v=1", {
+        headers: { Cookie: "platform_session=secret; sb-token=jwt", Authorization: "Bearer secret-jwt" },
+      }),
+      env,
+      upstreamFetch as unknown as typeof fetch,
+    );
+    expect(staticRes.status).toBe(200);
+    expect(await staticRes.text()).toBe("ok-ph");
+    expect(staticRes.headers.get("set-cookie")).toBeNull();
+
+    const arrayRes = await handleRequest(
+      new Request("https://gul.satio.website/ingest/array/phc_123/config.js"),
+      env,
+      upstreamFetch as unknown as typeof fetch,
+    );
+    expect(arrayRes.status).toBe(200);
+
+    const eventRes = await handleRequest(
+      new Request("https://gul.satio.website/ingest/e/?ip=0&_=1700", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: "sb-access-token=secret",
+          Authorization: "Bearer secret",
+        },
+        body: JSON.stringify({ event: "$pageview" }),
+      }),
+      env,
+      upstreamFetch as unknown as typeof fetch,
+    );
+    expect(eventRes.status).toBe(200);
+    expect(assetFetch).not.toHaveBeenCalled();
+
+    expect(seen.map((s) => s.url)).toEqual([
+      "https://eu-assets.i.posthog.com/static/array.js?v=1",
+      "https://eu-assets.i.posthog.com/array/phc_123/config.js",
+      "https://eu.i.posthog.com/e/?ip=0&_=1700",
+    ]);
+    for (const call of seen) {
+      expect(call.headers.get("cookie")).toBeNull();
+      expect(call.headers.get("authorization")).toBeNull();
+    }
+    expect(seen[2].method).toBe("POST");
+    expect(seen[2].body).toBe('{"event":"$pageview"}');
+  });
+
+  it("returns 502 cleanly when PostHog upstream throws and keeps CSP free of external PostHog hosts", async () => {
+    const { env } = makeEnv();
+    const failRes = await handleRequest(
+      new Request("https://satio.website/ingest/e/?ip=0", { method: "POST", body: "{}" }),
+      env,
+      vi.fn(async () => {
+        throw new Error("posthog down");
+      }) as unknown as typeof fetch,
+    );
+    expect(failRes.status).toBe(502);
+
+    const pageRes = await handleRequest(new Request("https://satio.website/landing/"), env);
+    const csp = pageRes.headers.get("content-security-policy") ?? "";
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).not.toContain("posthog.com");
+  });
 });
