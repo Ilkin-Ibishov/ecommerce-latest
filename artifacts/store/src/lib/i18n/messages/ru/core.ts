@@ -89,7 +89,7 @@ TrustBadges: {
   freeDelivery: "Бесплатная Доставка",
   freeDeliverySubtitle: "от {amount} AZN",
   payOnDelivery: "Оплата при Доставке",
-  payOnDeliverySubtitle: "Наличные • Карта",
+  payOnDeliverySubtitle: "Наличными курьеру",
   easyReturns: "Лёгкий Возврат",
   easyReturnsSubtitle: "в течение 14 дней",
   secureShopping: "Безопасные Покупки",
