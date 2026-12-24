@@ -30,11 +30,13 @@ afterEach(() => {
 });
 
 describe("CNT-012, CNT-014 & CNT-021", () => {
-  it("CNT-012: AuditPage localizes action labels, links entity ids to admin pages, and expands JSONB changes", async () => {
+  it("CNT-012: AuditPage shows each line as a sentence; its detail names the action, links the target and lists the changes", async () => {
     const chain = {
       select: () => chain,
       order: () => chain,
       eq: () => chain,
+      in: () => chain,
+      ilike: () => chain,
       range: async () => ({
         data: [
           {
@@ -43,7 +45,6 @@ describe("CNT-012, CNT-014 & CNT-021", () => {
             action: "create_product",
             entity: "stocktake",
             entity_id: "st-99",
-            // #655: up to two fields read in place; three or more open under "Detallara bax".
             changes: { slug: "widget-x", price: 42, sku: "W-1" },
             users: { full_name: "Ada" },
           },
@@ -56,10 +57,13 @@ describe("CNT-012, CNT-014 & CNT-021", () => {
     const loc = memoryLocation({ path: "/admin/audit", record: true });
     render(React.createElement(Router, { hook: loc.hook, searchHook: loc.searchHook, children: React.createElement(AuditPage) }));
 
-    await waitFor(() => expect(screen.getAllByText("Admin.Audit.actions.create_product").length).toBeGreaterThanOrEqual(2));
-    const entityLink = screen.getByRole("link", { name: /stocktake/i });
-    expect(entityLink.getAttribute("href")).toBe("/admin/stocktakes/st-99/review");
-    expect(screen.getByText("Admin.Audit.viewChanges")).toBeTruthy();
+    // Redesign: the feed shows a sentence (the mock t() echoes keys) and the first change, never a code or an id.
+    const entry = await screen.findByRole("button", { name: /Admin\.AuditSentences/ });
+    expect(screen.queryByText("st-99")).toBeNull();
+    fireEvent.click(entry);
+    await waitFor(() => expect(screen.getAllByText("Admin.Audit.actions.create_product").length).toBeGreaterThanOrEqual(1));
+    const open = screen.getByRole("link", { name: "Admin.AuditFeed.open" });
+    expect(open.getAttribute("href")).toBe("/admin/stocktakes/st-99/review");
     expect(screen.getByText("widget-x")).toBeTruthy();
   });
 

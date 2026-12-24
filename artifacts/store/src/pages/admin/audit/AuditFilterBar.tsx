@@ -1,12 +1,15 @@
-import { useId, useMemo, useState } from "react";
-import { X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Search } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import type { MessageKey } from "@/lib/i18n/messages";
-import { ACTION_LABEL_KEYS } from "@/components/admin/audit-action-labels";
-import { AREA_LABEL_KEYS, AUDIT_AREAS, actionsInArea, auditArea } from "@/components/admin/audit-areas";
+import { AREA_LABEL_KEYS, AUDIT_AREAS } from "@/components/admin/audit-areas";
 import { EMPTY_FILTERS, PRESETS, presetRange, type AuditFilters, type Preset } from "@/pages/admin/audit/audit-filters";
+import { QUICK_FILTERS, type QuickFilter } from "@/pages/admin/audit/audit-feed";
 
-/** #654: person, area, action (grouped, searchable), period buttons and dates, with the active filters as chips. */
+/**
+ * "Kim nə etdi" filters (redesign): a search box, three plain choices (who, topic, when) and four quick filters
+ * that answer the questions owners ask most. Everything stays in the URL, so a link opens the same view.
+ */
 export interface AuditPerson { id: string; name: string }
 
 const PRESET_KEYS: Record<Preset, MessageKey> = {
@@ -16,8 +19,15 @@ const PRESET_KEYS: Record<Preset, MessageKey> = {
   days30: "Admin.Audit.presets.days30",
   month: "Admin.Audit.presets.month",
 };
+const QUICK_KEYS: Record<QuickFilter, MessageKey> = {
+  deleted: "Admin.AuditFeed.quickDeleted",
+  moneyOut: "Admin.AuditFeed.quickMoneyOut",
+  discounts: "Admin.AuditFeed.quickDiscounts",
+  refused: "Admin.AuditFeed.quickRefused",
+};
 
-const FIELD = "h-11 min-w-0 rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring md:h-10";
+const FIELD = "h-11 w-full min-w-0 rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring md:h-10";
+const PILL = "h-9 shrink-0 rounded-full border border-input bg-background px-3 text-[13px] text-ink hover:bg-muted aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background";
 
 export function AuditFilterBar({ filters, people, onChange }: {
   filters: AuditFilters;
@@ -25,105 +35,89 @@ export function AuditFilterBar({ filters, people, onChange }: {
   onChange: (next: AuditFilters) => void;
 }) {
   const { t } = useI18n();
-  const fromId = useId();
-  const toId = useId();
-  const [search, setSearch] = useState("");
+  const ids = { q: useId(), who: useId(), area: useId(), when: useId(), from: useId(), to: useId() };
   const set = (patch: Partial<AuditFilters>) => onChange({ ...filters, ...patch });
-  const actionLabel = (a: string) => (ACTION_LABEL_KEYS[a] ? t(ACTION_LABEL_KEYS[a]!) : a);
 
-  // Grouped by area, sorted by the Azerbaijani alphabet inside each group, narrowed by the search box.
-  const groups = useMemo(() => {
-    const q = search.trim().toLocaleLowerCase("az");
-    const label = (a: string) => (ACTION_LABEL_KEYS[a] ? t(ACTION_LABEL_KEYS[a]!) : a);
-    return AUDIT_AREAS.filter((area) => !filters.area || area === filters.area).map((area) => ({
-      area,
-      actions: actionsInArea(area)
-        .map((a) => ({ a, label: label(a) }))
-        .filter((o) => !q || o.label.toLocaleLowerCase("az").includes(q) || o.a === filters.action)
-        .sort((x, y) => x.label.localeCompare(y.label, "az")),
-    })).filter((g) => g.actions.length > 0);
-  }, [search, filters.area, filters.action, t]);
+  // The search box applies 350 ms after typing stops; the latest filters and handler are read from refs.
+  const [q, setQ] = useState(filters.q);
+  const latest = useRef({ filters, onChange });
+  latest.current = { filters, onChange };
+  useEffect(() => setQ(filters.q), [filters.q]);
+  useEffect(() => {
+    const next = q.trim();
+    if (next === latest.current.filters.q) return;
+    const id = setTimeout(() => latest.current.onChange({ ...latest.current.filters, q: next }), 350);
+    return () => clearTimeout(id);
+  }, [q]);
 
   const activePreset = PRESETS.find((p) => {
     const r = presetRange(p);
     return r.from === filters.from && r.to === filters.to;
   });
-  const person = people.find((p) => p.id === filters.actor);
-  const chips: Array<{ key: keyof AuditFilters | "period"; text: string }> = [];
-  if (filters.actor) chips.push({ key: "actor", text: person?.name ?? t("Admin.Audit.unknownAdmin") });
-  if (filters.area) chips.push({ key: "area", text: t(AREA_LABEL_KEYS[filters.area as keyof typeof AREA_LABEL_KEYS]) });
-  if (filters.action) chips.push({ key: "action", text: actionLabel(filters.action) });
-  if (filters.from || filters.to) {
-    chips.push({ key: "period", text: activePreset ? t(PRESET_KEYS[activePreset]) : `${filters.from || "…"} – ${filters.to || "…"}` });
-  }
-  const clear = (key: (typeof chips)[number]["key"]) => set(key === "period" ? { from: "", to: "" } : { [key]: "" });
+  const [custom, setCustom] = useState(false);
+  const when = activePreset ?? (filters.from || filters.to || custom ? "custom" : "");
+  const onWhen = (v: string) => {
+    if (v === "custom") { setCustom(true); return; }
+    setCustom(false);
+    set(v ? presetRange(v as Preset) : { from: "", to: "" });
+  };
+  const any = Object.values(filters).some((v) => v !== "");
 
   return (
     <div className="space-y-3">
+      <label htmlFor={ids.q} className="sr-only">{t("Admin.AuditFeed.searchLabel")}</label>
+      <div className="relative">
+        <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <input id={ids.q} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Admin.AuditFeed.searchPlaceholder")} className={`${FIELD} pl-9`} />
+      </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <select aria-label={t("Admin.Audit.filterPerson")} value={filters.actor} onChange={(e) => set({ actor: e.target.value })} className={FIELD}>
-          <option value="">{t("Admin.Audit.filterAllPeople")}</option>
-          {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-        <select
-          aria-label={t("Admin.Audit.filterArea")}
-          value={filters.area}
-          onChange={(e) => set({ area: e.target.value, action: filters.action && auditArea(filters.action) !== e.target.value ? "" : filters.action })}
-          className={FIELD}
-        >
-          <option value="">{t("Admin.Audit.filterAllAreas")}</option>
-          {AUDIT_AREAS.map((a) => <option key={a} value={a}>{t(AREA_LABEL_KEYS[a])}</option>)}
-        </select>
-        <div className="flex min-w-0 flex-col gap-2">
-          <input
-            type="search"
-            aria-label={t("Admin.Audit.filterSearchAction")}
-            placeholder={t("Admin.Audit.filterSearchAction")}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className={FIELD}
-          />
-          <select aria-label={t("Admin.Audit.columnAction")} value={filters.action} onChange={(e) => set({ action: e.target.value })} className={FIELD}>
-            <option value="">{t("Admin.Audit.filterAllActions")}</option>
-            {groups.map((g) => (
-              <optgroup key={g.area} label={t(AREA_LABEL_KEYS[g.area])}>
-                {g.actions.map((o) => <option key={o.a} value={o.a}>{o.label}</option>)}
-              </optgroup>
-            ))}
+        <label htmlFor={ids.who} className="flex flex-col gap-1 text-xs text-muted-foreground">
+          {t("Admin.AuditFeed.who")}
+          <select id={ids.who} value={filters.actor} onChange={(e) => set({ actor: e.target.value })} className={FIELD}>
+            <option value="">{t("Admin.AuditFeed.everyone")}</option>
+            {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
-        </div>
+        </label>
+        <label htmlFor={ids.area} className="flex flex-col gap-1 text-xs text-muted-foreground">
+          {t("Admin.AuditFeed.area")}
+          <select id={ids.area} value={filters.area} onChange={(e) => set({ area: e.target.value, action: "" })} className={FIELD}>
+            <option value="">{t("Admin.AuditFeed.allAreas")}</option>
+            {AUDIT_AREAS.filter((a) => a !== "other").map((a) => <option key={a} value={a}>{t(AREA_LABEL_KEYS[a])}</option>)}
+          </select>
+        </label>
+        <label htmlFor={ids.when} className="flex flex-col gap-1 text-xs text-muted-foreground">
+          {t("Admin.AuditFeed.when")}
+          <select id={ids.when} value={when} onChange={(e) => onWhen(e.target.value)} className={FIELD}>
+            <option value="">{t("Admin.AuditFeed.anyTime")}</option>
+            {PRESETS.map((p) => <option key={p} value={p}>{t(PRESET_KEYS[p])}</option>)}
+            <option value="custom">{t("Admin.AuditFeed.customDates")}</option>
+          </select>
+        </label>
       </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        {PRESETS.map((p) => (
-          <button
-            key={p}
-            type="button"
-            aria-pressed={activePreset === p}
-            onClick={() => set(presetRange(p))}
-            className="h-9 rounded-full border border-input px-3 text-xs font-medium text-ink hover:bg-muted aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background"
-          >
-            {t(PRESET_KEYS[p])}
-          </button>
-        ))}
-        <label htmlFor={fromId} className="text-xs text-muted-foreground">{t("Admin.Audit.filterFrom")}</label>
-        <input id={fromId} type="date" value={filters.from} onChange={(e) => set({ from: e.target.value })} className={FIELD} />
-        <label htmlFor={toId} className="text-xs text-muted-foreground">{t("Admin.Audit.filterTo")}</label>
-        <input id={toId} type="date" value={filters.to} onChange={(e) => set({ to: e.target.value })} className={FIELD} />
-      </div>
-
-      {chips.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2" aria-label={t("Admin.Audit.activeFilters")}>
-          {chips.map((c) => (
-            <button key={c.key} type="button" onClick={() => clear(c.key)} className="inline-flex h-8 items-center gap-1 rounded-full bg-muted px-3 text-xs text-ink">
-              {c.text}
-              <X size={12} aria-hidden="true" />
-              <span className="sr-only">{t("Admin.Audit.removeFilter")}</span>
-            </button>
-          ))}
-          <button type="button" onClick={() => onChange(EMPTY_FILTERS)} className="d-link text-xs">{t("Admin.Audit.clearFilters")}</button>
+      {when === "custom" && (
+        <div className="grid grid-cols-2 gap-3 sm:max-w-md">
+          <label htmlFor={ids.from} className="flex flex-col gap-1 text-xs text-muted-foreground">
+            {t("Admin.Audit.filterFrom")}
+            <input id={ids.from} type="date" value={filters.from} onChange={(e) => set({ from: e.target.value })} className={FIELD} />
+          </label>
+          <label htmlFor={ids.to} className="flex flex-col gap-1 text-xs text-muted-foreground">
+            {t("Admin.Audit.filterTo")}
+            <input id={ids.to} type="date" value={filters.to} onChange={(e) => set({ to: e.target.value })} className={FIELD} />
+          </label>
         </div>
       )}
+      <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label={t("Admin.AuditFeed.quickLabel")}>
+        {QUICK_FILTERS.map((k) => (
+          <button key={k} type="button" aria-pressed={filters.quick === k} onClick={() => set({ quick: filters.quick === k ? "" : k, action: "" })} className={PILL}>
+            {t(QUICK_KEYS[k])}
+          </button>
+        ))}
+        {any && (
+          <button type="button" onClick={() => { setQ(""); setCustom(false); onChange(EMPTY_FILTERS); }} className="d-link ml-1 shrink-0 text-[13px]">
+            {t("Admin.AuditFeed.clearFilters")}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

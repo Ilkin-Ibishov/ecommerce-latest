@@ -163,7 +163,12 @@ test.describe("Admin Panel", () => {
     test("displays audit log with filter controls", async ({ page }) => {
       await page.goto("/admin/audit");
       await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible({ timeout: 20000 });
-      await expect(page.locator("select").filter({ hasText: "All actions" })).toBeVisible();
+      // Redesign (2026-12-24): search, Who / Topic / When, and the date inputs appear after "Pick dates".
+      await expect(page.getByRole("searchbox", { name: "Search" })).toBeVisible();
+      await expect(page.locator("select").filter({ hasText: "All topics" })).toBeVisible();
+      const when = page.locator("select").filter({ hasText: "Any time" });
+      await expect(when).toBeVisible();
+      await when.selectOption("custom");
       await expect(page.locator("input[type=date]").first()).toBeVisible();
     });
   });

@@ -82,6 +82,23 @@ const FIELD_LABEL_KEYS: Record<string, MessageKey> = {
   delivery_slot_start: "Admin.Audit.fields.delivery_slot_start",
   delivery_slot_end: "Admin.Audit.fields.delivery_slot_end",
   delivery_time_choice: "Admin.Audit.fields.delivery_time_choice",
+  approved: "Admin.Audit.fields.approved",
+  outcome: "Admin.Audit.fields.outcome",
+  confirmed: "Admin.Audit.fields.confirmed",
+  quantity: "Admin.Audit.fields.quantity",
+  previous_quantity: "Admin.Audit.fields.previous_quantity",
+  counted_quantity: "Admin.Audit.fields.counted_quantity",
+  unit_cost: "Admin.Audit.fields.unit_cost",
+  additional_costs: "Admin.Audit.fields.additional_costs",
+  posting_date: "Admin.Audit.fields.posting_date",
+  reference_note: "Admin.Audit.fields.reference_note",
+  refund_total: "Admin.Audit.fields.refund_total",
+  cash_amount: "Admin.Audit.fields.cash_amount",
+  orders: "Admin.Audit.fields.orders",
+  spent_on: "Admin.Audit.fields.spent_on",
+  published: "Admin.Audit.fields.published",
+  active: "Admin.Audit.fields.active",
+  is_active: "Admin.Audit.fields.active",
 };
 
 const STOCK_REASON_KEYS: Record<string, MessageKey> = {
@@ -100,11 +117,12 @@ const WRITE_OFF_KEYS: Record<string, MessageKey> = {
   other: "Admin.WriteOffReasons.other",
 };
 
-/** Plain words for the few coded values of the #653 lines. */
+/** Plain words for the few coded values of the #653 lines and the call log. */
 const CODED_VALUE_KEYS: Record<string, Record<string, MessageKey>> = {
   by: { satio_support: "Admin.Audit.values.satio_support", owner: "Admin.Audit.values.owner", staff: "Admin.Audit.values.staff" },
   end_reason: { manual: "Admin.Audit.values.manual", expired: "Admin.Audit.values.expired" },
   interval: { monthly: "Admin.Audit.values.month", yearly: "Admin.Audit.values.year" },
+  outcome: { answered: "Admin.Audit.values.answered", no_answer: "Admin.Audit.values.no_answer" },
 };
 
 const PAID_FROM_KEYS: Record<string, MessageKey> = {
