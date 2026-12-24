@@ -4434,6 +4434,8 @@ export type Database = {
           sku: string | null;
           slug: string;
           sort_order: number;
+          status: string;
+          status_changed_at: string | null;
           stock: number;
           store_id: string;
           updated_at: string;
@@ -4454,6 +4456,8 @@ export type Database = {
           sku?: string | null;
           slug: string;
           sort_order?: number;
+          status?: string;
+          status_changed_at?: string | null;
           stock?: number;
           store_id?: string;
           updated_at?: string;
@@ -4473,6 +4477,8 @@ export type Database = {
           sku?: string | null;
           slug?: string;
           sort_order?: number;
+          status?: string;
+          status_changed_at?: string | null;
           stock?: number;
           store_id?: string;
           updated_at?: string;
@@ -7215,6 +7221,10 @@ export type Database = {
           p_ready_by: string;
         };
         Returns: Json;
+      };
+      plan_product_count: {
+        Args: { p_store_id: string };
+        Returns: number;
       };
       post_counter_sale: {
         Args: { p_payload_hash: string; p_sale: Json; p_session_user: string };

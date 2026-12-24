@@ -126,7 +126,7 @@ export class QuotaCountError extends Error {
  * Count current live usage of a quota-bounded resource from the store's own DB.
  *
  * Supported resources:
- *  - "products" → count of rows in products table
+ *  - "products" → the products a plan counts (plan_product_count, rule 07)
  *  - "admin_users" → count of users with role='admin'
  *
  * Throws QuotaCountError on DB failure so quota checks never treat a failed
@@ -137,14 +137,13 @@ export async function countLiveUsage(resource: string, storeId: string): Promise
 
   switch (resource) {
     case "products": {
-      const { count, error } = await db
-        .from("products")
-        .select("*", { count: "exact", head: true });
+      // #658 (rule 07): the products a plan counts, as plan_product_count and the limit trigger count them.
+      const { data, error } = await db.rpc("plan_product_count", { p_store_id: storeId });
       if (error) {
         logger.warn({ err: error, resource }, "countLiveUsage: failed to count products");
         throw new QuotaCountError(resource, error.message);
       }
-      return count ?? 0;
+      return Number(data ?? 0);
     }
 
     case "admin_users": {
