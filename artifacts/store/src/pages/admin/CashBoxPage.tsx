@@ -46,7 +46,6 @@ export default function CashBoxPage() {
         subtitle={t("Admin.Cash.subtitle")}
         actions={
           <>
-            <Link href="/admin/cash/courier" className={dButtonVariants({ variant: "outline" })}>{t("Admin.Cash.courierLink")}</Link>
             {can("money.view") && <Link href="/admin/cash/history" className={dButtonVariants({ variant: "outline" })}>{t("Admin.Cash.historyLink")}</Link>}
           </>
         }

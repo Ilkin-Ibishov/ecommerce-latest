@@ -23,13 +23,13 @@ test.describe("Today and Reports (owner)", () => {
     await expect(page.getByRole("heading", { name: "Waiting for you" })).toBeVisible();
     await expect(page.getByRole("link", { name: "All numbers and reports →" })).toBeVisible();
     await expect(page.locator("table")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "7D" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "7 days", exact: true })).toHaveCount(0);
   });
 
-  test("Reports shows the 7D/30D picker and the average basket", async ({ page }) => {
+  test("Reports shows the 7 and 30 days picker and the average basket", async ({ page }) => {
     await page.goto("/admin/reports");
-    await expect(page.getByRole("button", { name: "7D" })).toBeVisible({ timeout: 20000 });
-    await expect(page.getByRole("button", { name: "30D" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "7 days", exact: true })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("button", { name: "30 days", exact: true })).toBeVisible();
     await expect(page.getByText("Average basket")).toBeVisible();
   });
 });

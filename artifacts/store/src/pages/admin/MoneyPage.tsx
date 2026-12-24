@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Button, dButtonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import { Spinner } from "@/components/ui/spinner";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
-import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { MoneyTiles } from "@/components/admin/sell-ui/MoneyTiles";
@@ -61,7 +60,6 @@ export default function MoneyPage() {
       <AdminPageHeader
         title={t("Admin.Money.title")}
         subtitle={t("Admin.Money.subtitle")}
-        actions={<Link href="/admin/cash" className={dButtonVariants({ variant: "outline" })}>{t("Admin.Money.openCashBox")}</Link>}
       />
       <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between">
       <div role="group" aria-label={t("Admin.Money.presetsLabel")} className="flex w-full gap-1 rounded-[10px] bg-secondary p-1 sm:w-auto sm:self-start lg:self-end">

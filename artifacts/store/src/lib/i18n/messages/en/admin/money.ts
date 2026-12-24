@@ -66,7 +66,7 @@ export default {
     bankStartButton: "Start the bank",
     expectedInBank: "Should be in the bank",
     inTransit: "Card money on its way",
-    inTransitCommission: "Its estimated commission",
+    inTransitCommission: "Bank commission (estimated)",
     expectedTotal: "Once everything arrives",
     lastCheck: "Last check: {date}",
     commissionRate: "Commission: {pct}%",

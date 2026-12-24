@@ -66,7 +66,7 @@ export default {
     bankStartButton: "Начать учёт",
     expectedInBank: "Должно быть в банке",
     inTransit: "Деньги по картам в пути",
-    inTransitCommission: "Оценка комиссии с них",
+    inTransitCommission: "Комиссия банка (оценка)",
     expectedTotal: "Когда всё поступит",
     lastCheck: "Последняя сверка: {date}",
     commissionRate: "Комиссия: {pct}%",

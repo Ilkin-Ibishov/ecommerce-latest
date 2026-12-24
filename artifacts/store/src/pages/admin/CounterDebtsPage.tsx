@@ -10,7 +10,9 @@ import { Money } from "@/components/ui/money";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StatTile } from "@/components/ui/stat-tile";
 import { Badge } from "@/components/ui/badge";
-import type { TillCustomer } from "@/components/admin/counter/till-customers";
+import { debtDays, isOverLimit, type TillCustomer } from "@/components/admin/counter/till-customers";
+import { formatAzn } from "@/lib/format-money";
+import { Notice } from "@/components/ui/notice";
 
 interface DebtsResponse { items: TillCustomer[]; open_debt: number; cap_enabled: boolean; cap_amount: number }
 
@@ -31,6 +33,12 @@ export default function CounterDebtsPage() {
   }, [t]);
   useEffect(load, [load]);
 
+  const daysText = (since: string | null) => {
+    const n = debtDays(since);
+    return n === null ? "—" : t("Admin.Counter.debtDays").replace("{n}", String(n));
+  };
+  // The store's cap (S6): warn from 90% so the owner collects before the till starts refusing debt sales.
+  const capShare = data?.cap_enabled && data.cap_amount > 0 ? Math.round((data.open_debt / data.cap_amount) * 100) : 0;
   const columns: Column<TillCustomer>[] = [
     {
       key: "name",
@@ -38,14 +46,23 @@ export default function CounterDebtsPage() {
       cell: (c) => <Link href={`/admin/counter/customers/${c.customer_id}`} className="d-link font-semibold text-ink">{c.name}</Link>,
     },
     { key: "phone", header: t("Admin.Counter.customerPhone"), className: "tabular text-text-2 whitespace-nowrap", cell: (c) => c.phone },
-    { key: "balance", header: t("Admin.Counter.debtColBalance"), align: "right", cell: (c) => <Money value={c.balance} className="font-semibold text-ink" /> },
+    {
+      key: "balance", header: t("Admin.Counter.debtColBalance"), align: "right",
+      cell: (c) => (
+        <span className="inline-flex flex-wrap items-center justify-end gap-2">
+          {isOverLimit(c) && <Badge variant="warning">{t("Admin.Counter.debtOverLimit")}</Badge>}
+          <Money value={c.balance} className="font-semibold text-ink" />
+        </span>
+      ),
+    },
     { key: "limit", header: t("Admin.Counter.debtColLimit"), align: "right", cell: (c) => <Money value={c.effective_limit} className="text-text-2" /> },
     {
       key: "since",
       header: t("Admin.Counter.debtColSince"),
       cell: (c) => (
         <span className="inline-flex flex-wrap items-center gap-2">
-          <span className="text-text-2">{c.owed_since ? formatDateTime(c.owed_since) : "—"}</span>
+          <span className="text-ink">{daysText(c.owed_since)}</span>
+          {c.owed_since && <span className="text-xs text-text-2">{formatDateTime(c.owed_since)}</span>}
           {c.overdue && <Badge variant="danger">{t("Admin.Counter.debtOverdue")}</Badge>}
         </span>
       ),
@@ -65,11 +82,12 @@ export default function CounterDebtsPage() {
             index={0}
             label={t("Admin.SellUi.openDebtLabel")}
             value={<Money value={data.open_debt} />}
-            hint={data.cap_enabled ? t("Admin.Counter.openDebtCap").replace("{amount}", data.cap_amount.toFixed(2)) : undefined}
+            hint={data.cap_enabled ? t("Admin.Counter.openDebtCap").replace("{amount}", formatAzn(data.cap_amount)) : undefined}
           />
           <StatTile index={1} label={t("Admin.SellUi.debtorsLabel")} value={data.items.length} />
         </div>
       )}
+      {capShare >= 90 && <Notice tone="warning">{t("Admin.Counter.openDebtCapNear").replace("{pct}", String(capShare))}</Notice>}
       <DataTable
         columns={columns}
         rows={data?.items ?? []}
