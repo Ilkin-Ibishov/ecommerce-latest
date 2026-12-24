@@ -1,8 +1,7 @@
 # Audit log: lines that cannot be lost (#656)
 
-Status: part 1 shipped; part 2 option B built 2026-12-24 (owner's delegation): `run_audited` in
-`20261224130000_run_audited.sql`, used by `runCashRpc`, goods receipts, stocktakes and the till's void, withdraw and
-approve. Route-only writes (product price, deletes, settings) still use part 1.
+Status: part 1 shipped; part 2 option B built 2026-12-24: `run_audited` (migration 20261224130000), used by
+`runCashRpc`, receipts, stocktakes and till void/withdraw/approve. Route-only writes keep part 1.
 
 ## Problem
 `writeAudit` inserts after the action has committed and does not wait. If that insert fails, the action stands and
