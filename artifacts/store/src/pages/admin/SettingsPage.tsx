@@ -277,7 +277,10 @@ export default function AdminSettingsPage() {
     { value: "till", label: t("Admin.Settings.tabTill"), hint: t("Admin.StockUi.settings.hintTill") },
     { value: "gift", label: t("Admin.GiftOrders.tab"), hint: t("Admin.GiftOrders.tabHint") },
   ];
-  const links = [{ href: "/admin/team", label: t("Admin.Settings.tabStaff"), hint: t("Admin.StockUi.settings.hintStaff") }];
+  const links = [
+    { href: "/admin/team", label: t("Admin.Settings.tabStaff"), hint: t("Admin.StockUi.settings.hintStaff") },
+    { href: "/admin/domain", label: t("Admin.Domain.title"), hint: t("Admin.Domain.settingsHint") },
+  ];
 
   return (
     <SettingsShell<Tab>

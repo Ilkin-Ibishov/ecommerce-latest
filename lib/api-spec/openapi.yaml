@@ -6438,6 +6438,15 @@ paths:
           schema:
             type: string
             enum: [asc, desc]
+        - name: status
+          in: query
+          required: false
+          description: >-
+            #658. Left out (or any other value): active and hidden products. "archived" lists only archived products,
+            "active" and "hidden" only that status. Each item carries its status.
+          schema:
+            type: string
+            enum: [active, hidden, archived]
       responses:
         "200":
           description: One page of products
@@ -6580,6 +6589,54 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BulkFlagResult"
+
+  /admin/products/bulk-status:
+    patch:
+      operationId: bulkSetProductStatus
+      tags: [products]
+      summary: Hide, archive or restore products
+      description: >-
+        #658. Sets the status of each product on its own: one that cannot change is reported in failed with the
+        database's reason (product_in_gift_box with the boxes in detail, gift_box_batch_open, plan_limit_reached) and
+        the others still change. Each changed product writes hide_product, archive_product or restore_product to the
+        store's log. Restore means status active.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkStatusRequest"
+      responses:
+        "200":
+          description: Every product changed (or already had that status)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkStatusResult"
+        "207":
+          description: Some products changed, some did not (see failed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkStatusResult"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: None of the products was found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkStatusResult"
+        "409":
+          description: No product changed (see failed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkStatusResult"
 
   /admin/products/{id}:
     patch:
@@ -9811,6 +9868,53 @@ components:
           type: string
       required:
         - count
+    BulkStatusRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+        status:
+          type: string
+          enum: [active, hidden, archived]
+      required:
+        - ids
+        - status
+    BulkStatusResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        error:
+          type: string
+        count:
+          type: integer
+        updated:
+          type: array
+          items:
+            type: string
+        failed:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              error:
+                type: string
+              detail:
+                type: string
+                nullable: true
+            required:
+              - id
+              - error
+      required:
+        - count
+        - updated
+        - failed
     BulkDeleteResult:
       type: object
       properties:
@@ -11228,6 +11332,10 @@ components:
         value:
           type: string
           nullable: true
+        state:
+          type: string
+          enum: [found, missing, error]
+          description: What the last look saw for this record; absent when nobody has looked yet.
       required: [type, name, value]
     OwnDomain:
       type: object
@@ -11240,15 +11348,28 @@ components:
           type: boolean
         is_primary:
           type: boolean
+          description: True when the apex or, after the www fallback, www is the store's primary host.
+        primary_host:
+          type: string
+          nullable: true
+          description: The host customers land on (the apex, or www when the apex cannot point at us); null until active.
       required: [hostname, www, txt_verified, is_primary]
     OwnDomainState:
       type: object
       properties:
         allowed:
           type: boolean
+        can_add:
+          type: boolean
+          description: A new own domain needs a paid Pro period in force (a store from before plans keeps only one it has).
         until:
           type: string
           nullable: true
+        status:
+          type: string
+          nullable: true
+          enum: [waiting_for_txt, hosting_not_configured, hosting_add_failed, waiting_for_dns, issuing_certificate, hosting_error, active, active_www, null]
+          description: Known without asking hosting (active, or TXT not yet found); null until the owner presses Check.
         domain:
           allOf:
             - $ref: "#/components/schemas/OwnDomain"
@@ -11263,7 +11384,7 @@ components:
       properties:
         status:
           type: string
-          enum: [waiting_for_txt, hosting_not_configured, hosting_add_failed, waiting_for_dns, issuing_certificate, hosting_error, active]
+          enum: [waiting_for_txt, hosting_not_configured, hosting_add_failed, waiting_for_dns, issuing_certificate, hosting_error, active, active_www]
         domain:
           $ref: "#/components/schemas/OwnDomain"
         records:

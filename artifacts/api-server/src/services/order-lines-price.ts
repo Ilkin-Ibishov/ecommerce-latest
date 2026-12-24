@@ -12,6 +12,8 @@ type VariantRow = { id: string; price: number | string | null; sku: string | nul
 type ProductRow = {
   id: string;
   price: number | string | null;
+  /** #658: staff may add a hidden product to a phone order (as at the till), never an archived one. */
+  status?: string;
   product_translations: { lang_code: string; title: string }[];
   product_variants: VariantRow[] | null;
 };
@@ -20,7 +22,7 @@ export async function priceLines(db: OrderDb, items: OrderItemInput[]): Promise<
   if (items.length === 0) return { ok: true, items: [] };
   const { data, error } = await db
     .from("products")
-    .select("id, price, product_translations(lang_code, title), product_variants(id, price, sku, is_default)")
+    .select("id, price, status, product_translations(lang_code, title), product_variants(id, price, sku, is_default)")
     .in("id", [...new Set(items.map((i) => i.product_id))]);
   if (error || !data) return { ok: false, status: 500, body: { error: "Failed to fetch products" } };
   const products = new Map((data as unknown as ProductRow[]).map((p) => [p.id, p]));
@@ -28,6 +30,9 @@ export async function priceLines(db: OrderDb, items: OrderItemInput[]): Promise<
   for (const item of items) {
     const product = products.get(item.product_id);
     if (!product) return { ok: false, status: 400, body: { error: "product_not_found", product_id: item.product_id } };
+    if (product.status === "archived") {
+      return { ok: false, status: 409, body: { error: "product_archived", product_id: item.product_id } };
+    }
     const variants = product.product_variants ?? [];
     const variant = item.variant_id
       ? variants.find((v) => v.id === item.variant_id)

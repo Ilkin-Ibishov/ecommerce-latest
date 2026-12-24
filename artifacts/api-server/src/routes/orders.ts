@@ -228,7 +228,7 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
   const { data: items, error: itemsError } = await admin
     .from("order_items")
     // #649: the product's live slug and pictures, so each line can show a thumbnail and link to its page.
-    .select("id, product_id, quantity, product_price_snapshot, product_title_snapshot, variant_title_snapshot, line_total, products(slug, product_images(url, sort_order))")
+    .select("id, product_id, quantity, product_price_snapshot, product_title_snapshot, variant_title_snapshot, line_total, products(slug, status, product_images(url, sort_order))")
     .eq("order_id", order.id);
 
   // Fetch status history sorted by changed_at ASC
@@ -253,7 +253,8 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
     product_title_snapshot: item.product_title_snapshot,
     variant_title_snapshot: item.variant_title_snapshot ?? null,
     line_total: item.line_total ?? item.quantity * item.product_price_snapshot,
-    product_slug: item.products?.slug ?? null,
+    // #658: a product no longer on sale keeps its title and picture but gets no link, as a deleted one.
+    product_slug: item.products && (item.products.status ?? "active") === "active" ? item.products.slug ?? null : null,
     image_url: firstImageUrl(item.products?.product_images),
   }));
 

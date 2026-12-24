@@ -2,10 +2,12 @@ import { X, DollarSign, Printer } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 
 // ── Bulk action toolbar ────────────────────────────────────────────────────
-export function BulkBar({ count, onFlag, onDelete, onBulkPrice, onPrintLabels, onClear }: {
+export function BulkBar({ count, onFlag, onDelete, onStatus, onBulkPrice, onPrintLabels, onClear }: {
   count: number;
   onFlag: (field: string, value: boolean) => void;
   onDelete: () => void;
+  /** #658: hide, archive or restore the ticked products. */
+  onStatus?: (next: "active" | "hidden" | "archived") => void;
   onBulkPrice: () => void;
   onPrintLabels?: () => void;
   onClear: () => void;
@@ -35,6 +37,13 @@ export function BulkBar({ count, onFlag, onDelete, onBulkPrice, onPrintLabels, o
         <Btn label={t("Admin.BulkBar.bulkPrice")} onClick={onBulkPrice} icon={<DollarSign size={12} />} />
         {onPrintLabels && (
           <Btn label={t("Admin.Barcode.printLabelsBulk")} onClick={onPrintLabels} icon={<Printer size={12} />} />
+        )}
+        {onStatus && (
+          <>
+            <Btn label={t("Admin.Products.status.hide")} onClick={() => onStatus("hidden")} />
+            <Btn label={t("Admin.Products.status.archive")} onClick={() => onStatus("archived")} />
+            <Btn label={t("Admin.Products.status.restore")} onClick={() => onStatus("active")} />
+          </>
         )}
         <Btn label={t("Admin.Common.delete")} onClick={onDelete} destructive />
       </div>

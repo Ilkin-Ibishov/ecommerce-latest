@@ -47,7 +47,7 @@ export function readAuditDetails(raw: unknown): AuditDetails {
   const src = raw as Record<string, unknown>;
   const label = typeof src.label === "string" && src.label ? src.label : null;
   const rows: AuditChangeRow[] = [];
-  const used = new Set<string>(["label", "changes"]);
+  const used = new Set<string>(["label", "label_backfilled", "changes"]);
 
   if (src.changes && typeof src.changes === "object" && !Array.isArray(src.changes)) {
     for (const [key, v] of Object.entries(src.changes as Record<string, unknown>)) {
@@ -88,5 +88,7 @@ export function readAuditDetails(raw: unknown): AuditDetails {
     visible.push({ key, value, isChange: false });
   }
   // A bare id (source_id, receipt_id, ids) means nothing to an owner; the line's own link already names the target.
-  return { label, rows: visible.filter((r) => !isIdKey(r.key)) };
+  // A pair whose two sides are the same (Satıcı → Satıcı) says nothing changed, so it is left out.
+  const same = (r: AuditChangeRow) => r.isChange && JSON.stringify(r.before) === JSON.stringify(r.after);
+  return { label, rows: visible.filter((r) => !isIdKey(r.key) && !same(r)) };
 }

@@ -2,26 +2,29 @@
 
 A Pro shop connects its own domain (`gulnar.az`) and its `www`. Both become **custom hostnames** on the Cloudflare
 zone `satio.website`, which serves the storefront Worker. Code: `artifacts/api-server/src/lib/platform/own-domain-cloudflare.ts`,
-routes `artifacts/api-server/src/routes/admin/domain.ts`. Earlier Vercel design: `docs/archive/design-notes/custom-domains.md`.
+routes `artifacts/api-server/src/routes/admin/domain.ts`, owner screen Settings › Own domain (`/admin/domain`,
+`artifacts/store/src/pages/admin/DomainPage.tsx`; design: canvas artboard AdminDomain). Old Vercel design: `docs/archive/design-notes/custom-domains.md`.
 
 ## Cost
 Cloudflare for SaaS on the Free zone plan: 100 custom hostnames included, then $0.10 a hostname a month, at most
-50,000 (developers.cloudflare.com, Cloudflare for SaaS, Plans, read 2026-12-23). Each shop uses 2 (apex and `www`),
-so 50 shops fit in the free part. Turning the feature on asks for a payment method. On 2026-12-16 the account
-`64b750e0…` refused it because of an outstanding balance (#415 comment).
+50,000 (Cloudflare for SaaS docs, Plans, read 2026-12-23). Each shop uses 2 hosts, so 50 shops fit in the free
+part. Enabling asks for a payment method (done 2026-12-24, no paid upgrade).
 
 ## Setup (owner, once per zone)
-1. Cloudflare dashboard, zone `satio.website`, **SSL/TLS > Custom Hostnames**: **Enable** (asks for a payment method).
-2. **DNS > Records**: add `AAAA` `customers` → `100::`, **Proxied**. On the same page, set **Fallback Origin** to
-   `customers.satio.website` and wait until it shows **Active**.
-3. **Workers Routes** (zone `satio.website`): add `*/*` → `satio-storefront`. The existing, more specific routes
-   (`*.satio.website/*`, `test.satio.website/*`, `*.test.satio.website/*`) keep winning for platform hosts. To try an
-   own domain on test, add `<that domain>/*` and `www.<that domain>/*` → `satio-storefront-test`.
-4. **My Profile > API Tokens > Create Token**, custom: permission **Zone > SSL and Certificates > Edit**, zone
-   resources **Include > Specific zone > satio.website**.
-5. Railway, service `api`, Variables (test and prod): `CF_SAAS_API_TOKEN` (the token), `CF_SAAS_ZONE_ID`
+Done on 2026-12-24 for the zone and Railway `ecommerce-test` → `test` (not `satio-prod` yet). Dashboard paths as seen then.
+1. Zone `satio.website`, **SSL/TLS > Custom Hostnames**: **Enable** (a `$0/month` checkout with a payment method and
+   the overage terms; the controls appear after it).
+2. **DNS > Records**: add `AAAA` `customers` → `100::`, **Proxied**. Then on **SSL/TLS > Custom Hostnames** set
+   **Fallback Origin** to `customers.satio.website` and wait until it shows **Active**.
+3. **Workers Routes** (zone sidebar, `/satio.website/workers`): add `*/*` → `satio-storefront`. The existing, more
+   specific routes (`*.satio.website/*`, `test.satio.website/*`, `*.test.satio.website/*`) keep winning for platform
+   hosts. To try an own domain on test, add `<that domain>/*` and `www.<that domain>/*` → `satio-storefront-test`.
+4. **My Profile > API Tokens > + Create token > Start from scratch (Custom) > Start with a Zone policy**: permission
+   **Zone > SSL and Certificates > Edit**, resource type **Specific zone > satio.website**. Token name in use:
+   `satio-saas-custom-hostnames`.
+5. Railway, service `api`, Variables: `CF_SAAS_API_TOKEN` (the token), `CF_SAAS_ZONE_ID`
    (`4523b8528771bfcd4d2345d1f2ab17a8`), `CF_SAAS_CNAME_TARGET` (`customers.satio.website`). Redeploy the API.
-   Remove `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID` if set.
+   Remove `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`. Prod: repeat on `satio-prod` before launch.
 
 Without the three variables, Check answers `hosting_not_configured` and the owner sees "Hosting is not connected yet".
 
@@ -33,9 +36,11 @@ Without the three variables, Check answers `hosting_not_configured` and the owne
 
 Check states: `waiting_for_txt` → `waiting_for_dns` (Cloudflare does not see the CNAME) → `issuing_certificate` →
 `active` (both hosts active; the apex becomes the primary host). `hosting_error`: blocked host or a certificate that
-timed out; pressing Check again restarts the certificate. `www` is sent to the apex by the Worker (301 on Worker
-paths) and by the storefront on load.
+timed out; pressing Check again restarts the certificate. `active_www`: only www works, so `www.<domain>` becomes
+primary (a `store_domains` row) and the owner forwards the apex to it at the registrar; once the apex works, Check
+makes it primary again. Worker and storefront send each half to the primary one.
 
 ## Not verified
-The API calls follow Cloudflare's documentation and are unit-tested with fakes; nothing has run against the live zone,
-because Cloudflare for SaaS is not on yet.
+On 2026-12-24 the create, read, certificate retry and delete calls of `own-domain-cloudflare.ts` ran against the
+live zone (a test hostname, created `pending`, then deleted). Not yet seen: a real domain going `active` over HTTPS,
+which needs a domain we can edit and a store with a paid Pro period on test.

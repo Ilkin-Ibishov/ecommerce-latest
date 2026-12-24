@@ -43,6 +43,7 @@ export default function RecentlyViewed({ locale, excludeId }: { locale: string; 
       .from("products")
       .select("id, slug, price, stock, is_on_sale, product_images(*), product_translations(*)")
       .in("id", ids.slice(0, 8))
+      .eq("status", "active")
       .gt("price", 0)
       .then(({ data }: any) => {
         if (!data) return;

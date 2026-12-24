@@ -31,6 +31,11 @@ vi.mock("../../src/lib/supabase", () => ({
           ? { eq: async () => ({ count: mocks.countDbError ? null : mocks.usage.products, error: mocks.countDbError }) }
           : { eq: () => ({ eq: async () => ({ count: mocks.countDbError ? null : mocks.usage.admin_users, error: mocks.countDbError }) }) },
     }),
+    // #658: products are counted by the database's plan_product_count.
+    rpc: async (fn: string) =>
+      fn === "plan_product_count"
+        ? { data: mocks.countDbError ? null : mocks.usage.products, error: mocks.countDbError }
+        : { data: null, error: { message: `unexpected rpc ${fn}` } },
   }),
 }));
 

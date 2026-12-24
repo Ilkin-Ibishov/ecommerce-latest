@@ -106,6 +106,7 @@ export const MODULES: readonly NavModule[] = [
   { key: "settings", labelKey: "Admin.Nav.settings", icon: Settings2, pinned: true, tabs: [
     { href: "/admin/settings", labelKey: "Admin.Nav.tabStore", owner: true },
     { href: "/admin/plan", labelKey: "Admin.Nav.plan", owner: true },
+    { href: "/admin/domain", labelKey: "Admin.Nav.domain", owner: true },
     { href: "/admin/audit", labelKey: "Admin.Nav.audit", owner: true },
   ] },
 ];

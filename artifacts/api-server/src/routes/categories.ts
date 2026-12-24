@@ -51,6 +51,7 @@ router.get("/categories/:slug/products", platformStatus("storefront_read"), asyn
     .from("products")
     .select(PRODUCT_SELECT, { count: "exact" })
     .in("product_categories.category_id", categoryIds)
+    .eq("status", "active")
     .gt("price", 0);
   if (sort === "price_asc") query = query.order("price", { ascending: true });
   else if (sort === "price_desc") query = query.order("price", { ascending: false });

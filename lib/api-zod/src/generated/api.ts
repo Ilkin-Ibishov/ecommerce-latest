@@ -3300,17 +3300,21 @@ export const MarkStorePlanInvoicePaidResponse = zod.object({
 export const GetOwnDomainResponse = zod.object({
   "data": zod.object({
   "allowed": zod.boolean(),
+  "can_add": zod.boolean().optional().describe('A new own domain needs a paid Pro period in force (a store from before plans keeps only one it has).'),
   "until": zod.string().nullish(),
+  "status": zod.union([zod.literal('waiting_for_txt'),zod.literal('hosting_not_configured'),zod.literal('hosting_add_failed'),zod.literal('waiting_for_dns'),zod.literal('issuing_certificate'),zod.literal('hosting_error'),zod.literal('active'),zod.literal('active_www'),zod.literal(null)]).nullish().describe('Known without asking hosting (active, or TXT not yet found); null until the owner presses Check.'),
   "domain": zod.object({
   "hostname": zod.string(),
   "www": zod.string(),
   "txt_verified": zod.boolean(),
-  "is_primary": zod.boolean()
+  "is_primary": zod.boolean().describe('True when the apex or, after the www fallback, www is the store\'s primary host.'),
+  "primary_host": zod.string().nullish().describe('The host customers land on (the apex, or www when the apex cannot point at us); null until active.')
 }).nullish(),
   "records": zod.array(zod.object({
   "type": zod.enum(['A', 'CNAME', 'TXT']),
   "name": zod.string(),
-  "value": zod.string().nullable()
+  "value": zod.string().nullable(),
+  "state": zod.enum(['found', 'missing', 'error']).optional().describe('What the last look saw for this record; absent when nobody has looked yet.')
 }))
 }).optional()
 })
@@ -3343,17 +3347,19 @@ export const RemoveOwnDomainResponse = zod.object({
  */
 export const CheckOwnDomainResponse = zod.object({
   "data": zod.object({
-  "status": zod.enum(['waiting_for_txt', 'hosting_not_configured', 'hosting_add_failed', 'waiting_for_dns', 'issuing_certificate', 'hosting_error', 'active']).optional(),
+  "status": zod.enum(['waiting_for_txt', 'hosting_not_configured', 'hosting_add_failed', 'waiting_for_dns', 'issuing_certificate', 'hosting_error', 'active', 'active_www']).optional(),
   "domain": zod.object({
   "hostname": zod.string(),
   "www": zod.string(),
   "txt_verified": zod.boolean(),
-  "is_primary": zod.boolean()
+  "is_primary": zod.boolean().describe('True when the apex or, after the www fallback, www is the store\'s primary host.'),
+  "primary_host": zod.string().nullish().describe('The host customers land on (the apex, or www when the apex cannot point at us); null until active.')
 }).optional(),
   "records": zod.array(zod.object({
   "type": zod.enum(['A', 'CNAME', 'TXT']),
   "name": zod.string(),
-  "value": zod.string().nullable()
+  "value": zod.string().nullable(),
+  "state": zod.enum(['found', 'missing', 'error']).optional().describe('What the last look saw for this record; absent when nobody has looked yet.')
 }))
 }).optional()
 })
@@ -4440,7 +4446,8 @@ export const ListAdminProductsQueryParams = zod.object({
   "flag": zod.coerce.string().optional().describe('Filter by flag; out_of_stock is computed after the query'),
   "cat": zod.coerce.string().optional().describe('Category filter (trimmed)'),
   "sort": zod.enum(['sort_order', 'price', 'stock', 'name']).optional().describe('Any other value falls back to sort_order'),
-  "dir": zod.enum(['asc', 'desc']).optional().describe('Any value other than desc means asc')
+  "dir": zod.enum(['asc', 'desc']).optional().describe('Any value other than desc means asc'),
+  "status": zod.enum(['active', 'hidden', 'archived']).optional().describe('#658. Left out (or any other value): active and hidden products. \"archived\" lists only archived products, \"active\" and \"hidden\" only that status. Each item carries its status.')
 })
 
 export const ListAdminProductsResponse = zod.object({
@@ -4596,6 +4603,32 @@ export const BulkSetProductFlagResponse = zod.object({
   "count": zod.number(),
   "updatedIds": zod.array(zod.string()).optional(),
   "error": zod.string().optional()
+})
+
+
+/**
+ * #658. Sets the status of each product on its own: one that cannot change is reported in failed with the database's reason (product_in_gift_box with the boxes in detail, gift_box_batch_open, plan_limit_reached) and the others still change. Each changed product writes hide_product, archive_product or restore_product to the store's log. Restore means status active.
+ * @summary Hide, archive or restore products
+ */
+export const bulkSetProductStatusBodyIdsMax = 200;
+
+
+
+export const BulkSetProductStatusBody = zod.object({
+  "ids": zod.array(zod.string()).min(1).max(bulkSetProductStatusBodyIdsMax),
+  "status": zod.enum(['active', 'hidden', 'archived'])
+})
+
+export const BulkSetProductStatusResponse = zod.object({
+  "success": zod.boolean().optional(),
+  "error": zod.string().optional(),
+  "count": zod.number(),
+  "updated": zod.array(zod.string()),
+  "failed": zod.array(zod.object({
+  "id": zod.string(),
+  "error": zod.string(),
+  "detail": zod.string().nullish()
+}))
 })
 
 

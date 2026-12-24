@@ -4,7 +4,7 @@ import { PostCounterSaleBody, VoidCounterSaleBody } from "@workspace/api-zod";
 import { priceCounterSale, type BundleDefinition, type PricingLine } from "@workspace/counter-pricing";
 import type { Json } from "@workspace/supabase-types";
 import { requireTeam, guard, can } from "../../middlewares/requireTeam";
-import { writeAudit } from "../../lib/audit";
+import { runAuditedRpc } from "../../lib/audit";
 import { captureServerEvent } from "../../lib/posthog";
 import { sendDbError } from "../../lib/db-error";
 import { parsePaginationQuery } from "../../lib/pagination";
@@ -216,35 +216,35 @@ router.post("/admin/counter/sales/:id/void", requireTeam, guard("POST /admin/cou
     return;
   }
   const id = String(req.params.id);
-  const { data, error } = await req.admin!.rpc("void_counter_sale", { p_id: id, p_reason: parsed.data.reason, p_session_user: req.user!.id });
+  const { data, error } = await runAuditedRpc(req, "void_counter_sale", { p_id: id, p_reason: parsed.data.reason, p_session_user: req.user!.id },
+    { action: "void_counter_sale", entityType: "counter_sale", entityId: id, details: parsed.data });
   if (error) {
     sendDbError(req, res, error);
     return;
   }
-  writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "void_counter_sale", entityType: "counter_sale", entityId: id, details: parsed.data });
   res.json(data);
 });
 
 // S6: the seller who rang a sale up withdraws it while it waits for the owner's approval.
 router.post("/admin/counter/sales/:id/withdraw", requireTeam, guard("POST /admin/counter/sales/:id/withdraw"), async (req: Request, res: Response): Promise<void> => {
   const id = String(req.params.id);
-  const { data, error } = await req.admin!.rpc("withdraw_counter_sale", { p_id: id, p_session_user: req.user!.id });
+  const { data, error } = await runAuditedRpc(req, "withdraw_counter_sale", { p_id: id, p_session_user: req.user!.id },
+    { action: "withdraw_counter_sale", entityType: "counter_sale", entityId: id, details: {} });
   if (error) {
     sendDbError(req, res, error);
     return;
   }
-  writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "withdraw_counter_sale", entityType: "counter_sale", entityId: id, details: {} });
-  res.json(forViewer(asObj(data), req));
+  res.json(forViewer(asObj(data as Json | undefined), req));
 });
 
 router.post("/admin/counter/sales/:id/post-pending", requireTeam, guard("POST /admin/counter/sales/:id/post-pending"), async (req: Request, res: Response): Promise<void> => {
   const id = String(req.params.id);
-  const { data, error } = await req.admin!.rpc("post_pending_counter_sale", { p_id: id, p_session_user: req.user!.id });
+  const { data, error } = await runAuditedRpc(req, "post_pending_counter_sale", { p_id: id, p_session_user: req.user!.id },
+    { action: "post_pending_counter_sale", entityType: "counter_sale", entityId: id, details: {} });
   if (error) {
     sendDbError(req, res, error);
     return;
   }
-  writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "post_pending_counter_sale", entityType: "counter_sale", entityId: id, details: {} });
   res.json(data);
 });
 

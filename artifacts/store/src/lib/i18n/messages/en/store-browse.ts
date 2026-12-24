@@ -99,6 +99,7 @@ StoreBrowse: {
     emptyTitle: "Your wishlist is empty",
     emptyBody: "Tap the heart on a product you like — it will be saved here.",
     noImage: "No image",
+    noLongerSold: "No longer on sale",
   },
   quickView: {
     details: "Details",

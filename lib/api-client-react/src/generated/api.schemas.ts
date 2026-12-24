@@ -783,6 +783,38 @@ export interface BulkFlagResult {
   error?: string;
 }
 
+export type BulkStatusRequestStatus = typeof BulkStatusRequestStatus[keyof typeof BulkStatusRequestStatus];
+
+
+export const BulkStatusRequestStatus = {
+  active: 'active',
+  hidden: 'hidden',
+  archived: 'archived',
+} as const;
+
+export interface BulkStatusRequest {
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  ids: string[];
+  status: BulkStatusRequestStatus;
+}
+
+export type BulkStatusResultFailedItem = {
+  id: string;
+  error: string;
+  detail?: string | null;
+};
+
+export interface BulkStatusResult {
+  success?: boolean;
+  error?: string;
+  count: number;
+  updated: string[];
+  failed: BulkStatusResultFailedItem[];
+}
+
 export type BulkDeleteResultFailedItem = { [key: string]: unknown };
 
 export interface BulkDeleteResult {
@@ -1911,22 +1943,60 @@ export const OwnDomainDnsRecordType = {
   TXT: 'TXT',
 } as const;
 
+/**
+ * What the last look saw for this record; absent when nobody has looked yet.
+ */
+export type OwnDomainDnsRecordState = typeof OwnDomainDnsRecordState[keyof typeof OwnDomainDnsRecordState];
+
+
+export const OwnDomainDnsRecordState = {
+  found: 'found',
+  missing: 'missing',
+  error: 'error',
+} as const;
+
 export interface OwnDomainDnsRecord {
   type: OwnDomainDnsRecordType;
   name: string;
   value: string | null;
+  /** What the last look saw for this record; absent when nobody has looked yet. */
+  state?: OwnDomainDnsRecordState;
 }
 
 export interface OwnDomain {
   hostname: string;
   www: string;
   txt_verified: boolean;
+  /** True when the apex or, after the www fallback, www is the store's primary host. */
   is_primary: boolean;
+  /** The host customers land on (the apex, or www when the apex cannot point at us); null until active. */
+  primary_host?: string | null;
 }
+
+/**
+ * Known without asking hosting (active, or TXT not yet found); null until the owner presses Check.
+ */
+export type OwnDomainStateStatus = typeof OwnDomainStateStatus[keyof typeof OwnDomainStateStatus] | null;
+
+
+export const OwnDomainStateStatus = {
+  waiting_for_txt: 'waiting_for_txt',
+  hosting_not_configured: 'hosting_not_configured',
+  hosting_add_failed: 'hosting_add_failed',
+  waiting_for_dns: 'waiting_for_dns',
+  issuing_certificate: 'issuing_certificate',
+  hosting_error: 'hosting_error',
+  active: 'active',
+  active_www: 'active_www',
+} as const;
 
 export interface OwnDomainState {
   allowed: boolean;
+  /** A new own domain needs a paid Pro period in force (a store from before plans keeps only one it has). */
+  can_add?: boolean;
   until?: string | null;
+  /** Known without asking hosting (active, or TXT not yet found); null until the owner presses Check. */
+  status?: OwnDomainStateStatus;
   domain?: OwnDomain | null;
   records: OwnDomainDnsRecord[];
 }
@@ -1942,6 +2012,7 @@ export const OwnDomainCheckStatus = {
   issuing_certificate: 'issuing_certificate',
   hosting_error: 'hosting_error',
   active: 'active',
+  active_www: 'active_www',
 } as const;
 
 export interface OwnDomainCheck {
@@ -5178,6 +5249,10 @@ sort?: ListAdminProductsSort;
  * Any value other than desc means asc
  */
 dir?: ListAdminProductsDir;
+/**
+ * #658. Left out (or any other value): active and hidden products. "archived" lists only archived products, "active" and "hidden" only that status. Each item carries its status.
+ */
+status?: ListAdminProductsStatus;
 };
 
 export type ListAdminProductsSort = typeof ListAdminProductsSort[keyof typeof ListAdminProductsSort];
@@ -5196,6 +5271,15 @@ export type ListAdminProductsDir = typeof ListAdminProductsDir[keyof typeof List
 export const ListAdminProductsDir = {
   asc: 'asc',
   desc: 'desc',
+} as const;
+
+export type ListAdminProductsStatus = typeof ListAdminProductsStatus[keyof typeof ListAdminProductsStatus];
+
+
+export const ListAdminProductsStatus = {
+  active: 'active',
+  hidden: 'hidden',
+  archived: 'archived',
 } as const;
 
 export type UpdateProductPrice200 = {

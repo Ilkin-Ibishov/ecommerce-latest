@@ -101,6 +101,8 @@ export default function SearchPage({ locale }: { locale: string }) {
           const { data: fallbackData } = await selectTitleSearchFallback(supabase, locale, q);
           if (cancelled) return;
           const mapped: SearchResult[] = (fallbackData ?? [])
+            // #658: a title of a hidden or archived product is not a result (RLS leaves its product out for visitors).
+            .filter((pt: any) => pt.products && (pt.products.status ?? "active") === "active")
             .map((pt: any) => ({
               id: pt.products?.id,
               slug: pt.products?.slug,

@@ -17,6 +17,9 @@ Status letters and sources: `docs/business-rules.md`.
   has no cost, or 0 without the tick, the copy has no cost until the owner enters it [delegated 2026-12-13, #315].
   The opening count follows the same rule (§3).
 - D A hidden product is off the storefront but can still be sold at the counter [Ilkin 2026-12-13, stock audit Q11].
+- D A product is active, hidden or archived (`products.status`, #658). Hidden: also in phone orders, not in online
+  ones. Archived: sold nowhere, history kept, restorable; refused while it is a part of a gift box on sale, or a box
+  with an open batch. Archiving with stock is allowed after a confirm [Ilkin 2026-12-23 "Aç"; defaults on #658].
 - D Price and cost may change at any time and change only what comes after. Each sale and order keeps, as made, its
   list price, charged price, discount split, unit cost and the totals computed from them. Receipts, reports, margin,
   refunds and the cash count read those kept figures, never today's price or cost, and no later edit rewrites a

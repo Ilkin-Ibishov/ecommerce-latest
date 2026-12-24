@@ -2,6 +2,7 @@ import type { Request } from "express";
 import type { DbHandle } from "./store-db";
 import type { Database, Json } from "@workspace/supabase-types";
 import { reportRequestError } from "./observability";
+import { callAdminRpc } from "./db-error";
 
 /**
  * Input payload for a single audit-log entry.
@@ -82,3 +83,38 @@ export function writeAudit(input: AuditInput): void {
     });
 }
 
+
+/** The audit line of an action that runs inside run_audited (#656 part 2). */
+export interface AuditedAction {
+  action: string;
+  entityType: string;
+  /** Defaults to the `id` the database function returns. */
+  entityId?: string | null;
+  details?: Record<string, unknown> | null;
+}
+
+/**
+ * Calls an allow-listed money or stock function and writes its audit line in the same transaction (#656 part 2,
+ * docs/archive/design-notes/audit-log-reliability.md option B): no action without its line, no line without its action.
+ * Returns what the function returned, or its error unchanged.
+ */
+export async function runAuditedRpc(
+  req: Request, fn: string, params: Record<string, unknown>, audit: AuditedAction,
+): Promise<{ data: unknown; error: unknown }> {
+  req.log?.info?.(
+    { event: "audit", action: audit.action, entity: audit.entityType, entity_id: audit.entityId ?? null, actor_id: req.user?.id ?? null,
+      store_id: req.store?.id ?? req.storeId },
+    audit.action,
+  );
+  return callAdminRpc(req.admin!, "run_audited", {
+    p_fn: fn,
+    p_params: params,
+    p_audit: {
+      actor_id: req.user?.id ?? null,
+      action: audit.action,
+      entity: audit.entityType,
+      entity_id: audit.entityId ?? null,
+      details: audit.details ?? {},
+    },
+  });
+}

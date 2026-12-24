@@ -17,4 +17,5 @@ export const OwnDomainCheckStatus = {
   issuing_certificate: 'issuing_certificate',
   hosting_error: 'hosting_error',
   active: 'active',
+  active_www: 'active_www',
 } as const;

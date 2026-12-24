@@ -107,7 +107,7 @@ export default function WishlistPage({ locale }: { locale: string }) {
 
   const addToCart = (item: any) => {
     const product = item.products;
-    if (!product) return;
+    if (!product || (product.status ?? "active") !== "active") return;
     const hasStockInfo =
       product.stock !== undefined ||
       product.availableStock !== undefined ||
@@ -179,6 +179,8 @@ export default function WishlistPage({ locale }: { locale: string }) {
               product.availableStock !== undefined ||
               product.available_quantity !== undefined;
             const { outOfStock } = hasStockInfo ? resolveProductStock(product) : { outOfStock: false };
+            // #658: a hidden or archived product stays in the list, marked as no longer on sale and not addable to the cart.
+            const offSale = (product.status ?? "active") !== "active";
             return (
               <li key={item.id} className="group d-rise flex min-w-0 flex-col gap-3" style={{ "--i": Math.min(i, 11) } as CSSProperties}>
                 <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-muted">
@@ -226,14 +228,16 @@ export default function WishlistPage({ locale }: { locale: string }) {
                 <button
                   type="button"
                   onClick={() => addToCart(item)}
-                  disabled={outOfStock || !hasValidPrice}
+                  disabled={offSale || outOfStock || !hasValidPrice}
                   className={cn(
-                    dButtonVariants({ variant: outOfStock ? "outline" : "default", size: "touch" }),
+                    dButtonVariants({ variant: offSale || outOfStock ? "outline" : "default", size: "touch" }),
                     "mt-auto h-11 w-full px-3 text-sm",
                     added && "bg-success text-white hover:bg-success",
                   )}
                 >
-                  {outOfStock ? (
+                  {offSale ? (
+                    t("StoreBrowse.wishlist.noLongerSold")
+                  ) : outOfStock ? (
                     t("ProductCard.outOfStock")
                   ) : added ? (
                     <>
