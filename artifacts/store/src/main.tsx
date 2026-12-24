@@ -9,7 +9,7 @@ import {
   tryHandleChunkError,
 } from "@/lib/sentry";
 import { initPostHog } from "@/lib/posthog";
-import { createClient, isSupabaseConfigured, storeAuthStorageKey } from "@/lib/supabase/client";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { guardStoredSession } from "@/lib/supabase/session-guard";
 
 if (typeof window !== "undefined") {
@@ -19,18 +19,14 @@ if (typeof window !== "undefined") {
 void initSentry();
 void initPostHog();
 
-// A stored sign-in that never finishes loading would leave every page waiting (storefront and admin alike).
+// A Supabase client that never finishes starting would leave every page waiting (storefront and admin alike);
+// after a few seconds the tab opens as a guest instead (lib/supabase/session-guard.ts).
 if (typeof window !== "undefined" && isSupabaseConfigured()) {
-  // Reading window.localStorage throws where the browser blocks storage; the guard then works without it.
-  const storage = (pick: () => Storage): Storage | undefined => {
-    try { return pick(); } catch { return undefined; }
-  };
+  let flags: Storage | undefined;
+  try { flags = window.sessionStorage; } catch { flags = undefined; }
   void guardStoredSession({
     getSession: () => createClient().auth.getSession(),
-    authKey: storeAuthStorageKey(),
-    doc: document,
-    local: storage(() => window.localStorage),
-    flags: storage(() => window.sessionStorage),
+    flags,
     reload: () => window.location.reload(),
     report: reportReactError,
   });
