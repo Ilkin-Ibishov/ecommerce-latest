@@ -12,6 +12,7 @@ import { storeIdOf } from "../../lib/store-scope";
 import { param } from "../../lib/param";
 import { config } from "../../lib/config";
 import { sendInternalError } from "../../lib/db-error";
+import { writeAudit } from "../../lib/audit";
 import { PLAN_IDS, PLANS, planPrice, YEAR_MONTHS_CHARGED } from "../../lib/platform/plan-catalog";
 import { CLAIM_GRACE_DAYS } from "../../lib/platform/plan-state";
 import { countPlanUsage, loadPlanState } from "../../lib/platform/plan-io";
@@ -84,6 +85,11 @@ router.post("/admin/plan/choose", requireAdmin, async (req: Request, res: Respon
     }
     await voidOpenInvoice(storeId);
     const invoice = await createInvoice(storeId, plan, interval);
+    // #653: the plan the owner chose, next to the plan in force now.
+    writeAudit({
+      admin: req.admin!, req, actorId: req.user!.id, action: "choose_plan", entityType: "plan", entityId: null,
+      details: { changes: { plan: [state.plan ?? null, plan] }, interval },
+    });
     res.status(201).json({ data: { invoice, bank_details: config.planBankDetails || null } });
   } catch (err) {
     // Two chooses at once: the one-pending-invoice index refuses the second.

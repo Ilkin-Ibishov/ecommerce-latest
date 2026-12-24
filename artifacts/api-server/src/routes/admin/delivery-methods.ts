@@ -71,7 +71,7 @@ router.delete("/admin/delivery-methods/:id", requireTeam, guard("DELETE /admin/d
     res.status(404).json({ error: "not_found" });
     return;
   }
-  writeAudit({ admin: db, req, actorId: req.user!.id, action: "delete_delivery_method", entityType: "delivery_method", entityId: id, details: { name: data[0]!.name } });
+  writeAudit({ admin: db, req, actorId: req.user!.id, action: "delete_delivery_method", entityType: "delivery_method", entityId: id, details: { label: data[0]!.name } });
   res.status(204).end();
 });
 

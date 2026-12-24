@@ -76,7 +76,7 @@ export function ExpenseForm({ people, owner, onSaved, variant = "card", defaultP
           </Field>
         )}
         {owner && (
-          <Field label={t("Admin.Money.spentOnLabel")} required>
+          <Field label={t("Admin.Money.spentOnLabel")} required hint={spentOn !== "" && spentOn < today ? t("Admin.Money.spentOnPastHint") : undefined}>
             <Input name="spent_on" type="date" max={today} value={spentOn} onChange={(e) => edit(setSpentOn)(e.target.value)} />
           </Field>
         )}

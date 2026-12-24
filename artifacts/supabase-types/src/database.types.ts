@@ -6531,6 +6531,14 @@ export type Database = {
         Args: { p_actor: string; p_role_id: string; p_user: string };
         Returns: string;
       };
+      audit_entity_label: {
+        Args: { p_entity: string; p_id: string };
+        Returns: string;
+      };
+      audit_entity_label_in: {
+        Args: { p_entity: string; p_id: string; p_store: string };
+        Returns: string;
+      };
       auth_ip_blocked: { Args: { p_ip: string }; Returns: boolean };
       break_bundles: {
         Args: {

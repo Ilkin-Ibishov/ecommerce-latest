@@ -94,8 +94,8 @@ export default function TeamPage() {
 
   const columns = useMemo(() => createMemberColumns({
     t, actor, roles, canManage: ability.manageMembers, busyId: actions.busyId, inviteSending: actions.inviteSending,
-    onPick, onRename: setRenaming, onRemove, onResendInvite: (u) => void actions.resend(u),
-  }), [t, actor, roles, ability.manageMembers, actions, onPick, onRemove]);
+    onPick, onRename: setRenaming, onRemove, onResendInvite: (u) => void actions.resend(u), canSeeAudit: state.isOwner,
+  }), [t, actor, roles, ability.manageMembers, actions, onPick, onRemove, state.isOwner]);
 
   const pending = list.rows.filter((u) => u.role !== "admin" && !u.has_password);
 

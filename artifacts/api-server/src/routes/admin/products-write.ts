@@ -4,6 +4,8 @@ import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { validate } from "../../middlewares/validate";
 import { UpdateProductSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
+import { auditDiff } from "../../lib/audit-diff";
+import { productAuditSnapshot, productTitleFrom } from "../../lib/audit-snapshots";
 import { callAdminRpc, isStErrorCode, mapDbError, sendDbError } from "../../lib/db-error";
 import { isProductHistoryRefusal, PRODUCT_HAS_HISTORY, sendProductDbError, validateCategoryIds, validateDuplicateImageUrls } from "./products-shared";
 import { param } from "../../lib/param";
@@ -31,6 +33,9 @@ router.patch("/admin/products/:id", requireTeam, guard("PATCH /admin/products/:i
     res.status(400).json({ error: catValidationErr });
     return;
   }
+
+  // #651: read the product before the save so the log keeps old → new for each changed field.
+  const before = await productAuditSnapshot(admin, rawId);
 
   const { error: updateErr } = await callAdminRpc(admin, "admin_save_product", {
     p_product_id: rawId,
@@ -60,13 +65,20 @@ router.patch("/admin/products/:id", requireTeam, guard("PATCH /admin/products/:i
     }
   }
 
-  writeAudit({ admin, req, actorId: ctx.user.id, action: "update_product", entityType: "product", entityId: rawId, details: body });
+  const after = await productAuditSnapshot(admin, rawId);
+  const changes = before && after ? auditDiff(before, after) : {};
+  writeAudit({
+    admin, req, actorId: ctx.user.id, action: "update_product", entityType: "product", entityId: rawId,
+    details: { label: productTitleFrom(after ?? before), changes },
+  });
   res.json({ success: true });
 });
 
 router.delete("/admin/products/:id", requireTeam, guard("DELETE /admin/products/:id"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = param(req, "id");
+  // #652: keep the name, SKU and price of a deleted product; the row is gone once the delete succeeds.
+  const before = await productAuditSnapshot(ctx.admin, rawId);
   const { data, error } = await ctx.admin
     .from("products")
     .delete()
@@ -87,7 +99,9 @@ router.delete("/admin/products/:id", requireTeam, guard("DELETE /admin/products/
     return;
   }
 
-  writeAudit({ admin: ctx.admin, req, actorId: ctx.user.id, action: "delete_product", entityType: "product", entityId: rawId, details: {} });
+  writeAudit({ admin: ctx.admin, req, actorId: ctx.user.id, action: "delete_product", entityType: "product", entityId: rawId,
+    details: before ? { label: productTitleFrom(before), sku: before.sku ?? null, price: before.price ?? null } : {},
+  });
   res.json({ success: true });
 });
 

@@ -5,6 +5,8 @@ import { validate } from "../../middlewares/validate";
 import { UpdateProductStockSchema } from "./schemas";
 import { UpdateProductPriceBody } from "@workspace/api-zod";
 import { writeAudit } from "../../lib/audit";
+import { auditDiff } from "../../lib/audit-diff";
+import { auditRead } from "../../lib/audit-label";
 import { setProductStockSafe } from "../../lib/rpc";
 import { callAdminRpc, isStErrorCode, mapDbError, sendDbError } from "../../lib/db-error";
 import { param } from "../../lib/param";
@@ -19,6 +21,10 @@ router.patch("/admin/products/:id/price", requireTeam, guard("PATCH /admin/produ
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = param(req, "id");
   const { price, original_price, is_on_sale } = req.validatedBody as z.infer<typeof UpdateProductPriceSchema>;
+
+  // #651: the log keeps the price before the change, not only the new one.
+  const before = await auditRead<Record<string, unknown>>(() =>
+    ctx.admin.from("products").select("price, original_price, is_on_sale").eq("id", rawId).maybeSingle());
 
   const { data: updatedVars, error: varErr } = await ctx.admin
     .from("product_variants")
@@ -64,7 +70,7 @@ router.patch("/admin/products/:id/price", requireTeam, guard("PATCH /admin/produ
     action: "update_product_price",
     entityType: "product",
     entityId: rawId,
-    details: productPatch,
+    details: { changes: auditDiff(before, productPatch) },
   });
 
   res.json({ success: true, ...productPatch });
@@ -149,7 +155,13 @@ router.patch("/admin/products/:id/stock", requireTeam, guard("PATCH /admin/produ
     action: "adjust_stock",
     entityType: "product",
     entityId: rawId,
-    details: { stock: finalStock, target: stock, reason },
+    // #651: previous stock, the reason and the seller's note, so the owner sees "73 → 70, xarab oldu: qutu əzilib".
+    details: {
+      changes: { stock: [Number(only.on_hand ?? 0), finalStock] },
+      reason: reason ?? "manual_adjustment",
+      ...(reason === "damage_write_off" && write_off_reason ? { write_off_reason } : {}),
+      ...(note?.trim() ? { note: note.trim().slice(0, 200) } : {}),
+    },
   });
 
   res.json({ success: true, stock: finalStock });

@@ -88,7 +88,8 @@ describe("CAT-002 API: PATCH /admin/products/:id/price", () => {
     const res = await invokeRoute(productsRouter, { method: "PATCH", path: "/admin/products/:id/price", params: { id: "p-1" }, body: { price: 129.5 } });
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ success: true, price: 129.5 });
-    expect(touched).toEqual(["product_variants", "products"]);
+    // #651: the first "products" is the read of the old price for the log (it has no select here, so it is skipped).
+    expect(touched).toEqual(["products", "product_variants", "products"]);
     expect(varUpdates).toEqual([{ price: 129.5 }]);
     expect(prodUpdates).toEqual([{ price: 129.5 }]);
     expect(mocks.writeAuditSpy).toHaveBeenCalledWith(expect.objectContaining({ action: "update_product_price", entityId: "p-1" }));

@@ -7,7 +7,8 @@ import { PERIOD_KEYS, type CashBoxState, type PeriodKey } from "./cash-api";
 export function CashPeriodSummary({ state }: { state: CashBoxState }) {
   const { t } = useI18n();
   if (state.expected === undefined) return null;
-  const keys = Object.keys(PERIOD_KEYS) as PeriodKey[];
+  // A line with nothing in this period is left out (Pul audit 2026-12-24), so the few that moved stand out.
+  const keys = (Object.keys(PERIOD_KEYS) as PeriodKey[]).filter((k) => Number(state.period?.[k] ?? 0) !== 0);
   return (
     <section className="d-rise space-y-4 rounded-2xl bg-muted p-4 text-sm md:p-6">
       <p className="flex flex-col gap-1">
