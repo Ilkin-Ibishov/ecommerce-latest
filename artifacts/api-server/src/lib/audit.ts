@@ -13,8 +13,8 @@ export interface AuditInput {
   admin: DbHandle;
   /** The originating request — used only to log write failures via `req.log`. */
   req: Request;
-  /** Acting admin's user id. */
-  actorId: string;
+  /** Acting user's id; null for an action by Satio support, who is not a member of the store (#653). */
+  actorId: string | null;
   /** Action verb, e.g. "create_product", "update_order_status". */
   action: string;
   /** Logical entity type, e.g. "product", "order", "user". */

@@ -57,6 +57,31 @@ const FIELD_LABEL_KEYS: Record<string, MessageKey> = {
   permissions: "Admin.Audit.fields.permissions",
   added: "Admin.Audit.fields.added",
   removed: "Admin.Audit.fields.removed",
+  hostname: "Admin.Audit.fields.hostname",
+  interval: "Admin.Audit.fields.interval",
+  plan: "Admin.Audit.fields.plan",
+  sale_discount: "Admin.Audit.fields.sale_discount",
+  line_discount: "Admin.Audit.fields.line_discount",
+  below_list: "Admin.Audit.fields.below_list",
+  discounted_lines: "Admin.Audit.fields.discounted_lines",
+  list_total: "Admin.Audit.fields.list_total",
+  by: "Admin.Audit.fields.by",
+  expires_at: "Admin.Audit.fields.expires_at",
+  end_reason: "Admin.Audit.fields.end_reason",
+  delivery_address: "Admin.Audit.fields.delivery_address",
+  building: "Admin.Audit.fields.building",
+  entrance: "Admin.Audit.fields.entrance",
+  floor: "Admin.Audit.fields.floor",
+  apartment: "Admin.Audit.fields.apartment",
+  landmark: "Admin.Audit.fields.landmark",
+  lat: "Admin.Audit.fields.lat",
+  lng: "Admin.Audit.fields.lng",
+  address_source: "Admin.Audit.fields.address_source",
+  promised_from: "Admin.Audit.fields.promised_from",
+  promised_to: "Admin.Audit.fields.promised_to",
+  delivery_slot_start: "Admin.Audit.fields.delivery_slot_start",
+  delivery_slot_end: "Admin.Audit.fields.delivery_slot_end",
+  delivery_time_choice: "Admin.Audit.fields.delivery_time_choice",
 };
 
 const STOCK_REASON_KEYS: Record<string, MessageKey> = {
@@ -73,6 +98,13 @@ const WRITE_OFF_KEYS: Record<string, MessageKey> = {
   personal_use: "Admin.WriteOffReasons.personal_use",
   decor: "Admin.WriteOffReasons.decor",
   other: "Admin.WriteOffReasons.other",
+};
+
+/** Plain words for the few coded values of the #653 lines. */
+const CODED_VALUE_KEYS: Record<string, Record<string, MessageKey>> = {
+  by: { satio_support: "Admin.Audit.values.satio_support", owner: "Admin.Audit.values.owner", staff: "Admin.Audit.values.staff" },
+  end_reason: { manual: "Admin.Audit.values.manual", expired: "Admin.Audit.values.expired" },
+  interval: { monthly: "Admin.Audit.values.month", yearly: "Admin.Audit.values.year" },
 };
 
 const PAID_FROM_KEYS: Record<string, MessageKey> = {
@@ -98,6 +130,8 @@ export function auditValue(t: T, key: string, value: unknown): string {
   if (key === "reason" && STOCK_REASON_KEYS[s]) return t(STOCK_REASON_KEYS[s]);
   if (key === "write_off_reason" && WRITE_OFF_KEYS[s]) return t(WRITE_OFF_KEYS[s]);
   if (key === "paid_from" && PAID_FROM_KEYS[s]) return t(PAID_FROM_KEYS[s]);
+  const coded = CODED_VALUE_KEYS[key]?.[s];
+  if (coded) return t(coded);
   if (/^[a-z]+\.[a-z_]+$/.test(s)) return permissionLabel(t, s);
   return s;
 }
