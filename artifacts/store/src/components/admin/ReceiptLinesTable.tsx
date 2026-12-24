@@ -3,6 +3,7 @@ import type React from "react";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { formatAzn } from "@/lib/format-money";
+import { receiptErrorKey } from "@/lib/receipt-error";
 import { unitLabel } from "@/lib/unit-label";
 import { ReceiptCostCell } from "./ReceiptCostCell";
 
@@ -96,7 +97,7 @@ export function ReceiptLinesTable({
       await onUpdateLine(line.id, { quantity: parsed });
       clearDraft(setQtyDrafts, line.id);
     } catch (err: unknown) {
-      setRowError(err instanceof Error ? err.message : t("Admin.Common.error"));
+      setRowError(t(receiptErrorKey(err)));
       clearDraft(setQtyDrafts, line.id);
     } finally {
       setSavingLineId(null);
@@ -125,7 +126,7 @@ export function ReceiptLinesTable({
       clearDraft(setCostDrafts, line.id);
       setSavedCostIds((prev) => new Set(prev).add(line.id));
     } catch (err: unknown) {
-      setRowError(err instanceof Error ? err.message : t("Admin.Common.error"));
+      setRowError(t(receiptErrorKey(err)));
       clearDraft(setCostDrafts, line.id);
     } finally {
       setSavingLineId(null);

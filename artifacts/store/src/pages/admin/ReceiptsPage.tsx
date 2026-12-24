@@ -9,6 +9,7 @@ import { Pagination } from "@/components/admin/Pagination";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
+import { receiptErrorKey } from "@/lib/receipt-error";
 import { NewReceiptModal } from "@/components/admin/NewReceiptModal";
 import { formatDate } from "@/lib/format-date";
 import { formatAzn } from "@/lib/format-money";
@@ -102,7 +103,7 @@ export default function ReceiptsPage() {
     pageSize: PAGE_SIZE,
     deps: [statusFilter],
   });
-  const errorMsg = listError?.message ?? null;
+  const errorMsg = listError ? t(receiptErrorKey(listError, "Admin.Receipts.listFailed")) : null;
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">

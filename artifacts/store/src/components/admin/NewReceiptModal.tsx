@@ -3,6 +3,8 @@ import { Plus, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
+import { receiptErrorKey } from "@/lib/receipt-error";
+import { bakuToday } from "./money/money-api";
 import { SupplierModal, type SupplierItem } from "./SupplierModal";
 
 /** Under a supplier field, for whoever may edit the receipt (stock.manage opens both). */
@@ -53,7 +55,7 @@ export function NewReceiptModal({ open, seesCost, onClose, onCreated }: NewRecei
   const [suppliers, setSuppliers] = useState<SupplierItem[]>([]);
   const [supplierId, setSupplierId] = useState("");
   const [referenceNote, setReferenceNote] = useState("");
-  const [postingDate, setPostingDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [postingDate, setPostingDate] = useState(() => bakuToday());
   const [note, setNote] = useState("");
   const [additionalCosts, setAdditionalCosts] = useState("");
   const [saving, setSaving] = useState(false);
@@ -72,12 +74,12 @@ export function NewReceiptModal({ open, seesCost, onClose, onCreated }: NewRecei
         // Only a single supplier is picked for the user: with more, a wrong first one went unnoticed.
         setSupplierId((prev) => prev || (active.length === 1 ? active[0].id : ""));
       })
-      .catch((err: unknown) => {
+      .catch(() => {
         if (!activeRequest) return;
-        setError(err instanceof Error ? err.message : t("Admin.Receipts.suppliersFailed"));
+        setError(t("Admin.Receipts.suppliersFailed"));
       });
     setReferenceNote("");
-    setPostingDate(new Date().toISOString().split("T")[0]);
+    setPostingDate(bakuToday());
     setNote("");
     setAdditionalCosts("");
     setError(null);
@@ -142,7 +144,7 @@ export function NewReceiptModal({ open, seesCost, onClose, onCreated }: NewRecei
       onCreated(res.id);
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t("Admin.Receipts.createFailed"));
+      setError(t(receiptErrorKey(err, "Admin.Receipts.createFailed")));
     } finally {
       setSaving(false);
     }

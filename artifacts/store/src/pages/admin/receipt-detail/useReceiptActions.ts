@@ -2,8 +2,9 @@ import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useLocation } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
 import { useConfirm } from "@/lib/hooks/useConfirm";
-import { AdminApiError, adminJson } from "@/lib/admin-fetch";
+import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
+import { receiptErrorKey } from "@/lib/receipt-error";
 import { toast } from "@/hooks/use-toast";
 import type { ReceiptLineItem } from "@/components/admin/ReceiptLinesTable";
 import type { SavedLine } from "@/components/admin/receipt-entry/types";
@@ -105,7 +106,7 @@ export function useReceiptActions({
           });
           await fetchReceipt();
         } catch (err: unknown) {
-          setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));
+          setErrorMsg(t(receiptErrorKey(err)));
         } finally {
           setLineBusy(false);
         }
@@ -126,7 +127,7 @@ export function useReceiptActions({
           await adminJson<{ success: boolean }>(apiUrl(`/admin/receipts/${receiptId}`), { method: "DELETE" });
           setLocation("/admin/receipts");
         } catch (err: unknown) {
-          setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));
+          setErrorMsg(t(receiptErrorKey(err)));
         } finally {
           setActionLoading(false);
         }
@@ -150,7 +151,7 @@ export function useReceiptActions({
       });
       await fetchReceipt();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));
+      setErrorMsg(t(receiptErrorKey(err)));
     } finally {
       setActionLoading(false);
     }
@@ -183,11 +184,7 @@ export function useReceiptActions({
       setReverseReason("");
       await fetchReceipt();
     } catch (err: unknown) {
-      if (err instanceof AdminApiError && err.code === "ST063") {
-        setReverseError(t("Admin.Receipts.reverseGoodsMovedOut"));
-      } else {
-        setReverseError(err instanceof Error ? err.message : t("Admin.Common.error"));
-      }
+      setReverseError(t(receiptErrorKey(err)));
     } finally {
       setActionLoading(false);
     }
@@ -202,7 +199,7 @@ export function useReceiptActions({
       const copy = await adminJson<ReceiptLink>(apiUrl(`/admin/receipts/${receiptId}/copy`), { method: "POST" });
       setLocation(`/admin/receipts/${copy.id}`);
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));
+      setErrorMsg(t(receiptErrorKey(err)));
     } finally {
       setActionLoading(false);
     }

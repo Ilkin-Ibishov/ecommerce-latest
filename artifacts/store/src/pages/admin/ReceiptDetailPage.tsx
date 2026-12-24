@@ -2,10 +2,12 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useRoute } from "wouter";
 import { ArrowLeft, CheckCircle2, Copy, RotateCcw, Trash2, AlertTriangle } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import type { TranslationKey } from "@/lib/i18n/messages";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useConfirm } from "@/lib/hooks/useConfirm";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
+import { receiptErrorKey } from "@/lib/receipt-error";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { ReceiptScannerBar } from "@/components/admin/ReceiptScannerBar";
 import { ReceiptLinesTable, type ReceiptLineItem } from "@/components/admin/ReceiptLinesTable";
@@ -35,6 +37,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<TranslationKey | null>(null);
   // A receipt already on the screen stays there when a later read fails, so nothing being typed is lost.
   const [refreshFailed, setRefreshFailed] = useState(false);
   const [linesOnTheWay, setLinesOnTheWay] = useState(0);
@@ -48,6 +51,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
     try {
       setLoading(true);
       setErrorMsg(null);
+      setLoadError(null);
       const data = await adminJson<ReceiptDetailResponse>(apiUrl(`/admin/receipts/${receiptId}`));
       if (mine !== readSeq.current) return null;
       shownId.current = receiptId;
@@ -63,7 +67,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
         return null;
       }
       setReceipt(null);
-      setErrorMsg(err instanceof Error ? err.message : "Failed to load receipt");
+      setLoadError(receiptErrorKey(err, "Admin.Receipts.loadFailed"));
       return null;
     } finally {
       if (mine === readSeq.current) setLoading(false);
@@ -95,7 +99,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
     );
   }
   if (!receipt) {
-    if (errorMsg) {
+    if (loadError) {
       return (
         <div className="max-w-3xl mx-auto space-y-4">
           <Link
@@ -111,7 +115,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
           >
             <div className="space-y-0.5">
               <p className="text-sm font-semibold">{t("Admin.Common.error")}</p>
-              <p className="text-xs opacity-90">{errorMsg}</p>
+              <p className="text-xs opacity-90">{t(loadError)}</p>
             </div>
             <button
               type="button"

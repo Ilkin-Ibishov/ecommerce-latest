@@ -48,10 +48,12 @@ export function ReceiptScannerBar({ seesCost, canLookup, canCreateProduct = fals
   const listId = useId();
   const [text, setText] = useState("");
   const [quantity, setQuantity] = useState("1");
+  const [quantityRefused, setQuantityRefused] = useState(false);
   const [unitCost, setUnitCost] = useState("");
   /** What was not found and is being created: a red line, or the text in the box. */
   const [creating, setCreating] = useState<{ name: string; quantity: number; unitCost: number | undefined; failed?: FailedEntry } | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const quantityInput = useRef<HTMLInputElement>(null);
   const lookup = useReceiptLookup(canLookup);
   const entries = useReceiptEntries({ canLookup, nextSortOrder, onAddLine, onRefresh, onPendingChange });
 
@@ -67,20 +69,38 @@ export function ReceiptScannerBar({ seesCost, canLookup, canCreateProduct = fals
     if (grown) entries.forgetGrown();
   };
 
+  /** Null when the quantity is not a whole number from 1 up: it says so and goes back to it. An empty field is 1. */
   const typedNumbers = () => {
+    const count = quantity.trim() === "" ? 1 : Number(quantity);
+    if (!Number.isInteger(count) || count < 1) {
+      setQuantityRefused(true);
+      quantityInput.current?.focus({ preventScroll: true });
+      return null;
+    }
     const cost = unitCost.trim() === "" ? NaN : Number(unitCost);
-    return { quantity: Math.max(1, parseFloat(quantity) || 1), unitCost: Number.isFinite(cost) && cost >= 0 ? cost : undefined };
+    return { quantity: count, unitCost: Number.isFinite(cost) && cost >= 0 ? cost : undefined };
+  };
+
+  const changeQuantity = (value: string) => {
+    setQuantity(value);
+    setQuantityRefused(false);
+  };
+
+  const openCreate = (name: string) => {
+    const numbers = typedNumbers();
+    if (numbers) setCreating({ name, ...numbers });
   };
 
   const startAgain = () => {
     lookup.clear();
     setText("");
-    setQuantity("1");
+    changeQuantity("1");
     setUnitCost("");
   };
 
   const send = (what: EntryProduct | string) => {
     const numbers = typedNumbers();
+    if (!numbers) return;
     entries.add(what, numbers.quantity, numbers.unitCost);
     startAgain();
     if (!keepsKeyboardClosed()) input.current?.focus({ preventScroll: true });
@@ -117,7 +137,7 @@ export function ReceiptScannerBar({ seesCost, canLookup, canCreateProduct = fals
   const choose = (entry: FailedEntry) => {
     entries.remove(entry);
     setText(entry.name);
-    setQuantity(String(entry.quantity));
+    changeQuantity(String(entry.quantity));
     setUnitCost(entry.unitCost === undefined ? "" : String(entry.unitCost));
     input.current?.focus({ preventScroll: true });
     void lookup.ask(entry.name);
@@ -169,12 +189,14 @@ export function ReceiptScannerBar({ seesCost, canLookup, canCreateProduct = fals
 
         <div className="w-24">
           <input
+            ref={quantityInput}
             type="number"
             min="1"
             step="1"
             disabled={disabled}
             value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
+            onChange={(e) => changeQuantity(e.target.value)}
+            aria-invalid={quantityRefused || undefined}
             title={t("Admin.Receipts.quantity")}
             aria-label={t("Admin.Receipts.quantity")}
             className={`${FIELD} text-center`}
@@ -208,6 +230,7 @@ export function ReceiptScannerBar({ seesCost, canLookup, canCreateProduct = fals
 
       <div role="status" className="text-xs text-muted-foreground">
         {status && <p className={searching && !list ? undefined : "sr-only"}>{status}</p>}
+        {quantityRefused && <p className="text-destructive">{t("Admin.Receipts.qtyPositive")}</p>}
         {entries.pending > 0 && <p>{t("Admin.Receipts.adding").replace("{count}", String(entries.pending))}</p>}
         {grown && (
           <p className="text-foreground">
@@ -226,7 +249,7 @@ export function ReceiptScannerBar({ seesCost, canLookup, canCreateProduct = fals
         <button
           type="button"
           disabled={disabled}
-          onClick={() => setCreating({ name: miss.text, ...typedNumbers() })}
+          onClick={() => openCreate(miss.text)}
           className="min-h-10 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition hover:bg-muted disabled:opacity-50 sm:min-h-8"
         >
           {t("Admin.Receipts.createProduct")}

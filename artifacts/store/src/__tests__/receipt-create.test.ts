@@ -92,6 +92,15 @@ describe("a new product", () => {
     expect((await within(dialog).findAllByRole("option")).map((o) => o.textContent)).toEqual(["Kateqoriya seçin.", "Suvenir", "Saat", "Saat > Kişi"]);
   });
 
+  it("with a quantity of 0 it says so and does not open", async () => {
+    await open();
+    type(screen.getByLabelText("Miqdar"), "0");
+    type(box(), "Vaza QA");
+    fireEvent.click(await screen.findByRole("button", { name: "Məhsul yarat" }));
+    expect(screen.getByText("Miqdar 0-dan böyük tam ədəd olmalıdır")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("AC 2, 3: a scanned code comes with its numbers; saving makes the product and its line, and the red line goes", async () => {
     await open();
     const dialog = await scanUnknown("3", "15.5");
