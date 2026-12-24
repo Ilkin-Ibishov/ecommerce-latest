@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Button, dButtonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import { Spinner } from "@/components/ui/spinner";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
-import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { MoneyTiles } from "@/components/admin/sell-ui/MoneyTiles";
@@ -16,7 +15,9 @@ import { ExpenseForm } from "@/components/admin/money/ExpenseForm";
 import { ExpenseList } from "@/components/admin/money/ExpenseList";
 import { MoneySummaryCard } from "@/components/admin/money/MoneySummaryCard";
 import { MoneyInByDay } from "@/components/admin/money/MoneyInByDay";
-import { CashNowCard } from "@/components/admin/money/CashNowCard";
+import { WhereMoneyCard } from "@/components/admin/money/WhereMoneyCard";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { usePhoneLayout } from "@/lib/hooks/usePhoneLayout";
 import { lastDays, monthSoFar, type BankState, type MoneyActivity, type MoneySummary } from "@/components/admin/money/money-api";
 
 // "Pul" (S8, docs/archive/tasks/s8-money-page.md): the owner's profit for a period, expenses, and the bank account.
@@ -31,6 +32,9 @@ export default function MoneyPage() {
   const [bank, setBank] = useState<BankState | null>(null);
   const [people, setPeople] = useState<CashPerson[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // Pul audit 2026-12-24: on a phone the expense form waits behind one button in a sheet, so the numbers come first.
+  const phone = usePhoneLayout();
+  const [expenseOpen, setExpenseOpen] = useState(false);
 
   const load = useCallback(() => {
     setError(null);
@@ -61,7 +65,6 @@ export default function MoneyPage() {
       <AdminPageHeader
         title={t("Admin.Money.title")}
         subtitle={t("Admin.Money.subtitle")}
-        actions={<Link href="/admin/cash" className={dButtonVariants({ variant: "outline" })}>{t("Admin.Money.openCashBox")}</Link>}
       />
       <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between">
       <div role="group" aria-label={t("Admin.Money.presetsLabel")} className="flex w-full gap-1 rounded-[10px] bg-secondary p-1 sm:w-auto sm:self-start lg:self-end">
@@ -97,13 +100,23 @@ export default function MoneyPage() {
           {summary && <MoneySummaryCard summary={summary} />}
           {summary && <MoneyInByDay days={summary.money_in_by_day ?? []} />}
         </div>
-        <div className="min-w-0 space-y-5">
-          <CashNowCard refresh={summary} />
-          {allows("counter.manage|money.out") && <ExpenseForm people={people} owner={can("money.out")} onSaved={load} />}
+        {/* Phones: one column, "where the money is" first; the right column's children join the grid (contents). */}
+        <div className="min-w-0 space-y-5 max-lg:contents">
+          <div className="min-w-0 max-lg:order-first"><WhereMoneyCard bank={bank} refresh={summary} /></div>
+          {allows("counter.manage|money.out") && (phone ? (
+            <>
+              <Button type="button" variant="outline" className="min-h-11 w-full rounded-[10px]" onClick={() => setExpenseOpen(true)}>
+                {t("Admin.Money.addExpense")}
+              </Button>
+              <BottomSheet open={expenseOpen} onOpenChange={setExpenseOpen} title={t("Admin.Money.addExpense")}>
+                <ExpenseForm variant="dialog" people={people} owner={can("money.out")} onSaved={load} />
+              </BottomSheet>
+            </>
+          ) : <ExpenseForm people={people} owner={can("money.out")} onSaved={load} />)}
         </div>
       </div>
       {activity && <ExpenseList rows={activity.expenses} onChanged={load} />}
-      {bank && <BankPanel bank={bank} activity={activity} onChanged={load} />}
+      {bank && <div id="bank" className="scroll-mt-20"><BankPanel bank={bank} activity={activity} onChanged={load} /></div>}
     </div>
   );
 }

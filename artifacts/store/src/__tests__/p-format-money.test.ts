@@ -15,7 +15,10 @@ describe("formatAzn", () => {
     [-1.005, "-1.01 AZN"],
     [-0.004, "0.00 AZN"],
     [-0, "0.00 AZN"],
-    [1234567.891, "1234567.89 AZN"],
+    [1234567.891, "1\u00a0234\u00a0567.89 AZN"],
+    [11357.5, "11\u00a0357.50 AZN"],
+    [-1000, "-1\u00a0000.00 AZN"],
+    [999.99, "999.99 AZN"],
     ["-2.5", "-2.50 AZN"],
     ["+4", "4.00 AZN"],
     [".5", "0.50 AZN"],
@@ -35,10 +38,10 @@ describe("formatAzn", () => {
     fc.assert(
       fc.property(fc.double({ min: -1e9, max: 1e9, noNaN: true }), (n) => {
         const out = formatAzn(n);
-        expect(out).toMatch(/^-?\d+\.\d{2} AZN$/);
+        expect(out).toMatch(/^-?\d{1,3}(\u00a0\d{3})*\.\d{2} AZN$/);
         expect(out.startsWith("-0.00")).toBe(false);
         // Within half a qəpik of the input.
-        expect(Math.abs(Number(out.replace(" AZN", "")) - n)).toBeLessThanOrEqual(0.005 + 1e-6);
+        expect(Math.abs(Number(out.replace(" AZN", "").replaceAll("\u00a0", "")) - n)).toBeLessThanOrEqual(0.005 + 1e-6);
       }),
     );
   });
@@ -48,7 +51,7 @@ describe("formatAzn", () => {
       fc.property(fc.integer({ min: -10_000_000, max: 10_000_000 }), (cents) => {
         const n = cents / 100;
         expect(formatAzn(String(n))).toBe(formatAzn(n));
-        expect(formatAzn(n)).toBe(`${n < 0 ? "-" : ""}${(Math.abs(cents) / 100).toFixed(2)} AZN`);
+        expect(formatAzn(n).replaceAll("\u00a0", "")).toBe(`${n < 0 ? "-" : ""}${(Math.abs(cents) / 100).toFixed(2)} AZN`);
       }),
     );
   });
