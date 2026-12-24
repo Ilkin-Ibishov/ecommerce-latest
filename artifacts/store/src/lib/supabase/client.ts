@@ -1,5 +1,5 @@
 import { createBrowserClient } from "@supabase/ssr";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { processLock, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@workspace/supabase-types";
 import { resolveSupabaseEnv } from "../env";
 import { storeFetch } from "../store-context";
@@ -18,7 +18,12 @@ export function createClient(): SupabaseClient<Database> {
     _client = createBrowserClient<Database>(
       SUPABASE_URL || "https://placeholder.supabase.co",
       SUPABASE_ANON_KEY || "placeholder-key",
-      { global: { fetch: storeFetch } }
+      {
+        global: { fetch: storeFetch },
+        // The session lock stays inside this tab. The default browser-wide Web Lock was never granted on an
+        // Android phone (Dec 24, #670): every read waited for it, even after the saved session was removed.
+        auth: { lock: processLock },
+      }
     );
   }
   return _client;
