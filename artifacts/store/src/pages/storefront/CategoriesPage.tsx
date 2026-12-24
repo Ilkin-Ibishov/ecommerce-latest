@@ -1,3 +1,4 @@
+import { usePageTitle } from "@/lib/usePageTitle";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
 import { fetchPublicCategories, buildMenu, type MenuCategory } from "@/lib/queries/public-categories";
@@ -17,6 +18,7 @@ export default function CategoriesPage({ locale }: { locale: string }) {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const { t } = useI18n();
+  usePageTitle(locale, t("Categories.title"));
   const showSkeleton = useDelayedFlag(loading);
 
   useEffect(() => {

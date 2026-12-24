@@ -1,3 +1,4 @@
+import { usePageTitle } from "@/lib/usePageTitle";
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
 import { Link, useSearch } from "wouter";
@@ -75,6 +76,7 @@ export default function SearchPage({ locale }: { locale: string }) {
   const [categories, setCategories] = useState<CategoryMatch[]>([]);
   const [loading, setLoading] = useState(false);
   const { t } = useI18n();
+  usePageTitle(locale, t("MobileBottomNav.search"), true);
   const [recent, setRecent] = useState<string[]>([]);
   const showSkeleton = useDelayedFlag(loading);
 

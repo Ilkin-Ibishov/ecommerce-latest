@@ -1,3 +1,4 @@
+import { usePageTitle } from "@/lib/usePageTitle";
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
@@ -24,6 +25,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
   const [, setLocation] = useLocation();
   const search = useSearch();
   const { t } = useI18n();
+  usePageTitle(locale, t("MobileBottomNav.products"));
   const params = new URLSearchParams(search);
   const sale = params.get("sale");
   const deal = params.get("deal");
