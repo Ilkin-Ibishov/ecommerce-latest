@@ -47,6 +47,20 @@ router.get("/courier/orders", platformStatus("admin_read"), requireCourier, asyn
     }
     for (const t of transfers ?? []) paid.set(t.order_id, (paid.get(t.order_id) ?? 0) + cents(Number(t.amount)));
   }
+  // #287: who receives a gift and who the courier calls first, read only for the open deliveries.
+  const openIds = (orders ?? []).filter((o) => isOpen(o.status)).map((o) => o.id);
+  const gifts = new Map<string, { recipient_name: string; recipient_phone: string; call_first: string; hide_prices: boolean; payer: string }>();
+  if (openIds.length > 0) {
+    const { data: giftRows, error: gErr } = await db
+      .from("order_recipients")
+      .select("order_id, recipient_name, recipient_phone, call_first, hide_prices, payer")
+      .in("order_id", openIds);
+    if (gErr) {
+      sendDbError(req, res, gErr, { logMessage: "Failed to read gift recipients" });
+      return;
+    }
+    for (const { order_id, ...gift } of giftRows ?? []) gifts.set(order_id, gift);
+  }
   const rows = (orders ?? []).map((o) => {
     const open = isOpen(o.status);
     const total = Number(o.total_azn);
@@ -72,6 +86,7 @@ router.get("/courier/orders", platformStatus("admin_read"), requireCourier, asyn
       courier_note: o.courier_note,
       total,
       to_collect: Math.max(0, cents(total) - (paid.get(o.id) ?? 0)) / 100,
+      gift: open ? gifts.get(o.id) ?? null : null,
       created_at: o.created_at,
       updated_at: o.updated_at,
       items: (o.order_items ?? []).map((i) => ({

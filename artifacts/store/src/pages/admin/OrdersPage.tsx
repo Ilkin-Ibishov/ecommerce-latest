@@ -15,7 +15,7 @@ import { orderTimeText } from "@/lib/delivery-time";
 import { isOrderLate, ORDER_DUE_FILTERS, parseOrderDueFilter, type OrderDueFilter } from "@/lib/order-due";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Money } from "@/components/ui/money";
-import { OrderMarkBadges, useOrderMarks } from "@/components/admin/order-desk/OrderMarkBadges";
+import { OrderMarkBadges, useOrderGiftFlags, useOrderMarks } from "@/components/admin/order-desk/OrderMarkBadges";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ChipLinks } from "@/components/ui/chip-links";
 import { Badge } from "@/components/ui/badge";
@@ -111,6 +111,7 @@ function OrdersListView({ status, fromDate, toDate, due }: { status: string; fro
     deps: [status, fromDate, toDate, due],
   });
   const marks = useOrderMarks(rows.map((o) => String(o.id)));
+  const giftFlags = useOrderGiftFlags(rows.map((o) => String(o.id)));
   const loadedAt = useMemo(() => new Date(), [rows]);
   // #614: refresh late badges once a minute while the list stays open.
   const [now, setNow] = useState(() => new Date());
@@ -188,7 +189,7 @@ function OrdersListView({ status, fromDate, toDate, due }: { status: string; fro
               </>
             );
           })()}
-          <OrderMarkBadges mark={marks.get(String(o.id))} />
+          <OrderMarkBadges mark={marks.get(String(o.id))} gift={giftFlags.get(String(o.id))} />
         </div>
       ),
     },

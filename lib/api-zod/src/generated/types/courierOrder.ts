@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AddressDetails } from './addressDetails';
+import type { CourierOrderGift } from './courierOrderGift';
 import type { CourierOrderLine } from './courierOrderLine';
 import type { MapPoint } from './mapPoint';
 
@@ -39,6 +40,8 @@ export interface CourierOrder {
   total: number;
   /** The total minus transfers recorded on the order. */
   to_collect: number;
+  /** #287. Set on a gift order while the delivery is open; null otherwise. */
+  gift?: CourierOrderGift | null;
   created_at: string;
   updated_at: string;
   items: CourierOrderLine[];

@@ -7,13 +7,14 @@ import { Switch } from "@/components/ui/switch";
 import { Notice } from "@/components/ui/notice";
 
 type DeliverySettingKey =
-  | "delivery_preparing_step" | "delivery_self_delivery" | "delivery_failed_owner_whatsapp" | "delivery_slots_enabled";
+  | "delivery_preparing_step" | "delivery_self_delivery" | "delivery_failed_owner_whatsapp" | "delivery_slots_enabled"
+  | "recipient_orders_enabled" | "recipient_pays_enabled";
 
 /**
  * An on/off delivery setting in store_settings, read and saved through /admin/settings.
  * #493 (FR-10) delivery_preparing_step: off when unset. #494 (BR-11, Q-10) delivery_self_delivery: unset, on only in a
  * store with no courier (the caller passes what the server says). #496 delivery_failed_owner_whatsapp: on when unset.
- * #617 delivery_slots_enabled: off when unset.
+ * #617 delivery_slots_enabled: off when unset. #287 recipient_orders_enabled and recipient_pays_enabled (gift orders): off when unset.
  */
 export function DeliverySettingSwitch({ settingKey, labelKey, hintKey, defaultOn, divided = true }: {
   settingKey: DeliverySettingKey;

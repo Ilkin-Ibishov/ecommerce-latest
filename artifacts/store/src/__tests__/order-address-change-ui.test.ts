@@ -103,3 +103,22 @@ describe("OrderAddressPanel changes", () => {
     expect(JSON.parse(String((m.fetch.mock.calls[0]![1] as RequestInit).body))).toEqual({ address: { floor: "5" } });
   });
 });
+
+describe("Courier card gift (#287)", () => {
+  const base: CourierOrder = {
+    id: "abcdef12-0000-4000-8000-000000000001", status: "shipped", customer_name: "Kamran", customer_phone: "+994501112233",
+    delivery_address: "Nizami 1", city: "Bakı", delivery_method_name: "Kuryer", notes: null, courier_note: null,
+    total: 45, to_collect: 0, items: [],
+  };
+  it("names the recipient, who to call first and that it is a surprise, with a call link", () => {
+    render(h(CourierDeliveryCard, { order: { ...base, gift: { recipient_name: "Leyla", recipient_phone: "+994 50 555 66 77", call_first: "sender", hide_prices: true, payer: "sender" } }, statusLabel: (s: string) => s, act: vi.fn() }));
+    expect(screen.getByText(/Leyla/)).toBeTruthy();
+    expect(screen.getByText("Admin.GiftOrders.courierFirstSender")).toBeTruthy();
+    expect(screen.getByText("Admin.GiftOrders.courierSurprise")).toBeTruthy();
+    expect(screen.getByText(/Admin.GiftOrders.courierCallRecipient/).closest("a")!.getAttribute("href")).toBe("tel:+994505556677");
+  });
+  it("shows nothing extra on an ordinary order", () => {
+    render(h(CourierDeliveryCard, { order: base, statusLabel: (s: string) => s, act: vi.fn() }));
+    expect(screen.queryByText("Admin.GiftOrders.badge", { exact: false })).toBeNull();
+  });
+});

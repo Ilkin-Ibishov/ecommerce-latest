@@ -9436,6 +9436,11 @@ components:
         to_collect:
           type: number
           description: The total minus transfers recorded on the order.
+        gift:
+          allOf:
+            - $ref: "#/components/schemas/CourierOrderGift"
+          nullable: true
+          description: "#287. Set on a gift order while the delivery is open; null otherwise."
         created_at:
           type: string
         updated_at:
@@ -9445,6 +9450,24 @@ components:
           items:
             $ref: "#/components/schemas/CourierOrderLine"
       required: [id, status, customer_name, customer_phone, delivery_address, city, delivery_method_name, notes, courier_note, total, to_collect, created_at, updated_at, items]
+    CourierOrderGift:
+      type: object
+      description: "#287. The gift's recipient. customer_name and customer_phone stay the sender's."
+      properties:
+        recipient_name:
+          type: string
+        recipient_phone:
+          type: string
+        call_first:
+          type: string
+          enum: [sender, recipient]
+        hide_prices:
+          type: boolean
+          description: A surprise; the courier names no amount to the recipient.
+        payer:
+          type: string
+          enum: [sender, recipient]
+      required: [recipient_name, recipient_phone, call_first, hide_prices, payer]
     CourierOrderList:
       type: array
       items:

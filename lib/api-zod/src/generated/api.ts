@@ -6116,6 +6116,13 @@ export const ListCourierOrdersResponseItem = zod.object({
   "courier_note": zod.string().nullable(),
   "total": zod.number(),
   "to_collect": zod.number().describe('The total minus transfers recorded on the order.'),
+  "gift": zod.object({
+  "recipient_name": zod.string(),
+  "recipient_phone": zod.string(),
+  "call_first": zod.enum(['sender', 'recipient']),
+  "hide_prices": zod.boolean().describe('A surprise; the courier names no amount to the recipient.'),
+  "payer": zod.enum(['sender', 'recipient'])
+}).describe('#287. The gift\'s recipient. customer_name and customer_phone stay the sender\'s.').nullish().describe('#287. Set on a gift order while the delivery is open; null otherwise.'),
   "created_at": zod.string(),
   "updated_at": zod.string(),
   "items": zod.array(zod.object({

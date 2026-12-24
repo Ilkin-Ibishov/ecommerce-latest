@@ -32,6 +32,8 @@ export interface CourierOrder extends OrderSchedule {
   courier_note: string | null;
   total: number;
   to_collect: number;
+  /** #287: a gift's recipient while the delivery is open; customer_name and customer_phone stay the sender's. */
+  gift?: { recipient_name: string; recipient_phone: string; call_first: string; hide_prices: boolean; payer: string } | null;
   items: { id: string; title: string; quantity: number }[];
 }
 
@@ -83,6 +85,19 @@ export function CourierDeliveryCard({ order, statusLabel, act }: { order: Courie
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-base font-semibold text-ink">{order.customer_name}</p>
+          {order.gift && (
+            <div className="mt-2 space-y-1 rounded-xl bg-primary/5 px-3 py-2 text-sm">
+              <p className="font-semibold text-primary">{t("Admin.GiftOrders.badge")} · {order.gift.recipient_name}</p>
+              <p className="text-ink">
+                {t(order.gift.call_first === "recipient" ? "Admin.GiftOrders.courierFirstRecipient" : "Admin.GiftOrders.courierFirstSender")}
+              </p>
+              {order.gift.hide_prices && <p className="font-medium text-warning">{t("Admin.GiftOrders.courierSurprise")}</p>}
+              <a href={`tel:${order.gift.recipient_phone.replace(/\s+/g, "")}`}
+                className="inline-flex min-h-9 items-center gap-1.5 font-semibold text-ink underline underline-offset-4">
+                <Phone size={14} aria-hidden="true" /> {t("Admin.GiftOrders.courierCallRecipient")} · {order.gift.recipient_phone}
+              </a>
+            </div>
+          )}
           {address && (
             <button
               type="button"
