@@ -83,7 +83,7 @@ export default function AdminAuditPage() {
     <div className="space-y-4 md:space-y-5">
       <AdminPageHeader
         title={t("Admin.Audit.title")}
-        subtitle={<><span>{t("Admin.AuditFeed.subtitle")}</span>{" "}<span className="tabular">{t("Admin.Audit.entries").replace("{count}", String(count))}</span></>}
+        subtitle={<><span>{t("Admin.AuditFeed.subtitle")}</span>{" · "}<span className="tabular">{t("Admin.Audit.entries").replace("{count}", String(count))}</span></>}
       />
 
       {supportUntil && (
