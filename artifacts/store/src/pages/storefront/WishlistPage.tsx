@@ -1,3 +1,4 @@
+import { usePageTitle } from "@/lib/usePageTitle";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
 import { X, Check } from "lucide-react";
@@ -27,6 +28,7 @@ export default function WishlistPage({ locale }: { locale: string }) {
   const { addItem } = useCart();
   const supabase = createClient();
   const { t } = useI18n();
+  usePageTitle(locale, t("Wishlist.title"), true);
   const [addedId, setAddedId] = useState<string | null>(null);
   const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showSkeleton = useDelayedFlag(loading);

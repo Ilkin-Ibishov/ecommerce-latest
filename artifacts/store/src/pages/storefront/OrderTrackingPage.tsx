@@ -1,3 +1,4 @@
+import { usePageTitle } from "@/lib/usePageTitle";
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
@@ -108,6 +109,7 @@ function getDeliveryMessage(
 
 export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPageProps) {
   const { t } = useI18n();
+  usePageTitle(locale, t("OrderTracking.orderTracking"), true);
   const [order, setOrder] = useState<OrderData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{ type: "auth" | "not_found" | "network" } | null>(null);

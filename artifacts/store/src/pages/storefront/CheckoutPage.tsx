@@ -1,3 +1,4 @@
+import { usePageTitle } from "@/lib/usePageTitle";
 import { couponItems } from "@/lib/cart/coupon-items";
 import { apiFetch } from "@/lib/api-client";
 import { couponErrorText, orderErrorText } from "@/lib/checkout-errors";
@@ -53,6 +54,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const { profile, updateProfile } = useProfile();
   const { settings, refreshSettings } = useSettings();
   const { t } = useI18n();
+  usePageTitle(locale, t("Checkout.placeOrder"), true);
 
   const [user, setUser] = useState<any>(null);
   // `user` is null until getUser() answers; the sign-in hint waits for this so a signed-in shopper never sees it.
