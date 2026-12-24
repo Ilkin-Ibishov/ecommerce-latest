@@ -316,6 +316,12 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           setError(t("Checkout.totalChanged").replace("{amount}", Number(data.total).toFixed(2)));
           return;
         }
+        // #658: the product was hidden or archived after it went into the cart.
+        if (data.error === "product_not_for_sale" && typeof data.product_id === "string") {
+          removeItem(data.product_id);
+          setError(t("Checkout.productNoLongerSold"));
+          return;
+        }
         const deliveryProblem = deliveryForm.refusal(data.error);
         if (deliveryProblem) {
           setError(t(deliveryProblem));

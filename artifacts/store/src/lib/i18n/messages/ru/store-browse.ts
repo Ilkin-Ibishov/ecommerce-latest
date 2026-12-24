@@ -99,6 +99,7 @@ StoreBrowse: {
     emptyTitle: "Список пока пуст",
     emptyBody: "Нажмите на сердечко у понравившегося товара — он сохранится здесь.",
     noImage: "Нет фото",
+    noLongerSold: "Больше не продаётся",
   },
   quickView: {
     details: "Подробнее",

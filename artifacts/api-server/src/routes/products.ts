@@ -25,6 +25,7 @@ router.get("/products/brands", platformStatus("storefront_read"), async (req, re
     .select("brand")
     .not("brand", "is", null)
     .neq("brand", "")
+    .eq("status", "active")
     .gt("price", 0)
     .order("brand", { ascending: true })
     .limit(BRAND_SCAN_LIMIT);
@@ -54,7 +55,9 @@ router.post("/products/prices", platformStatus("storefront_read"), validate(GetP
   const { data } = await admin
     .from("products")
     .select("id, price, stock, slug, product_variants(id, price, is_default)")
-    .in("id", product_ids);
+    .in("id", product_ids)
+    // #658: a hidden or archived product gets no price, so the cart treats it as no longer sold.
+    .eq("status", "active");
 
   const { data: availRows } = await (admin as any)
     .from("product_variant_public_availability")
@@ -115,6 +118,7 @@ router.get("/products/:id/related", platformStatus("storefront_read"), async (re
     .from("products")
     .select("id, slug, price, original_price, stock, is_on_sale, is_deal_of_day, brand, product_images(*), product_translations(*)")
     .in("id", productIds)
+    .eq("status", "active")
     .gt("price", 0)
     .order("sort_order")
     .limit(8);
