@@ -4,8 +4,10 @@ import { Money } from "@/components/ui/money";
 import { Notice } from "@/components/ui/notice";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
+import type { MobileRow } from "@/components/admin/MobileRows";
 import { formatDateTime } from "@/lib/format-date";
 import { useI18n } from "@/lib/i18n/context";
+import type { TranslationKey } from "@/lib/i18n/messages";
 import { cashPost } from "../cash-api";
 import { useCashAction } from "../use-cash-action";
 import { useCashList } from "../use-cash-list";
@@ -37,6 +39,14 @@ export function CourierHandoversTable({ refreshKey, onChanged }: { refreshKey: n
     title: t("Admin.Cash.reopen"), message: t("Admin.Cash.reopenMessage"), destructive: true,
     onConfirm: (reason) => void run(() => cashPost(`/admin/courier-handovers/${id}/reopen`, { reason }), after),
   });
+  const actions = (r: HandoverRow) => r.status === "reopened" || !can("money.manage") ? null : (
+    <div className="flex gap-2">
+      {r.status === "waiting_owner" && (
+        <Button type="button" size="sm" disabled={busy} onClick={() => confirm(r.id)}>{t("Admin.Cash.confirmHandover")}</Button>
+      )}
+      <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => reopen(r.id)}>{t("Admin.Cash.reopen")}</Button>
+    </div>
+  );
   const columns: Column<HandoverRow>[] = [
     { key: "date", header: t("Admin.Cash.colDate"), cell: (r) => formatDateTime(r.accepted_at) },
     { key: "courier", header: t("Admin.Cash.colCourier"), cell: (r) => r.courier?.full_name ?? "—" },
@@ -53,21 +63,29 @@ export function CourierHandoversTable({ refreshKey, onChanged }: { refreshKey: n
     { key: "status", header: t("Admin.Cash.colStatus"), cell: (r) => t(STATUS_KEYS[r.status]) },
     {
       key: "actions", header: t("Admin.Cash.colActions"),
-      cell: (r) => r.status === "reopened" || !can("money.manage") ? "—" : (
-        <div className="flex gap-2">
-          {r.status === "waiting_owner" && (
-            <Button type="button" size="sm" disabled={busy} onClick={() => confirm(r.id)}>{t("Admin.Cash.confirmHandover")}</Button>
-          )}
-          <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => reopen(r.id)}>{t("Admin.Cash.reopen")}</Button>
-        </div>
-      ),
+      cell: (r) => actions(r) ?? "—",
     },
   ];
+  const labelled = (key: TranslationKey, value: number, className?: string) => value > 0
+    ? <span className={className}>{t(key)} <Money value={value} /></span> : null;
+  const mobileRow = (r: HandoverRow): MobileRow => ({
+    title: r.courier?.full_name ?? "—",
+    amount: <Money value={r.cash_amount} />,
+    aside: r.status === "confirmed" ? undefined : <span className="text-[13px] text-muted-foreground">{t(STATUS_KEYS[r.status])}</span>,
+    meta: [
+      formatDateTime(r.accepted_at),
+      labelled("Admin.Cash.colCard", r.card_amount),
+      labelled("Admin.Cash.colShortfall", r.shortfall, "text-destructive"),
+      labelled("Admin.Cash.colDebtPaid", r.debt_paid),
+      labelled("Admin.Cash.colExtra", r.extra_amount, "font-semibold text-warning"),
+    ],
+    footer: actions(r),
+  });
   return (
     <section className="space-y-3">
       <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">{t("Admin.Cash.handoversTitle")}</h2>
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
-      <DataTable columns={columns} rows={rows} loading={loading} error={error} onRetry={reload} getRowKey={(r) => r.id}
+      <DataTable columns={columns} rows={rows} loading={loading} error={error} onRetry={reload} getRowKey={(r) => r.id} mobileRow={mobileRow}
         empty={<TableEmptyState colSpan={columns.length} message={t("Admin.Cash.emptyHandovers")} />} />
       {dialog}
     </section>

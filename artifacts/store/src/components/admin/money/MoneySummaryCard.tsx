@@ -9,7 +9,9 @@ import { EXPENSE_CATEGORIES, MONEY_IN_KEYS, REFUND_KEYS, type ExpenseCategory, t
 // revenue; then the money that came in, by how it was paid, and the money given back on returns.
 export function MoneySummaryCard({ summary }: { summary: MoneySummary }) {
   const { t } = useI18n();
-  const row = (label: TranslationKey | string, value: number, opts: { strong?: boolean; minus?: boolean; raw?: boolean } = {}) => (
+  // Pul audit 2026-12-24: a 0 line (no delivery fees, no commission yet) is left out; totals always show.
+  const row = (label: TranslationKey | string, value: number, opts: { strong?: boolean; minus?: boolean; raw?: boolean } = {}) =>
+    !opts.strong && Number(value) === 0 ? null : (
     <div key={label} className="contents">
       <dt className={opts.strong ? "font-semibold text-ink" : "text-text-2"}>{opts.raw ? label : t(label as TranslationKey)}</dt>
       <dd className={opts.strong ? "border-b border-border pb-2 text-right font-semibold" : "text-right text-ink"}>
