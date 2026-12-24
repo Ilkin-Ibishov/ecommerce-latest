@@ -18,8 +18,10 @@ describe("giftBody", () => {
     });
   });
 
-  it("sends no sign-off when the buyer stays anonymous", () => {
-    expect(giftBody({ ...filled, anonymous: true }, { enabled: true, recipient_can_pay: false })?.card_from).toBeNull();
+  it("signs with the buyer's name when no sign-off is typed, and with none when anonymous", () => {
+    const on = { enabled: true, recipient_can_pay: false };
+    expect(giftBody({ ...filled, cardFrom: " " }, on, " Kamran ")?.card_from).toBe("Kamran");
+    expect(giftBody({ ...filled, anonymous: true }, on, "Kamran")?.card_from).toBeNull();
   });
 
   it("keeps the sender as payer unless the shop lets the recipient pay, and then shows the prices", () => {

@@ -42,15 +42,18 @@ export function giftErrors(gift: GiftForm): Record<string, string> {
   return errors;
 }
 
-/** The `gift` field of POST /orders, or undefined for an ordinary order. */
-export function giftBody(gift: GiftForm, module: GiftModule | undefined) {
+/**
+ * The `gift` field of POST /orders, or undefined for an ordinary order. The card is signed with the buyer's name
+ * unless they typed another one or chose to stay anonymous, as the preview shows it.
+ */
+export function giftBody(gift: GiftForm, module: GiftModule | undefined, buyerName = "") {
   if (!gift.on || !module?.enabled) return undefined;
   const payer = module.recipient_can_pay ? gift.payer : "sender";
   return {
     recipient_name: gift.recipientName.trim(),
     recipient_phone: formatPhone(gift.recipientPhone),
     card_text: gift.cardText.trim() || null,
-    card_from: gift.anonymous ? null : gift.cardFrom.trim() || null,
+    card_from: gift.anonymous ? null : gift.cardFrom.trim() || buyerName.trim() || null,
     payer,
     hide_prices: payer === "sender" && gift.hidePrices,
     call_first: gift.callFirst,

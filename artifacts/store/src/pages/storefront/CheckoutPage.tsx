@@ -305,7 +305,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           displayed_total: goodsAmt,
           displayed_delivery_fee: deliveryQuote !== null ? deliveryQuote.fee : undefined,
           ...deliveryForm.body(),
-          gift: asGift ? giftBody(gift, settings.gift) : undefined,
+          gift: asGift ? giftBody(gift, settings.gift, form.customer_name) : undefined,
         }),
       });
       // The server answered: a 5xx may still be retried with the same key, anything else starts a new attempt.
