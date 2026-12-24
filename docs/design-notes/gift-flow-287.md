@@ -1,9 +1,8 @@
 # Design note: gift flow (#287)
 
-A buyer can send an order as a gift: someone else receives it, with a card, chosen packaging and no prices on
-the slip. Ilkin delegated the open choices on 2026-12-24 ("Digər işləri də özün qərar verib davam et"); Claude
-decided them below and he may veto any. Screens: design canvas, page "temalar", boards Hədiyyə axını (buyer,
-admin, phone). A module, off by default, independent of the theme (`docs/rules/09-design.md`).
+A buyer sends an order as a gift: someone else receives it, with a card, packaging and no prices on the slip.
+Choices delegated by Ilkin on 2026-12-24, decided by Claude, owner may veto. Screens: design canvas, page
+"temalar". A module, off by default, independent of the theme.
 
 ## 1. Decisions
 - **Who pays:** the shop chooses. Default: the sender pays in advance, so the recipient never sees a price. The
@@ -29,10 +28,8 @@ so a fully paid order has `order_marks.to_collect = 0` and the courier collects 
 with `payer = 'sender'` goes `shipped` only when `to_collect = 0`, as service and post orders already do (DL029).
 
 ## 4. Who sees what
-- Recipient: no message from the shop, no tracking link, no price on the slip or the card.
-- Sender: the usual order messages and tracking page.
-- Courier: both names and phones, the one to call first on top, "Sürpriz" when prices are hidden.
-- Shop: "Hədiyyə" badge in the order list; gift block, printable A6 card and A5 packing slip on the order.
+The recipient gets no message, tracking link or price. The sender gets the usual messages. The courier sees both
+phones, the one to call first on top. The shop sees a "Hədiyyə" badge, a gift block, an A6 card and an A5 slip.
 
 ## 5. Build order (one PR each, on `feat/gift-flow-287`)
 G1 database and API; G2 storefront (product row, cart switch, checkout block); G3 admin settings, order block
