@@ -32,7 +32,10 @@ export function OwnDomainPanel({ domain, status, records, until, busy, lastCheck
   const [removing, setRemoving] = useState(false);
   const root = domain.hostname;
   const active = domain.is_primary;
-  const pill = domainPill(active ? "active" : status);
+  // www fallback (#415): www is primary because the apex record could not be confirmed; Check can still move it to the apex.
+  const onWww = active && domain.primary_host === domain.www;
+  const live = domain.primary_host ?? root;
+  const pill = domainPill(onWww ? "active_www" : active ? "active" : status);
   const showApexHint = records.some((r) => r.type === "CNAME" && r.name === root);
 
   return (
@@ -46,20 +49,25 @@ export function OwnDomainPanel({ domain, status, records, until, busy, lastCheck
           {records.map((r, i) => <DnsRecordCard key={`${r.type}-${r.name}-${i}`} record={r} root={root} />)}
         </ul>
         <p className="text-xs text-muted-foreground">{t("Admin.Domain.nameHint")}</p>
-        {showApexHint && !active && <p className="text-xs text-muted-foreground">{t("Admin.Domain.apexHint")}</p>}
+        {showApexHint && (!active || onWww) && <p className="text-xs text-muted-foreground">{t("Admin.Domain.apexHint")}</p>}
 
         {!active && status && status !== "active" && (
           <Notice tone={isProblem(status) ? "danger" : "warning"}>{t(`Admin.Domain.status_${status}` as TranslationKey)}</Notice>
         )}
         {active && (
-          <Notice tone="success" title={fill(t("Admin.Domain.activeTitle"), { root })}>
-            {fill(t("Admin.Domain.activeText"), { root })}
+          <Notice tone="success" title={fill(t("Admin.Domain.activeTitle"), { root: live })}>
+            {fill(t("Admin.Domain.activeText"), { root: live })}
+          </Notice>
+        )}
+        {onWww && (
+          <Notice tone="warning" title={fill(t("Admin.Domain.wwwTitle"), { root, www: domain.www })}>
+            {fill(t("Admin.Domain.wwwText"), { root, www: domain.www })}
           </Notice>
         )}
         {until && (
           <Notice
             tone="warning"
-            title={fill(t("Admin.Domain.endingTitle"), { root, date: formatDate(until) })}
+            title={fill(t("Admin.Domain.endingTitle"), { root: live, date: formatDate(until) })}
             action={<Link href="/admin/plan" className="text-sm font-semibold underline">{t("Admin.Domain.stayPro")}</Link>}
           >
             {t("Admin.Domain.endingText")}
@@ -67,18 +75,18 @@ export function OwnDomainPanel({ domain, status, records, until, busy, lastCheck
         )}
 
         <div className="flex flex-wrap items-center gap-3">
-          {!active && (
+          {(!active || onWww) && (
             <Button className="min-h-11" disabled={busy} onClick={onCheck}>{t("Admin.Domain.check")}</Button>
           )}
           {active && (
-            <a href={`https://${root}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-[10px] border border-border px-4 text-sm font-semibold">
+            <a href={`https://${live}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-[10px] border border-border px-4 text-sm font-semibold">
               {t("Admin.Domain.openStore")}
             </a>
           )}
           <Button variant="outline" className="min-h-11 text-destructive-text" disabled={busy} onClick={() => setRemoving(true)}>
             {t("Admin.Domain.remove")}
           </Button>
-          {!active && (
+          {(!active || onWww) && (
             <span className="text-xs text-muted-foreground">
               {lastCheck ? fill(t("Admin.Domain.lastCheck"), { time: lastCheck.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }) : t("Admin.Domain.notChecked")}
             </span>

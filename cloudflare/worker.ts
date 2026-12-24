@@ -204,7 +204,7 @@ async function fetchStoreBootstrap(
   host: string,
   apiOrigin: string,
   fetchImpl: typeof fetch,
-): Promise<StoreBootstrapPayload | null> {
+): Promise<StoreBootstrapPayload | "missing" | null> {
   const base = apiOrigin.trim().replace(/\/+$/, "");
   const upstream = `${base}/api/public/store-by-host?host=${encodeURIComponent(host)}`;
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -214,6 +214,7 @@ async function fetchStoreBootstrap(
       headers: { Accept: "application/json" },
       ...(controller ? { signal: controller.signal } : {}),
     });
+    if (res.status === 404) return "missing";
     if (!res.ok) return null;
     const data = (await res.json()) as StoreBootstrapPayload;
     return data && typeof data === "object" && data.id ? data : null;
@@ -270,6 +271,24 @@ export function ownDomainApex(host: string, platform: boolean): string | null {
   return apex.includes(".") ? apex : null;
 }
 
+/**
+ * An own domain is a pair, apex and www (#415). The host to send this request to, or null to serve it: the other
+ * half when the store says it is primary, and the apex when a www host belongs to no store (the apex is primary,
+ * so www has no row of its own). An API that did not answer never causes a redirect.
+ */
+export function pairRedirect(host: string, platform: boolean, lookup: StoreBootstrapPayload | "missing" | null): string | null {
+  if (platform || lookup === null) return null;
+  if (lookup === "missing") return ownDomainApex(host, platform);
+  let primary: string;
+  try {
+    primary = new URL(lookup.primary_origin ?? "").hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+  const partner = host.startsWith("www.") ? host.slice(4) : `www.${host}`;
+  return primary === partner ? primary : null;
+}
+
 export async function handleRequest(
   request: Request,
   env: WorkerEnv,
@@ -280,14 +299,6 @@ export async function handleRequest(
   const origin = url.origin;
   const platform = isPlatformHost(host, env);
   const apiOrigin = env.API_ORIGIN || DEFAULT_API_ORIGIN;
-
-  // An own domain's www half (#415): Cloudflare serves both hosts, the store lives on the apex.
-  const apex = ownDomainApex(host, platform);
-  if (apex) {
-    const to = new URL(url.toString());
-    to.hostname = apex;
-    return Response.redirect(to.toString(), 301);
-  }
 
   if (url.pathname === "/" && platform) {
     return Response.redirect(new URL("/landing/", url).toString(), 307);
@@ -378,7 +389,13 @@ export async function handleRequest(
       env.ASSETS.fetch(request),
       fetchStoreBootstrap(host, apiOrigin, fetchImpl),
     ]);
-    if (bootstrap) {
+    const to = pairRedirect(host, platform, bootstrap);
+    if (to) {
+      const target = new URL(url.toString());
+      target.hostname = to;
+      return Response.redirect(target.toString(), 301);
+    }
+    if (bootstrap && bootstrap !== "missing") {
       const html = await assetRes.text();
       const injected = injectEdgeBootstrap(html, host, bootstrap);
       if (injected !== html) {

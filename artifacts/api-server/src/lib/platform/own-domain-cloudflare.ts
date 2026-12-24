@@ -125,6 +125,13 @@ export function pairState(states: HostState[]): HostState {
   return "active";
 }
 
+/**
+ * Many registrars take no CNAME on the apex, so a working www is enough to go live on www (the owner forwards the apex
+ * to it at the registrar). An apex that is only waiting for its certificate is not given up.
+ */
+export const wwwOnly = (apex: HostState, www: HostState): boolean =>
+  www === "active" && (apex === "waiting_for_dns" || apex === "error");
+
 /** Both the apex and www point at the one target; the apex needs CNAME flattening, ALIAS or ANAME at the owner's DNS. */
 export const cnameRecords = (cfg: CloudflareSaasEnv, apex: string, www: string): DnsRecord[] => [
   { type: "CNAME", name: apex, value: cfg.cnameTarget },

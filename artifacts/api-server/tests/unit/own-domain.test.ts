@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  certificateTimedOut, cloudflareSaasEnv, cnameRecords, ensureCustomHostname, hostState, pairState, removeCustomHostname, retryCertificate,
+  certificateTimedOut, cloudflareSaasEnv, cnameRecords, ensureCustomHostname, hostState, pairState, removeCustomHostname, retryCertificate, wwwOnly,
 } from "../../src/lib/platform/own-domain-cloudflare";
 import { apexOf, wwwOf } from "../../src/lib/platform/own-domain";
 import { domainExpired } from "../../src/routes/platform/domains-expire-due";
@@ -64,6 +64,14 @@ describe("Cloudflare custom hostnames (#415)", () => {
     expect(pairState(["active", "issuing_certificate"])).toBe("issuing_certificate");
     expect(pairState(["waiting_for_dns", "error"])).toBe("error");
     expect(pairState(["active", "active"])).toBe("active");
+  });
+
+  it("goes live on www when only the apex record is missing or broken", () => {
+    expect(wwwOnly("waiting_for_dns", "active")).toBe(true);
+    expect(wwwOnly("error", "active")).toBe(true);
+    expect(wwwOnly("issuing_certificate", "active")).toBe(false);
+    expect(wwwOnly("active", "active")).toBe(false);
+    expect(wwwOnly("waiting_for_dns", "issuing_certificate")).toBe(false);
   });
 
   it("restarts a timed-out certificate with a PATCH", async () => {

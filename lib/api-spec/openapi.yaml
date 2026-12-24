@@ -11325,6 +11325,11 @@ components:
           type: boolean
         is_primary:
           type: boolean
+          description: True when the apex or, after the www fallback, www is the store's primary host.
+        primary_host:
+          type: string
+          nullable: true
+          description: The host customers land on (the apex, or www when the apex cannot point at us); null until active.
       required: [hostname, www, txt_verified, is_primary]
     OwnDomainState:
       type: object
@@ -11340,7 +11345,7 @@ components:
         status:
           type: string
           nullable: true
-          enum: [waiting_for_txt, hosting_not_configured, hosting_add_failed, waiting_for_dns, issuing_certificate, hosting_error, active, null]
+          enum: [waiting_for_txt, hosting_not_configured, hosting_add_failed, waiting_for_dns, issuing_certificate, hosting_error, active, active_www, null]
           description: Known without asking hosting (active, or TXT not yet found); null until the owner presses Check.
         domain:
           allOf:
@@ -11356,7 +11361,7 @@ components:
       properties:
         status:
           type: string
-          enum: [waiting_for_txt, hosting_not_configured, hosting_add_failed, waiting_for_dns, issuing_certificate, hosting_error, active]
+          enum: [waiting_for_txt, hosting_not_configured, hosting_add_failed, waiting_for_dns, issuing_certificate, hosting_error, active, active_www]
         domain:
           $ref: "#/components/schemas/OwnDomain"
         records:

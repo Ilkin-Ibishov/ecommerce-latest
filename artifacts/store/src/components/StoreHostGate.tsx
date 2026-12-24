@@ -1,7 +1,7 @@
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
-import { classifyHost, ownDomainApex } from "@/lib/host-store";
+import { classifyHost, isOwnDomainHost, pairTarget } from "@/lib/host-store";
 import { setCanonicalOrigin, setStoreId } from "@/lib/store-context";
 import { syncPostHogStore } from "@/lib/posthog";
 
@@ -46,12 +46,24 @@ async function resolve(hostname: string): Promise<State> {
   return applyStorePayload(body);
 }
 
-// www of an own domain moves to the apex before anything loads; the Worker already does this for "/" (#415).
-const wwwApex = typeof window !== "undefined" ? ownDomainApex(window.location.hostname) : null;
-if (wwwApex) {
+// An own domain is a pair, apex and www: the half that is not primary moves to the one that is (#415). The Worker
+// already does this for "/"; this covers deep links, which the Worker does not see.
+function moveToPrimaryHalf(target: string | null): void {
+  if (!target) return;
   const to = new URL(window.location.href);
-  to.hostname = wwwApex;
+  to.hostname = target;
   window.location.replace(to.toString());
+}
+if (typeof window !== "undefined" && isOwnDomainHost(window.location.hostname)) {
+  const here = window.location.hostname;
+  const boot = window.__SATIO_STORE__;
+  if (boot?.host?.toLowerCase() === here.toLowerCase() && boot.primary_origin) {
+    moveToPrimaryHalf(pairTarget(here, boot));
+  } else {
+    apiFetch(`/public/store-by-host?host=${encodeURIComponent(here)}`)
+      .then(async (res) => (res.status === 404 ? "missing" as const : res.ok ? ((await res.json()) as BootstrapStore) : null))
+      .then((lookup) => moveToPrimaryHalf(pairTarget(here, lookup)), () => {});
+  }
 }
 
 // Kick off store host resolution immediately at module load time so it runs in parallel with React mount

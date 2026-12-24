@@ -22,6 +22,8 @@ export function domainPill(status: OwnDomainCheckStatus | null | undefined): { k
   switch (status) {
     case "active":
       return { key: "pill_active", tone: "success" };
+    case "active_www":
+      return { key: "pill_active_www", tone: "success" };
     case "waiting_for_txt":
     case "waiting_for_dns":
       return { key: "pill_waiting", tone: "warning" };
