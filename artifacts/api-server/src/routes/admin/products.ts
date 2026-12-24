@@ -6,6 +6,7 @@ import "./products-list";
 import "./products-create";
 import "./products-import";
 import "./products-bulk";
+import "./products-status";
 import "./products-write";
 import "./products-pricing";
 import "./products-duplicate";

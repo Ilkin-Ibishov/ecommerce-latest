@@ -58,7 +58,7 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
 
   const { data: products } = await db
     .from("products")
-    .select("id, price, stock, kind, product_translations(lang_code, title), product_variants(id, price, on_hand, sku, is_default)")
+    .select("id, price, stock, kind, status, product_translations(lang_code, title), product_variants(id, price, on_hand, sku, is_default)")
     .in("id", productIds);
 
   if (!products) return { ok: false, status: 500, body: { error: "Failed to fetch products" } };
@@ -81,6 +81,10 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
   for (const item of items) {
     const product = productMap.get(item.product_id);
     if (!product) return { ok: false, status: 400, body: { error: `Product not found: ${item.product_id}` } };
+    // #658: only active products are sold online; the database refuses the rest too (ST215 / ST216).
+    if (((product as { status?: string }).status ?? "active") !== "active") {
+      return { ok: false, status: 409, body: { error: "product_not_for_sale", product_id: item.product_id } };
+    }
 
     const variants = ((product as any).product_variants ?? []) as any[];
     const variant = item.variant_id

@@ -20,6 +20,8 @@ const mockAdminClient = {
         Promise.resolve({ count: 5, error: null }).then(resolve),
     }),
   }),
+  // #658: the product count comes from plan_product_count.
+  rpc: () => Promise.resolve({ data: 5, error: null }),
 };
 
 // Mock Supabase and the requireAdmin middleware so GET /api/admin/usage returns 200 offline with no network I/O.

@@ -127,6 +127,9 @@ const STORE_AWARE: Record<string, boolean> = {
   admin_delete_category: true,
   customer_can_review: true,
   category_product_counts: true,
+  // #658: counts one store's products as plan limits count them; the caller passes its own store, and a store_api
+  // client reads only its store (SECURITY INVOKER under store_api_scope).
+  plan_product_count: true,
   admin_save_product: true,
   // S3 cost RPCs: both call assert_row_in_store on the variant first.
   correct_variant_cost: true,

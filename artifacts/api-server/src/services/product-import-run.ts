@@ -45,6 +45,7 @@ export async function planImport(admin: Admin, rawRows: Array<Record<string, unk
 
   const units: Item[][] = [];
   for (const p of singles) {
+    if (lookup.archivedSkus.has(p.row.sku)) { fail(results[p.idx], { code: "archived_product", message: "sku belongs to an archived product; restore it first" }); continue; }
     if (lookup.variantOnlySkus.has(p.row.sku)) { fail(results[p.idx], { code: "variant_sku", message: "sku belongs to a product variant; give the row a handle and options" }); continue; }
     const { action, errors } = decideAction(p.row, lookup.bySku.get(p.row.sku));
     if (errors.length) { results[p.idx].errors = errors; continue; }
@@ -64,7 +65,8 @@ export async function planImport(admin: Admin, rawRows: Array<Record<string, unk
     let rowErrors = false;
     members.forEach((m, i) => {
       const res = results[m.idx];
-      const own = issues.get(i) ?? (i > 0 && lookup.bySku.has(m.row.sku) ? { code: "sku_is_product", message: "sku already belongs to another product" } : null);
+      const own = issues.get(i) ?? (lookup.archivedSkus.has(m.row.sku) ? { code: "archived_product", message: "sku belongs to an archived product; restore it first" } : null)
+        ?? (i > 0 && lookup.bySku.has(m.row.sku) ? { code: "sku_is_product", message: "sku already belongs to another product" } : null);
       const ex = i > 0 ? lookup.variantsBySku.get(m.row.sku) : undefined;
       const wrongProduct = ex && existingProduct && ex.productId !== existingProduct.productId;
       const decision = i === 0 ? decideAction(m.row, existingProduct) : decideVariantAction(m.row, ex);
