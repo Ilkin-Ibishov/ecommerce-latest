@@ -190,19 +190,32 @@ const DEFAULT_SETTINGS = {
 router.get("/site-settings", platformStatus("storefront_read"), async (req, res): Promise<void> => {
   const supabase = storeDb(req);
 
-  const { data, error } = await supabase
-    .from("site_settings")
-    .select("*")
-    .single();
+  const [{ data, error }, gift] = await Promise.all([
+    supabase.from("site_settings").select("*").single(),
+    giftModuleOf(supabase),
+  ]);
 
   if (error || !data) {
     req.log.info("No site_settings row found, returning defaults");
-    res.json(DEFAULT_SETTINGS);
+    res.json({ ...DEFAULT_SETTINGS, gift });
     return;
   }
 
-  res.json(data);
+  res.json({ ...data, gift });
 });
+
+/**
+ * #287: whether the checkout offers "send as a gift" and whether the recipient may pay at the door. Both are off
+ * unless the owner set them in store_settings; a failed read keeps them off, and the database checks again anyway.
+ */
+async function giftModuleOf(db: ReturnType<typeof storeDb>): Promise<{ enabled: boolean; recipient_can_pay: boolean }> {
+  const { data } = await db
+    .from("store_settings")
+    .select("key, value")
+    .in("key", ["recipient_orders_enabled", "recipient_pays_enabled"]);
+  const on = (key: string) => (data ?? []).some((row: { key: string; value: string }) => row.key === key && row.value === "true");
+  return { enabled: on("recipient_orders_enabled"), recipient_can_pay: on("recipient_pays_enabled") };
+}
 
 /**
  * PATCH /api/site-settings

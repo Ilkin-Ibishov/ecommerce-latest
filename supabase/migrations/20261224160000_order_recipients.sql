@@ -46,6 +46,8 @@ CREATE POLICY store_isolation ON public.order_recipients AS RESTRICTIVE
 -- UPDATE only: the row goes with its order when the order is deleted (FK cascade).
 CREATE TRIGGER trg_order_recipients_guard BEFORE UPDATE ON public.order_recipients
   FOR EACH ROW EXECUTE FUNCTION public.trg_order_recipients_guard();
+CREATE TRIGGER trg_order_recipients_guard_store_id BEFORE UPDATE ON public.order_recipients
+  FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable();
 CREATE TRIGGER trg_order_recipients_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_recipients
   FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write();
 
