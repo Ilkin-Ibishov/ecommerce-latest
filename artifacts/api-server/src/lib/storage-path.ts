@@ -11,7 +11,7 @@ function normalizeAndVerifyPrefix(rawPath: string, storeId: string, allowLegacyF
   }
   if (!path || path.includes("\\")) return null;
   if (path.split("/").some((seg) => seg === ".." || seg === "." || seg === "")) return null;
-  if (path.startsWith(`${storeId.toLowerCase()}/`) || path.startsWith(`${storeId}/`)) return path;
+  if (path.toLowerCase().startsWith(`${storeId.toLowerCase()}/`)) return path;
   if (allowLegacyFirstStore && storeId.toLowerCase() === FIRST_STORE_ID && !UUID_PREFIX.test(path)) return path;
   return null;
 }

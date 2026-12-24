@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  supaListBuckets: vi.fn(async () => ({ data: [{ name: "product-images" }], error: null })),
   supaUpload: vi.fn(async () => ({ error: null })),
   supaRemove: vi.fn(async () => ({ error: null })),
   r2Put: vi.fn(async (key: string) => `https://media.satio.website/${key}`),
@@ -11,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../src/lib/supabase", () => ({
   getAdminSupabase: () => ({
     storage: {
-      listBuckets: async () => ({ data: [{ name: "product-images" }], error: null }),
+      listBuckets: mocks.supaListBuckets,
       createBucket: async () => ({ error: null }),
       from: () => ({
         upload: mocks.supaUpload,
@@ -117,10 +118,18 @@ describe("object-storage", () => {
     expect(mocks.r2Delete).toHaveBeenCalledTimes(1);
   });
 
-  it("purges R2 prefix only when R2 is configured", async () => {
+  it("purges R2 prefix only when R2 is configured and rejects invalid storeId", async () => {
+    await expect(purgeR2StorePrefix("")).rejects.toThrow(/Invalid storeId/);
+    await expect(purgeR2StorePrefix("../other")).rejects.toThrow(/Invalid storeId/);
     expect(await purgeR2StorePrefix(STORE)).toBe(0);
     setR2Env(true);
     expect(await purgeR2StorePrefix(STORE)).toBe(3);
     expect(mocks.r2DeleteByPrefix).toHaveBeenCalledWith(`${STORE}/`);
+  });
+
+  it("checks product-images bucket existence only once per process on Supabase fallback", async () => {
+    await uploadObject({ key: `${STORE}/uploads/a.png`, body: Buffer.from("a"), contentType: "image/png", supabaseBucket: "product-images" });
+    await uploadObject({ key: `${STORE}/uploads/b.png`, body: Buffer.from("b"), contentType: "image/png", supabaseBucket: "product-images" });
+    expect(mocks.supaListBuckets).toHaveBeenCalledTimes(1);
   });
 });

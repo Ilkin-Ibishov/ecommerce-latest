@@ -32,8 +32,9 @@ describe("ownedStoragePath", () => {
 const R2_BASE = "https://media.satio.website";
 
 describe("ownedR2Path", () => {
-  it("returns key when URL matches R2 base and store prefix", () => {
+  it("returns key when URL matches R2 base and store prefix (case-insensitive UUID)", () => {
     expect(ownedR2Path(`${R2_BASE}/${A}/products/1.webp`, R2_BASE, A)).toBe(`${A}/products/1.webp`);
+    expect(ownedR2Path(`${R2_BASE}/${A.toUpperCase()}/products/1.webp`, R2_BASE, A)).toBe(`${A.toUpperCase()}/products/1.webp`);
   });
 
   it("refuses another store, lookalike prefix, and unprefixed first-store paths", () => {

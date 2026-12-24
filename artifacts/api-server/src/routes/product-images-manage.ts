@@ -1,7 +1,7 @@
 import { ReorderProductImagesBody } from "@workspace/api-zod";
 import { requireTeam, guard } from "../middlewares/requireTeam";
 import { router, paramStr, productExists } from "./product-images-shared";
-import { deleteOwnedObjectByUrl } from "../lib/object-storage";
+import { deleteOwnedObjectByUrl, resolveOwnedStorageUrl } from "../lib/object-storage";
 import { storeIdOf } from "../lib/store-scope";
 import { reportRequestError } from "../lib/observability";
 import { zodErrorText } from "../lib/zod-error";
@@ -132,11 +132,19 @@ router.delete("/admin/products/:id/images/:imageId", requireTeam, guard("DELETE 
     return;
   }
 
-  // If uploaded image, delete from storage (fire-and-forget)
-  if (image.source === "upload") {
-    deleteOwnedObjectByUrl(image.url, storeIdOf(req)).catch((err: unknown) => {
-      req.log.warn({ err, imageId }, "Failed to delete uploaded image from storage");
-    });
+  // If image lives in our own storage (R2 or Supabase) and no other product still references it,
+  // delete it from storage (fire-and-forget). Checking ref count prevents breaking duplicated products.
+  const storeId = storeIdOf(req);
+  if (resolveOwnedStorageUrl(image.url, storeId)) {
+    const { count: remainingRefs, error: refError } = await ctx.admin
+      .from("product_images")
+      .select("id", { count: "exact", head: true })
+      .eq("url", image.url);
+    if (!refError && (remainingRefs ?? 0) === 0) {
+      deleteOwnedObjectByUrl(image.url, storeId).catch((err: unknown) => {
+        req.log.warn({ err, imageId }, "Failed to delete uploaded image from storage");
+      });
+    }
   }
 
   // Reassign sort_order to maintain contiguity

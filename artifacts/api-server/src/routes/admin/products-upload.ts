@@ -35,6 +35,6 @@ router.post("/admin/upload", requireTeam, guard("POST /admin/upload"), upload.si
     });
     res.json({ url });
   } catch (err) {
-    sendDbError(req, res, err);
+    sendDbError(req, res, err, { logMessage: "Failed to upload file to storage" });
   }
 });

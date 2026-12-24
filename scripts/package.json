@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",
-    "aws4fetch": "^1.0.20",
     "dotenv": "^16.5.0"
   },
   "devDependencies": {

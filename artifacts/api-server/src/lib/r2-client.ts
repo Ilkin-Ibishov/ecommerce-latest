@@ -71,8 +71,13 @@ export interface R2Client {
 }
 
 const DELETE_CONCURRENCY = 10;
+const DEFAULT_TIMEOUT_MS = 30_000;
 
-export function createR2Client(config: R2Config, fetchImpl: typeof fetch = fetch): R2Client {
+export function createR2Client(
+  config: R2Config,
+  fetchImpl: typeof fetch = fetch,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+): R2Client {
   const aws = new AwsClient({
     accessKeyId: config.accessKeyId,
     secretAccessKey: config.secretAccessKey,
@@ -83,7 +88,7 @@ export function createR2Client(config: R2Config, fetchImpl: typeof fetch = fetch
   const publicUrl = config.publicUrl.replace(/\/+$/, "");
 
   async function signedFetch(url: string, init: RequestInit): Promise<Response> {
-    const req = await aws.sign(url, init);
+    const req = await aws.sign(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
     return fetchImpl(req);
   }
 
