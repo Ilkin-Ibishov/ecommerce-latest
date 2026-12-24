@@ -65,6 +65,7 @@ router.get("/public/store-by-host", async (req, res): Promise<void> => {
       .select("product_images(url, sort_order)")
       .eq("store_id", data.stores.id)
       .eq("is_featured", true)
+      .eq("status", "active")
       .gt("price", 0)
       .order("sort_order")
       .limit(1)
