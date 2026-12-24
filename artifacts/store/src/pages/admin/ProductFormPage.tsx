@@ -30,6 +30,8 @@ import { Panel } from "@/components/ui/panel";
 import { TranslationsSection, SpecsSection, CategoriesSection } from "./product-form/FormSections";
 import { NewProductImages } from "./product-form/NewProductImages";
 import { ProductBarcodePanel } from "./product-form/ProductBarcodePanel";
+import { StatusPanel } from "./product-form/StatusPanel";
+import type { ProductStatus } from "./products/product-status";
 import { useBrandSuggestions } from "./product-form/useBrandSuggestions";
 import { useProductLoader } from "./product-form/useProductLoader";
 
@@ -59,6 +61,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   const [costIsFree, setCostIsFree] = useState(false);
   const [sortOrder, setSortOrder] = useState(0);
   const [isFeatured, setIsFeatured] = useState(false);
+  const [status, setStatus] = useState<ProductStatus>("active");
   const [isOnSale, setIsOnSale] = useState(false);
   const [isDeal, setIsDeal] = useState(false);
   const [translations, setTranslations] = useState(defaultTranslations);
@@ -127,7 +130,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   useProductLoader(productId, retryCount, {
     setAllCategories, setLoadError, setNotFound, setLoadingProduct, setSku, setBarcode, setBarcodeSource, setInitialBarcode, setSlug, setPriceInput,
     setOriginalPriceInput, setBrand, setStock, setSortOrder, setIsFeatured, setIsOnSale,
-    setIsDeal, setTranslations, setImages, setCategoryIds, setSpecs, setInitialSnapshot,
+    setIsDeal, setTranslations, setImages, setCategoryIds, setSpecs, setInitialSnapshot, setStatus,
   });
 
   const applyDraft = (draft: ProductDraft) => {
@@ -461,6 +464,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
         </div>
 
         <aside className="min-w-0 space-y-6">
+          {productId && canManage && <StatusPanel productId={productId} status={status} onChange={setStatus} stock={stock} />}
           <PricePanel
             formIdPrefix={formIdPrefix} productId={productId} copy={copy} fieldErrors={fieldErrors}
             clearFieldError={clearFieldError}

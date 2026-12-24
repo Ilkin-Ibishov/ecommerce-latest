@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { Copy, ImagePlus, Pencil, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Copy, Eye, EyeOff, ImagePlus, Pencil, Trash2 } from "lucide-react";
 import { StockCell } from "@/components/admin/StockCell";
 import { PriceCell } from "@/components/admin/PriceCell";
 import { getProxyUrl } from "@/lib/image-proxy";
@@ -22,6 +22,8 @@ export interface ProductListItem {
   is_featured?: boolean;
   is_on_sale?: boolean;
   is_deal_of_day?: boolean;
+  /** #658: "active", "hidden" or "archived" (older servers send none: active). */
+  status?: string;
   product_images?: Array<{ url: string; sort_order: number }>;
   product_translations?: Array<{ lang_code: string; title?: string }>;
 }
@@ -37,16 +39,19 @@ interface Props {
   canSetStock: boolean;
   onDuplicate: () => void;
   onDelete: () => void;
+  /** #658: hide, archive or restore (to active) this product. */
+  onStatus: (next: "active" | "hidden" | "archived") => void;
   onPriceSaved: (id: string, price: number) => void;
   onStockSaved: (id: string, onHand: number) => void;
 }
 
 /** A product row of design D: 56 px photo (dashed "+" when there is none), name with code, price, stock. */
-export function ProductRow({ p, index, selected, editHref, canManage, canSetStock, onToggle, onDuplicate, onDelete, onPriceSaved, onStockSaved }: Props) {
+export function ProductRow({ p, index, selected, editHref, canManage, canSetStock, onToggle, onDuplicate, onDelete, onStatus, onPriceSaved, onStockSaved }: Props) {
   const { t, locale } = useI18n();
   const img = [...(p.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0]?.url ?? null;
   const title = getTranslatedField(p.product_translations, locale, "title", t("Admin.Products.untitled"));
   const meta = [p.sku ? `${t("Admin.Products.colSku")} ${p.sku}` : null, p.brand].filter(Boolean).join(" · ");
+  const status = p.status ?? "active";
 
   return (
     <tr
@@ -93,8 +98,10 @@ export function ProductRow({ p, index, selected, editHref, canManage, canSetStoc
               {title}
             </Link>
             {meta && <p className="mt-0.5 line-clamp-1 text-[13px] text-muted-foreground">{meta}</p>}
-            {(p.is_featured || p.is_on_sale || p.is_deal_of_day) && (
+            {(status !== "active" || p.is_featured || p.is_on_sale || p.is_deal_of_day) && (
               <div className="mt-1 flex flex-wrap gap-1">
+                {status === "hidden" && <Badge size="sm" variant="warning">{t("Admin.Products.status.hiddenPill")}</Badge>}
+                {status === "archived" && <Badge size="sm" variant="neutral">{t("Admin.Products.status.archivedPill")}</Badge>}
                 {p.is_featured && <Flag>{t("Admin.Products.flagFeatured")}</Flag>}
                 {p.is_on_sale && <Flag sale>{t("Admin.Products.flagSale")}</Flag>}
                 {p.is_deal_of_day && <Flag>{t("Admin.Products.flagDeal")}</Flag>}
@@ -123,6 +130,10 @@ export function ProductRow({ p, index, selected, editHref, canManage, canSetStoc
           <Link href={editHref} aria-label={`${t("Admin.Common.edit")} ${title}`} className={dButtonVariants({ variant: "quiet", size: "iconRow" })}>
             <Pencil size={15} aria-hidden="true" />
           </Link>
+          {canManage && status === "active" && <RowAction label={`${t("Admin.Products.status.hide")}: ${title}`} onClick={() => onStatus("hidden")}><EyeOff size={15} aria-hidden="true" /></RowAction>}
+          {canManage && status === "hidden" && <RowAction label={`${t("Admin.Products.status.show")}: ${title}`} onClick={() => onStatus("active")}><Eye size={15} aria-hidden="true" /></RowAction>}
+          {canManage && status !== "archived" && <RowAction label={`${t("Admin.Products.status.archive")}: ${title}`} onClick={() => onStatus("archived")}><Archive size={15} aria-hidden="true" /></RowAction>}
+          {canManage && status === "archived" && <RowAction label={`${t("Admin.Products.status.restore")}: ${title}`} onClick={() => onStatus("active")}><ArchiveRestore size={15} aria-hidden="true" /></RowAction>}
           {canManage && <button type="button" onClick={onDelete} aria-label={`${t("Admin.Common.delete")} ${title}`} className={dButtonVariants({ variant: "quietDanger", size: "iconRow" })}>
             <Trash2 size={15} aria-hidden="true" />
           </button>}
@@ -137,5 +148,13 @@ function Flag({ children, sale }: { children: React.ReactNode; sale?: boolean })
     <Badge size="sm" variant={sale ? "danger" : "neutral"}>
       {children}
     </Badge>
+  );
+}
+
+function RowAction({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} title={label} aria-label={label} className={dButtonVariants({ variant: "quiet", size: "iconRow" })}>
+      {children}
+    </button>
   );
 }

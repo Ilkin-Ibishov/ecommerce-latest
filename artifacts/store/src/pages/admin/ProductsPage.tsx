@@ -23,11 +23,15 @@ import { Notice } from "@/components/ui/notice";
 import { ListSkeleton } from "@/components/admin/stock-ui/ListSkeleton";
 import { deleteErrorText } from "./products/delete-errors";
 import { ProductRow, type ProductListItem } from "./products/ProductRow";
+import { changeProductStatus, statusFailureText, type ProductStatus } from "./products/product-status";
+import { isHistoryRefusal } from "./products/delete-errors";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { D_TABLE, D_TABLE_WRAP, D_TH, D_THEAD } from "@/lib/design/d-classes";
 const PAGE_SIZE = 25;
 type FlagFilter = "" | "featured" | "sale" | "deal" | "low_stock" | "out_of_stock";
+/** #658: "" lists active and hidden products; archived ones only under their own filter. */
+type StatusFilter = "" | ProductStatus;
 
 // ── Main page ──────────────────────────────────────────────────────────────
 export default function AdminProductsPage() {
@@ -44,6 +48,8 @@ export default function AdminProductsPage() {
   const sortField = params.get("sort") ?? "sort_order";
   const sortDir = (params.get("dir") ?? "asc") as "asc" | "desc";
   const categoryFilter = params.get("cat") ?? "";
+  const statusParam = params.get("status") ?? "";
+  const statusFilter: StatusFilter = statusParam === "active" || statusParam === "hidden" || statusParam === "archived" ? statusParam : "";
 
   const [products, setProducts] = useState<any[]>([]);
   const [count, setCount] = useState(0);
@@ -55,7 +61,7 @@ export default function AdminProductsPage() {
   const [labelPrintItems, setLabelPrintItems] = useState<PrintableLabelItem[] | null>(null);
 
   // ConfirmDialog state (task 5.5)
-  const [confirmState, setConfirmState] = useState<{ open: boolean; title: string; message: string; onConfirm: () => void }>({
+  const [confirmState, setConfirmState] = useState<{ open: boolean; title: string; message: string; onConfirm: () => void; confirmLabel?: string; destructive?: boolean }>({
     open: false, title: "", message: "", onConfirm: () => {},
   });
 
@@ -68,6 +74,7 @@ export default function AdminProductsPage() {
       sort: sortField,
       dir: sortDir,
       cat: categoryFilter,
+      status: statusFilter,
       page: String(page),
     };
     const merged = { ...current, ...overrides };
@@ -77,10 +84,11 @@ export default function AdminProductsPage() {
     if (!merged.flag) delete merged.flag;
     if (merged.sort === "sort_order" && merged.dir === "asc") { delete merged.sort; delete merged.dir; }
     if (!merged.cat) delete merged.cat;
+    if (!merged.status) delete merged.status;
     Object.entries(merged).forEach(([k, v]) => { if (v) p.set(k, v); });
     const qs = p.toString();
     navigate(`/admin/products${qs ? `?${qs}` : ""}`, { replace: true });
-  }, [searchQuery, flagFilter, sortField, sortDir, categoryFilter, page, navigate]);
+  }, [searchQuery, flagFilter, sortField, sortDir, categoryFilter, statusFilter, page, navigate]);
 
   // Search change handler (from SearchInput debounce)
   const handleSearchChange = useCallback((val: string) => {
@@ -109,6 +117,7 @@ export default function AdminProductsPage() {
     if (searchQuery.trim()) qs.set("q", searchQuery.trim());
     if (flagFilter) qs.set("flag", flagFilter);
     if (categoryFilter) qs.set("cat", categoryFilter);
+    if (statusFilter) qs.set("status", statusFilter);
 
     try {
       const res = await adminFetch(apiUrl(`/admin/products?${qs.toString()}`));
@@ -125,7 +134,7 @@ export default function AdminProductsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, searchQuery, flagFilter, sortField, sortDir, categoryFilter, t]);
+  }, [page, searchQuery, flagFilter, sortField, sortDir, categoryFilter, statusFilter, t]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -162,6 +171,65 @@ export default function AdminProductsPage() {
     }
   };
 
+  // #658: hide, archive or restore. A product that leaves the list being shown drops out of it; one that stays shows
+  // its new pill. Archiving asks first and says how many units are on the shelf (they stay in stock).
+  const applyStatus = async (ids: string[], next: ProductStatus) => {
+    setActionError(null);
+    const result = await changeProductStatus(ids, next);
+    if (result.error) {
+      setActionError(result.error === "network" ? t("Admin.Common.networkError") : t("Admin.Common.error"));
+      return;
+    }
+    const changed = new Set(result.updated);
+    const staysInView = statusFilter ? next === statusFilter : next !== "archived";
+    setProducts((prev) => staysInView
+      ? prev.map((p) => (changed.has(p.id) ? { ...p, status: next } : p))
+      : prev.filter((p) => !changed.has(p.id)));
+    if (!staysInView) setCount((c) => Math.max(0, c - changed.size));
+    setSelected((prev) => {
+      const n = new Set(prev);
+      for (const id of changed) n.delete(id);
+      return n;
+    });
+    if (result.failed.length > 0) setActionError(statusFailureText(t, result.failed));
+  };
+
+  const askStatus = (ids: string[], next: ProductStatus) => {
+    if (next !== "archived") { void applyStatus(ids, next); return; }
+    const rows = products.filter((p) => ids.includes(p.id)) as ProductListItem[];
+    const units = rows.reduce((sum, r) => sum + Math.max(0, Number(r.on_hand ?? 0)), 0);
+    const one = rows.length === 1 ? getTranslatedField(rows[0]!.product_translations, locale, "title", t("Admin.Products.untitled")) : null;
+    setConfirmState({
+      open: true,
+      title: t("Admin.Products.status.archiveTitle"),
+      message: [
+        one ? t("Admin.Products.status.archiveOne").replace("{title}", one) : t("Admin.Products.status.archiveMany").replace("{count}", String(ids.length)),
+        units > 0 ? t("Admin.Products.status.archiveStock").replace("{units}", String(units)) : "",
+      ].filter(Boolean).join(" "),
+      confirmLabel: t("Admin.Products.status.archive"),
+      destructive: false,
+      onConfirm: () => {
+        setConfirmState((st) => ({ ...st, open: false }));
+        void applyStatus(ids, "archived");
+      },
+    });
+  };
+
+  // #658: a product with history cannot be deleted; the refusal offers to archive it instead.
+  const offerArchive = (ids: string[]) => {
+    setConfirmState({
+      open: true,
+      title: t("Admin.Products.status.offerTitle"),
+      message: t("Admin.Products.status.offerMessage").replace("{count}", String(ids.length)),
+      confirmLabel: t("Admin.Products.status.archive"),
+      destructive: false,
+      onConfirm: () => {
+        setConfirmState((st) => ({ ...st, open: false }));
+        void applyStatus(ids, "archived");
+      },
+    });
+  };
+
   const handleBulkDelete = () => {
     const ids = [...selected];
     setConfirmState({
@@ -195,7 +263,10 @@ export default function AdminProductsPage() {
             });
           }
 
-          if (!res.ok || failedList.length > 0) {
+          const historyIds = failedList.filter(isHistoryRefusal).map((f) => f.id);
+          if (historyIds.length > 0 && historyIds.length === failedList.length) {
+            offerArchive(historyIds);
+          } else if (!res.ok || failedList.length > 0) {
             setActionError(deleteErrorText(t, data));
           }
         } catch {
@@ -219,7 +290,8 @@ export default function AdminProductsPage() {
           const res = await adminFetch(apiUrl(`/admin/products/${id}`), { method: "DELETE" });
           if (!res.ok) {
             const data = await res.json().catch(() => ({}));
-            setActionError(deleteErrorText(t, data));
+            if (isHistoryRefusal(data)) offerArchive([id]);
+            else setActionError(deleteErrorText(t, data));
             return;
           }
           setProducts((prev) => prev.filter((p) => p.id !== id));
@@ -270,6 +342,7 @@ export default function AdminProductsPage() {
     if (flagFilter) ps.set("flag", flagFilter);
     if (sortField !== "sort_order" || sortDir !== "asc") { ps.set("sort", sortField); ps.set("dir", sortDir); }
     if (categoryFilter) ps.set("cat", categoryFilter);
+    if (statusFilter) ps.set("status", statusFilter);
     return `/admin/products${ps.toString() ? `?${ps.toString()}` : ""}`;
   };
 
@@ -324,6 +397,17 @@ export default function AdminProductsPage() {
             />
           </div>
           <CategoryFilter value={categoryFilter || null} onFilter={handleCategoryFilter} />
+          <select
+            value={statusFilter}
+            onChange={(e) => updateUrl({ status: e.target.value, page: "1" })}
+            aria-label={t("Admin.Products.status.filterLabel")}
+            className="px-3 py-1.5 rounded-lg border border-border bg-background text-sm focus:outline-none w-full sm:w-auto"
+          >
+            <option value="">{t("Admin.Products.status.filterDefault")}</option>
+            <option value="active">{t("Admin.Products.status.filterActive")}</option>
+            <option value="hidden">{t("Admin.Products.status.filterHidden")}</option>
+            <option value="archived">{t("Admin.Products.status.filterArchived")}</option>
+          </select>
         </div>
       </div>
 
@@ -331,6 +415,7 @@ export default function AdminProductsPage() {
         count={selected.size}
         onFlag={handleBulkFlag}
         onDelete={handleBulkDelete}
+        onStatus={(next) => askStatus([...selected], next)}
         onBulkPrice={() => setBulkPriceOpen(true)}
         onPrintLabels={async () => {
           try {
@@ -382,7 +467,7 @@ export default function AdminProductsPage() {
               <TableEmptyState
                 colSpan={colSpan}
                 message={
-                  searchQuery || flagFilter || categoryFilter
+                  searchQuery || flagFilter || categoryFilter || statusFilter
                     ? t("Admin.Products.emptyFiltered")
                     : <span>{t("Admin.Products.emptyState")} {canManage && <Link href="/admin/products/new" className="text-foreground underline-offset-2 hover:underline">{t("Admin.Products.emptyAction")}</Link>}</span>
                 }
@@ -399,6 +484,7 @@ export default function AdminProductsPage() {
                 onToggle={() => toggleSelect(p.id)}
                 onDuplicate={() => handleDuplicate(p.id, p.kind)}
                 onDelete={() => handleDelete(p.id)}
+                onStatus={(next) => askStatus([p.id], next)}
                 onPriceSaved={(id, price) => setProducts((prev) => prev.map((x) => x.id === id ? { ...x, price } : x))}
                 onStockSaved={(id, onHand) => setProducts((prev) => prev.map((x) => x.id === id ? { ...x, on_hand: onHand } : x))}
               />
@@ -428,7 +514,8 @@ export default function AdminProductsPage() {
         open={confirmState.open}
         title={confirmState.title}
         message={confirmState.message}
-        destructive
+        destructive={confirmState.destructive ?? true}
+        confirmLabel={confirmState.confirmLabel}
         cancelLabel={t("Admin.Common.cancel")}
         onConfirm={confirmState.onConfirm}
         onCancel={() => setConfirmState((s) => ({ ...s, open: false }))}
