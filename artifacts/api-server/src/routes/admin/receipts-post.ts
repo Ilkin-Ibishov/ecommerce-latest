@@ -1,8 +1,8 @@
 import type { Request, Response } from "express";
 import { requireTeam, guard } from "../../middlewares/requireTeam";
-import { writeAudit } from "../../lib/audit";
+import { runAuditedRpc } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
-import { router, ReceiptsRpcClient, reverseReceiptSchema, paramId } from "./receipts-shared";
+import { router, reverseReceiptSchema, paramId } from "./receipts-shared";
 
 // ─── 6. Post Goods Receipt (Owner or seller) ──────────────────────────────────
 // A seller enters and confirms a receipt; cancelling one stays owner only (rules §1).
@@ -11,27 +11,19 @@ router.post("/admin/receipts/:id/post", requireTeam, guard("POST /admin/receipts
   const user = req.user!;
   const id = paramId(req.params.id);
 
-  const rpcClient = admin as unknown as ReceiptsRpcClient;
-  const { error } = await rpcClient.rpc("post_goods_receipt", {
-    p_receipt_id: id,
-    p_actor_id: user.id,
+  // #656 part 2: the receipt posts and its audit line is written in one transaction (run_audited).
+  const { data: receipt } = await admin.from("goods_receipts").select("receipt_number").eq("id", id).maybeSingle();
+  const { error } = await runAuditedRpc(req, "post_goods_receipt", { p_receipt_id: id, p_actor_id: user.id }, {
+    action: "post_goods_receipt",
+    entityType: "goods_receipt",
+    entityId: id,
+    details: receipt ? { receipt_number: receipt.receipt_number } : {},
   });
 
   if (error) {
     sendDbError(req, res, error);
     return;
   }
-
-  const { data: receipt } = await admin.from("goods_receipts").select("receipt_number").eq("id", id).maybeSingle();
-  writeAudit({
-    admin,
-    req,
-    actorId: user.id,
-    action: "post_goods_receipt",
-    entityType: "goods_receipt",
-    entityId: id,
-    details: receipt ? { receipt_number: receipt.receipt_number } : {},
-  });
   res.json({ success: true });
 });
 
@@ -45,26 +37,16 @@ router.post("/admin/receipts/:id/reverse", requireTeam, guard("POST /admin/recei
     ? parsed.data.reason.trim()
     : "Clerical error correction";
 
-  const rpcClient = admin as unknown as ReceiptsRpcClient;
-  const { error } = await rpcClient.rpc("reverse_goods_receipt", {
-    p_receipt_id: id,
-    p_actor_id: user.id,
-    p_reason: reason,
+  const { error } = await runAuditedRpc(req, "reverse_goods_receipt", { p_receipt_id: id, p_actor_id: user.id, p_reason: reason }, {
+    action: "reverse_goods_receipt",
+    entityType: "goods_receipt",
+    entityId: id,
+    details: { reason },
   });
 
   if (error) {
     sendDbError(req, res, error);
     return;
   }
-
-  writeAudit({
-    admin,
-    req,
-    actorId: user.id,
-    action: "reverse_goods_receipt",
-    entityType: "goods_receipt",
-    entityId: id,
-    details: { reason },
-  });
   res.json({ success: true });
 });

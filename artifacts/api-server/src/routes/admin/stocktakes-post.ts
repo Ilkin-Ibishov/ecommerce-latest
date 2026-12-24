@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { requireTeam, guard } from "../../middlewares/requireTeam";
-import { writeAudit } from "../../lib/audit";
+import { runAuditedRpc, writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { sendStockItemsError } from "../../lib/stock-item-errors";
 import { refuseOpeningCosts } from "../../lib/stocktake-opening-costs";
@@ -134,26 +134,16 @@ router.post("/admin/stocktakes/:id/post", requireTeam, guard("POST /admin/stockt
 
   // S4: a full count posts only when the owner confirmed exactly its "set to 0" list, items and quantities (ST082
   // names the list as it is now).
-  const rpcClient = admin as unknown as PostStocktakeRpcClient;
-  const { error } = await rpcClient.rpc("post_stocktake", {
+  // #656 part 2: the count posts and its audit line is written in one transaction (run_audited).
+  const { error } = await runAuditedRpc(req, "post_stocktake", {
     p_stocktake_id: id,
     p_actor_id: user.id,
     p_confirmed_uncounted: confirmed,
-  });
+  }, { action: "post_stocktake", entityType: "stocktake", entityId: id, details: { confirmed_uncounted: confirmed ?? [] } });
   if (error) {
     sendStockItemsError(req, res, error);
     return;
   }
-
-  writeAudit({
-    admin,
-    req,
-    actorId: user.id,
-    action: "post_stocktake",
-    entityType: "stocktake",
-    entityId: id,
-    details: { confirmed_uncounted: confirmed ?? [] },
-  });
   res.json({ success: true });
 });
 

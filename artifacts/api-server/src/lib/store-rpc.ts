@@ -22,6 +22,9 @@ const STORE_AWARE: Record<string, boolean> = {
   save_store_role: true,
   delete_store_role: true,
   assign_store_role: true,
+  // #656 part 2: calls only its allow-list of the store-aware money and stock functions below, then writes the audit
+  // line in default_store_id(), in the same transaction.
+  run_audited: true,
   // #652: reads one row's name in default_store_id() only (the log label a delete route keeps).
   audit_entity_label: true,
   change_team_member: true,
