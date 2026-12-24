@@ -65,6 +65,7 @@ vi.mock("../../src/lib/supabase", () => ({
 // Import the route AFTER mocks are set up
 import brandsPublicRouter from "../../src/routes/brands-public";
 import express from "express";
+import { readJson, type JsonObject } from "../helpers/http.js";
 
 function createApp() {
   const app = express();
@@ -90,7 +91,7 @@ async function makeRequest(app: ReturnType<typeof createApp>, path: string, head
     const res = await fetch(url, {
       headers: headers ?? {},
     });
-    const body = await res.json();
+    const body = await readJson<{ data: Array<{ sort_order: number }> } & JsonObject>(res);
     return { status: res.status, body };
   } finally {
     server.close();

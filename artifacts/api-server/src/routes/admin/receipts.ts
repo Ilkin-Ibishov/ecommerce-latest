@@ -4,5 +4,6 @@ import "./receipts-list";
 import "./receipts-detail";
 import "./receipts-update";
 import "./receipts-post";
+import "./receipts-copy";
 
 export default router;

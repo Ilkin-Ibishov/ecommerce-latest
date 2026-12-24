@@ -1,9 +1,14 @@
-import { useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { AdminMenuContext } from "@/components/admin/admin-menu-context";
 import { Link } from "wouter";
 import { priceCounterSale } from "@workspace/counter-pricing";
 import { Notice } from "@/components/ui/notice";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
-import { LookupBox } from "@/components/admin/counter/LookupBox";
+import { LookupBox, type LookupBoxHandle } from "@/components/admin/counter/LookupBox";
+import { FavoritesRow } from "@/components/admin/counter/FavoritesRow";
+import { FavoritesDialog } from "@/components/admin/counter/FavoritesDialog";
+import { ExpenseDialog } from "@/components/admin/counter/ExpenseDialog";
+import { useCounterFavorites } from "@/components/admin/counter/useCounterFavorites";
 import { VariantPicker } from "@/components/admin/counter/VariantPicker";
 import { CartLines } from "@/components/admin/counter/CartLines";
 import { PickupPanel } from "@/components/admin/counter/PickupPanel";
@@ -12,6 +17,7 @@ import { PaymentConfirmationModal } from "@/components/admin/counter/PaymentConf
 import { ReceiptModal } from "@/components/admin/counter/ReceiptModal";
 import { optionLabel, type CartLine, type LookupItem } from "@/components/admin/counter/types";
 import { addQuantity, computeChange } from "@/components/admin/counter/counter-input";
+import { isZeroLine, lineDiscountTooLarge } from "@/components/admin/counter/line-discount";
 import { useCounterSale } from "@/components/admin/counter/useCounterSale";
 import { useTillPayment } from "@/components/admin/counter/useTillPayment";
 import { reservedTakes, reservedTakesSignature } from "@/components/admin/counter/till-checks";
@@ -20,7 +26,7 @@ import { cn } from "@/lib/utils";
 import { Money } from "@/components/ui/money";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
-import { dButtonVariants } from "@/components/ui/button";
+import { Button, dButtonVariants } from "@/components/ui/button";
 import { D_PANEL, D_PANEL_TITLE } from "@/lib/design/d-classes";
 import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 // The till (M3a). The cart lives here until Complete; posting the sale, its retry and outcome
@@ -28,15 +34,32 @@ import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 export default function CounterPage() {
   const { t } = useI18n();
   const [lines, setLines] = useState<CartLine[]>([]);
-  const [picker, setPicker] = useState<LookupItem[] | null>(null);
+  // Questions "which variant?" still to be answered, oldest first. A list, because the next tap or scan can be answered
+  // while the first question is open: closing or replacing it would lose a product without a word (#578).
+  const [choices, setChoices] = useState<LookupItem[][]>([]);
+  const picker = choices[0];
+  const closePicker = () => setChoices((cur) => cur.slice(1));
   // A scan still in flight holds Complete. The onResults guard below reads the state of the
   // render the scan was sent from, so it cannot drop a late result: one landing after Complete
   // went into the already-sent cart and was cleared with it on success.
   const [lookupBusy, setLookupBusy] = useState(false);
+  const lookup = useRef<LookupBoxHandle>(null);
+  const { menuHidden } = useContext(AdminMenuContext);
+  const prevMenuHiddenRef = useRef(menuHidden);
+  useEffect(() => {
+    if (prevMenuHiddenRef.current === menuHidden) return;
+    prevMenuHiddenRef.current = menuHidden;
+    lookup.current?.focus();
+  }, [menuHidden]);
+  const favorites = useCounterFavorites();
+  const [editingFavorites, setEditingFavorites] = useState(false);
   const [discount, setDiscount] = useState("");
   const [tenderedAmount, setTenderedAmount] = useState("");
   const [zeroReason, setZeroReason] = useState("");
-  const { can, allows } = useAdminRole();
+  const { can, allows, userId } = useAdminRole();
+  // #613: a cash expense from the till, in a dialog; the cart stays as it is.
+  const [expenseOpen, setExpenseOpen] = useState(false);
+  const [expenseSaved, setExpenseSaved] = useState(false);
   // #541: seller limits (0.00 line, debt over limit) lift with discounts.override; selling needs counter.manage;
   // a new product from the till needs products.manage.
   const overridesLimits = can("discounts.override");
@@ -44,12 +67,12 @@ export default function CounterPage() {
   const [confirmedTakes, setConfirmedTakes] = useState<string | null>(null);
 
   const priced = useMemo(() => priceCounterSale(
-    lines.map((l, i) => ({ line_no: i + 1, variant_id: l.variant_id, quantity: l.quantity, charged_unit_price: l.unit_price, bundle_id: l.bundle_id, no_sale_discount: !!l.box_parts })),
+    lines.map((l, i) => ({ line_no: i + 1, variant_id: l.variant_id, quantity: l.quantity, charged_unit_price: l.unit_price, no_sale_discount: !!l.box_parts, discount: l.discount })),
     [], // S13: gift boxes replace the old till bundles; a box is one line at its own price.
     Number(discount) || 0,
   ), [lines, discount]);
   const till = useTillPayment(priced.total_amount);
-  const hasZeroLine = lines.some((l) => l.unit_price <= 0);
+  const hasZeroLine = lines.some(isZeroLine);
   const allowZeroPrice = overridesLimits && till.allowZeroPriceSale;
   const requiresZeroReason = allowZeroPrice && lines.length > 0 && (hasZeroLine || priced.total_amount <= 0);
 
@@ -75,15 +98,15 @@ export default function CounterPage() {
 
   const addItem = (item: LookupItem) => {
     if (pending || showConfirm) return;
-    setPicker(null);
     setOutcome(null);
+    setExpenseSaved(false);
     setLines((cur) => {
-      const existing = cur.find((l) => l.variant_id === item.variant_id && !l.bundle_id);
+      const existing = cur.find((l) => l.variant_id === item.variant_id);
       if (existing) return cur.map((l) => (l === existing ? { ...l, quantity: addQuantity(l.quantity, item.pack_quantity) } : l));
       return [...cur, {
         key: crypto.randomUUID(), variant_id: item.variant_id, title: item.title, options: optionLabel(item.options),
         quantity: addQuantity(0, item.pack_quantity), unit_price: item.price, list_price: item.price, on_hand: item.on_hand, available: item.available,
-        reserved_quantity: item.reserved_quantity, reservations: item.reservations, bundle_id: null,
+        reserved_quantity: item.reserved_quantity, reservations: item.reservations,
         box_parts: item.box_parts ?? null,
       }];
     });
@@ -94,6 +117,7 @@ export default function CounterPage() {
   const { sufficient, change: changeAmount } = computeChange(tenderedAmount, priced.total_amount);
   const hasValidCashTender = till.choice !== "cash" || sufficient;
 
+  const lookupDisabled = pending || !!picker || showConfirm || !!completedReceipt || editingFavorites || expenseOpen;
   const itemCount = lines.reduce((sum, l) => sum + l.quantity, 0);
 
   return (
@@ -102,29 +126,42 @@ export default function CounterPage() {
         <AdminPageHeader
           title={t("Admin.Counter.title")}
           subtitle={t("Admin.SellUi.counterSubtitle")}
-          actions={pending
-            ? <span className="text-sm text-muted-foreground">{t("Admin.Counter.salesLink")}</span>
-            : <Link href="/admin/counter/sales" className={dButtonVariants({ variant: "outline" })}>{t("Admin.Counter.salesLink")}</Link>}
+          actions={<>
+            {pending
+              ? <span className="text-sm text-muted-foreground">{t("Admin.Counter.salesLink")}</span>
+              : <Link href="/admin/counter/sales" className={dButtonVariants({ variant: "outline" })}>{t("Admin.Counter.salesLink")}</Link>}
+            {allows("counter.manage|money.out") && (
+              <Button type="button" variant="outline" disabled={pending} onClick={() => { setExpenseSaved(false); setExpenseOpen(true); }}>
+                {t("Admin.Money.cashExpenseTitle")}
+              </Button>
+            )}
+          </>}
         />
+        {expenseSaved && <Notice tone="success">{t("Admin.Money.expenseSaved")}</Notice>}
         <LookupBox
-          disabled={pending || !!picker || showConfirm || !!completedReceipt}
+          ref={lookup}
+          disabled={lookupDisabled}
           resetSignal={saleId}
           canCreateProduct={can("products.manage")}
           onBusyChange={setLookupBusy}
           onResults={(items) => {
             if (pending || showConfirm) return;
-            items.length === 1 ? addItem(items[0]) : setPicker(items);
+            items.length === 1 ? addItem(items[0]) : setChoices((cur) => [...cur, items]);
           }}
         />
+        <FavoritesRow items={favorites.items} canEdit={can("products.manage")} disabled={lookupDisabled}
+          onPick={(id) => lookup.current?.lookupProduct(id)} onEdit={() => setEditingFavorites(true)} />
         <section aria-labelledby="till-cart" className={cn(D_PANEL, "md:p-5")}>
           <div className="flex items-baseline justify-between gap-3 border-b border-border pb-3">
             <h2 id="till-cart" className={D_PANEL_TITLE}>{t("Admin.SellUi.cartTitle")}</h2>
             <span className="tabular text-sm text-muted-foreground">{t("Admin.SellUi.cartCount").replace("{count}", String(itemCount))}</span>
           </div>
-          <CartLines lines={lines} nets={priced.lines.map((l: { net_line_total: number }) => l.net_line_total)} locked={pending}
+          <CartLines lines={lines} nets={priced.lines.map((l) => l.net_line_total)}
+            discounts={priced.lines.map((l) => l.line_discount)} locked={pending}
             allowZeroPrice={allowZeroPrice}
             onQuantity={(key, q) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, quantity: q } : l)))}
             onPrice={(key, p) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, unit_price: p } : l)))}
+            onDiscount={(key, d) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, discount: d } : l)))}
             onRemove={(key) => setLines((cur) => cur.filter((l) => l.key !== key))}
             onCounted={(key, n) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, counted_quantity: n } : l)))} />
         </section>
@@ -164,11 +201,22 @@ export default function CounterPage() {
           reservedConfirmed={takes.length > 0 && confirmedTakes === takesSig}
           onReservedConfirmedChange={(ok) => setConfirmedTakes(ok ? takesSig : null)}
           hasZeroLine={hasZeroLine}
+          lineDiscountTooLarge={lines.some(lineDiscountTooLarge)}
         />}
         {allows("orders.manage|counter.manage") && <PickupPanel />}
       </aside>
 
-      {picker && <VariantPicker items={picker} onPick={addItem} onClose={() => setPicker(null)} />}
+      {picker && <VariantPicker items={picker} onPick={(item) => { closePicker(); addItem(item); }} onClose={closePicker} />}
+
+      {editingFavorites && favorites.items && (
+        <FavoritesDialog items={favorites.items} onAdd={favorites.add} onRemove={favorites.remove}
+          onClose={() => setEditingFavorites(false)} onClosed={() => lookup.current?.focus()} />
+      )}
+
+      {expenseOpen && (
+        <ExpenseDialog userId={userId} onSaved={() => { setExpenseOpen(false); setExpenseSaved(true); }}
+          onClose={() => setExpenseOpen(false)} onClosed={() => lookup.current?.focus()} />
+      )}
 
       <PaymentConfirmationModal
         open={showConfirm}

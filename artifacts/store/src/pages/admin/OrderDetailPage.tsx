@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { Printer } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
@@ -28,6 +29,8 @@ import { OrderTransfersPanel } from "./order-detail/OrderTransfersPanel";
 import { OrderEditPanel } from "./order-detail/OrderEditPanel";
 import { OrderCourierPanel } from "./order-detail/OrderCourierPanel";
 import { OrderAddressPanel } from "./order-detail/OrderAddressPanel";
+import { OrderDeliveryWindowPanel } from "./order-detail/OrderDeliveryWindowPanel";
+import { isOrderLate } from "@/lib/order-due";
 import { OrderAttemptsPanel } from "./order-detail/OrderAttemptsPanel";
 import { useDeliveredByItem } from "./order-detail/refused-lines";
 
@@ -41,6 +44,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
     apiError, order, loading, loadError, loadOrder, newStatus, setNewStatus, saving, saved, error, setError,
     deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved, adminNotes, setAdminNotes, notesSaving, notesSaved,
     handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused, cancelReason, setCancelReason, cancellation,
+    windowInput, setWindowInput,
   } = useOrderDetail(id);
   const getStatusLabel = getStatusLabelFactory(t, order?.is_pickup === true);
   // S9: sellers work the order desk; status, fee, notes and the message log stay the owner's.
@@ -54,6 +58,12 @@ export default function OrderDetailPage({ id }: { id: string }) {
   const linked = new URLSearchParams(window.location.search).get("linked") === "1";
   // Sellers move orders into preparing too, so they read the step from a route open to them.
   const preparingEnabled = usePreparingStep(!roleLoading);
+  // #614: refresh the late warning once a minute while the page stays open.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   if (loading) return <OrderDetailSkeleton label={t("Admin.Common.loading")} />;
   if (loadError) return (
@@ -135,6 +145,11 @@ export default function OrderDetailPage({ id }: { id: string }) {
       )}
 
       {linked && <Notice tone="info" className="no-print">{t("Admin.OrderDesk.customerLinked")}</Notice>}
+      {isOrderLate(order, now) && (
+        <Notice tone="danger" role="status" className="no-print">
+          {t(order.is_pickup ? "DeliveryTime.latePickupNotice" : "DeliveryTime.lateNotice")}
+        </Notice>
+      )}
       <OrderMarkNotices mark={desk.mark} total={Number(order.total_azn)} />
       {desk.loadError && <Notice tone="danger" className="no-print">{desk.loadError}</Notice>}
 
@@ -143,6 +158,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
           <OrderSummaryCards order={order} delivered={delivered} />
 
           {manages && <OrderCourierPanel order={order} onChanged={() => void loadOrder(true)} />}
+          <OrderDeliveryWindowPanel order={order} canEdit={manages} onSaved={() => void loadOrder(true)} />
           <OrderAttemptsPanel order={order} onChanged={() => void loadOrder(true)} />
           {manages && <OrderEditPanel order={order} isOwner={isOwner} onSaved={() => { void loadOrder(true); void desk.reload(); }} />}
           <OrderAddressPanel order={order} canChangeAddress={manages} changesAfterDispatch={can("orders.cancel")} onSaved={() => void loadOrder(true)} />
@@ -179,6 +195,8 @@ export default function OrderDetailPage({ id }: { id: string }) {
             setRefused={setRefused}
             cancelReason={cancelReason}
             setCancelReason={setCancelReason}
+            windowInput={windowInput}
+            setWindowInput={setWindowInput}
             handleSaveFee={handleSaveFee}
             handleSaveStatus={handleSaveStatus}
           />}

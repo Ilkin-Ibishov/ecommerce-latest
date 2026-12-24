@@ -1,9 +1,11 @@
-import { PERMISSIONS, isPermission, type Permission } from "@workspace/common";
+import { PERMISSIONS, permits as permitsExpression, type Permission } from "@workspace/common";
+
+export { expressionKeys } from "@workspace/common";
 
 /**
  * #541 (docs/design-notes/rbac-v1.md §9.5): what the signed-in team member may see in the admin. The source is
  * GET /admin/me; against an API without it (404) the access is derived from users.role as before (legacy).
- * Expressions use the API registry's syntax (artifacts/api-server/src/lib/route-permissions.ts): "a|b" any of,
+ * Expressions are read by the one engine in @workspace/common that the API registry uses too (#543): "a|b" any of,
  * "a+b" all of ("+" binds tighter), "OWNER" the owner only, "TEAM" any team member. The owner passes every one.
  */
 export type TeamRole = "admin" | "staff";
@@ -81,24 +83,10 @@ export function hasPermission(access: AdminAccess, permission: Permission): bool
   return isOwner(access) || access.permissions.includes(permission);
 }
 
-/** The keys an expression names; throws on a key outside the catalog (tests keep every UI expression valid). */
-export function expressionKeys(expression: string): Permission[] {
-  if (expression === "OWNER" || expression === "TEAM") return [];
-  return expression.split(/[|+]/).map((key) => {
-    if (!isPermission(key)) throw new Error(`Unknown permission "${key}" in "${expression}"`);
-    return key;
-  });
-}
-
-/** Same semantics as permits() in the API registry. */
+/** The API registry's permits(), for a team member: someone who is neither the owner nor a seller passes nothing. */
 export function permits(access: AdminAccess, expression: string): boolean {
-  if (isOwner(access)) return true;
-  if (access.role !== "staff") return false;
-  if (expression === "TEAM") return true;
-  if (expression === "OWNER") return false;
-  return expression
-    .split("|")
-    .some((alternative) => alternative.split("+").every((key) => isPermission(key) && hasPermission(access, key)));
+  if (!isOwner(access) && access.role !== "staff") return false;
+  return permitsExpression(expression, { owner: isOwner(access), has: (key) => hasPermission(access, key) });
 }
 
 /** Same session for menus: compares what the UI reads, so a refresh with no change re-renders nothing. */

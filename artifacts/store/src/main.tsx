@@ -8,12 +8,29 @@ import {
   reportReactError,
   tryHandleChunkError,
 } from "@/lib/sentry";
+import { initPostHog } from "@/lib/posthog";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { guardStoredSession } from "@/lib/supabase/session-guard";
 
 if (typeof window !== "undefined") {
   window.addEventListener("vite:preloadError", handleVitePreloadError);
 }
 
 void initSentry();
+void initPostHog();
+
+// A Supabase client that never finishes starting would leave every page waiting (storefront and admin alike);
+// after a few seconds the tab opens as a guest instead (lib/supabase/session-guard.ts).
+if (typeof window !== "undefined" && isSupabaseConfigured()) {
+  let flags: Storage | undefined;
+  try { flags = window.sessionStorage; } catch { flags = undefined; }
+  void guardStoredSession({
+    getSession: () => createClient().auth.getSession(),
+    flags,
+    reload: () => window.location.reload(),
+    report: reportReactError,
+  });
+}
 
 createRoot(document.getElementById("root")!, {
   onUncaughtError: (error) => {

@@ -18,7 +18,7 @@ describe("S3 seller receipt cost", () => {
   it("a seller gets an empty cost field that saves the cost and then shows only that it is saved", async () => {
     const onUpdateLine = vi.fn(async () => undefined);
     render(React.createElement(ReceiptLinesTable, {
-      lines: [line()], isDraft: true, isAdmin: false, onDeleteLine: vi.fn(), onUpdateLine,
+      lines: [line()], isDraft: true, seesCost: false, onDeleteLine: vi.fn(), onUpdateLine,
     }));
     const input = screen.getByLabelText("Admin.Receipts.invoiceCost Cup") as HTMLInputElement;
     expect(input.value).toBe("");
@@ -31,7 +31,7 @@ describe("S3 seller receipt cost", () => {
 
   it("a seller sees no cost column, amount or missing-cost badge", () => {
     render(React.createElement(ReceiptLinesTable, {
-      lines: [line()], isDraft: true, isAdmin: false, onDeleteLine: vi.fn(), onUpdateLine: vi.fn(),
+      lines: [line()], isDraft: true, seesCost: false, onDeleteLine: vi.fn(), onUpdateLine: vi.fn(),
     }));
     expect(screen.queryByText("Admin.Receipts.unitCost")).toBeNull();
     expect(screen.queryByText("Admin.Receipts.missingCost")).toBeNull();
@@ -39,7 +39,7 @@ describe("S3 seller receipt cost", () => {
 
   it("a posted receipt gives a seller no cost field", () => {
     render(React.createElement(ReceiptLinesTable, {
-      lines: [line()], isDraft: false, isAdmin: false, onDeleteLine: vi.fn(), onUpdateLine: vi.fn(),
+      lines: [line()], isDraft: false, seesCost: false, onDeleteLine: vi.fn(), onUpdateLine: vi.fn(),
     }));
     expect(screen.queryByLabelText("Admin.Receipts.invoiceCost Cup")).toBeNull();
   });

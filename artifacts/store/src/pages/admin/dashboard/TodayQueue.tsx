@@ -52,8 +52,11 @@ export function TodayQueue({
               >
                 <span aria-hidden="true" className={cn("size-2 rounded-full", DOT[item.tone])} />
                 <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="truncate text-[15px] font-medium text-ink">{item.title}</span>
-                  <span className="truncate text-[13px] text-muted-foreground">{item.meta}</span>
+                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-[15px] font-medium text-ink md:flex-nowrap">
+                    <span className="max-w-full truncate">{item.title}</span>
+                    {item.amount && <span className="tabular shrink-0 font-semibold">{item.amount}</span>}
+                  </span>
+                  <span className="line-clamp-2 text-[13px] text-muted-foreground md:line-clamp-1">{item.meta}</span>
                 </span>
                 <span className="flex gap-1.5">
                   {item.phone && (
@@ -68,7 +71,7 @@ export function TodayQueue({
                   )}
                   <Link
                     href={item.href}
-                    aria-label={`${t(item.actionKey)}: ${item.title}`}
+                    aria-label={`${t(item.actionKey)}: ${[item.title, item.amount].filter(Boolean).join(" · ")}`}
                     className="d-press flex h-11 items-center whitespace-nowrap rounded-lg bg-foreground px-3.5 text-[13px] font-medium text-background hover:bg-foreground/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:h-9 md:px-3"
                   >
                     {t(item.actionKey)}

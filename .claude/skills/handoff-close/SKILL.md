@@ -15,7 +15,7 @@ procedure.
    that prove it, what is in flight (or that nothing is), and what to do first. Keep it under 5 KB. Do not
    archive the old block: git history keeps it.
 2. **A new owner decision** goes as one row in `docs/decisions.md`, not into STATUS.md.
-3. **A merged phase:** `git mv` its spec, design note and audits to `docs/archive/` and delete its prompts.
+3. **A merged phase:** archive its spec, design note and audits (skill `docs-archive`) and delete its prompts.
 4. **Keep current** in STATUS.md: the open-branch table, the waiting-on-the-owner list, the open
    defects, the business blockers. Update them in place; never append a second copy.
 5. **Durable process goes to `docs/agent-workflow.md`**, never into STATUS.md. A lesson worth

@@ -26,7 +26,7 @@ this review exists to prevent.
 4. Actively try to break it. Two requests at once. A failure halfway through a transaction. A
    tenant reading another tenant's row. An empty table. A quantity of zero. A rollback after a
    partial write.
-5. Run `pnpm run typecheck`, `pnpm test:unit` and `pnpm run audit:invariants` and report the real output.
+5. Run `pnpm run verify` (typecheck, unit, invariants) and report its real output; a red check's log is in `.agent-runs/`.
    The integration tier runs in CI. Say that you did not run it.
 
 ## Hard rules

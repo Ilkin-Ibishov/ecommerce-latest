@@ -30,4 +30,16 @@ PasswordLogin: {
   passwordRequired: "У этого аккаунта есть пароль. Войдите по телефону и паролю или задайте новый пароль по коду.",
   failed: "Не получилось. Попробуйте ещё раз.",
 },
+// Checkout without an account (#588): the code confirms the number and places the order.
+CheckoutCode: {
+  title: "Подтвердите номер",
+  lead: "Мы отправили 6-значный код в WhatsApp на {phone}. Введите его, и заказ будет оформлен.",
+  submit: "Подтвердить и заказать",
+  usePassword: "У меня есть пароль",
+  useCode: "Подтвердить кодом",
+  passwordLead: "Введите пароль для номера {phone}, и заказ будет оформлен.",
+  passwordNeeded: "Для заказа с этого номера нужен пароль. Введите его.",
+  noCode: "Код не пришёл? Позвоните в магазин: {phone}",
+  hint: "Заказ нужно будет подтвердить кодом из WhatsApp.",
+},
 };

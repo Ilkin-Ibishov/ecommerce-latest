@@ -11,6 +11,7 @@ import type { UpdateSiteSettingsRequestContact } from './updateSiteSettingsReque
 import type { UpdateSiteSettingsRequestFonts } from './updateSiteSettingsRequestFonts';
 import type { UpdateSiteSettingsRequestFooterText } from './updateSiteSettingsRequestFooterText';
 import type { UpdateSiteSettingsRequestStoreName } from './updateSiteSettingsRequestStoreName';
+import type { UpdateSiteSettingsRequestStorefrontTheme } from './updateSiteSettingsRequestStorefrontTheme';
 
 /**
  * Send only the fields to change. colors and fonts keep their own key and contrast checks in the handler.
@@ -43,4 +44,6 @@ export interface UpdateSiteSettingsRequest {
      * @maximum 99999999.99
      */
   free_delivery_threshold_azn?: number | null;
+  /** Shop window theme (docs/design-notes/storefront-themes.md): d is design D, the free default; bayram is the gift and celebration theme. */
+  storefront_theme?: UpdateSiteSettingsRequestStorefrontTheme;
 }

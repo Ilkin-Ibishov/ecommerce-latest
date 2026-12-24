@@ -30,4 +30,16 @@ PasswordLogin: {
   passwordRequired: "This account has a password. Sign in with your phone and password, or set a new password with a code.",
   failed: "That didn't work. Please try again.",
 },
+// Checkout without an account (#588): the code confirms the number and places the order.
+CheckoutCode: {
+  title: "Confirm your number",
+  lead: "We sent a 6-digit code to {phone} on WhatsApp. Enter it to place your order.",
+  submit: "Confirm and place order",
+  usePassword: "I have a password",
+  useCode: "Confirm with a code",
+  passwordLead: "Enter the password for {phone} to place your order.",
+  passwordNeeded: "This number needs a password to order. Enter it.",
+  noCode: "No code? Call the shop: {phone}",
+  hint: "You'll confirm the order with a WhatsApp code.",
+},
 };

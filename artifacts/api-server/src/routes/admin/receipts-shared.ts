@@ -25,7 +25,6 @@ export interface RawReceiptListRow {
   created_at: string;
   updated_at: string;
   suppliers?: { id: string; name: string } | null;
-  goods_receipt_lines?: Array<{ id: string; quantity: number | string }> | null;
 }
 
 export interface RawReceiptDetailLine {
@@ -44,7 +43,16 @@ export interface RawReceiptDetailLine {
       id: string;
       product_translations?: Array<{ lang_code: string; title: string }> | null;
     } | null;
+    variant_option_values?: Array<{
+      product_option_values?: { value: string; product_option_types?: { id: string; sort_order: number } | null } | null;
+    }> | null;
   } | null;
+  /** Selected only for money.view. */
+  goods_receipt_line_costs?: LineCost | LineCost[] | null;
+}
+
+interface LineCost {
+  unit_cost: number | string;
 }
 
 export interface RawReceiptDetailRow {
@@ -58,6 +66,9 @@ export interface RawReceiptDetailRow {
   transaction_id: string | null;
   created_at: string;
   updated_at: string;
+  copied_from_id: string | null;
+  posted_at: string | null;
+  posted_by_user?: { full_name: string | null } | null;
   suppliers?: { id: string; name: string } | null;
   goods_receipt_lines?: RawReceiptDetailLine[] | null;
 }
@@ -69,6 +80,29 @@ export const reverseReceiptSchema = ReverseGoodsReceiptActionBody;
 
 export function paramId(raw: string | string[] | undefined): string {
   return Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");
+}
+
+/** The variant's option values (Qırmızı, Böyük), in the order of the product's options. */
+export function optionValues(line: RawReceiptDetailLine): string[] {
+  return (line.product_variants?.variant_option_values ?? [])
+    .flatMap((v) => (v.product_option_values ? [v.product_option_values] : []))
+    .sort((a, b) => {
+      const [x, y] = [a.product_option_types, b.product_option_types];
+      return (x?.sort_order ?? 0) - (y?.sort_order ?? 0) || (x?.id ?? "").localeCompare(y?.id ?? "");
+    })
+    .map((v) => v.value);
+}
+
+/** Null when no cost was typed yet. */
+export function lineCost(line: RawReceiptDetailLine): number | null {
+  const row = Array.isArray(line.goods_receipt_line_costs) ? line.goods_receipt_line_costs[0] : line.goods_receipt_line_costs;
+  return row ? Number(row.unit_cost) : null;
+}
+
+/** reverse_goods_receipt keeps the reason in the note of each of its movements, after this start. */
+export function reversalReason(note: string | null | undefined, receiptNumber: string): string | null {
+  const start = `Reversal of receipt ${receiptNumber}: `;
+  return note?.startsWith(start) ? note.slice(start.length).trim() || null : null;
 }
 
 export function pickProductTitle(

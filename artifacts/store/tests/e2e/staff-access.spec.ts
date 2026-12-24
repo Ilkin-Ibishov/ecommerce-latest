@@ -21,13 +21,23 @@ const sidebar = (page: Page) => page.getByRole("navigation", { name: "Shop admin
 
 test.describe("Staff Access Controls", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/admin/counter");
+    // Non-till page opens with the sidebar shown by default (#616).
+    await page.goto("/admin/orders");
     await expect(sidebar(page).getByRole("link", { name: "Counter" })).toBeVisible({ timeout: 30000 });
   });
 
   test("/admin lands on the counter page", async ({ page }) => {
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/admin\/counter/, { timeout: 10000 });
+  });
+
+  test("counter opens with the sidebar hidden and the toggle brings it back", async ({ page }) => {
+    await page.goto("/admin/counter");
+    const showButton = page.getByRole("button", { name: "Show menu" });
+    await expect(showButton).toBeVisible({ timeout: 30000 });
+    await expect(sidebar(page)).toBeHidden();
+    await showButton.click();
+    await expect(sidebar(page).getByRole("link", { name: "Counter" })).toBeVisible({ timeout: 10000 });
   });
 
   test("shows counter and inventory entries in sidebar", async ({ page }) => {
@@ -62,7 +72,7 @@ test.describe("Staff Access Controls", () => {
     await page.goto("/admin/cash");
     await expect(tabRow.getByRole("link", { name: "Cash in the till" })).toBeVisible({ timeout: 20000 });
     await expect(tabRow.getByRole("link", { name: "Summary" })).toHaveCount(0);
-    await expect(tabRow.getByRole("link", { name: "Reports" })).toHaveCount(0);
+    await expect(tabRow.getByRole("link", { name: "Profit report" })).toHaveCount(0);
 
     await page.goto("/admin/reports");
     await expect(page.getByText("This section is for administrators only")).toBeVisible({ timeout: 10000 });

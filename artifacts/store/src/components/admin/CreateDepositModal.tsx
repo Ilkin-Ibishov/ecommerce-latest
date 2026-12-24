@@ -1,23 +1,11 @@
 import { useState, useEffect, useRef } from "react";
 import { DepositMethodPicker, type DepositMethod } from "@/components/admin/cash/DepositMethodPicker";
+import type { CounterLookupItem } from "@workspace/api-client-react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
+import { useProductLookup } from "@/lib/hooks/useProductLookup";
 import { useI18n } from "@/lib/i18n/context";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-
-export interface LookupVariantItem {
-  variant_id: string;
-  sku: string | null;
-  title: string;
-  price: number;
-  available: number | null;
-}
-
-interface CounterLookupPayload {
-  matched_by?: string;
-  items?: LookupVariantItem[];
-  error?: string;
-}
 
 interface Props {
   open: boolean;
@@ -28,10 +16,8 @@ interface Props {
 export function CreateDepositModal({ open, onClose, onCreated }: Props) {
   const { t } = useI18n();
   const [searchQuery, setSearchQuery] = useState("");
-  const [results, setResults] = useState<LookupVariantItem[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [lookupError, setLookupError] = useState<string | null>(null);
-  const [selectedVariant, setSelectedVariant] = useState<LookupVariantItem | null>(null);
+  const { items: results, searching, miss, type: searchFor, clear: clearSearch } = useProductLookup();
+  const [selectedVariant, setSelectedVariant] = useState<CounterLookupItem | null>(null);
 
   const [quantity, setQuantity] = useState("1");
   const [customerName, setCustomerName] = useState("");
@@ -44,15 +30,12 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const requestSeqRef = useRef(0);
   const priceTouchedRef = useRef(false);
 
   const resetForm = () => {
-    requestSeqRef.current += 1;
     priceTouchedRef.current = false;
     setSearchQuery("");
-    setResults([]);
-    setLookupError(null);
+    clearSearch();
     setSelectedVariant(null);
     setQuantity("1");
     setCustomerName("");
@@ -63,62 +46,19 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
     setExpiresAt("");
     setSaving(false);
     setError(null);
-    setSearching(false);
   };
 
   useEffect(() => {
     resetForm();
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const trimmed = searchQuery.trim();
-    if (!trimmed) {
-      setResults([]);
-      setLookupError(null);
-      setSearching(false);
-      return;
-    }
-
-    const seq = ++requestSeqRef.current;
-    const timer = setTimeout(async () => {
-      setSearching(true);
-      setLookupError(null);
-      try {
-        const res = await adminFetch(
-          apiUrl(`/admin/counter/lookup?q=${encodeURIComponent(trimmed)}`),
-        );
-        const payload: CounterLookupPayload = await res.json().catch(() => ({}));
-        if (seq !== requestSeqRef.current) return;
-        if (!res.ok) {
-          setResults([]);
-          setLookupError(payload.error || `${t("Admin.Reservations.variantsFailed")} (${res.status})`);
-          return;
-        }
-        const items = Array.isArray(payload.items) ? payload.items : [];
-        setResults(items);
-      } catch (err: unknown) {
-        if (seq !== requestSeqRef.current) return;
-        setResults([]);
-        setLookupError(err instanceof Error ? err.message : t("Admin.Reservations.variantsFailed"));
-      } finally {
-        if (seq === requestSeqRef.current) {
-          setSearching(false);
-        }
-      }
-    }, 200);
-
-    return () => clearTimeout(timer);
-  }, [open, searchQuery]);
-
-  const handleSelectVariant = (item: LookupVariantItem) => {
+  const handleSelectVariant = (item: CounterLookupItem) => {
     setSelectedVariant(item);
     if (!priceTouchedRef.current) {
       setAgreedPrice(String(item.price));
     }
-    setResults([]);
     setSearchQuery("");
-    setLookupError(null);
+    clearSearch();
     setError(null);
   };
 
@@ -221,7 +161,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                     priceTouchedRef.current = false;
                     setAgreedPrice("");
                   }}
-                  className="px-2 py-1 rounded border border-border hover:bg-muted text-muted-foreground shrink-0"
+                  className="max-md:min-h-11 px-2 py-1 rounded border border-border hover:bg-muted text-muted-foreground shrink-0"
                 >
                   {t("Admin.Reservations.change")}
                 </button>
@@ -233,31 +173,32 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                   name="variant_search"
                   type="search"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => { setSearchQuery(e.target.value); searchFor(e.target.value); }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
                       if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-                      if (results.length === 1) handleSelectVariant(results[0]);
+                      // The matches of an older text are not what the person typed now.
+                      if (results.length === 1 && !searching) handleSelectVariant(results[0]);
                     }
                   }}
                   placeholder={t("Admin.Reservations.itemSearch")}
                   autoCorrect="off"
                   autoCapitalize="none"
                   spellCheck={false}
-                  className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
+                  className="w-full px-2.5 py-1.5 rounded border border-border bg-background max-md:min-h-11 max-md:text-base"
                 />
                 {searching && (
                   <p role="status" className="text-[11px] text-muted-foreground">
                     {t("Admin.Reservations.searchingVariants")}
                   </p>
                 )}
-                {lookupError && (
+                {miss?.kind === "failed" && (
                   <p role="alert" className="p-2 rounded bg-destructive/10 text-destructive">
-                    {lookupError}
+                    {t("Admin.Reservations.variantsFailed")}
                   </p>
                 )}
-                {!searching && !lookupError && searchQuery.trim() !== "" && results.length === 0 && (
+                {miss?.kind === "notFound" && (
                   <p className="text-[11px] text-muted-foreground">{t("Admin.Reservations.noVariants")}</p>
                 )}
                 {results.length > 0 && (
@@ -271,7 +212,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                         <button
                           type="button"
                           onClick={() => handleSelectVariant(item)}
-                          className="w-full text-left px-2.5 py-1.5 hover:bg-muted/60 flex items-center justify-between gap-2"
+                          className="max-md:min-h-11 w-full text-left px-2.5 py-1.5 hover:bg-muted/60 flex items-center justify-between gap-2"
                         >
                           <span className="truncate">
                             {item.title}
@@ -302,7 +243,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder={t("Admin.Reservations.fullName")}
-                className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
+                className="w-full px-2.5 py-1.5 rounded border border-border bg-background max-md:min-h-11 max-md:text-base"
                 required
               />
             </div>
@@ -318,7 +259,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
                 placeholder="+994..."
-                className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
+                className="w-full px-2.5 py-1.5 rounded border border-border bg-background max-md:min-h-11 max-md:text-base"
                 required
               />
             </div>
@@ -336,7 +277,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                 step="1"
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
+                className="w-full px-2.5 py-1.5 rounded border border-border bg-background max-md:min-h-11 max-md:text-base"
                 required
               />
             </div>
@@ -355,7 +296,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                   priceTouchedRef.current = true;
                   setAgreedPrice(e.target.value);
                 }}
-                className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
+                className="w-full px-2.5 py-1.5 rounded border border-border bg-background max-md:min-h-11 max-md:text-base"
                 required
               />
             </div>
@@ -372,7 +313,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                 value={paidAmount}
                 onChange={(e) => setPaidAmount(e.target.value)}
                 placeholder="0.00"
-                className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
+                className="w-full px-2.5 py-1.5 rounded border border-border bg-background max-md:min-h-11 max-md:text-base"
               />
             </div>
           </div>
@@ -388,7 +329,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                 type="datetime-local"
                 value={expiresAt}
                 onChange={(e) => setExpiresAt(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
+                className="w-full px-2.5 py-1.5 rounded border border-border bg-background max-md:min-h-11 max-md:text-base"
               />
             </div>
             <div>
@@ -402,7 +343,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={t("Admin.Reservations.notePlaceholder")}
-                className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
+                className="w-full px-2.5 py-1.5 rounded border border-border bg-background max-md:min-h-11 max-md:text-base"
               />
             </div>
           </div>
@@ -411,14 +352,14 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="px-3 py-1.5 rounded border border-border hover:bg-muted text-muted-foreground disabled:opacity-50"
+              className="max-md:min-h-11 px-3 py-1.5 rounded border border-border hover:bg-muted text-muted-foreground disabled:opacity-50"
             >
               {t("Admin.Common.cancel")}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-1.5 rounded bg-primary text-primary-foreground hover:bg-primary/90 font-semibold disabled:opacity-50"
+              className="max-md:min-h-11 px-4 py-1.5 rounded bg-primary text-primary-foreground hover:bg-primary/90 font-semibold disabled:opacity-50"
             >
               {saving ? t("Admin.Reservations.creating") : t("Admin.Reservations.create")}
             </button>

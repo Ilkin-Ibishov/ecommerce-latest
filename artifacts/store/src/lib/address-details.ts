@@ -37,3 +37,24 @@ export function formatAddressDetails(row: Row | null | undefined, t: Translate):
   add(row.landmark, t("Delivery.detailLandmark"), ": ");
   return parts.join(" · ");
 }
+
+/**
+ * #627: the customer picked a place from the map search, so its name becomes the address: it is what the courier can
+ * find. What they had typed is kept as the landmark when the landmark is empty and the picked name does not already hold
+ * it, so nothing they wrote is lost.
+ */
+export function applyPickedPlace(typed: string, details: AddressDetails, picked: string, maxAddress = 250) {
+  const address = picked.trim().slice(0, maxAddress);
+  const before = typed.trim();
+  const keep = before !== "" && !details.landmark.trim() && !address.toLowerCase().includes(before.toLowerCase());
+  return {
+    address,
+    details: keep ? { ...details, landmark: before.slice(0, ADDRESS_DETAIL_MAX) } : details,
+  };
+}
+
+/** No map pin and no house number in the text: the courier will likely have to call to find the place. */
+export function isVagueAddress(address: string, hasPin: boolean): boolean {
+  const text = address.trim();
+  return text !== "" && !hasPin && !/\d/.test(text);
+}

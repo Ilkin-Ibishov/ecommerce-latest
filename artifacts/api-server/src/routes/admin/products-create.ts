@@ -5,6 +5,7 @@ import { enforceQuota } from "../../middlewares/enforceQuota";
 import { validate } from "../../middlewares/validate";
 import { CreateProductSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
+import { captureServerEvent } from "../../lib/posthog";
 import { callAdminRpc } from "../../lib/db-error";
 import { sendProductDbError, validateCategoryIds, validateDuplicateImageUrls } from "./products-shared";
 
@@ -39,5 +40,11 @@ router.post("/admin/products", requireTeam, guard("POST /admin/products"), enfor
   }
 
   writeAudit({ admin, req, actorId: ctx.user.id, action: "create_product", entityType: "product", entityId: productId, details: body });
+  captureServerEvent({
+    distinctId: ctx.user.id,
+    event: "product_created",
+    storeId: req.store?.id,
+    properties: { product_id: productId, track_stock: track_stock !== false },
+  });
   res.status(201).json({ id: productId });
 });

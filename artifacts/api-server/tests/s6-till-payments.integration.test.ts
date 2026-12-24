@@ -5,6 +5,7 @@ import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
 import { createStockedVariant } from "./helpers/stocked-variant.js";
 import { DEFAULT_STORE_ID, serviceClient } from "./helpers/store.js";
+import { readJson } from "./helpers/http.js";
 
 /**
  * S6 till payments through Express (docs/archive/tasks/s6-till-payments.md): split legs, till customers and debt, a seller's
@@ -33,7 +34,7 @@ const saleBody = (overrides: Record<string, unknown> = {}) => ({
 const newCustomer = async () => {
   const res = await call("POST", "/admin/counter/customers", { name: "Test müştəri", phone: generatePhone() });
   expect(res.status).toBe(201);
-  return (await res.json()).customer_id as string;
+  return (await readJson(res)).customer_id as string;
 };
 const settingsBody = (over: Record<string, unknown> = {}) => ({
   discount_limit_pct: 10, allow_above_list: true, above_list_max_pct: null, debt_default_limit: 100,
@@ -64,29 +65,29 @@ describe("S6 till payments", () => {
     const body = saleBody({ payments: [{ method: "cash", amount: 12 }, { method: "card_to_card", amount: 8 }] });
     const res = await call("POST", "/admin/counter/sales", body);
     expect(res.status).toBe(201);
-    const sale = await res.json();
+    const sale = await readJson(res);
     expect(sale.status).toBe("posted");
     expect(sale.payments).toEqual([{ method: "card_to_card", amount: 8 }, { method: "cash", amount: 12 }]);
     const bad = await call("POST", "/admin/counter/sales", saleBody({ payments: [{ method: "cash", amount: 5 }] }));
     expect(bad.status).toBe(400);
-    expect((await bad.json()).error).toBe("invalid_payments");
+    expect((await readJson(bad)).error).toBe("invalid_payments");
   });
 
   it("debt needs a customer; a seller's debt within the limit posts and is repaid", async () => {
     await setRole("staff");
     const noCustomer = await call("POST", "/admin/counter/sales", saleBody({ payments: [{ method: "debt", amount: 20 }] }));
-    expect((await noCustomer.json()).error).toBe("customer_required");
+    expect((await readJson(noCustomer)).error).toBe("customer_required");
     const customer = await newCustomer();
     const body = saleBody({ customer_id: customer, payments: [{ method: "cash", amount: 5 }, { method: "debt", amount: 15 }] });
-    expect((await (await call("POST", "/admin/counter/sales", body)).json()).status).toBe("posted");
-    const card = await (await call("GET", `/admin/counter/customers/${customer}`)).json();
+    expect((await readJson(await call("POST", "/admin/counter/sales", body))).status).toBe("posted");
+    const card = await readJson(await call("GET", `/admin/counter/customers/${customer}`));
     expect(card).toMatchObject({ balance: 15, effective_limit: 100 });
     expect(card.sales).toHaveLength(1);
     const over = await call("POST", `/admin/counter/customers/${customer}/repayments`, { amount: 16, method: "cash" });
-    expect((await over.json()).error).toBe("invalid_debt_amount");
+    expect((await readJson(over)).error).toBe("invalid_debt_amount");
     const paid = await call("POST", `/admin/counter/customers/${customer}/repayments`, { amount: 15, method: "card" });
     expect(paid.status).toBe(201);
-    expect((await paid.json()).balance).toBe(0);
+    expect((await readJson(paid)).balance).toBe(0);
   });
 
   it("above the limit a seller's sale waits; the seller withdraws it; the owner approves another", async () => {
@@ -94,25 +95,25 @@ describe("S6 till payments", () => {
     const customer = await newCustomer();
     const big = () => saleBody({ customer_id: customer, displayed_total: 120,
       lines: [{ variant_id: variantId, quantity: 12, charged_unit_price: 10 }], payments: [{ method: "debt", amount: 120 }] });
-    const held = await (await call("POST", "/admin/counter/sales", big())).json();
+    const held = await readJson(await call("POST", "/admin/counter/sales", big()));
     expect(held).toMatchObject({ status: "needs_owner", needs_owner_reason: "approval", approval_reasons: ["debt_limit"] });
     const withdrawn = await call("POST", `/admin/counter/sales/${held.id}/withdraw`);
     expect(withdrawn.status).toBe(200);
-    expect((await withdrawn.json()).status).toBe("voided");
+    expect((await readJson(withdrawn)).status).toBe("voided");
 
-    const held2 = await (await call("POST", "/admin/counter/sales", big())).json();
+    const held2 = await readJson(await call("POST", "/admin/counter/sales", big()));
     // One session plays both roles here, so "only the seller who rang it up may withdraw" is checked in pgTAP (ST016).
     await setRole("admin");
     const approved = await call("POST", `/admin/counter/sales/${held2.id}/post-pending`);
-    expect((await approved.json()).status).toBe("posted");
-    const debts = await (await call("GET", "/admin/counter/debts")).json();
+    expect((await readJson(approved)).status).toBe("posted");
+    const debts = await readJson<{ items: Array<{ customer_id: string }> }>(await call("GET", "/admin/counter/debts"));
     expect(debts.items.find((d: { customer_id: string }) => d.customer_id === customer)).toMatchObject({ balance: 120 });
 
     await setRole("staff");
     expect((await call("POST", `/admin/counter/customers/${customer}/write-offs`, { amount: 20, reason: "x" })).status).toBe(403);
     await setRole("admin");
     const off = await call("POST", `/admin/counter/customers/${customer}/write-offs`, { amount: 120, reason: "Test" });
-    const offBody = await off.json();
+    const offBody = await readJson(off);
     expect(offBody.balance).toBe(0);
 
     // Audit M1: the owner reverses the write-off once, with a reason; a seller cannot.
@@ -123,13 +124,13 @@ describe("S6 till payments", () => {
     await setRole("admin");
     const back = await call("POST", path, { reason: "typo" });
     expect(back.status).toBe(201);
-    expect((await back.json()).balance).toBe(120);
-    expect((await (await call("POST", path, { reason: "again" })).json()).error).toBe("debt_entry_not_reversible");
+    expect((await readJson(back)).balance).toBe(120);
+    expect((await readJson(await call("POST", path, { reason: "again" }))).error).toBe("debt_entry_not_reversible");
   });
 
   it("a seller's discount above the limit waits for the owner; a raise beyond the setting is refused", async () => {
     await setRole("staff");
-    const discounted = await (await call("POST", "/admin/counter/sales", saleBody({ owner_discount: 5, displayed_total: 15, payment_method: "cash" }))).json();
+    const discounted = await readJson(await call("POST", "/admin/counter/sales", saleBody({ owner_discount: 5, displayed_total: 15, payment_method: "cash" })));
     expect(discounted).toMatchObject({ status: "needs_owner", approval_reasons: ["discount_limit"], total_amount: 15 });
     expect((await call("POST", `/admin/counter/sales/${discounted.id}/withdraw`)).status).toBe(200);
     expect((await call("PUT", "/admin/counter/settings", settingsBody({ allow_above_list: false }))).status).toBe(403);
@@ -138,7 +139,7 @@ describe("S6 till payments", () => {
     await setRole("staff");
     const raised = await call("POST", "/admin/counter/sales", saleBody({ payment_method: "cash", displayed_total: 22,
       lines: [{ variant_id: variantId, quantity: 2, charged_unit_price: 11 }] }));
-    expect((await raised.json()).error).toBe("price_raise_not_allowed");
+    expect((await readJson(raised)).error).toBe("price_raise_not_allowed");
     await setRole("admin");
     expect((await call("PUT", "/admin/counter/settings", settingsBody())).status).toBe(200);
   });
@@ -149,7 +150,7 @@ describe("S6 till payments", () => {
     expect((await call("PATCH", `/admin/counter/customers/${customer}/limit`, { debt_limit: 50 })).status).toBe(403);
     await setRole("admin");
     const res = await call("PATCH", `/admin/counter/customers/${customer}/limit`, { debt_limit: 50 });
-    expect((await res.json()).effective_limit).toBe(50);
+    expect((await readJson(res)).effective_limit).toBe(50);
     // The audit row is written after the response; wait for it a little.
     let changes: unknown = null;
     for (let i = 0; i < 20 && !changes; i++) {
@@ -163,9 +164,9 @@ describe("S6 till payments", () => {
   it("the owner sets the courier cash debt limit (S7 #345); a save without it keeps it", async () => {
     await setRole("admin");
     const set = await call("PUT", "/admin/counter/settings", settingsBody({ courier_debt_limit: 150 }));
-    expect((await set.json()).courier_debt_limit).toBe(150);
+    expect((await readJson(set)).courier_debt_limit).toBe(150);
     const kept = await call("PUT", "/admin/counter/settings", settingsBody());
-    expect((await kept.json()).courier_debt_limit).toBe(150);
+    expect((await readJson(kept)).courier_debt_limit).toBe(150);
     expect((await call("PUT", "/admin/counter/settings", settingsBody({ courier_debt_limit: -1 }))).status).toBe(400);
   });
 });

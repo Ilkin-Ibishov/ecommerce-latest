@@ -12,7 +12,7 @@ export const SELLER_KEYS: readonly Permission[] = [
 type Middleware = (req: Request, res: Response, next: NextFunction) => unknown;
 
 /**
- * The module mock for src/middlewares/requireTeam: the real can/guard/requirePermission, and a requireTeam that runs
+ * The module mock for src/middlewares/requireTeam: the real can/guard, and a requireTeam that runs
  * the test's own mocked session middleware (its helpers/session-stub or requireAdmin mock). When that one sets no
  * role the caller is the owner; a "staff" caller gets the Seller keys unless the test set req.permissions itself.
  *   vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))

@@ -39,11 +39,14 @@ export function useCheckoutAddressBook(
   };
   const detach = () => setSavedId("");
 
-  /** The order body's fields for the address book. */
-  const bodyFields = () =>
+  /**
+   * The order body's fields for the address book. `signedIn` is passed by a customer whose number was confirmed a moment
+   * ago (#588), before this hook has seen them signed in.
+   */
+  const bodyFields = (signedIn = enabled) =>
     savedId
       ? { customer_address_id: savedId }
-      : enabled && saveNew
+      : signedIn && saveNew
         ? { save_address: true, ...(label.trim() ? { address_label: label.trim() } : {}) }
         : {};
 

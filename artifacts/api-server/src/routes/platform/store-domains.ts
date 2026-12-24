@@ -7,10 +7,8 @@ import { Router, type IRouter } from "express";
 import { AddStoreDomainBody } from "@workspace/api-zod";
 import { requireSuperAdmin } from "../../middlewares/requireSuperAdmin";
 import { getAdminSupabase } from "../../lib/supabase";
-import {
-  checkTxt, hostnameProblem, newVerifyToken, normalizeHostname, txtRecordName,
-  vercelAddDomain, vercelEnv, vercelMisconfigured, vercelRemoveDomain,
-} from "../../lib/custom-domain";
+import { checkTxt, hostnameProblem, newVerifyToken, normalizeHostname, txtRecordName } from "../../lib/custom-domain";
+import { cloudflareSaasEnv, ensureCustomHostname, hostState, removeCustomHostname } from "../../lib/platform/own-domain-cloudflare";
 import { clearStoreOriginCache } from "../../lib/store-origins";
 import { invalidateStoreHostCache } from "../../lib/store-host-cache";
 import { config } from "../../lib/config";
@@ -76,12 +74,11 @@ router.post("/platform/store-domains/:id/verify", requireSuperAdmin, async (req,
     clearStoreOriginCache();
     invalidateStoreHostCache(row.store_id);
   }
-  const cfg = vercelEnv();
-  if (!cfg) { res.json({ verified: true, vercel: "not_configured" }); return; }
-  const added = await vercelAddDomain(cfg, row.hostname);
-  if (!added) { res.json({ verified: true, vercel: "add_failed" }); return; }
-  const misconfigured = await vercelMisconfigured(cfg, row.hostname);
-  res.json({ verified: true, vercel: misconfigured === false ? "active" : "waiting_for_dns" });
+  const cfg = cloudflareSaasEnv();
+  if (!cfg) { res.json({ verified: true, hosting: "not_configured" }); return; }
+  const added = await ensureCustomHostname(cfg, row.hostname);
+  if (!added) { res.json({ verified: true, hosting: "add_failed" }); return; }
+  res.json({ verified: true, hosting: hostState(added) === "active" ? "active" : "waiting_for_dns" });
 });
 
 router.post("/platform/store-domains/:id/primary", requireSuperAdmin, async (req, res): Promise<void> => {
@@ -107,8 +104,8 @@ router.delete("/platform/store-domains/:id", requireSuperAdmin, async (req, res)
   const { data: row } = await db().from("store_domains").select("id, store_id, hostname, is_primary, verify_token").eq("id", id).maybeSingle();
   if (!row) { res.status(404).json({ error: "Domain not found" }); return; }
   if (row.is_primary || !row.verify_token) { res.status(409).json({ error: "Primary or platform domain cannot be removed" }); return; }
-  const cfg = vercelEnv();
-  if (cfg && !(await vercelRemoveDomain(cfg, row.hostname))) { res.status(502).json({ error: "Vercel removal failed" }); return; }
+  const cfg = cloudflareSaasEnv();
+  if (cfg && !(await removeCustomHostname(cfg, row.hostname))) { res.status(502).json({ error: "Hosting removal failed" }); return; }
   await db().from("store_domains").delete().eq("id", id);
   clearStoreOriginCache();
   invalidateStoreHostCache(row.store_id);

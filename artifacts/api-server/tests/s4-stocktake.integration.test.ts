@@ -3,6 +3,7 @@ import { loginTestUser, type AuthSession } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
 import { serviceClient } from "./helpers/store.js";
+import { readJson, type JsonObject } from "./helpers/http.js";
 
 /**
  * S4 WP3 through Express (AC 17, 20, 21 and #321): nobody types a posting date, a full count needs the
@@ -50,7 +51,7 @@ async function variant(onHand: number, cost: number | null): Promise<string> {
 async function draft(isFull: boolean, lines: Array<[string, number]>): Promise<string> {
   const res = await call("POST", "/admin/stocktakes", { title: `WP3 ${Date.now()}`, is_full: isFull });
   expect(res.status).toBe(201);
-  const id = (await res.json()).id as string;
+  const id = (await readJson(res)).id as string;
   for (const [variant_id, counted_quantity] of lines) {
     expect((await call("POST", `/admin/stocktakes/${id}/lines`, { variant_id, counted_quantity })).status).toBe(201);
   }
@@ -72,11 +73,11 @@ describe("S4 counts, write-offs and the loss report through the API", () => {
     await setRole("admin");
     const created = await call("POST", "/admin/stocktakes", { title: "WP3 dated", posting_date: "2026-01-01" });
     expect(created.status).toBe(400);
-    expect(await created.json()).toMatchObject({ error: "posting_date_not_allowed" });
+    expect(await readJson(created)).toMatchObject({ error: "posting_date_not_allowed" });
     const id = await draft(false, []);
     const patched = await call("PATCH", `/admin/stocktakes/${id}`, { posting_date: "2026-01-01" });
     expect(patched.status).toBe(400);
-    expect(await patched.json()).toMatchObject({ error: "posting_date_not_allowed" });
+    expect(await readJson(patched)).toMatchObject({ error: "posting_date_not_allowed" });
     expect((await call("DELETE", `/admin/stocktakes/${id}`)).status).toBeLessThan(300);
   });
 
@@ -87,13 +88,13 @@ describe("S4 counts, write-offs and the loss report through the API", () => {
     const id = await draft(true, [[counted, 3]]);
     const list = await call("GET", `/admin/stocktakes/${id}/uncounted`);
     expect(list.status).toBe(200);
-    const items = (await list.json()).items as Array<{ variant_id: string; on_hand: number; title: string | null }>;
+    const items = (await readJson(list)).items as Array<{ variant_id: string; on_hand: number; title: string | null }>;
     expect(items.find((i) => i.variant_id === missed)).toMatchObject({ on_hand: 2 });
     expect(items.find((i) => i.variant_id === counted)).toBeUndefined();
 
     const refused = await call("POST", `/admin/stocktakes/${id}/post`, { confirmed_uncounted: [] });
     expect(refused.status).toBe(409);
-    const body = await refused.json();
+    const body = await readJson<{ items: Array<{ variant_id: string }> }>(refused);
     expect(body).toMatchObject({ error: "uncounted_not_confirmed", code: "ST082" });
     expect(body.items.map((i: { variant_id: string }) => i.variant_id)).toContain(missed);
     expect((await call("POST", `/admin/stocktakes/${id}/post`, { confirmed_uncounted: "x" })).status).toBe(400);
@@ -110,11 +111,11 @@ describe("S4 counts, write-offs and the loss report through the API", () => {
     const id = await draft(false, [[noCost, 2]]);
     const res = await call("POST", `/admin/stocktakes/${id}/post`, {});
     expect(res.status).toBe(400);
-    const body = await res.json();
+    const body = await readJson(res);
     expect(body).toMatchObject({ error: "cost_required", code: "ST060" });
     expect(body.items).toEqual([expect.objectContaining({ variant_id: noCost })]);
     const st = await call("GET", `/admin/stocktakes/${id}`);
-    expect((await st.json()).stocktake.status).toBe("draft");
+    expect((await readJson<{ stocktake: { status: string } }>(st)).stocktake.status).toBe("draft");
     expect((await call("DELETE", `/admin/stocktakes/${id}`)).status).toBeLessThan(300);
   });
 
@@ -123,12 +124,12 @@ describe("S4 counts, write-offs and the loss report through the API", () => {
     const noCost = await variant(0, null);
     const added = await call("POST", "/admin/stock/adjust", { variant_id: noCost, quantity_delta: 1, reason: "manual_adjustment" });
     expect(added.status).toBe(400);
-    expect(await added.json()).toMatchObject({ error: "cost_required", code: "ST060", items: [{ variant_id: noCost }] });
+    expect(await readJson(added)).toMatchObject({ error: "cost_required", code: "ST060", items: [{ variant_id: noCost }] });
 
     const v = await variant(4, 5);
     const bare = await call("POST", "/admin/stock/adjust", { variant_id: v, quantity_delta: -1, reason: "damage_write_off" });
     expect(bare.status).toBe(400);
-    expect(await bare.json()).toMatchObject({ error: "write_off_reason_required" });
+    expect(await readJson(bare)).toMatchObject({ error: "write_off_reason_required" });
     const theft = await call("POST", "/admin/stock/adjust", {
       variant_id: v, quantity_delta: -1, reason: "damage_write_off", write_off_reason: "theft",
     });
@@ -142,7 +143,7 @@ describe("S4 counts, write-offs and the loss report through the API", () => {
 
     const report = await call("GET", "/admin/reports/losses");
     expect(report.status).toBe(200);
-    const r = await report.json();
+    const r = await readJson<{ from: string; to: string; rows: JsonObject[] }>(report);
     expect(r.from <= r.to).toBe(true);
     expect(r.rows).toEqual(expect.arrayContaining([
       expect.objectContaining({ actor_id: session.userId, kind: "write_off", reason: "expired", value: expect.any(Number) }),
@@ -158,12 +159,12 @@ describe("S4 counts, write-offs and the loss report through the API", () => {
     const noCost = await productOf(await variant(0, null));
     const up = await call("PATCH", `/admin/products/${noCost}/stock`, { stock: 2, reason: "manual_adjustment" });
     expect(up.status).toBe(400);
-    expect(await up.json()).toMatchObject({ error: "cost_required", code: "ST060" });
+    expect(await readJson(up)).toMatchObject({ error: "cost_required", code: "ST060" });
 
     const v = await variant(4, 5);
     const p = await productOf(v);
     const bare = await call("PATCH", `/admin/products/${p}/stock`, { stock: 3, reason: "damage_write_off" });
-    expect(await bare.json()).toMatchObject({ error: "write_off_reason_required" });
+    expect(await readJson(bare)).toMatchObject({ error: "write_off_reason_required" });
     const ok = await call("PATCH", `/admin/products/${p}/stock`, { stock: 3, reason: "damage_write_off", write_off_reason: "decor" });
     expect(ok.status).toBe(200);
     const { data: mv } = await db.from("stock_movements").select("note, quantity_delta").eq("variant_id", v).eq("reason", "damage_write_off").single();

@@ -43,6 +43,7 @@ export const TEAM_AND_OWNER_ROUTES: Record<string, string> = {
   "DELETE /admin/roles/:id": "OWNER",
   // admin/whatsapp-settings.ts
   "GET /admin/settings/whatsapp": "OWNER",
+  "GET /admin/settings/whatsapp/usage": "OWNER",
   "PUT /admin/settings/whatsapp": "OWNER",
   "DELETE /admin/settings/whatsapp": "OWNER",
   "POST /admin/settings/whatsapp/test": "OWNER",

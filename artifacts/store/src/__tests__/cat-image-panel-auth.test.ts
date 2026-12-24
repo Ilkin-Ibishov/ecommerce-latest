@@ -7,7 +7,6 @@ import { ImageGrid } from "@/components/admin/ImageGrid";
 import { ImagePasteTab } from "@/components/admin/ImagePasteTab";
 import { ImageUploadTab } from "@/components/admin/ImageUploadTab";
 import { ImageBarcodeTab } from "@/components/admin/ImageBarcodeTab";
-import { ImageSearchTab } from "@/components/admin/ImageSearchTab";
 import { jsonResponse } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), rawFetchSpy: vi.fn(), t: (k: string) => k }));
@@ -103,13 +102,5 @@ describe("CAT-001: Product image panel components authenticate via adminFetch", 
       ),
     );
     expect(mocks.rawFetchSpy).not.toHaveBeenCalled();
-  });
-
-  it("ImageSearchTab ignores Enter during IME composition", () => {
-    render(React.createElement(ImageSearchTab, { productId: "prod-1", existingUrls: [], remainingSlots: 5, onImagesSelected: vi.fn() }));
-    const input = screen.getByPlaceholderText(/Admin.ProductImages.searchPlaceholder/);
-    fireEvent.change(input, { target: { value: "iphone" } });
-    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
-    expect(mocks.adminFetchSpy).not.toHaveBeenCalled();
   });
 });

@@ -11,6 +11,11 @@ const domainOverride = process.env.VITE_PLATFORM_DOMAIN?.trim();
 if (domainOverride) cfg.domain = domainOverride;
 const apiOverride = process.env.VITE_API_URL?.trim();
 if (apiOverride) cfg.apiBase = apiOverride;
+const posthogKey = process.env.VITE_POSTHOG_KEY?.trim();
+if (posthogKey) {
+  cfg.posthogKey = posthogKey;
+  cfg.posthogHost = process.env.VITE_POSTHOG_HOST?.trim() || "https://eu.i.posthog.com";
+}
 const out = join(root, "public/landing");
 for (const [locale, dir] of [["az", out], ["ru", join(out, "ru")]] as const) {
   mkdirSync(dir, { recursive: true });

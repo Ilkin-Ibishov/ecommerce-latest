@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
+import { auditLabel } from "../../lib/audit-label";
 import { sendDbError } from "../../lib/db-error";
 import { router, updateStocktakeSchema, postingDateProbe, paramId } from "./stocktakes-shared";
 
@@ -98,6 +99,8 @@ router.delete("/admin/stocktakes/:id", requireTeam, guard("DELETE /admin/stockta
     return;
   }
 
+  // #652: keep the name; the row is gone once the delete succeeds.
+  const label = await auditLabel(admin, "stocktake", id);
   const { data: deleted, error } = await admin
     .from("stocktakes")
     .delete()
@@ -120,7 +123,7 @@ router.delete("/admin/stocktakes/:id", requireTeam, guard("DELETE /admin/stockta
     action: "delete_stocktake",
     entityType: "stocktake",
     entityId: id,
-    details: {},
+    details: { label },
   });
   res.json({ success: true });
 });

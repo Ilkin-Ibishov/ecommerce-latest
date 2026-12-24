@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
 import { Minus, Plus, Trash2, AlertTriangle } from "lucide-react";
+import type { LineDiscount } from "@workspace/counter-pricing";
 import type { CartLine } from "./types";
 import { MAX_QUANTITY, MAX_UNIT_PRICE, parseUnitPrice, resolveQuantityInput } from "./counter-input";
 import { useI18n } from "@/lib/i18n/context";
 import { TillCountInput } from "./TillCountInput";
 import { correctableLineKeys } from "./till-checks";
 import { BoxPartsNote } from "./BoxPartsNote";
+import { LineDiscountControl } from "./LineDiscountControl";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -117,13 +119,15 @@ function PriceCell({ line, disabled, allowZeroPrice, invalid, onChange, invalidM
 
 // The cart with the two warnings the cashier needs before payment (M3 spec §7, §8):
 // more than the system's on-hand (the sale will need the owner), and selling reserved stock.
-export function CartLines({ lines, nets, locked, allowZeroPrice = true, onQuantity, onPrice, onRemove, onCounted }: {
+export function CartLines({ lines, nets, discounts, locked, allowZeroPrice = true, onQuantity, onPrice, onDiscount, onRemove, onCounted }: {
   lines: CartLine[];
   nets: number[];
+  discounts: number[]; // AZN off each line by its own discount
   locked: boolean;
   allowZeroPrice?: boolean;
   onQuantity: (key: string, quantity: number) => void;
   onPrice: (key: string, price: number) => void;
+  onDiscount: (key: string, discount: LineDiscount | null) => void;
   onRemove: (key: string) => void;
   onCounted: (key: string, counted: number | null) => void;
 }) {
@@ -159,22 +163,18 @@ export function CartLines({ lines, nets, locked, allowZeroPrice = true, onQuanti
                 <BoxPartsNote parts={line.box_parts} label={t("Admin.GiftBoxes.inBox")} />
                 <p className="text-sm text-muted-foreground">
                   {line.options}{line.options && " · "}
-                  {line.bundle_id ? (
-                    <>{line.unit_price.toFixed(2)} AZN<span className="ml-2 rounded-md bg-secondary px-1.5 text-xs font-semibold text-ink">{t("Admin.Counter.bundleBadge")}</span></>
-                  ) : (
-                    <span className="inline-flex flex-wrap items-center gap-1">
-                      <PriceCell line={line} disabled={locked} allowZeroPrice={allowZeroPrice} invalid={priceInvalid}
-                        onChange={(p) => onPrice(line.key, p)}
-                        invalidMessageId={priceInvalid ? priceInvalidId : undefined}
-                        onInvalid={(bad) => setInvalidPriceKey((k) => (bad ? line.key : k === line.key ? null : k))} />
-                      AZN
-                      {diff !== 0 && (
-                        <Badge variant={diff > 0 ? "success" : "warning"} className="px-1.5 py-0">
-                          {t("Admin.Counter.priceChanged").replace("{list}", line.list_price.toFixed(2)).replace("{diff}", `${diff > 0 ? "+" : "−"}${Math.abs(diff).toFixed(2)}`)}
-                        </Badge>
-                      )}
-                    </span>
-                  )}
+                  <span className="inline-flex flex-wrap items-center gap-1">
+                    <PriceCell line={line} disabled={locked} allowZeroPrice={allowZeroPrice} invalid={priceInvalid}
+                      onChange={(p) => onPrice(line.key, p)}
+                      invalidMessageId={priceInvalid ? priceInvalidId : undefined}
+                      onInvalid={(bad) => setInvalidPriceKey((k) => (bad ? line.key : k === line.key ? null : k))} />
+                    AZN
+                    {diff !== 0 && (
+                      <Badge variant={diff > 0 ? "success" : "warning"} className="px-1.5 py-0">
+                        {t("Admin.Counter.priceChanged").replace("{list}", line.list_price.toFixed(2)).replace("{diff}", `${diff > 0 ? "+" : "−"}${Math.abs(diff).toFixed(2)}`)}
+                      </Badge>
+                    )}
+                  </span>
                 </p>
               </div>
               <div className="flex items-center gap-1.5">
@@ -205,6 +205,10 @@ export function CartLines({ lines, nets, locked, allowZeroPrice = true, onQuanti
             <p id={priceInvalidId} role="status" className={priceInvalid ? "mt-1 text-sm text-destructive" : undefined}>
               {priceInvalid && t(allowZeroPrice ? "Admin.Counter.priceInvalid" : "Admin.Counter.priceInvalidPositive").replace("{max}", String(MAX_UNIT_PRICE))}
             </p>
+            {/* Rules §5: a gift box takes no discount on top. */}
+            {!line.box_parts && (
+              <LineDiscountControl line={line} amount={discounts[i] ?? 0} disabled={locked} onChange={(d) => onDiscount(line.key, d)} />
+            )}
             {overOnHand && (
               <p className="mt-2 flex items-start gap-1.5 rounded-[10px] bg-warning/10 px-3 py-2 text-sm text-warning">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />

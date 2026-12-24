@@ -1,7 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import type { CounterLookupItem } from "@workspace/api-client-react";
-import { apiUrl } from "@/lib/api";
-import { adminFetch } from "@/lib/admin-fetch";
+import { useProductLookup } from "@/lib/hooks/useProductLookup";
 import { useI18n } from "@/lib/i18n/context";
 import { Input } from "@/components/ui/input";
 import { Money } from "@/components/ui/money";
@@ -15,46 +14,12 @@ export function VariantSearch({ onPick }: { onPick: (item: CounterLookupItem) =>
   const inputId = useId();
   const hintId = `${inputId}-hint`;
   const [query, setQuery] = useState("");
-  const [items, setItems] = useState<CounterLookupItem[]>([]);
-  const [state, setState] = useState<"idle" | "searching" | "done" | "failed">("idle");
-  const seq = useRef(0);
-
-  useEffect(() => {
-    const q = query.trim();
-    if (!q) {
-      setItems([]);
-      setState("idle");
-      return;
-    }
-    const mine = ++seq.current;
-    const timer = setTimeout(async () => {
-      setState("searching");
-      try {
-        const res = await adminFetch(apiUrl(`/admin/counter/lookup?q=${encodeURIComponent(q)}`));
-        const body = (await res.json().catch(() => ({}))) as { items?: CounterLookupItem[] };
-        if (mine !== seq.current) return;
-        if (!res.ok) {
-          setItems([]);
-          setState("failed");
-          return;
-        }
-        setItems(Array.isArray(body.items) ? body.items : []);
-        setState("done");
-      } catch {
-        if (mine === seq.current) {
-          setItems([]);
-          setState("failed");
-        }
-      }
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [query]);
+  const { items, searching, miss, type, clear } = useProductLookup();
 
   const pick = (item: CounterLookupItem) => {
     onPick(item);
     setQuery("");
-    setItems([]);
-    setState("idle");
+    clear();
   };
 
   return (
@@ -64,16 +29,16 @@ export function VariantSearch({ onPick }: { onPick: (item: CounterLookupItem) =>
         id={inputId}
         type="search"
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => { setQuery(e.target.value); type(e.target.value); }}
         aria-describedby={hintId}
         autoComplete="off"
         enterKeyHint="search"
       />
       <p id={hintId} className="text-xs text-muted-foreground">{t("Admin.OrderDesk.searchHint")}</p>
       <div aria-live="polite" className="text-xs text-muted-foreground">
-        {state === "searching" && t("Admin.OrderDesk.searching")}
-        {state === "done" && items.length === 0 && t("Admin.OrderDesk.noResults")}
-        {state === "failed" && <span className="text-destructive">{t("Admin.OrderDesk.lookupFailed")}</span>}
+        {searching && t("Admin.OrderDesk.searching")}
+        {miss?.kind === "notFound" && t("Admin.OrderDesk.noResults")}
+        {miss?.kind === "failed" && <span className="text-destructive">{t("Admin.OrderDesk.lookupFailed")}</span>}
       </div>
       {items.length > 0 && (
         <ul className="d-fade divide-y divide-border overflow-hidden rounded-[12px] border border-border">

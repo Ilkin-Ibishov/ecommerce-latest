@@ -20,11 +20,6 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "DELETE /admin/brands/:id": "owner",
   "PATCH /admin/brands/:id": "owner",
   "PATCH /admin/brands/reorder": "owner",
-  // admin/bundles.ts
-  "GET /admin/bundles": "owner",
-  "POST /admin/bundles": "owner",
-  "DELETE /admin/bundles/:id": "owner",
-  "PUT /admin/bundles/:id": "owner",
   "GET /admin/gift-boxes": "seller",
   "POST /admin/gift-boxes": "owner",
   "GET /admin/gift-boxes/:id": "seller",
@@ -54,7 +49,6 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "DELETE /admin/comments/:id": "owner",
   "PATCH /admin/comments/:id": "seller",
   // admin/counter-lookup.ts
-  "GET /admin/counter/bundles": "seller",
   "GET /admin/counter/lookup": "seller",
   // admin/counter-sales.ts
   "GET /admin/counter/flagged": "owner",
@@ -301,9 +295,8 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   // product-images-manage.ts
   "DELETE /admin/products/:id/images/:imageId": "owner",
   "PATCH /admin/products/:id/images/reorder": "owner",
-  // product-images-search.ts
+  // product-images-barcode.ts
   "POST /admin/products/:id/images/barcode": "owner",
-  "POST /admin/products/:id/images/search": "owner",
   // product-images-upload.ts
   "POST /admin/products/:id/images/upload": "owner",
   // site-settings.ts

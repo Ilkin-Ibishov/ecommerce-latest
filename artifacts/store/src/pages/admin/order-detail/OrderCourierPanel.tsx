@@ -6,6 +6,7 @@ import { Field } from "@/components/ui/field";
 import { NativeSelect } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
+import { orderTimeText, type OrderSchedule } from "@/lib/delivery-time";
 import { deskErrorText } from "./constants";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { OrderHandoffForm } from "./OrderHandoffForm";
@@ -18,7 +19,7 @@ interface Courier {
   open_orders: number;
 }
 
-interface CourierOrder {
+interface CourierOrder extends OrderSchedule {
   id: string;
   status: string;
   city?: string | null;
@@ -55,7 +56,7 @@ const SERVICE_KINDS = new Set(["external", "post"]);
  * phone check is done (the order becomes ready_for_dispatch) and may change the courier until it leaves.
  */
 export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; onChanged: () => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [couriers, setCouriers] = useState<Courier[] | null>(null);
   const [choice, setChoice] = useState(order.carrier_user_id ?? order.courier_id ?? "");
   const [busy, setBusy] = useState(false);
@@ -103,9 +104,10 @@ export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; o
   return (
     <section aria-labelledby="order-courier" className="space-y-4 rounded-2xl border border-border bg-card p-4 md:p-6">
       <h2 id="order-courier" className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Delivery.panelTitle")}</h2>
-      <dl className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-3">
+      <dl className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-2">
         <div><dt className="text-muted-foreground">{t("Admin.Delivery.city")}</dt><dd>{order.city ?? "—"}</dd></div>
         <div><dt className="text-muted-foreground">{t("Admin.Delivery.method")}</dt><dd>{order.delivery_method_name}</dd></div>
+        <div><dt className="text-muted-foreground">{t("DeliveryTime.when")}</dt><dd>{orderTimeText(order, locale, t) ?? "—"}</dd></div>
         {!order.is_pickup && (
           <div>
             <dt className="text-muted-foreground">{t("Admin.Delivery.courier")}</dt>

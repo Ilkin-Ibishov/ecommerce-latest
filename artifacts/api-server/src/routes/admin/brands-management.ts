@@ -3,6 +3,7 @@ import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { validate } from "../../middlewares/validate";
 import { CreateBrandSchema, UpdateBrandSchema, ReorderBrandsSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
+import { auditLabel } from "../../lib/audit-label";
 import { callAdminRpc, isStErrorCode, sendDbError } from "../../lib/db-error";
 import { parsePaginationQuery } from "../../lib/pagination";
 import { param } from "../../lib/param";
@@ -257,6 +258,8 @@ router.delete("/admin/brands/:id", requireTeam, guard("DELETE /admin/brands/:id"
     return;
   }
 
+  // #652: keep the name; the row is gone once the delete succeeds.
+  const label = await auditLabel(admin, "brand", raw);
   const { error } = await admin
     .from("brand_entries")
     .delete()
@@ -274,7 +277,7 @@ router.delete("/admin/brands/:id", requireTeam, guard("DELETE /admin/brands/:id"
     action: "delete_brand",
     entityType: "brand",
     entityId: raw,
-    details: {},
+    details: { label },
   });
 
   res.json({ success: true });

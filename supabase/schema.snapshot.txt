@@ -49,6 +49,7 @@ column | assembly_losses.store_id | uuid not null default public.default_store_i
 column | assembly_losses.variant_id | uuid not null
 column | audit_log.action | text not null
 column | audit_log.actor_id | uuid
+column | audit_log.actor_name | text
 column | audit_log.changes | jsonb not null default '{}'::jsonb
 column | audit_log.created_at | timestamp with time zone not null default now()
 column | audit_log.entity | text not null
@@ -353,6 +354,9 @@ column | counter_debt_entries.reason | text
 column | counter_debt_entries.return_id | uuid
 column | counter_debt_entries.reverses_entry_id | uuid
 column | counter_debt_entries.store_id | uuid not null default public.default_store_id()
+column | counter_favorites.created_at | timestamp with time zone not null default now()
+column | counter_favorites.product_id | uuid not null
+column | counter_favorites.store_id | uuid not null default public.default_store_id()
 column | counter_sale_line_costs.created_at | timestamp with time zone not null default now()
 column | counter_sale_line_costs.line_no | integer not null
 column | counter_sale_line_costs.sale_id | uuid not null
@@ -360,6 +364,9 @@ column | counter_sale_line_costs.store_id | uuid not null default public.default
 column | counter_sale_line_costs.unit_cost | numeric(12,4)
 column | counter_sale_lines.bundle_id | uuid
 column | counter_sale_lines.charged_unit_price | numeric(10,2) not null
+column | counter_sale_lines.discount_type | text
+column | counter_sale_lines.discount_value | numeric(10,2)
+column | counter_sale_lines.line_discount | numeric(12,2) not null default 0
 column | counter_sale_lines.line_no | integer not null
 column | counter_sale_lines.list_unit_price | numeric(10,2) not null
 column | counter_sale_lines.net_line_total | numeric(12,2) not null
@@ -523,6 +530,10 @@ column | customer_returns.sale_id | uuid
 column | customer_returns.source | text not null
 column | customer_returns.status | text not null
 column | customer_returns.store_id | uuid not null default public.default_store_id()
+column | delivery_closed_days.created_at | timestamp with time zone not null default now()
+column | delivery_closed_days.day | date not null
+column | delivery_closed_days.note | text
+column | delivery_closed_days.store_id | uuid not null default public.default_store_id()
 column | delivery_method_cities.city | text not null
 column | delivery_method_cities.method_id | uuid not null
 column | delivery_method_cities.store_id | uuid not null default public.default_store_id()
@@ -541,6 +552,13 @@ column | delivery_methods.price | numeric(10,2) not null
 column | delivery_methods.reach_all | boolean not null default true
 column | delivery_methods.store_id | uuid not null default public.default_store_id()
 column | delivery_methods.updated_at | timestamp with time zone not null default now()
+column | delivery_slots.capacity | integer
+column | delivery_slots.created_at | timestamp with time zone not null default now()
+column | delivery_slots.end_time | time(0) without time zone not null
+column | delivery_slots.id | uuid not null default gen_random_uuid()
+column | delivery_slots.is_pickup | boolean not null
+column | delivery_slots.start_time | time(0) without time zone not null
+column | delivery_slots.store_id | uuid not null default public.default_store_id()
 column | expenses.actor_id | uuid not null
 column | expenses.amount | numeric(12,2) not null
 column | expenses.category | text
@@ -563,12 +581,14 @@ column | goods_receipt_line_costs.line_id | uuid not null
 column | goods_receipt_line_costs.store_id | uuid not null default public.default_store_id()
 column | goods_receipt_line_costs.unit_cost | numeric(10,2) not null
 column | goods_receipt_lines.created_at | timestamp with time zone not null default now()
+column | goods_receipt_lines.entry_ids | uuid[] not null default '{}'::uuid[]
 column | goods_receipt_lines.id | uuid not null default gen_random_uuid()
 column | goods_receipt_lines.quantity | numeric(12,3) not null
 column | goods_receipt_lines.receipt_id | uuid not null
 column | goods_receipt_lines.sort_order | integer not null default 0
 column | goods_receipt_lines.store_id | uuid not null default public.default_store_id()
 column | goods_receipt_lines.variant_id | uuid not null
+column | goods_receipts.copied_from_id | uuid
 column | goods_receipts.created_at | timestamp with time zone not null default now()
 column | goods_receipts.created_by | uuid
 column | goods_receipts.id | uuid not null default gen_random_uuid()
@@ -576,7 +596,7 @@ column | goods_receipts.note | text
 column | goods_receipts.posted_at | timestamp with time zone
 column | goods_receipts.posted_by | uuid
 column | goods_receipts.posting_date | timestamp with time zone not null default now()
-column | goods_receipts.receipt_number | text not null
+column | goods_receipts.receipt_number | text not null default public.next_goods_receipt_number()
 column | goods_receipts.reference_note | text
 column | goods_receipts.status | text not null default 'draft'::text
 column | goods_receipts.store_id | uuid not null default public.default_store_id()
@@ -706,6 +726,13 @@ column | order_transfers.store_id | uuid not null default public.default_store_i
 column | order_transfers.void_reason | text
 column | order_transfers.voided_at | timestamp with time zone
 column | order_transfers.voided_by | uuid
+column | order_window_changes.changed_at | timestamp with time zone not null default now()
+column | order_window_changes.changed_by | uuid
+column | order_window_changes.id | uuid not null default gen_random_uuid()
+column | order_window_changes.new_value | jsonb not null
+column | order_window_changes.old_value | jsonb not null
+column | order_window_changes.order_id | uuid not null
+column | order_window_changes.store_id | uuid not null default public.default_store_id()
 column | orders.address_changed_at | timestamp with time zone
 column | orders.address_source | text
 column | orders.apartment | text
@@ -728,6 +755,10 @@ column | orders.delivery_lat | numeric(9,6)
 column | orders.delivery_lng | numeric(9,6)
 column | orders.delivery_method_id | uuid
 column | orders.delivery_method_name | text
+column | orders.delivery_slot_end | time(0) without time zone
+column | orders.delivery_slot_id | uuid
+column | orders.delivery_slot_start | time(0) without time zone
+column | orders.delivery_time_choice | text
 column | orders.discount_azn | numeric(10,2) not null default 0
 column | orders.entered_by | uuid
 column | orders.entrance | text
@@ -738,6 +769,8 @@ column | orders.landmark | text
 column | orders.next_delivery_date | date
 column | orders.notes | text
 column | orders.place_id | text
+column | orders.promised_from | date
+column | orders.promised_to | date
 column | orders.source | text not null default 'online'::text
 column | orders.status | public.order_status not null default 'pending'::public.order_status
 column | orders.stock_taken_at_placement | boolean not null default false
@@ -930,6 +963,7 @@ column | site_settings.id | uuid not null default gen_random_uuid()
 column | site_settings.logo_url | text
 column | site_settings.store_id | uuid not null default public.default_store_id()
 column | site_settings.store_name | jsonb not null default '{"az": "", "en": "", "ru": ""}'::jsonb
+column | site_settings.storefront_theme | text not null default 'd'::text
 column | site_settings.updated_at | timestamp with time zone not null default now()
 column | site_settings.working_hours | jsonb not null default '{"az": "", "en": "", "ru": ""}'::jsonb
 column | size_guides.category_id | uuid not null
@@ -1372,10 +1406,14 @@ constraint | counter_debt_entries.counter_debt_entries_return_id_fkey | FOREIGN 
 constraint | counter_debt_entries.counter_debt_entries_reverses_entry_id_fkey | FOREIGN KEY (store_id, reverses_entry_id) REFERENCES public.counter_debt_entries(store_id, id) ON DELETE RESTRICT
 constraint | counter_debt_entries.counter_debt_entries_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | counter_debt_entries.counter_debt_entries_store_id_id_key | UNIQUE (store_id, id)
+constraint | counter_favorites.counter_favorites_pkey | PRIMARY KEY (store_id, product_id)
+constraint | counter_favorites.counter_favorites_product_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE CASCADE
+constraint | counter_favorites.counter_favorites_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | counter_sale_line_costs.counter_sale_line_costs_pkey | PRIMARY KEY (sale_id, line_no)
 constraint | counter_sale_line_costs.counter_sale_line_costs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | counter_sale_line_costs.counter_sale_line_costs_store_id_sale_id_line_no_fkey | FOREIGN KEY (store_id, sale_id, line_no) REFERENCES public.counter_sale_lines(store_id, sale_id, line_no) ON DELETE CASCADE
 constraint | counter_sale_line_costs.counter_sale_line_costs_unit_cost_check | CHECK ((unit_cost >= (0)::numeric))
+constraint | counter_sale_lines.chk_counter_sale_lines_discount | CHECK ((((discount_type IS NULL) AND (discount_value IS NULL) AND (line_discount = (0)::numeric)) OR ((discount_type IS NOT NULL) AND (discount_type = ANY (ARRAY['percent'::text, 'amount'::text])) AND (discount_value IS NOT NULL) AND (discount_value > (0)::numeric) AND ((discount_type = 'amount'::text) OR (discount_value <= (100)::numeric)) AND (line_discount >= (0)::numeric) AND (line_discount <= (charged_unit_price * (quantity)::numeric)) AND ((discount_type = 'percent'::text) OR (line_discount = discount_value)))))
 constraint | counter_sale_lines.counter_sale_lines_bundle_id_fkey | FOREIGN KEY (store_id, bundle_id) REFERENCES public.bundles(store_id, id) ON DELETE RESTRICT
 constraint | counter_sale_lines.counter_sale_lines_charged_unit_price_check | CHECK ((charged_unit_price >= (0)::numeric))
 constraint | counter_sale_lines.counter_sale_lines_line_no_check | CHECK ((line_no > 0))
@@ -1392,6 +1430,7 @@ constraint | counter_sale_payments.counter_sale_payments_pkey | PRIMARY KEY (sal
 constraint | counter_sale_payments.counter_sale_payments_sale_id_fkey | FOREIGN KEY (store_id, sale_id) REFERENCES public.counter_sales(store_id, id) ON DELETE RESTRICT
 constraint | counter_sale_payments.counter_sale_payments_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | counter_sale_payments.trg_counter_sale_payments_sum | TRIGGER DEFERRABLE INITIALLY DEFERRED
+constraint | counter_sales.audit_discounted_counter_sale | TRIGGER DEFERRABLE INITIALLY DEFERRED
 constraint | counter_sales.chk_counter_needs_owner_reason | CHECK (((status <> 'needs_owner'::text) OR (needs_owner_reason IS NOT NULL)))
 constraint | counter_sales.chk_counter_needs_owner_reason_values | CHECK (((needs_owner_reason IS NULL) OR (needs_owner_reason = ANY (ARRAY['on_hand'::text, 'approval'::text]))))
 constraint | counter_sales.chk_counter_sale_deposit | CHECK (((deposit_amount >= (0)::numeric) AND (deposit_amount <= total_amount)))
@@ -1517,6 +1556,9 @@ constraint | customer_returns.customer_returns_source_check | CHECK ((source = A
 constraint | customer_returns.customer_returns_status_check | CHECK ((status = ANY (ARRAY['posted'::text, 'needs_owner'::text, 'rejected'::text])))
 constraint | customer_returns.customer_returns_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | customer_returns.customer_returns_store_id_id_key | UNIQUE (store_id, id)
+constraint | delivery_closed_days.delivery_closed_days_note_check | CHECK (((char_length(btrim(note)) >= 1) AND (char_length(btrim(note)) <= 100)))
+constraint | delivery_closed_days.delivery_closed_days_pkey | PRIMARY KEY (store_id, day)
+constraint | delivery_closed_days.delivery_closed_days_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | delivery_method_cities.chk_delivery_method_cities_city | CHECK (public.is_delivery_city(city))
 constraint | delivery_method_cities.delivery_method_cities_method_id_fkey | FOREIGN KEY (store_id, method_id) REFERENCES public.delivery_methods(store_id, id) ON DELETE CASCADE
 constraint | delivery_method_cities.delivery_method_cities_pkey | PRIMARY KEY (method_id, city)
@@ -1533,11 +1575,17 @@ constraint | delivery_methods.delivery_methods_pkey | PRIMARY KEY (id)
 constraint | delivery_methods.delivery_methods_price_check | CHECK ((price >= (0)::numeric))
 constraint | delivery_methods.delivery_methods_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | delivery_methods.delivery_methods_store_id_id_key | UNIQUE (store_id, id)
+constraint | delivery_slots.chk_delivery_slots_hours | CHECK ((end_time > start_time))
+constraint | delivery_slots.delivery_slots_capacity_check | CHECK (((capacity >= 1) AND (capacity <= 999)))
+constraint | delivery_slots.delivery_slots_hours_key | UNIQUE (store_id, is_pickup, start_time, end_time)
+constraint | delivery_slots.delivery_slots_pkey | PRIMARY KEY (id)
+constraint | delivery_slots.delivery_slots_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | delivery_slots.delivery_slots_store_id_id_key | UNIQUE (store_id, id)
 constraint | expenses.chk_expenses_person | CHECK (((paid_from IS DISTINCT FROM 'cash'::text) OR (person_id IS NOT NULL)))
 constraint | expenses.chk_expenses_shape | CHECK ((((kind = 'expense'::text) AND (category IS NOT NULL) AND (paid_from IS NOT NULL) AND (spent_on IS NOT NULL) AND (reverses_id IS NULL)) OR ((kind = 'reversal'::text) AND (category IS NULL) AND (paid_from IS NULL) AND (spent_on IS NULL) AND (person_id IS NULL) AND (reverses_id IS NOT NULL))))
 constraint | expenses.expenses_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | expenses.expenses_amount_check | CHECK ((amount > (0)::numeric))
-constraint | expenses.expenses_category_check | CHECK ((category = ANY (ARRAY['rent'::text, 'utilities'::text, 'salary'::text, 'transport'::text, 'marketing'::text, 'packaging'::text, 'tax'::text, 'other'::text])))
+constraint | expenses.expenses_category_check | CHECK ((category = ANY (ARRAY['rent'::text, 'utilities'::text, 'office'::text, 'salary'::text, 'salary_advance'::text, 'courier'::text, 'transport'::text, 'marketing'::text, 'tax'::text, 'other'::text, 'packaging'::text])))
 constraint | expenses.expenses_kind_check | CHECK ((kind = ANY (ARRAY['expense'::text, 'reversal'::text])))
 constraint | expenses.expenses_note_check | CHECK (((char_length(TRIM(BOTH FROM note)) > 0) AND (char_length(note) <= 500)))
 constraint | expenses.expenses_paid_from_check | CHECK ((paid_from = ANY (ARRAY['cash'::text, 'bank'::text])))
@@ -1560,6 +1608,7 @@ constraint | goods_receipt_lines.goods_receipt_lines_receipt_id_fkey | FOREIGN K
 constraint | goods_receipt_lines.goods_receipt_lines_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | goods_receipt_lines.goods_receipt_lines_store_id_id_key | UNIQUE (store_id, id)
 constraint | goods_receipt_lines.goods_receipt_lines_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE RESTRICT
+constraint | goods_receipts.goods_receipts_copied_from_fkey | FOREIGN KEY (store_id, copied_from_id) REFERENCES public.goods_receipts(store_id, id)
 constraint | goods_receipts.goods_receipts_created_by_fkey | FOREIGN KEY (store_id, created_by) REFERENCES public.users(store_id, id)
 constraint | goods_receipts.goods_receipts_pkey | PRIMARY KEY (id)
 constraint | goods_receipts.goods_receipts_posted_by_fkey | FOREIGN KEY (store_id, posted_by) REFERENCES public.users(store_id, id)
@@ -1658,10 +1707,14 @@ constraint | order_transfers.order_transfers_pkey | PRIMARY KEY (id)
 constraint | order_transfers.order_transfers_recorded_by_fkey | FOREIGN KEY (store_id, recorded_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | order_transfers.order_transfers_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | order_transfers.order_transfers_voided_by_fkey | FOREIGN KEY (store_id, voided_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | order_window_changes.order_window_changes_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE CASCADE
+constraint | order_window_changes.order_window_changes_pkey | PRIMARY KEY (id)
+constraint | order_window_changes.order_window_changes_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | orders.chk_orders_address_source | CHECK ((address_source = ANY (ARRAY['text'::text, 'autocomplete'::text, 'pin'::text, 'courier_fix'::text])))
 constraint | orders.chk_orders_apartment_len | CHECK (((char_length(apartment) >= 1) AND (char_length(apartment) <= 100)))
 constraint | orders.chk_orders_building_len | CHECK (((char_length(building) >= 1) AND (char_length(building) <= 100)))
 constraint | orders.chk_orders_carrier_name | CHECK (((carrier_name IS NULL) OR ((char_length(btrim(carrier_name)) >= 1) AND (char_length(btrim(carrier_name)) <= 60))))
+constraint | orders.chk_orders_chosen_day | CHECK (((delivery_time_choice IS DISTINCT FROM 'date'::text) OR ((promised_from IS NOT NULL) AND (promised_from = promised_to))))
 constraint | orders.chk_orders_city | CHECK (((city IS NULL) OR public.is_delivery_city(city)))
 constraint | orders.chk_orders_confirmed_total | CHECK (((confirmed_total IS NULL) OR (confirmed_total >= (0)::numeric)))
 constraint | orders.chk_orders_delivery_kind | CHECK (((delivery_kind IS NULL) OR (delivery_kind = ANY (ARRAY['own_courier'::text, 'external'::text, 'post'::text, 'pickup'::text]))))
@@ -1677,7 +1730,11 @@ constraint | orders.chk_orders_location_pair | CHECK (((delivery_lat IS NULL) = 
 constraint | orders.chk_orders_location_source | CHECK (((delivery_lat IS NULL) OR (address_source = ANY (ARRAY['autocomplete'::text, 'pin'::text, 'courier_fix'::text]))))
 constraint | orders.chk_orders_method_name | CHECK (((delivery_method_id IS NULL) OR (delivery_method_name IS NOT NULL)))
 constraint | orders.chk_orders_place_id_len | CHECK (((char_length(place_id) >= 1) AND (char_length(place_id) <= 300)))
+constraint | orders.chk_orders_promised | CHECK ((((promised_from IS NULL) = (promised_to IS NULL)) AND ((promised_from IS NULL) OR (promised_to >= promised_from))))
+constraint | orders.chk_orders_slot | CHECK ((((delivery_slot_start IS NULL) = (delivery_slot_end IS NULL)) AND ((delivery_slot_id IS NULL) OR (delivery_slot_start IS NOT NULL)) AND ((delivery_slot_start IS NULL) OR (NOT (delivery_time_choice IS DISTINCT FROM 'date'::text)))))
+constraint | orders.chk_orders_slot_order | CHECK (((delivery_slot_start IS NULL) OR (delivery_slot_end > delivery_slot_start)))
 constraint | orders.chk_orders_source | CHECK ((source = ANY (ARRAY['online'::text, 'phone'::text, 'whatsapp'::text])))
+constraint | orders.chk_orders_time_choice | CHECK ((delivery_time_choice = ANY (ARRAY['asap'::text, 'date'::text])))
 constraint | orders.chk_orders_tracking_ref | CHECK (((tracking_ref IS NULL) OR ((char_length(btrim(tracking_ref)) >= 1) AND (char_length(btrim(tracking_ref)) <= 100))))
 constraint | orders.chk_orders_user_or_manual | CHECK (((user_id IS NOT NULL) OR (source <> 'online'::text)))
 constraint | orders.orders_carrier_user_id_fkey | FOREIGN KEY (store_id, carrier_user_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
@@ -1686,6 +1743,7 @@ constraint | orders.orders_courier_id_fkey | FOREIGN KEY (store_id, courier_id) 
 constraint | orders.orders_courier_note_check | CHECK (((courier_note IS NULL) OR (char_length(courier_note) <= 500)))
 constraint | orders.orders_delivery_fee_azn_check | CHECK ((delivery_fee_azn >= (0)::numeric))
 constraint | orders.orders_delivery_method_id_fkey | FOREIGN KEY (store_id, delivery_method_id) REFERENCES public.delivery_methods(store_id, id) ON DELETE SET NULL (delivery_method_id)
+constraint | orders.orders_delivery_slot_id_fkey | FOREIGN KEY (store_id, delivery_slot_id) REFERENCES public.delivery_slots(store_id, id) ON DELETE SET NULL (delivery_slot_id)
 constraint | orders.orders_entered_by_fkey | FOREIGN KEY (store_id, entered_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | orders.orders_pkey | PRIMARY KEY (id)
 constraint | orders.orders_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
@@ -1815,6 +1873,7 @@ constraint | site_settings.site_settings_free_delivery_threshold_azn_check | CHE
 constraint | site_settings.site_settings_pkey | PRIMARY KEY (id)
 constraint | site_settings.site_settings_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | site_settings.site_settings_store_id_key | UNIQUE (store_id)
+constraint | site_settings.site_settings_storefront_theme_check | CHECK ((storefront_theme = ANY (ARRAY['d'::text, 'bayram'::text])))
 constraint | size_guides.size_guides_category_id_fkey | FOREIGN KEY (store_id, category_id) REFERENCES public.categories(store_id, id) ON DELETE CASCADE
 constraint | size_guides.size_guides_pkey | PRIMARY KEY (id)
 constraint | size_guides.size_guides_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
@@ -1990,6 +2049,77 @@ BEGIN
   INSERT INTO public.delivery_methods (store_id, name, price, free_over, reach_all, is_pickup, kind, position)
   VALUES (v_store, 'Mağazadan götürmə', 0, NULL, true, true, 'pickup', 3);
   RETURN 4;
+END;
+$function$
+
+function | add_goods_receipt_line(p_receipt_id uuid, p_variant_id uuid, p_quantity integer, p_unit_cost numeric, p_sort_order integer, p_entry_id uuid, p_match_cost boolean) | CREATE OR REPLACE FUNCTION public.add_goods_receipt_line(p_receipt_id uuid, p_variant_id uuid, p_quantity integer, p_unit_cost numeric DEFAULT NULL::numeric, p_sort_order integer DEFAULT 0, p_entry_id uuid DEFAULT NULL::uuid, p_match_cost boolean DEFAULT false)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_cost numeric(10,2) := p_unit_cost;
+  v_status text;
+  v_line public.goods_receipt_lines%ROWTYPE;
+  v_before numeric;
+  v_repeated boolean := false;
+BEGIN
+  -- One entry at a time per receipt: two screens cannot both miss the line the other one is making.
+  SELECT r.status INTO v_status FROM public.goods_receipts r
+  WHERE r.store_id = v_store AND r.id = p_receipt_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Receipt not found: %', p_receipt_id USING ERRCODE = 'P0002';
+  END IF;
+  IF v_status <> 'draft' THEN
+    RAISE EXCEPTION 'Receipt % is % and takes no lines', p_receipt_id, v_status USING ERRCODE = 'ST003';
+  END IF;
+
+  IF p_entry_id IS NOT NULL THEN
+    SELECT l.* INTO v_line FROM public.goods_receipt_lines l
+    WHERE l.store_id = v_store AND l.receipt_id = p_receipt_id AND p_entry_id = ANY (l.entry_ids);
+    v_repeated := FOUND;
+  END IF;
+
+  IF NOT v_repeated THEN
+    SELECT l.* INTO v_line
+    FROM public.goods_receipt_lines l
+    LEFT JOIN public.goods_receipt_line_costs c ON c.store_id = v_store AND c.line_id = l.id
+    WHERE p_entry_id IS NOT NULL
+      AND l.store_id = v_store AND l.receipt_id = p_receipt_id AND l.variant_id = p_variant_id
+      AND l.quantity + p_quantity <= 999999
+      AND CASE
+        -- No cost said: the line that has none yet, or the product's only line.
+        WHEN v_cost IS NULL THEN c.unit_cost IS NULL OR (
+          SELECT count(*) FROM public.goods_receipt_lines o
+          WHERE o.store_id = v_store AND o.receipt_id = p_receipt_id AND o.variant_id = p_variant_id) = 1
+        ELSE p_match_cost AND c.unit_cost = v_cost
+      END
+    ORDER BY (c.unit_cost IS NULL) DESC, l.sort_order, l.id
+    LIMIT 1;
+
+    IF FOUND THEN
+      v_before := v_line.quantity;
+      UPDATE public.goods_receipt_lines l
+      SET quantity = l.quantity + p_quantity,
+          entry_ids = l.entry_ids || p_entry_id
+      WHERE l.id = v_line.id RETURNING l.* INTO v_line;
+    ELSE
+      INSERT INTO public.goods_receipt_lines (receipt_id, variant_id, quantity, sort_order, entry_ids)
+      VALUES (p_receipt_id, p_variant_id, p_quantity, p_sort_order,
+              CASE WHEN p_entry_id IS NULL THEN '{}'::uuid[] ELSE ARRAY[p_entry_id] END)
+      RETURNING * INTO v_line;
+      IF v_cost IS NOT NULL THEN
+        INSERT INTO public.goods_receipt_line_costs (line_id, unit_cost) VALUES (v_line.id, v_cost);
+      END IF;
+    END IF;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'id', v_line.id, 'receipt_id', v_line.receipt_id, 'variant_id', v_line.variant_id,
+    'quantity', v_line.quantity, 'sort_order', v_line.sort_order, 'created_at', v_line.created_at,
+    'unit_cost', (SELECT c.unit_cost FROM public.goods_receipt_line_costs c WHERE c.line_id = v_line.id),
+    'previous_quantity', v_before, 'repeated', v_repeated);
 END;
 $function$
 
@@ -2345,45 +2475,6 @@ BEGIN
   SET position = (o.ord - 1)::integer
   FROM unnest(p_ids) WITH ORDINALITY AS o(id, ord)
   WHERE c.id = o.id AND c.store_id = v_store;
-END;
-$function$
-
-function | admin_save_bundle(p_bundle_id uuid, p_name text, p_bundle_price numeric, p_is_active boolean, p_actor_id uuid, p_lines jsonb) | CREATE OR REPLACE FUNCTION public.admin_save_bundle(p_bundle_id uuid, p_name text, p_bundle_price numeric, p_is_active boolean, p_actor_id uuid, p_lines jsonb)
- RETURNS uuid
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-DECLARE
-  v_id uuid;
-  v_store_id uuid;
-BEGIN
-  PERFORM public.assert_row_in_store('bundles', p_bundle_id);
-  IF p_bundle_id IS NULL THEN
-    INSERT INTO public.bundles (name, bundle_price, is_active, created_by)
-    VALUES (p_name, p_bundle_price, COALESCE(p_is_active, true), p_actor_id)
-    RETURNING id, store_id INTO v_id, v_store_id;
-  ELSE
-    UPDATE public.bundles
-    SET name = p_name,
-        bundle_price = p_bundle_price,
-        is_active = COALESCE(p_is_active, true),
-        updated_at = now()
-    WHERE id = p_bundle_id
-    RETURNING id, store_id INTO v_id, v_store_id;
-
-    IF v_id IS NULL THEN
-      RAISE EXCEPTION 'Bundle not found' USING ERRCODE = 'ST016';
-    END IF;
-
-    DELETE FROM public.bundle_lines WHERE bundle_id = v_id;
-  END IF;
-
-  INSERT INTO public.bundle_lines (bundle_id, store_id, variant_id, quantity)
-  SELECT v_id, v_store_id, (line->>'variant_id')::uuid, (line->>'quantity')::integer
-  FROM jsonb_array_elements(COALESCE(p_lines, '[]'::jsonb)) AS line;
-
-  RETURN v_id;
 END;
 $function$
 
@@ -2781,9 +2872,6 @@ BEGIN
   IF v_order.status NOT IN ('pending'::public.order_status, 'phone_verified'::public.order_status) THEN
     RAISE EXCEPTION 'The delivery can only change before a courier is assigned' USING ERRCODE = 'OR001';
   END IF;
-  IF p_city IS NULL OR NOT public.is_delivery_city(p_city) THEN
-    RAISE EXCEPTION 'Unknown city: %', p_city USING ERRCODE = 'DL001';
-  END IF;
 
   SELECT m.id, m.name, m.price, m.free_over, m.reach_all, m.is_pickup, m.kind INTO v_method
   FROM public.delivery_methods AS m
@@ -2791,7 +2879,11 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Delivery method not available: %', p_method USING ERRCODE = 'DL002';
   END IF;
-  IF NOT v_method.reach_all AND NOT EXISTS (
+  -- #508: pickup asks for no city; a city that is given is still checked.
+  IF (p_city IS NULL AND NOT v_method.is_pickup) OR (p_city IS NOT NULL AND NOT public.is_delivery_city(p_city)) THEN
+    RAISE EXCEPTION 'Unknown city: %', p_city USING ERRCODE = 'DL001';
+  END IF;
+  IF p_city IS NOT NULL AND NOT v_method.reach_all AND NOT EXISTS (
        SELECT 1 FROM public.delivery_method_cities AS dc WHERE dc.method_id = v_method.id AND dc.city = p_city) THEN
     RAISE EXCEPTION 'Delivery method % does not reach %', v_method.name, p_city USING ERRCODE = 'DL003';
   END IF;
@@ -2804,9 +2896,79 @@ BEGIN
       delivery_method_name = v_method.name,
       is_pickup = v_method.is_pickup,
       delivery_kind = v_method.kind,
-      delivery_fee_azn = v_fee
+      delivery_fee_azn = v_fee,
+      -- A slot is for pickup or for delivery: a change between them gives the place back, the hours stay readable.
+      delivery_slot_id = CASE WHEN o.is_pickup = v_method.is_pickup THEN o.delivery_slot_id END
   WHERE o.id = p_order;
   RETURN v_fee;
+END;
+$function$
+
+function | apply_order_schedule(p_order uuid, p_schedule jsonb) | CREATE OR REPLACE FUNCTION public.apply_order_schedule(p_order uuid, p_schedule jsonb)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_choice text := p_schedule->>'choice';
+  v_order record;
+  v_window record;
+  v_now timestamp;
+  v_day date;
+  v_slot record;
+BEGIN
+  SELECT o.store_id, o.delivery_method_id, o.is_pickup, o.created_at INTO v_order
+  FROM public.orders AS o WHERE o.id = p_order;
+  SELECT * INTO v_window
+  FROM public.compute_delivery_window(v_order.store_id, v_order.delivery_method_id, v_order.created_at);
+
+  IF v_choice IS NULL OR v_choice = 'asap' THEN
+    UPDATE public.orders AS o
+    SET delivery_time_choice = v_choice, promised_from = v_window.promised_from, promised_to = v_window.promised_to
+    WHERE o.id = p_order;
+    RETURN;
+  END IF;
+  IF v_choice <> 'date' OR COALESCE(p_schedule->>'date', '') !~ '^\d{4}-\d{2}-\d{2}$' THEN
+    RAISE EXCEPTION 'The time answer is asap or a date' USING ERRCODE = '22023';
+  END IF;
+
+  v_day := (p_schedule->>'date')::date;
+  v_now := v_order.created_at AT TIME ZONE 'Asia/Baku';
+  IF v_day > v_now::date + 30 THEN
+    RAISE EXCEPTION 'The day is more than 30 days ahead' USING ERRCODE = 'OR020';
+  END IF;
+  IF v_window.earliest IS NULL OR v_day < v_window.earliest
+     OR NOT public.is_delivery_working_day(v_order.store_id, v_day) THEN
+    RAISE EXCEPTION 'The day cannot be chosen: %', v_day USING ERRCODE = 'OR021';
+  END IF;
+
+  IF public.delivery_slots_enabled(v_order.store_id)
+     AND EXISTS (SELECT 1 FROM public.delivery_slots AS s
+                 WHERE s.store_id = v_order.store_id AND s.is_pickup = v_order.is_pickup) THEN
+    -- The row lock makes a second order for the slot wait and count again. It is the last lock of a placement
+    -- (after the coupon and the variants), so two placements cannot wait for each other.
+    SELECT s.id, s.start_time, s.end_time, s.capacity INTO v_slot
+    FROM public.delivery_slots AS s
+    WHERE s.id::text = p_schedule->>'slot_id' AND s.store_id = v_order.store_id AND s.is_pickup = v_order.is_pickup
+    FOR UPDATE;
+    -- #617: the hours must start more than the store's lead time after the order is placed.
+    IF NOT FOUND OR v_day + v_slot.start_time
+                    <= v_now + make_interval(mins => public.delivery_slot_lead_minutes(v_order.store_id)) THEN
+      RAISE EXCEPTION 'The hours cannot be chosen' USING ERRCODE = 'OR021';
+    END IF;
+    IF public.delivery_slot_taken(v_order.store_id, v_slot.id, v_day) >= v_slot.capacity THEN
+      RAISE EXCEPTION 'The hours are full' USING ERRCODE = 'OR022';
+    END IF;
+    UPDATE public.orders AS o
+    SET delivery_time_choice = 'date', promised_from = v_day, promised_to = v_day,
+        delivery_slot_id = v_slot.id, delivery_slot_start = v_slot.start_time, delivery_slot_end = v_slot.end_time
+    WHERE o.id = p_order;
+  ELSE
+    UPDATE public.orders AS o
+    SET delivery_time_choice = 'date', promised_from = v_day, promised_to = v_day
+    WHERE o.id = p_order;
+  END IF;
 END;
 $function$
 
@@ -3206,6 +3368,204 @@ BEGIN
 END;
 $function$
 
+function | audit_discounted_counter_sale() | CREATE OR REPLACE FUNCTION public.audit_discounted_counter_sale()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_line_discount numeric;
+  v_below_list numeric;
+  v_lines integer;
+  v_list_total numeric;
+BEGIN
+  SELECT COALESCE(sum(l.line_discount), 0),
+         COALESCE(sum(GREATEST(l.list_unit_price - l.charged_unit_price, 0) * l.quantity), 0),
+         count(*) FILTER (WHERE l.line_discount > 0 OR l.charged_unit_price < l.list_unit_price),
+         COALESCE(sum(l.list_unit_price * l.quantity), 0)
+  INTO v_line_discount, v_below_list, v_lines, v_list_total
+  FROM public.counter_sale_lines l
+  WHERE l.store_id = NEW.store_id AND l.sale_id = NEW.id;
+
+  IF NEW.owner_discount > 0 OR v_line_discount > 0 OR v_below_list > 0 THEN
+    INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
+    VALUES (NEW.store_id, NEW.cashier_id, 'discounted_counter_sale', 'counter_sale', NEW.id,
+            jsonb_build_object(
+              'cashier_id', NEW.cashier_id,
+              'sale_discount', NEW.owner_discount,
+              'line_discount', v_line_discount,
+              'below_list', v_below_list,
+              'discounted_lines', v_lines,
+              'list_total', v_list_total,
+              'total', NEW.total_amount,
+              'status', NEW.status));
+  END IF;
+  RETURN NULL;
+END;
+$function$
+
+function | audit_entity_label(p_entity text, p_id uuid) | CREATE OR REPLACE FUNCTION public.audit_entity_label(p_entity text, p_id uuid)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT public.audit_entity_label_in(public.default_store_id(), p_entity, p_id)
+$function$
+
+function | audit_entity_label_in(p_store uuid, p_entity text, p_id uuid) | CREATE OR REPLACE FUNCTION public.audit_entity_label_in(p_store uuid, p_entity text, p_id uuid)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT CASE p_entity
+    WHEN 'product' THEN (
+      SELECT pt.title FROM public.product_translations pt
+      WHERE pt.store_id = p_store AND pt.product_id = p_id
+      ORDER BY (pt.lang_code = 'az') DESC, pt.lang_code LIMIT 1)
+    WHEN 'product_variant' THEN (
+      SELECT concat_ws(' · ',
+               (SELECT pt.title FROM public.product_translations pt
+                WHERE pt.store_id = p_store AND pt.product_id = pv.product_id
+                ORDER BY (pt.lang_code = 'az') DESC, pt.lang_code LIMIT 1),
+               NULLIF(pv.sku, ''))
+      FROM public.product_variants pv WHERE pv.store_id = p_store AND pv.id = p_id)
+    WHEN 'order' THEN (
+      SELECT '#' || upper(left(o.id::text, 8)) FROM public.orders o WHERE o.store_id = p_store AND o.id = p_id)
+    WHEN 'supplier' THEN (SELECT s.name FROM public.suppliers s WHERE s.store_id = p_store AND s.id = p_id)
+    WHEN 'category' THEN (
+      SELECT ct.title FROM public.category_translations ct
+      WHERE ct.store_id = p_store AND ct.category_id = p_id
+      ORDER BY (ct.lang_code = 'az') DESC, ct.lang_code LIMIT 1)
+    WHEN 'brand' THEN (SELECT b.name FROM public.brand_entries b WHERE b.store_id = p_store AND b.id = p_id)
+    WHEN 'coupon' THEN (SELECT c.code FROM public.coupons c WHERE c.store_id = p_store AND c.id = p_id)
+    WHEN 'banner' THEN (SELECT b.title FROM public.banners b WHERE b.store_id = p_store AND b.id = p_id)
+    WHEN 'goods_receipt' THEN (
+      SELECT g.receipt_number FROM public.goods_receipts g WHERE g.store_id = p_store AND g.id = p_id)
+    WHEN 'goods_receipt_line' THEN (
+      SELECT concat_ws(' · ', g.receipt_number, public.audit_entity_label_in(p_store, 'product_variant', l.variant_id))
+      FROM public.goods_receipt_lines l
+      JOIN public.goods_receipts g ON g.id = l.receipt_id AND g.store_id = l.store_id
+      WHERE l.store_id = p_store AND l.id = p_id)
+    WHEN 'stocktake' THEN (
+      SELECT concat_ws(' · ', s.stocktake_number, NULLIF(s.title, ''))
+      FROM public.stocktakes s WHERE s.store_id = p_store AND s.id = p_id)
+    WHEN 'counter_sale' THEN (
+      SELECT '#' || cs.sale_number::text FROM public.counter_sales cs WHERE cs.store_id = p_store AND cs.id = p_id)
+    WHEN 'reservation' THEN (
+      SELECT r.reservation_number FROM public.reservations r WHERE r.store_id = p_store AND r.id = p_id)
+    WHEN 'delivery_method' THEN (
+      SELECT d.name FROM public.delivery_methods d WHERE d.store_id = p_store AND d.id = p_id)
+    WHEN 'user' THEN (SELECT u.full_name FROM public.users u WHERE u.store_id = p_store AND u.id = p_id)
+    WHEN 'store_role' THEN (SELECT r.name FROM public.store_roles r WHERE r.store_id = p_store AND r.id = p_id)
+    ELSE NULL
+  END
+$function$
+
+function | audit_jsonb_changes(p_old jsonb, p_new jsonb) | CREATE OR REPLACE FUNCTION public.audit_jsonb_changes(p_old jsonb, p_new jsonb)
+ RETURNS jsonb
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE(jsonb_object_agg(k.key, jsonb_build_array(p_old -> k.key, p_new -> k.key)), '{}'::jsonb)
+  FROM (SELECT jsonb_object_keys(COALESCE(p_old, '{}'::jsonb) || COALESCE(p_new, '{}'::jsonb)) AS key) k
+  WHERE (p_old -> k.key) IS DISTINCT FROM (p_new -> k.key)
+$function$
+
+function | audit_log_fill_actor_name() | CREATE OR REPLACE FUNCTION public.audit_log_fill_actor_name()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.actor_id IS NOT NULL AND NEW.actor_name IS NULL THEN
+    SELECT NULLIF(btrim(u.full_name), '') INTO NEW.actor_name
+    FROM public.users u WHERE u.id = NEW.actor_id AND u.store_id = NEW.store_id;
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
+function | audit_log_fill_labels() | CREATE OR REPLACE FUNCTION public.audit_log_fill_labels()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_label text;
+  v_key text;
+  v_name_key text;
+  v_id text;
+  v_name text;
+  v_uuid constant text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
+BEGIN
+  IF jsonb_typeof(NEW.changes) IS DISTINCT FROM 'object' THEN
+    RETURN NEW;
+  END IF;
+  BEGIN
+    IF NEW.entity_id IS NOT NULL AND NOT (NEW.changes ? 'label') THEN
+      v_label := public.audit_entity_label_in(NEW.store_id, NEW.entity, NEW.entity_id);
+      IF v_label IS NOT NULL AND v_label <> '' THEN
+        NEW.changes := NEW.changes || jsonb_build_object('label', v_label);
+      END IF;
+    END IF;
+    FOREACH v_key IN ARRAY ARRAY['courier_id', 'old_courier_id', 'carrier_id', 'old_carrier_id', 'cashier_id',
+                                 'from', 'to'] LOOP
+      -- 'from' and 'to' are people only on a courier reassign line.
+      CONTINUE WHEN v_key IN ('from', 'to') AND NEW.action <> 'reassign_order_carrier';
+      v_name_key := regexp_replace(v_key, '_id$', '') || '_name';
+      CONTINUE WHEN NEW.changes ? v_name_key OR jsonb_typeof(NEW.changes -> v_key) IS DISTINCT FROM 'string';
+      v_id := NEW.changes ->> v_key;
+      CONTINUE WHEN v_id !~ v_uuid;
+      SELECT u.full_name INTO v_name FROM public.users u WHERE u.store_id = NEW.store_id AND u.id = v_id::uuid;
+      IF v_name IS NOT NULL AND v_name <> '' THEN
+        NEW.changes := NEW.changes || jsonb_build_object(v_name_key, v_name);
+      END IF;
+    END LOOP;
+  EXCEPTION WHEN OTHERS THEN
+    -- A name is a convenience; the line itself must still be written.
+    RAISE WARNING 'audit_log_fill_labels: %', SQLERRM;
+  END;
+  RETURN NEW;
+END;
+$function$
+
+function | audit_order_address_change() | CREATE OR REPLACE FUNCTION public.audit_order_address_change()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
+  VALUES (NEW.store_id, NEW.changed_by, 'change_order_address', 'order', NEW.order_id,
+          jsonb_strip_nulls(jsonb_build_object(
+            'changes', public.audit_jsonb_changes(NEW.old_value, NEW.new_value),
+            'reason', NEW.reason,
+            'by', NEW.kind)));
+  RETURN NULL;
+END;
+$function$
+
+function | audit_order_window_change() | CREATE OR REPLACE FUNCTION public.audit_order_window_change()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
+  VALUES (NEW.store_id, NEW.changed_by, 'set_order_delivery_window', 'order', NEW.order_id,
+          jsonb_build_object('changes', public.audit_jsonb_changes(NEW.old_value, NEW.new_value)));
+  RETURN NULL;
+END;
+$function$
+
 function | auth_ip_blocked(p_ip text) | CREATE OR REPLACE FUNCTION public.auth_ip_blocked(p_ip text)
  RETURNS boolean
  LANGUAGE sql
@@ -3213,6 +3573,25 @@ function | auth_ip_blocked(p_ip text) | CREATE OR REPLACE FUNCTION public.auth_i
  SET search_path TO ''
 AS $function$
   SELECT EXISTS (SELECT 1 FROM public.auth_ip_blocks AS b WHERE b.ip = p_ip AND b.unblocked_at IS NULL);
+$function$
+
+function | bank_backdated_expenses(p_store_id uuid, p_since timestamp with time zone) | CREATE OR REPLACE FUNCTION public.bank_backdated_expenses(p_store_id uuid, p_since timestamp with time zone)
+ RETURNS numeric
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE(sum(CASE WHEN x.kind = 'reversal' THEN -x.amount ELSE x.amount END), 0)::numeric(14,2)
+  FROM public.expenses x
+  LEFT JOIN public.expenses o ON o.id = x.reverses_id
+  WHERE x.store_id = p_store_id
+    AND x.created_at >= p_since
+    AND COALESCE(o.paid_from, x.paid_from) = 'bank'
+    AND EXISTS (
+      SELECT 1 FROM public.bank_checks c
+      WHERE c.store_id = p_store_id
+        AND c.created_at <= COALESCE(o.created_at, x.created_at)
+        AND public.money_day(c.created_at) > COALESCE(o.spent_on, x.spent_on))
 $function$
 
 function | bank_expected(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.bank_expected(p_store_id uuid)
@@ -3234,6 +3613,7 @@ DECLARE
   v_days jsonb;
   v_transit numeric;
   v_transit_comm numeric;
+  v_back numeric;
 BEGIN
   SELECT c.* INTO v_start FROM public.bank_checks c WHERE c.store_id = p_store_id AND c.kind = 'start';
   SELECT s.commission_pct INTO v_rate FROM public.bank_settings s WHERE s.store_id = p_store_id;
@@ -3245,8 +3625,10 @@ BEGIN
   WHERE c.store_id = p_store_id
     AND NOT EXISTS (SELECT 1 FROM public.bank_checks n WHERE n.prev_check_id = c.id);
   v_now := public.bank_totals(p_store_id);
+  v_back := public.bank_backdated_expenses(p_store_id, v_last.created_at);
   FOR v_key, v_val IN SELECT t.key, t.value FROM jsonb_each_text(v_now) t LOOP
-    v_delta := v_val::numeric - COALESCE((v_last.totals ->> v_key)::numeric, 0);
+    v_delta := v_val::numeric - COALESCE((v_last.totals ->> v_key)::numeric, 0)
+      + CASE WHEN v_key = 'expense' THEN v_back ELSE 0 END;
     v_since := v_since || jsonb_build_object(v_key, v_delta);
     v_sum := v_sum + v_delta;
   END LOOP;
@@ -3285,6 +3667,7 @@ BEGIN
     'last_check_difference', v_last.difference,
     'totals', v_now,
     'since', v_since,
+    'backdated_expenses', v_back,
     'expected_in_bank', (v_last.actual_balance + v_sum)::numeric(14,2),
     'in_transit', v_transit::numeric(14,2),
     'in_transit_commission', v_transit_comm,
@@ -3396,7 +3779,7 @@ AS $function$
   )
 $function$
 
-function | break_gift_boxes(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.break_gift_boxes(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid)
+function | break_bundles(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.break_bundles(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -3459,6 +3842,20 @@ BEGIN
   RETURN jsonb_build_object('id', v_break, 'boxes', p_boxes, 'box_cost_out', v_out, 'parts_value_in', v_in,
                             'loss', v_out - v_in);
 END;
+$function$
+
+function | bundle_max_boxes(p_product_id uuid) | CREATE OR REPLACE FUNCTION public.bundle_max_boxes(p_product_id uuid)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE(min(floor(GREATEST(pv.on_hand - COALESCE((
+           SELECT sum(r.quantity) FROM public.reservations r
+           WHERE r.variant_id = pv.id AND r.status = 'active'), 0), 0) / bp.quantity))::integer, 0)
+  FROM public.bundle_parts bp
+  JOIN public.product_variants pv ON pv.id = bp.variant_id
+  WHERE bp.box_product_id = p_product_id AND pv.track_stock;
 $function$
 
 function | cancel_failed_delivery(p_order uuid, p_fault text, p_actor uuid, p_reason text) | CREATE OR REPLACE FUNCTION public.cancel_failed_delivery(p_order uuid, p_fault text, p_actor uuid, p_reason text DEFAULT NULL::text)
@@ -3529,6 +3926,25 @@ BEGIN
 END;
 $function$
 
+function | cash_backdated_expenses(p_store_id uuid, p_since timestamp with time zone) | CREATE OR REPLACE FUNCTION public.cash_backdated_expenses(p_store_id uuid, p_since timestamp with time zone)
+ RETURNS numeric
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE(sum(CASE WHEN x.kind = 'reversal' THEN -x.amount ELSE x.amount END), 0)::numeric(12,2)
+  FROM public.expenses x
+  LEFT JOIN public.expenses o ON o.id = x.reverses_id
+  WHERE x.store_id = p_store_id
+    AND x.created_at >= p_since
+    AND COALESCE(o.paid_from, x.paid_from) = 'cash'
+    AND EXISTS (
+      SELECT 1 FROM public.cash_closes c
+      WHERE c.store_id = p_store_id
+        AND c.closed_at <= COALESCE(o.created_at, x.created_at)
+        AND public.money_day(c.closed_at) > COALESCE(o.spent_on, x.spent_on))
+$function$
+
 function | cash_box_expected(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.cash_box_expected(p_store_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3543,6 +3959,7 @@ DECLARE
   v_key text;
   v_val text;
   v_delta numeric;
+  v_back numeric;
 BEGIN
   -- The last row of the chain: the start or close no close follows yet.
   SELECT c.* INTO v_last FROM public.cash_closes c
@@ -3552,8 +3969,10 @@ BEGIN
     RETURN jsonb_build_object('started', false);
   END IF;
   v_now := public.cash_box_totals(p_store_id);
+  v_back := public.cash_backdated_expenses(p_store_id, v_last.closed_at);
   FOR v_key, v_val IN SELECT t.key, t.value FROM jsonb_each_text(v_now) t LOOP
-    v_delta := v_val::numeric - COALESCE((v_last.totals ->> v_key)::numeric, 0);
+    v_delta := v_val::numeric - COALESCE((v_last.totals ->> v_key)::numeric, 0)
+      + CASE WHEN v_key = 'expense' THEN v_back ELSE 0 END;
     v_period := v_period || jsonb_build_object(v_key, v_delta);
     v_sum := v_sum + v_delta;
   END LOOP;
@@ -3565,6 +3984,7 @@ BEGIN
     'opening', v_last.kept_amount,
     'totals', v_now,
     'period', v_period,
+    'backdated_expenses', v_back,
     'expected', (v_last.kept_amount + v_sum)::numeric(12,2));
 END;
 $function$
@@ -3950,6 +4370,29 @@ EXCEPTION WHEN unique_violation THEN
 END;
 $function$
 
+function | compute_delivery_window(p_store uuid, p_method uuid, p_placed_at timestamp with time zone) | CREATE OR REPLACE FUNCTION public.compute_delivery_window(p_store uuid, p_method uuid, p_placed_at timestamp with time zone)
+ RETURNS TABLE(earliest date, promised_from date, promised_to date)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER ROWS 1
+ SET search_path TO ''
+AS $function$
+  WITH start AS (
+    SELECT l.t::date + (l.t::time >= public.delivery_cutoff_time(p_store))::integer AS day,
+           public.delivery_working_weekdays(p_store) AS weekdays
+    FROM (SELECT p_placed_at AT TIME ZONE 'Asia/Baku' AS t) AS l
+  ), work AS (
+    SELECT g.day::date AS day, row_number() OVER (ORDER BY g.day) - 1 AS n
+    FROM start AS s, generate_series(s.day, s.day + 500, interval '1 day') AS g(day)
+    WHERE extract(isodow FROM g.day)::integer = ANY (s.weekdays)
+      AND NOT EXISTS (SELECT 1 FROM public.delivery_closed_days AS c WHERE c.store_id = p_store AND c.day = g.day::date)
+  )
+  SELECT (SELECT w.day FROM work AS w WHERE w.n = COALESCE(m.eta_min_days, 0)),
+         (SELECT w.day FROM work AS w WHERE w.n = m.eta_min_days),
+         (SELECT w.day FROM work AS w WHERE w.n = m.eta_max_days)
+  FROM public.delivery_methods AS m
+  WHERE m.id = p_method AND m.store_id = p_store;
+$function$
+
 function | confirm_assembly(p_batch_id uuid, p_boxes integer, p_idempotency_key text, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.confirm_assembly(p_batch_id uuid, p_boxes integer, p_idempotency_key text, p_actor_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -4057,6 +4500,44 @@ BEGIN
   UPDATE public.courier_handovers SET status = 'confirmed', confirmed_by = p_session_user, confirmed_at = now()
   WHERE id = p_id RETURNING * INTO v_row;
   RETURN to_jsonb(v_row);
+END;
+$function$
+
+function | confirm_order_with_window(p_order uuid, p_actor uuid, p_day date, p_start time without time zone, p_end time without time zone, p_fee numeric) | CREATE OR REPLACE FUNCTION public.confirm_order_with_window(p_order uuid, p_actor uuid, p_day date, p_start time without time zone DEFAULT NULL::time without time zone, p_end time without time zone DEFAULT NULL::time without time zone, p_fee numeric DEFAULT NULL::numeric)
+ RETURNS TABLE(old_status text, new_status text, delivery_fee_azn numeric, total_azn numeric, restocked_count integer, old_fee numeric)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_current public.order_status;
+BEGIN
+  IF p_actor IS NULL THEN
+    RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST054';
+  END IF;
+  PERFORM public.assert_row_in_store('orders', p_order);
+  PERFORM public.assert_row_in_store('users', p_actor);
+  PERFORM public.require_permission(p_actor, ARRAY['orders.manage']);
+
+  SELECT o.status INTO v_current FROM public.orders AS o WHERE o.id = p_order FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Order not found: %', p_order USING ERRCODE = 'ST050';
+  END IF;
+  IF v_current <> 'pending'::public.order_status THEN
+    RAISE EXCEPTION 'Delivery window can only be sent when confirming a pending order' USING ERRCODE = 'OR023';
+  END IF;
+
+  PERFORM public.set_order_delivery_window(p_order, p_actor, p_day, p_start, p_end);
+
+  IF p_fee IS NOT NULL THEN
+    RETURN QUERY
+    SELECT r.old_status, r.new_status, r.delivery_fee_azn, r.total_azn, r.restocked_count, r.old_fee
+    FROM public.set_order_status_with_fee(p_order, 'phone_verified'::public.order_status, p_actor, p_fee, NULL) AS r;
+  ELSE
+    RETURN QUERY
+    SELECT r.old_status, r.new_status, r.delivery_fee_azn, r.total_azn, r.restocked_count, NULL::numeric
+    FROM public.set_order_status(p_order, 'phone_verified'::public.order_status, p_actor, NULL) AS r;
+  END IF;
 END;
 $function$
 
@@ -4211,6 +4692,62 @@ begin
 end;
 $function$
 
+function | copy_reversed_goods_receipt(p_receipt_id uuid, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.copy_reversed_goods_receipt(p_receipt_id uuid, p_actor_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_src public.goods_receipts%ROWTYPE;
+  v_new_id uuid;
+  v_new_number text;
+  v_line record;
+  v_line_id uuid;
+BEGIN
+  SELECT r.* INTO v_src FROM public.goods_receipts r
+  WHERE r.store_id = v_store AND r.id = p_receipt_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Receipt not found: %', p_receipt_id USING ERRCODE = 'P0002';
+  END IF;
+  IF v_src.status <> 'reversed' THEN
+    RAISE EXCEPTION 'Only a reversed receipt can be copied; receipt is %', v_src.status USING ERRCODE = 'ST006';
+  END IF;
+
+  SELECT r.id, r.receipt_number INTO v_new_id, v_new_number FROM public.goods_receipts r
+  WHERE r.store_id = v_store AND r.copied_from_id = p_receipt_id;
+  IF FOUND THEN
+    RETURN jsonb_build_object('id', v_new_id, 'receipt_number', v_new_number, 'created', false);
+  END IF;
+
+  INSERT INTO public.goods_receipts (store_id, supplier_id, reference_note, note, status, created_by, copied_from_id)
+  VALUES (v_store, v_src.supplier_id, v_src.reference_note, v_src.note, 'draft', p_actor_id, p_receipt_id)
+  RETURNING id, receipt_number INTO v_new_id, v_new_number;
+
+  INSERT INTO public.goods_receipt_costs (store_id, receipt_id, additional_costs)
+  SELECT v_store, v_new_id, c.additional_costs FROM public.goods_receipt_costs c
+  WHERE c.store_id = v_store AND c.receipt_id = p_receipt_id;
+
+  FOR v_line IN
+    SELECT l.variant_id, l.quantity, c.unit_cost, row_number() OVER (ORDER BY l.sort_order, l.id) AS place
+    FROM public.goods_receipt_lines l
+    LEFT JOIN public.goods_receipt_line_costs c ON c.store_id = v_store AND c.line_id = l.id
+    WHERE l.store_id = v_store AND l.receipt_id = p_receipt_id
+    ORDER BY l.sort_order, l.id
+  LOOP
+    INSERT INTO public.goods_receipt_lines (store_id, receipt_id, variant_id, quantity, sort_order)
+    VALUES (v_store, v_new_id, v_line.variant_id, v_line.quantity, v_line.place)
+    RETURNING id INTO v_line_id;
+    IF v_line.unit_cost IS NOT NULL THEN
+      INSERT INTO public.goods_receipt_line_costs (store_id, line_id, unit_cost)
+      VALUES (v_store, v_line_id, v_line.unit_cost);
+    END IF;
+  END LOOP;
+
+  RETURN jsonb_build_object('id', v_new_id, 'receipt_number', v_new_number, 'created', true);
+END;
+$function$
+
 function | correct_variant_cost(p_variant_id uuid, p_new_cost numeric, p_note text, p_actor_id uuid, p_is_free boolean) | CREATE OR REPLACE FUNCTION public.correct_variant_cost(p_variant_id uuid, p_new_cost numeric, p_note text, p_actor_id uuid, p_is_free boolean DEFAULT false)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -4323,6 +4860,108 @@ function | counter_debt_lock(p_store_id uuid) | CREATE OR REPLACE FUNCTION publi
  SET search_path TO ''
 AS $function$
   SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('counter_debt:' || p_store_id::text, 0));
+$function$
+
+function | counter_lookup(p_query text, p_product_id uuid) | CREATE OR REPLACE FUNCTION public.counter_lookup(p_query text DEFAULT NULL::text, p_product_id uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  -- Letters folded before lower(), so I, İ, ı and i are one letter in any database locale.
+  c_from CONSTANT text := 'ƏəIİıŞşÇçÖöÜüĞğЁё';
+  c_to   CONSTANT text := 'eeiiissccoouuggее';
+  v_folded text;
+  v_patterns text[];
+  v_matched text := 'product';
+  v_ids uuid[];
+  v_packs numeric[];
+  v_items jsonb;
+BEGIN
+  IF p_product_id IS NOT NULL THEN
+    SELECT array_agg(v.id ORDER BY v.sort_order, v.id) INTO v_ids
+    FROM public.product_variants v
+    WHERE v.store_id = v_store AND v.product_id = p_product_id;
+  ELSE
+    v_matched := 'barcode';
+    SELECT array_agg(b.variant_id ORDER BY pv.sort_order, pv.id), array_agg(b.pack_quantity ORDER BY pv.sort_order, pv.id)
+    INTO v_ids, v_packs
+    FROM public.variant_barcodes b
+    JOIN public.product_variants pv ON pv.store_id = b.store_id AND pv.id = b.variant_id
+    WHERE b.store_id = v_store AND b.barcode = p_query;
+
+    IF v_ids IS NULL THEN
+      v_matched := 'search';
+      -- What the cashier typed matches literally: LIKE's own signs are escaped.
+      v_folded := lower(translate(p_query, c_from, c_to));
+      SELECT array_agg('%' || w || '%') INTO v_patterns
+      FROM regexp_split_to_table(regexp_replace(v_folded, '([\\%_])', '\\\1', 'g'), '\s+') w;
+      SELECT array_agg(f.id ORDER BY f.rn) INTO v_ids
+      FROM (
+        SELECT v.id, row_number() OVER (ORDER BY (lower(translate(v.sku, c_from, c_to)) = v_folded) DESC NULLS LAST, m.title, v.product_id, v.sort_order, v.id) AS rn
+        FROM public.product_variants v
+        LEFT JOIN LATERAL (
+          SELECT t.title FROM public.product_translations t
+          WHERE t.store_id = v_store AND t.product_id = v.product_id
+          ORDER BY (t.lang_code = 'az') DESC, t.lang_code LIMIT 1
+        ) m ON true
+        WHERE v.store_id = v_store
+          AND (lower(translate(v.sku, c_from, c_to)) LIKE ALL (v_patterns)
+            OR v.product_id IN (SELECT t.product_id FROM public.product_translations t
+                                WHERE t.store_id = v_store AND lower(translate(t.title, c_from, c_to)) LIKE ALL (v_patterns)))
+        ORDER BY rn LIMIT 20
+      ) f;
+    END IF;
+  END IF;
+
+  SELECT jsonb_agg(jsonb_build_object(
+      'variant_id', v.id,
+      'product_id', v.product_id,
+      'sku', v.sku,
+      'title', COALESCE((SELECT t.title FROM public.product_translations t
+                         WHERE t.store_id = v_store AND t.product_id = v.product_id
+                         ORDER BY (t.lang_code = 'az') DESC, t.lang_code LIMIT 1), v.sku, ''),
+      'image', (SELECT i.url FROM public.product_images i
+                WHERE i.store_id = v_store AND i.product_id = v.product_id
+                ORDER BY i.sort_order, i.id LIMIT 1),
+      'options', (SELECT COALESCE(jsonb_agg(jsonb_build_object('name', ot.name, 'value', ov.value)
+                                            ORDER BY ot.sort_order, ot.id), '[]'::jsonb)
+                  FROM public.variant_option_values vo
+                  JOIN public.product_option_values ov ON ov.store_id = vo.store_id AND ov.id = vo.option_value_id
+                  JOIN public.product_option_types ot ON ot.store_id = ov.store_id AND ot.id = ov.option_type_id
+                  WHERE vo.store_id = v_store AND vo.variant_id = v.id),
+      'price', v.price,
+      'on_hand', v.on_hand,
+      'available', a.available_quantity,
+      'reserved_quantity', a.reserved_quantity,
+      'pack_quantity', COALESCE(v_packs[x.n], 1),
+      -- A gift box lists its parts (S13), without prices; null for any other item.
+      'box_parts', CASE WHEN p.kind = 'bundle' THEN (
+        SELECT COALESCE(jsonb_agg(jsonb_build_object(
+            'title', COALESCE((SELECT t.title FROM public.product_translations t
+                               WHERE t.store_id = v_store AND t.product_id = cv.product_id
+                               ORDER BY (t.lang_code = 'az') DESC, t.lang_code LIMIT 1), cv.sku, ''),
+            'quantity', bp.quantity) ORDER BY bp.line_no), '[]'::jsonb)
+        FROM public.bundle_parts bp
+        JOIN public.product_variants cv ON cv.store_id = bp.store_id AND cv.id = bp.variant_id
+        WHERE bp.store_id = v_store AND bp.box_product_id = v.product_id) END,
+      -- Who holds the unit is shown only where nothing is free. A gift box batch's hold has no customer.
+      'reservations', CASE WHEN a.available_quantity <= 0 THEN (
+        SELECT COALESCE(jsonb_agg(jsonb_build_object('variant_id', r.variant_id, 'reservation_number', r.reservation_number,
+            'customer_name', COALESCE(r.customer_name, ''), 'quantity', r.quantity) ORDER BY r.created_at, r.id), '[]'::jsonb)
+        FROM public.reservations r
+        WHERE r.store_id = v_store AND r.variant_id = v.id AND r.status = 'active') ELSE '[]'::jsonb END
+    ) ORDER BY x.n)
+  INTO v_items
+  FROM unnest(v_ids) WITH ORDINALITY x(id, n)
+  JOIN public.product_variants v ON v.store_id = v_store AND v.id = x.id
+  JOIN public.products p ON p.store_id = v_store AND p.id = v.product_id
+  JOIN public.product_variant_availability a ON a.variant_id = v.id;
+
+  RETURN jsonb_build_object('matched_by', v_matched, 'items', COALESCE(v_items, '[]'::jsonb));
+END;
 $function$
 
 function | counter_return_split(p_sale uuid, p_total numeric) | CREATE OR REPLACE FUNCTION public.counter_return_split(p_sale uuid, p_total numeric)
@@ -5525,6 +6164,53 @@ AS $function$
   ORDER BY v.sort_order
 $function$
 
+function | delivery_cutoff_time(p_store uuid) | CREATE OR REPLACE FUNCTION public.delivery_cutoff_time(p_store uuid)
+ RETURNS time without time zone
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE((SELECT s.value::time FROM public.store_settings AS s
+                   WHERE s.store_id = p_store AND s.key = 'delivery_cutoff_time'
+                     AND s.value ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'), time '15:00');
+$function$
+
+function | delivery_day_options(p_method uuid) | CREATE OR REPLACE FUNCTION public.delivery_day_options(p_method uuid)
+ RETURNS TABLE(day date, slots jsonb)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER ROWS 31
+ SET search_path TO ''
+AS $function$
+  WITH base AS (
+    SELECT m.store_id, m.is_pickup, w.earliest, l.t::date AS today,
+           l.t + make_interval(mins => public.delivery_slot_lead_minutes(m.store_id)) AS first_start,
+           public.delivery_slots_enabled(m.store_id)
+             AND EXISTS (SELECT 1 FROM public.delivery_slots AS s
+                         WHERE s.store_id = m.store_id AND s.is_pickup = m.is_pickup) AS has_slots
+    FROM public.delivery_methods AS m
+    CROSS JOIN LATERAL public.compute_delivery_window(m.store_id, m.id, now()) AS w
+    CROSS JOIN (SELECT now() AT TIME ZONE 'Asia/Baku' AS t) AS l
+    WHERE m.id = p_method AND m.store_id = public.default_store_id() AND m.is_active
+  ), days AS (
+    SELECT g.day::date AS day, b.*
+    FROM base AS b, generate_series(b.earliest, b.today + 30, interval '1 day') AS g(day)
+    WHERE public.is_delivery_working_day(b.store_id, g.day::date)
+  )
+  SELECT d.day, o.slots
+  FROM days AS d
+  LEFT JOIN LATERAL (
+    SELECT jsonb_agg(jsonb_build_object(
+             'id', s.id, 'start', to_char(s.start_time, 'HH24:MI'), 'end', to_char(s.end_time, 'HH24:MI'),
+             'full', s.capacity IS NOT NULL AND public.delivery_slot_taken(s.store_id, s.id, d.day) >= s.capacity
+           ) ORDER BY s.start_time, s.end_time) AS slots
+    FROM public.delivery_slots AS s
+    WHERE d.has_slots AND s.store_id = d.store_id AND s.is_pickup = d.is_pickup
+      AND d.day + s.start_time > d.first_start
+  ) AS o ON true
+  WHERE NOT d.has_slots OR o.slots IS NOT NULL
+  ORDER BY d.day;
+$function$
+
 function | delivery_fee_for(p_price numeric, p_free_over numeric, p_goods numeric) | CREATE OR REPLACE FUNCTION public.delivery_fee_for(p_price numeric, p_free_over numeric, p_goods numeric)
  RETURNS numeric
  LANGUAGE sql
@@ -5544,6 +6230,18 @@ AS $function$
                    WHERE ss.store_id = p_store_id AND ss.key = 'delivery_max_attempts'), 3)
 $function$
 
+function | delivery_method_windows() | CREATE OR REPLACE FUNCTION public.delivery_method_windows()
+ RETURNS TABLE(method_id uuid, promised_from date, promised_to date)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER ROWS 10
+ SET search_path TO ''
+AS $function$
+  SELECT m.id, w.promised_from, w.promised_to
+  FROM public.delivery_methods AS m
+  CROSS JOIN LATERAL public.compute_delivery_window(m.store_id, m.id, now()) AS w
+  WHERE m.store_id = public.default_store_id() AND m.is_active;
+$function$
+
 function | delivery_service_cost(p_start_date timestamp with time zone, p_end_date timestamp with time zone) | CREATE OR REPLACE FUNCTION public.delivery_service_cost(p_start_date timestamp with time zone, p_end_date timestamp with time zone)
  RETURNS numeric
  LANGUAGE sql
@@ -5559,6 +6257,49 @@ AS $function$
     AND h.created_at >= p_start_date AND h.created_at < p_end_date
 $function$
 
+function | delivery_slot_lead_minutes(p_store uuid) | CREATE OR REPLACE FUNCTION public.delivery_slot_lead_minutes(p_store uuid)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE((SELECT s.value::integer FROM public.store_settings AS s
+                   WHERE s.store_id = p_store AND s.key = 'delivery_slot_lead_minutes'
+                     AND s.value ~ '^[0-9]{1,3}$' AND s.value::integer <= 720), 120);
+$function$
+
+function | delivery_slot_taken(p_store uuid, p_slot uuid, p_day date) | CREATE OR REPLACE FUNCTION public.delivery_slot_taken(p_store uuid, p_slot uuid, p_day date)
+ RETURNS bigint
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT count(*) FROM public.orders AS o
+  WHERE o.store_id = p_store AND o.delivery_slot_id = p_slot AND o.promised_from = p_day
+    AND o.status <> 'cancelled'::public.order_status;
+$function$
+
+function | delivery_slots_enabled(p_store uuid) | CREATE OR REPLACE FUNCTION public.delivery_slots_enabled(p_store uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT EXISTS (SELECT 1 FROM public.store_settings AS s
+                 WHERE s.store_id = p_store AND s.key = 'delivery_slots_enabled' AND s.value = 'true');
+$function$
+
+function | delivery_working_weekdays(p_store uuid) | CREATE OR REPLACE FUNCTION public.delivery_working_weekdays(p_store uuid)
+ RETURNS integer[]
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE((SELECT string_to_array(s.value, ',')::integer[] FROM public.store_settings AS s
+                   WHERE s.store_id = p_store AND s.key = 'delivery_working_days'
+                     AND s.value ~ '^[1-7](,[1-7])*$'), ARRAY[1,2,3,4,5,6,7]);
+$function$
+
 function | edit_order(p_order uuid, p_actor uuid, p_contact jsonb, p_items jsonb, p_subtotal numeric, p_discount numeric, p_set_fee boolean, p_fee numeric) | CREATE OR REPLACE FUNCTION public.edit_order(p_order uuid, p_actor uuid, p_contact jsonb, p_items jsonb, p_subtotal numeric, p_discount numeric, p_set_fee boolean, p_fee numeric)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5572,6 +6313,7 @@ DECLARE
   v_reconfirm boolean := false;
   v_agreed numeric(10,2);
   v_text text;
+  v_held jsonb;
 BEGIN
   IF p_actor IS NULL THEN
     RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST054';
@@ -5655,6 +6397,15 @@ BEGIN
     ORDER BY pv.id
     FOR UPDATE;
 
+    -- #488: what the order holds now, per variant. A variant whose need does not go up keeps those units below,
+    -- even when on hand has fallen under the holds; only units it adds need available stock.
+    SELECT COALESCE(jsonb_object_agg(h.variant_id, h.qty), '{}'::jsonb) INTO v_held
+    FROM (SELECT r.variant_id, sum(r.quantity) AS qty
+          FROM public.reservations AS r
+          JOIN public.order_items AS oi ON oi.id = r.order_item_id
+          WHERE oi.order_id = p_order AND r.status = 'active'
+          GROUP BY r.variant_id) AS h;
+
     -- Release the order's holds; they are taken again below for the new lines.
     UPDATE public.reservations AS r
     SET status = 'released', released_by = p_actor, released_at = now(), release_reason = 'Order edited',
@@ -5694,7 +6445,7 @@ BEGIN
     -- #499: a ready order's units are already out; edit_packed_order moves only the difference.
     IF NOT (v_order.status = 'ready_for_dispatch'::public.order_status
             AND COALESCE(current_setting('app.packing_edit', true), '') = p_order::text) THEN
-      PERFORM public.reserve_order_stock(p_order, p_actor);
+      PERFORM public.reserve_order_stock(p_order, p_actor, v_held);
     END IF;
   END IF;
 
@@ -7004,18 +7755,17 @@ AS $function$
   WHERE u.id = p_user AND u.store_id = public.default_store_id()
 $function$
 
-function | gift_box_max_boxes(p_product_id uuid) | CREATE OR REPLACE FUNCTION public.gift_box_max_boxes(p_product_id uuid)
- RETURNS integer
+function | goods_receipt_totals(p_receipt_ids uuid[]) | CREATE OR REPLACE FUNCTION public.goods_receipt_totals(p_receipt_ids uuid[])
+ RETURNS TABLE(receipt_id uuid, line_count bigint, total_quantity numeric, lines_cost numeric)
  LANGUAGE sql
  STABLE
  SET search_path TO ''
 AS $function$
-  SELECT COALESCE(min(floor(GREATEST(pv.on_hand - COALESCE((
-           SELECT sum(r.quantity) FROM public.reservations r
-           WHERE r.variant_id = pv.id AND r.status = 'active'), 0), 0) / bp.quantity))::integer, 0)
-  FROM public.bundle_parts bp
-  JOIN public.product_variants pv ON pv.id = bp.variant_id
-  WHERE bp.box_product_id = p_product_id AND pv.track_stock;
+  SELECT l.receipt_id, count(*), sum(l.quantity), COALESCE(sum(l.quantity * c.unit_cost), 0)
+  FROM public.goods_receipt_lines l
+  LEFT JOIN public.goods_receipt_line_costs c ON c.store_id = l.store_id AND c.line_id = l.id
+  WHERE l.store_id = (SELECT public.default_store_id()) AND l.receipt_id = ANY (p_receipt_ids)
+  GROUP BY l.receipt_id
 $function$
 
 function | guard_delivery_method_kind() | CREATE OR REPLACE FUNCTION public.guard_delivery_method_kind()
@@ -7355,6 +8105,16 @@ AS $function$
   SELECT EXISTS (SELECT 1 FROM public.delivery_cities() AS c WHERE c.name = p_name)
 $function$
 
+function | is_delivery_working_day(p_store uuid, p_day date) | CREATE OR REPLACE FUNCTION public.is_delivery_working_day(p_store uuid, p_day date)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT extract(isodow FROM p_day)::integer = ANY (public.delivery_working_weekdays(p_store))
+     AND NOT EXISTS (SELECT 1 FROM public.delivery_closed_days AS c WHERE c.store_id = p_store AND c.day = p_day);
+$function$
+
 function | is_store_admin(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.is_store_admin(p_store_id uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -7379,6 +8139,20 @@ AS $function$
   from (
     select (nullif(current_setting('request.jwt.claims', true), '')::jsonb) ->> 'store_id' as v
   ) c
+$function$
+
+function | last_purchase_costs(p_variant_ids uuid[]) | CREATE OR REPLACE FUNCTION public.last_purchase_costs(p_variant_ids uuid[])
+ RETURNS TABLE(variant_id uuid, unit_cost numeric, posted_at timestamp with time zone)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT DISTINCT ON (l.variant_id) l.variant_id, c.unit_cost, COALESCE(r.posted_at, r.posting_date)
+  FROM public.goods_receipt_lines l
+  JOIN public.goods_receipts r ON r.store_id = l.store_id AND r.id = l.receipt_id AND r.status = 'posted'
+  JOIN public.goods_receipt_line_costs c ON c.store_id = l.store_id AND c.line_id = l.id
+  WHERE l.store_id = (SELECT public.default_store_id()) AND l.variant_id = ANY (p_variant_ids)
+  ORDER BY l.variant_id, COALESCE(r.posted_at, r.posting_date) DESC, r.id, l.sort_order DESC, l.id
 $function$
 
 function | lock_courier_line(p_item_id uuid, p_actor_id uuid, p_permission text, OUT order_id uuid, OUT store_id uuid, OUT variant_id uuid, OUT line_quantity integer, OUT line_total numeric, OUT outstanding integer, OUT owed numeric) | CREATE OR REPLACE FUNCTION public.lock_courier_line(p_item_id uuid, p_actor_id uuid, p_permission text, OUT order_id uuid, OUT store_id uuid, OUT variant_id uuid, OUT line_quantity integer, OUT line_total numeric, OUT outstanding integer, OUT owed numeric)
@@ -7730,6 +8504,28 @@ BEGIN
 END;
 $function$
 
+function | next_goods_receipt_number() | CREATE OR REPLACE FUNCTION public.next_goods_receipt_number()
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_year text := to_char(now() AT TIME ZONE 'Asia/Baku', 'YYYY');
+  v_next text;
+  v_number text;
+BEGIN
+  LOOP
+    v_next := public.next_store_counter(v_store, 'goods_receipt_' || v_year)::text;
+    -- lpad cuts a longer text, so the 10,000th receipt of a year must not go through a fixed length of 4.
+    v_number := 'GR-' || v_year || '-' || lpad(v_next, greatest(4, length(v_next)), '0');
+    EXIT WHEN NOT EXISTS (SELECT 1 FROM public.goods_receipts r WHERE r.store_id = v_store AND r.receipt_number = v_number);
+  END LOOP;
+  RETURN v_number;
+END;
+$function$
+
 function | next_store_counter(p_store_id uuid, p_counter_key text) | CREATE OR REPLACE FUNCTION public.next_store_counter(p_store_id uuid, p_counter_key text)
  RETURNS bigint
  LANGUAGE plpgsql
@@ -7980,7 +8776,7 @@ BEGIN
 END;
 $function$
 
-function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb) | CREATE OR REPLACE FUNCTION public.place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid DEFAULT NULL::uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_address jsonb DEFAULT NULL::jsonb)
+function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb, p_window jsonb) | CREATE OR REPLACE FUNCTION public.place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid DEFAULT NULL::uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_address jsonb DEFAULT NULL::jsonb, p_window jsonb DEFAULT NULL::jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -8014,7 +8810,6 @@ BEGIN
     RAISE EXCEPTION 'Subtotal % does not match the lines (%)', p_subtotal, v_sum USING ERRCODE = '22023';
   END IF;
 
-  -- Same lock order as place_order: the variants by id before any row of the order is written.
   PERFORM public.assert_rows_in_store('product_variants', ARRAY(SELECT x.id::uuid
     FROM jsonb_array_elements(p_items) i CROSS JOIN LATERAL (VALUES (i->>'variant_id'), (i->>'product_id')) AS x(id)
     WHERE x.id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'));
@@ -8039,7 +8834,6 @@ BEGIN
     p_delivery_address, p_notes, p_subtotal, 0, p_delivery_fee, p_subtotal + COALESCE(p_delivery_fee, 0), NULL, false
   );
 
-  -- #500: entrance, floor and the other address details, in the same transaction.
   PERFORM public.apply_order_address(p_order_id, p_address);
 
   INSERT INTO public.order_items (
@@ -8058,11 +8852,18 @@ BEGIN
   INSERT INTO public.order_status_history (order_id, old_status, new_status, changed_by)
   VALUES (p_order_id, NULL, 'phone_verified', p_actor);
 
+  IF p_window IS NOT NULL THEN
+    PERFORM public.set_order_delivery_window(
+      p_order_id, p_actor, (p_window->>'date')::date,
+      NULLIF(p_window->>'start', '')::time, NULLIF(p_window->>'end', '')::time
+    );
+  END IF;
+
   RETURN p_order_id;
 END;
 $function$
 
-function | place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb) | CREATE OR REPLACE FUNCTION public.place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid DEFAULT NULL::uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_address jsonb DEFAULT NULL::jsonb)
+function | place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb, p_schedule jsonb, p_window jsonb) | CREATE OR REPLACE FUNCTION public.place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid DEFAULT NULL::uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_address jsonb DEFAULT NULL::jsonb, p_schedule jsonb DEFAULT NULL::jsonb, p_window jsonb DEFAULT NULL::jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -8072,10 +8873,17 @@ DECLARE
   v_fee numeric;
 BEGIN
   PERFORM public.place_manual_order(p_order_id, p_actor, p_source, p_customer_name, p_customer_phone,
-    p_delivery_address, p_subtotal, p_items, p_user_id, p_notes, p_delivery_fee, p_address);
+    p_delivery_address, p_subtotal, p_items, p_user_id, p_notes, p_delivery_fee, p_address, NULL);
   v_fee := public.apply_order_delivery(p_order_id, p_city, p_method);
   IF v_fee IS DISTINCT FROM p_delivery_fee THEN
     RAISE EXCEPTION 'The delivery fee is now %', v_fee USING ERRCODE = 'DL004';
+  END IF;
+  PERFORM public.apply_order_schedule(p_order_id, p_schedule);
+  IF p_window IS NOT NULL THEN
+    PERFORM public.set_order_delivery_window(
+      p_order_id, p_actor, (p_window->>'date')::date,
+      NULLIF(p_window->>'start', '')::time, NULLIF(p_window->>'end', '')::time
+    );
   END IF;
   RETURN p_order_id;
 END;
@@ -8193,7 +9001,7 @@ BEGIN
 END;
 $function$
 
-function | place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb) | CREATE OR REPLACE FUNCTION public.place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_coupon_id uuid DEFAULT NULL::uuid, p_address jsonb DEFAULT NULL::jsonb)
+function | place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb, p_schedule jsonb) | CREATE OR REPLACE FUNCTION public.place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_coupon_id uuid DEFAULT NULL::uuid, p_address jsonb DEFAULT NULL::jsonb, p_schedule jsonb DEFAULT NULL::jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -8208,6 +9016,7 @@ BEGIN
   IF v_fee IS DISTINCT FROM p_delivery_fee THEN
     RAISE EXCEPTION 'The delivery fee is now %', v_fee USING ERRCODE = 'DL004';
   END IF;
+  PERFORM public.apply_order_schedule(p_order_id, p_schedule);
   RETURN p_order_id;
 END;
 $function$
@@ -8263,7 +9072,7 @@ BEGIN
     END IF;
   END LOOP;
   IF jsonb_array_length(v_short) > 0 THEN
-    v_max := public.gift_box_max_boxes(p_box_product_id);
+    v_max := public.bundle_max_boxes(p_box_product_id);
     RAISE EXCEPTION 'Not enough parts for % boxes', p_planned USING ERRCODE = 'ST132',
       DETAIL = jsonb_build_object('max_boxes', v_max, 'short', v_short)::text;
   END IF;
@@ -8383,6 +9192,53 @@ BEGIN
       RAISE EXCEPTION 'A till correction must be above on hand and at most the cart quantity' USING ERRCODE = 'ST077';
     END IF;
   END IF;
+  -- Line discounts: the till sends what was typed (discount_type, discount_value); the amount is worked out here, from
+  -- the whole line, rounded half up to 1 qəpik. A line without one gets 0. ST096: not a usable discount.
+  IF EXISTS (
+    SELECT 1 FROM jsonb_array_elements(p_sale->'lines') l
+    WHERE (l->>'discount_type' IS NOT NULL OR l->>'discount_value' IS NOT NULL)
+      AND NOT COALESCE(CASE
+        WHEN jsonb_typeof(l->'discount_value') IS DISTINCT FROM 'number' THEN false
+        WHEN (l->>'discount_value')::numeric <= 0
+          OR (l->>'discount_value')::numeric <> round((l->>'discount_value')::numeric, 2) THEN false
+        WHEN l->>'discount_type' = 'percent' THEN (l->>'discount_value')::numeric <= 100
+        WHEN l->>'discount_type' = 'amount' THEN
+          (l->>'discount_value')::numeric <= (l->>'charged_unit_price')::numeric * (l->>'quantity')::integer
+      END, false)
+  ) THEN
+    RAISE EXCEPTION 'A line discount is a percent up to 100 or an amount up to the line, with at most two decimals'
+      USING ERRCODE = 'ST096';
+  END IF;
+  -- Rules §5: a gift box takes no discount on top, whoever sells it.
+  IF EXISTS (
+    SELECT 1 FROM jsonb_array_elements(p_sale->'lines') l
+    JOIN public.product_variants pv ON pv.id = (l->>'variant_id')::uuid
+    JOIN public.products p ON p.id = pv.product_id AND p.kind = 'bundle'
+    WHERE l->>'discount_type' IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'A gift box takes no line discount' USING ERRCODE = 'ST097';
+  END IF;
+  p_sale := jsonb_set(p_sale, '{lines}', (
+    SELECT jsonb_agg(l || jsonb_build_object('line_discount', CASE l->>'discount_type'
+        WHEN 'percent' THEN round((l->>'charged_unit_price')::numeric * (l->>'quantity')::integer
+                                  * (l->>'discount_value')::numeric / 100, 2)
+        WHEN 'amount' THEN (l->>'discount_value')::numeric
+        ELSE 0 END) ORDER BY o)
+    FROM jsonb_array_elements(p_sale->'lines') WITH ORDINALITY AS e(l, o)));
+  -- With a line discount in the sale, prices less every discount must give the net lines and the total. Otherwise a
+  -- net total lower than the discounts it names would pass the seller's limit unseen.
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(p_sale->'lines') l WHERE l->>'discount_type' IS NOT NULL)
+     AND (EXISTS (
+            SELECT 1 FROM jsonb_to_recordset(p_sale->'lines') AS l(
+              quantity integer, charged_unit_price numeric, line_discount numeric, net_line_total numeric)
+            WHERE l.net_line_total > l.quantity * l.charged_unit_price - l.line_discount)
+          OR (SELECT sum(l.quantity * l.charged_unit_price - l.line_discount)
+              FROM jsonb_to_recordset(p_sale->'lines') AS l(
+                quantity integer, charged_unit_price numeric, line_discount numeric))
+             - COALESCE((p_sale->>'bundle_discount')::numeric, 0) - COALESCE((p_sale->>'owner_discount')::numeric, 0)
+             <> v_total) THEN
+    RAISE EXCEPTION 'Prices less discounts do not give the sale total %', v_total USING ERRCODE = 'ST023';
+  END IF;
   IF EXISTS (SELECT 1 FROM jsonb_array_elements(p_sale->'lines') l WHERE (l->>'net_line_total')::numeric < 0)
      OR (SELECT sum((l->>'net_line_total')::numeric) FROM jsonb_array_elements(p_sale->'lines') l) <> v_total THEN
     RAISE EXCEPTION 'Line totals do not sum to the sale total %', v_total USING ERRCODE = 'ST023';
@@ -8425,8 +9281,9 @@ BEGIN
   v_override := public.has_permission(p_session_user, 'discounts.override');
   v_settings := public.counter_settings_effective(v_store);
   v_has_zero := v_total <= 0 OR EXISTS (
-    SELECT 1 FROM jsonb_to_recordset(p_sale->'lines') AS l(charged_unit_price numeric)
-    WHERE l.charged_unit_price <= 0
+    SELECT 1 FROM jsonb_to_recordset(p_sale->'lines') AS l(
+      quantity integer, charged_unit_price numeric, line_discount numeric)
+    WHERE l.quantity * l.charged_unit_price - l.line_discount <= 0
   );
   IF v_has_zero THEN
     IF NOT v_override THEN
@@ -8452,10 +9309,11 @@ BEGIN
       RAISE EXCEPTION 'A seller may not sell above the standard price beyond the store''s setting' USING ERRCODE = 'ST083';
     END IF;
     SELECT sum(l.quantity * pv.price),
-           sum(l.quantity * GREATEST(pv.price - l.charged_unit_price, 0)),
+           sum(l.quantity * GREATEST(pv.price - l.charged_unit_price, 0) + l.line_discount),
            sum(l.quantity * COALESCE(vc.avg_cost, vc.cost_price, 0))
     INTO v_list_total, v_cuts, v_cost
-    FROM jsonb_to_recordset(p_sale->'lines') AS l(variant_id uuid, quantity integer, charged_unit_price numeric)
+    FROM jsonb_to_recordset(p_sale->'lines') AS l(
+      variant_id uuid, quantity integer, charged_unit_price numeric, line_discount numeric)
     JOIN public.product_variants pv ON pv.id = l.variant_id
     LEFT JOIN public.variant_costs vc ON vc.variant_id = l.variant_id;
     v_cuts := v_cuts + COALESCE((p_sale->>'owner_discount')::numeric, 0);
@@ -8513,16 +9371,17 @@ BEGIN
   ORDER BY e->>'method';
   INSERT INTO public.counter_sale_lines (
     sale_id, line_no, variant_id, quantity, list_unit_price, charged_unit_price, bundle_id,
-    net_line_total, price_mismatch, reservation_override
+    net_line_total, price_mismatch, reservation_override, discount_type, discount_value, line_discount
   )
   SELECT
     v_id, l.line_no, l.variant_id, l.quantity, pv.price, l.charged_unit_price, l.bundle_id,
     l.net_line_total,
     l.charged_unit_price <> pv.price,
-    COALESCE(r.reserved, 0) > 0 AND pv.on_hand - COALESCE(r.reserved, 0) - s.sale_qty < 0
+    COALESCE(r.reserved, 0) > 0 AND pv.on_hand - COALESCE(r.reserved, 0) - s.sale_qty < 0,
+    l.discount_type, l.discount_value, l.line_discount
   FROM jsonb_to_recordset(p_sale->'lines') AS l(
     line_no integer, variant_id uuid, quantity integer, charged_unit_price numeric,
-    bundle_id uuid, net_line_total numeric)
+    bundle_id uuid, net_line_total numeric, discount_type text, discount_value numeric, line_discount numeric)
   JOIN public.product_variants pv ON pv.id = l.variant_id
   JOIN (
     SELECT (x->>'variant_id')::uuid AS variant_id, sum((x->>'quantity')::integer) AS sale_qty
@@ -9405,6 +10264,20 @@ BEGIN
 END;
 $function$
 
+function | receipt_landed_costs(p_receipt_id uuid) | CREATE OR REPLACE FUNCTION public.receipt_landed_costs(p_receipt_id uuid)
+ RETURNS TABLE(line_id uuid, landed_unit_cost numeric)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT l.id, c.unit_cost
+  FROM public.goods_receipt_lines l
+  JOIN public.stock_movements m ON m.store_id = l.store_id AND m.variant_id = l.variant_id
+    AND m.reference_type = 'goods_receipt_line' AND m.reference_id = l.id::text AND m.reason = 'goods_receipt'
+  JOIN public.stock_movement_costs c ON c.store_id = m.store_id AND c.movement_id = m.id
+  WHERE l.store_id = (SELECT public.default_store_id()) AND l.receipt_id = p_receipt_id
+$function$
+
 function | receipt_line_landed_cost(p_line_id uuid) | CREATE OR REPLACE FUNCTION public.receipt_line_landed_cost(p_line_id uuid)
  RETURNS numeric
  LANGUAGE sql
@@ -10274,8 +11147,9 @@ BEGIN
       RETURN to_jsonb(v_prev) || jsonb_build_object('replayed', true);
     END IF;
   END IF;
-  IF p_category IS NULL
-     OR p_category NOT IN ('rent', 'utilities', 'salary', 'transport', 'marketing', 'packaging', 'tax', 'other') THEN
+  -- The keys a new expense may use (#613). Shorter than the table CHECK, which also keeps the retired 'packaging'.
+  IF p_category IS NULL OR p_category NOT IN ('rent', 'utilities', 'office', 'salary', 'salary_advance', 'courier',
+     'transport', 'marketing', 'tax', 'other') THEN
     RAISE EXCEPTION 'Unknown expense category %', p_category USING ERRCODE = 'ST171';
   END IF;
   IF p_amount IS NULL OR p_amount <= 0 OR p_amount <> round(p_amount, 2) OR p_amount > 9999999999 THEN
@@ -10645,7 +11519,7 @@ BEGIN
 END;
 $function$
 
-function | reserve_order_stock(p_order_id uuid, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.reserve_order_stock(p_order_id uuid, p_actor_id uuid)
+function | reserve_order_stock(p_order_id uuid, p_actor_id uuid, p_held jsonb) | CREATE OR REPLACE FUNCTION public.reserve_order_stock(p_order_id uuid, p_actor_id uuid, p_held jsonb DEFAULT '{}'::jsonb)
  RETURNS void
  LANGUAGE plpgsql
  SET search_path TO ''
@@ -10684,7 +11558,8 @@ BEGIN
     SELECT sum(r.quantity) AS qty FROM public.reservations AS r
     WHERE r.variant_id = n.variant_id AND r.status = 'active'
   ) AS res ON true
-  WHERE pv.on_hand - COALESCE(res.qty, 0) < n.need
+  WHERE n.need > GREATEST(pv.on_hand - COALESCE(res.qty, 0),
+                          COALESCE((COALESCE(p_held, '{}'::jsonb)->>n.variant_id::text)::numeric, 0))
   ORDER BY n.variant_id
   LIMIT 1;
   IF FOUND THEN
@@ -11052,6 +11927,140 @@ BEGIN
 END;
 $function$
 
+function | save_bundle(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | CREATE OR REPLACE FUNCTION public.save_bundle(p_product_id uuid, p_actor_id uuid, p_payload jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_id uuid := p_product_id;
+  v_var uuid;
+  v_name text := NULLIF(trim(COALESCE(p_payload->>'name', '')), '');
+  v_price numeric;
+  v_sku text := NULLIF(trim(COALESCE(p_payload->>'sku', '')), '');
+  v_barcode text := NULLIF(trim(COALESCE(p_payload->>'barcode', '')), '');
+  v_parts jsonb := p_payload->'parts';
+  v_part jsonb;
+  v_n integer;
+  v_line integer := 0;
+  v_vid uuid;
+  v_qty integer;
+  v_track boolean;
+  v_kind text;
+  v_stocked integer := 0;
+  v_cost_ok boolean;
+  v_same boolean;
+BEGIN
+  PERFORM public.assert_row_in_store('products', p_product_id);
+  PERFORM public.require_permission(p_actor_id, ARRAY['products.manage']);
+  IF v_name IS NULL OR char_length(v_name) > 200 THEN
+    RAISE EXCEPTION 'A gift box needs a name' USING ERRCODE = 'ST130';
+  END IF;
+  IF jsonb_typeof(p_payload->'price') <> 'number' THEN
+    RAISE EXCEPTION 'A gift box needs a price above 0' USING ERRCODE = 'ST130';
+  END IF;
+  v_price := (p_payload->>'price')::numeric;
+  IF v_price <= 0 OR v_price <> round(v_price, 2) OR v_price >= 100000000 THEN
+    RAISE EXCEPTION 'A gift box needs a price above 0 with at most two decimals' USING ERRCODE = 'ST130';
+  END IF;
+
+  -- The parts list: checked in full before anything is written.
+  IF p_product_id IS NULL AND jsonb_typeof(v_parts) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'A gift box needs its parts' USING ERRCODE = 'ST130';
+  END IF;
+  IF jsonb_typeof(v_parts) = 'array' THEN
+    v_n := jsonb_array_length(v_parts);
+    IF v_n < 2 OR v_n > 20 THEN
+      RAISE EXCEPTION 'A gift box has 2 to 20 parts, not %', v_n USING ERRCODE = 'ST130';
+    END IF;
+    FOR v_part IN SELECT e FROM jsonb_array_elements(v_parts) e LOOP
+      IF jsonb_typeof(v_part->'quantity') <> 'number' OR jsonb_typeof(v_part->'variant_id') <> 'string' THEN
+        RAISE EXCEPTION 'Each part needs a variant and a quantity' USING ERRCODE = 'ST130';
+      END IF;
+      v_vid := (v_part->>'variant_id')::uuid;
+      IF (v_part->>'quantity')::numeric NOT BETWEEN 1 AND 99
+         OR (v_part->>'quantity')::numeric <> trunc((v_part->>'quantity')::numeric) THEN
+        RAISE EXCEPTION 'A part quantity is a whole number from 1 to 99' USING ERRCODE = 'ST130';
+      END IF;
+      SELECT pv.track_stock, p.kind INTO v_track, v_kind
+      FROM public.product_variants pv JOIN public.products p ON p.id = pv.product_id
+      WHERE pv.id = v_vid AND pv.store_id = v_store;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'Part not found: %', v_vid USING ERRCODE = 'ST130';
+      END IF;
+      IF v_kind = 'bundle' THEN
+        RAISE EXCEPTION 'A gift box cannot be a part of a box' USING ERRCODE = 'ST130';
+      END IF;
+      IF (SELECT count(*) FROM jsonb_array_elements(v_parts) e WHERE (e->>'variant_id')::uuid = v_vid) > 1 THEN
+        RAISE EXCEPTION 'A part is listed twice' USING ERRCODE = 'ST130';
+      END IF;
+      IF v_track THEN
+        v_stocked := v_stocked + 1;
+      ELSE
+        -- A service part (no stock) is costed from its kept cost: above 0, or 0 with the "pulsuz" tick.
+        SELECT (COALESCE(vc.avg_cost, vc.cost_price, 0) > 0 OR vc.cost_is_free) INTO v_cost_ok
+        FROM public.variant_costs vc WHERE vc.variant_id = v_vid;
+        IF NOT COALESCE(v_cost_ok, false) THEN
+          RAISE EXCEPTION 'Service part % has no cost', v_vid USING ERRCODE = 'ST130';
+        END IF;
+      END IF;
+    END LOOP;
+    IF v_stocked = 0 THEN
+      RAISE EXCEPTION 'A gift box needs at least one stocked part' USING ERRCODE = 'ST130';
+    END IF;
+  END IF;
+
+  IF p_product_id IS NULL THEN
+    v_id := pg_catalog.gen_random_uuid();
+    INSERT INTO public.products (id, store_id, kind, sku, slug, price, stock)
+    VALUES (v_id, v_store, 'bundle', v_sku, 'gift-box-' || replace(v_id::text, '-', ''), v_price, 0);
+    INSERT INTO public.product_variants (product_id, store_id, sku, barcode, price, track_stock, is_default, sort_order)
+    VALUES (v_id, v_store, v_sku, v_barcode, v_price, true, true, 0)
+    RETURNING id INTO v_var;
+  ELSE
+    UPDATE public.products SET sku = v_sku, price = v_price, updated_at = now()
+    WHERE id = p_product_id AND kind = 'bundle';
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Gift box not found' USING ERRCODE = 'ST016';
+    END IF;
+    UPDATE public.product_variants SET sku = v_sku, barcode = v_barcode, price = v_price, updated_at = now()
+    WHERE product_id = p_product_id
+    RETURNING id INTO v_var;
+    DELETE FROM public.product_translations WHERE product_id = p_product_id;
+  END IF;
+  -- The till scans variant_barcodes (counter lookup), so the box's barcode lives there too.
+  DELETE FROM public.variant_barcodes WHERE variant_id = v_var AND is_primary;
+  IF v_barcode IS NOT NULL THEN
+    INSERT INTO public.variant_barcodes (store_id, variant_id, barcode, is_primary, pack_quantity)
+    VALUES (v_store, v_var, v_barcode, true, 1);
+  END IF;
+  INSERT INTO public.product_translations (product_id, store_id, lang_code, title)
+  SELECT v_id, v_store, l, v_name FROM unnest(ARRAY['az', 'en', 'ru']) l;
+
+  IF jsonb_typeof(v_parts) = 'array' THEN
+    SELECT COALESCE(array_agg(bp.variant_id::text || ':' || bp.quantity || ':' || bp.returnable ORDER BY bp.line_no), '{}')
+       = COALESCE((SELECT array_agg((e->>'variant_id') || ':' || ((e->>'quantity')::numeric)::integer || ':'
+                                    || COALESCE((e->>'returnable')::boolean, true) ORDER BY o)
+                   FROM jsonb_array_elements(v_parts) WITH ORDINALITY AS x(e, o)), '{}')
+      INTO v_same
+    FROM public.bundle_parts bp WHERE bp.box_product_id = v_id;
+    IF NOT v_same THEN
+      DELETE FROM public.bundle_parts WHERE box_product_id = v_id;
+      FOR v_part IN SELECT e FROM jsonb_array_elements(v_parts) e LOOP
+        v_line := v_line + 1;
+        v_qty := (v_part->>'quantity')::numeric::integer;
+        INSERT INTO public.bundle_parts (store_id, box_product_id, line_no, variant_id, quantity, returnable)
+        VALUES (v_store, v_id, v_line, (v_part->>'variant_id')::uuid, v_qty,
+                COALESCE((v_part->>'returnable')::boolean, true));
+      END LOOP;
+    END IF;
+  END IF;
+  RETURN v_id;
+END;
+$function$
+
 function | save_customer_address(p_user uuid, p_data jsonb, p_id uuid) | CREATE OR REPLACE FUNCTION public.save_customer_address(p_user uuid, p_data jsonb, p_id uuid DEFAULT NULL::uuid)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -11217,140 +12226,6 @@ BEGIN
 
   INSERT INTO public.delivery_method_cities (store_id, method_id, city)
   SELECT v_store, v_id, c.name FROM unnest(v_cities) AS c(name);
-  RETURN v_id;
-END;
-$function$
-
-function | save_gift_box(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | CREATE OR REPLACE FUNCTION public.save_gift_box(p_product_id uuid, p_actor_id uuid, p_payload jsonb)
- RETURNS uuid
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-DECLARE
-  v_store uuid := public.default_store_id();
-  v_id uuid := p_product_id;
-  v_var uuid;
-  v_name text := NULLIF(trim(COALESCE(p_payload->>'name', '')), '');
-  v_price numeric;
-  v_sku text := NULLIF(trim(COALESCE(p_payload->>'sku', '')), '');
-  v_barcode text := NULLIF(trim(COALESCE(p_payload->>'barcode', '')), '');
-  v_parts jsonb := p_payload->'parts';
-  v_part jsonb;
-  v_n integer;
-  v_line integer := 0;
-  v_vid uuid;
-  v_qty integer;
-  v_track boolean;
-  v_kind text;
-  v_stocked integer := 0;
-  v_cost_ok boolean;
-  v_same boolean;
-BEGIN
-  PERFORM public.assert_row_in_store('products', p_product_id);
-  PERFORM public.require_permission(p_actor_id, ARRAY['products.manage']);
-  IF v_name IS NULL OR char_length(v_name) > 200 THEN
-    RAISE EXCEPTION 'A gift box needs a name' USING ERRCODE = 'ST130';
-  END IF;
-  IF jsonb_typeof(p_payload->'price') <> 'number' THEN
-    RAISE EXCEPTION 'A gift box needs a price above 0' USING ERRCODE = 'ST130';
-  END IF;
-  v_price := (p_payload->>'price')::numeric;
-  IF v_price <= 0 OR v_price <> round(v_price, 2) OR v_price >= 100000000 THEN
-    RAISE EXCEPTION 'A gift box needs a price above 0 with at most two decimals' USING ERRCODE = 'ST130';
-  END IF;
-
-  -- The parts list: checked in full before anything is written.
-  IF p_product_id IS NULL AND jsonb_typeof(v_parts) IS DISTINCT FROM 'array' THEN
-    RAISE EXCEPTION 'A gift box needs its parts' USING ERRCODE = 'ST130';
-  END IF;
-  IF jsonb_typeof(v_parts) = 'array' THEN
-    v_n := jsonb_array_length(v_parts);
-    IF v_n < 2 OR v_n > 20 THEN
-      RAISE EXCEPTION 'A gift box has 2 to 20 parts, not %', v_n USING ERRCODE = 'ST130';
-    END IF;
-    FOR v_part IN SELECT e FROM jsonb_array_elements(v_parts) e LOOP
-      IF jsonb_typeof(v_part->'quantity') <> 'number' OR jsonb_typeof(v_part->'variant_id') <> 'string' THEN
-        RAISE EXCEPTION 'Each part needs a variant and a quantity' USING ERRCODE = 'ST130';
-      END IF;
-      v_vid := (v_part->>'variant_id')::uuid;
-      IF (v_part->>'quantity')::numeric NOT BETWEEN 1 AND 99
-         OR (v_part->>'quantity')::numeric <> trunc((v_part->>'quantity')::numeric) THEN
-        RAISE EXCEPTION 'A part quantity is a whole number from 1 to 99' USING ERRCODE = 'ST130';
-      END IF;
-      SELECT pv.track_stock, p.kind INTO v_track, v_kind
-      FROM public.product_variants pv JOIN public.products p ON p.id = pv.product_id
-      WHERE pv.id = v_vid AND pv.store_id = v_store;
-      IF NOT FOUND THEN
-        RAISE EXCEPTION 'Part not found: %', v_vid USING ERRCODE = 'ST130';
-      END IF;
-      IF v_kind = 'bundle' THEN
-        RAISE EXCEPTION 'A gift box cannot be a part of a box' USING ERRCODE = 'ST130';
-      END IF;
-      IF (SELECT count(*) FROM jsonb_array_elements(v_parts) e WHERE (e->>'variant_id')::uuid = v_vid) > 1 THEN
-        RAISE EXCEPTION 'A part is listed twice' USING ERRCODE = 'ST130';
-      END IF;
-      IF v_track THEN
-        v_stocked := v_stocked + 1;
-      ELSE
-        -- A service part (no stock) is costed from its kept cost: above 0, or 0 with the "pulsuz" tick.
-        SELECT (COALESCE(vc.avg_cost, vc.cost_price, 0) > 0 OR vc.cost_is_free) INTO v_cost_ok
-        FROM public.variant_costs vc WHERE vc.variant_id = v_vid;
-        IF NOT COALESCE(v_cost_ok, false) THEN
-          RAISE EXCEPTION 'Service part % has no cost', v_vid USING ERRCODE = 'ST130';
-        END IF;
-      END IF;
-    END LOOP;
-    IF v_stocked = 0 THEN
-      RAISE EXCEPTION 'A gift box needs at least one stocked part' USING ERRCODE = 'ST130';
-    END IF;
-  END IF;
-
-  IF p_product_id IS NULL THEN
-    v_id := pg_catalog.gen_random_uuid();
-    INSERT INTO public.products (id, store_id, kind, sku, slug, price, stock)
-    VALUES (v_id, v_store, 'bundle', v_sku, 'gift-box-' || replace(v_id::text, '-', ''), v_price, 0);
-    INSERT INTO public.product_variants (product_id, store_id, sku, barcode, price, track_stock, is_default, sort_order)
-    VALUES (v_id, v_store, v_sku, v_barcode, v_price, true, true, 0)
-    RETURNING id INTO v_var;
-  ELSE
-    UPDATE public.products SET sku = v_sku, price = v_price, updated_at = now()
-    WHERE id = p_product_id AND kind = 'bundle';
-    IF NOT FOUND THEN
-      RAISE EXCEPTION 'Gift box not found' USING ERRCODE = 'ST016';
-    END IF;
-    UPDATE public.product_variants SET sku = v_sku, barcode = v_barcode, price = v_price, updated_at = now()
-    WHERE product_id = p_product_id
-    RETURNING id INTO v_var;
-    DELETE FROM public.product_translations WHERE product_id = p_product_id;
-  END IF;
-  -- The till scans variant_barcodes (counter lookup), so the box's barcode lives there too.
-  DELETE FROM public.variant_barcodes WHERE variant_id = v_var AND is_primary;
-  IF v_barcode IS NOT NULL THEN
-    INSERT INTO public.variant_barcodes (store_id, variant_id, barcode, is_primary, pack_quantity)
-    VALUES (v_store, v_var, v_barcode, true, 1);
-  END IF;
-  INSERT INTO public.product_translations (product_id, store_id, lang_code, title)
-  SELECT v_id, v_store, l, v_name FROM unnest(ARRAY['az', 'en', 'ru']) l;
-
-  IF jsonb_typeof(v_parts) = 'array' THEN
-    SELECT COALESCE(array_agg(bp.variant_id::text || ':' || bp.quantity || ':' || bp.returnable ORDER BY bp.line_no), '{}')
-       = COALESCE((SELECT array_agg((e->>'variant_id') || ':' || ((e->>'quantity')::numeric)::integer || ':'
-                                    || COALESCE((e->>'returnable')::boolean, true) ORDER BY o)
-                   FROM jsonb_array_elements(v_parts) WITH ORDINALITY AS x(e, o)), '{}')
-      INTO v_same
-    FROM public.bundle_parts bp WHERE bp.box_product_id = v_id;
-    IF NOT v_same THEN
-      DELETE FROM public.bundle_parts WHERE box_product_id = v_id;
-      FOR v_part IN SELECT e FROM jsonb_array_elements(v_parts) e LOOP
-        v_line := v_line + 1;
-        v_qty := (v_part->>'quantity')::numeric::integer;
-        INSERT INTO public.bundle_parts (store_id, box_product_id, line_no, variant_id, quantity, returnable)
-        VALUES (v_store, v_id, v_line, (v_part->>'variant_id')::uuid, v_qty,
-                COALESCE((v_part->>'returnable')::boolean, true));
-      END LOOP;
-    END IF;
-  END IF;
   RETURN v_id;
 END;
 $function$
@@ -11639,6 +12514,101 @@ BEGIN
   status := v_status::text;
   RETURN NEXT;
   RETURN;
+END;
+$function$
+
+function | set_order_delivery_window(p_order uuid, p_actor uuid, p_day date, p_start time without time zone, p_end time without time zone) | CREATE OR REPLACE FUNCTION public.set_order_delivery_window(p_order uuid, p_actor uuid, p_day date, p_start time without time zone DEFAULT NULL::time without time zone, p_end time without time zone DEFAULT NULL::time without time zone)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_order public.orders%ROWTYPE;
+  v_today date := (now() AT TIME ZONE 'Asia/Baku')::date;
+  v_slot_id uuid;
+  v_old jsonb;
+  v_new jsonb;
+BEGIN
+  IF p_actor IS NULL THEN
+    RAISE EXCEPTION 'Actor id is required for delivery window change' USING ERRCODE = 'ST054';
+  END IF;
+
+  PERFORM public.assert_row_in_store('orders', p_order);
+  PERFORM public.assert_row_in_store('users', p_actor);
+  PERFORM public.require_permission(p_actor, ARRAY['orders.manage']);
+
+  SELECT o.* INTO v_order
+  FROM public.orders AS o
+  WHERE o.id = p_order
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Order not found: %', p_order USING ERRCODE = 'ST050';
+  END IF;
+
+  IF v_order.is_pickup THEN
+    IF v_order.status IN ('delivered'::public.order_status, 'refused_at_delivery'::public.order_status, 'cancelled'::public.order_status) THEN
+      RAISE EXCEPTION 'Delivery window can no longer be changed for status %', v_order.status USING ERRCODE = 'OR023';
+    END IF;
+  ELSE
+    IF v_order.status IN ('shipped'::public.order_status, 'delivered'::public.order_status, 'refused_at_delivery'::public.order_status, 'cancelled'::public.order_status) THEN
+      RAISE EXCEPTION 'Delivery window can no longer be changed for status %', v_order.status USING ERRCODE = 'OR023';
+    END IF;
+  END IF;
+
+  IF p_day IS NULL OR p_day < v_today THEN
+    RAISE EXCEPTION 'Delivery day cannot be empty or in the past: %', p_day USING ERRCODE = 'OR024';
+  END IF;
+
+  IF (p_start IS NULL) <> (p_end IS NULL) OR (p_start IS NOT NULL AND p_end <= p_start) THEN
+    RAISE EXCEPTION 'Delivery window hours must be a valid start < end pair' USING ERRCODE = 'OR024';
+  END IF;
+
+  -- to_char(NULL::time, 'HH24:MI') returns NULL natively.
+  v_old := jsonb_build_object(
+    'promised_from', v_order.promised_from,
+    'promised_to', v_order.promised_to,
+    'delivery_time_choice', v_order.delivery_time_choice,
+    'delivery_slot_start', to_char(v_order.delivery_slot_start, 'HH24:MI'),
+    'delivery_slot_end', to_char(v_order.delivery_slot_end, 'HH24:MI')
+  );
+
+  v_new := jsonb_build_object(
+    'promised_from', p_day,
+    'promised_to', p_day,
+    'delivery_time_choice', 'date',
+    'delivery_slot_start', to_char(p_start, 'HH24:MI'),
+    'delivery_slot_end', to_char(p_end, 'HH24:MI')
+  );
+
+  IF v_new = v_old THEN
+    RETURN jsonb_build_object('changed', false) || v_old;
+  END IF;
+
+  IF p_start IS NOT NULL THEN
+    SELECT s.id INTO v_slot_id
+    FROM public.delivery_slots AS s
+    WHERE s.store_id = v_order.store_id
+      AND s.is_pickup = v_order.is_pickup
+      AND s.start_time = p_start
+      AND s.end_time = p_end
+    LIMIT 1;
+  END IF;
+
+  UPDATE public.orders AS o
+  SET delivery_time_choice = 'date',
+      promised_from = p_day,
+      promised_to = p_day,
+      delivery_slot_id = v_slot_id,
+      delivery_slot_start = p_start,
+      delivery_slot_end = p_end
+  WHERE o.id = p_order;
+
+  INSERT INTO public.order_window_changes (order_id, changed_by, old_value, new_value)
+  VALUES (p_order, p_actor, v_old, v_new);
+
+  RETURN jsonb_build_object('changed', true) || v_new;
 END;
 $function$
 
@@ -12731,6 +13701,22 @@ function | trg_counter_debt_entries_append_only() | CREATE OR REPLACE FUNCTION p
 AS $function$
 BEGIN
   RAISE EXCEPTION 'counter_debt_entries rows are written once and never changed' USING ERRCODE = 'ST088';
+END;
+$function$
+
+function | trg_counter_favorites_limit() | CREATE OR REPLACE FUNCTION public.trg_counter_favorites_limit()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('counter_favorites:' || NEW.store_id::text, 0));
+  IF (SELECT count(*) FROM public.counter_favorites f
+      WHERE f.store_id = NEW.store_id AND f.product_id <> NEW.product_id) >= 5 THEN
+    RAISE EXCEPTION 'counter favourites are full' USING ERRCODE = 'ST098';
+  END IF;
+  RETURN NEW;
 END;
 $function$
 
@@ -14157,16 +15143,17 @@ $function$
 grant column | users.default_address | authenticated:UPDATE
 grant column | users.full_name | authenticated:UPDATE
 grant function | add_delivery_preset() | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | add_goods_receipt_line(p_receipt_id uuid, p_variant_id uuid, p_quantity integer, p_unit_cost numeric, p_sort_order integer, p_entry_id uuid, p_match_cost boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | add_store_isolation(p_table regclass, p_append_only boolean) | postgres:EXECUTE
 grant function | admin_delete_category(p_category_id uuid, p_target_category_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_duplicate_product(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_reorder_brands(p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_reorder_categories(p_parent_id uuid, p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | admin_save_bundle(p_bundle_id uuid, p_name text, p_bundle_price numeric, p_is_active boolean, p_actor_id uuid, p_lines jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb, p_is_active boolean, p_position integer) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_save_product(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | apply_order_address(p_order uuid, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE
 grant function | apply_order_delivery(p_order uuid, p_city text, p_method uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | apply_order_schedule(p_order uuid, p_schedule jsonb) | postgres:EXECUTE, service_role:EXECUTE
 grant function | approve_cash_close(p_close_id uuid, p_note text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | approve_customer_return(p_id uuid, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | assembly_batch_json(p_batch_id uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -14179,16 +15166,27 @@ grant function | assign_order_carrier(p_order uuid, p_carrier uuid, p_actor uuid
 grant function | assign_order_courier(p_order uuid, p_courier uuid, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | assign_order_stock(p_order_id uuid, p_store_id uuid, p_actor_id uuid) | postgres:EXECUTE
 grant function | assign_store_role(p_actor uuid, p_user uuid, p_role_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | audit_discounted_counter_sale() | postgres:EXECUTE, service_role:EXECUTE
+grant function | audit_entity_label(p_entity text, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | audit_entity_label_in(p_store uuid, p_entity text, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | audit_jsonb_changes(p_old jsonb, p_new jsonb) | postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | audit_log_fill_actor_name() | postgres:EXECUTE, service_role:EXECUTE
+grant function | audit_log_fill_labels() | postgres:EXECUTE, service_role:EXECUTE
+grant function | audit_order_address_change() | postgres:EXECUTE, service_role:EXECUTE
+grant function | audit_order_window_change() | postgres:EXECUTE, service_role:EXECUTE
 grant function | auth_ip_blocked(p_ip text) | postgres:EXECUTE, service_role:EXECUTE
+grant function | bank_backdated_expenses(p_store_id uuid, p_since timestamp with time zone) | postgres:EXECUTE
 grant function | bank_expected(p_store_id uuid) | postgres:EXECUTE
 grant function | bank_lock(p_store_id uuid) | postgres:EXECUTE
 grant function | bank_money_items(p_store_id uuid) | postgres:EXECUTE
 grant function | bank_payout_days(p_store_id uuid) | postgres:EXECUTE
 grant function | bank_state(p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | bank_totals(p_store_id uuid) | postgres:EXECUTE
-grant function | break_gift_boxes(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | break_bundles(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | bundle_max_boxes(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | cancel_failed_delivery(p_order uuid, p_fault text, p_actor uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | cancel_order(p_order uuid, p_actor uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | cash_backdated_expenses(p_store_id uuid, p_since timestamp with time zone) | postgres:EXECUTE
 grant function | cash_box_expected(p_store_id uuid) | postgres:EXECUTE
 grant function | cash_box_lock(p_store_id uuid) | postgres:EXECUTE
 grant function | cash_box_state(p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -14200,15 +15198,19 @@ grant function | change_team_member(p_actor uuid, p_user uuid, p_role text, p_st
 grant function | chk_counter_sale_payments_sum() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | chk_counter_sales_has_payments() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | close_cash_box(p_period_close_id uuid, p_kept_amount numeric, p_taken_by uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | compute_delivery_window(p_store uuid, p_method uuid, p_placed_at timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
 grant function | confirm_assembly(p_batch_id uuid, p_boxes integer, p_idempotency_key text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | confirm_courier_handover(p_id uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | confirm_order_with_window(p_order uuid, p_actor uuid, p_day date, p_start time without time zone, p_end time without time zone, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | confirm_plan_invoice(p_invoice_id uuid, p_actor text, p_now timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
 grant function | consume_otp_attempt(p_store_id uuid, p_phone text, p_code_hash text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | control_plane.detach_platform_admin_from_stores() | postgres:EXECUTE
 grant function | control_plane.set_updated_at() | postgres:EXECUTE
+grant function | copy_reversed_goods_receipt(p_receipt_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | correct_variant_cost(p_variant_id uuid, p_new_cost numeric, p_note text, p_actor_id uuid, p_is_free boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | counter_customer_debts(p_store_id uuid, p_customer_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | counter_debt_lock(p_store_id uuid) | postgres:EXECUTE
+grant function | counter_lookup(p_query text, p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | counter_return_split(p_sale uuid, p_total numeric) | postgres:EXECUTE, service_role:EXECUTE
 grant function | counter_sale_json(p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | counter_settings_effective(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -14234,9 +15236,16 @@ grant function | default_store_id() | anon:EXECUTE, authenticated:EXECUTE, postg
 grant function | delete_customer_address(p_user uuid, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delete_store_role(p_actor uuid, p_role_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delivery_cities() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | delivery_cutoff_time(p_store uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | delivery_day_options(p_method uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delivery_fee_for(p_price numeric, p_free_over numeric, p_goods numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delivery_max_attempts(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | delivery_method_windows() | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | delivery_service_cost(p_start_date timestamp with time zone, p_end_date timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | delivery_slot_lead_minutes(p_store uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | delivery_slot_taken(p_store uuid, p_slot uuid, p_day date) | postgres:EXECUTE, service_role:EXECUTE
+grant function | delivery_slots_enabled(p_store uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | delivery_working_weekdays(p_store uuid) | authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | edit_order(p_order uuid, p_actor uuid, p_contact jsonb, p_items jsonb, p_subtotal numeric, p_discount numeric, p_set_fee boolean, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | edit_order_with_delivery(p_order uuid, p_actor uuid, p_contact jsonb, p_items jsonb, p_subtotal numeric, p_discount numeric, p_city text, p_method uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | edit_packed_order(p_order uuid, p_actor uuid, p_items jsonb, p_subtotal numeric, p_discount numeric, p_set_fee boolean, p_fee numeric, p_reason text, p_stock_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -14257,7 +15266,7 @@ grant function | get_margin_report(p_start_date timestamp with time zone, p_end_
 grant function | get_reorder_suggestions(p_window_days integer, p_target_days integer, p_min_sales integer) | service_role:EXECUTE, store_api:EXECUTE
 grant function | get_store_metrics_orders(p_from timestamp with time zone, p_to timestamp with time zone) | service_role:EXECUTE, store_api:EXECUTE
 grant function | get_team_access(p_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | gift_box_max_boxes(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | goods_receipt_totals(p_receipt_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | guard_delivery_method_kind() | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_delivery_steps() | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_failed_cancel_refund() | postgres:EXECUTE, service_role:EXECUTE
@@ -14273,14 +15282,17 @@ grant function | header_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgr
 grant function | increment_stock(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | is_admin() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE
 grant function | is_delivery_city(p_name text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | is_delivery_working_day(p_store uuid, p_day date) | authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | is_store_admin(p_store_id uuid) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | jwt_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | last_purchase_costs(p_variant_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | lock_courier_line(p_item_id uuid, p_actor_id uuid, p_permission text, OUT order_id uuid, OUT store_id uuid, OUT variant_id uuid, OUT line_quantity integer, OUT line_total numeric, OUT outstanding integer, OUT owed numeric) | postgres:EXECUTE
 grant function | log_order_call(p_order uuid, p_actor uuid, p_outcome text, p_confirm boolean, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | mark_courier_units_not_returned(p_item_id uuid, p_quantity integer, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | money_activity(p_from date, p_to date, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | money_day(p_ts timestamp with time zone) | postgres:EXECUTE
 grant function | money_summary(p_from date, p_to date, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | next_goods_receipt_number() | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | next_store_counter(p_store_id uuid, p_counter_key text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | order_address_json(p_order uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | order_delivered_at(p_order_id uuid) | postgres:EXECUTE
@@ -14293,10 +15305,10 @@ grant function | orders_compute_total() | anon:EXECUTE, authenticated:EXECUTE, p
 grant function | otp_ip_gate(p_store_id uuid, p_ip text, p_max integer) | postgres:EXECUTE, service_role:EXECUTE
 grant function | password_login_blocked_until(p_store_id uuid, p_phone text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | password_login_record(p_store_id uuid, p_phone text, p_ok boolean) | postgres:EXECUTE, service_role:EXECUTE
-grant function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb, p_window jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb, p_schedule jsonb, p_window jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | place_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb, p_schedule jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | plan_assembly_batch(p_box_product_id uuid, p_planned integer, p_ready_by date, p_assignee_id uuid, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | post_counter_sale(p_sale jsonb, p_payload_hash text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | post_goods_receipt(p_receipt_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -14314,6 +15326,7 @@ grant function | rbac_require_owner(p_actor uuid) | postgres:EXECUTE, service_ro
 grant function | reassign_courier_orders(p_from uuid, p_to uuid, p_actor uuid, p_orders uuid[], p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | rebuild_on_hand(p_variant_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | receipt_cancel_average(p_variant_id uuid, p_receipt_tx uuid, OUT avg_cost numeric, OUT basis_qty numeric) | postgres:EXECUTE, service_role:EXECUTE
+grant function | receipt_landed_costs(p_receipt_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | receipt_line_landed_cost(p_line_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | receipt_line_landed_total(p_line_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | receive_courier_units(p_item_id uuid, p_quantity integer, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -14337,7 +15350,7 @@ grant function | release_order_holds(p_order_id uuid, p_actor_id uuid) | postgre
 grant function | reopen_courier_handover(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | request_otp_code(p_store_id uuid, p_phone text, p_code_hash text, p_ttl_minutes integer, p_cooldown_seconds integer, p_max_per_hour integer, p_max_per_day integer, p_store_max_per_day integer) | postgres:EXECUTE, service_role:EXECUTE
 grant function | require_permission(p_actor uuid, p_permissions text[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | reserve_order_stock(p_order_id uuid, p_actor_id uuid) | postgres:EXECUTE
+grant function | reserve_order_stock(p_order_id uuid, p_actor_id uuid, p_held jsonb) | postgres:EXECUTE
 grant function | restock_legacy_order(p_order_id uuid, p_store_id uuid, p_actor_id uuid, p_note text) | postgres:EXECUTE
 grant function | reverse_bank_movement(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | reverse_bank_payout(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -14346,9 +15359,9 @@ grant function | reverse_counter_debt_entry(p_entry_id uuid, p_reason text, p_se
 grant function | reverse_expense(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | reverse_goods_receipt(p_receipt_id uuid, p_actor_id uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | revoke_user_sessions(p_user_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | save_bundle(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE
 grant function | save_customer_address(p_user uuid, p_data jsonb, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | save_delivery_method(p_data jsonb, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | save_gift_box(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE
 grant function | save_store_role(p_actor uuid, p_role_id uuid, p_name text, p_description text, p_permissions text[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | search_products(query_text text, lang_code text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | self_delivery_enabled(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -14357,6 +15370,7 @@ grant function | set_default_customer_address(p_user uuid, p_id uuid) | postgres
 grant function | set_opening_cost(p_variant_id uuid, p_cost numeric, p_is_free boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_courier_note(p_order uuid, p_courier uuid, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_delivery_fee(p_actor uuid, p_order uuid, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | set_order_delivery_window(p_order uuid, p_actor uuid, p_day date, p_start time without time zone, p_end time without time zone) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_status(p_order uuid, p_status public.order_status, p_actor uuid, p_refused jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_status_with_fee(p_order uuid, p_status public.order_status, p_actor uuid, p_fee numeric, p_refused jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_pickup_order_delivered(p_order uuid, p_method text, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -14383,6 +15397,7 @@ grant function | trg_comments_never_edited() | postgres:EXECUTE, service_role:EX
 grant function | trg_cost_stock_movement() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_box_line_check() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_debt_entries_append_only() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_counter_favorites_limit() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_line_parts() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_sale_exchange_no_void() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_sale_payments_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -14482,6 +15497,7 @@ grant relation | control_plane.stores | postgres:DELETE, postgres:INSERT, postgr
 grant relation | control_plane.subscription_plans | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
 grant relation | counter_customers | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | counter_debt_entries | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | counter_favorites | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT
 grant relation | counter_sale_line_costs | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | counter_sale_lines | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | counter_sale_payments | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
@@ -14496,8 +15512,10 @@ grant relation | customer_addresses | authenticated:SELECT, postgres:DELETE, pos
 grant relation | customer_return_lines | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | customer_return_refunds | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | customer_returns | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | delivery_closed_days | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT
 grant relation | delivery_method_cities | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | delivery_methods | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:SELECT
+grant relation | delivery_slots | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | expenses | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | goods_receipt_costs | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | goods_receipt_line_costs | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
@@ -14521,6 +15539,7 @@ grant relation | order_items | anon:SELECT, authenticated:SELECT, postgres:DELET
 grant relation | order_marks | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_status_history | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | order_transfers | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | order_window_changes | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | orders | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | otp_ip_log | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | otp_requests | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
@@ -14609,6 +15628,8 @@ index | audit_log.audit_log_actor_idx | CREATE INDEX audit_log_actor_idx ON publ
 index | audit_log.audit_log_created_idx | CREATE INDEX audit_log_created_idx ON public.audit_log USING btree (created_at DESC)
 index | audit_log.audit_log_entity_idx | CREATE INDEX audit_log_entity_idx ON public.audit_log USING btree (entity, entity_id)
 index | audit_log.audit_log_pkey | CREATE UNIQUE INDEX audit_log_pkey ON public.audit_log USING btree (id)
+index | audit_log.audit_log_store_actor_created_idx | CREATE INDEX audit_log_store_actor_created_idx ON public.audit_log USING btree (store_id, actor_id, created_at DESC)
+index | audit_log.audit_log_store_created_idx | CREATE INDEX audit_log_store_created_idx ON public.audit_log USING btree (store_id, created_at DESC, id DESC)
 index | auth_events.auth_events_pkey | CREATE UNIQUE INDEX auth_events_pkey ON public.auth_events USING btree (id)
 index | auth_events.auth_events_store_created_idx | CREATE INDEX auth_events_store_created_idx ON public.auth_events USING btree (store_id, created_at DESC)
 index | auth_events.auth_events_user_idx | CREATE INDEX auth_events_user_idx ON public.auth_events USING btree (user_id) WHERE (user_id IS NOT NULL)
@@ -14718,6 +15739,7 @@ index | counter_debt_entries.idx_counter_debt_entries_return | CREATE INDEX idx_
 index | counter_debt_entries.idx_counter_debt_entries_store_created | CREATE INDEX idx_counter_debt_entries_store_created ON public.counter_debt_entries USING btree (store_id, created_at)
 index | counter_debt_entries.uq_counter_debt_entries_client_key | CREATE UNIQUE INDEX uq_counter_debt_entries_client_key ON public.counter_debt_entries USING btree (store_id, client_key)
 index | counter_debt_entries.uq_counter_debt_entries_reverses | CREATE UNIQUE INDEX uq_counter_debt_entries_reverses ON public.counter_debt_entries USING btree (reverses_entry_id)
+index | counter_favorites.counter_favorites_pkey | CREATE UNIQUE INDEX counter_favorites_pkey ON public.counter_favorites USING btree (store_id, product_id)
 index | counter_sale_line_costs.counter_sale_line_costs_pkey | CREATE UNIQUE INDEX counter_sale_line_costs_pkey ON public.counter_sale_line_costs USING btree (sale_id, line_no)
 index | counter_sale_line_costs.idx_counter_sale_line_costs_store | CREATE INDEX idx_counter_sale_line_costs_store ON public.counter_sale_line_costs USING btree (store_id)
 index | counter_sale_lines.counter_sale_lines_pkey | CREATE UNIQUE INDEX counter_sale_lines_pkey ON public.counter_sale_lines USING btree (sale_id, line_no)
@@ -14775,11 +15797,15 @@ index | customer_returns.idx_customer_returns_resolved_by | CREATE INDEX idx_cus
 index | customer_returns.idx_customer_returns_sale | CREATE INDEX idx_customer_returns_sale ON public.customer_returns USING btree (store_id, sale_id) WHERE (sale_id IS NOT NULL)
 index | customer_returns.idx_customer_returns_store_created | CREATE INDEX idx_customer_returns_store_created ON public.customer_returns USING btree (store_id, created_at DESC)
 index | customer_returns.idx_customer_returns_waiting | CREATE INDEX idx_customer_returns_waiting ON public.customer_returns USING btree (store_id, created_at) WHERE (status = 'needs_owner'::text)
+index | delivery_closed_days.delivery_closed_days_pkey | CREATE UNIQUE INDEX delivery_closed_days_pkey ON public.delivery_closed_days USING btree (store_id, day)
 index | delivery_method_cities.delivery_method_cities_pkey | CREATE UNIQUE INDEX delivery_method_cities_pkey ON public.delivery_method_cities USING btree (method_id, city)
 index | delivery_method_cities.idx_delivery_method_cities_store | CREATE INDEX idx_delivery_method_cities_store ON public.delivery_method_cities USING btree (store_id, city)
 index | delivery_methods.delivery_methods_pkey | CREATE UNIQUE INDEX delivery_methods_pkey ON public.delivery_methods USING btree (id)
 index | delivery_methods.delivery_methods_store_id_id_key | CREATE UNIQUE INDEX delivery_methods_store_id_id_key ON public.delivery_methods USING btree (store_id, id)
 index | delivery_methods.idx_delivery_methods_store_position | CREATE INDEX idx_delivery_methods_store_position ON public.delivery_methods USING btree (store_id, "position")
+index | delivery_slots.delivery_slots_hours_key | CREATE UNIQUE INDEX delivery_slots_hours_key ON public.delivery_slots USING btree (store_id, is_pickup, start_time, end_time)
+index | delivery_slots.delivery_slots_pkey | CREATE UNIQUE INDEX delivery_slots_pkey ON public.delivery_slots USING btree (id)
+index | delivery_slots.delivery_slots_store_id_id_key | CREATE UNIQUE INDEX delivery_slots_store_id_id_key ON public.delivery_slots USING btree (store_id, id)
 index | expenses.expenses_pkey | CREATE UNIQUE INDEX expenses_pkey ON public.expenses USING btree (id)
 index | expenses.expenses_store_id_id_key | CREATE UNIQUE INDEX expenses_store_id_id_key ON public.expenses USING btree (store_id, id)
 index | expenses.idx_expenses_actor | CREATE INDEX idx_expenses_actor ON public.expenses USING btree (store_id, actor_id)
@@ -14794,6 +15820,7 @@ index | goods_receipt_lines.goods_receipt_lines_pkey | CREATE UNIQUE INDEX goods
 index | goods_receipt_lines.goods_receipt_lines_store_id_id_key | CREATE UNIQUE INDEX goods_receipt_lines_store_id_id_key ON public.goods_receipt_lines USING btree (store_id, id)
 index | goods_receipt_lines.idx_receipt_lines_receipt | CREATE INDEX idx_receipt_lines_receipt ON public.goods_receipt_lines USING btree (receipt_id)
 index | goods_receipt_lines.idx_receipt_lines_variant | CREATE INDEX idx_receipt_lines_variant ON public.goods_receipt_lines USING btree (variant_id)
+index | goods_receipts.goods_receipts_copied_from_key | CREATE UNIQUE INDEX goods_receipts_copied_from_key ON public.goods_receipts USING btree (store_id, copied_from_id) WHERE (copied_from_id IS NOT NULL)
 index | goods_receipts.goods_receipts_pkey | CREATE UNIQUE INDEX goods_receipts_pkey ON public.goods_receipts USING btree (id)
 index | goods_receipts.goods_receipts_store_id_id_key | CREATE UNIQUE INDEX goods_receipts_store_id_id_key ON public.goods_receipts USING btree (store_id, id)
 index | goods_receipts.goods_receipts_store_receipt_number_key | CREATE UNIQUE INDEX goods_receipts_store_receipt_number_key ON public.goods_receipts USING btree (store_id, receipt_number)
@@ -14838,9 +15865,12 @@ index | order_transfers.idx_order_transfers_recorded_by | CREATE INDEX idx_order
 index | order_transfers.idx_order_transfers_store_created | CREATE INDEX idx_order_transfers_store_created ON public.order_transfers USING btree (store_id, created_at)
 index | order_transfers.idx_order_transfers_voided_by | CREATE INDEX idx_order_transfers_voided_by ON public.order_transfers USING btree (store_id, voided_by) WHERE (voided_by IS NOT NULL)
 index | order_transfers.order_transfers_pkey | CREATE UNIQUE INDEX order_transfers_pkey ON public.order_transfers USING btree (id)
+index | order_window_changes.order_window_changes_order_idx | CREATE INDEX order_window_changes_order_idx ON public.order_window_changes USING btree (store_id, order_id, changed_at)
+index | order_window_changes.order_window_changes_pkey | CREATE UNIQUE INDEX order_window_changes_pkey ON public.order_window_changes USING btree (id)
 index | orders.idx_orders_carrier_user | CREATE INDEX idx_orders_carrier_user ON public.orders USING btree (store_id, carrier_user_id) WHERE (carrier_user_id IS NOT NULL)
 index | orders.idx_orders_courier | CREATE INDEX idx_orders_courier ON public.orders USING btree (store_id, courier_id) WHERE (courier_id IS NOT NULL)
 index | orders.idx_orders_delivery_method | CREATE INDEX idx_orders_delivery_method ON public.orders USING btree (store_id, delivery_method_id) WHERE (delivery_method_id IS NOT NULL)
+index | orders.idx_orders_delivery_slot | CREATE INDEX idx_orders_delivery_slot ON public.orders USING btree (store_id, delivery_slot_id, promised_from) WHERE (delivery_slot_id IS NOT NULL)
 index | orders.idx_orders_entered_by | CREATE INDEX idx_orders_entered_by ON public.orders USING btree (store_id, entered_by) WHERE (entered_by IS NOT NULL)
 index | orders.idx_orders_user_pending | CREATE INDEX idx_orders_user_pending ON public.orders USING btree (store_id, user_id) WHERE ((status = 'pending'::public.order_status) AND (user_id IS NOT NULL))
 index | orders.orders_created_idx | CREATE INDEX orders_created_idx ON public.orders USING btree (created_at DESC)
@@ -15073,6 +16103,8 @@ policy | public.counter_customers.store_isolation | RESTRICTIVE | ALL | anon,aut
 policy | public.counter_debt_entries.CounterDebtEntries: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.counter_debt_entries.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.counter_debt_entries.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.counter_favorites.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.counter_favorites.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.counter_sale_line_costs.SaleLineCosts: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.counter_sale_line_costs.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.counter_sale_line_costs.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
@@ -15124,12 +16156,17 @@ policy | public.customer_return_refunds.store_isolation | RESTRICTIVE | ALL | an
 policy | public.customer_returns.CustomerReturns: team read | PERMISSIVE | SELECT | authenticated | using (( SELECT public.has_my_permission('refunds.approve'::text) AS has_my_permission) OR ((created_by = ( SELECT auth.uid() AS uid)) AND (( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission) OR ( SELECT public.has_my_permission('counter.view'::text) AS has_my_permission))))
 policy | public.customer_returns.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.customer_returns.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.delivery_closed_days.DeliveryClosedDays: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission)
+policy | public.delivery_closed_days.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.delivery_closed_days.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.delivery_method_cities.DeliveryMethodCities: team read | PERMISSIVE | SELECT | authenticated | using (( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission) OR ( SELECT public.has_my_permission('counter.view'::text) AS has_my_permission))
 policy | public.delivery_method_cities.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.delivery_method_cities.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.delivery_methods.DeliveryMethods: team read | PERMISSIVE | SELECT | authenticated | using (( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission) OR ( SELECT public.has_my_permission('counter.view'::text) AS has_my_permission))
 policy | public.delivery_methods.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.delivery_methods.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.delivery_slots.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.delivery_slots.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.expenses.Expenses: owner read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.expenses.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.expenses.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
@@ -15195,6 +16232,9 @@ policy | public.order_status_history.store_isolation | RESTRICTIVE | ALL | anon,
 policy | public.order_transfers.OrderTransfers: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission)
 policy | public.order_transfers.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_transfers.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.order_window_changes.OrderWindowChanges: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission)
+policy | public.order_window_changes.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.order_window_changes.store_isolation | RESTRICTIVE | SELECT | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.orders.Orders: admin read | PERMISSIVE | SELECT | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
@@ -15405,6 +16445,7 @@ table | control_plane.stores | rls=true forced=false replica=d
 table | control_plane.subscription_plans | rls=true forced=false replica=d
 table | counter_customers | rls=true forced=false replica=d
 table | counter_debt_entries | rls=true forced=false replica=d
+table | counter_favorites | rls=true forced=false replica=d
 table | counter_sale_line_costs | rls=true forced=false replica=d
 table | counter_sale_lines | rls=true forced=false replica=d
 table | counter_sale_payments | rls=true forced=false replica=d
@@ -15419,8 +16460,10 @@ table | customer_addresses | rls=true forced=false replica=d
 table | customer_return_lines | rls=true forced=false replica=d
 table | customer_return_refunds | rls=true forced=false replica=d
 table | customer_returns | rls=true forced=false replica=d
+table | delivery_closed_days | rls=true forced=false replica=d
 table | delivery_method_cities | rls=true forced=false replica=d
 table | delivery_methods | rls=true forced=false replica=d
+table | delivery_slots | rls=true forced=false replica=d
 table | expenses | rls=true forced=false replica=d
 table | goods_receipt_costs | rls=true forced=false replica=d
 table | goods_receipt_line_costs | rls=true forced=false replica=d
@@ -15440,6 +16483,7 @@ table | order_item_costs | rls=true forced=false replica=d
 table | order_items | rls=true forced=false replica=d
 table | order_status_history | rls=true forced=false replica=d
 table | order_transfers | rls=true forced=false replica=d
+table | order_window_changes | rls=true forced=false replica=d
 table | orders | rls=true forced=false replica=d
 table | otp_ip_log | rls=true forced=false replica=d
 table | otp_requests | rls=true forced=false replica=d
@@ -15508,6 +16552,8 @@ trigger | public.assembly_confirms.trg_assembly_confirms_store_api_guard | CREAT
 trigger | public.assembly_losses.trg_assembly_losses_guard_store_id | CREATE TRIGGER trg_assembly_losses_guard_store_id BEFORE UPDATE ON public.assembly_losses FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.assembly_losses.trg_assembly_losses_immutable | CREATE TRIGGER trg_assembly_losses_immutable BEFORE DELETE OR UPDATE ON public.assembly_losses FOR EACH ROW EXECUTE FUNCTION public.trg_assembly_rows_immutable() enabled=O
 trigger | public.assembly_losses.trg_assembly_losses_store_api_guard | CREATE TRIGGER trg_assembly_losses_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.assembly_losses FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.audit_log.audit_log_fill_actor_name | CREATE TRIGGER audit_log_fill_actor_name BEFORE INSERT ON public.audit_log FOR EACH ROW EXECUTE FUNCTION public.audit_log_fill_actor_name() enabled=O
+trigger | public.audit_log.audit_log_fill_labels | CREATE TRIGGER audit_log_fill_labels BEFORE INSERT ON public.audit_log FOR EACH ROW EXECUTE FUNCTION public.audit_log_fill_labels() enabled=O
 trigger | public.audit_log.trg_audit_log_guard_store_id | CREATE TRIGGER trg_audit_log_guard_store_id BEFORE UPDATE ON public.audit_log FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.audit_log.trg_audit_log_store_api_guard | CREATE TRIGGER trg_audit_log_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.audit_log FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.auth_events.trg_auth_events_guard_store_id | CREATE TRIGGER trg_auth_events_guard_store_id BEFORE UPDATE ON public.auth_events FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
@@ -15562,6 +16608,9 @@ trigger | public.counter_customers.trg_counter_customers_store_api_guard | CREAT
 trigger | public.counter_debt_entries.trg_counter_debt_entries_append_only | CREATE TRIGGER trg_counter_debt_entries_append_only BEFORE DELETE OR UPDATE ON public.counter_debt_entries FOR EACH ROW EXECUTE FUNCTION public.trg_counter_debt_entries_append_only() enabled=O
 trigger | public.counter_debt_entries.trg_counter_debt_entries_guard_store_id | CREATE TRIGGER trg_counter_debt_entries_guard_store_id BEFORE UPDATE ON public.counter_debt_entries FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_debt_entries.trg_counter_debt_entries_store_api_guard | CREATE TRIGGER trg_counter_debt_entries_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_debt_entries FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.counter_favorites.trg_counter_favorites_guard_store_id | CREATE TRIGGER trg_counter_favorites_guard_store_id BEFORE UPDATE ON public.counter_favorites FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.counter_favorites.trg_counter_favorites_store_api_guard | CREATE TRIGGER trg_counter_favorites_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_favorites FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.counter_favorites.trg_counter_favorites_zz_limit | CREATE TRIGGER trg_counter_favorites_zz_limit BEFORE INSERT ON public.counter_favorites FOR EACH ROW EXECUTE FUNCTION public.trg_counter_favorites_limit() enabled=O
 trigger | public.counter_sale_line_costs.trg_counter_sale_line_costs_append_only | CREATE TRIGGER trg_counter_sale_line_costs_append_only BEFORE UPDATE ON public.counter_sale_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_sale_line_cost_immutable() enabled=O
 trigger | public.counter_sale_line_costs.trg_counter_sale_line_costs_guard_store_id | CREATE TRIGGER trg_counter_sale_line_costs_guard_store_id BEFORE UPDATE ON public.counter_sale_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_sale_line_costs.trg_counter_sale_line_costs_parts | CREATE TRIGGER trg_counter_sale_line_costs_parts AFTER INSERT OR UPDATE OF unit_cost ON public.counter_sale_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_counter_line_parts() enabled=O
@@ -15575,6 +16624,7 @@ trigger | public.counter_sale_payments.counter_sale_payments_no_update_delete | 
 trigger | public.counter_sale_payments.trg_counter_sale_payments_guard_store_id | CREATE TRIGGER trg_counter_sale_payments_guard_store_id BEFORE UPDATE ON public.counter_sale_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_sale_payments.trg_counter_sale_payments_store_api_guard | CREATE TRIGGER trg_counter_sale_payments_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_sale_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.counter_sale_payments.trg_counter_sale_payments_sum | CREATE CONSTRAINT TRIGGER trg_counter_sale_payments_sum AFTER INSERT OR DELETE OR UPDATE ON public.counter_sale_payments DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.chk_counter_sale_payments_sum() enabled=O
+trigger | public.counter_sales.audit_discounted_counter_sale | CREATE CONSTRAINT TRIGGER audit_discounted_counter_sale AFTER INSERT ON public.counter_sales DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.audit_discounted_counter_sale() enabled=O
 trigger | public.counter_sales.counter_sales_guard_header_update | CREATE TRIGGER counter_sales_guard_header_update BEFORE UPDATE ON public.counter_sales FOR EACH ROW EXECUTE FUNCTION public.trg_guard_document_header_update() enabled=O
 trigger | public.counter_sales.trg_counter_sale_exchange_no_void | CREATE TRIGGER trg_counter_sale_exchange_no_void BEFORE UPDATE OF status ON public.counter_sales FOR EACH ROW EXECUTE FUNCTION public.trg_counter_sale_exchange_no_void() enabled=O
 trigger | public.counter_sales.trg_counter_sales_guard_store_id | CREATE TRIGGER trg_counter_sales_guard_store_id BEFORE UPDATE ON public.counter_sales FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
@@ -15607,12 +16657,16 @@ trigger | public.customer_returns.trg_customer_returns_failed_cancel | CREATE TR
 trigger | public.customer_returns.trg_customer_returns_guard | CREATE TRIGGER trg_customer_returns_guard BEFORE DELETE OR UPDATE ON public.customer_returns FOR EACH ROW EXECUTE FUNCTION public.trg_customer_returns_guard() enabled=O
 trigger | public.customer_returns.trg_customer_returns_guard_store_id | CREATE TRIGGER trg_customer_returns_guard_store_id BEFORE UPDATE ON public.customer_returns FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.customer_returns.trg_customer_returns_store_api_guard | CREATE TRIGGER trg_customer_returns_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.customer_returns FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.delivery_closed_days.trg_delivery_closed_days_guard_store_id | CREATE TRIGGER trg_delivery_closed_days_guard_store_id BEFORE UPDATE ON public.delivery_closed_days FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.delivery_closed_days.trg_delivery_closed_days_store_api_guard | CREATE TRIGGER trg_delivery_closed_days_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.delivery_closed_days FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.delivery_method_cities.trg_delivery_method_cities_guard_store_id | CREATE TRIGGER trg_delivery_method_cities_guard_store_id BEFORE UPDATE ON public.delivery_method_cities FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.delivery_method_cities.trg_delivery_method_cities_store_api_guard | CREATE TRIGGER trg_delivery_method_cities_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.delivery_method_cities FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.delivery_methods.trg_delivery_methods_guard_store_id | CREATE TRIGGER trg_delivery_methods_guard_store_id BEFORE UPDATE ON public.delivery_methods FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.delivery_methods.trg_delivery_methods_kind_lock | CREATE TRIGGER trg_delivery_methods_kind_lock BEFORE UPDATE OF kind ON public.delivery_methods FOR EACH ROW EXECUTE FUNCTION public.guard_delivery_method_kind() enabled=O
 trigger | public.delivery_methods.trg_delivery_methods_store_api_guard | CREATE TRIGGER trg_delivery_methods_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.delivery_methods FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.delivery_methods.trg_delivery_methods_updated_at | CREATE TRIGGER trg_delivery_methods_updated_at BEFORE UPDATE ON public.delivery_methods FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
+trigger | public.delivery_slots.trg_delivery_slots_guard_store_id | CREATE TRIGGER trg_delivery_slots_guard_store_id BEFORE UPDATE ON public.delivery_slots FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.delivery_slots.trg_delivery_slots_store_api_guard | CREATE TRIGGER trg_delivery_slots_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.delivery_slots FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.expenses.trg_expenses_append_only | CREATE TRIGGER trg_expenses_append_only BEFORE DELETE OR UPDATE ON public.expenses FOR EACH ROW EXECUTE FUNCTION public.trg_s8_money_append_only() enabled=O
 trigger | public.expenses.trg_expenses_guard_store_id | CREATE TRIGGER trg_expenses_guard_store_id BEFORE UPDATE ON public.expenses FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.expenses.trg_expenses_store_api_guard | CREATE TRIGGER trg_expenses_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.expenses FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
@@ -15633,6 +16687,7 @@ trigger | public.messaging_credentials.trg_messaging_credentials_guard_store_id 
 trigger | public.messaging_credentials.trg_messaging_credentials_store_api_guard | CREATE TRIGGER trg_messaging_credentials_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.messaging_credentials FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.notifications.trg_notifications_guard_store_id | CREATE TRIGGER trg_notifications_guard_store_id BEFORE UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.notifications.trg_notifications_store_api_guard | CREATE TRIGGER trg_notifications_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.order_address_changes.audit_order_address_change | CREATE TRIGGER audit_order_address_change AFTER INSERT ON public.order_address_changes FOR EACH ROW EXECUTE FUNCTION public.audit_order_address_change() enabled=O
 trigger | public.order_address_changes.trg_order_address_changes_guard_store_id | CREATE TRIGGER trg_order_address_changes_guard_store_id BEFORE UPDATE ON public.order_address_changes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_address_changes.trg_order_address_changes_store_api_guard | CREATE TRIGGER trg_order_address_changes_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_address_changes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_admin_notes.trg_order_admin_notes_guard_store_id | CREATE TRIGGER trg_order_admin_notes_guard_store_id BEFORE UPDATE ON public.order_admin_notes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
@@ -15668,6 +16723,9 @@ trigger | public.order_transfers.trg_order_transfers_failed_cancel | CREATE TRIG
 trigger | public.order_transfers.trg_order_transfers_guard | CREATE TRIGGER trg_order_transfers_guard BEFORE DELETE OR UPDATE ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.trg_order_transfers_guard() enabled=O
 trigger | public.order_transfers.trg_order_transfers_guard_store_id | CREATE TRIGGER trg_order_transfers_guard_store_id BEFORE UPDATE ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_transfers.trg_order_transfers_store_api_guard | CREATE TRIGGER trg_order_transfers_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.order_window_changes.audit_order_window_change | CREATE TRIGGER audit_order_window_change AFTER INSERT ON public.order_window_changes FOR EACH ROW EXECUTE FUNCTION public.audit_order_window_change() enabled=O
+trigger | public.order_window_changes.trg_order_window_changes_guard_store_id | CREATE TRIGGER trg_order_window_changes_guard_store_id BEFORE UPDATE ON public.order_window_changes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.order_window_changes.trg_order_window_changes_store_api_guard | CREATE TRIGGER trg_order_window_changes_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_window_changes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.orders.trg_orders_carrier_sync | CREATE TRIGGER trg_orders_carrier_sync BEFORE INSERT OR UPDATE OF courier_id ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_orders_carrier_sync() enabled=O
 trigger | public.orders.trg_orders_clear_stale_details | CREATE TRIGGER trg_orders_clear_stale_details BEFORE UPDATE OF delivery_address, is_pickup ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_clear_stale_details() enabled=O
 trigger | public.orders.trg_orders_compute_total | CREATE TRIGGER trg_orders_compute_total BEFORE INSERT OR UPDATE OF subtotal_azn, discount_azn, delivery_fee_azn, total_azn ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_compute_total() enabled=O
@@ -15820,7 +16878,7 @@ view | order_aged_holds | security_invoker=true
    FROM ((public.orders o
      JOIN public.order_items oi ON (((oi.order_id = o.id) AND (oi.store_id = o.store_id))))
      JOIN public.reservations r ON (((r.order_item_id = oi.id) AND (r.store_id = o.store_id))))
-  WHERE ((r.hold_type = 'order_hold'::text) AND (r.status = 'active'::text) AND (o.status = ANY (ARRAY['pending'::public.order_status, 'phone_verified'::public.order_status, 'preparing'::public.order_status])))
+  WHERE ((r.hold_type = 'order_hold'::text) AND (r.status = 'active'::text) AND (o.status = ANY (ARRAY['pending'::public.order_status, 'phone_verified'::public.order_status, 'preparing'::public.order_status])) AND ((o.promised_from IS NULL) OR (o.promised_from <= (((now() AT TIME ZONE 'Asia/Baku'::text))::date + 2))))
   GROUP BY o.store_id, o.id, o.status, o.source, o.customer_name, o.customer_phone, o.total_azn, o.created_at;
 view | order_courier_balances | security_invoker=true
  SELECT e.store_id,
@@ -15866,7 +16924,8 @@ view | order_marks | security_invoker=true
             ELSE NULL::numeric
         END AS reconfirm_total,
     (o.confirmed_total IS NOT NULL) AS reconfirm,
-    (COALESCE(s.short_units, (0)::numeric))::integer AS short_units
+    (COALESCE(s.short_units, (0)::numeric))::integer AS short_units,
+    (((o.delivery_time_choice = 'date'::text) AND (o.status <> ALL (ARRAY['delivered'::public.order_status, 'cancelled'::public.order_status, 'refused_at_delivery'::public.order_status])) AND (NOT public.is_delivery_working_day(o.store_id, o.promised_from))) IS TRUE) AS closed_day
    FROM (((public.orders o
      LEFT JOIN LATERAL ( SELECT count(*) FILTER (WHERE ((oc.outcome = 'no_answer'::text) AND (oc.created_at > COALESCE(( SELECT max(a.created_at) AS max
                    FROM public.order_calls a

@@ -39,7 +39,7 @@ export function HeaderBrand({
       ) : (
         <>
           <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full bg-primary" />
-          <span className="truncate text-lg font-semibold tracking-[-0.03em] md:text-[22px]">{storeName}</span>
+          <span data-store-brand="" className="truncate text-lg font-semibold tracking-[-0.03em] md:text-[22px]">{storeName}</span>
         </>
       )}
     </Link>

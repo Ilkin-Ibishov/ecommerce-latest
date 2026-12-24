@@ -9,6 +9,7 @@ const sentryMocks = vi.hoisted(() => ({
   setUser: vi.fn(),
   addBreadcrumb: vi.fn(),
   browserTracingIntegration: vi.fn(() => ({ name: "BrowserTracing" })),
+  replayIntegration: vi.fn(() => ({ name: "Replay" })),
 }));
 
 vi.mock("@sentry/react", () => sentryMocks);
@@ -92,12 +93,21 @@ describe("sentry client helpers & AppErrorBoundary", () => {
     await initSentry();
 
     expect(sentryMocks.init).toHaveBeenCalledTimes(1);
+    expect(sentryMocks.replayIntegration).toHaveBeenCalledWith({
+      maskAllText: true,
+      blockAllMedia: true,
+      maskAllInputs: true,
+    });
     expect(sentryMocks.setUser).toHaveBeenCalledWith({ id: "user-uuid-1" });
     expect(sentryMocks.captureException).toHaveBeenCalledWith(earlyErr);
 
     const initArg = sentryMocks.init.mock.calls[0][0] as {
+      replaysSessionSampleRate: number;
+      replaysOnErrorSampleRate: number;
       beforeSend: (ev: Record<string, unknown>) => Record<string, unknown>;
     };
+    expect(initArg.replaysSessionSampleRate).toBe(0);
+    expect(initArg.replaysOnErrorSampleRate).toBe(1);
     const sanitized = initArg.beforeSend({
       tags: { existing: "1" },
       exception: { values: [{ value: "Failed for user@example.com" }] },
@@ -127,7 +137,7 @@ describe("sentry client helpers & AppErrorBoundary", () => {
       throw chunkErr;
     }
 
-    render(React.createElement(AppErrorBoundary, null, React.createElement(ThrowChunk)));
+    render(React.createElement(AppErrorBoundary, { children: React.createElement(ThrowChunk) }));
     expect(reloadMock).toHaveBeenCalledTimes(1);
     expect(isReactErrorHandled(chunkErr)).toBe(true);
     expect(sentryMocks.captureException).not.toHaveBeenCalled();
@@ -143,22 +153,14 @@ describe("sentry client helpers & AppErrorBoundary", () => {
     }
 
     const { rerender } = render(
-      React.createElement(
-        AppErrorBoundary,
-        { title: "Crash", description: "Try again", retryLabel: "Reload", resetKey: "/az/a" },
-        React.createElement(ConditionalCrash),
-      ),
+      React.createElement(AppErrorBoundary, { title: "Crash", description: "Try again", retryLabel: "Reload", resetKey: "/az/a", children: React.createElement(ConditionalCrash) }),
     );
     expect(screen.getByRole("alert")).toBeTruthy();
     expect(sentryMocks.captureException).toHaveBeenCalledTimes(1);
 
     shouldThrow = false;
     rerender(
-      React.createElement(
-        AppErrorBoundary,
-        { title: "Crash", description: "Try again", retryLabel: "Reload", resetKey: "/az/b" },
-        React.createElement(ConditionalCrash),
-      ),
+      React.createElement(AppErrorBoundary, { title: "Crash", description: "Try again", retryLabel: "Reload", resetKey: "/az/b", children: React.createElement(ConditionalCrash) }),
     );
     expect(screen.getByText("Recovered")).toBeTruthy();
 

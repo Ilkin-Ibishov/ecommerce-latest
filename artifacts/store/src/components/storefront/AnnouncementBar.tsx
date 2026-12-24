@@ -12,7 +12,7 @@ export default function AnnouncementBar() {
 
   if (dismissed || !threshold || threshold <= 0) return null;
   return (
-    <div className="relative flex w-full max-w-full items-center justify-center overflow-x-clip border-b border-border bg-background px-11 py-2 text-[13px] leading-snug text-text-2">
+    <div data-announcement="" className="relative flex w-full max-w-full items-center justify-center overflow-x-clip border-b border-border bg-background px-11 py-2 text-[13px] leading-snug text-text-2">
       <span className="text-center text-balance">
         {t("AnnouncementBar.message").replace("{amount}", String(threshold))}
       </span>

@@ -107,16 +107,15 @@ describe("SHL-001 & SHL-004: DataTable, Pagination, SortableHeader, and SearchIn
   it("Pagination computes prevPage/nextPage from clampedPage for out-of-range page=9 and page=0", () => {
     const { hook } = memoryLocation({ path: "/admin/orders" });
     const { rerender } = render(
-      h(
-        WouterRouter,
-        { hook },
-        h(Pagination, {
+      h(WouterRouter, {
+        hook,
+        children: h(Pagination, {
           page: 9,
           totalPages: 3,
           buildHref: (p: number) => `/admin/orders?page=${p}`,
           totalLabel: "70 total",
         }),
-      ),
+      }),
     );
 
     expect(screen.getByText(/70 total/)).toBeTruthy();
@@ -126,15 +125,14 @@ describe("SHL-001 & SHL-004: DataTable, Pagination, SortableHeader, and SearchIn
     expect(screen.queryByLabelText("Admin.Common.nextPageAria")).toBeNull();
 
     rerender(
-      h(
-        WouterRouter,
-        { hook },
-        h(Pagination, {
+      h(WouterRouter, {
+        hook,
+        children: h(Pagination, {
           page: 0,
           totalPages: 3,
           buildHref: (p: number) => `/admin/orders?page=${p}`,
         }),
-      ),
+      }),
     );
 
     expect(screen.queryByLabelText("Admin.Common.prevPageAria")).toBeNull();

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { formatAzn } from "@/lib/format-money";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ShieldAlert, Calendar, AlertTriangle } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
@@ -80,9 +81,12 @@ export function parseMarginReportResponse(data: MarginReportResponse): ParsedMar
   const topContributors = bestSource.filter((v) => v.gross_margin >= 0).slice(0, 5);
   const topIds = new Set(topContributors.map((v) => v.variant_id));
 
+  // Pul audit B3: "least margin" is the lowest margin share, so a cheap item that earns little in total but keeps 60%
+  // is not listed as a bad product. Ties go to the smaller margin in AZN; items with no revenue have no share.
   const worstSource =
     variants.length > 0
-      ? [...variants].sort((a, b) => a.gross_margin - b.gross_margin)
+      ? [...variants].filter((v) => v.revenue > 0)
+        .sort((a, b) => a.margin_percent - b.margin_percent || a.gross_margin - b.gross_margin)
       : Array.isArray(data.worst_contributors)
         ? data.worst_contributors
         : [];
@@ -348,7 +352,7 @@ export default function MarginReportPage() {
                 <h3 className="font-semibold text-sm text-foreground">{t("Admin.Nav.categories")}</h3>
                 <span className="text-xs text-muted-foreground">{report.categories.length}</span>
               </div>
-              <div className="overflow-x-auto">
+              <div className="admin-scroll-x overflow-x-auto">
                 <table className="w-full min-w-[540px] text-left text-xs">
                   <thead className="border-b border-border text-muted-foreground">
                     <tr>
@@ -360,19 +364,19 @@ export default function MarginReportPage() {
                       <th scope="col" className="px-3 py-2 text-right">{t("Admin.Margins.marginPercent")}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border font-mono">
+                  <tbody className="divide-y divide-border tabular">
                     {report.categories.map((cat) => {
                       const pos = cat.gross_margin >= 0;
                       return (
                         <tr key={cat.category_id ?? cat.category_name} className="hover:bg-muted/20 transition">
                           <td className="px-3 py-2 font-sans font-medium text-foreground">{cat.category_id === null ? t("Admin.Margins.uncategorized") : cat.category_name}</td>
                           <td className="px-3 py-2 text-right text-foreground">{cat.units_sold}</td>
-                          <td className="px-3 py-2 text-right text-foreground">{Number(cat.revenue).toFixed(2)} AZN</td>
-                          <td className="px-3 py-2 text-right text-muted-foreground">{Number(cat.cogs).toFixed(2)} AZN</td>
+                          <td className="px-3 py-2 text-right text-foreground">{formatAzn(cat.revenue)}</td>
+                          <td className="px-3 py-2 text-right text-muted-foreground">{formatAzn(cat.cogs)}</td>
                           <td className={`px-3 py-2 text-right font-semibold ${
                             pos ? "text-success" : "text-destructive"
                           }`}>
-                            {Number(cat.gross_margin).toFixed(2)} AZN
+                            {formatAzn(cat.gross_margin)}
                           </td>
                           <td className={`px-3 py-2 text-right font-semibold ${
                             pos ? "text-success" : "text-destructive"

@@ -23,3 +23,16 @@ export function classifyHost(hostname: string, domain: string = platformDomain()
   if (label === "www" || !SLUG_LABEL.test(label)) return { kind: "platform" };
   return { kind: "store", hostname: host };
 }
+
+/**
+ * `www.<own domain>` reaches the storefront too (Cloudflare custom hostnames, #415), but the store lives on the
+ * apex: returns the apex to move to, or null. The platform's own hosts, local hosts and provider hosts stay put.
+ */
+export function ownDomainApex(hostname: string, domain: string = platformDomain()): string | null {
+  const host = hostname.toLowerCase();
+  if (!host.startsWith("www.")) return null;
+  const apex = host.slice(4);
+  if (!apex.includes(".") || apex === domain || apex.endsWith(`.${domain}`)) return null;
+  if (/\.(vercel\.app|workers\.dev|pages\.dev)$/.test(apex)) return null;
+  return apex;
+}

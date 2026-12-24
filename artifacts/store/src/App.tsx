@@ -1,5 +1,6 @@
 import { StoreHostGate } from "@/components/StoreHostGate";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
+import { capturePageview } from "@/lib/posthog";
 import { Switch, Route, Router as WouterRouter, Redirect, useLocation } from "wouter";
 import { useEffect, Suspense } from "react";
 import { lazyPage as lazy } from "@/lib/lazy-page";
@@ -12,6 +13,7 @@ import { I18nProvider } from "@/lib/i18n/context";
 import { SettingsProvider } from "@/lib/settings/context";
 import { ThemeApplier } from "@/lib/settings/ThemeApplier";
 import { DesignScope } from "@/components/design/DesignScope";
+import { StorefrontThemeScope } from "@/components/design/StorefrontThemeScope";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { D_CONTAINER } from "@/lib/design/d-classes";
 import StorefrontHeader from "@/components/storefront/Header";
@@ -136,6 +138,14 @@ function ScrollToTop() {
   return null;
 }
 
+function PostHogPageview() {
+  const [location] = useLocation();
+  useEffect(() => {
+    capturePageview(location);
+  }, [location]);
+  return null;
+}
+
 function RouteSuspense({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   return (
@@ -152,6 +162,7 @@ function StorefrontLayout({ locale, children }: { locale: string; children: Reac
     <SettingsProvider>
       <ThemeApplier />
       <DesignScope />
+      <StorefrontThemeScope />
       <I18nProvider locale={locale}>
         <CartLoadNotice />
         <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip">
@@ -205,7 +216,7 @@ function AdminRoutes() {
             <Route path="/admin/stocktakes/:id/review">{(params) => <StocktakeVariancePage id={params.id} />}</Route>
             <Route path="/admin/stocktakes/:id">{(params) => <StocktakeEntry id={params.id} />}</Route>
             <Route path="/admin/stocktakes" component={AdminStocktakesPage} />
-            <Route path="/admin/receipts/:id">{(params) => <AdminReceiptDetailPage id={params.id} />}</Route>
+            <Route path="/admin/receipts/:id">{(params) => <AdminReceiptDetailPage key={params.id} id={params.id} />}</Route>
             <Route path="/admin/receipts" component={AdminReceiptsPage} />
             <Route path="/admin/suppliers" component={AdminSuppliersPage} />
             <Route path="/admin/margins" component={AdminMarginReportPage} />
@@ -343,6 +354,7 @@ function App() {
         <StoreHostGate>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
             <ScrollToTop />
+            <PostHogPageview />
             <AppErrorBoundary>
               <Router />
             </AppErrorBoundary>

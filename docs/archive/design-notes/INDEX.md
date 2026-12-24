@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-64 files. The subject column is the file's own first sentence, so a
+69 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -17,13 +17,16 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`cash-and-expenses.md`](cash-and-expenses.md) | Design note: cash/card accounting and expense tracking | immutable, supports split tender). | 5 KB |
 | [`categories-and-delivery-methods.md`](categories-and-delivery-methods.md) | Design note: categories and delivery methods (#259) | The category rules below are proposed from dukanim.az plus our own analysis; the bible marks them P until built. | 7 KB |
 | [`chore-counter-sale-payments.md`](chore-counter-sale-payments.md) | Design Note: `counter_sale_payments` | In retail point-of-sale systems, recording money taken at the till as a single flat column (`counter_sales.payment_method`) is an architectural anti-pattern tha | 19 KB |
+| [`cloudflare-r2-storage.md`](cloudflare-r2-storage.md) | Design note: Cloudflare R2 image storage (#437) | Issue #437 moves uploaded product images and store assets from Supabase Storage to Cloudflare R2 so the platform gains a 10× larger free storage tier (10 GB vs | 11 KB |
 | [`control-plane-schema.md`](control-plane-schema.md) | Control plane in schema `control_plane` | Decided 2026-12-14: Ilkin said "Köçür" to moving the control plane into the store project, so test and production fit the Supabase free plan's two projects. | 3 KB |
 | [`core-phase-1.md`](core-phase-1.md) | Core refactor phase 1: dead code and shared pure utilities | Remove code nothing calls and give duplicated pure helpers one source, with zero behaviour change. | 2 KB |
 | [`counter-zero-sale-guard.md`](counter-zero-sale-guard.md) | Design note: guard against 0.00 AZN (free) counter sales | Prevents cashiers and shop owners from ringing up free (`0.00 AZN`) counter sales by mistake or without auditability (owner request, 2026-12-16, Variant 2). | 4 KB |
 | [`custom-domains.md`](custom-domains.md) | Custom shop domains in v1 | A shop owner connects a domain they own, such as `gulnar.az`, to their store. | 5 KB |
 | [`delivery-cost-at-confirmation.md`](delivery-cost-at-confirmation.md) | Design note: delivery cost agreed at confirmation | (`docs/knowledgebase/supabase-projects.md`). | 14 KB |
 | [`delivery-fee.md`](delivery-fee.md) | Design note: delivery fee as a shop setting | `discount_azn`, `total_azn` and **no `subtotal_azn`**. | 16 KB |
+| [`delivery-v2-phase-3.md`](delivery-v2-phase-3.md) | Design note: delivery v2, phase 3 (epic #515, issues #506 and #508) | Phase 3 lets a customer say how and when they get an order, and keeps the promised dates on it. | 4 KB |
 | [`design-system-m1.md`](design-system-m1.md) | Design note: M1, design tokens and primitives (#282, epic #288) | Give the storefront and admin one token layer that matches the approved base theme "D", without rewriting pages. | 3 KB |
+| [`free-checkout-map.md`](free-checkout-map.md) | Design note: free cardless checkout map pin (#595) | Replaces the Google Maps JavaScript API + Places API (New) checkout map picker from #502 (PR #526) with a cardless, commercially permitted stack: **MapLibre GL | 10 KB |
 | [`login-screens.md`](login-screens.md) | Login screens on the design canvas (admin and platform) | The canvas "E-commerce UI Redesign" (live version 1797353774-7b72) gets four sign-in boards, desktop and phone. | 3 KB |
 | [`m1-variants-ledger.md`](m1-variants-ledger.md) | M1 Design Note: Variant Layer, Stock Movement Ledger, and Staff Roles | Phase M1 replaces mutable product-level stock with an immutable, append-only stock movement ledger and introduces product variants as the sellable unit of inventory. | 23 KB |
 | [`m2a-receiving-cost.md`](m2a-receiving-cost.md) | M2a Design Note: Goods Receipt, Suppliers, Weighted-Average Cost, and Margin Read | Phase M2a introduces commercial valuation to physical inventory. | 60 KB |
@@ -34,6 +37,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`m4b-store-notifications.md`](m4b-store-notifications.md) | M4b design note — Notifications: the admin's inbox | Every name below was read in the file cited. | 17 KB |
 | [`multi-tenancy-t2.md`](multi-tenancy-t2.md) | Design note: multi-tenancy T2, database isolation | Basis: `docs/archive/design-notes/shared-multi-tenancy-t0.md` (spike passed, GO on `store_api`), `docs/archive/tasks/shared-multi-tenancy.md` §4. | 9 KB |
 | [`multi-tenancy-t4-t5.md`](multi-tenancy-t4-t5.md) | Design note: multi-tenancy T4/T5 (runtime branding, per-host SEO, provisioning, control plane) | These parts do not need DB or API isolation (T2/T3) to be built, but **activation of a second real store does** (§3 gate). | 13 KB |
+| [`nav-1-admin-modules.md`](nav-1-admin-modules.md) | NAV-1: admin menu by module, a calmer "Bu gün" | table, tiles and labels live there). | 4 KB |
 | [`observability.md`](observability.md) | Observability: Sentry and structured logging (epic #133) | API (Railway): `SENTRY_DSN`, optional `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`. | 2 KB |
 | [`order-admin-notes.md`](order-admin-notes.md) | Design note: order admin notes that are saved and stay private | phase: a bug fix that needs one new table. | 5 KB |
 | [`p-design-system-base.md`](p-design-system-base.md) | Design note: slice P, design system base | Spec: `docs/archive/tasks/p-design-system-base.md`. | 3 KB |
@@ -41,6 +45,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`per-store-auth-whatsapp.md`](per-store-auth-whatsapp.md) | Design note — Per-store sign-in and WhatsApp (shared multi-tenancy T2 §2.3–2.5, T4 §4.3) | Spec: `docs/archive/tasks/shared-multi-tenancy.md` (§4.1, §6), `docs/tasks/store-whatsapp-sender.md`. | 6 KB |
 | [`platform-landing-signup.md`](platform-landing-signup.md) | Design note: platform landing page and instant sign-up | Owner request (2026-12-06): pick working placeholders for brand, domain and prices; sign-up must open instantly, with no manual approval; landing first, then sign-up. | 4 KB |
 | [`platform-plan-payments.md`](platform-plan-payments.md) | Design note: platform Plan payments page | ("is there no admin page for me in v1?"). | 2 KB |
+| [`posthog.md`](posthog.md) | Design note: PostHog product analytics, session replay, and feature flags | Adds PostHog across all Satio surfaces — static platform landing (`satio.website`), buyer storefronts (`*.satio.website` and custom domains), store admin (`/adm | 12 KB |
 | [`product-import.md`](product-import.md) | Design note: product import from CSV/Excel (#257) | A new seller types 200-500 SKUs by hand. | 4 KB |
 | [`product-specs.md`](product-specs.md) | Design note: product specifications get a real table | (2026-12-04, answer "Saxla"). | 4 KB |
 | [`rbac-v1-full.md`](rbac-v1-full.md) | Roles and permissions v1: full specification (epic #544) | The full technical specification behind `docs/design-notes/rbac-v1.md`, which carries its summary and links here. | 134 KB |

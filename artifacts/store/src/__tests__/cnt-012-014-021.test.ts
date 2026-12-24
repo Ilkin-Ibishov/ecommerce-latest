@@ -43,7 +43,8 @@ describe("CNT-012, CNT-014 & CNT-021", () => {
             action: "create_product",
             entity: "stocktake",
             entity_id: "st-99",
-            changes: { slug: "widget-x", price: 42 },
+            // #655: up to two fields read in place; three or more open under "Detallara bax".
+            changes: { slug: "widget-x", price: 42, sku: "W-1" },
             users: { full_name: "Ada" },
           },
         ],
@@ -53,7 +54,7 @@ describe("CNT-012, CNT-014 & CNT-021", () => {
     };
     mocks.supabaseFromSpy.mockReturnValue(chain);
     const loc = memoryLocation({ path: "/admin/audit", record: true });
-    render(React.createElement(Router, { hook: loc.hook, searchHook: loc.searchHook }, React.createElement(AuditPage)));
+    render(React.createElement(Router, { hook: loc.hook, searchHook: loc.searchHook, children: React.createElement(AuditPage) }));
 
     await waitFor(() => expect(screen.getAllByText("Admin.Audit.actions.create_product").length).toBeGreaterThanOrEqual(2));
     const entityLink = screen.getByRole("link", { name: /stocktake/i });

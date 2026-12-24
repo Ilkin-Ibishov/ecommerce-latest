@@ -4,15 +4,17 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-7 files. The subject column is the file's own first sentence, so a
+9 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
-| [`cloudflare-r2-storage.md`](cloudflare-r2-storage.md) | Design note: Cloudflare R2 image storage (#437) | Issue #437 moves uploaded product images and store assets from Supabase Storage to Cloudflare R2 so the platform gains a 10× larger free storage tier (10 GB vs | 11 KB |
+| [`audit-log-reliability.md`](audit-log-reliability.md) | Audit log: lines that cannot be lost (#656) | `writeAudit` inserts after the action has committed and does not wait. | 2 KB |
 | [`data-map-and-flows.md`](data-map-and-flows.md) | Design note: data map and main business flows | What the system stores, area by area, and how the main jobs of a shop move through it. | 12 KB |
 | [`delivery-v2-phase-1.md`](delivery-v2-phase-1.md) | Design note: delivery v2, phase 1 (epic #515, first issue #492) | Epic #515 reworks delivery so that every store, with or without its own courier, can finish a delivery order. | 15 KB |
 | [`delivery-v2-phase-2.md`](delivery-v2-phase-2.md) | Design note: delivery v2, phase 2 (epic #515, issues #500 to #505) | Phase 2 of epic #515 gives an order a precise address: details (entrance, floor), a saved address book, a Google Maps pin, map links by coordinates, address cha | 7 KB |
 | [`design-d-full-rollout.md`](design-d-full-rollout.md) | Design D full rollout (latest canvas, all surfaces) | Goal: bring the whole product to the owner's latest "E-commerce UI Redesign" canvas (local copy `Documents\Claude\ecommerce-design\01-E-commerce-UI-Redesign`, v | 6 KB |
-| [`nav-1-admin-modules.md`](nav-1-admin-modules.md) | NAV-1: admin menu by module, a calmer "Bu gün" | table, tiles and labels live there). | 4 KB |
+| [`goods-receipt-errors.md`](goods-receipt-errors.md) | Design note: error prevention on a goods receipt | A wrong cost, a product scanned twice and text forgotten in the search box should be seen before a goods receipt is confirmed, because a confirmed one is never edited. | 2 KB |
+| [`goods-receipt-large-invoices.md`](goods-receipt-large-invoices.md) | Design note: large invoices and control on goods receipts | A new product or supplier on an invoice, an unreadable receipt number and a receipt that has to be typed again after a mistake stop the work at the door. | 2 KB |
 | [`roles-and-permissions.md`](roles-and-permissions.md) | Design note: roles and permissions (#276; store roles since #544) | Who may do what in a store's admin. | 10 KB |
+| [`storefront-themes.md`](storefront-themes.md) | Design note: storefront themes | Every shop picks the look of its own shop window from a set of themes, as on dukanim.az (Ilkin, 2026-12-23). | 5 KB |

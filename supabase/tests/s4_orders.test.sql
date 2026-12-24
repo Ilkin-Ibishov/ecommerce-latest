@@ -58,7 +58,7 @@ select is((select column_default from information_schema.columns where table_sch
   and column_name = 'stock_taken_at_placement'), 'false', 'a new order reserves (legacy flag defaults to false)');
 select has_column('public', 'reservations', 'order_item_id', 'an order hold names its order line');
 select hasnt_function('public', 'decrement_order_stock', array['uuid', 'jsonb', 'uuid'], 'decrement_order_stock is gone');
-select is(has_function_privilege('store_api', 'public.reserve_order_stock(uuid, uuid)', 'EXECUTE'), false,
+select is(has_function_privilege('store_api', 'public.reserve_order_stock(uuid, uuid, jsonb)', 'EXECUTE'), false,
   'reserve_order_stock is internal');
 select is(has_function_privilege('store_api', 'public.set_order_status(uuid, public.order_status, uuid, jsonb)', 'EXECUTE'),
   true, 'the API may change an order status');

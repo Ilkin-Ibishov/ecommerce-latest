@@ -14,7 +14,7 @@ afterEach(() => cleanup());
 // Slice P, AC2: a Field names its control, reads out hint and error, and marks the control invalid.
 describe("Field with Input, Textarea and NativeSelect", () => {
   it("labels the input and links the hint", () => {
-    render(h(Field, { label: "Price", hint: "In AZN" }, h(Input, { name: "price" })));
+    render(h(Field, { label: "Price", hint: "In AZN", children: h(Input, { name: "price" }) }));
     const input = screen.getByLabelText("Price");
     expect(input.tagName).toBe("INPUT");
     const hint = screen.getByText("In AZN");
@@ -23,7 +23,7 @@ describe("Field with Input, Textarea and NativeSelect", () => {
   });
 
   it("marks the control invalid and reads out hint and error together", () => {
-    render(h(Field, { label: "Cost", hint: "Required", error: "Enter a cost" }, h(Input, {})));
+    render(h(Field, { label: "Cost", hint: "Required", error: "Enter a cost", children: h(Input, {}) }));
     const input = screen.getByLabelText(/Cost/);
     expect(input.getAttribute("aria-invalid")).toBe("true");
     const ids = (input.getAttribute("aria-describedby") ?? "").split(" ");
@@ -31,13 +31,13 @@ describe("Field with Input, Textarea and NativeSelect", () => {
   });
 
   it("an empty error is no error", () => {
-    render(h(Field, { label: "Name", error: "" }, h(Input, {})));
+    render(h(Field, { label: "Name", error: "", children: h(Input, {}) }));
     expect(screen.getByLabelText("Name").hasAttribute("aria-invalid")).toBe(false);
   });
 
   it("keeps the caller's own aria-describedby and id", () => {
     render(
-      h(Field, { label: "Qty", hint: "Whole units", id: "qty" }, h(Input, { "aria-describedby": "extra" })),
+      h(Field, { label: "Qty", hint: "Whole units", id: "qty", children: h(Input, { "aria-describedby": "extra" }) }),
     );
     const input = screen.getByLabelText("Qty");
     expect(input.id).toBe("qty");
@@ -45,14 +45,14 @@ describe("Field with Input, Textarea and NativeSelect", () => {
   });
 
   it("a control's own id inside a Field still gets the label", () => {
-    render(h(Field, { label: "Units", hint: "Whole" }, h(Input, { id: "units-input" })));
+    render(h(Field, { label: "Units", hint: "Whole", children: h(Input, { id: "units-input" }) }));
     const input = screen.getByLabelText("Units");
     expect(input.id).toBe("units-input");
     expect(input.getAttribute("aria-describedby")).toBe(screen.getByText("Whole").id);
   });
 
   it("passes required to the control and shows a hidden star", () => {
-    render(h(Field, { label: "Phone", required: true }, h(Input, { type: "tel" })));
+    render(h(Field, { label: "Phone", required: true, children: h(Input, { type: "tel" }) }));
     const input = screen.getByLabelText(/Phone/) as HTMLInputElement;
     expect(input.required).toBe(true);
     expect(screen.getByText("*").getAttribute("aria-hidden")).toBe("true");
@@ -63,12 +63,8 @@ describe("Field with Input, Textarea and NativeSelect", () => {
       h(
         "div",
         null,
-        h(Field, { label: "Note", error: "Too long" }, h(Textarea, {})),
-        h(
-          Field,
-          { label: "City" },
-          h(NativeSelect, { defaultValue: "b" }, h("option", { value: "a" }, "A"), h("option", { value: "b" }, "B")),
-        ),
+        h(Field, { label: "Note", error: "Too long", children: h(Textarea, {}) }),
+        h(Field, { label: "City", children: h(NativeSelect, { defaultValue: "b" }, h("option", { value: "a" }, "A"), h("option", { value: "b" }, "B")) }),
       ),
     );
     expect(screen.getByLabelText("Note").tagName).toBe("TEXTAREA");
@@ -77,7 +73,7 @@ describe("Field with Input, Textarea and NativeSelect", () => {
   });
 
   it("two fields get different ids", () => {
-    render(h("div", null, h(Field, { label: "A" }, h(Input, {})), h(Field, { label: "B" }, h(Input, {}))));
+    render(h("div", null, h(Field, { label: "A", children: h(Input, {}) }), h(Field, { label: "B", children: h(Input, {}) })));
     expect(screen.getByLabelText("A").id).not.toBe(screen.getByLabelText("B").id);
   });
 

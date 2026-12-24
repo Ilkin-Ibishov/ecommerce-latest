@@ -16,6 +16,7 @@ import adminCash from "./admin/cash";
 import adminMoney from "./admin/money";
 import adminSellUi from "./admin/sell-ui";
 import adminDelivery from "./admin/delivery";
+import adminDeliverySlots from "./admin/delivery-slots";
 import adminShell from "./admin/shell";
 import adminStockUi from "./admin/stock-ui";
 import adminTeam from "./admin/team";
@@ -35,6 +36,7 @@ const azAdmin = {
   ...adminOrderDesk,
   ...adminGiftBoxes,
   ...adminDelivery,
+  ...adminDeliverySlots,
   ...adminCash,
   ...adminReturns,
   ...adminMoney,

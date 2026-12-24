@@ -4,7 +4,6 @@ import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { shortOnHandItems } from "../../lib/order-stock-errors";
-import { queueNotification } from "../../lib/notifications";
 import { param } from "../../lib/param";
 
 // #494 (spec FR-02, BR-11, BR-12): the owner or a seller carries an own-courier order themselves. assign_order_carrier
@@ -24,17 +23,6 @@ router.get("/admin/self-delivery", requireTeam, guard("GET /admin/self-delivery"
   }
   res.json({ enabled: data === true });
 });
-
-async function tellCustomer(req: Request, orderId: string, status: string, oldStatus: string): Promise<void> {
-  const { data: order } = await req.admin!.from("orders").select("customer_phone").eq("id", orderId).maybeSingle();
-  if (order?.customer_phone) {
-    queueNotification({
-      type: "status_changed",
-      recipient: order.customer_phone,
-      payload: { order_id: orderId, status, old_status: oldStatus },
-    }).catch(() => {});
-  }
-}
 
 router.post("/admin/orders/:id/carrier", requireTeam, guard("POST /admin/orders/:id/carrier"), async (req: Request, res: Response): Promise<void> => {
   const parsed = AssignOrderCarrierBody.safeParse(req.body);
@@ -70,9 +58,7 @@ router.post("/admin/orders/:id/carrier", requireTeam, guard("POST /admin/orders/
     entityId: orderId,
     details: { carrier_id: parsed.data.carrier_id, carrier_role: result.carrier_role, old_carrier_id: result.old_carrier_id ?? null, old_status: result.old_status },
   });
-  if (result.old_status === "phone_verified" || result.old_status === "preparing") {
-    await tellCustomer(req, orderId, "ready_for_dispatch", result.old_status);
-  }
+  // #615 Part A: no customer WhatsApp message on ready_for_dispatch (only on `shipped`).
   res.json({
     old_status: result.old_status ?? "",
     new_status: result.new_status ?? "ready_for_dispatch",
@@ -116,7 +102,7 @@ router.post("/admin/orders/:id/self-delivered", requireTeam, guard("POST /admin/
     entityId: orderId,
     details: { old_status: "shipped", status: "delivered", by: "self_delivery", method: parsed.data.method, refused_lines: refused ?? [] },
   });
-  await tellCustomer(req, orderId, "delivered", "shipped");
+  // #615 Part A: no customer WhatsApp message on delivered (only on `shipped`).
   res.json({ success: true });
 });
 

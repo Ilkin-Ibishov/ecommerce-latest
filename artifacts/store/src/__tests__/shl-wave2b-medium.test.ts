@@ -57,13 +57,13 @@ describe("SHL-008: useAdminList URL state, clamping, and q sync", () => {
       });
       return h("div", null, h("span", { "data-testid": "state" }, `${page}|${search}|${searchInput}|${loading}`));
     }
-    const { rerender } = render(h(WouterRouter, { hook }, h(Harness)));
+    const { rerender } = render(h(WouterRouter, { hook, children: h(Harness) }));
     await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("2|ali|ali|false"));
     expect(history.at(-1)).toBe("/admin/users?role=staff&q=ali&page=2");
 
     // External navigation clearing ?q=ali must clear both searchInput and committed search
     const clean = memoryLocation({ path: "/admin/users", searchPath: "" });
-    rerender(h(WouterRouter, { hook: clean.hook }, h(Harness)));
+    rerender(h(WouterRouter, { hook: clean.hook, children: h(Harness) }));
     await waitFor(() => expect(screen.getByTestId("state").textContent).toBe("1|||false"));
   });
 });
@@ -99,7 +99,7 @@ describe("SHL-009: dashboard date range math and stale response guard", () => {
       .mockResolvedValueOnce(makeSummary(777)); // 7d (fast)
 
     const { hook } = memoryLocation({ path: "/admin" });
-    render(h(WouterRouter, { hook }, h(ReportsPage)));
+    render(h(WouterRouter, { hook, children: h(ReportsPage) }));
 
     fireEvent.click(screen.getByRole("button", { name: "Admin.Dashboard.preset7d" }));
     await waitFor(() => expect(screen.getAllByText("777.00 AZN").length).toBeGreaterThanOrEqual(1));

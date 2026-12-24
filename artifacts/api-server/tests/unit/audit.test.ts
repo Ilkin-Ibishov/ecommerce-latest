@@ -26,6 +26,11 @@ import { writeAudit, type AuditInput } from "../../src/lib/audit.ts";
  * `writeAudit` has run before we assert. A handful of awaited ticks covers the
  * `Promise.resolve(thenable).then(...).catch(...)` chain.
  */
+/** #656: a failed insert is retried once after a short wait, so the failure path settles later. */
+function waitForRetry(): Promise<void> {
+  return new Promise((r) => setTimeout(r, 400));
+}
+
 async function flushMicrotasks(): Promise<void> {
   for (let i = 0; i < 5; i++) {
     await Promise.resolve();
@@ -169,11 +174,11 @@ describe("writeAudit — failure path", () => {
       }),
     ).not.toThrow();
 
-    await flushMicrotasks();
+    await waitForRetry();
 
     expect(errorSpy).toHaveBeenCalledTimes(1);
     const [logPayload, logMessage] = errorSpy.mock.calls[0];
-    expect(logPayload).toEqual({ err: insertError });
+    expect(logPayload).toMatchObject({ err: insertError });
     expect(logMessage).toBe("audit write failed");
   });
 
@@ -199,11 +204,11 @@ describe("writeAudit — failure path", () => {
       }),
     ).not.toThrow();
 
-    await flushMicrotasks();
+    await waitForRetry();
 
     expect(errorSpy).toHaveBeenCalledTimes(1);
     const [logPayload, logMessage] = errorSpy.mock.calls[0];
-    expect(logPayload).toEqual({ err: rejection });
+    expect(logPayload).toMatchObject({ err: rejection });
     expect(logMessage).toBe("audit write failed");
   });
 });

@@ -9,7 +9,8 @@ import { CustomerDebtActions } from "@/components/admin/counter/CustomerDebtActi
 import { DebtEntryList, type DebtEntry } from "@/components/admin/counter/DebtEntryList";
 import { LEG_LABEL_KEYS } from "@/components/admin/counter/SplitPaymentEditor";
 import type { LegMethod } from "@/components/admin/counter/payments";
-import type { TillCustomer } from "@/components/admin/counter/till-customers";
+import { debtDays, isOverLimit, type TillCustomer } from "@/components/admin/counter/till-customers";
+import { formatAzn } from "@/lib/format-money";
 import { Money } from "@/components/ui/money";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Badge } from "@/components/ui/badge";
@@ -60,9 +61,13 @@ export default function CounterCustomerPage({ id }: { id: string }) {
         <StatTile inList index={1} label={t("Admin.Counter.debtColLimit")}
           value={<Money value={card.effective_limit} />}
           hint={card.own_limit === null ? t("Admin.Counter.limitDefault") : undefined} />
-        <StatTile inList index={2} label={t("Admin.Counter.debtColSince")} value={card.owed_since ? formatDateTime(card.owed_since) : "—"} size="sm" />
+        <StatTile inList index={2} label={t("Admin.Counter.debtColSince")} value={debtDays(card.owed_since) === null ? "—" : t("Admin.Counter.debtDays").replace("{n}", String(debtDays(card.owed_since)))}
+          hint={card.owed_since ? formatDateTime(card.owed_since) : undefined} size="sm" />
         <StatTile inList index={3} label={t("Admin.Counter.debtColPaid")} value={<Money value={card.paid_total} />} />
       </dl>
+      {isOverLimit(card) && (
+        <Notice tone="warning">{t("Admin.Counter.customerOverLimit").replace("{amount}", formatAzn(card.balance - card.effective_limit))}</Notice>
+      )}
       {card.overdue && <Notice tone="warning" role={undefined} className="font-semibold">{t("Admin.Counter.debtOverdue")}</Notice>}
 
       <CustomerDebtActions customer={card} canRepay={can("counter.manage")} canWriteOff={can("money.out")} canSetLimit={isOwner} onDone={load} />
@@ -75,7 +80,7 @@ export default function CounterCustomerPage({ id }: { id: string }) {
               {/* S6 audit m2: a seller sees the card's debt sales (AC 15) to collect them; receipts stay the owner's. */}
               {seesReceipts ? <Link href={`/admin/counter/receipt/${s.id}`} className="d-link tabular font-semibold text-ink">#{s.sale_number}</Link> : <span className="tabular font-semibold text-ink">#{s.sale_number}</span>}
               <span className="text-text-2">{formatDateTime(s.posting_date)}</span>
-              <span className="tabular ml-auto text-ink">{s.counter_sale_payments.map((p) => `${t(legLabel(p.method))} ${Number(p.amount).toFixed(2)}`).join(" + ")}</span>
+              <span className="tabular ml-auto text-ink">{s.counter_sale_payments.map((p) => `${t(legLabel(p.method))} ${formatAzn(p.amount)}`).join(" + ")}</span>
               {s.status === "voided" && <Badge variant="neutral">{t("Admin.Counter.statusVoided")}</Badge>}
               {s.status === "needs_owner" && <Badge variant="warning">{t("Admin.Counter.statusNeedsOwner")}</Badge>}
             </li>

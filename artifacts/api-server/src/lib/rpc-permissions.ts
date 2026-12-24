@@ -79,6 +79,7 @@ export const RPC_PERMISSIONS: Record<string, string> = {
   cancel_order: "orders.cancel",
   cancel_failed_delivery: "orders.cancel",
   change_order_address: "orders.manage",
+  confirm_order_with_window: "orders.manage",
   reassign_courier_orders: "orders.manage",
   record_delivery_attempt: "orders.manage",
   redeliver_order: "orders.manage",
@@ -86,6 +87,7 @@ export const RPC_PERMISSIONS: Record<string, string> = {
   set_pickup_order_delivered: "orders.manage",
   set_self_delivered: "orders.manage",
   set_order_delivery_fee: "orders.delivery_fee",
+  set_order_delivery_window: "orders.manage",
   set_order_status_with_fee: "orders.delivery_fee",
 
   // Stock and gift boxes.
@@ -96,6 +98,6 @@ export const RPC_PERMISSIONS: Record<string, string> = {
   damage_assembly_part: "stock.manage",
   end_assembly_batch: "stock.adjust",
   plan_assembly_batch: "stock.adjust",
-  break_gift_boxes: "stock.adjust",
-  save_gift_box: "products.manage",
+  break_bundles: "stock.adjust",
+  save_bundle: "products.manage",
 };

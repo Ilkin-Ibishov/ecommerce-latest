@@ -104,7 +104,7 @@ router.post("/admin/gift-boxes/:id/break", requireTeam, guard("POST /admin/gift-
     return;
   }
   const id = param(req, "id");
-  const result = await callAdminRpc(req.admin!, "break_gift_boxes", {
+  const result = await callAdminRpc(req.admin!, "break_bundles", {
     p_box_product_id: id, p_boxes: parsed.data.boxes, p_note: parsed.data.note ?? null, p_actor_id: req.user!.id,
   });
   const breakId = (result.data as { id?: string } | null)?.id ?? id;

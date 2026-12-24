@@ -73,7 +73,8 @@ function createQueryBuilder(result: { data: unknown; error?: unknown }) {
   const builder: any = {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
-    like: vi.fn().mockReturnThis(),
+    gte: vi.fn().mockReturnThis(),
+    lte: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn().mockResolvedValue(result),
     single: vi.fn().mockResolvedValue(result),
@@ -230,6 +231,10 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
         discount_azn: 5,
         created_at: "2024-01-15T10:30:00Z",
         user_id: userId,
+        delivery_method_name: "Kuryer",
+        promised_from: "2024-01-16",
+        promised_to: "2024-01-17",
+        delivery_time_choice: "asap",
       };
 
       const itemsData = [
@@ -239,6 +244,10 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
           quantity: 2,
           product_price_snapshot: 25,
           product_title_snapshot: "Widget A",
+          variant_title_snapshot: "Red / M",
+          line_total: 50,
+          // #649: pictures come back unordered; the first by sort_order wins.
+          products: { slug: "widget-a", product_images: [{ url: "https://img/a-2.jpg", sort_order: 2 }, { url: "https://img/a-1.jpg", sort_order: 1 }] },
         },
         {
           id: "item-2",
@@ -246,6 +255,18 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
           quantity: 1,
           product_price_snapshot: 30.5,
           product_title_snapshot: "Widget B",
+          line_total: 30.5,
+          products: { slug: "widget-b", product_images: [] },
+        },
+        {
+          // #649: the product was deleted (product_id set null), so no slug and no picture.
+          id: "item-3",
+          product_id: null,
+          quantity: 1,
+          product_price_snapshot: 10,
+          product_title_snapshot: "Gone product",
+          line_total: 10,
+          products: null,
         },
       ];
 
@@ -319,16 +340,24 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
       expect(body.total_azn).toBe(75.5);
       expect(body.discount_azn).toBe(5);
       expect(body.created_at).toBe("2024-01-15T10:30:00Z");
+      // #506, #508: how and when
+      expect(body).toMatchObject({
+        delivery_method_name: "Kuryer", promised_from: "2024-01-16", promised_to: "2024-01-17",
+        delivery_time_choice: "asap", delivery_slot_start: null, delivery_slot_end: null,
+      });
 
-      // Verify order_items array with computed line_total
-      expect(body.order_items).toHaveLength(2);
+      // Verify order_items: snapshots as paid, plus the live slug and first picture (#649)
+      expect(body.order_items).toHaveLength(3);
       expect(body.order_items[0]).toEqual({
         id: "item-1",
         product_id: "prod-1",
         quantity: 2,
         product_price_snapshot: 25,
         product_title_snapshot: "Widget A",
-        line_total: 50, // 2 * 25
+        variant_title_snapshot: "Red / M",
+        line_total: 50,
+        product_slug: "widget-a",
+        image_url: "https://img/a-1.jpg",
       });
       expect(body.order_items[1]).toEqual({
         id: "item-2",
@@ -336,8 +365,14 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
         quantity: 1,
         product_price_snapshot: 30.5,
         product_title_snapshot: "Widget B",
-        line_total: 30.5, // 1 * 30.5
+        variant_title_snapshot: null,
+        line_total: 30.5,
+        product_slug: "widget-b",
+        image_url: null,
       });
+      expect(body.order_items[2]).toMatchObject({ product_id: null, product_slug: null, image_url: null, line_total: 10 });
+      // The nested product row is not passed through as is.
+      expect(body.order_items[0].products).toBeUndefined();
 
       // Verify status_history array sorted by changed_at ASC
       expect(body.status_history).toHaveLength(3);
@@ -355,6 +390,7 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
 
       mockGetUserAuth({ id: userId });
 
+      let ordersBuilder: ReturnType<typeof createQueryBuilder> | undefined;
       const mockAdmin = {
         from: vi.fn((table: string) => {
           if (table === "orders") {
@@ -371,6 +407,7 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
                 user_id: userId,
               },
             });
+            ordersBuilder = builder;
             return builder;
           }
           if (table === "order_items") {
@@ -396,10 +433,10 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
       const handler = getProfileOrderHandler();
       await handler(req, res as unknown as Response);
 
-      // Verify the .like() was called for short ID (not .eq())
-      const fromCalls = mockAdmin.from.mock.calls;
-      const ordersCall = fromCalls.find((c: string[]) => c[0] === "orders");
-      expect(ordersCall).toBeDefined();
+      // orders.id is a uuid, which has no LIKE: the prefix must be a range, inside the shopper's own orders
+      expect(ordersBuilder.gte).toHaveBeenCalledWith("id", "deadbeef-0000-0000-0000-000000000000");
+      expect(ordersBuilder.lte).toHaveBeenCalledWith("id", "deadbeef-ffff-ffff-ffff-ffffffffffff");
+      expect(ordersBuilder.eq).toHaveBeenCalledWith("user_id", userId);
 
       // Verify response shape
       const body = res.body as any;
@@ -407,6 +444,29 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
       expect(body.order_items).toEqual([]);
       expect(body.status_history).toEqual([]);
     });
+
+    it.each(["orders", "order_items", "order_status_history"])(
+      "answers 500, not 404 or a partial order, when reading %s fails",
+      async (failingTable) => {
+        const userId = "user-owner-456";
+        mockGetUserAuth({ id: userId });
+        mockedGetAdminSupabase.mockReturnValue({
+          from: vi.fn((table: string) =>
+            table === failingTable
+              ? createQueryBuilder({ data: null, error: { code: "42883", message: "operator does not exist" } })
+              : createQueryBuilder({ data: table === "orders" ? { id: "o1", user_id: userId } : [], error: null }),
+          ),
+        } as unknown as ReturnType<typeof mockedGetAdminSupabase>);
+
+        const req = createReq({ headers: { authorization: "Bearer valid-token" }, params: { id: "deadbeef" } });
+        const res = createRes();
+        await requireUser(req, res as unknown as Response, createNext());
+        await getProfileOrderHandler()(req, res as unknown as Response);
+
+        expect(res.statusCode).toBe(500);
+        expect(res.body).toEqual({ error: "Internal server error" });
+      },
+    );
   });
 });
 

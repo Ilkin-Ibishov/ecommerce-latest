@@ -69,7 +69,18 @@ export default function AdminSettingsPage() {
     (JSON.stringify(settings) !== JSON.stringify(savedSnapshot) ||
       JSON.stringify(colorHexes) !== JSON.stringify(savedColorHexes))
   );
-  const { dialogProps: unsavedDialogProps } = useUnsavedChanges(dirty);
+  // The till section keeps and saves its own form, so it reports its unsaved edits here for the leave guard.
+  const [tillDirty, setTillDirty] = useState(false);
+  const { confirmDiscard, dialogProps: unsavedDialogProps } = useUnsavedChanges(dirty || tillDirty);
+  const selectTab = (next: Tab, proceed: () => void) => {
+    const go = () => {
+      setActiveTab(next);
+      proceed();
+    };
+    // Only the till form is lost on a section change; the site settings stay in this page's state.
+    if (tillDirty && next !== activeTab) confirmDiscard(go);
+    else go();
+  };
 
   useEffect(() => {
     apiFetch("/site-settings")
@@ -271,7 +282,8 @@ export default function AdminSettingsPage() {
       sections={sections}
       links={links}
       active={activeTab}
-      onSelect={setActiveTab}
+      onSelect={selectTab}
+      selfSaving={activeTab === "till"}
       dirty={dirty}
       saving={saving}
       onSave={handleSave}
@@ -286,6 +298,7 @@ export default function AdminSettingsPage() {
           uploadingTarget={uploadingTarget}
           onUpload={(target, e) => void handleAssetUpload(target, e)}
           onColorChange={handleColorChange}
+          onThemeChange={(storefront_theme) => handleSettingsChange({ storefront_theme })}
         />
       )}
 
@@ -318,7 +331,7 @@ export default function AdminSettingsPage() {
 
       {/* Messaging: saved on its own, apart from the settings form */}
       {activeTab === "identity" && <WhatsAppSection />}
-      {activeTab === "till" && <><TillSettingsSection /><BankSettingsSection /></>}
+      {activeTab === "till" && <><TillSettingsSection onDirtyChange={setTillDirty} /><BankSettingsSection /></>}
 
       <ConfirmDialog {...unsavedDialogProps} />
     </SettingsShell>

@@ -86,6 +86,9 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST093: { status: 403, error: "zero_sale_not_allowed" },
   ST094: { status: 409, error: "zero_sale_disabled" },
   ST095: { status: 400, error: "zero_sale_note_required" },
+  // A till line's own discount.
+  ST096: { status: 400, error: "invalid_line_discount" },
+  ST097: { status: 409, error: "box_no_line_discount" },
   // S13 gift boxes.
   ST130: { status: 400, error: "invalid_gift_box" },
   ST131: { status: 409, error: "gift_box_parts_locked" },
@@ -97,6 +100,8 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST137: { status: 403, error: "box_below_price" },
   ST138: { status: 409, error: "assembly_hold_locked" },
   ST139: { status: 403, error: "role_not_allowed" },
+  // #578 the till's favourites.
+  ST098: { status: 409, error: "favorites_full" },
   // S7 till close, cash movements and courier hand-overs.
   ST120: { status: 403, error: "cash_role_not_allowed" },
   ST121: { status: 409, error: "cash_box_state" },
@@ -163,6 +168,13 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   OR017: { status: 400, error: "packing_reason_required" },
   OR018: { status: 409, error: "packing_edit_after_trip" },
   OR019: { status: 403, error: "packing_edit_owner_only" },
+  // #508: the day or hours chosen for an order.
+  OR020: { status: 400, error: "delivery_date_too_far" },
+  OR021: { status: 409, error: "delivery_date_unavailable" },
+  OR022: { status: 409, error: "delivery_slot_full" },
+  // #614: agreed delivery or pickup window set by staff.
+  OR023: { status: 409, error: "delivery_window_closed" },
+  OR024: { status: 400, error: "invalid_delivery_window" },
   // S10 delivery methods, the order's delivery and couriers.
   DL001: { status: 400, error: "unknown_city" },
   DL002: { status: 400, error: "delivery_method_unavailable" },

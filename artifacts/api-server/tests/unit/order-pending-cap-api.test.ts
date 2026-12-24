@@ -144,7 +144,7 @@ const validOrderBody = {
 };
 
 describe("#440 (F-07) POST /api/orders", () => {
-  it("ignores body customer_phone and uses verified users.phone in place_order + notification", async () => {
+  it("ignores body customer_phone and uses verified users.phone in place_order (no order_confirmed WhatsApp, #615)", async () => {
     const res = await fetch(`${baseUrl}/api/orders`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -154,7 +154,7 @@ describe("#440 (F-07) POST /api/orders", () => {
     const body = (await res.json()) as { customer_phone: string };
     expect(body.customer_phone).toBe("+994501112233");
     expect(h.rpcCalls[0]?.args.p_customer_phone).toBe("+994501112233");
-    expect(h.queuedNotifications[0]?.recipient).toBe("+994501112233");
+    expect(h.queuedNotifications).toHaveLength(0);
   });
 
   it("accepts POST /orders without customer_phone in body when users.phone is verified", async () => {

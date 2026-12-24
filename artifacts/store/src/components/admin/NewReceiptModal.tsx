@@ -1,9 +1,23 @@
 import { useState, useEffect, useRef, useId } from "react";
-import { X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
-import type { SupplierItem } from "./SupplierModal";
+import { SupplierModal, type SupplierItem } from "./SupplierModal";
+
+/** Under a supplier field, for whoever may edit the receipt (stock.manage opens both). */
+export function NewSupplierButton({ onClick }: { onClick: () => void }) {
+  const { t } = useI18n();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="mt-1 inline-flex min-h-10 items-center gap-1 text-xs font-medium text-foreground underline-offset-2 hover:underline sm:min-h-8"
+    >
+      <Plus size={13} aria-hidden="true" /> {t("Admin.Suppliers.addSupplier")}
+    </button>
+  );
+}
 
 interface CreatedReceiptResponse {
   id: string;
@@ -43,6 +57,7 @@ export function NewReceiptModal({ open, seesCost, onClose, onCreated }: NewRecei
   const [note, setNote] = useState("");
   const [additionalCosts, setAdditionalCosts] = useState("");
   const [saving, setSaving] = useState(false);
+  const [supplierOpen, setSupplierOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -54,7 +69,8 @@ export function NewReceiptModal({ open, seesCost, onClose, onCreated }: NewRecei
         const list = Array.isArray(res) ? res : (res?.items ?? []);
         const active = list.filter((s) => s.is_active);
         setSuppliers(active);
-        setSupplierId((prev) => prev || (active[0]?.id ?? ""));
+        // Only a single supplier is picked for the user: with more, a wrong first one went unnoticed.
+        setSupplierId((prev) => prev || (active.length === 1 ? active[0].id : ""));
       })
       .catch((err: unknown) => {
         if (!activeRequest) return;
@@ -133,6 +149,7 @@ export function NewReceiptModal({ open, seesCost, onClose, onCreated }: NewRecei
   };
 
   return (
+    <>
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
@@ -184,12 +201,13 @@ export function NewReceiptModal({ open, seesCost, onClose, onCreated }: NewRecei
                 </option>
               ))}
             </select>
+            <NewSupplierButton onClick={() => setSupplierOpen(true)} />
           </div>
 
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label htmlFor={referenceFieldId} className="block text-xs font-medium text-muted-foreground mb-1">
-                {t("Admin.Receipts.receiptNumber")} (Ref)
+                {t("Admin.Receipts.reference")}
               </label>
               <input
                 id={referenceFieldId}
@@ -272,5 +290,18 @@ export function NewReceiptModal({ open, seesCost, onClose, onCreated }: NewRecei
         </form>
       </div>
     </dialog>
+    {/* Beside the form, not in it: a form cannot hold another, and Esc must close only the upper window. */}
+    <SupplierModal
+      open={supplierOpen}
+      supplier={null}
+      onClose={() => setSupplierOpen(false)}
+      onSaved={(saved) => {
+        if (!saved.is_active) return;
+        setSuppliers((all) => [...all, saved]);
+        setSupplierId(saved.id);
+        setError(null);
+      }}
+    />
+    </>
   );
 }

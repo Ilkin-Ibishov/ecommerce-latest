@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { classifyHost } from "../lib/host-store";
+import { classifyHost, ownDomainApex } from "../lib/host-store";
 import config from "../../landing/platform-config.json";
 
 describe("classifyHost", () => {
@@ -29,5 +29,18 @@ describe("vercel.json host rule", () => {
     expect(re.test(dom)).toBe(true);
     expect(re.test(`www.${dom}`)).toBe(true);
     expect(re.test(`my-shop.${dom}`)).toBe(false);
+  });
+});
+
+describe("ownDomainApex (#415)", () => {
+  const d = "satio.example";
+  it("moves www of an own domain to the apex", () => {
+    expect(ownDomainApex("www.gulnar.az", d)).toBe("gulnar.az");
+    expect(ownDomainApex("WWW.Shop.Co.Uk", d)).toBe("shop.co.uk");
+  });
+  it("leaves the platform, its subdomains, provider hosts and plain hosts alone", () => {
+    for (const h of [`www.${d}`, `www.gul.${d}`, "www.x.vercel.app", "www.x.workers.dev", "gulnar.az", "localhost", "www.localhost"]) {
+      expect(ownDomainApex(h, d)).toBeNull();
+    }
   });
 });

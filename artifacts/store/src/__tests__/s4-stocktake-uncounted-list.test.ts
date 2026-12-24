@@ -113,7 +113,7 @@ describe("S4 AC 17 and AC 20: opening a count", () => {
   it("sends the full or partial choice and never a posting date", async () => {
     const onCreated = vi.fn();
     mocks.adminJson.mockResolvedValueOnce({ id: "st-new" });
-    render(React.createElement(NewStocktakeModal, { open: true, isAdmin: true, onClose: vi.fn(), onCreated }));
+    render(React.createElement(NewStocktakeModal, { open: true, canOpeningCount: true, onClose: vi.fn(), onCreated }));
 
     expect(screen.queryByLabelText(/posting/i)).toBeNull();
     fireEvent.change(screen.getByPlaceholderText("Admin.Stocktakes.titlePlaceholder"), { target: { value: "Year end" } });

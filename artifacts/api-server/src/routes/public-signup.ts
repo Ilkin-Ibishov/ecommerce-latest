@@ -13,6 +13,7 @@ import { trialEndsAt } from "../lib/trial";
 import { cleanOwnerName, normalizeSlug, slugProblem, TERMS_VERSION } from "../lib/signup-rules";
 import { config } from "../lib/config";
 import { reportRequestError } from "../lib/observability";
+import { captureServerEvent } from "../lib/posthog";
 
 const router: IRouter = Router();
 
@@ -164,6 +165,13 @@ router.post("/public/signup", authRateLimit, authPhoneRateLimit, ipBlockGuard, a
       req.log.error({ storeId: store.id, error: e }, "signup: activation threw");
     }
   }
+
+  captureServerEvent({
+    distinctId: `store:${store.id}`,
+    event: "store_signed_up",
+    storeId: store.id,
+    properties: { slug, status },
+  });
 
   res.status(201).json({ slug, hostname, status });
 });

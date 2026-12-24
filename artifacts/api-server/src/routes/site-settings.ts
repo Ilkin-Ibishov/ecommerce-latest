@@ -13,6 +13,8 @@ import type { Database } from "@workspace/supabase-types";
 import { storeDb } from "../lib/store-db";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import { writeAudit } from "../lib/audit";
+import { auditDiff } from "../lib/audit-diff";
+import { auditRead } from "../lib/audit-label";
 import { validateAndUpload, AssetValidationError, type AssetCategory } from "../lib/asset-uploader";
 import { platformStatus } from "../middlewares/platformStatus";
 import { hslContrastRatio, MIN_CONTRAST_SAVE, parseHsl } from "@workspace/color-contrast";
@@ -39,6 +41,8 @@ const VALID_FIELDS = [
   "allow_negative_stock",
   "delivery_fee_azn",
   "free_delivery_threshold_azn",
+  // Shop window theme; UpdateSiteSettingsBody allows only the known ids (docs/design-notes/storefront-themes.md).
+  "storefront_theme",
 ] as const;
 
 /**
@@ -173,6 +177,7 @@ const DEFAULT_SETTINGS = {
   allow_negative_stock: false,
   delivery_fee_azn: null,
   free_delivery_threshold_azn: null,
+  storefront_theme: "d",
   created_at: null,
   updated_at: null,
 };
@@ -294,6 +299,8 @@ router.patch("/site-settings", requireAdmin, async (req, res): Promise<void> => 
   updates.updated_at = new Date().toISOString();
 
   const supabase = storeDb(req);
+  // #651: the settings as they were, so the log keeps only the changed fields with old → new.
+  const before = await auditRead<Record<string, unknown>>(() => supabase.from("site_settings").select("*").maybeSingle());
   const { data, error } = await supabase
     .from("site_settings")
     .update(updates as Database["public"]["Tables"]["site_settings"]["Update"])
@@ -309,10 +316,13 @@ router.patch("/site-settings", requireAdmin, async (req, res): Promise<void> => 
 
   req.log.info({ userId: ctx.user.id, fields: Object.keys(updates) }, "Site settings updated");
 
-  // Fire-and-forget audit log — only include the fields the admin actually changed
-  const auditChanges = { ...updates };
-  delete auditChanges.updated_at;
-  writeAudit({ admin: ctx.admin, req, actorId: ctx.user.id, action: "update_settings", entityType: "site_settings", entityId: (data as { id?: string } | null)?.id ?? "", details: auditChanges });
+  // Audit log: only the fields whose value really changed, each as [old, new] (#651).
+  const sent = { ...updates };
+  delete sent.updated_at;
+  const changes = auditDiff(before, sent);
+  if (Object.keys(changes).length > 0) {
+    writeAudit({ admin: ctx.admin, req, actorId: ctx.user.id, action: "update_settings", entityType: "site_settings", entityId: (data as { id?: string } | null)?.id ?? null, details: { changes } });
+  }
 
   res.json(data);
 });

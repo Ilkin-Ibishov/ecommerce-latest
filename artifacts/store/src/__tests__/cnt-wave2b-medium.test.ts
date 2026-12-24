@@ -64,7 +64,7 @@ describe("CNT-011: AuditPage action list, local day boundaries, and error state"
     };
     mocks.supabaseFromSpy.mockReturnValue(chain);
     const loc = memoryLocation({ path: "/admin/audit?from=2026-12-05&to=2026-12-05", record: true });
-    render(React.createElement(Router, { hook: loc.hook, searchHook: loc.searchHook }, React.createElement(AuditPage)));
+    render(React.createElement(Router, { hook: loc.hook, searchHook: loc.searchHook, children: React.createElement(AuditPage) }));
     expect((await screen.findByRole("alert")).textContent).toContain("Audit query failed");
     expect(mocks.supabaseFromSpy).toHaveBeenCalledTimes(1);
     expect(gteSpy).toHaveBeenCalledWith("created_at", toLocalStartOfDayIso("2026-12-05"));

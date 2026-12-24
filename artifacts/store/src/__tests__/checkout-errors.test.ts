@@ -23,7 +23,9 @@ describe("coupon and order error texts", () => {
   });
 
   it("maps stock and product answers of POST /orders", () => {
-    expect(orderErrorText(t, { error: "Insufficient stock", product_id: "p" })).toBe("Checkout.outOfStock");
+    // The API's answer also names the product; the mapper reads only `error`.
+    const stockAnswer = { error: "Insufficient stock", product_id: "p" };
+    expect(orderErrorText(t, stockAnswer)).toBe("Checkout.outOfStock");
     expect(orderErrorText(t, { error: "Out of stock" })).toBe("Checkout.outOfStock");
     expect(orderErrorText(t, { error: "Product is unavailable for purchase" })).toBe("Checkout.productUnavailable");
     expect(orderErrorText(t, { error: "Coupon is no longer available" })).toBe("Checkout.couponUnavailable");

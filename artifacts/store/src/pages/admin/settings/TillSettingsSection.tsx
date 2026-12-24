@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { StickyActionBar } from "@/components/ui/sticky-action-bar";
+import { cn } from "@/lib/utils";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
@@ -33,19 +35,32 @@ const num = (v: string) => (v.trim() === "" ? NaN : Number(v.replace(",", ".")))
 
 // The owner's till limits (S6 AC 19-21): seller discount and price raise, debt limit, overdue days, store cap,
 // and the card-to-card text the till shows. Saved on its own, apart from the site settings form.
-export default function TillSettingsSection() {
+export default function TillSettingsSection({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => void }) {
   const { t } = useI18n();
   const zeroHintId = useId();
   const [form, setForm] = useState<Form | null>(null);
+  const [saved, setSaved] = useState<Form | null>(null);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    adminJson<TillSettings>(apiUrl("/admin/counter/settings")).then((s) => setForm(toForm(s))).catch(() => setMessage({ text: t("Admin.Common.error"), error: true }));
+    adminJson<TillSettings>(apiUrl("/admin/counter/settings")).then((s) => {
+      setForm(toForm(s));
+      setSaved(toForm(s));
+    }).catch(() => setMessage({ text: t("Admin.Common.error"), error: true }));
   }, [t]);
 
+  const dirty = form !== null && saved !== null && JSON.stringify(form) !== JSON.stringify(saved);
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
+
   if (!form) return message ? <p role="alert" className="text-destructive">{message.text}</p> : null;
-  const set = (patch: Partial<Form>) => setForm({ ...form, ...patch });
+  const set = (patch: Partial<Form>) => {
+    setForm({ ...form, ...patch });
+    setMessage(null);
+  };
   const discount = num(form.discount);
   const discountBad = !(discount >= 0 && discount <= 30);
   const aboveBad = form.aboveMax.trim() !== "" && !(num(form.aboveMax) >= 0);
@@ -62,7 +77,7 @@ export default function TillSettingsSection() {
     setBusy(true);
     setMessage(null);
     try {
-      const saved = await adminJson<TillSettings>(apiUrl("/admin/counter/settings"), {
+      const stored = await adminJson<TillSettings>(apiUrl("/admin/counter/settings"), {
         method: "PUT",
         body: JSON.stringify({
           discount_limit_pct: discount, allow_above_list: form.allowAbove,
@@ -73,7 +88,8 @@ export default function TillSettingsSection() {
           allow_zero_price_sale: form.allowZeroPriceSale,
         }),
       });
-      setForm(toForm(saved));
+      setForm(toForm(stored));
+      setSaved(toForm(stored));
       setMessage({ text: t("Admin.Counter.tillSettingsSaved"), error: false });
     } catch {
       setMessage({ text: t("Admin.Common.error"), error: true });
@@ -130,8 +146,12 @@ export default function TillSettingsSection() {
           {t("Admin.Counter.setAllowZeroPriceSaleHint")}
         </p>
       </div>
-      <Button type="submit" disabled={busy || invalid}>{t("Admin.Counter.tillSettingsSave")}</Button>
-      {message && <p role="status" className={message.error ? "text-destructive" : "text-success"}>{message.text}</p>}
+      <StickyActionBar className="-mb-4 flex items-center justify-between gap-3 rounded-b-xl md:-mx-4 md:px-4">
+        <p role="status" className={cn("min-w-0 text-[13px]", message ? (message.error ? "text-destructive" : "text-success") : "font-medium text-warning")}>
+          {message ? message.text : dirty ? t("Admin.StockUi.common.unsaved") : ""}
+        </p>
+        <Button type="submit" disabled={busy || invalid}>{t("Admin.Counter.tillSettingsSave")}</Button>
+      </StickyActionBar>
     </form>
   );
 }

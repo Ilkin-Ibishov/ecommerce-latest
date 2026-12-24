@@ -3,6 +3,7 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
+import { auditLabel } from "../../lib/audit-label";
 import { sendDbError } from "../../lib/db-error";
 import { escapeIlike, parsePaginationQuery, quotePostgrestValue } from "../../lib/pagination";
 
@@ -191,6 +192,8 @@ router.delete("/admin/suppliers/:id", requireTeam, guard("DELETE /admin/supplier
     return;
   }
 
+  // #652: keep the name; the row is gone once the delete succeeds.
+  const label = await auditLabel(admin, "supplier", id);
   const { data: deleted, error } = await admin
     .from("suppliers")
     .delete()
@@ -212,7 +215,7 @@ router.delete("/admin/suppliers/:id", requireTeam, guard("DELETE /admin/supplier
     action: "delete_supplier",
     entityType: "supplier",
     entityId: id,
-    details: {},
+    details: { label },
   });
   res.json({ success: true });
 });

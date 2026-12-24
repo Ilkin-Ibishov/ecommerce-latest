@@ -252,7 +252,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
   "Permissions-Policy": "camera=(self), microphone=(), geolocation=(self)",
   "Content-Security-Policy":
-    "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://www.googletagmanager.com https://connect.facebook.net https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.up.railway.app https://cloudflareinsights.com https://www.google-analytics.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com; worker-src 'self' blob:; upgrade-insecure-requests",
+    "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://www.googletagmanager.com https://connect.facebook.net https://eu-assets.i.posthog.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.up.railway.app https://cloudflareinsights.com https://www.google-analytics.com https://tiles.openfreemap.org https://api.geoapify.com https://eu.i.posthog.com https://eu-assets.i.posthog.com; worker-src 'self' blob:; upgrade-insecure-requests",
 };
 
 function withSecurityHeaders(res: Response): Response {
@@ -261,6 +261,13 @@ function withSecurityHeaders(res: Response): Response {
     if (!headers.has(k)) headers.set(k, v);
   }
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
+/** The apex to send `www.<own domain>` to; null for platform hosts and anything else. */
+export function ownDomainApex(host: string, platform: boolean): string | null {
+  if (platform || !host.startsWith("www.")) return null;
+  const apex = host.slice(4);
+  return apex.includes(".") ? apex : null;
 }
 
 export async function handleRequest(
@@ -273,6 +280,14 @@ export async function handleRequest(
   const origin = url.origin;
   const platform = isPlatformHost(host, env);
   const apiOrigin = env.API_ORIGIN || DEFAULT_API_ORIGIN;
+
+  // An own domain's www half (#415): Cloudflare serves both hosts, the store lives on the apex.
+  const apex = ownDomainApex(host, platform);
+  if (apex) {
+    const to = new URL(url.toString());
+    to.hostname = apex;
+    return Response.redirect(to.toString(), 301);
+  }
 
   if (url.pathname === "/" && platform) {
     return Response.redirect(new URL("/landing/", url).toString(), 307);

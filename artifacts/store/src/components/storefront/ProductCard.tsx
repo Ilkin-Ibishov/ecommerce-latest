@@ -82,7 +82,7 @@ export default function ProductCard({
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4",
         )}
       >
-      <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-muted">
+      <div data-card-photo="" className="relative aspect-[4/5] overflow-hidden rounded-xl bg-muted">
         {image ? (
           <img
             src={getProxyUrl(image, "thumbnail")}

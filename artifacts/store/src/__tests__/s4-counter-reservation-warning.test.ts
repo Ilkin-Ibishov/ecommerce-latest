@@ -35,7 +35,7 @@ afterEach(() => { cleanup(); adminJson.mockReset(); });
 
 const line = (over: Partial<CartLine>): CartLine => ({
   key: "k1", variant_id: "v1", title: "Shirt", options: "", quantity: 1, unit_price: 10, list_price: 10,
-  on_hand: 3, available: 1, reserved_quantity: 2, reservations: [], bundle_id: null, ...over,
+  on_hand: 3, available: 1, reserved_quantity: 2, reservations: [], ...over,
 });
 
 function Panel({ lines, onComplete }: { lines: CartLine[]; onComplete: () => void }) {
@@ -43,11 +43,11 @@ function Panel({ lines, onComplete }: { lines: CartLine[]; onComplete: () => voi
   const sig = reservedTakesSignature(takes);
   const [confirmed, setConfirmed] = useState<string | null>(null);
   return React.createElement(CounterCheckoutPanel, {
-    priced: { bundle_discount: 0, total_amount: 20 }, isOwner: false, discount: "", onDiscountChange: () => {},
+    priced: { bundle_discount: 0, total_amount: 20 }, overridesLimits: false, discount: "", onDiscountChange: () => {},
     // S6: the payment state is one object (useTillPayment); a card sale needs nothing more before Complete.
     till: {
       choice: "card", setChoice: () => {}, split: {}, setSplit: () => {}, customer: null, setCustomer: () => {},
-      cardToCardLabel: "", legs: [{ method: "card", amount: 20 }], problem: null, debtAmount: 0, needsCustomer: false, reset: () => {},
+      cardToCardLabel: "", allowZeroPriceSale: false, legs: [{ method: "card", amount: 20 }], problem: null, debtAmount: 0, needsCustomer: false, reset: () => {},
     },
     tenderedAmount: "", onTenderedAmountChange: () => {},
     hasValidCashTender: true, changeAmount: 0, pending: false, outcome: null, hasLines: true,
@@ -95,11 +95,10 @@ describe("S4 AC13: a till sale that takes reserved units", () => {
 describe("S4 AC11: the seller's count on a short line", () => {
   const short = line({ quantity: 3, on_hand: 1, available: 1, reserved_quantity: 0 });
 
-  it("goes only on a tracked plain line short of on hand with nothing reserved", () => {
+  it("goes only on a tracked line short of on hand with nothing reserved", () => {
     expect(correctableLineKeys([short]).has("k1")).toBe(true);
     expect(correctableLineKeys([{ ...short, reserved_quantity: 1, available: 0 }]).size).toBe(0);
     expect(correctableLineKeys([{ ...short, available: null }]).size).toBe(0);
-    expect(correctableLineKeys([{ ...short, bundle_id: "b1" }]).size).toBe(0);
     expect(correctableLineKeys([{ ...short, quantity: 1 }]).size).toBe(0);
   });
 

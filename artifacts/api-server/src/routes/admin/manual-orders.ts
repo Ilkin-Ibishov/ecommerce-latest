@@ -7,12 +7,12 @@ import { priceLines } from "../../services/order-lines-price";
 import { shortLines } from "../../services/order-short-lines";
 import { idForAttempt, isDuplicateOf, readIdempotencyKey } from "../../lib/idempotency";
 import { isValidTypedPhone, normalizePhone } from "../../lib/otp";
-import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
 import { isStErrorCode, sendDbError } from "../../lib/db-error";
 import type { DbHandle } from "../../lib/store-db";
 import { storeIdOf } from "../../lib/store-scope";
 import { addressArg } from "../../lib/address-details";
+import { DELIVERY_TIME_REQUIRED, isDeliveryTimeOk, isDeliveryWindowOk, lacksDeliveryTime, scheduleArg, windowArg } from "../../lib/delivery-time";
 
 // S9 (rules §4, design note s9-manual-orders §3): staff type a phone or WhatsApp order. Priced like checkout with the
 // current list prices and the store's fee rule or the chosen delivery method (S10) (no coupon), placed by place_manual_order in one transaction that holds
@@ -79,8 +79,12 @@ router.post("/admin/orders/manual", requireTeam, guard("POST /admin/orders/manua
     return;
   }
   const parsed = CreateManualOrderBody.safeParse(req.body);
-  if (!parsed.success || parsed.data.items.some((i) => !Number.isInteger(i.quantity))) {
+  if (!parsed.success || parsed.data.items.some((i) => !Number.isInteger(i.quantity)) || !isDeliveryTimeOk(parsed.data.delivery_time)) {
     res.status(400).json({ error: "invalid_input" });
+    return;
+  }
+  if (!isDeliveryWindowOk(parsed.data.delivery_window)) {
+    res.status(400).json({ error: "invalid_delivery_window" });
     return;
   }
   const body = parsed.data;
@@ -122,8 +126,18 @@ router.post("/admin/orders/manual", requireTeam, guard("POST /admin/orders/manua
   const deliveryFee = quoted.quote.deliveryFee;
   const total = (cents(subtotal) + cents(deliveryFee ?? 0)) / 100;
 
-  const customerId = await customerByPhone(db, body.customer_phone);
   const delivery = quoted.quote.delivery;
+  if (lacksDeliveryTime(delivery, body.delivery_time)) {
+    res.status(400).json(DELIVERY_TIME_REQUIRED);
+    return;
+  }
+  // #508: as at checkout, pickup needs no address; the order then carries the method's name in its place.
+  const address = body.delivery_address?.trim() || (delivery?.isPickup ? delivery.methodName : "");
+  if (!address) {
+    res.status(400).json({ error: "address_required" });
+    return;
+  }
+  const customerId = await customerByPhone(db, body.customer_phone);
   const args = {
     p_order_id: orderId,
     p_actor: actorId,
@@ -131,7 +145,7 @@ router.post("/admin/orders/manual", requireTeam, guard("POST /admin/orders/manua
     p_user_id: customerId ?? undefined,
     p_customer_name: body.customer_name.trim(),
     p_customer_phone: body.customer_phone.trim(),
-    p_delivery_address: body.delivery_address.trim(),
+    p_delivery_address: address,
     p_notes: body.notes?.trim() || undefined,
     p_subtotal: subtotal,
     p_delivery_fee: deliveryFee ?? undefined,
@@ -140,9 +154,17 @@ router.post("/admin/orders/manual", requireTeam, guard("POST /admin/orders/manua
     p_address: addressArg(body.address_details, null, body.delivery_location ? { ...body.delivery_location, source: "pin" } : null),
   };
   // S10: on a store with delivery methods the order also takes its city and method (the database prices the fee again).
+  // #614: p_window is written in the same transaction so a refused window rolls back the entire order.
+  const pWindow = windowArg(body.delivery_window);
   const { error } = delivery
-    ? await db.rpc("place_manual_order_with_delivery", { ...args, p_city: delivery.city, p_method: delivery.methodId })
-    : await db.rpc("place_manual_order", args);
+    ? await db.rpc("place_manual_order_with_delivery", {
+        ...args,
+        p_city: delivery.city,
+        p_method: delivery.methodId,
+        p_schedule: scheduleArg(body.delivery_time),
+        p_window: pWindow,
+      })
+    : await db.rpc("place_manual_order", { ...args, p_window: pWindow });
   if (error) {
     if (idem.key && isDuplicateOf(error, "orders_pkey")) {
       const prior = await findReplay(db, orderId, actorId);
@@ -170,20 +192,7 @@ router.post("/admin/orders/manual", requireTeam, guard("POST /admin/orders/manua
     entityId: orderId,
     details: { source: body.source, total, lines: items.length, customer_linked: customerId !== null },
   });
-  queueNotification({
-    userId: customerId ?? undefined,
-    type: "order_confirmed",
-    recipient: body.customer_phone.trim(),
-    payload: {
-      order_id: orderId,
-      goods: subtotal,
-      delivery_fee: deliveryFee,
-      total,
-      item_count: items.length,
-      status: "confirmed",
-    },
-    storeId: storeIdOf(req),
-  }).catch(() => {});
+  // #615 Part A: no customer WhatsApp message on manual order creation (only on `shipped`).
 
   res.status(201).json({ order_id: orderId, total, delivery_fee: deliveryFee, customer_linked: customerId !== null });
 });

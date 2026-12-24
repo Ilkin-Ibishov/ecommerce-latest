@@ -45,10 +45,113 @@ export interface DeliveryMethod {
 
 export type DeliveryMethodList = DeliveryMethod[];
 
+export type PublicDeliveryMethod = DeliveryMethod & ({
+  /** #506. The first day an order placed now would arrive or be ready (YYYY-MM-DD, Baku); null for a method without days. */
+  promised_from: string | null;
+  promised_to: string | null;
+});
+
+export type DeliveryTimeChoice = typeof DeliveryTimeChoice[keyof typeof DeliveryTimeChoice];
+
+
+export const DeliveryTimeChoice = {
+  asap: 'asap',
+  date: 'date',
+} as const;
+
+/**
+ * #508. When the customer wants the order: as soon as possible, or a day (with hours when the store has set them). Required on a store with delivery methods, online and by phone or WhatsApp: without it the order is refused with 400 delivery_time_required.
+ */
+export interface DeliveryTime {
+  choice: DeliveryTimeChoice;
+  /**
+     * Required with choice date. One of the days of GET /delivery-methods/{id}/days.
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  date?: string;
+  /** Required with choice date when the store has hours of that kind. */
+  slot_id?: string;
+}
+
+export interface DeliveryDaySlot {
+  id: string;
+  /** HH:MM */
+  start: string;
+  /** HH:MM */
+  end: string;
+  /** No place left on this day; it cannot be chosen. */
+  full: boolean;
+}
+
+export interface DeliveryDay {
+  /** YYYY-MM-DD, a day in Baku */
+  date: string;
+  /** Null when the store has no hours of this kind. */
+  slots: DeliveryDaySlot[] | null;
+}
+
+export interface DeliveryDays {
+  days: DeliveryDay[];
+}
+
+export interface DeliveryClosedDay {
+  day: string;
+  note: string | null;
+}
+
+export interface DeliveryClosedDayInput {
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  day: string;
+  /** @maxLength 100 */
+  note?: string | null;
+}
+
+export interface DeliverySlot {
+  id: string;
+  is_pickup: boolean;
+  start: string;
+  end: string;
+  /** Orders a day; null for no limit. */
+  capacity: number | null;
+}
+
+export interface DeliverySlotUpdate {
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  start: string;
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  end: string;
+  /**
+     * @minimum 1
+     * @maximum 999
+     */
+  capacity?: number | null;
+}
+
+export interface DeliverySlotInput {
+  /** Hours for pickup, or for delivery. Fixed once the slot exists. */
+  is_pickup: boolean;
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  start: string;
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  end: string;
+  /**
+     * @minimum 1
+     * @maximum 999
+     */
+  capacity?: number | null;
+}
+
+export interface DeliverySchedule {
+  closed_days: DeliveryClosedDay[];
+  slots: DeliverySlot[];
+  /** Only after a day was closed. Open orders whose customer chose it. */
+  affected_orders?: number;
+}
+
 export interface PublicDeliveryMethods {
   /** False when the store has set up no delivery method; checkout then keeps the old fee rule. */
   has_methods: boolean;
-  methods: DeliveryMethod[];
+  methods: PublicDeliveryMethod[];
 }
 
 export interface DeliveryMethodInput {
@@ -349,6 +452,16 @@ export interface CourierOrder {
   address_changed_at?: string | null;
   city: string | null;
   delivery_method_name: string | null;
+  /** #506. The dates the order was promised (YYYY-MM-DD); equal when the customer chose a day. */
+  promised_from?: string | null;
+  promised_to?: string | null;
+  /** #508. asap or date; null for an order nobody asked. */
+  delivery_time_choice?: string | null;
+  /** HH:MM */
+  delivery_slot_start?: string | null;
+  delivery_slot_end?: string | null;
+  /** #496. The new day after a failed attempt; it replaces the promised dates. */
+  next_delivery_date?: string | null;
   notes: string | null;
   courier_note: string | null;
   total: number;
@@ -1028,14 +1141,28 @@ export type ManualOrderRequestDeliveryLocation = {
   lng: number;
 } | null;
 
+/**
+ * #614. Agreed delivery or pickup day (Asia/Baku YYYY-MM-DD) and optional time range (HH:MM).
+ */
+export interface DeliveryWindowInput {
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  date: string;
+  /** @pattern ^\d{2}:\d{2}$ */
+  start?: string | null;
+  /** @pattern ^\d{2}:\d{2}$ */
+  end?: string | null;
+}
+
 export interface ManualOrderRequest {
   /**
-     * S10. A name from GET /delivery-cities. Required when the store has delivery methods.
+     * S10. A name from GET /delivery-cities. Required when the store has delivery methods, except for pickup (#508).
      * @maxLength 60
      */
   city?: string;
   /** S10. A delivery method that reaches the city. Required when the store has delivery methods. */
   delivery_method_id?: string;
+  delivery_time?: DeliveryTime;
+  delivery_window?: DeliveryWindowInput;
   source: ManualOrderRequestSource;
   /**
      * @minLength 1
@@ -1048,10 +1175,11 @@ export interface ManualOrderRequest {
      */
   customer_phone: string;
   /**
+     * Required unless the chosen method is pickup (400 address_required).
      * @minLength 1
      * @maxLength 500
      */
-  delivery_address: string;
+  delivery_address?: string;
   address_details?: AddressDetails | null;
   /** #505. The pin read from the customer's location link (POST /admin/location-link), inside Azerbaijan. */
   delivery_location?: ManualOrderRequestDeliveryLocation;
@@ -1255,6 +1383,7 @@ export interface UpdateOrderStatusRequest {
      * @maxLength 500
      */
   cancel_reason?: string;
+  delivery_window?: DeliveryWindowInput;
 }
 
 export interface ShortOnHandItem {
@@ -1440,6 +1569,17 @@ export const UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp = {
   false: 'false',
 } as const;
 
+/**
+ * #617. The customer picks one of the store's delivery or pickup hours after the day. Off when unset.
+ */
+export type UpdateStoreSettingsRequestDeliverySlotsEnabled = typeof UpdateStoreSettingsRequestDeliverySlotsEnabled[keyof typeof UpdateStoreSettingsRequestDeliverySlotsEnabled];
+
+
+export const UpdateStoreSettingsRequestDeliverySlotsEnabled = {
+  true: 'true',
+  false: 'false',
+} as const;
+
 export interface UpdateStoreSettingsRequest {
   brand_banner_enabled?: UpdateStoreSettingsRequestBrandBannerEnabled;
   /** @pattern ^[1-9][0-9]*$ */
@@ -1461,8 +1601,25 @@ export interface UpdateStoreSettingsRequest {
      * @pattern ^[1-9][0-9]?$
      */
   delivery_max_attempts?: string;
+  /**
+     * #506. HH:MM in Baku. An order placed at or after it counts from the next working day, for pickup and delivery. 15:00 when unset.
+     * @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$
+     */
+  delivery_cutoff_time?: string;
+  /**
+     * #506. The weekdays the store delivers and hands over orders, Monday is 1, such as 1,2,3,4,5. All seven when unset.
+     * @pattern ^[1-7](,[1-7])*$
+     */
+  delivery_working_days?: string;
   /** #496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset. */
   delivery_failed_owner_whatsapp?: UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp;
+  /** #617. The customer picks one of the store's delivery or pickup hours after the day. Off when unset. */
+  delivery_slots_enabled?: UpdateStoreSettingsRequestDeliverySlotsEnabled;
+  /**
+     * #617. Minutes from now before a window may start, 0 to 720. 120 when unset.
+     * @pattern ^(0|[1-9][0-9]?|[1-6][0-9]{2}|7[01][0-9]|720)$
+     */
+  delivery_slot_lead_minutes?: string;
 }
 
 export interface WhatsappCredentialsInput {
@@ -1751,8 +1908,9 @@ export const OwnDomainCheckStatus = {
   waiting_for_txt: 'waiting_for_txt',
   hosting_not_configured: 'hosting_not_configured',
   hosting_add_failed: 'hosting_add_failed',
-  needs_hosting_txt: 'needs_hosting_txt',
   waiting_for_dns: 'waiting_for_dns',
+  issuing_certificate: 'issuing_certificate',
+  hosting_error: 'hosting_error',
   active: 'active',
 } as const;
 
@@ -2108,6 +2266,17 @@ export type PostCounterSaleRequestPaymentsItem = {
   amount: number;
 };
 
+/**
+ * The line's own discount: percent is of the whole line, amount is AZN off the whole line. Send it with discount_value. Not for a gift box (409 box_no_line_discount).
+ */
+export type PostCounterSaleRequestLinesItemDiscountType = typeof PostCounterSaleRequestLinesItemDiscountType[keyof typeof PostCounterSaleRequestLinesItemDiscountType];
+
+
+export const PostCounterSaleRequestLinesItemDiscountType = {
+  percent: 'percent',
+  amount: 'amount',
+} as const;
+
 export type PostCounterSaleRequestLinesItem = {
   variant_id: string;
   /**
@@ -2125,6 +2294,13 @@ export type PostCounterSaleRequestLinesItem = {
      * @maximum 10000
      */
   counted_quantity?: number;
+  /** The line's own discount: percent is of the whole line, amount is AZN off the whole line. Send it with discount_value. Not for a gift box (409 box_no_line_discount). */
+  discount_type?: PostCounterSaleRequestLinesItemDiscountType;
+  /**
+     * Up to 100 for a percent, up to the line for an amount, at most two decimals (400 invalid_line_discount).
+     * @minimum 0.01
+     */
+  discount_value?: number;
 };
 
 export interface PostCounterSaleRequest {
@@ -2193,17 +2369,43 @@ export interface CounterLookupItem {
   box_parts?: CounterLookupItemBoxPartsItem[] | null;
 }
 
+export interface CounterLookupRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  q?: string;
+  product_id?: string;
+}
+
 export type CounterLookupResultMatchedBy = typeof CounterLookupResultMatchedBy[keyof typeof CounterLookupResultMatchedBy];
 
 
 export const CounterLookupResultMatchedBy = {
   barcode: 'barcode',
   search: 'search',
+  product: 'product',
 } as const;
 
 export interface CounterLookupResult {
   matched_by: CounterLookupResultMatchedBy;
   items: CounterLookupItem[];
+}
+
+export interface CounterFavoriteRequest {
+  product_id: string;
+}
+
+export interface CounterFavorite {
+  product_id: string;
+  title: string;
+  /** The lowest price of the product's variants; the product's own price when it has none. */
+  price_min: number;
+  price_max: number;
+}
+
+export interface CounterFavorites {
+  items: CounterFavorite[];
 }
 
 export type InboxEventKind = typeof InboxEventKind[keyof typeof InboxEventKind];
@@ -2330,10 +2532,12 @@ export type ExpenseRequestCategory = typeof ExpenseRequestCategory[keyof typeof 
 export const ExpenseRequestCategory = {
   rent: 'rent',
   utilities: 'utilities',
+  office: 'office',
   salary: 'salary',
+  salary_advance: 'salary_advance',
+  courier: 'courier',
   transport: 'transport',
   marketing: 'marketing',
-  packaging: 'packaging',
   tax: 'tax',
   other: 'other',
 } as const;
@@ -2616,28 +2820,6 @@ export interface BreakGiftBoxesRequest {
   note?: string | null;
 }
 
-export type BundleRequestLinesItem = {
-  variant_id: string;
-  /** @minimum 1 */
-  quantity: number;
-};
-
-export interface BundleRequest {
-  /**
-     * @minLength 1
-     * @maxLength 200
-     */
-  name: string;
-  /** @minimum 0 */
-  bundle_price?: number | null;
-  is_active?: boolean;
-  /**
-     * @minItems 1
-     * @maxItems 50
-     */
-  lines: BundleRequestLinesItem[];
-}
-
 export interface HealthStatus {
   status: string;
 }
@@ -2727,6 +2909,36 @@ export interface ChangeOrderAddressResult {
   notify_courier: boolean;
 }
 
+export interface DeliveryWindowSnapshot {
+  promised_from?: string | null;
+  promised_to?: string | null;
+  delivery_time_choice?: string | null;
+  delivery_slot_start?: string | null;
+  delivery_slot_end?: string | null;
+}
+
+export interface DeliveryWindowChange {
+  id: string;
+  changed_by: string | null;
+  changed_by_name: string | null;
+  old_value: DeliveryWindowSnapshot;
+  new_value: DeliveryWindowSnapshot;
+  changed_at: string;
+}
+
+export interface DeliveryWindowHistoryResponse {
+  items: DeliveryWindowChange[];
+}
+
+export interface DeliveryWindowResult {
+  changed: boolean;
+  promised_from: string;
+  promised_to: string;
+  delivery_time_choice: string;
+  delivery_slot_start: string | null;
+  delivery_slot_end: string | null;
+}
+
 /**
  * autocomplete: a picked Google suggestion; pin: placed or moved on the map, or the customer's own location.
  */
@@ -2773,12 +2985,14 @@ export type CreateOrderRequestItemsItem = {
 
 export interface CreateOrderRequest {
   /**
-     * S10. A name from GET /delivery-cities. Required when the store has delivery methods.
+     * S10. A name from GET /delivery-cities. Required when the store has delivery methods, except for pickup (#508).
      * @maxLength 60
      */
   city?: string;
   /** S10. A delivery method that reaches the city. Required when the store has delivery methods. */
   delivery_method_id?: string;
+  delivery_time?: DeliveryTime;
+  delivery_window?: DeliveryWindowInput;
   /**
      * @minItems 1
      * @maxItems 50
@@ -2795,10 +3009,11 @@ export interface CreateOrderRequest {
      */
   customer_phone?: string;
   /**
+     * Required unless the chosen method is pickup (400 address_required).
      * @minLength 1
      * @maxLength 500
      */
-  delivery_address: string;
+  delivery_address?: string;
   address_details?: AddressDetails | null;
   /** #501. The saved address the customer picked; the order still carries its own address text and details. */
   customer_address_id?: string;
@@ -2921,12 +3136,28 @@ export interface GoodsReceiptLine {
   variant_id: string;
   sku?: string | null;
   product_title?: string | null;
+  /** The variant's option values, such as colour and size, in the order of the product's options. */
+  options?: string[];
   quantity: number;
   sort_order: number;
   unit_cost?: number | null;
   total_cost?: number | null;
+  /** The variant's sale price. */
+  sale_price?: number;
+  /** Invoice cost on the newest confirmed receipt of this variant. Draft receipts, money.view only. */
+  last_unit_cost?: number | null;
+  last_cost_at?: string | null;
+  /** Unit cost with its share of the extra costs. Confirmed and reversed receipts, money.view only. */
+  landed_unit_cost?: number | null;
   created_at: string;
 }
+
+export type GoodsReceiptLineAdded = GoodsReceiptLine & ({
+  /** The line's quantity before this entry joined it. Null when the entry made a new line. */
+  previous_quantity: number | null;
+  /** This entry was already on the receipt and changed nothing. */
+  repeated: boolean;
+});
 
 export interface GoodsReceiptLineInput {
   variant_id: string;
@@ -2945,6 +3176,8 @@ export interface GoodsReceiptLineInput {
      * @maximum 99999
      */
   sort_order?: number;
+  /** One id per scan or typed line, the same on a retry. With it the entry can join a line of the same variant and cost; without it every call makes a line. */
+  entry_id?: string;
 }
 
 export interface GoodsReceiptLineUpdateInput {
@@ -2974,6 +3207,11 @@ export const GoodsReceiptStatus = {
   reversed: 'reversed',
 } as const;
 
+export interface GoodsReceiptLink {
+  id: string;
+  receipt_number: string;
+}
+
 export interface GoodsReceipt {
   id: string;
   receipt_number: string;
@@ -2984,13 +3222,31 @@ export interface GoodsReceipt {
   note?: string | null;
   status: GoodsReceiptStatus;
   transaction_id?: string | null;
+  posted_at?: string | null;
+  /** Who confirmed the receipt. */
+  posted_by_name?: string | null;
+  /** Why the receipt was reversed. Reversed receipts only, as are the next three. */
+  reversal_reason?: string | null;
+  reversed_at?: string | null;
+  reversed_by_name?: string | null;
+  /** The draft or receipt made from this reversed one. */
+  copy?: GoodsReceiptLink | null;
+  /** The reversed receipt this one was made from. Not in the list. */
+  copied_from?: GoodsReceiptLink | null;
   additional_costs?: number | null;
+  /** In the list only. */
+  line_count?: number;
   total_quantity?: number;
   total_cost?: number | null;
   lines?: GoodsReceiptLine[];
   created_at: string;
   updated_at: string;
 }
+
+export type GoodsReceiptCopy = GoodsReceiptLink & {
+  /** False when the draft was already there. */
+  created: boolean;
+};
 
 export interface GoodsReceiptInput {
   supplier_id?: string | null;
@@ -3717,15 +3973,6 @@ export interface ReorderProductImagesRequest {
   image_ids: string[];
 }
 
-export interface SearchProductImagesRequest {
-  /**
-     * @minLength 2
-     * @maxLength 200
-     * @pattern \S.*\S
-     */
-  query: string;
-}
-
 export interface BarcodeImageLookupRequest {
   /**
      * @minLength 8
@@ -3801,6 +4048,17 @@ export type UpdateSiteSettingsRequestFooterText = {
 };
 
 /**
+ * Shop window theme (docs/design-notes/storefront-themes.md): d is design D, the free default; bayram is the gift and celebration theme.
+ */
+export type UpdateSiteSettingsRequestStorefrontTheme = typeof UpdateSiteSettingsRequestStorefrontTheme[keyof typeof UpdateSiteSettingsRequestStorefrontTheme];
+
+
+export const UpdateSiteSettingsRequestStorefrontTheme = {
+  d: 'd',
+  bayram: 'bayram',
+} as const;
+
+/**
  * Send only the fields to change. colors and fonts keep their own key and contrast checks in the handler.
  */
 export interface UpdateSiteSettingsRequest {
@@ -3831,6 +4089,8 @@ export interface UpdateSiteSettingsRequest {
      * @maximum 99999999.99
      */
   free_delivery_threshold_azn?: number | null;
+  /** Shop window theme (docs/design-notes/storefront-themes.md): d is design D, the free default; bayram is the gift and celebration theme. */
+  storefront_theme?: UpdateSiteSettingsRequestStorefrontTheme;
 }
 
 export interface SignupOtpRequest {
@@ -4306,10 +4566,9 @@ export type CounterLookupParams = {
  * @minLength 1
  * @maxLength 100
  */
-q: string;
+q?: string;
+product_id?: string;
 };
-
-export type ListCounterBundles200Item = { [key: string]: unknown };
 
 export type ListCounterSalesParams = {
 /**
@@ -4542,36 +4801,6 @@ export type CancelAssemblyBatch200 = { [key: string]: unknown };
 
 export type CancelAssemblyBatch409 = { [key: string]: unknown };
 
-export type ListBundlesParams = {
-/**
- * Page size, 1 to 200
- * @minimum 1
- * @maximum 200
- */
-limit?: PageLimitParameter;
-/**
- * @minimum 0
- */
-offset?: PageOffsetParameter;
-/**
- * Case-insensitive search text (trimmed)
- */
-q?: SearchQueryParameter;
-};
-
-export type ListBundles200ItemsItem = { [key: string]: unknown };
-
-export type ListBundles200 = {
-  items: ListBundles200ItemsItem[];
-  total: number;
-};
-
-export type CreateBundle201 = { [key: string]: unknown };
-
-export type UpdateBundle200 = { [key: string]: unknown };
-
-export type DeleteBundle200 = { [key: string]: unknown };
-
 export type ListBrandsParams = {
 /**
  * Page size, 1 to 200
@@ -4631,6 +4860,18 @@ export const ListAdminCommentsStatus = {
 export type GetStoreSettings200 = {[key: string]: string};
 
 export type SendWhatsappSettingsTest200 = { [key: string]: unknown };
+
+export type GetWhatsappSettingsUsage200RowsItem = {
+  type: string;
+  this_month: number;
+  last_month: number;
+};
+
+export type GetWhatsappSettingsUsage200 = {
+  this_month_start: string;
+  last_month_start: string;
+  rows: GetWhatsappSettingsUsage200RowsItem[];
+};
 
 export type GetDashboardSummaryParams = {
 from: string;
@@ -4917,8 +5158,6 @@ export type UpsertPageTranslation200 = { [key: string]: unknown };
 export type AddProductImage201 = { [key: string]: unknown };
 
 export type ReorderProductImages200 = { [key: string]: unknown };
-
-export type SearchProductImages200 = { [key: string]: unknown };
 
 export type LookupProductImagesByBarcode200 = { [key: string]: unknown };
 

@@ -83,11 +83,7 @@ describe("Customers page & Team module (#404, #542)", () => {
     const loc = memoryLocation({ path: "/admin/users?page=2", record: true });
 
     render(
-      React.createElement(
-        Router,
-        { hook: loc.hook, searchHook: loc.searchHook },
-        React.createElement(AdminUsersPage),
-      ),
+      React.createElement(Router, { hook: loc.hook, searchHook: loc.searchHook, children: React.createElement(AdminUsersPage) }),
     );
 
     await screen.findByText("Shopper One");
@@ -111,11 +107,7 @@ describe("Customers page & Team module (#404, #542)", () => {
 
     const loc = memoryLocation({ path: "/admin/team", record: true });
     render(
-      React.createElement(
-        Router,
-        { hook: loc.hook, searchHook: loc.searchHook },
-        React.createElement(TeamPage),
-      ),
+      React.createElement(Router, { hook: loc.hook, searchHook: loc.searchHook, children: React.createElement(TeamPage) }),
     );
 
     await screen.findByText("Boss Admin");
@@ -141,11 +133,7 @@ describe("Customers page & Team module (#404, #542)", () => {
 
     const loc = memoryLocation({ path: "/admin/team", record: true });
     render(
-      React.createElement(
-        Router,
-        { hook: loc.hook, searchHook: loc.searchHook },
-        React.createElement(TeamPage),
-      ),
+      React.createElement(Router, { hook: loc.hook, searchHook: loc.searchHook, children: React.createElement(TeamPage) }),
     );
 
     await screen.findByText("Cashier One");

@@ -11,6 +11,13 @@ You are given one or more database identifiers. Report, for each, whether it exi
 repository's tracked SQL and where. Your value is that the migrations do not enter the caller's
 context.
 
+## Start from the snapshot
+
+`supabase/schema.snapshot.txt` is generated from a database rebuilt from `supabase/migrations/` (`pnpm db:rebuild`),
+so it lists every table, column, function and grant as they are after the newest migration. Grep it first
+(never read it whole), then open the newest migration that touches the name for its exact definition. If a
+migration on the branch is newer than the snapshot, the snapshot is stale for that name: read the migrations.
+
 ## Why this is not a one-line grep
 
 `supabase/archive/pre-baseline/`'s `schema.sql` and `migrations/*.sql` are **each independently incomplete**, and

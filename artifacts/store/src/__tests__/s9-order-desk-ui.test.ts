@@ -13,7 +13,10 @@ import { jsonResponse as json } from "@/__tests__/helpers/http";
 
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), navigateSpy: vi.fn() }));
 
-vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
+vi.mock("@/lib/admin-fetch", async () => {
+  const { adminJsonOver } = await import("./helpers/http");
+  return { adminFetch: mocks.adminFetchSpy, adminJson: adminJsonOver(mocks.adminFetchSpy) };
+});
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/lib/i18n/context");
 vi.mock("wouter", () => ({
@@ -143,7 +146,7 @@ describe("S9 marks, lines and seller access", () => {
     render(React.createElement(OrderMarkBadges, {
       mark: {
         order_id: "o1", source: "whatsapp", unanswered_calls: 0, no_answer: false, paid_by_transfer: 20,
-        to_collect: 33, overpaid: false, reconfirm: true, reconfirm_total: 53,
+        to_collect: 33, overpaid: false, reconfirm: true, reconfirm_total: 53, short_units: 0,
       },
     }));
     expect(screen.getByText("Admin.OrderDesk.markWhatsapp")).toBeTruthy();

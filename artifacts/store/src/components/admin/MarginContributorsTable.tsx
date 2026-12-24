@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState } from "react";
+import { formatAzn } from "@/lib/format-money";
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 
@@ -121,7 +122,7 @@ export function MarginContributorsTable({
         <p className="text-xs text-muted-foreground py-4 text-center">{t("Admin.Margins.empty")}</p>
       ) : (
         <>
-          <div className="overflow-x-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" role="region" aria-labelledby={captionId} tabIndex={0}>
+          <div className="admin-scroll-x overflow-x-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" role="region" aria-labelledby={captionId} tabIndex={0}>
             <table className="w-full min-w-[640px] text-left text-xs">
               <caption className="sr-only">{title}</caption>
               <thead className="bg-muted/30 border-b border-border text-muted-foreground">
@@ -136,23 +137,23 @@ export function MarginContributorsTable({
                   {renderHeader("margin_percent", t("Admin.Margins.marginPercent"))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border font-mono">
+              <tbody className="divide-y divide-border tabular">
                 {visibleRows.map((c) => {
                   const pos = c.gross_margin >= 0;
                   return (
                     <tr key={c.variant_id} className="hover:bg-muted/20 transition">
-                      <td className="px-3 py-2 font-sans font-medium text-foreground max-w-[180px] truncate">
+                      <td title={c.product_title} className="px-3 py-2 font-sans font-medium text-foreground max-w-[132px] truncate sm:max-w-[180px]">
                         {c.product_title}
                       </td>
                       <td className="px-3 py-2 text-muted-foreground">{c.sku ?? "—"}</td>
                       <td className="px-3 py-2 font-sans text-muted-foreground">{c.category_name ?? "—"}</td>
                       <td className="px-3 py-2 text-right text-foreground">{c.units_sold}</td>
-                      <td className="px-3 py-2 text-right text-foreground">{Number(c.revenue).toFixed(2)} AZN</td>
-                      <td className="px-3 py-2 text-right text-muted-foreground">{Number(c.cogs).toFixed(2)} AZN</td>
+                      <td className="px-3 py-2 text-right text-foreground">{formatAzn(c.revenue)}</td>
+                      <td className="px-3 py-2 text-right text-muted-foreground">{formatAzn(c.cogs)}</td>
                       <td className={`px-3 py-2 text-right font-semibold ${
                         pos ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
                       }`}>
-                        {Number(c.gross_margin).toFixed(2)} AZN
+                        {formatAzn(c.gross_margin)}
                       </td>
                       <td className={`px-3 py-2 text-right font-semibold ${
                         pos ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"

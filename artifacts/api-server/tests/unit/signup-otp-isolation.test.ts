@@ -135,7 +135,7 @@ describe("S16 A4: platform sign-up OTP namespace & platform WhatsApp sender", ()
     });
     app.use(publicSignupRouter);
     let server!: Server;
-    await new Promise<void>((r) => { server = app.listen(0, r); });
+    await new Promise<void>((r) => { server = app.listen(0, () => r()); });
     const port = (server.address() as AddressInfo).port;
     try {
       const r = await realFetch(`http://127.0.0.1:${port}/public/signup/otp`, {

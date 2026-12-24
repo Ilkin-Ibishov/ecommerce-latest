@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
+import { readJson } from "../helpers/http.js";
 
 // #504 (spec 12.2 FR-21, FR-22): the address change and the courier's pin fix. The database checks who may change
 // what and keeps the history (supabase/tests/order_address_change.test.sql); this checks what the routers send it.
@@ -65,7 +66,7 @@ describe("PATCH /admin/orders/:id/address", () => {
     const res = await send("PATCH", "/admin/orders/o1/address",
       { address: { delivery_address: "Xətai 10", floor: "3", lat: 40.41, lng: 49.86 }, reason: " Müştəri zəng etdi " });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ changed: true, notify_courier: true });
+    expect(await readJson(res)).toEqual({ changed: true, notify_courier: true });
     expect(h.state.rpcCalls[0]).toEqual({ fn: "change_order_address", params: {
       p_order: "o1", p_actor: "actor-1", p_address: { delivery_address: "Xətai 10", floor: "3", lat: 40.41, lng: 49.86 },
       p_reason: "Müştəri zəng etdi",
@@ -84,11 +85,11 @@ describe("PATCH /admin/orders/:id/address", () => {
     h.state.rpcError = { code: "OR015", message: "After dispatch only the owner changes the address" };
     const owner = await send("PATCH", "/admin/orders/o1/address", { address: { delivery_address: "X" } });
     expect(owner.status).toBe(403);
-    expect((await owner.json()).error).toBe("address_change_owner_only");
+    expect((await readJson(owner)).error).toBe("address_change_owner_only");
     h.state.rpcError = { code: "OR016", message: "A reason is required after dispatch" };
     const reason = await send("PATCH", "/admin/orders/o1/address", { address: { delivery_address: "X" } });
     expect(reason.status).toBe(400);
-    expect((await reason.json()).error).toBe("reason_required");
+    expect((await readJson(reason)).error).toBe("reason_required");
   });
 });
 

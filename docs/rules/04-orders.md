@@ -56,6 +56,25 @@ Status letters and sources: `docs/business-rules.md`.
   at their next checkout is left for later.
 - D The free-delivery threshold is set per delivery method, not per store [owner 2026-12-10]. The courier fee is
   never a fixed amount: the owner sets each method's fee in settings [Ilkin 2026-12-13].
+- D Every online, phone and WhatsApp order of a store with delivery methods says how the customer gets it (pickup or
+  delivery) and when: "as soon as possible" or a day up to today + 30. Pickup follows the same rules and asks for no
+  city or address. The cutoff is 15:00 for both and every day is a working day; no screen changes that [Ilkin 2026-12-22]. Hours
+  are offered only in a store that switches them on (next rule) [owner 2026-12-23, #617]. All days are Asia/Baku. The promise counts from
+  today, or from tomorrow at or after the cutoff, plus the method's days; it is stored on the
+  order and later edits of the method or settings never move it. A method without days promises nothing. Stock is held at
+  placement; an order due more than 2 days ahead is not listed as an aged hold. [Ilkin 2026-12-22,
+  #506, #508]. Built for checkout, phone and WhatsApp orders and the order pages; the API refuses an order of such a
+  store without a time answer. Details: `docs/archive/design-notes/delivery-v2-phase-3.md`.
+- D A store may switch on delivery time windows (off by default, and off it works as before). The owner keeps windows
+  for delivery and for pickup in Delivery settings, each with an optional order limit. After the day the customer
+  picks one of that day's windows; a full one shows as full and cannot be chosen, and a kind with no window asks for
+  the day only. "As soon as possible" has no hours. A window starting within the store's lead time (2 hours unless the
+  owner sets 30 minutes to 4 hours) is neither offered nor accepted. The order keeps a copy of its hours, so editing or
+  deleting a window moves no order. Reverses the "no hours" part of the 2026-12-22 rule [owner 2026-12-23, #617].
+- D The admin order list filters open orders by the day they are due (`promised_to`, Asia/Baku): Bu gün, Sabah,
+  Gecikən. An order that has not left (#614) is late once its day has passed, an "as soon as possible" estimate too, or
+  when its chosen hours have started today; the badge and the list share this rule [#507; ASAP estimates count as late
+  by Claude 2026-12-23, the owner may reverse]. Built in `lib/order-due.ts`.
 - D Payment is on delivery (cash or card to the courier), or paid in advance by card-to-card transfer ("kartdan
   karta"). When the transfer shows on the receiving card, staff mark the order "paid, transfer" and type the amount;
   the courier then collects nothing, or only the unpaid rest. "Paid, transfer" is a payment mark on the order, not a
@@ -86,9 +105,17 @@ Status letters and sources: `docs/business-rules.md`.
   courier as agreed between them [delegated 2026-12-13].
 - D Pickup and post: `ready_for_dispatch` reads "ready to collect" or "ready to send" by method, `delivered` reads
   "handed over" or "arrived" [delegated 2026-12-10; #493 replaces the courier_assigned reading].
-- D The owner's WhatsApp gets: new order, refusal at delivery, an item reaching its low-stock level, a cash close with
-  a difference, a staff approval request (always on). Each is a switch in Settings; no daily digests
-  [delegated 2026-12-10, board 30].
+- D Customer WhatsApp order messages (#615, owner 2026-12-23): **one message per order**, sent only when the order
+  goes on the way (`shipped`). It carries the final items and quantities, delivery fee, total, what is already paid by
+  transfer and what is still due at the door, and, for an order with a customer account, a link to the customer's
+  order page on the store's primary domain (`/{locale}/orders/:shortId`, sign-in still required). Creating an order,
+  setting or changing the delivery fee, editing the order, and moving it to `phone_verified`, `ready_for_dispatch`,
+  `delivered`, `refused_at_delivery` or `cancelled` send no customer WhatsApp message. An old failed `order_confirmed`
+  or `delivery_fee_set` row is never sent again by retry.
+- D Owner alerts (#615, owner 2026-12-23): no new owner WhatsApp messages are added; owner alerts belong in the admin
+  notification centre (`/admin/notifications`). Built there: new order, failed delivery attempt and refusal at the door
+  (each at the time it happened). Low stock, a cash close with a difference and staff approval requests are not built
+  as alerts yet. Replaces the earlier owner WhatsApp rule [delegated 2026-12-10, board 30].
 - D Couriers (built S10) [delegated 2026-12-13]: owner or seller assigns a staff member with the courier role to a
   confirmed delivery order; it moves to `ready_for_dispatch` in the same step, and the courier can be changed until it
   leaves, and again after a failed attempt. A pickup order takes no courier. The courier sees only their own open deliveries and those finished in
@@ -113,8 +140,9 @@ Status letters and sources: `docs/business-rules.md`.
   delivery services, apart from the delivery fee; a report narrowed to one category leaves it out.
 - D Failed delivery attempts (#496, owner 2026-12-19, FR-05, FR-06, BR-15, Q-11): the courier, a seller or the owner
   records why an order on its way was not delivered (not home, no answer, wrong address, moved to another day, other
-  with a note) and, if known, the next day (today to 30 days ahead, Baku time); the order moves to delivery_failed and
-  the owner gets a WhatsApp message unless `delivery_failed_owner_whatsapp` is false. A seller sends it out again
+  with a note) and, if known, the next day (today to 30 days ahead, Baku time); the order moves to delivery_failed,
+  appears in the admin notification centre, and the owner gets a WhatsApp message only when
+  `delivery_failed_owner_whatsapp` is explicitly turned on (off by default for new stores; #615, owner 2026-12-23). A seller sends it out again
   (ready_for_dispatch, keeping its courier; a service or post order is handed over again); after
   `delivery_max_attempts` attempts (3 when unset) only the owner does. Only the owner cancels a failed order and says
   who caused it: the customer's fault keeps the delivery fee out of a transfer already paid, the shop's refunds all of

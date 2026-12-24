@@ -10,7 +10,7 @@ export function cartQuantityByVariant(lines: CartLine[]): Map<string, number> {
 }
 
 /**
- * The line that may carry "I counted, there are N": the first plain (not bundle) line of a tracked
+ * The line that may carry "I counted, there are N": the first line of a tracked
  * variant whose cart quantity is above on hand and that has no reserved units. One per variant.
  */
 export function correctableLineKeys(lines: CartLine[]): Set<string> {
@@ -21,7 +21,7 @@ export function correctableLineKeys(lines: CartLine[]): Set<string> {
     if (seen.has(l.variant_id)) continue;
     seen.add(l.variant_id);
     const tracked = l.available !== null;
-    if (tracked && !l.bundle_id && l.reserved_quantity === 0 && (qty.get(l.variant_id) ?? 0) > l.on_hand) keys.add(l.key);
+    if (tracked && l.reserved_quantity === 0 && (qty.get(l.variant_id) ?? 0) > l.on_hand) keys.add(l.key);
   }
   return keys;
 }

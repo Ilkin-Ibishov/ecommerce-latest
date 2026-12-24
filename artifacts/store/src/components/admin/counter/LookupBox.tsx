@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { Link } from "wouter";
-import { apiUrl } from "@/lib/api";
-import { adminFetch } from "@/lib/admin-fetch";
-import { Camera, Plus, ScanLine, X } from "lucide-react";
+import { useProductLookup } from "@/lib/hooks/useProductLookup";
+import { lookupProducts } from "@/lib/product-lookup";
+import { Camera, Loader2, Plus, ScanLine, X } from "lucide-react";
 import { LookupItemList } from "./LookupItemList";
 import type { LookupItem } from "./types";
 import { useI18n } from "@/lib/i18n/context";
@@ -13,7 +13,25 @@ import { dButtonVariants } from "@/components/ui/button";
 // keyboard that types fast and presses Enter, so the box keeps focus after every action.
 // Typing alone lists matches under the box (a phone keyboard may have no Enter); only a tap
 // on a match, or Enter, hands anything to the page.
-export function LookupBox({ onResults, onBusyChange, disabled, resetSignal, canCreateProduct }: {
+export interface LookupBoxHandle {
+  /** A tap on a favourite (#578): the same answer as a scan, asked by product id. */
+  lookupProduct: (productId: string) => void;
+  focus: () => void;
+}
+
+/**
+ * A phone or a tablet: the finger is the main pointer. Pulling focus back to the box there opens the on-screen
+ * keyboard and throws the page to the top, so the box keeps focus only where a mouse or a till keyboard is used.
+ */
+const isTouchFirst = () =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+
+const isTextTarget = (el: Element | null) =>
+  el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement
+  || (el instanceof HTMLElement && el.isContentEditable);
+
+export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal, canCreateProduct }: {
+  ref?: Ref<LookupBoxHandle>;
   onResults: (items: LookupItem[]) => void;
   // Told whether any lookup is in flight, so the till can hold Complete until a scan lands.
   onBusyChange?: (busy: boolean) => void;
@@ -27,25 +45,43 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal, canC
   const [inFlight, setInFlight] = useState(0);
   const busy = inFlight > 0;
   // A failed request (401/429/500, network) is not "no such product": keep the two apart.
-  const [miss, setMiss] = useState<{ key: "Admin.Counter.notFound" | "Admin.Counter.lookupFailed"; query: string; fromCamera: boolean; typing?: true } | null>(null);
+  const [miss, setMiss] = useState<{ key: "Admin.Counter.notFound" | "Admin.Counter.lookupFailed"; query: string; fromCamera: boolean; typing?: boolean } | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const [suggestions, setSuggestions] = useState<LookupItem[]>([]);
-  const suggestTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const suggestSeq = useRef(0); // an answer to an older text is dropped
+  const box = useRef<HTMLDivElement>(null);
+  const lastReset = useRef(resetSignal);
+  // Matches while typing. Until the answer to the newest text the list below still belongs to the older one.
+  const { items: suggestions, searching: typing, miss: typedMiss, type: suggest, clear: cancelSuggest } = useProductLookup();
+  const searching = typing || busy;
+  const shownMiss = miss ?? (typedMiss && {
+    key: typedMiss.kind === "failed" ? "Admin.Counter.lookupFailed" as const : "Admin.Counter.notFound" as const,
+    query: typedMiss.text, fromCamera: false, typing: true,
+  });
 
-  const cancelSuggest = () => {
-    clearTimeout(suggestTimer.current);
-    suggestSeq.current++;
-    setSuggestions([]);
+  // Takes focus back without moving the page: the seller may be at the payment block far below the box.
+  const refocus = () => {
+    if (!isTouchFirst()) input.current?.focus({ preventScroll: true });
   };
-  useEffect(() => () => clearTimeout(suggestTimer.current), []);
 
   useEffect(() => {
     if (disabled || busy || scannerOpen) return;
     const active = document.activeElement;
-    if (!active || active === document.body || active === input.current) input.current?.focus();
+    if (!active || active === document.body || active === input.current) refocus();
   }, [disabled, busy, scannerOpen]);
+
+  // On a phone the box does not hold focus, so the first key of a wireless scanner brings it back in time to catch
+  // the whole code. A key typed in another field, or in an open dialog, is left alone.
+  useEffect(() => {
+    if (disabled || scannerOpen || !isTouchFirst()) return;
+    const catchScan = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === " ") return;
+      const active = document.activeElement;
+      if (isTextTarget(active) || active?.closest('dialog, [role="dialog"], [role="alertdialog"]')) return;
+      input.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener("keydown", catchScan);
+    return () => document.removeEventListener("keydown", catchScan);
+  }, [disabled, scannerOpen]);
 
   useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
 
@@ -54,7 +90,7 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal, canC
     const returnFocus = () => {
       setTimeout(() => {
         const active = document.activeElement;
-        if (!active || active === document.body) input.current?.focus();
+        if (!active || active === document.body) refocus();
       }, 0);
     };
     document.addEventListener("focusout", returnFocus);
@@ -66,31 +102,12 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal, canC
       setText("");
       setMiss(null);
       cancelSuggest();
-      if (!disabled && !scannerOpen) input.current?.focus();
+      // Only a finished sale brings the box back into view; closing a dialog leaves the page where it was.
+      if (lastReset.current !== resetSignal) box.current?.scrollIntoView?.({ block: "nearest" });
+      lastReset.current = resetSignal;
+      if (!disabled && !scannerOpen) refocus();
     }
   }, [resetSignal, disabled, scannerOpen]);
-
-  const suggest = (rawQuery: string) => {
-    clearTimeout(suggestTimer.current);
-    const seq = ++suggestSeq.current;
-    const q = rawQuery.trim();
-    if (q.length < 2) {
-      setSuggestions([]);
-      return;
-    }
-    suggestTimer.current = setTimeout(async () => {
-      let items: LookupItem[] | null = null;
-      try {
-        const res = await adminFetch(apiUrl(`/admin/counter/lookup?q=${encodeURIComponent(q)}`));
-        if (res.ok) items = (await res.json()).items;
-      } catch {
-        // items stays null: shown as a failed lookup below
-      }
-      if (seq !== suggestSeq.current) return;
-      setSuggestions(items ?? []);
-      if (!items?.length) setMiss({ key: items ? "Admin.Counter.notFound" : "Admin.Counter.lookupFailed", query: q, fromCamera: false, typing: true });
-    }, 350);
-  };
 
   const pickSuggestion = (item: LookupItem) => {
     handleClear();
@@ -104,29 +121,42 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal, canC
     setInFlight((n) => n + 1);
     setMiss(null);
     try {
-      const res = await adminFetch(apiUrl(`/admin/counter/lookup?q=${encodeURIComponent(q)}`));
-      if (!res.ok) {
-        setMiss({ key: "Admin.Counter.lookupFailed", query: q, fromCamera }); // keep the text so the cashier can retry
-        if (fromCamera) setScannerOpen(false);
-        return;
-      }
-      const data = await res.json();
+      const { items } = await lookupProducts({ q });
       cancelSuggest();
-      if (data.items.length === 0) {
+      if (items.length === 0) {
         setText(q);
         setMiss({ key: "Admin.Counter.notFound", query: q, fromCamera }); // keep the text so the cashier can correct or create it
         if (fromCamera) setScannerOpen(false);
       } else {
         setText("");
-        onResults(data.items);
+        onResults(items);
       }
     } catch {
-      setMiss({ key: "Admin.Counter.lookupFailed", query: q, fromCamera });
+      setMiss({ key: "Admin.Counter.lookupFailed", query: q, fromCamera }); // keep the text so the cashier can retry
       if (fromCamera) setScannerOpen(false);
     } finally {
       setInFlight((n) => n - 1);
     }
   };
+
+  // The box is cleared before the request, never after it: a barcode scanned while the answer is on its way stays.
+  const lookupProduct = async (productId: string) => {
+    cancelSuggest();
+    setText("");
+    setMiss(null);
+    if (document.activeElement !== input.current) refocus();
+    setInFlight((n) => n + 1);
+    try {
+      const { items } = await lookupProducts({ product_id: productId });
+      if (items.length) onResults(items);
+      else setMiss({ key: "Admin.Counter.notFound", query: "", fromCamera: false });
+    } catch {
+      setMiss({ key: "Admin.Counter.lookupFailed", query: "", fromCamera: false });
+    } finally {
+      setInFlight((n) => n - 1);
+    }
+  };
+  useImperativeHandle(ref, () => ({ lookupProduct: (id) => void lookupProduct(id), focus: refocus }));
 
   const submit = async () => {
     await runLookup(text, false);
@@ -140,9 +170,11 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal, canC
   };
 
   return (
-    <div>
+    <div ref={box} className="scroll-mt-20">
       <div className="flex min-h-14 items-center gap-2 rounded-[12px] border-2 border-transparent bg-muted px-3 transition-colors duration-[220ms] focus-within:border-primary focus-within:bg-background sm:px-4">
-        <ScanLine className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+        {searching
+          ? <Loader2 className="h-5 w-5 shrink-0 animate-spin text-muted-foreground" aria-hidden />
+          : <ScanLine className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />}
         <input
           ref={input}
           value={text}
@@ -158,9 +190,9 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal, canC
             }
           }}
           onBlur={(e) => {
-            const next = e.relatedTarget;
-            if (disabled || scannerOpen || next instanceof HTMLInputElement || next instanceof HTMLTextAreaElement || next instanceof HTMLSelectElement) return;
-            setTimeout(() => input.current?.focus(), 0);
+            if (disabled || scannerOpen || isTextTarget(e.relatedTarget)) return;
+            // A quick tap ends before this runs, and it may have opened a field: that field keeps the focus.
+            setTimeout(() => { if (!isTextTarget(document.activeElement)) refocus(); }, 0);
           }}
           enterKeyHint="search"
           placeholder={t("Admin.Counter.lookupPlaceholder")}
@@ -189,6 +221,12 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal, canC
           <span className="hidden sm:inline">{t("Admin.Barcode.scanButton")}</span>
         </button>
       </div>
+      {/* With an older list on the screen the words are for a screen reader only, so the list does not jump. */}
+      {searching && (
+        <p role="status" className={typing && !busy && suggestions.length > 0 ? "sr-only" : "mt-2 text-sm text-muted-foreground"}>
+          {t("Admin.Counter.searching")}
+        </p>
+      )}
       {/* Hidden while an Enter lookup is in flight: its answer adds the product, so a tap too would add it twice. */}
       {!disabled && !busy && suggestions.length > 0 && (
         // preventDefault keeps focus in the box, so a phone's keyboard does not close and reopen on a tap.
@@ -198,18 +236,21 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal, canC
           onMouseDown={(e) => e.preventDefault()}
           className="d-fade mt-2 max-h-80 overflow-y-auto overscroll-contain rounded-[12px] border border-border bg-card p-2"
         >
-          <LookupItemList items={suggestions} onPick={pickSuggestion} />
+          {/* The older text's matches stay in view, but a tap must not add what the cashier no longer looks for. */}
+          <div inert={typing} className={typing ? "opacity-50" : undefined}>
+            <LookupItemList items={suggestions} onPick={pickSuggestion} />
+          </div>
         </div>
       )}
-      {miss && (
+      {shownMiss && (
         <div role="status" className="d-fade mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-destructive">
           <span>
-            {t(miss.key)}
-            {miss.key === "Admin.Counter.notFound" && miss.query ? ` (${miss.query})` : ""}
+            {t(shownMiss.key)}
+            {shownMiss.key === "Admin.Counter.notFound" && shownMiss.query ? ` (${shownMiss.query})` : ""}
           </span>
-          {miss.key === "Admin.Counter.notFound" && canCreateProduct && miss.query && !miss.typing && (miss.fromCamera || (!/\s/.test(miss.query) && miss.query.length >= 4)) && (
+          {shownMiss.key === "Admin.Counter.notFound" && canCreateProduct && shownMiss.query && !shownMiss.typing && (shownMiss.fromCamera || (!/\s/.test(shownMiss.query) && shownMiss.query.length >= 4)) && (
             <Link
-              href={`/admin/products/new?barcode=${encodeURIComponent(miss.query)}`}
+              href={`/admin/products/new?barcode=${encodeURIComponent(shownMiss.query)}`}
               className={dButtonVariants({ variant: "outline", size: "sm" })}
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />

@@ -12,4 +12,6 @@ Run diff-scoped checks via `pnpm run preflight` (flags on `scripts/agent/preflig
 3. Migration timestamp order vs `origin/main` + `schema.snapshot.txt` reminder (when `supabase/migrations/*.sql` changed).
 4. `pnpm run typecheck` and `vitest --run` on changed offline unit tests (`store-unit` / `env-validation`).
 
-Before final merge, run `pnpm run typecheck`, `pnpm test:unit`, and `pnpm run audit:invariants` once on the final diff.
+Long checks print one line when green and the failure part when red; full logs go to `.agent-runs/<check>.log`.
+
+Before final merge, run `pnpm run verify` (typecheck, unit, invariants) once on the final diff.

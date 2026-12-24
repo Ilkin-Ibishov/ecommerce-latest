@@ -27,6 +27,14 @@ afterEach(() => { cleanup(); m.fetch.mockReset(); m.history = []; vi.restoreAllM
 const order = { id: "o1", status: "phone_verified", is_pickup: false, delivery_address: "Nizami 3", floor: "2", delivery_lat: null, delivery_lng: null };
 
 describe("OrderAddressPanel", () => {
+  it("shows the current address, its details and a map link before any change (#627)", () => {
+    render(h(OrderAddressPanel, { order: { ...order, delivery_lat: 40.4, delivery_lng: 49.84 }, canChangeAddress: false, changesAfterDispatch: false, onSaved: () => {} }));
+    expect(screen.getByText("Nizami 3")).toBeTruthy();
+    expect(screen.getByText(/Delivery.detailFloor 2/)).toBeTruthy();
+    expect(screen.getByText("Admin.OrderDetail.openInGoogleMaps")).toBeTruthy();
+    expect(screen.getByText(/Admin.OrderDetail.pinnedOnMap/)).toBeTruthy();
+  });
+
   it("sends the new address and closes after saving", async () => {
     m.fetch.mockResolvedValue({ ok: true, json: async () => ({ changed: true, notify_courier: false }) });
     const onSaved = vi.fn();

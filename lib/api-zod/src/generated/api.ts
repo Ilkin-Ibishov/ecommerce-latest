@@ -61,6 +61,10 @@ export const ScanBarcodeResponse = zod.array(ScanBarcodeResponseItem)
  */
 export const createOrderBodyCityMax = 60;
 
+export const createOrderBodyDeliveryTimeDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createOrderBodyDeliveryWindowDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createOrderBodyDeliveryWindowStartRegExp = new RegExp('^\\d{2}:\\d{2}$');
+export const createOrderBodyDeliveryWindowEndRegExp = new RegExp('^\\d{2}:\\d{2}$');
 export const createOrderBodyItemsItemQuantityMax = 99;
 
 export const createOrderBodyItemsMax = 50;
@@ -102,8 +106,18 @@ export const createOrderBodyDisplayedDeliveryFeeMin = 0;
 
 
 export const CreateOrderBody = zod.object({
-  "city": zod.string().max(createOrderBodyCityMax).optional().describe('S10. A name from GET \/delivery-cities. Required when the store has delivery methods.'),
+  "city": zod.string().max(createOrderBodyCityMax).optional().describe('S10. A name from GET \/delivery-cities. Required when the store has delivery methods, except for pickup (#508).'),
   "delivery_method_id": zod.string().uuid().optional().describe('S10. A delivery method that reaches the city. Required when the store has delivery methods.'),
+  "delivery_time": zod.object({
+  "choice": zod.enum(['asap', 'date']),
+  "date": zod.string().regex(createOrderBodyDeliveryTimeDateRegExp).optional().describe('Required with choice date. One of the days of GET \/delivery-methods\/{id}\/days.'),
+  "slot_id": zod.string().uuid().optional().describe('Required with choice date when the store has hours of that kind.')
+}).optional().describe('#508. When the customer wants the order: as soon as possible, or a day (with hours when the store has set them). Required on a store with delivery methods, online and by phone or WhatsApp: without it the order is refused with 400 delivery_time_required.'),
+  "delivery_window": zod.object({
+  "date": zod.string().regex(createOrderBodyDeliveryWindowDateRegExp),
+  "start": zod.string().regex(createOrderBodyDeliveryWindowStartRegExp).nullish(),
+  "end": zod.string().regex(createOrderBodyDeliveryWindowEndRegExp).nullish()
+}).optional().describe('#614. Agreed delivery or pickup day (Asia\/Baku YYYY-MM-DD) and optional time range (HH:MM).'),
   "items": zod.array(zod.object({
   "product_id": zod.string().uuid(),
   "variant_id": zod.string().uuid().optional(),
@@ -111,7 +125,7 @@ export const CreateOrderBody = zod.object({
 })).min(1).max(createOrderBodyItemsMax),
   "customer_name": zod.string().min(1).max(createOrderBodyCustomerNameMax),
   "customer_phone": zod.string().max(createOrderBodyCustomerPhoneMax).optional().describe('Deprecated and ignored server-side; the server sets customer_phone from the verified user profile.'),
-  "delivery_address": zod.string().min(1).max(createOrderBodyDeliveryAddressMax),
+  "delivery_address": zod.string().min(1).max(createOrderBodyDeliveryAddressMax).optional().describe('Required unless the chosen method is pickup (400 address_required).'),
   "address_details": zod.object({
   "building": zod.string().max(createOrderBodyAddressDetailsOneBuildingMax).nullish(),
   "entrance": zod.string().max(createOrderBodyAddressDetailsOneEntranceMax).nullish(),
@@ -314,7 +328,21 @@ export const ListGoodsReceiptsResponse = zod.object({
   "note": zod.string().nullish(),
   "status": zod.enum(['draft', 'posted', 'reversed']),
   "transaction_id": zod.string().nullish(),
+  "posted_at": zod.string().nullish(),
+  "posted_by_name": zod.string().nullish().describe('Who confirmed the receipt.'),
+  "reversal_reason": zod.string().nullish().describe('Why the receipt was reversed. Reversed receipts only, as are the next three.'),
+  "reversed_at": zod.string().nullish(),
+  "reversed_by_name": zod.string().nullish(),
+  "copy": zod.object({
+  "id": zod.string(),
+  "receipt_number": zod.string()
+}).nullish().describe('The draft or receipt made from this reversed one.'),
+  "copied_from": zod.object({
+  "id": zod.string(),
+  "receipt_number": zod.string()
+}).nullish().describe('The reversed receipt this one was made from. Not in the list.'),
   "additional_costs": zod.number().nullish(),
+  "line_count": zod.number().optional().describe('In the list only.'),
   "total_quantity": zod.number().optional(),
   "total_cost": zod.number().nullish(),
   "lines": zod.array(zod.object({
@@ -323,10 +351,15 @@ export const ListGoodsReceiptsResponse = zod.object({
   "variant_id": zod.string(),
   "sku": zod.string().nullish(),
   "product_title": zod.string().nullish(),
+  "options": zod.array(zod.string()).optional().describe('The variant\'s option values, such as colour and size, in the order of the product\'s options.'),
   "quantity": zod.number(),
   "sort_order": zod.number(),
   "unit_cost": zod.number().nullish(),
   "total_cost": zod.number().nullish(),
+  "sale_price": zod.number().optional().describe('The variant\'s sale price.'),
+  "last_unit_cost": zod.number().nullish().describe('Invoice cost on the newest confirmed receipt of this variant. Draft receipts, money.view only.'),
+  "last_cost_at": zod.string().nullish(),
+  "landed_unit_cost": zod.number().nullish().describe('Unit cost with its share of the extra costs. Confirmed and reversed receipts, money.view only.'),
   "created_at": zod.string()
 })).optional(),
   "created_at": zod.string(),
@@ -369,7 +402,21 @@ export const GetGoodsReceiptResponse = zod.object({
   "note": zod.string().nullish(),
   "status": zod.enum(['draft', 'posted', 'reversed']),
   "transaction_id": zod.string().nullish(),
+  "posted_at": zod.string().nullish(),
+  "posted_by_name": zod.string().nullish().describe('Who confirmed the receipt.'),
+  "reversal_reason": zod.string().nullish().describe('Why the receipt was reversed. Reversed receipts only, as are the next three.'),
+  "reversed_at": zod.string().nullish(),
+  "reversed_by_name": zod.string().nullish(),
+  "copy": zod.object({
+  "id": zod.string(),
+  "receipt_number": zod.string()
+}).nullish().describe('The draft or receipt made from this reversed one.'),
+  "copied_from": zod.object({
+  "id": zod.string(),
+  "receipt_number": zod.string()
+}).nullish().describe('The reversed receipt this one was made from. Not in the list.'),
   "additional_costs": zod.number().nullish(),
+  "line_count": zod.number().optional().describe('In the list only.'),
   "total_quantity": zod.number().optional(),
   "total_cost": zod.number().nullish(),
   "lines": zod.array(zod.object({
@@ -378,10 +425,15 @@ export const GetGoodsReceiptResponse = zod.object({
   "variant_id": zod.string(),
   "sku": zod.string().nullish(),
   "product_title": zod.string().nullish(),
+  "options": zod.array(zod.string()).optional().describe('The variant\'s option values, such as colour and size, in the order of the product\'s options.'),
   "quantity": zod.number(),
   "sort_order": zod.number(),
   "unit_cost": zod.number().nullish(),
   "total_cost": zod.number().nullish(),
+  "sale_price": zod.number().optional().describe('The variant\'s sale price.'),
+  "last_unit_cost": zod.number().nullish().describe('Invoice cost on the newest confirmed receipt of this variant. Draft receipts, money.view only.'),
+  "last_cost_at": zod.string().nullish(),
+  "landed_unit_cost": zod.number().nullish().describe('Unit cost with its share of the extra costs. Confirmed and reversed receipts, money.view only.'),
   "created_at": zod.string()
 })).optional(),
   "created_at": zod.string(),
@@ -418,7 +470,21 @@ export const UpdateGoodsReceiptResponse = zod.object({
   "note": zod.string().nullish(),
   "status": zod.enum(['draft', 'posted', 'reversed']),
   "transaction_id": zod.string().nullish(),
+  "posted_at": zod.string().nullish(),
+  "posted_by_name": zod.string().nullish().describe('Who confirmed the receipt.'),
+  "reversal_reason": zod.string().nullish().describe('Why the receipt was reversed. Reversed receipts only, as are the next three.'),
+  "reversed_at": zod.string().nullish(),
+  "reversed_by_name": zod.string().nullish(),
+  "copy": zod.object({
+  "id": zod.string(),
+  "receipt_number": zod.string()
+}).nullish().describe('The draft or receipt made from this reversed one.'),
+  "copied_from": zod.object({
+  "id": zod.string(),
+  "receipt_number": zod.string()
+}).nullish().describe('The reversed receipt this one was made from. Not in the list.'),
   "additional_costs": zod.number().nullish(),
+  "line_count": zod.number().optional().describe('In the list only.'),
   "total_quantity": zod.number().optional(),
   "total_cost": zod.number().nullish(),
   "lines": zod.array(zod.object({
@@ -427,10 +493,15 @@ export const UpdateGoodsReceiptResponse = zod.object({
   "variant_id": zod.string(),
   "sku": zod.string().nullish(),
   "product_title": zod.string().nullish(),
+  "options": zod.array(zod.string()).optional().describe('The variant\'s option values, such as colour and size, in the order of the product\'s options.'),
   "quantity": zod.number(),
   "sort_order": zod.number(),
   "unit_cost": zod.number().nullish(),
   "total_cost": zod.number().nullish(),
+  "sale_price": zod.number().optional().describe('The variant\'s sale price.'),
+  "last_unit_cost": zod.number().nullish().describe('Invoice cost on the newest confirmed receipt of this variant. Draft receipts, money.view only.'),
+  "last_cost_at": zod.string().nullish(),
+  "landed_unit_cost": zod.number().nullish().describe('Unit cost with its share of the extra costs. Confirmed and reversed receipts, money.view only.'),
   "created_at": zod.string()
 })).optional(),
   "created_at": zod.string(),
@@ -471,7 +542,8 @@ export const AddGoodsReceiptLineBody = zod.object({
   "variant_id": zod.string().uuid(),
   "quantity": zod.number().min(1).max(addGoodsReceiptLineBodyQuantityMax),
   "unit_cost": zod.number().min(addGoodsReceiptLineBodyUnitCostMin).max(addGoodsReceiptLineBodyUnitCostMax).nullish(),
-  "sort_order": zod.number().min(addGoodsReceiptLineBodySortOrderMin).max(addGoodsReceiptLineBodySortOrderMax).optional()
+  "sort_order": zod.number().min(addGoodsReceiptLineBodySortOrderMin).max(addGoodsReceiptLineBodySortOrderMax).optional(),
+  "entry_id": zod.string().uuid().optional().describe('One id per scan or typed line, the same on a retry. With it the entry can join a line of the same variant and cost; without it every call makes a line.')
 })
 
 
@@ -505,10 +577,15 @@ export const UpdateGoodsReceiptLineResponse = zod.object({
   "variant_id": zod.string(),
   "sku": zod.string().nullish(),
   "product_title": zod.string().nullish(),
+  "options": zod.array(zod.string()).optional().describe('The variant\'s option values, such as colour and size, in the order of the product\'s options.'),
   "quantity": zod.number(),
   "sort_order": zod.number(),
   "unit_cost": zod.number().nullish(),
   "total_cost": zod.number().nullish(),
+  "sale_price": zod.number().optional().describe('The variant\'s sale price.'),
+  "last_unit_cost": zod.number().nullish().describe('Invoice cost on the newest confirmed receipt of this variant. Draft receipts, money.view only.'),
+  "last_cost_at": zod.string().nullish(),
+  "landed_unit_cost": zod.number().nullish().describe('Unit cost with its share of the extra costs. Confirmed and reversed receipts, money.view only.'),
   "created_at": zod.string()
 })
 
@@ -536,6 +613,22 @@ export const PostGoodsReceiptActionParams = zod.object({
 export const PostGoodsReceiptActionResponse = zod.object({
   "success": zod.boolean()
 })
+
+
+/**
+ * Copies the supplier, invoice number, note, extra costs, lines and their costs. A reversed receipt has at most one such draft; a repeated call answers with it. No cost is returned.
+ * @summary Make a new draft from a reversed goods receipt
+ */
+export const CopyGoodsReceiptActionParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const CopyGoodsReceiptActionResponse = zod.object({
+  "id": zod.string(),
+  "receipt_number": zod.string()
+}).and(zod.object({
+  "created": zod.boolean().describe('False when the draft was already there.')
+}))
 
 
 /**
@@ -1367,18 +1460,20 @@ export const UpdateReservationPriceResponse = zod.object({
 
 
 /**
- * @summary Find variants by exact barcode, else by name or SKU (staff)
+ * Exactly one of q and product_id. A tap on a till favourite (#578) sends product_id.
+ * @summary Find variants by exact barcode, else by name or SKU, or every variant of one product (staff)
  */
 export const counterLookupQueryQMax = 100;
 
 
 
 export const CounterLookupQueryParams = zod.object({
-  "q": zod.coerce.string().min(1).max(counterLookupQueryQMax)
+  "q": zod.coerce.string().min(1).max(counterLookupQueryQMax).optional(),
+  "product_id": zod.coerce.string().uuid().optional()
 })
 
 export const CounterLookupResponse = zod.object({
-  "matched_by": zod.enum(['barcode', 'search']),
+  "matched_by": zod.enum(['barcode', 'search', 'product']),
   "items": zod.array(zod.object({
   "variant_id": zod.string().uuid(),
   "product_id": zod.string().uuid().describe('The variant\'s product; a manual order (S9) sends it with the variant.'),
@@ -1409,10 +1504,96 @@ export const CounterLookupResponse = zod.object({
 
 
 /**
- * @summary Active bundles with their lines (staff)
+ * Changes nothing. Exactly one of q and product_id.
+ * @summary The same search with the text in the body, so the browser's permission request is not repeated for every text
  */
-export const ListCounterBundlesResponseItem = zod.record(zod.string(), zod.unknown())
-export const ListCounterBundlesResponse = zod.array(ListCounterBundlesResponseItem)
+export const counterLookupByBodyBodyQMax = 100;
+
+
+
+export const CounterLookupByBodyBody = zod.object({
+  "q": zod.string().min(1).max(counterLookupByBodyBodyQMax).optional(),
+  "product_id": zod.string().uuid().optional()
+})
+
+export const CounterLookupByBodyResponse = zod.object({
+  "matched_by": zod.enum(['barcode', 'search', 'product']),
+  "items": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "product_id": zod.string().uuid().describe('The variant\'s product; a manual order (S9) sends it with the variant.'),
+  "sku": zod.string().nullable(),
+  "title": zod.string(),
+  "image": zod.string().nullable(),
+  "options": zod.array(zod.object({
+  "name": zod.string(),
+  "value": zod.string()
+})),
+  "price": zod.number(),
+  "on_hand": zod.number(),
+  "available": zod.number().nullable().describe('On hand less active reservations, never below 0; null for an item that tracks no stock.'),
+  "reserved_quantity": zod.number().describe('Units held by active reservations; the till warns before a sale takes them (rule §3).'),
+  "pack_quantity": zod.number(),
+  "reservations": zod.array(zod.object({
+  "variant_id": zod.string().uuid().optional(),
+  "reservation_number": zod.string(),
+  "customer_name": zod.string(),
+  "quantity": zod.number()
+})),
+  "box_parts": zod.array(zod.object({
+  "title": zod.string(),
+  "quantity": zod.number()
+})).nullish().describe('A gift box\'s parts (S13), listed under the till line and on the receipt without prices; null for any other item.')
+}))
+})
+
+
+/**
+ * @summary The till's favourites, in the order they were added (#578)
+ */
+export const ListCounterFavoritesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "title": zod.string(),
+  "price_min": zod.number().describe('The lowest price of the product\'s variants; the product\'s own price when it has none.'),
+  "price_max": zod.number()
+}))
+})
+
+
+/**
+ * A product that is already in the list is not an error. Returns the new list.
+ * @summary Add a product at the end of the till's favourites (at most 5, audited;
+ */
+export const AddCounterFavoriteBody = zod.object({
+  "product_id": zod.string().uuid()
+})
+
+export const AddCounterFavoriteResponse = zod.object({
+  "items": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "title": zod.string(),
+  "price_min": zod.number().describe('The lowest price of the product\'s variants; the product\'s own price when it has none.'),
+  "price_max": zod.number()
+}))
+})
+
+
+/**
+ * A product that is not in the list is not an error. Returns the new list.
+ * @summary Take a product out of the till's favourites (audited;
+ */
+export const RemoveCounterFavoriteParams = zod.object({
+  "productId": zod.coerce.string().uuid()
+})
+
+export const RemoveCounterFavoriteResponse = zod.object({
+  "items": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "title": zod.string(),
+  "price_min": zod.number().describe('The lowest price of the product\'s variants; the product\'s own price when it has none.'),
+  "price_max": zod.number()
+}))
+})
 
 
 /**
@@ -1461,6 +1642,8 @@ export const postCounterSaleBodyLinesItemChargedUnitPriceMin = 0;
 
 export const postCounterSaleBodyLinesItemCountedQuantityMax = 10000;
 
+export const postCounterSaleBodyLinesItemDiscountValueMin = 0.01;
+
 export const postCounterSaleBodyLinesMax = 200;
 
 
@@ -1482,7 +1665,9 @@ export const PostCounterSaleBody = zod.object({
   "quantity": zod.number().min(1).max(postCounterSaleBodyLinesItemQuantityMax),
   "charged_unit_price": zod.number().min(postCounterSaleBodyLinesItemChargedUnitPriceMin),
   "bundle_id": zod.string().uuid().nullish().describe('Old till bundles are gone (S13 gift boxes); a line with a bundle_id is refused (400 old_bundle).'),
-  "counted_quantity": zod.number().min(1).max(postCounterSaleBodyLinesItemCountedQuantityMax).optional().describe('The seller\'s count \"I counted, there are N\" for an item short of on hand (rule §3). N must be above on hand and at most the cart\'s quantity of the item, once per item, and the item must have no active reservation (409 till_correction_invalid \/ till_correction_reserved).')
+  "counted_quantity": zod.number().min(1).max(postCounterSaleBodyLinesItemCountedQuantityMax).optional().describe('The seller\'s count \"I counted, there are N\" for an item short of on hand (rule §3). N must be above on hand and at most the cart\'s quantity of the item, once per item, and the item must have no active reservation (409 till_correction_invalid \/ till_correction_reserved).'),
+  "discount_type": zod.enum(['percent', 'amount']).optional().describe('The line\'s own discount: percent is of the whole line, amount is AZN off the whole line. Send it with discount_value. Not for a gift box (409 box_no_line_discount).'),
+  "discount_value": zod.number().min(postCounterSaleBodyLinesItemDiscountValueMin).optional().describe('Up to 100 for a percent, up to the line for an amount, at most two decimals (400 invalid_line_discount).')
 })).min(1).max(postCounterSaleBodyLinesMax)
 })
 
@@ -1831,7 +2016,7 @@ export const recordExpenseBodyNoteMax = 500;
 
 
 export const RecordExpenseBody = zod.object({
-  "category": zod.enum(['rent', 'utilities', 'salary', 'transport', 'marketing', 'packaging', 'tax', 'other']),
+  "category": zod.enum(['rent', 'utilities', 'office', 'salary', 'salary_advance', 'courier', 'transport', 'marketing', 'tax', 'other']),
   "amount": zod.number().gt(recordExpenseBodyAmountExclusiveMin),
   "paid_from": zod.enum(['cash', 'bank']),
   "spent_on": zod.string().regex(recordExpenseBodySpentOnRegExp),
@@ -2345,91 +2530,6 @@ export const CancelAssemblyBatchResponse = zod.record(zod.string(), zod.unknown(
 
 
 /**
- * @summary All bundles including inactive (owner only)
- */
-export const listBundlesQueryLimitDefault = 50;
-export const listBundlesQueryLimitMax = 200;
-
-export const listBundlesQueryOffsetDefault = 0;
-export const listBundlesQueryOffsetMin = 0;
-
-
-
-export const ListBundlesQueryParams = zod.object({
-  "limit": zod.coerce.number().min(1).max(listBundlesQueryLimitMax).default(listBundlesQueryLimitDefault).describe('Page size, 1 to 200'),
-  "offset": zod.coerce.number().min(listBundlesQueryOffsetMin).default(listBundlesQueryOffsetDefault),
-  "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)')
-})
-
-export const ListBundlesResponse = zod.object({
-  "items": zod.array(zod.record(zod.string(), zod.unknown())),
-  "total": zod.number()
-})
-
-
-/**
- * @summary Create a bundle (owner only)
- */
-export const createBundleBodyNameMax = 200;
-
-export const createBundleBodyBundlePriceMin = 0;
-
-export const createBundleBodyIsActiveDefault = true;
-export const createBundleBodyLinesMax = 50;
-
-
-
-export const CreateBundleBody = zod.object({
-  "name": zod.string().min(1).max(createBundleBodyNameMax),
-  "bundle_price": zod.number().min(createBundleBodyBundlePriceMin).nullish(),
-  "is_active": zod.boolean().default(createBundleBodyIsActiveDefault),
-  "lines": zod.array(zod.object({
-  "variant_id": zod.string().uuid(),
-  "quantity": zod.number().min(1)
-})).min(1).max(createBundleBodyLinesMax)
-})
-
-
-/**
- * @summary Replace a bundle's fields and lines (owner only)
- */
-export const UpdateBundleParams = zod.object({
-  "id": zod.coerce.string()
-})
-
-export const updateBundleBodyNameMax = 200;
-
-export const updateBundleBodyBundlePriceMin = 0;
-
-export const updateBundleBodyIsActiveDefault = true;
-export const updateBundleBodyLinesMax = 50;
-
-
-
-export const UpdateBundleBody = zod.object({
-  "name": zod.string().min(1).max(updateBundleBodyNameMax),
-  "bundle_price": zod.number().min(updateBundleBodyBundlePriceMin).nullish(),
-  "is_active": zod.boolean().default(updateBundleBodyIsActiveDefault),
-  "lines": zod.array(zod.object({
-  "variant_id": zod.string().uuid(),
-  "quantity": zod.number().min(1)
-})).min(1).max(updateBundleBodyLinesMax)
-})
-
-export const UpdateBundleResponse = zod.record(zod.string(), zod.unknown())
-
-
-/**
- * @summary Deactivate a bundle (owner only)
- */
-export const DeleteBundleParams = zod.object({
-  "id": zod.coerce.string()
-})
-
-export const DeleteBundleResponse = zod.record(zod.string(), zod.unknown())
-
-
-/**
  * @summary List homepage banners
  */
 export const ListBannersResponseItem = zod.object({
@@ -2908,6 +3008,9 @@ export const updateStoreSettingsBodyReorderTargetDaysRegExp = new RegExp('^[1-9]
 export const updateStoreSettingsBodyReorderVelocityWindowDaysRegExp = new RegExp('^[1-9][0-9]\*$');
 export const updateStoreSettingsBodyReorderMinSalesRegExp = new RegExp('^[1-9][0-9]\*$');
 export const updateStoreSettingsBodyDeliveryMaxAttemptsRegExp = new RegExp('^[1-9][0-9]?$');
+export const updateStoreSettingsBodyDeliveryCutoffTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateStoreSettingsBodyDeliveryWorkingDaysRegExp = new RegExp('^[1-7](,[1-7])\*$');
+export const updateStoreSettingsBodyDeliverySlotLeadMinutesRegExp = new RegExp('^(0|[1-9][0-9]?|[1-6][0-9]{2}|7[01][0-9]|720)$');
 
 
 export const UpdateStoreSettingsBody = zod.object({
@@ -2920,7 +3023,11 @@ export const UpdateStoreSettingsBody = zod.object({
   "delivery_self_delivery": zod.enum(['true', 'false']).optional().describe('#494. The owner and sellers may carry own-courier orders. Unset, on only in a store with no courier.'),
   "delivery_preparing_step": zod.enum(['true', 'false']).optional().describe('#493. Orders pass through preparing between phone_verified and ready_for_dispatch. Off when unset.'),
   "delivery_max_attempts": zod.string().regex(updateStoreSettingsBodyDeliveryMaxAttemptsRegExp).optional().describe('#496. Failed delivery attempts after which only the owner sends an order out again. 3 when unset.'),
-  "delivery_failed_owner_whatsapp": zod.enum(['true', 'false']).optional().describe('#496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset.')
+  "delivery_cutoff_time": zod.string().regex(updateStoreSettingsBodyDeliveryCutoffTimeRegExp).optional().describe('#506. HH:MM in Baku. An order placed at or after it counts from the next working day, for pickup and delivery. 15:00 when unset.'),
+  "delivery_working_days": zod.string().regex(updateStoreSettingsBodyDeliveryWorkingDaysRegExp).optional().describe('#506. The weekdays the store delivers and hands over orders, Monday is 1, such as 1,2,3,4,5. All seven when unset.'),
+  "delivery_failed_owner_whatsapp": zod.enum(['true', 'false']).optional().describe('#496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset.'),
+  "delivery_slots_enabled": zod.enum(['true', 'false']).optional().describe('#617. The customer picks one of the store\'s delivery or pickup hours after the day. Off when unset.'),
+  "delivery_slot_lead_minutes": zod.string().regex(updateStoreSettingsBodyDeliverySlotLeadMinutesRegExp).optional().describe('#617. Minutes from now before a window may start, 0 to 720. 120 when unset.')
 })
 
 export const UpdateStoreSettingsResponse = zod.object({
@@ -2984,6 +3091,20 @@ export const DeleteWhatsappSettingsResponse = zod.object({
  * @summary Send a test WhatsApp message to the store's verified phone
  */
 export const SendWhatsappSettingsTestResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Monthly WhatsApp message counts by type for the caller's store
+ */
+export const GetWhatsappSettingsUsageResponse = zod.object({
+  "this_month_start": zod.coerce.date(),
+  "last_month_start": zod.coerce.date(),
+  "rows": zod.array(zod.object({
+  "type": zod.string(),
+  "this_month": zod.number(),
+  "last_month": zod.number()
+}))
+})
 
 
 /**
@@ -3201,11 +3322,11 @@ export const RemoveOwnDomainResponse = zod.object({
 
 
 /**
- * @summary Check the TXT proof, add the domain to hosting and read its DNS state
+ * @summary Check the TXT proof, add the domain and www to Cloudflare custom hostnames and read their state
  */
 export const CheckOwnDomainResponse = zod.object({
   "data": zod.object({
-  "status": zod.enum(['waiting_for_txt', 'hosting_not_configured', 'hosting_add_failed', 'needs_hosting_txt', 'waiting_for_dns', 'active']).optional(),
+  "status": zod.enum(['waiting_for_txt', 'hosting_not_configured', 'hosting_add_failed', 'waiting_for_dns', 'issuing_certificate', 'hosting_error', 'active']).optional(),
   "domain": zod.object({
   "hostname": zod.string(),
   "www": zod.string(),
@@ -3605,6 +3726,10 @@ export const ListAdminAgedOrderHoldsResponse = zod.object({
  */
 export const createManualOrderBodyCityMax = 60;
 
+export const createManualOrderBodyDeliveryTimeDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createManualOrderBodyDeliveryWindowDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createManualOrderBodyDeliveryWindowStartRegExp = new RegExp('^\\d{2}:\\d{2}$');
+export const createManualOrderBodyDeliveryWindowEndRegExp = new RegExp('^\\d{2}:\\d{2}$');
 export const createManualOrderBodyCustomerNameMax = 200;
 
 export const createManualOrderBodyCustomerPhoneMax = 30;
@@ -3636,12 +3761,22 @@ export const createManualOrderBodyItemsMax = 50;
 
 
 export const CreateManualOrderBody = zod.object({
-  "city": zod.string().max(createManualOrderBodyCityMax).optional().describe('S10. A name from GET \/delivery-cities. Required when the store has delivery methods.'),
+  "city": zod.string().max(createManualOrderBodyCityMax).optional().describe('S10. A name from GET \/delivery-cities. Required when the store has delivery methods, except for pickup (#508).'),
   "delivery_method_id": zod.string().uuid().optional().describe('S10. A delivery method that reaches the city. Required when the store has delivery methods.'),
+  "delivery_time": zod.object({
+  "choice": zod.enum(['asap', 'date']),
+  "date": zod.string().regex(createManualOrderBodyDeliveryTimeDateRegExp).optional().describe('Required with choice date. One of the days of GET \/delivery-methods\/{id}\/days.'),
+  "slot_id": zod.string().uuid().optional().describe('Required with choice date when the store has hours of that kind.')
+}).optional().describe('#508. When the customer wants the order: as soon as possible, or a day (with hours when the store has set them). Required on a store with delivery methods, online and by phone or WhatsApp: without it the order is refused with 400 delivery_time_required.'),
+  "delivery_window": zod.object({
+  "date": zod.string().regex(createManualOrderBodyDeliveryWindowDateRegExp),
+  "start": zod.string().regex(createManualOrderBodyDeliveryWindowStartRegExp).nullish(),
+  "end": zod.string().regex(createManualOrderBodyDeliveryWindowEndRegExp).nullish()
+}).optional().describe('#614. Agreed delivery or pickup day (Asia\/Baku YYYY-MM-DD) and optional time range (HH:MM).'),
   "source": zod.enum(['phone', 'whatsapp']),
   "customer_name": zod.string().min(1).max(createManualOrderBodyCustomerNameMax),
   "customer_phone": zod.string().min(1).max(createManualOrderBodyCustomerPhoneMax),
-  "delivery_address": zod.string().min(1).max(createManualOrderBodyDeliveryAddressMax),
+  "delivery_address": zod.string().min(1).max(createManualOrderBodyDeliveryAddressMax).optional().describe('Required unless the chosen method is pickup (400 address_required).'),
   "address_details": zod.object({
   "building": zod.string().max(createManualOrderBodyAddressDetailsOneBuildingMax).nullish(),
   "entrance": zod.string().max(createManualOrderBodyAddressDetailsOneEntranceMax).nullish(),
@@ -3795,6 +3930,67 @@ export const ChangeOrderAddressResponse = zod.object({
 
 
 /**
+ * #614. Staff and owner until shipped (pickup: until delivered). Replaces promised_from and promised_to with the agreed day, stores optional start/end hours, and appends to order_window_changes.
+ * @summary Set or change the agreed delivery or pickup window
+ */
+export const SetOrderDeliveryWindowParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const setOrderDeliveryWindowBodyDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const setOrderDeliveryWindowBodyStartRegExp = new RegExp('^\\d{2}:\\d{2}$');
+export const setOrderDeliveryWindowBodyEndRegExp = new RegExp('^\\d{2}:\\d{2}$');
+
+
+export const SetOrderDeliveryWindowBody = zod.object({
+  "date": zod.string().regex(setOrderDeliveryWindowBodyDateRegExp),
+  "start": zod.string().regex(setOrderDeliveryWindowBodyStartRegExp).nullish(),
+  "end": zod.string().regex(setOrderDeliveryWindowBodyEndRegExp).nullish()
+}).describe('#614. Agreed delivery or pickup day (Asia\/Baku YYYY-MM-DD) and optional time range (HH:MM).')
+
+export const SetOrderDeliveryWindowResponse = zod.object({
+  "changed": zod.boolean(),
+  "promised_from": zod.string(),
+  "promised_to": zod.string(),
+  "delivery_time_choice": zod.string(),
+  "delivery_slot_start": zod.string().nullable(),
+  "delivery_slot_end": zod.string().nullable()
+})
+
+
+/**
+ * #614. Owner and sellers. Every set or change of the window, newest first, with who made it (changed_by_name is null when the staff member has no name or no longer exists).
+ * @summary The agreed delivery or pickup window's change history
+ */
+export const ListOrderDeliveryWindowChangesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ListOrderDeliveryWindowChangesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "changed_by": zod.string().nullable(),
+  "changed_by_name": zod.string().nullable(),
+  "old_value": zod.object({
+  "promised_from": zod.string().nullish(),
+  "promised_to": zod.string().nullish(),
+  "delivery_time_choice": zod.string().nullish(),
+  "delivery_slot_start": zod.string().nullish(),
+  "delivery_slot_end": zod.string().nullish()
+}),
+  "new_value": zod.object({
+  "promised_from": zod.string().nullish(),
+  "promised_to": zod.string().nullish(),
+  "delivery_time_choice": zod.string().nullish(),
+  "delivery_slot_start": zod.string().nullish(),
+  "delivery_slot_end": zod.string().nullish()
+}),
+  "changed_at": zod.string()
+}))
+})
+
+
+/**
  * S9. Staff and owner. Kept as written. An answered call clears "confirm again"; confirm also moves a pending order to phone_verified.
  * @summary Log a call to the customer
  */
@@ -3875,6 +4071,9 @@ export const updateOrderStatusBodyDeliveryFeeAznRegExp = new RegExp('^\\d{1,8}(\
 
 export const updateOrderStatusBodyCancelReasonMax = 500;
 
+export const updateOrderStatusBodyDeliveryWindowDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const updateOrderStatusBodyDeliveryWindowStartRegExp = new RegExp('^\\d{2}:\\d{2}$');
+export const updateOrderStatusBodyDeliveryWindowEndRegExp = new RegExp('^\\d{2}:\\d{2}$');
 
 
 export const UpdateOrderStatusBody = zod.object({
@@ -3885,7 +4084,12 @@ export const UpdateOrderStatusBody = zod.object({
   "quantity": zod.number().min(1)
 })).optional().describe('S4. Only with status delivered. Units of tracked lines the customer refused; they stay with the courier until received.'),
   "pickup_payment_method": zod.enum(['cash', 'card']).optional().describe('S7 (#346). Only with status delivered on a pickup order; how the customer paid at the shop. Cash counts into the cash box.'),
-  "cancel_reason": zod.string().max(updateOrderStatusBodyCancelReasonMax).optional().describe('#497. Only with status cancelled, by the owner. Why the order is cancelled; required with every cancel.')
+  "cancel_reason": zod.string().max(updateOrderStatusBodyCancelReasonMax).optional().describe('#497. Only with status cancelled, by the owner. Why the order is cancelled; required with every cancel.'),
+  "delivery_window": zod.object({
+  "date": zod.string().regex(updateOrderStatusBodyDeliveryWindowDateRegExp),
+  "start": zod.string().regex(updateOrderStatusBodyDeliveryWindowStartRegExp).nullish(),
+  "end": zod.string().regex(updateOrderStatusBodyDeliveryWindowEndRegExp).nullish()
+}).optional().describe('#614. Agreed delivery or pickup day (Asia\/Baku YYYY-MM-DD) and optional time range (HH:MM).')
 })
 
 export const UpdateOrderStatusResponse = zod.object({
@@ -4926,27 +5130,6 @@ export const ReorderProductImagesResponse = zod.record(zod.string(), zod.unknown
 
 
 /**
- * @summary Search the web for product images
- */
-export const SearchProductImagesParams = zod.object({
-  "id": zod.coerce.string()
-})
-
-export const searchProductImagesBodyQueryMin = 2;
-export const searchProductImagesBodyQueryMax = 200;
-
-
-export const searchProductImagesBodyQueryRegExp = new RegExp('\\S.\*\\S');
-
-
-export const SearchProductImagesBody = zod.object({
-  "query": zod.string().min(searchProductImagesBodyQueryMin).max(searchProductImagesBodyQueryMax).regex(searchProductImagesBodyQueryRegExp)
-})
-
-export const SearchProductImagesResponse = zod.record(zod.string(), zod.unknown())
-
-
-/**
  * @summary Look up product images by EAN/UPC barcode
  */
 export const LookupProductImagesByBarcodeParams = zod.object({
@@ -5143,7 +5326,8 @@ export const UpdateSiteSettingsBody = zod.object({
 }).optional(),
   "allow_negative_stock": zod.boolean().optional(),
   "delivery_fee_azn": zod.number().min(updateSiteSettingsBodyDeliveryFeeAznMin).max(updateSiteSettingsBodyDeliveryFeeAznMax).nullish(),
-  "free_delivery_threshold_azn": zod.number().min(updateSiteSettingsBodyFreeDeliveryThresholdAznMin).max(updateSiteSettingsBodyFreeDeliveryThresholdAznMax).nullish()
+  "free_delivery_threshold_azn": zod.number().min(updateSiteSettingsBodyFreeDeliveryThresholdAznMin).max(updateSiteSettingsBodyFreeDeliveryThresholdAznMax).nullish(),
+  "storefront_theme": zod.enum(['d', 'bayram']).optional().describe('Shop window theme (docs/design-notes/storefront-themes.md): d is design D, the free default; bayram is the gift and celebration theme.')
 }).describe('Send only the fields to change. colors and fonts keep their own key and contrast checks in the handler.')
 
 export const UpdateSiteSettingsResponse = zod.record(zod.string(), zod.unknown())
@@ -5273,7 +5457,201 @@ export const ListDeliveryMethodsResponse = zod.object({
   "is_active": zod.boolean(),
   "position": zod.number(),
   "cities": zod.array(zod.string())
+}).and(zod.object({
+  "promised_from": zod.string().nullable().describe('#506. The first day an order placed now would arrive or be ready (YYYY-MM-DD, Baku); null for a method without days.'),
+  "promised_to": zod.string().nullable()
+})))
+})
+
+
+/**
+ * #508. Public. Working days from the method's earliest day to today + 30, in Asia/Baku. Empty for an unknown or switched-off method.
+ * @summary The days and hours a customer can choose for a delivery method
+ */
+export const ListDeliveryDaysParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const ListDeliveryDaysResponse = zod.object({
+  "days": zod.array(zod.object({
+  "date": zod.string().describe('YYYY-MM-DD, a day in Baku'),
+  "slots": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "start": zod.string().describe('HH:MM'),
+  "end": zod.string().describe('HH:MM'),
+  "full": zod.boolean().describe('No place left on this day; it cannot be chosen.')
+})).nullable().describe('Null when the store has no hours of this kind.')
 }))
+})
+
+
+/**
+ * #506, #508. Owner only. Closed days from today on. The cutoff and the working weekdays are store settings.
+ * @summary The store's closed days and hours for pickup and delivery
+ */
+export const GetDeliveryScheduleResponse = zod.object({
+  "closed_days": zod.array(zod.object({
+  "day": zod.string(),
+  "note": zod.string().nullable()
+})),
+  "slots": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "is_pickup": zod.boolean(),
+  "start": zod.string(),
+  "end": zod.string(),
+  "capacity": zod.number().nullable().describe('Orders a day; null for no limit.')
+})),
+  "affected_orders": zod.number().optional().describe('Only after a day was closed. Open orders whose customer chose it.')
+})
+
+
+/**
+ * #506. Owner only. A day that is closed already is not an error. affected_orders counts the open orders whose customer chose this day; they keep it until staff agree another one.
+ * @summary Close a day for pickup and delivery
+ */
+export const addDeliveryClosedDayBodyDayRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const addDeliveryClosedDayBodyNoteMax = 100;
+
+
+
+export const AddDeliveryClosedDayBody = zod.object({
+  "day": zod.string().regex(addDeliveryClosedDayBodyDayRegExp),
+  "note": zod.string().max(addDeliveryClosedDayBodyNoteMax).nullish()
+})
+
+export const AddDeliveryClosedDayResponse = zod.object({
+  "closed_days": zod.array(zod.object({
+  "day": zod.string(),
+  "note": zod.string().nullable()
+})),
+  "slots": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "is_pickup": zod.boolean(),
+  "start": zod.string(),
+  "end": zod.string(),
+  "capacity": zod.number().nullable().describe('Orders a day; null for no limit.')
+})),
+  "affected_orders": zod.number().optional().describe('Only after a day was closed. Open orders whose customer chose it.')
+})
+
+
+/**
+ * #506. Owner only. A day that is not closed is not an error.
+ * @summary Open a closed day again
+ */
+export const removeDeliveryClosedDayPathDayRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const RemoveDeliveryClosedDayParams = zod.object({
+  "day": zod.coerce.string().regex(removeDeliveryClosedDayPathDayRegExp)
+})
+
+export const RemoveDeliveryClosedDayResponse = zod.object({
+  "closed_days": zod.array(zod.object({
+  "day": zod.string(),
+  "note": zod.string().nullable()
+})),
+  "slots": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "is_pickup": zod.boolean(),
+  "start": zod.string(),
+  "end": zod.string(),
+  "capacity": zod.number().nullable().describe('Orders a day; null for no limit.')
+})),
+  "affected_orders": zod.number().optional().describe('Only after a day was closed. Open orders whose customer chose it.')
+})
+
+
+/**
+ * #508. Owner only. Once a kind has hours, a customer who picks a day must pick hours too.
+ * @summary Add hours for pickup or for delivery
+ */
+export const createDeliverySlotBodyStartRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const createDeliverySlotBodyEndRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const createDeliverySlotBodyCapacityMax = 999;
+
+
+
+export const CreateDeliverySlotBody = zod.object({
+  "is_pickup": zod.boolean().describe('Hours for pickup, or for delivery. Fixed once the slot exists.'),
+  "start": zod.string().regex(createDeliverySlotBodyStartRegExp),
+  "end": zod.string().regex(createDeliverySlotBodyEndRegExp),
+  "capacity": zod.number().min(1).max(createDeliverySlotBodyCapacityMax).nullish()
+})
+
+export const CreateDeliverySlotResponse = zod.object({
+  "closed_days": zod.array(zod.object({
+  "day": zod.string(),
+  "note": zod.string().nullable()
+})),
+  "slots": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "is_pickup": zod.boolean(),
+  "start": zod.string(),
+  "end": zod.string(),
+  "capacity": zod.number().nullable().describe('Orders a day; null for no limit.')
+})),
+  "affected_orders": zod.number().optional().describe('Only after a day was closed. Open orders whose customer chose it.')
+})
+
+
+/**
+ * #508. Owner only. Orders already placed keep the hours they were placed with.
+ * @summary Change a slot's hours or its number of orders
+ */
+export const UpdateDeliverySlotParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const updateDeliverySlotBodyStartRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateDeliverySlotBodyEndRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+export const updateDeliverySlotBodyCapacityMax = 999;
+
+
+
+export const UpdateDeliverySlotBody = zod.object({
+  "start": zod.string().regex(updateDeliverySlotBodyStartRegExp),
+  "end": zod.string().regex(updateDeliverySlotBodyEndRegExp),
+  "capacity": zod.number().min(1).max(updateDeliverySlotBodyCapacityMax).nullish()
+})
+
+export const UpdateDeliverySlotResponse = zod.object({
+  "closed_days": zod.array(zod.object({
+  "day": zod.string(),
+  "note": zod.string().nullable()
+})),
+  "slots": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "is_pickup": zod.boolean(),
+  "start": zod.string(),
+  "end": zod.string(),
+  "capacity": zod.number().nullable().describe('Orders a day; null for no limit.')
+})),
+  "affected_orders": zod.number().optional().describe('Only after a day was closed. Open orders whose customer chose it.')
+})
+
+
+/**
+ * #508. Owner only. Orders keep their hours.
+ * @summary Delete a slot
+ */
+export const DeleteDeliverySlotParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const DeleteDeliverySlotResponse = zod.object({
+  "closed_days": zod.array(zod.object({
+  "day": zod.string(),
+  "note": zod.string().nullable()
+})),
+  "slots": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "is_pickup": zod.boolean(),
+  "start": zod.string(),
+  "end": zod.string(),
+  "capacity": zod.number().nullable().describe('Orders a day; null for no limit.')
+})),
+  "affected_orders": zod.number().optional().describe('Only after a day was closed. Open orders whose customer chose it.')
 })
 
 
@@ -5711,6 +6089,12 @@ export const ListCourierOrdersResponseItem = zod.object({
   "address_changed_at": zod.string().nullish().describe('#504. When staff last changed the address; null once the delivery has finished, or never changed.'),
   "city": zod.string().nullable(),
   "delivery_method_name": zod.string().nullable(),
+  "promised_from": zod.string().nullish().describe('#506. The dates the order was promised (YYYY-MM-DD); equal when the customer chose a day.'),
+  "promised_to": zod.string().nullish(),
+  "delivery_time_choice": zod.string().nullish().describe('#508. asap or date; null for an order nobody asked.'),
+  "delivery_slot_start": zod.string().nullish().describe('HH:MM'),
+  "delivery_slot_end": zod.string().nullish(),
+  "next_delivery_date": zod.string().nullish().describe('#496. The new day after a failed attempt; it replaces the promised dates.'),
   "notes": zod.string().nullable(),
   "courier_note": zod.string().nullable(),
   "total": zod.number(),

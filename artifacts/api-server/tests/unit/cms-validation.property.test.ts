@@ -17,8 +17,9 @@ const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_SLUG_LENGTH = 100;
 
 /** sanitize-html configuration matching the one in pages.ts */
+const ALLOWED_TAGS = ["p", "h2", "h3", "h4", "strong", "em", "ul", "ol", "li", "a", "img", "br", "blockquote"];
 const SANITIZE_CONFIG: sanitizeHtmlLib.IOptions = {
-  allowedTags: ["p", "h2", "h3", "h4", "strong", "em", "ul", "ol", "li", "a", "img", "br", "blockquote"],
+  allowedTags: ALLOWED_TAGS,
   allowedAttributes: {
     a: ["href"],
     img: ["src", "alt"],
@@ -26,7 +27,7 @@ const SANITIZE_CONFIG: sanitizeHtmlLib.IOptions = {
   disallowedTagsMode: "discard",
 };
 
-const ALLOWED_TAGS_SET = new Set(SANITIZE_CONFIG.allowedTags!);
+const ALLOWED_TAGS_SET = new Set(ALLOWED_TAGS);
 
 // ─── Slug validation logic (extracted from pages.ts) ─────────────────────────
 

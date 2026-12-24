@@ -10,6 +10,7 @@ import { Router, type IRouter, type Request, type Response, type NextFunction } 
 import { requireSuperAdmin } from "../../middlewares/requireSuperAdmin";
 import { requireServiceCredential } from "../../middlewares/requireServiceCredential";
 import { writePlatformAudit } from "../../lib/platform/audit";
+import { captureServerEvent } from "../../lib/posthog";
 import { sendInternalError } from "../../lib/db-error";
 import { param } from "../../lib/param";
 import { logger } from "../../lib/logger";
@@ -68,6 +69,12 @@ router.post("/platform/plan-invoices/:id/confirm", superAdminOrService, async (r
       entityId: id,
       storeId: invoice?.store_id,
       changes: { plan: invoice?.plan, period_start: invoice?.period_start, period_end: invoice?.period_end },
+    });
+    captureServerEvent({
+      distinctId: req.superAdmin?.userId ?? "platform",
+      event: "plan_invoice_paid",
+      storeId: invoice?.store_id,
+      properties: { invoice_id: id, plan_id: invoice?.plan },
     });
     res.json({ data: invoice });
   } catch (err) {

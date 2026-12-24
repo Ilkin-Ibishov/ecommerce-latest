@@ -22,6 +22,8 @@ const STORE_AWARE: Record<string, boolean> = {
   save_store_role: true,
   delete_store_role: true,
   assign_store_role: true,
+  // #652: reads one row's name in default_store_id() only (the log label a delete route keeps).
+  audit_entity_label: true,
   change_team_member: true,
   // #542: the §11.2 check for a rename or an invite resend; reads only default_store_id().
   rbac_assert_team_change: true,
@@ -34,6 +36,12 @@ const STORE_AWARE: Record<string, boolean> = {
   stocktake_uncounted: true,
   get_loss_report: true,
   reverse_goods_receipt: true,
+  // Goods receipt page: each reads and writes only default_store_id() under store_api_scope.
+  add_goods_receipt_line: true,
+  last_purchase_costs: true,
+  receipt_landed_costs: true,
+  goods_receipt_totals: true,
+  copy_reversed_goods_receipt: true,
   void_counter_sale: true,
   // S6: record_counter_debt_entry calls assert_row_in_store on the customer first; the two debt readers and the
   // settings reader read only the request's own store (default_store_id()), whatever store id is passed.
@@ -62,12 +70,12 @@ const STORE_AWARE: Record<string, boolean> = {
   record_order_transfer: true,
   void_order_transfer: true,
   // S13 gift boxes: each calls assert_row_in_store on the box product or the batch first.
-  save_gift_box: true,
+  save_bundle: true,
   plan_assembly_batch: true,
   confirm_assembly: true,
   damage_assembly_part: true,
   end_assembly_batch: true,
-  break_gift_boxes: true,
+  break_bundles: true,
   // S10 delivery: each calls assert_row_in_store on the order or user first, or works only in default_store_id().
   place_order_with_delivery: true,
   place_manual_order_with_delivery: true,
@@ -75,6 +83,9 @@ const STORE_AWARE: Record<string, boolean> = {
   // #499: calls assert_row_in_store on the order and the acting user first.
   edit_packed_order: true,
   save_delivery_method: true,
+  // #506, #508: both read only default_store_id().
+  delivery_method_windows: true,
+  delivery_day_options: true,
   // #501: each calls assert_row_in_store on the user and works only in that user's store.
   save_customer_address: true,
   set_default_customer_address: true,
@@ -82,6 +93,9 @@ const STORE_AWARE: Record<string, boolean> = {
   // #504: both assert the order's store first.
   change_order_address: true,
   courier_fix_pin: true,
+  // #614: both assert the order's and actor's store and check orders.manage.
+  set_order_delivery_window: true,
+  confirm_order_with_window: true,
   add_delivery_preset: true,
   assign_order_courier: true,
   assign_order_carrier: true,
@@ -105,7 +119,6 @@ const STORE_AWARE: Record<string, boolean> = {
   delivery_cities: true,
   admin_duplicate_product: true,
   admin_reorder_brands: true,
-  admin_save_bundle: true,
   admin_save_category: true,
   admin_reorder_categories: true,
   admin_delete_category: true,
@@ -158,8 +171,9 @@ const STORE_AWARE: Record<string, boolean> = {
   customer_return_json: true,
   approve_customer_return: true,
   reject_customer_return: true,
-  // S8 money page: each reads and writes only default_store_id(), checks the user's role there (money_role) and calls
-  // assert_row_in_store on every row id it is given (the expense, the payout, the bank movement).
+  // S8 money page: each reads and writes only default_store_id(), checks the caller's permission there (RBAC F3; the
+  // old money_role check is gone) and calls assert_row_in_store on every row id it is given (the expense, the payout,
+  // the bank movement).
   money_summary: true,
   money_activity: true,
   record_expense: true,
@@ -177,6 +191,8 @@ const STORE_AWARE: Record<string, boolean> = {
   exchange_needs: true,
   post_return_by_exchange: true,
   search_products: true,
+  // The till's search: reads only default_store_id().
+  counter_lookup: true,
 };
 
 export class RpcNotStoreAwareError extends Error {

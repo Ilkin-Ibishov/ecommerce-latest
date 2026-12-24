@@ -50,7 +50,7 @@ describe("SHL-003 & SHL-001: useAdminList deps, refetch, inline fetcher safety, 
     }
 
     const { hook } = memoryLocation({ path: "/admin/orders" });
-    render(h(WouterRouter, { hook }, h(InlineFetcherHarness)));
+    render(h(WouterRouter, { hook, children: h(InlineFetcherHarness) }));
 
     await waitFor(() => {
       expect(screen.getByTestId("loading").textContent).toBe("false");
@@ -97,7 +97,7 @@ describe("SHL-003 & SHL-001: useAdminList deps, refetch, inline fetcher safety, 
     }
 
     const { hook } = memoryLocation({ path: "/admin/orders", searchPath: "page=2" });
-    render(h(WouterRouter, { hook }, h(DepsHarness)));
+    render(h(WouterRouter, { hook, children: h(DepsHarness) }));
 
     await waitFor(() => {
       expect(screen.getByTestId("rows").textContent).toBe("pending-p2-#1");
@@ -148,7 +148,7 @@ describe("SHL-003 & SHL-001: useAdminList deps, refetch, inline fetcher safety, 
     }
 
     const { hook } = memoryLocation({ path: "/admin/orders", searchPath: "page=9" });
-    render(h(WouterRouter, { hook }, h(ClampHarness)));
+    render(h(WouterRouter, { hook, children: h(ClampHarness) }));
 
     await waitFor(() => {
       expect(screen.getByTestId("page").textContent).toBe("2");
