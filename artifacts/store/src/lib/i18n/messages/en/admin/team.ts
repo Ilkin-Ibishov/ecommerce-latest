@@ -14,6 +14,7 @@ const part = {
     owner: "Owner",
     courier: "Courier",
     you: "(you)",
+    activity: "Activity",
     noRole: "No role: they can open the panel but see nothing.",
     pickRole: "— Choose a role —",
     strongerOption: "{name} (stronger than you)",

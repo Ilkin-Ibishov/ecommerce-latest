@@ -14,6 +14,7 @@ const part = {
     owner: "Владелец",
     courier: "Курьер",
     you: "(вы)",
+    activity: "Действия",
     noRole: "Нет роли: входит в панель, но ничего не видит.",
     pickRole: "— Выберите роль —",
     strongerOption: "{name} (сильнее вас)",
