@@ -40,7 +40,8 @@ describe("CAT-003 & CAT-005 UI: ProductsPage stock display, delete errors, and b
     expect(screen.getByRole("link", { name: /12.*\(3\)/ }).getAttribute("href")).toBe("/admin/products/p-m/edit");
   });
 
-  it("keeps row and shows error alert when single DELETE returns 409", async () => {
+  // #658: a product with history is not deleted; the refusal offers to archive it instead.
+  it("keeps row and offers to archive it when single DELETE returns 409 for history", async () => {
     mocks.adminFetchSpy
       .mockResolvedValueOnce(jsonResponse({ products: [makeProduct("p-hist", "Protected Product", 5)], total: 1 }))
       .mockResolvedValueOnce(jsonResponse({ error: "product_has_history" }, 409));
@@ -51,8 +52,8 @@ describe("CAT-003 & CAT-005 UI: ProductsPage stock display, delete errors, and b
     fireEvent.click(buttons[buttons.length - 1]);
     fireEvent.click(await screen.findByRole("button", { name: "Admin.Common.confirm" }));
 
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Admin.Products.hasHistory");
+    expect(await screen.findByText("Admin.Products.status.offerTitle")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Admin.Products.status.archive" })).toBeTruthy();
     expect(screen.getByText("Protected Product")).toBeTruthy();
   });
 

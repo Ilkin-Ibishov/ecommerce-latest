@@ -71,7 +71,7 @@ describe("SF-07: GET /api/products/brands bounded distinct brands", () => {
       from: () => ({
         select: () => withStoreEq({
           not: () => ({
-            neq: () => ({ gt: gtSpy }),
+            neq: () => ({ eq: () => ({ gt: gtSpy }) }),
           }),
         }),
       }),
@@ -89,7 +89,7 @@ describe("SF-07: GET /api/products/brands bounded distinct brands", () => {
       from: () => ({
         select: () => withStoreEq({
           not: () => ({
-            neq: () => ({
+            neq: () => ({ eq: () => ({
               gt: () => ({
                 order: () => ({
                   limit: async () => ({
@@ -98,7 +98,7 @@ describe("SF-07: GET /api/products/brands bounded distinct brands", () => {
                   }),
                 }),
               }),
-            }),
+            }) }),
           }),
         }),
       }),
@@ -114,7 +114,7 @@ describe("SF-07: GET /api/products/brands bounded distinct brands", () => {
       from: () => ({
         select: () => withStoreEq({
           not: () => ({
-            neq: () => ({
+            neq: () => ({ eq: () => ({
               gt: () => ({
                 order: () => ({
                   limit: async () => ({
@@ -123,7 +123,7 @@ describe("SF-07: GET /api/products/brands bounded distinct brands", () => {
                   }),
                 }),
               }),
-            }),
+            }) }),
           }),
         }),
       }),

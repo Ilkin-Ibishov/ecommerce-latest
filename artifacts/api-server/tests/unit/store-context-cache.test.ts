@@ -36,10 +36,12 @@ vi.mock("../../src/lib/supabase", () => ({
           select: () => ({
             eq: () => ({
               eq: () => ({
-                gt: () => ({
-                  order: () => ({
-                    limit: () => ({
-                      maybeSingle: async () => ({ data: mocks.featuredProductRow, error: null }),
+                eq: () => ({
+                  gt: () => ({
+                    order: () => ({
+                      limit: () => ({
+                        maybeSingle: async () => ({ data: mocks.featuredProductRow, error: null }),
+                      }),
                     }),
                   }),
                 }),

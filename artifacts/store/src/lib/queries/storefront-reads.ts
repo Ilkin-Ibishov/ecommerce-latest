@@ -4,6 +4,8 @@ import type { createClient } from "@/lib/supabase/client";
  * Storefront Supabase reads (audit D6, issue #153): the table, select string and filters used by the
  * storefront pages live here instead of inside the pages. Each function returns the query builder
  * unchanged, so callers keep their own awaiting, cancellation and error handling.
+ * #658: the shop window shows only active products. RLS already hides the rest from visitors and customers; the
+ * explicit filter keeps a signed-in team member's view of the shop window the same.
  */
 type Client = ReturnType<typeof createClient>;
 
@@ -12,6 +14,7 @@ export function selectProductBySlug(supabase: Client, slug: string) {
     .from("products")
     .select("*, product_images(id, url, alt_text, sort_order), product_translations(id, lang_code, title, description), product_categories(category_id)")
     .eq("slug", slug)
+    .eq("status", "active")
     .single();
 }
 
@@ -45,11 +48,11 @@ export function selectInStockProductIds(supabase: Client) {
 
 /** Home page product shelves. The deal of the day is a single row (maybeSingle), the others are lists of 8. */
 export function selectHomeShelf(supabase: Client, flag: "is_featured" | "is_on_sale") {
-  return supabase.from("products").select("*, product_images(*), product_translations(*)").eq(flag, true).gt("price", 0).order("sort_order").limit(8);
+  return supabase.from("products").select("*, product_images(*), product_translations(*)").eq(flag, true).eq("status", "active").gt("price", 0).order("sort_order").limit(8);
 }
 
 export function selectDealOfTheDay(supabase: Client) {
-  return supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_deal_of_day", true).gt("price", 0).order("sort_order").limit(1).maybeSingle();
+  return supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_deal_of_day", true).eq("status", "active").gt("price", 0).order("sort_order").limit(1).maybeSingle();
 }
 
 export interface ProductsPageFilters {
@@ -70,6 +73,7 @@ export function buildProductsPageQuery(supabase: Client, f: ProductsPageFilters)
   let query = (supabase as any)
     .from("products")
     .select("id, slug, price, original_price, stock, is_on_sale, is_deal_of_day, brand, product_images(*), product_translations(*)", { count: "exact" })
+    .eq("status", "active")
     .gt("price", 0)
     .range(f.offset, f.offset + f.pageSize - 1);
 
@@ -95,7 +99,7 @@ export function buildProductsPageQuery(supabase: Client, f: ProductsPageFilters)
 export function selectTitleSearchFallback(supabase: Client, locale: string, q: string) {
   return (supabase as any)
     .from("product_translations")
-    .select("product_id, title, description, products(id, slug, price, original_price, is_on_sale, is_deal_of_day, stock, brand, product_images(url, sort_order))")
+    .select("product_id, title, description, products(id, slug, status, price, original_price, is_on_sale, is_deal_of_day, stock, brand, product_images(url, sort_order))")
     .eq("lang_code", locale)
     .ilike("title", `%${q}%`)
     .limit(50);
@@ -106,7 +110,8 @@ export function selectProductImagesBySlugs(supabase: Client, slugs: string[]) {
   return (supabase as any)
     .from("products")
     .select("id, slug, original_price, is_on_sale, is_deal_of_day, stock, brand, product_images(url, sort_order)")
-    .in("slug", slugs);
+    .in("slug", slugs)
+    .eq("status", "active");
 }
 
 /** Fetches sale price and stock metadata for wishlist products by ID. */

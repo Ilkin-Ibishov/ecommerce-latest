@@ -26,6 +26,8 @@ export interface ProductLoaderSetters {
   setIsFeatured: (v: boolean) => void;
   setIsOnSale: (v: boolean) => void;
   setIsDeal: (v: boolean) => void;
+  /** #658: active, hidden or archived. */
+  setStatus?: (v: "active" | "hidden" | "archived") => void;
   setTranslations: (v: typeof defaultTranslations) => void;
   setImages: (v: ImageItem[]) => void;
   setCategoryIds: (v: string[]) => void;
@@ -97,6 +99,7 @@ export function useProductLoader(productId: string | undefined, retryCount: numb
           s.setStock(totalOnHand);
           s.setSortOrder(loadedSortOrder); s.setIsFeatured(data.is_featured);
           s.setIsOnSale(data.is_on_sale); s.setIsDeal(data.is_deal_of_day);
+          s.setStatus?.(data.status === "hidden" || data.status === "archived" ? data.status : "active");
           s.setBrand(loadedBrand);
           s.setOriginalPriceInput(loadedOrig);
           s.setTranslations(loadedTranslations);

@@ -69,7 +69,7 @@ router.get("/public/seo/sitemap", async (req, res): Promise<void> => {
   };
   try {
     const [productSlugs, categorySlugs, pageSlugs] = await Promise.all([
-      slugs("products", (q) => q.gt("price", 0)),
+      slugs("products", (q) => q.eq("status", "active").gt("price", 0)),
       visibleCategorySlugs(),
       slugs("pages", (q) => q.eq("published", true)),
     ]);

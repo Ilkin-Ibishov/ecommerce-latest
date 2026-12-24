@@ -114,7 +114,8 @@ describe("createR2Client", () => {
     const r2 = createR2Client(CONFIG, mockFetch);
     const count = await r2.deleteByPrefix("s1/");
     expect(count).toBe(2);
-    expect(deleted).toEqual([
+    // The deletes run side by side (DELETE_CONCURRENCY), so they can finish in either order.
+    expect([...deleted].sort()).toEqual([
       "/satio-media-test/s1/a%261.png",
       "/satio-media-test/s1/sub/b.png",
     ]);

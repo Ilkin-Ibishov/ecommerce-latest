@@ -100,6 +100,7 @@ StoreBrowse: {
     emptyTitle: "Siyahınız hələ boşdur",
     emptyBody: "Bəyəndiyiniz məhsulda ürək işarəsinə toxunun — burada saxlanacaq.",
     noImage: "Şəkil yoxdur",
+    noLongerSold: "Artıq satışda deyil",
   },
   quickView: {
     details: "Ətraflı",

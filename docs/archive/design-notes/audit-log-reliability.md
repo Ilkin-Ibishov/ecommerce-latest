@@ -1,6 +1,7 @@
 # Audit log: lines that cannot be lost (#656)
 
-Status: for owner review. Part 1 ships in the PR that adds this note; part 2 waits for a yes.
+Status: part 1 shipped; part 2 option B built 2026-12-24: `run_audited` (migration 20261224160000), used by
+`runCashRpc`, receipts, stocktakes and till void/withdraw/approve. Route-only writes keep part 1.
 
 ## Problem
 `writeAudit` inserts after the action has committed and does not wait. If that insert fails, the action stands and
