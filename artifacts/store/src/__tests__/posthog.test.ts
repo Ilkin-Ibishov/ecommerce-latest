@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -7,10 +8,12 @@ import {
   captureEvent,
   capturePageview,
   getFeatureFlag,
+  getPostHogSentryContext,
   identifyPostHogUser,
   initPostHog,
   resetPostHogForTests,
   resetPostHogUser,
+  resolvePostHogBrowserHost,
   resolveSurface,
   syncPostHogStore,
 } from "@/lib/posthog";
@@ -24,6 +27,8 @@ function makeFakePostHog() {
     register: vi.fn(),
     unregister: vi.fn(),
     getFeatureFlag: vi.fn().mockReturnValue(true),
+    get_distinct_id: vi.fn().mockReturnValue("ph-distinct-1"),
+    get_session_replay_url: vi.fn().mockReturnValue("https://eu.posthog.com/project/1/replay/sess-1?t=42"),
   };
 }
 
@@ -60,9 +65,14 @@ describe("frontend PostHog wrapper", () => {
     expect(getFeatureFlag("new_checkout")).toBeUndefined();
   });
 
-  it("initializes with EU Cloud default, visible inputs (except password), and flushes queued events", async () => {
+  it("defaults browser ingest to /ingest with capture_exceptions off and strict admin/platform replay masking", async () => {
+    expect(resolvePostHogBrowserHost("")).toBe("/ingest");
+    expect(resolvePostHogBrowserHost("https://eu.i.posthog.com/")).toBe("/ingest");
+    expect(resolvePostHogBrowserHost("https://eu.i.posthog.com", "1")).toBe("https://eu.i.posthog.com");
+    expect(resolvePostHogBrowserHost("https://analytics.custom.test/ph/")).toBe("https://analytics.custom.test/ph");
+
     vi.stubEnv("VITE_POSTHOG_KEY", "phc_test_key");
-    vi.stubEnv("VITE_POSTHOG_HOST", "");
+    vi.stubEnv("VITE_POSTHOG_HOST", "https://eu.i.posthog.com");
     const fake = makeFakePostHog();
     const loader = vi.fn().mockResolvedValue({ default: fake });
 
@@ -76,14 +86,17 @@ describe("frontend PostHog wrapper", () => {
     expect(fake.init).toHaveBeenCalledWith(
       "phc_test_key",
       expect.objectContaining({
-        api_host: "https://eu.i.posthog.com",
+        api_host: "/ingest",
+        ui_host: "https://eu.posthog.com",
+        capture_exceptions: false,
         person_profiles: "identified_only",
         capture_pageview: false,
         capture_pageleave: true,
         disable_session_recording: false,
         session_recording: expect.objectContaining({
-          maskAllInputs: false,
-          maskInputOptions: { password: true },
+          maskAllInputs: true,
+          maskTextSelector: '[data-ph-surface="admin"] *, [data-ph-surface="platform"] *',
+          recordCrossOriginIframes: false,
         }),
       }),
     );
@@ -100,6 +113,16 @@ describe("frontend PostHog wrapper", () => {
       }),
     );
     expect(getFeatureFlag("flag_a")).toBe(true);
+    expect(getPostHogSentryContext()).toEqual({
+      distinctId: "ph-distinct-1",
+      replayUrl: "https://eu.posthog.com/project/1/replay/sess-1?t=42",
+    });
+    expect(fake.get_session_replay_url).toHaveBeenCalledWith({ withTimestamp: true });
+
+    capturePageview("/admin/counter");
+    expect(document.documentElement.dataset.phSurface).toBe("admin");
+    capturePageview("/az/products");
+    expect(document.documentElement.dataset.phSurface).toBe("storefront");
   });
 
   it("omits store_id on platform surface and resets cleanly on sign-out", async () => {
@@ -145,9 +168,12 @@ describe("frontend PostHog wrapper", () => {
     const withoutKey = renderLanding("az", baseCfg);
     expect(withoutKey).not.toContain("posthog.init");
 
-    const withKey = renderLanding("az", { ...baseCfg, posthogKey: "phc_landing_test" });
+    const withKey = renderLanding("az", { ...baseCfg, posthogKey: "phc_landing_test", posthogHost: "https://eu.i.posthog.com" });
     expect(withKey).toContain("posthog.init");
     expect(withKey).toContain("phc_landing_test");
-    expect(withKey).toContain("https://eu-assets.i.posthog.com/static/array.js");
+    expect(withKey).toContain("/ingest/static/array.js");
+    expect(withKey).toContain('"capture_exceptions":false');
+    expect(withKey).toContain('"maskAllInputs":true');
+    expect(withKey).toContain('"ui_host":"https://eu.posthog.com"');
   });
 });

@@ -1,5 +1,6 @@
 import { getStoreId } from "@/lib/store-context";
 import { apiUrl } from "@/lib/api";
+import { captureEvent, getPostHogSentryContext } from "@/lib/posthog";
 
 type SentryModule = typeof import("@sentry/react");
 
@@ -138,15 +139,11 @@ export async function initSentry(): Promise<void> {
   const dsn = import.meta.env.VITE_SENTRY_DSN as string | undefined;
   if (!dsn) return;
   const Sentry = await import("@sentry/react");
-  const apiOrigin = (() => {
-    const raw = import.meta.env.VITE_API_URL as string | undefined;
-    if (!raw) return null;
-    try {
-      return new URL(raw).origin;
-    } catch {
-      return null;
-    }
-  })();
+  const rawApi = import.meta.env.VITE_API_URL as string | undefined;
+  let apiOrigin: string | null = null;
+  if (rawApi) {
+    try { apiOrigin = new URL(rawApi).origin; } catch { apiOrigin = null; }
+  }
   Sentry.init({
     dsn,
     tunnel: apiUrl("/sentry-tunnel"),
@@ -158,34 +155,45 @@ export async function initSentry(): Promise<void> {
     tracePropagationTargets: ["localhost", /^\//, ...(apiOrigin ? [apiOrigin] : [])],
     integrations: [
       Sentry.browserTracingIntegration(),
-      Sentry.replayIntegration({
-        maskAllText: true,
-        blockAllMedia: true,
-        maskAllInputs: true,
-      }),
+      Sentry.replayIntegration({ maskAllText: true, blockAllMedia: true, maskAllInputs: true }),
     ],
     beforeSend(event) {
       if (isNoiseDuringChunkReload(event)) return null;
       const route = typeof window !== "undefined" ? window.location.pathname : undefined;
-      event.tags = { ...event.tags, store_id: getStoreId(), ...(route ? { route } : {}) };
+      const ph = getPostHogSentryContext();
+      event.tags = {
+        ...event.tags,
+        store_id: getStoreId(),
+        ...(route ? { route } : {}),
+        ...(ph.distinctId ? { posthog_distinct_id: ph.distinctId } : {}),
+        ...(ph.replayUrl && ph.replayUrl.length <= 200 ? { posthog_replay_url: ph.replayUrl } : {}),
+      };
+      if (ph.distinctId || ph.replayUrl) {
+        event.contexts = {
+          ...event.contexts,
+          posthog: { ...(ph.distinctId ? { distinct_id: ph.distinctId } : {}), ...(ph.replayUrl ? { replay_url: ph.replayUrl } : {}) },
+        };
+      }
       if (event.request) {
         delete event.request.cookies;
         delete event.request.headers;
         delete event.request.data;
         delete event.request.query_string;
-        if (typeof event.request.url === "string") {
-          event.request.url = event.request.url.split("?")[0];
-        }
+        if (typeof event.request.url === "string") event.request.url = event.request.url.split("?")[0];
       }
-      if (typeof event.message === "string") {
-        event.message = scrubClientText(event.message);
-      }
+      if (typeof event.message === "string") event.message = scrubClientText(event.message);
       if (Array.isArray(event.exception?.values)) {
         for (const ex of event.exception.values) {
           if (typeof ex.value === "string") ex.value = scrubClientText(ex.value);
         }
       }
       event.user = event.user?.id ? { id: event.user.id } : undefined;
+      const errorName = event.exception?.values?.[0]?.type;
+      captureEvent("client_error", {
+        ...(event.event_id ? { sentry_event_id: event.event_id } : {}),
+        ...(errorName ? { error_name: errorName } : {}),
+        ...(route ? { route } : {}),
+      });
       return event;
     },
   });

@@ -5,6 +5,7 @@ import {
   isServerFeatureEnabled,
   setPostHogServerClientForTests,
 } from "../../src/lib/posthog";
+import { reportRequestError } from "../../src/lib/observability";
 
 describe("backend PostHog wrapper", () => {
   const originalKey = process.env.POSTHOG_API_KEY;
@@ -67,5 +68,45 @@ describe("backend PostHog wrapper", () => {
     expect(() => captureServerEvent({ distinctId: "u1", event: "order_created" })).not.toThrow();
     expect(await isServerFeatureEnabled("flag_x", "u1")).toBe(false);
     await expect(flushPostHog(500)).resolves.toBeUndefined();
+  });
+
+  it("bridges reportRequestError to PostHog as PII-free server_error with request_id and route", () => {
+    process.env.POSTHOG_API_KEY = "phc_server_test";
+    const mock = {
+      capture: vi.fn(),
+      isFeatureEnabled: vi.fn().mockResolvedValue(false),
+      shutdown: vi.fn().mockResolvedValue(undefined),
+    };
+    setPostHogServerClientForTests(mock, "phc_server_test");
+
+    const err = Object.assign(new Error("DB failed for +994501234567 user@example.com"), {
+      code: "23505",
+      status: 500,
+    });
+    const fakeReq = {
+      id: "req-srv-900",
+      method: "POST",
+      baseUrl: "/api",
+      route: { path: "/orders" },
+      store: { id: "store-uuid-9", slug: "gul" },
+      authUser: { id: "user-uuid-9" },
+    };
+    reportRequestError(fakeReq as never, err);
+
+    expect(mock.capture).toHaveBeenCalledWith({
+      distinctId: "user-uuid-9",
+      event: "server_error",
+      properties: {
+        store_id: "store-uuid-9",
+        request_id: "req-srv-900",
+        route: "POST /api/orders",
+        error_code: "23505",
+        status_code: 500,
+      },
+    });
+    const serialized = JSON.stringify(mock.capture.mock.calls);
+    expect(serialized).not.toContain("994501234567");
+    expect(serialized).not.toContain("user@example.com");
+    expect(serialized).not.toContain("DB failed");
   });
 });

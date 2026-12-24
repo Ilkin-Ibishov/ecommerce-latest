@@ -138,12 +138,15 @@ function signupForm(c: LandingCopy, cfg: PlatformConfig, locale: LandingLocale):
 function posthogSnippet(cfg: PlatformConfig, locale: LandingLocale): string {
   const key = cfg.posthogKey?.trim();
   if (!key) return "";
-  const host = (cfg.posthogHost?.trim() || "https://eu.i.posthog.com").replace(/\/+$/, "");
+  const rawHost = (cfg.posthogHost ?? "").trim().replace(/\/+$/, "");
+  const host = !rawHost || rawHost.toLowerCase() === "https://eu.i.posthog.com" ? "/ingest" : rawHost;
   const assetsHost = host.includes("eu.i.posthog.com") ? "https://eu-assets.i.posthog.com" : host;
   const initCfg = JSON.stringify({
     api_host: host,
+    ui_host: "https://eu.posthog.com",
+    capture_exceptions: false,
     person_profiles: "identified_only",
-    session_recording: { maskAllInputs: false, maskInputOptions: { password: true }, recordCrossOriginIframes: false },
+    session_recording: { maskAllInputs: true, recordCrossOriginIframes: false },
   }).replace(/</g, "\\u003c");
   const safeKey = JSON.stringify(key).replace(/</g, "\\u003c");
   const safeAssets = JSON.stringify(`${assetsHost}/static/array.js`).replace(/</g, "\\u003c");
