@@ -49,6 +49,7 @@ column | assembly_losses.store_id | uuid not null default public.default_store_i
 column | assembly_losses.variant_id | uuid not null
 column | audit_log.action | text not null
 column | audit_log.actor_id | uuid
+column | audit_log.actor_name | text
 column | audit_log.changes | jsonb not null default '{}'::jsonb
 column | audit_log.created_at | timestamp with time zone not null default now()
 column | audit_log.entity | text not null
@@ -3472,6 +3473,21 @@ AS $function$
   SELECT COALESCE(jsonb_object_agg(k.key, jsonb_build_array(p_old -> k.key, p_new -> k.key)), '{}'::jsonb)
   FROM (SELECT jsonb_object_keys(COALESCE(p_old, '{}'::jsonb) || COALESCE(p_new, '{}'::jsonb)) AS key) k
   WHERE (p_old -> k.key) IS DISTINCT FROM (p_new -> k.key)
+$function$
+
+function | audit_log_fill_actor_name() | CREATE OR REPLACE FUNCTION public.audit_log_fill_actor_name()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.actor_id IS NOT NULL AND NEW.actor_name IS NULL THEN
+    SELECT NULLIF(btrim(u.full_name), '') INTO NEW.actor_name
+    FROM public.users u WHERE u.id = NEW.actor_id AND u.store_id = NEW.store_id;
+  END IF;
+  RETURN NEW;
+END;
 $function$
 
 function | audit_log_fill_labels() | CREATE OR REPLACE FUNCTION public.audit_log_fill_labels()
@@ -15154,6 +15170,7 @@ grant function | audit_discounted_counter_sale() | postgres:EXECUTE, service_rol
 grant function | audit_entity_label(p_entity text, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | audit_entity_label_in(p_store uuid, p_entity text, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | audit_jsonb_changes(p_old jsonb, p_new jsonb) | postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | audit_log_fill_actor_name() | postgres:EXECUTE, service_role:EXECUTE
 grant function | audit_log_fill_labels() | postgres:EXECUTE, service_role:EXECUTE
 grant function | audit_order_address_change() | postgres:EXECUTE, service_role:EXECUTE
 grant function | audit_order_window_change() | postgres:EXECUTE, service_role:EXECUTE
@@ -16535,6 +16552,7 @@ trigger | public.assembly_confirms.trg_assembly_confirms_store_api_guard | CREAT
 trigger | public.assembly_losses.trg_assembly_losses_guard_store_id | CREATE TRIGGER trg_assembly_losses_guard_store_id BEFORE UPDATE ON public.assembly_losses FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.assembly_losses.trg_assembly_losses_immutable | CREATE TRIGGER trg_assembly_losses_immutable BEFORE DELETE OR UPDATE ON public.assembly_losses FOR EACH ROW EXECUTE FUNCTION public.trg_assembly_rows_immutable() enabled=O
 trigger | public.assembly_losses.trg_assembly_losses_store_api_guard | CREATE TRIGGER trg_assembly_losses_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.assembly_losses FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.audit_log.audit_log_fill_actor_name | CREATE TRIGGER audit_log_fill_actor_name BEFORE INSERT ON public.audit_log FOR EACH ROW EXECUTE FUNCTION public.audit_log_fill_actor_name() enabled=O
 trigger | public.audit_log.audit_log_fill_labels | CREATE TRIGGER audit_log_fill_labels BEFORE INSERT ON public.audit_log FOR EACH ROW EXECUTE FUNCTION public.audit_log_fill_labels() enabled=O
 trigger | public.audit_log.trg_audit_log_guard_store_id | CREATE TRIGGER trg_audit_log_guard_store_id BEFORE UPDATE ON public.audit_log FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.audit_log.trg_audit_log_store_api_guard | CREATE TRIGGER trg_audit_log_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.audit_log FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O

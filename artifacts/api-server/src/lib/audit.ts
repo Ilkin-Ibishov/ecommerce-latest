@@ -1,6 +1,7 @@
 import type { Request } from "express";
 import type { DbHandle } from "./store-db";
 import type { Database, Json } from "@workspace/supabase-types";
+import { reportRequestError } from "./observability";
 
 /**
  * Input payload for a single audit-log entry.
@@ -25,13 +26,16 @@ export interface AuditInput {
   details?: Record<string, unknown> | null;
 }
 
+/** Wait before the one retry of a failed audit insert. */
+const AUDIT_RETRY_MS = 250;
+
 /**
  * Fire-and-forget audit-log writer (R10.1, R10.3).
  *
  * Inserts a row into the `audit_log` table and returns immediately — the
  * insert is NOT awaited in the caller's critical path, so a slow or failing
- * audit write can never block or fail the originating request. Failures are
- * logged via `req.log.error` and otherwise swallowed.
+ * audit write can never block or fail the originating request. A failure is
+ * retried once, then logged via `req.log.error` and reported to Sentry (#656).
  *
  * Column mapping (AuditInput -> audit_log columns), matching the current
  * inline writes which insert `{ actor_id, action, entity, entity_id, changes }`:
@@ -56,30 +60,25 @@ export function writeAudit(input: AuditInput): void {
     },
     input.action,
   );
-  // `Promise.resolve` adapts the PostgREST thenable into a real Promise so we
-  // can attach `.catch` for the rejection path. The insert is intentionally
-  // not awaited here — control returns to the caller immediately.
-  Promise.resolve(
-    input.admin
-      .from("audit_log")
-      .insert({
+  // Not awaited: control returns to the caller at once. A failed insert is tried once more, then reported to
+  // Sentry (#656), so a missing line is never only a server log line. Ids only in the report, no details (PII).
+  const insert = () =>
+    Promise.resolve(
+      input.admin.from("audit_log").insert({
         actor_id: input.actorId,
         action: input.action,
         entity: input.entityType,
         entity_id: input.entityId ?? null,
-        // The inline writes passed `req.body` / plain objects directly into the
-        // `changes` JSONB column; `Record<string, unknown>` is content-equivalent
-        // and cast to `NonNullable<Json>` to match the generated column type.
+        // `Record<string, unknown>` is content-equivalent to the JSONB column; cast to the generated column type.
         changes: (input.details ?? {}) as NonNullable<Json>,
-      })
-  )
-    .then(({ error }) => {
-      if (error) {
-        input.req.log.error({ err: error }, "audit write failed");
-      }
-    })
+      }),
+    ).then(({ error }) => (error ? Promise.reject(error) : undefined));
+
+  insert()
+    .catch(() => new Promise((r) => setTimeout(r, AUDIT_RETRY_MS)).then(insert))
     .catch((err: unknown) => {
-      input.req.log.error({ err }, "audit write failed");
+      input.req.log.error({ err, action: input.action, entity: input.entityType, entity_id: input.entityId ?? null }, "audit write failed");
+      reportRequestError(input.req, err, `audit write failed: ${input.action}`);
     });
 }
 

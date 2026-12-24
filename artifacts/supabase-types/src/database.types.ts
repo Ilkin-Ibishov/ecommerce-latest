@@ -357,6 +357,7 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
+          actor_name: string | null;
           changes: NonNullable<Json>;
           created_at: string;
           entity: string;
@@ -368,6 +369,7 @@ export type Database = {
         Insert: {
           action: string;
           actor_id?: string | null;
+          actor_name?: string | null;
           changes?: NonNullable<Json>;
           created_at?: string;
           entity: string;
@@ -378,6 +380,7 @@ export type Database = {
         Update: {
           action?: string;
           actor_id?: string | null;
+          actor_name?: string | null;
           changes?: NonNullable<Json>;
           created_at?: string;
           entity?: string;
