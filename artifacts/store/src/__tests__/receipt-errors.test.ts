@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Error prevention on a goods receipt: docs/archive/design-notes/goods-receipt-errors.md. "AC n" is an acceptance criterion of
+// Error prevention on a goods receipt: docs/design-notes/goods-receipt-errors.md. "AC n" is an acceptance criterion of
 // the technical document. What joins what is tested in the database and the API; here, what the page says.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
