@@ -128,3 +128,13 @@ export function monthSoFar(now: Date = new Date()): { from: string; to: string }
 export function moneyPut<T = Record<string, unknown>>(path: string, body: object): Promise<T> {
   return adminJson<T>(apiUrl(path), { method: "PUT", body: JSON.stringify(body) });
 }
+
+/** The same days of last month as monthSoFar (Pul v2 "Bu ay"): the 1st to today's day, cut at last month's end. */
+export function sameDaysLastMonth(now: Date = new Date()): { from: string; to: string } {
+  const today = bakuToday(now);
+  const [y, m, d] = today.split("-").map(Number);
+  const first = new Date(Date.UTC(y, m - 2, 1));
+  const lastDay = new Date(Date.UTC(y, m - 1, 0)).getUTCDate();
+  const ym = first.toISOString().slice(0, 8);
+  return { from: `${ym}01`, to: `${ym}${String(Math.min(d, lastDay)).padStart(2, "0")}` };
+}
