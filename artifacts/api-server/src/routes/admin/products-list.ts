@@ -5,7 +5,7 @@ import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagin
 import { reportRequestError } from "../../lib/observability";
 
 const PRODUCT_LIST_SELECT =
-  "id, slug, kind, sku, price, original_price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories(category_id), product_variants(id, on_hand, is_default)" as const;
+  "id, slug, kind, status, sku, price, original_price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories(category_id), product_variants(id, on_hand, is_default)" as const;
 
 async function fetchLowStockProductIds(
   admin: NonNullable<Express.Request["admin"]>,
@@ -38,6 +38,7 @@ interface RawAdminProductRow {
   id: string;
   slug: string;
   kind?: string | null;
+  status?: string | null;
   sku: string | null;
   price: number;
   original_price?: number | null;
@@ -57,6 +58,8 @@ export interface AdminProductListItem {
   slug: string;
   /** "bundle" for a gift box (#340: its edit and copy open the gift box page), otherwise "single". */
   kind: string;
+  /** #658: "active", "hidden" (off the shop window, sold at the till) or "archived" (sold nowhere). */
+  status: string;
   sku: string | null;
   price: number;
   original_price: number | null;
@@ -79,6 +82,7 @@ export function mapAdminProductRow(row: RawAdminProductRow): AdminProductListIte
     id: row.id,
     slug: row.slug,
     kind: row.kind ?? "single",
+    status: row.status ?? "active",
     sku: row.sku ?? null,
     price: Number(row.price),
     original_price: row.original_price != null ? Number(row.original_price) : null,
@@ -118,6 +122,10 @@ router.get("/admin/products", requireTeam, guard("GET /admin/products"), async (
     ? req.query.sort
     : "sort_order";
   const dir = req.query.dir === "desc" ? "desc" : "asc";
+  // #658: by default the list shows active and hidden products; archived ones only under their own filter.
+  const status = req.query.status === "archived" || req.query.status === "active" || req.query.status === "hidden"
+    ? req.query.status
+    : null;
 
   let lowStockProductIds: string[] | null = null;
   if (flag === "low_stock") {
@@ -139,7 +147,7 @@ router.get("/admin/products", requireTeam, guard("GET /admin/products"), async (
 
   const selectCols =
     cat && !needsVariantPostProcessing
-      ? "id, slug, kind, sku, price, original_price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories!inner(category_id), product_variants(id, on_hand, is_default)"
+      ? "id, slug, kind, status, sku, price, original_price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories!inner(category_id), product_variants(id, on_hand, is_default)"
       : PRODUCT_LIST_SELECT;
 
   let searchOrFilter: string | null = null;
@@ -175,6 +183,7 @@ router.get("/admin/products", requireTeam, guard("GET /admin/products"), async (
     else if (flag === "sale") next = next.eq("is_on_sale", true);
     else if (flag === "deal") next = next.eq("is_deal_of_day", true);
     if (lowStockProductIds) next = next.in("id", lowStockProductIds);
+    next = status ? next.eq("status", status) : next.in("status", ["active", "hidden"]);
     return next;
   };
 

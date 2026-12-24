@@ -753,6 +753,38 @@ export interface BulkFlagResult {
   error?: string;
 }
 
+export type BulkStatusRequestStatus = typeof BulkStatusRequestStatus[keyof typeof BulkStatusRequestStatus];
+
+
+export const BulkStatusRequestStatus = {
+  active: 'active',
+  hidden: 'hidden',
+  archived: 'archived',
+} as const;
+
+export interface BulkStatusRequest {
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  ids: string[];
+  status: BulkStatusRequestStatus;
+}
+
+export type BulkStatusResultFailedItem = {
+  id: string;
+  error: string;
+  detail?: string | null;
+};
+
+export interface BulkStatusResult {
+  success?: boolean;
+  error?: string;
+  count: number;
+  updated: string[];
+  failed: BulkStatusResultFailedItem[];
+}
+
 export type BulkDeleteResultFailedItem = { [key: string]: unknown };
 
 export interface BulkDeleteResult {
@@ -5096,6 +5128,10 @@ sort?: ListAdminProductsSort;
  * Any value other than desc means asc
  */
 dir?: ListAdminProductsDir;
+/**
+ * #658. Left out (or any other value): active and hidden products. "archived" lists only archived products, "active" and "hidden" only that status. Each item carries its status.
+ */
+status?: ListAdminProductsStatus;
 };
 
 export type ListAdminProductsSort = typeof ListAdminProductsSort[keyof typeof ListAdminProductsSort];
@@ -5114,6 +5150,15 @@ export type ListAdminProductsDir = typeof ListAdminProductsDir[keyof typeof List
 export const ListAdminProductsDir = {
   asc: 'asc',
   desc: 'desc',
+} as const;
+
+export type ListAdminProductsStatus = typeof ListAdminProductsStatus[keyof typeof ListAdminProductsStatus];
+
+
+export const ListAdminProductsStatus = {
+  active: 'active',
+  hidden: 'hidden',
+  archived: 'archived',
 } as const;
 
 export type UpdateProductPrice200 = {

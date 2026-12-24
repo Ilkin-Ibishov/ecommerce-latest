@@ -4423,7 +4423,8 @@ export const ListAdminProductsQueryParams = zod.object({
   "flag": zod.coerce.string().optional().describe('Filter by flag; out_of_stock is computed after the query'),
   "cat": zod.coerce.string().optional().describe('Category filter (trimmed)'),
   "sort": zod.enum(['sort_order', 'price', 'stock', 'name']).optional().describe('Any other value falls back to sort_order'),
-  "dir": zod.enum(['asc', 'desc']).optional().describe('Any value other than desc means asc')
+  "dir": zod.enum(['asc', 'desc']).optional().describe('Any value other than desc means asc'),
+  "status": zod.enum(['active', 'hidden', 'archived']).optional().describe('#658. Left out (or any other value): active and hidden products. \"archived\" lists only archived products, \"active\" and \"hidden\" only that status. Each item carries its status.')
 })
 
 export const ListAdminProductsResponse = zod.object({
@@ -4579,6 +4580,32 @@ export const BulkSetProductFlagResponse = zod.object({
   "count": zod.number(),
   "updatedIds": zod.array(zod.string()).optional(),
   "error": zod.string().optional()
+})
+
+
+/**
+ * #658. Sets the status of each product on its own: one that cannot change is reported in failed with the database's reason (product_in_gift_box with the boxes in detail, gift_box_batch_open, plan_limit_reached) and the others still change. Each changed product writes hide_product, archive_product or restore_product to the store's log. Restore means status active.
+ * @summary Hide, archive or restore products
+ */
+export const bulkSetProductStatusBodyIdsMax = 200;
+
+
+
+export const BulkSetProductStatusBody = zod.object({
+  "ids": zod.array(zod.string()).min(1).max(bulkSetProductStatusBodyIdsMax),
+  "status": zod.enum(['active', 'hidden', 'archived'])
+})
+
+export const BulkSetProductStatusResponse = zod.object({
+  "success": zod.boolean().optional(),
+  "error": zod.string().optional(),
+  "count": zod.number(),
+  "updated": zod.array(zod.string()),
+  "failed": zod.array(zod.object({
+  "id": zod.string(),
+  "error": zod.string(),
+  "detail": zod.string().nullish()
+}))
 })
 
 
@@ -5327,7 +5354,7 @@ export const UpdateSiteSettingsBody = zod.object({
   "allow_negative_stock": zod.boolean().optional(),
   "delivery_fee_azn": zod.number().min(updateSiteSettingsBodyDeliveryFeeAznMin).max(updateSiteSettingsBodyDeliveryFeeAznMax).nullish(),
   "free_delivery_threshold_azn": zod.number().min(updateSiteSettingsBodyFreeDeliveryThresholdAznMin).max(updateSiteSettingsBodyFreeDeliveryThresholdAznMax).nullish(),
-  "storefront_theme": zod.enum(['d', 'bayram']).optional().describe('Shop window theme (docs/design-notes/storefront-themes.md): d is design D, the free default; bayram is the gift and celebration theme.')
+  "storefront_theme": zod.enum(['d', 'bayram']).optional().describe('Shop window theme (docs\/design-notes\/storefront-themes.md): d is design D, the free default; bayram is the gift and celebration theme.')
 }).describe('Send only the fields to change. colors and fonts keep their own key and contrast checks in the handler.')
 
 export const UpdateSiteSettingsResponse = zod.record(zod.string(), zod.unknown())

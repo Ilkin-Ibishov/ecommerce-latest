@@ -7,6 +7,7 @@
  */
 import type { ListAdminProductsDir } from './listAdminProductsDir';
 import type { ListAdminProductsSort } from './listAdminProductsSort';
+import type { ListAdminProductsStatus } from './listAdminProductsStatus';
 
 export type ListAdminProductsParams = {
 /**
@@ -31,4 +32,8 @@ sort?: ListAdminProductsSort;
  * Any value other than desc means asc
  */
 dir?: ListAdminProductsDir;
+/**
+ * #658. Left out (or any other value): active and hidden products. "archived" lists only archived products, "active" and "hidden" only that status. Each item carries its status.
+ */
+status?: ListAdminProductsStatus;
 };

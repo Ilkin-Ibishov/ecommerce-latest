@@ -35,6 +35,8 @@ export const CATALOG_ROUTES: Record<string, string> = {
   // admin/products-bulk.ts
   "PATCH /admin/products/bulk-flag": "products.manage",
   "DELETE /admin/products/bulk": "products.manage",
+  // admin/products-status.ts (#658)
+  "PATCH /admin/products/bulk-status": "products.manage",
   // admin/products-create.ts
   "POST /admin/products": "products.manage",
   // admin/products-duplicate.ts

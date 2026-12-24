@@ -897,6 +897,8 @@ column | products.search_vector | tsvector
 column | products.sku | text
 column | products.slug | text not null
 column | products.sort_order | integer not null default 0
+column | products.status | text not null default 'active'::text
+column | products.status_changed_at | timestamp with time zone
 column | products.stock | integer not null default 0
 column | products.store_id | uuid not null default public.default_store_id()
 column | products.updated_at | timestamp with time zone not null default now()
@@ -1816,6 +1818,7 @@ constraint | product_variants.product_variants_store_id_fkey | FOREIGN KEY (stor
 constraint | product_variants.product_variants_store_id_id_key | UNIQUE (store_id, id)
 constraint | product_variants.product_variants_store_sku_key | UNIQUE (store_id, sku)
 constraint | products.chk_products_kind | CHECK ((kind = ANY (ARRAY['single'::text, 'bundle'::text])))
+constraint | products.chk_products_status | CHECK ((status = ANY (ARRAY['active'::text, 'hidden'::text, 'archived'::text])))
 constraint | products.products_original_price_check | CHECK (((original_price IS NULL) OR (original_price >= (0)::numeric)))
 constraint | products.products_pkey | PRIMARY KEY (id)
 constraint | products.products_price_check | CHECK ((price >= (0)::numeric))
@@ -4117,6 +4120,7 @@ AS $function$
     on m.store_id = c.store_id and (m.id = c.id or (m.parent_id = c.id and m.is_active))
   join public.product_categories pc on pc.store_id = m.store_id and pc.category_id = m.id
   join public.products p on p.store_id = pc.store_id and p.id = pc.product_id and p.price > 0
+    and p.status = 'active'
   where c.store_id = public.current_store_id()
   group by c.id
 $function$
@@ -4908,6 +4912,7 @@ BEGIN
           ORDER BY (t.lang_code = 'az') DESC, t.lang_code LIMIT 1
         ) m ON true
         WHERE v.store_id = v_store
+          AND v.product_id IN (SELECT ap.id FROM public.products ap WHERE ap.store_id = v_store AND ap.status <> 'archived')
           AND (lower(translate(v.sku, c_from, c_to)) LIKE ALL (v_patterns)
             OR v.product_id IN (SELECT t.product_id FROM public.product_translations t
                                 WHERE t.store_id = v_store AND lower(translate(t.title, c_from, c_to)) LIKE ALL (v_patterns)))
@@ -4957,7 +4962,7 @@ BEGIN
   INTO v_items
   FROM unnest(v_ids) WITH ORDINALITY x(id, n)
   JOIN public.product_variants v ON v.store_id = v_store AND v.id = x.id
-  JOIN public.products p ON p.store_id = v_store AND p.id = v.product_id
+  JOIN public.products p ON p.store_id = v_store AND p.id = v.product_id AND p.status <> 'archived'
   JOIN public.product_variant_availability a ON a.variant_id = v.id;
 
   RETURN jsonb_build_object('matched_by', v_matched, 'items', COALESCE(v_items, '[]'::jsonb));
@@ -9099,6 +9104,20 @@ BEGIN
 END;
 $function$
 
+function | plan_product_count(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.plan_product_count(p_store_id uuid)
+ RETURNS integer
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT count(*)::integer
+  FROM public.products p
+  WHERE p.store_id = p_store_id
+    AND (p.status = 'active'
+         OR EXISTS (SELECT 1 FROM public.product_variants v
+                    WHERE v.store_id = p.store_id AND v.product_id = p.id AND v.on_hand > 0))
+$function$
+
 function | post_counter_sale(p_sale jsonb, p_payload_hash text, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.post_counter_sale(p_sale jsonb, p_payload_hash text, p_session_user uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -12314,6 +12333,7 @@ AS $function$
     from public.products p
     join public.product_translations pt on pt.product_id = p.id and pt.lang_code = search_products.lang_code
     where p.store_id = public.current_store_id()
+      and p.status = 'active'
   )
   select
     c.id,
@@ -13778,6 +13798,22 @@ BEGIN
 END;
 $function$
 
+function | trg_counter_sale_line_product_on_sale() | CREATE OR REPLACE FUNCTION public.trg_counter_sale_line_product_on_sale()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.product_variants v
+             JOIN public.products p ON p.store_id = v.store_id AND p.id = v.product_id
+             WHERE v.id = NEW.variant_id AND p.status = 'archived') THEN
+    RAISE EXCEPTION 'The product of variant % is archived and not for sale', NEW.variant_id USING ERRCODE = 'ST215';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | trg_counter_sale_payments_immutable() | CREATE OR REPLACE FUNCTION public.trg_counter_sale_payments_immutable()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -13875,12 +13911,15 @@ DECLARE
   v_limit integer;
   v_count integer;
 BEGIN
+  IF NEW.status <> 'active' THEN
+    RETURN NEW;
+  END IF;
   SELECT l.products INTO v_limit FROM public.store_plan_limits l WHERE l.store_id = NEW.store_id;
   IF v_limit IS NULL THEN
     RETURN NEW;
   END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('plan_limit:products:' || NEW.store_id::text, 0));
-  SELECT count(*) INTO v_count FROM public.products p WHERE p.store_id = NEW.store_id;
+  v_count := public.plan_product_count(NEW.store_id);
   IF v_count >= v_limit THEN
     RAISE EXCEPTION 'plan_limit_reached' USING ERRCODE = 'ST152', DETAIL = 'products';
   END IF;
@@ -14376,6 +14415,32 @@ BEGIN
 END;
 $function$
 
+function | trg_order_item_product_on_sale() | CREATE OR REPLACE FUNCTION public.trg_order_item_product_on_sale()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_status text;
+BEGIN
+  SELECT p.status INTO v_status
+  FROM public.products p
+  WHERE p.id = COALESCE((SELECT v.product_id FROM public.product_variants v WHERE v.id = NEW.variant_id),
+                        NEW.product_id);
+  IF v_status IS NULL OR v_status = 'active' THEN
+    RETURN NEW;
+  END IF;
+  IF v_status = 'archived' THEN
+    RAISE EXCEPTION 'Product % is archived and not for sale', NEW.product_id USING ERRCODE = 'ST215';
+  END IF;
+  IF (SELECT o.source FROM public.orders o WHERE o.id = NEW.order_id) = 'online' THEN
+    RAISE EXCEPTION 'Product % is hidden and not sold online', NEW.product_id USING ERRCODE = 'ST216';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | trg_order_transfers_guard() | CREATE OR REPLACE FUNCTION public.trg_order_transfers_guard()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -14438,6 +14503,54 @@ AS $function$
 BEGIN
   IF NEW.kind IS DISTINCT FROM OLD.kind THEN
     RAISE EXCEPTION 'A product''s kind cannot change' USING ERRCODE = 'ST130';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
+function | trg_product_status_change() | CREATE OR REPLACE FUNCTION public.trg_product_status_change()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_boxes text;
+  v_limit integer;
+BEGIN
+  IF NEW.status IS NOT DISTINCT FROM OLD.status THEN
+    RETURN NEW;
+  END IF;
+  NEW.status_changed_at := now();
+
+  IF NEW.status = 'archived' THEN
+    SELECT string_agg(DISTINCT COALESCE(
+             (SELECT t.title FROM public.product_translations t
+              WHERE t.store_id = bx.store_id AND t.product_id = bx.id
+              ORDER BY (t.lang_code = 'az') DESC, t.lang_code LIMIT 1), bx.slug), ', ')
+    INTO v_boxes
+    FROM public.bundle_parts bp
+    JOIN public.product_variants pv ON pv.store_id = bp.store_id AND pv.id = bp.variant_id
+    JOIN public.products bx ON bx.store_id = bp.store_id AND bx.id = bp.box_product_id
+    WHERE bp.store_id = NEW.store_id AND pv.product_id = NEW.id AND bx.id <> NEW.id AND bx.status <> 'archived';
+    IF v_boxes IS NOT NULL THEN
+      RAISE EXCEPTION 'Product % is a part of a gift box on sale', NEW.id USING ERRCODE = 'ST217', DETAIL = v_boxes;
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.assembly_batches b
+               WHERE b.store_id = NEW.store_id AND b.box_product_id = NEW.id AND b.status = 'open') THEN
+      RAISE EXCEPTION 'Gift box % has an open assembly batch', NEW.id USING ERRCODE = 'ST218';
+    END IF;
+  ELSIF NEW.status = 'active'
+        AND NOT EXISTS (SELECT 1 FROM public.product_variants v
+                        WHERE v.store_id = NEW.store_id AND v.product_id = NEW.id AND v.on_hand > 0) THEN
+    SELECT l.products INTO v_limit FROM public.store_plan_limits l WHERE l.store_id = NEW.store_id;
+    IF v_limit IS NOT NULL THEN
+      PERFORM pg_catalog.pg_advisory_xact_lock(
+        pg_catalog.hashtextextended('plan_limit:products:' || NEW.store_id::text, 0));
+      IF public.plan_product_count(NEW.store_id) >= v_limit THEN
+        RAISE EXCEPTION 'plan_limit_reached' USING ERRCODE = 'ST152', DETAIL = 'products';
+      END IF;
+    END IF;
   END IF;
   RETURN NEW;
 END;
@@ -15335,6 +15448,7 @@ grant function | place_manual_order_with_delivery(p_order_id uuid, p_actor uuid,
 grant function | place_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb, p_schedule jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | plan_assembly_batch(p_box_product_id uuid, p_planned integer, p_ready_by date, p_assignee_id uuid, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | plan_product_count(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | post_counter_sale(p_sale jsonb, p_payload_hash text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | post_goods_receipt(p_receipt_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | post_pending_counter_sale(p_id uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -15425,6 +15539,7 @@ grant function | trg_counter_debt_entries_append_only() | postgres:EXECUTE, serv
 grant function | trg_counter_favorites_limit() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_line_parts() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_sale_exchange_no_void() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_counter_sale_line_product_on_sale() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_sale_payments_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_courier_debt_writeoffs_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_courier_handover_orders_guard() | postgres:EXECUTE, service_role:EXECUTE
@@ -15454,10 +15569,12 @@ grant function | trg_order_courier_events_append_only() | postgres:EXECUTE, serv
 grant function | trg_order_delivery_attempts_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_failed_cancels_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_item_parts() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_order_item_product_on_sale() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_transfers_guard() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_orders_carrier_sync() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_pickup_payments_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_product_kind_immutable() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_product_status_change() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_reservation_box_price_check() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_reservation_payments_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_resnapshot_stocktake_line() | postgres:EXECUTE, service_role:EXECUTE
@@ -16293,7 +16410,9 @@ policy | public.pickup_payments.store_isolation | RESTRICTIVE | ALL | anon,authe
 policy | public.product_categories.ProdCats: public read | PERMISSIVE | SELECT | public | using true
 policy | public.product_categories.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.product_categories.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.product_images.ProdImages: public read | PERMISSIVE | SELECT | public | using true
+policy | public.product_images.ProdImages: public read | PERMISSIVE | SELECT | public | using (EXISTS ( SELECT 1
+   FROM public.products p
+  WHERE (p.id = product_images.product_id)))
 policy | public.product_images.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.product_images.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.product_option_types.OptionTypes: public read | PERMISSIVE | SELECT | public | using true
@@ -16305,13 +16424,16 @@ policy | public.product_option_values.store_isolation | RESTRICTIVE | ALL | anon
 policy | public.product_specs.ProductSpecs: public read | PERMISSIVE | SELECT | public | using true
 policy | public.product_specs.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.product_specs.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.product_translations.ProdTrans: public read | PERMISSIVE | SELECT | public | using true
+policy | public.product_translations.ProdTrans: public read | PERMISSIVE | SELECT | public | using (EXISTS ( SELECT 1
+   FROM public.products p
+  WHERE (p.id = product_translations.product_id)))
 policy | public.product_translations.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.product_translations.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.product_variants.Variants: public read | PERMISSIVE | SELECT | public | using true
 policy | public.product_variants.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.product_variants.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.products.Products: public read | PERMISSIVE | SELECT | public | using true
+policy | public.products.Products: public read | PERMISSIVE | SELECT | public | using (status = 'active'::text)
+policy | public.products.Products: team read | PERMISSIVE | SELECT | authenticated | using (( SELECT public.has_my_permission('products.view'::text) AS has_my_permission) OR ( SELECT public.has_my_permission('stock.view'::text) AS has_my_permission) OR ( SELECT public.has_my_permission('counter.view'::text) AS has_my_permission) OR ( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission))
 policy | public.products.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.products.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.reservation_payments.ReservationPayments: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
@@ -16645,6 +16767,7 @@ trigger | public.counter_sale_lines.counter_sale_lines_guard_change | CREATE TRI
 trigger | public.counter_sale_lines.trg_counter_sale_lines_box_check | CREATE TRIGGER trg_counter_sale_lines_box_check AFTER INSERT ON public.counter_sale_lines FOR EACH ROW EXECUTE FUNCTION public.trg_counter_box_line_check() enabled=O
 trigger | public.counter_sale_lines.trg_counter_sale_lines_guard_store_id | CREATE TRIGGER trg_counter_sale_lines_guard_store_id BEFORE UPDATE ON public.counter_sale_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_sale_lines.trg_counter_sale_lines_store_api_guard | CREATE TRIGGER trg_counter_sale_lines_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_sale_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.counter_sale_lines.trg_counter_sale_lines_zz_product_on_sale | CREATE TRIGGER trg_counter_sale_lines_zz_product_on_sale BEFORE INSERT ON public.counter_sale_lines FOR EACH ROW EXECUTE FUNCTION public.trg_counter_sale_line_product_on_sale() enabled=O
 trigger | public.counter_sale_payments.counter_sale_payments_no_update_delete | CREATE TRIGGER counter_sale_payments_no_update_delete BEFORE DELETE OR UPDATE ON public.counter_sale_payments FOR EACH ROW EXECUTE FUNCTION public.trg_counter_sale_payments_immutable() enabled=O
 trigger | public.counter_sale_payments.trg_counter_sale_payments_guard_store_id | CREATE TRIGGER trg_counter_sale_payments_guard_store_id BEFORE UPDATE ON public.counter_sale_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_sale_payments.trg_counter_sale_payments_store_api_guard | CREATE TRIGGER trg_counter_sale_payments_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_sale_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
@@ -16742,6 +16865,7 @@ trigger | public.order_item_costs.trg_order_item_costs_store_api_guard | CREATE 
 trigger | public.order_items.trg_order_items_cost_keep | CREATE TRIGGER trg_order_items_cost_keep AFTER INSERT ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_sale_line_keep_cost() enabled=O
 trigger | public.order_items.trg_order_items_guard_store_id | CREATE TRIGGER trg_order_items_guard_store_id BEFORE UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_items.trg_order_items_store_api_guard | CREATE TRIGGER trg_order_items_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.order_items.trg_order_items_zz_product_on_sale | CREATE TRIGGER trg_order_items_zz_product_on_sale BEFORE INSERT ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_order_item_product_on_sale() enabled=O
 trigger | public.order_status_history.trg_order_status_history_guard_store_id | CREATE TRIGGER trg_order_status_history_guard_store_id BEFORE UPDATE ON public.order_status_history FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_status_history.trg_order_status_history_store_api_guard | CREATE TRIGGER trg_order_status_history_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_status_history FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_transfers.trg_order_transfers_failed_cancel | CREATE TRIGGER trg_order_transfers_failed_cancel BEFORE UPDATE OF voided_at ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.guard_failed_cancel_transfer_void() enabled=O
@@ -16807,6 +16931,7 @@ trigger | public.products.trg_products_search_text | CREATE TRIGGER trg_products
 trigger | public.products.trg_products_store_api_guard | CREATE TRIGGER trg_products_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.products.trg_products_updated_at | CREATE TRIGGER trg_products_updated_at BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.products.trg_products_zz_plan_limit | CREATE TRIGGER trg_products_zz_plan_limit BEFORE INSERT ON public.products FOR EACH ROW EXECUTE FUNCTION public.trg_enforce_product_plan_limit() enabled=O
+trigger | public.products.trg_products_zz_status | CREATE TRIGGER trg_products_zz_status BEFORE UPDATE OF status ON public.products FOR EACH ROW EXECUTE FUNCTION public.trg_product_status_change() enabled=O
 trigger | public.reservation_payments.trg_reservation_payments_append_only | CREATE TRIGGER trg_reservation_payments_append_only BEFORE DELETE OR UPDATE ON public.reservation_payments FOR EACH ROW EXECUTE FUNCTION public.trg_reservation_payments_append_only() enabled=O
 trigger | public.reservation_payments.trg_reservation_payments_guard_store_id | CREATE TRIGGER trg_reservation_payments_guard_store_id BEFORE UPDATE ON public.reservation_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.reservation_payments.trg_reservation_payments_store_api_guard | CREATE TRIGGER trg_reservation_payments_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.reservation_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O

@@ -6438,6 +6438,15 @@ paths:
           schema:
             type: string
             enum: [asc, desc]
+        - name: status
+          in: query
+          required: false
+          description: >-
+            #658. Left out (or any other value): active and hidden products. "archived" lists only archived products,
+            "active" and "hidden" only that status. Each item carries its status.
+          schema:
+            type: string
+            enum: [active, hidden, archived]
       responses:
         "200":
           description: One page of products
@@ -6580,6 +6589,54 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BulkFlagResult"
+
+  /admin/products/bulk-status:
+    patch:
+      operationId: bulkSetProductStatus
+      tags: [products]
+      summary: Hide, archive or restore products
+      description: >-
+        #658. Sets the status of each product on its own: one that cannot change is reported in failed with the
+        database's reason (product_in_gift_box with the boxes in detail, gift_box_batch_open, plan_limit_reached) and
+        the others still change. Each changed product writes hide_product, archive_product or restore_product to the
+        store's log. Restore means status active.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkStatusRequest"
+      responses:
+        "200":
+          description: Every product changed (or already had that status)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkStatusResult"
+        "207":
+          description: Some products changed, some did not (see failed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkStatusResult"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: None of the products was found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkStatusResult"
+        "409":
+          description: No product changed (see failed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkStatusResult"
 
   /admin/products/{id}:
     patch:
@@ -9788,6 +9845,53 @@ components:
           type: string
       required:
         - count
+    BulkStatusRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+        status:
+          type: string
+          enum: [active, hidden, archived]
+      required:
+        - ids
+        - status
+    BulkStatusResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        error:
+          type: string
+        count:
+          type: integer
+        updated:
+          type: array
+          items:
+            type: string
+        failed:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              error:
+                type: string
+              detail:
+                type: string
+                nullable: true
+            required:
+              - id
+              - error
+      required:
+        - count
+        - updated
+        - failed
     BulkDeleteResult:
       type: object
       properties:

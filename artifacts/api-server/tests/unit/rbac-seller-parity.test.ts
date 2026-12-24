@@ -60,6 +60,8 @@ const NEW_ROUTES: Record<string, string> = {
   // #614: agreed delivery or pickup window set/edited by staff managing orders until shipped (pickup: delivered).
   "PATCH /admin/orders/:id/delivery-window": "orders.manage",
   "GET /admin/orders/:id/delivery-window/history": "orders.view",
+  // #658: hiding, archiving and restoring products is a catalog change.
+  "PATCH /admin/products/bulk-status": "products.manage",
   // #506, #508: closed days and hours are store settings, so they stay with the owner.
   "GET /admin/delivery-schedule": "OWNER",
   "POST /admin/delivery-schedule/closed-days": "OWNER",
