@@ -6,7 +6,7 @@ name: Purge due stores
 
 on:
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "17 3 * * *" # Must match PURGE_DUE_MONITOR_CONFIG.schedule.value in artifacts/api-server/src/routes/platform/offboarding-purge-due.ts
   workflow_dispatch:
 
 permissions:

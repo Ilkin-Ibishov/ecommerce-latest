@@ -14,7 +14,15 @@ import { useNeedsYouCounts } from "./useNeedsYouCounts";
  * the new item) with Settings pinned below a gap. Phone, inside the "More" sheet: white-card rows of 48 px or
  * more, one per module that is not on the bottom bar, each with its tabs as a subtitle; Settings last.
  */
-export function SidebarNav({ access, location }: { access: AdminAccess; location: string }) {
+export function SidebarNav({
+  access,
+  location,
+  onNavigate,
+}: {
+  access: AdminAccess;
+  location: string;
+  onNavigate?: () => void;
+}) {
   const { t } = useI18n();
   const counts = useNeedsYouCounts();
   const modules = visibleModules(access);
@@ -31,6 +39,7 @@ export function SidebarNav({ access, location }: { access: AdminAccess; location
         <Link
           href={moduleHref(module)}
           aria-current={isActive ? "page" : undefined}
+          onClick={onNavigate}
           className={cn(
             "group/nav relative flex items-center gap-3 px-3.5 text-[15px] text-ink outline-none transition-colors duration-(--d-touch) ease-d",
             "min-h-12 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",

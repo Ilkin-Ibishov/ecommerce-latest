@@ -7041,14 +7041,66 @@ AS $function$
     GROUP BY o.status
     ORDER BY COUNT(*) DESC, o.status::text ASC
   ),
-  revenue_items AS (
-    SELECT oi.product_id, oi.product_title_snapshot, oi.quantity,
-      pt.paid_total AS line_total
+  revenue_items_base AS (
+    SELECT
+      o.id AS order_id,
+      o.discount_azn,
+      oi.id AS item_id,
+      oi.product_id,
+      oi.product_title_snapshot,
+      oi.quantity,
+      oi.line_total,
+      (p.kind IS DISTINCT FROM 'bundle') AS eligible
     FROM public.orders o
-    CROSS JOIN LATERAL public.order_item_paid_totals(o.id) pt
-    JOIN public.order_items oi ON oi.id = pt.item_id
+    JOIN public.order_items oi ON oi.order_id = o.id
+    LEFT JOIN public.product_variants pv
+      ON COALESCE(o.discount_azn, 0) > 0 AND oi.product_id IS NULL AND pv.id = oi.variant_id
+    LEFT JOIN public.products p
+      ON COALESCE(o.discount_azn, 0) > 0 AND p.id = COALESCE(oi.product_id, pv.product_id)
     WHERE o.created_at >= p_from AND o.created_at <= p_to
       AND o.status NOT IN ('cancelled'::public.order_status, 'refused_at_delivery'::public.order_status)
+  ),
+  revenue_items_ranked AS (
+    SELECT
+      b.order_id,
+      b.item_id,
+      b.line_total,
+      row_number() OVER (PARTITION BY b.order_id ORDER BY b.line_total DESC, b.item_id ASC) AS rn,
+      count(*) OVER (PARTITION BY b.order_id) AS n,
+      sum(b.line_total) OVER (PARTITION BY b.order_id) AS base,
+      LEAST(COALESCE(b.discount_azn, 0), sum(b.line_total) OVER (PARTITION BY b.order_id)) AS disc
+    FROM revenue_items_base b
+    WHERE COALESCE(b.discount_azn, 0) > 0
+      AND b.eligible
+      AND b.line_total > 0
+  ),
+  revenue_items_shares AS (
+    SELECT
+      r.order_id,
+      r.item_id,
+      r.rn,
+      r.n,
+      r.disc,
+      CASE WHEN r.rn < r.n THEN round(r.disc * r.line_total / r.base, 2) END AS prelim_share
+    FROM revenue_items_ranked r
+  ),
+  revenue_items_final_shares AS (
+    SELECT
+      s.item_id,
+      CASE
+        WHEN s.rn = s.n THEN s.disc - COALESCE(sum(s.prelim_share) FILTER (WHERE s.rn < s.n) OVER (PARTITION BY s.order_id), 0)
+        ELSE s.prelim_share
+      END AS share
+    FROM revenue_items_shares s
+  ),
+  revenue_items AS (
+    SELECT
+      b.product_id,
+      b.product_title_snapshot,
+      b.quantity,
+      (b.line_total - COALESCE(fs.share, 0))::numeric(12, 2) AS line_total
+    FROM revenue_items_base b
+    LEFT JOIN revenue_items_final_shares fs ON fs.item_id = b.item_id
   ),
   top_prod_agg AS (
     SELECT
@@ -16095,6 +16147,7 @@ index | orders.idx_orders_courier | CREATE INDEX idx_orders_courier ON public.or
 index | orders.idx_orders_delivery_method | CREATE INDEX idx_orders_delivery_method ON public.orders USING btree (store_id, delivery_method_id) WHERE (delivery_method_id IS NOT NULL)
 index | orders.idx_orders_delivery_slot | CREATE INDEX idx_orders_delivery_slot ON public.orders USING btree (store_id, delivery_slot_id, promised_from) WHERE (delivery_slot_id IS NOT NULL)
 index | orders.idx_orders_entered_by | CREATE INDEX idx_orders_entered_by ON public.orders USING btree (store_id, entered_by) WHERE (entered_by IS NOT NULL)
+index | orders.idx_orders_store_created | CREATE INDEX idx_orders_store_created ON public.orders USING btree (store_id, created_at DESC)
 index | orders.idx_orders_user_pending | CREATE INDEX idx_orders_user_pending ON public.orders USING btree (store_id, user_id) WHERE ((status = 'pending'::public.order_status) AND (user_id IS NOT NULL))
 index | orders.orders_created_idx | CREATE INDEX orders_created_idx ON public.orders USING btree (created_at DESC)
 index | orders.orders_pkey | CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)

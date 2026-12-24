@@ -10,6 +10,7 @@ function selectQuickViewProduct(supabase: ReturnType<typeof createClient>, slug:
       "id, slug, price, original_price, stock, product_images(id, url, alt_text, sort_order), product_translations(id, lang_code, title, description)"
     )
     .eq("slug", slug)
+    .eq("status", "active")
     .single();
 }
 

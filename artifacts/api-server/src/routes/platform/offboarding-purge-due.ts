@@ -16,9 +16,20 @@ import { sendInternalError } from "../../lib/db-error";
 const router: IRouter = Router();
 
 const PURGE_DUE_MONITOR_SLUG = "platform-purge-due";
-const PURGE_DUE_MONITOR_CONFIG = {
-  schedule: { type: "crontab" as const, value: "17 3 * * *" },
-  checkinMargin: 15,
+export const PURGE_DUE_CRON_SCHEDULE = "17 3 * * *";
+export const PURGE_DUE_CHECKIN_MARGIN_MINUTES = 900;
+
+/**
+ * checkinMargin is 900 min (15 h): GitHub Actions starts the `17 3 * * *` scheduled workflow
+ * 6–11 h late (09:20–14:15 UTC), so 15 min raised false-alarm missed check-ins daily while
+ * 15 h (18:17 UTC deadline) tolerates GitHub's delay and still alerts the same day if a
+ * daily run truly never happens (#669).
+ * `schedule.value` ("17 3 * * *") must stay identical to `on.schedule[].cron` in
+ * `.github/workflows/purge-due.yml`.
+ */
+export const PURGE_DUE_MONITOR_CONFIG = {
+  schedule: { type: "crontab" as const, value: PURGE_DUE_CRON_SCHEDULE },
+  checkinMargin: PURGE_DUE_CHECKIN_MARGIN_MINUTES,
   maxRuntime: 15,
   timezone: "UTC",
 };

@@ -13,6 +13,7 @@ Checkout: {
   courierWillCall: "Kuryer çatdırılmadan əvvəl {phone} nömrəsinə zəng edəcək. Çatdırılmada {amount} AZN nağd ödəyəcəksiniz.",
   courierWillCallGoods: "Kuryer sizinlə əlaqə saxlayacaq. Məhsulların məbləği {amount} AZN; çatdırılma haqqını təsdiq zamanı bildiririk.",
   totalChanged: "Məbləğ dəyişdi. Yeni məbləğ {amount} AZN. Zəhmət olmasa yoxlayıb təsdiqləyin.",
+  productNoLongerSold: "Səbətdəki bir məhsul artıq satışda deyil, onu səbətdən çıxardıq. Zəhmət olmasa sifarişi yenidən yoxlayın.",
   trackOrder: "Sifarişi izlə",
   continueShopping: "Alış-verişə davam et",
   emptyCart: "Səbətiniz boşdur.",
