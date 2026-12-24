@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-69 files. The subject column is the file's own first sentence, so a
+70 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -12,6 +12,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`admin-mobile-and-page-splits.md`](admin-mobile-and-page-splits.md) | Admin mobile tables (MB-02, MB-03) and page splits | Spec: QA report `storefront-qa-2026-12-06` (MB-02, MB-03, SF-12) plus the deferred 500+ line admin pages. | 1 KB |
 | [`agent-context-modularization.md`](agent-context-modularization.md) | Design note — agent context modularization | Written 2026-11-17. Research task, no implementation. | 15 KB |
 | [`api-free-host-migration.md`](api-free-host-migration.md) | Move the API off Railway to a free host (issue #172) | Kept as a record only; nothing below was cut over. | 5 KB |
+| [`audit-log-reliability.md`](audit-log-reliability.md) | Audit log: lines that cannot be lost (#656) | `runCashRpc`, receipts, stocktakes and till void/withdraw/approve. | 2 KB |
 | [`barcode-camera-scanning.md`](barcode-camera-scanning.md) | Barcode Camera Scanning, Lookup, and In-Store Labels (#411) | (no prose) | 2 KB |
 | [`bundles.md`](bundles.md) | Bundles (gift boxes): model, rules and worked numbers | stock; preparing is its own process). | 9 KB |
 | [`cash-and-expenses.md`](cash-and-expenses.md) | Design note: cash/card accounting and expense tracking | immutable, supports split tender). | 5 KB |

@@ -95,7 +95,7 @@ export interface AuditedAction {
 
 /**
  * Calls an allow-listed money or stock function and writes its audit line in the same transaction (#656 part 2,
- * docs/design-notes/audit-log-reliability.md option B): no action without its line, no line without its action.
+ * docs/archive/design-notes/audit-log-reliability.md option B): no action without its line, no line without its action.
  * Returns what the function returned, or its error unchanged.
  */
 export async function runAuditedRpc(

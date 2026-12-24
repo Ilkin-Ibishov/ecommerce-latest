@@ -1,4 +1,4 @@
--- #656 part 2 (owner's delegation 2026-12-24, docs/design-notes/audit-log-reliability.md option B): a money or
+-- #656 part 2 (owner's delegation 2026-12-24, docs/archive/design-notes/audit-log-reliability.md option B): a money or
 -- stock action and its "Kim nə etdi" line are written in one transaction. The API calls run_audited instead of the
 -- function itself; if the action fails nothing is written, and if the line cannot be written the action is undone.
 -- Only the functions in the list below can be called, each with its own named parameters. Applies the same to an
