@@ -1,6 +1,6 @@
 # Audit log: lines that cannot be lost (#656)
 
-Status: part 1 shipped; part 2 option B built 2026-12-24: `run_audited` (migration 20261224130000), used by
+Status: part 1 shipped; part 2 option B built 2026-12-24: `run_audited` (migration 20261224160000), used by
 `runCashRpc`, receipts, stocktakes and till void/withdraw/approve. Route-only writes keep part 1.
 
 ## Problem
