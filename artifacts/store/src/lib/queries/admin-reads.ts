@@ -20,6 +20,8 @@ export async function selectAuditLog(
     /** Legacy single-action filter. */
     action?: string;
     actorId?: string | null;
+    /** Redesign: part of the saved name (product, order number, supplier…). */
+    search?: string;
     fromIso: string | null;
     toIso: string | null;
     offset: number;
@@ -30,8 +32,12 @@ export async function selectAuditLog(
     .select("*, users(full_name)", { count: "exact" })
     .order("created_at", { ascending: false })
     .order("id", { ascending: false });
+  // An empty list means a filter that matches no action (e.g. a quick filter outside the chosen topic): no rows.
   if (opts.actions && opts.actions.length > 0) query = query.in("action", [...opts.actions]);
+  else if (opts.actions && opts.actions.length === 0) query = query.eq("action", "__none__");
   else if (opts.action) query = query.eq("action", opts.action);
+  const search = opts.search?.trim().replace(/[%_,()\\]/g, " ").trim();
+  if (search) query = query.ilike("changes->>label", `%${search}%`);
   if (opts.actorId) query = query.eq("actor_id", opts.actorId);
   if (opts.fromIso) query = query.gte("created_at", opts.fromIso);
   if (opts.toIso) query = query.lte("created_at", opts.toIso);

@@ -20,6 +20,8 @@ import adminDeliverySlots from "./admin/delivery-slots";
 import adminShell from "./admin/shell";
 import adminStockUi from "./admin/stock-ui";
 import adminTeam from "./admin/team";
+import adminAuditSentences from "./admin/audit-sentences";
+import adminAuditFeed from "./admin/audit-feed";
 
 const azAdmin = {
   ...adminInventory,
@@ -44,6 +46,8 @@ const azAdmin = {
   ...adminSellUi,
   ...adminStockUi,
   ...adminTeam,
+  ...adminAuditSentences,
+  ...adminAuditFeed,
 };
 
 export default azAdmin;
