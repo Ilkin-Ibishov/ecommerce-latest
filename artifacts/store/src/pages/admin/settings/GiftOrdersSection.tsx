@@ -1,0 +1,19 @@
+import { useI18n } from "@/lib/i18n/context";
+import { DeliverySettingSwitch } from "./DeliverySettingSwitch";
+
+/**
+ * #287 G3: the gift module's two store switches (store_settings), saved at once like the delivery switches.
+ * Both are off unless the owner turns them on (docs/design-notes/gift-flow-287.md).
+ */
+export function GiftOrdersSection() {
+  const { t } = useI18n();
+  return (
+    <section aria-labelledby="gift-orders-title" className="flex flex-col gap-4">
+      <h2 id="gift-orders-title" className="text-lg font-semibold text-ink">{t("Admin.GiftOrders.tab")}</h2>
+      <DeliverySettingSwitch settingKey="recipient_orders_enabled" labelKey="Admin.GiftOrders.enabled"
+        hintKey="Admin.GiftOrders.enabledHint" defaultOn={false} divided={false} />
+      <DeliverySettingSwitch settingKey="recipient_pays_enabled" labelKey="Admin.GiftOrders.recipientPays"
+        hintKey="Admin.GiftOrders.recipientPaysHint" defaultOn={false} />
+    </section>
+  );
+}

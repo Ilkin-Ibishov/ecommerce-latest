@@ -16,6 +16,8 @@ export interface AddressBookChoice {
   label?: string | null;
   /** The city the customer chose, kept with the saved address. */
   city?: string | null;
+  /** #287: a gift recipient's address, saved but never as the default. */
+  gift?: boolean;
 }
 
 /** #502: the delivery pin the customer confirmed on the map (validated against Azerbaijan's box by the request schema). */
@@ -48,6 +50,7 @@ export function addressArg(
     if (label) out.label = label;
     const city = book.city?.trim();
     if (city) out.city = city;
+    if (book.gift) out.gift = true;
   }
   if (location) {
     out.lat = location.lat;

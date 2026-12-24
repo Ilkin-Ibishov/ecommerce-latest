@@ -28,10 +28,15 @@ ORDERS.push({
 type CourierOrder = Record<string, unknown> & { id: string };
 const byId = (body: CourierOrder[], id: string) => body.find((o) => o.id === id)!;
 const TRANSFERS = [{ order_id: "ord-1", amount: 15 }];
+// #287: ord-1 is a gift; the delivered ord-2 has a gift row too, which the courier no longer gets.
+const GIFTS = [
+  { order_id: "ord-1", recipient_name: "Leyla", recipient_phone: "+994505556677", call_first: "recipient", hide_prices: true, payer: "sender" },
+  { order_id: "ord-2", recipient_name: "Old", recipient_phone: "+994505556600", call_first: "sender", hide_prices: false, payer: "sender" },
+];
 
 function mockSupabase() {
   const from = vi.fn((table: string) => {
-    const data = table === "orders" ? ORDERS : table === "order_transfers" ? TRANSFERS : [];
+    const data = table === "orders" ? ORDERS : table === "order_transfers" ? TRANSFERS : table === "order_recipients" ? GIFTS : [];
     const chain: Record<string, unknown> = {
       select: () => chain, eq: () => chain, or: () => chain, order: () => chain,
       limit: () => chain, in: () => chain, is: () => chain,
@@ -61,6 +66,14 @@ describe("GET /courier/orders", () => {
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
   afterAll(() => new Promise<void>((r) => server.close(() => r())));
+
+  it("#287 gives the gift recipient for an open delivery only", async () => {
+    const body = await readJson<CourierOrder[]>(await fetch(`${base}/courier/orders`));
+    expect(byId(body, "ord-1").gift).toEqual({
+      recipient_name: "Leyla", recipient_phone: "+994505556677", call_first: "recipient", hide_prices: true, payer: "sender" });
+    expect(byId(body, "ord-2").gift).toBeNull();
+    expect(byId(body, "ord-3").gift).toBeNull();
+  });
 
   it("reads order_transfers through createStoreDb without throwing", async () => {
     const res = await fetch(`${base}/courier/orders`);

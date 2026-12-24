@@ -81,6 +81,7 @@ const STORE_AWARE: Record<string, boolean> = {
   break_bundles: true,
   // S10 delivery: each calls assert_row_in_store on the order or user first, or works only in default_store_id().
   place_order_with_delivery: true,
+  place_recipient_order: true,
   place_manual_order_with_delivery: true,
   edit_order_with_delivery: true,
   // #499: calls assert_row_in_store on the order and the acting user first.

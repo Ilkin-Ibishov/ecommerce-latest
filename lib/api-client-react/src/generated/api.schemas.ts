@@ -437,6 +437,34 @@ export interface MapPoint {
   lng: number;
 }
 
+export type CourierOrderGiftCallFirst = typeof CourierOrderGiftCallFirst[keyof typeof CourierOrderGiftCallFirst];
+
+
+export const CourierOrderGiftCallFirst = {
+  sender: 'sender',
+  recipient: 'recipient',
+} as const;
+
+export type CourierOrderGiftPayer = typeof CourierOrderGiftPayer[keyof typeof CourierOrderGiftPayer];
+
+
+export const CourierOrderGiftPayer = {
+  sender: 'sender',
+  recipient: 'recipient',
+} as const;
+
+/**
+ * #287. The gift's recipient. customer_name and customer_phone stay the sender's.
+ */
+export interface CourierOrderGift {
+  recipient_name: string;
+  recipient_phone: string;
+  call_first: CourierOrderGiftCallFirst;
+  /** A surprise; the courier names no amount to the recipient. */
+  hide_prices: boolean;
+  payer: CourierOrderGiftPayer;
+}
+
 export interface CourierOrder {
   id: string;
   status: string;
@@ -467,6 +495,8 @@ export interface CourierOrder {
   total: number;
   /** The total minus transfers recorded on the order. */
   to_collect: number;
+  /** #287. Set on a gift order while the delivery is open; null otherwise. */
+  gift?: CourierOrderGift | null;
   created_at: string;
   updated_at: string;
   items: CourierOrderLine[];
@@ -3054,6 +3084,57 @@ export type CreateOrderRequestItemsItem = {
   quantity: number;
 };
 
+/**
+ * sender (default) pays in advance; recipient pays at the door only where the store allows it (400 recipient_invalid).
+ */
+export type OrderRecipientInputPayer = typeof OrderRecipientInputPayer[keyof typeof OrderRecipientInputPayer];
+
+
+export const OrderRecipientInputPayer = {
+  sender: 'sender',
+  recipient: 'recipient',
+} as const;
+
+/**
+ * Who the courier calls first (default sender).
+ */
+export type OrderRecipientInputCallFirst = typeof OrderRecipientInputCallFirst[keyof typeof OrderRecipientInputCallFirst];
+
+
+export const OrderRecipientInputCallFirst = {
+  sender: 'sender',
+  recipient: 'recipient',
+} as const;
+
+/**
+ * #287. Sends the order as a gift; only on a store with the gift module on (400 recipient_order_unavailable). delivery_address is the recipient's; a pickup method is refused (400 recipient_needs_delivery).
+ */
+export interface OrderRecipientInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  recipient_name: string;
+  /**
+     * An Azerbaijani number; the courier may call it.
+     * @maxLength 30
+     */
+  recipient_phone: string;
+  /** @maxLength 150 */
+  card_text?: string | null;
+  /**
+     * Who the card is from; empty sends it anonymously.
+     * @maxLength 60
+     */
+  card_from?: string | null;
+  /** sender (default) pays in advance; recipient pays at the door only where the store allows it (400 recipient_invalid). */
+  payer?: OrderRecipientInputPayer;
+  /** No prices on the packing slip (default true); ignored when the recipient pays. */
+  hide_prices?: boolean;
+  /** Who the courier calls first (default sender). */
+  call_first?: OrderRecipientInputCallFirst;
+}
+
 export interface CreateOrderRequest {
   /**
      * S10. A name from GET /delivery-cities. Required when the store has delivery methods, except for pickup (#508).
@@ -3104,6 +3185,7 @@ export interface CreateOrderRequest {
   displayed_total: number;
   /** @minimum 0 */
   displayed_delivery_fee?: number | null;
+  gift?: OrderRecipientInput | null;
 }
 
 export interface PreparingStepState {

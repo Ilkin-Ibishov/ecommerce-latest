@@ -32,6 +32,7 @@ import { OrderAddressPanel } from "./order-detail/OrderAddressPanel";
 import { OrderDeliveryWindowPanel } from "./order-detail/OrderDeliveryWindowPanel";
 import { isOrderLate } from "@/lib/order-due";
 import { OrderAttemptsPanel } from "./order-detail/OrderAttemptsPanel";
+import { OrderGiftPanel, useOrderRecipient } from "./order-detail/OrderGiftPanel";
 import { useDeliveredByItem } from "./order-detail/refused-lines";
 
 import { dButtonVariants } from "@/components/ui/button";
@@ -55,6 +56,8 @@ export default function OrderDetailPage({ id }: { id: string }) {
   const notif = useOrderNotifications({ id, saved, feeSaved, setError, apiError, enabled: isOwner && !roleLoading });
   const desk = useOrderDesk(id, () => void loadOrder(true));
   const delivered = useDeliveredByItem(id, order?.status);
+  // #287: the gift part of the order, when it is one.
+  const gift = useOrderRecipient(id);
   const linked = new URLSearchParams(window.location.search).get("linked") === "1";
   // Sellers move orders into preparing too, so they read the step from a route open to them.
   const preparingEnabled = usePreparingStep(!roleLoading);
@@ -156,6 +159,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       <div className={cn("grid items-start gap-5 md:gap-6", seesSide && "lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]")}>
         <div className="min-w-0 space-y-5 md:space-y-6">
           <OrderSummaryCards order={order} delivered={delivered} />
+          {gift && <OrderGiftPanel orderId={order.id} gift={gift} status={order.status} toCollect={Number(desk.mark?.to_collect ?? 0)} />}
 
           {manages && <OrderCourierPanel order={order} onChanged={() => void loadOrder(true)} />}
           <OrderDeliveryWindowPanel order={order} canEdit={manages} onSaved={() => void loadOrder(true)} />

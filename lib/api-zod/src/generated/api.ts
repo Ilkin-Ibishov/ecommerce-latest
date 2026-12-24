@@ -103,6 +103,14 @@ export const createOrderBodyDisplayedTotalMin = 0;
 
 export const createOrderBodyDisplayedDeliveryFeeMin = 0;
 
+export const createOrderBodyGiftOneRecipientNameMax = 120;
+
+export const createOrderBodyGiftOneRecipientPhoneMax = 30;
+
+export const createOrderBodyGiftOneCardTextMax = 150;
+
+export const createOrderBodyGiftOneCardFromMax = 60;
+
 
 
 export const CreateOrderBody = zod.object({
@@ -145,7 +153,16 @@ export const CreateOrderBody = zod.object({
   "notes": zod.string().max(createOrderBodyNotesMax).nullish(),
   "coupon_code": zod.string().max(createOrderBodyCouponCodeMax).optional(),
   "displayed_total": zod.number().min(createOrderBodyDisplayedTotalMin),
-  "displayed_delivery_fee": zod.number().min(createOrderBodyDisplayedDeliveryFeeMin).nullish()
+  "displayed_delivery_fee": zod.number().min(createOrderBodyDisplayedDeliveryFeeMin).nullish(),
+  "gift": zod.object({
+  "recipient_name": zod.string().min(1).max(createOrderBodyGiftOneRecipientNameMax),
+  "recipient_phone": zod.string().max(createOrderBodyGiftOneRecipientPhoneMax).describe('An Azerbaijani number; the courier may call it.'),
+  "card_text": zod.string().max(createOrderBodyGiftOneCardTextMax).nullish(),
+  "card_from": zod.string().max(createOrderBodyGiftOneCardFromMax).nullish().describe('Who the card is from; empty sends it anonymously.'),
+  "payer": zod.enum(['sender', 'recipient']).optional().describe('sender (default) pays in advance; recipient pays at the door only where the store allows it (400 recipient_invalid).'),
+  "hide_prices": zod.boolean().optional().describe('No prices on the packing slip (default true); ignored when the recipient pays.'),
+  "call_first": zod.enum(['sender', 'recipient']).optional().describe('Who the courier calls first (default sender).')
+}).describe('#287. Sends the order as a gift; only on a store with the gift module on (400 recipient_order_unavailable). delivery_address is the recipient\'s; a pickup method is refused (400 recipient_needs_delivery).').nullish()
 })
 
 
@@ -6132,6 +6149,13 @@ export const ListCourierOrdersResponseItem = zod.object({
   "courier_note": zod.string().nullable(),
   "total": zod.number(),
   "to_collect": zod.number().describe('The total minus transfers recorded on the order.'),
+  "gift": zod.object({
+  "recipient_name": zod.string(),
+  "recipient_phone": zod.string(),
+  "call_first": zod.enum(['sender', 'recipient']),
+  "hide_prices": zod.boolean().describe('A surprise; the courier names no amount to the recipient.'),
+  "payer": zod.enum(['sender', 'recipient'])
+}).describe('#287. The gift\'s recipient. customer_name and customer_phone stay the sender\'s.').nullish().describe('#287. Set on a gift order while the delivery is open; null otherwise.'),
   "created_at": zod.string(),
   "updated_at": zod.string(),
   "items": zod.array(zod.object({
