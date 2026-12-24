@@ -122,6 +122,11 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST146: { status: 409, error: "invalid_pickup_handover" },
   ST147: { status: 409, error: "pickup_payment_required" },
   ST152: { status: 403, error: "plan_limit_reached" },
+  // #658 product status: archived and hidden products, and what an archive refuses.
+  ST215: { status: 409, error: "product_archived" },
+  ST216: { status: 409, error: "product_not_sold_online" },
+  ST217: { status: 409, error: "product_in_gift_box" },
+  ST218: { status: 409, error: "gift_box_batch_open" },
   // S11 customer returns.
   ST160: { status: 400, error: "invalid_input" },
   ST161: { status: 409, error: "immutable_record" },

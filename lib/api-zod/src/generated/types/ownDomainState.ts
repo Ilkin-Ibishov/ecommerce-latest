@@ -7,10 +7,15 @@
  */
 import type { OwnDomain } from './ownDomain';
 import type { OwnDomainDnsRecord } from './ownDomainDnsRecord';
+import type { OwnDomainStateStatus } from './ownDomainStateStatus';
 
 export interface OwnDomainState {
   allowed: boolean;
+  /** A new own domain needs a paid Pro period in force (a store from before plans keeps only one it has). */
+  can_add?: boolean;
   until?: string | null;
+  /** Known without asking hosting (active, or TXT not yet found); null until the owner presses Check. */
+  status?: OwnDomainStateStatus;
   domain?: OwnDomain | null;
   records: OwnDomainDnsRecord[];
 }

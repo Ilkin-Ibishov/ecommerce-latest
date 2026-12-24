@@ -124,7 +124,23 @@ describe("CAT-003 API: GET /admin/products aggregates variant on_hand, filters a
 
     const res = await invokeGetProducts({ flag: "low_stock" });
     expect(res.status).toBe(200);
-    expect(mock.inCalls).toEqual([{ col: "id", vals: ["p-signal"] }]);
+    expect(mock.inCalls).toEqual([{ col: "id", vals: ["p-signal"] }, { col: "status", vals: ["active", "hidden"] }]);
     expect((res.body as { products: Array<{ id: string }> }).products.map((p) => p.id)).toEqual(["p-signal"]);
+  });
+
+  // #658: archived products leave the default list and have a filter of their own; each item carries its status.
+  it("lists active and hidden products by default, archived ones only under status=archived", async () => {
+    const mock = makeListAdmin([{ ...makeRow("p-hidden", [{ id: "v-h", on_hand: 1 }]), status: "hidden" }]);
+    mocks.mockAdmin = mock.admin;
+    const res = await invokeGetProducts({});
+    expect(res.status).toBe(200);
+    expect(mock.inCalls).toEqual([{ col: "status", vals: ["active", "hidden"] }]);
+    expect((res.body as { products: Array<{ status: string }> }).products[0]!.status).toBe("hidden");
+    expect(mock.getSelectedCols()).toContain("status");
+
+    const archived = makeListAdmin([]);
+    mocks.mockAdmin = archived.admin;
+    await invokeGetProducts({ status: "archived" });
+    expect(archived.inCalls).toEqual([]);
   });
 });

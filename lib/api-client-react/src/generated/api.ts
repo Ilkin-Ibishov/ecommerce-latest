@@ -65,6 +65,8 @@ import type {
   BulkFlagRequest,
   BulkFlagResult,
   BulkIdsRequest,
+  BulkStatusRequest,
+  BulkStatusResult,
   CancelAssemblyBatch200,
   CancelAssemblyBatch409,
   CashCloseApprovalRequest,
@@ -14817,6 +14819,78 @@ export const useBulkSetProductFlag = <TError = ErrorType<ErrorResponse | BulkFla
         TContext
       > => {
       return useMutation(getBulkSetProductFlagMutationOptions(options));
+    }
+
+export const getBulkSetProductStatusUrl = () => {
+
+
+
+
+  return `/api/admin/products/bulk-status`
+}
+
+/**
+ * #658. Sets the status of each product on its own: one that cannot change is reported in failed with the database's reason (product_in_gift_box with the boxes in detail, gift_box_batch_open, plan_limit_reached) and the others still change. Each changed product writes hide_product, archive_product or restore_product to the store's log. Restore means status active.
+ * @summary Hide, archive or restore products
+ */
+export const bulkSetProductStatus = async (bulkStatusRequest: BulkStatusRequest, options?: RequestInit): Promise<BulkStatusResult> => {
+
+  return customFetch<BulkStatusResult>(getBulkSetProductStatusUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      bulkStatusRequest,)
+  }
+);}
+
+
+
+
+export const getBulkSetProductStatusMutationOptions = <TError = ErrorType<ErrorResponse | BulkStatusResult>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkSetProductStatus>>, TError,{data: BodyType<BulkStatusRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof bulkSetProductStatus>>, TError,{data: BodyType<BulkStatusRequest>}, TContext> => {
+
+const mutationKey = ['bulkSetProductStatus'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bulkSetProductStatus>>, {data: BodyType<BulkStatusRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  bulkSetProductStatus(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BulkSetProductStatusMutationResult = NonNullable<Awaited<ReturnType<typeof bulkSetProductStatus>>>
+    export type BulkSetProductStatusMutationBody = BodyType<BulkStatusRequest>
+    export type BulkSetProductStatusMutationError = ErrorType<ErrorResponse | BulkStatusResult>
+
+    /**
+ * @summary Hide, archive or restore products
+ */
+export const useBulkSetProductStatus = <TError = ErrorType<ErrorResponse | BulkStatusResult>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkSetProductStatus>>, TError,{data: BodyType<BulkStatusRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof bulkSetProductStatus>>,
+        TError,
+        {data: BodyType<BulkStatusRequest>},
+        TContext
+      > => {
+      return useMutation(getBulkSetProductStatusMutationOptions(options));
     }
 
 export const getUpdateAdminProductUrl = (id: string,) => {

@@ -65,15 +65,15 @@ export async function loadPaidPlans(now: Date = new Date(), storeIds?: readonly 
 
 export type UsageResource = "products" | "staff_seats";
 
-/** Live counts that plan limits apply to. Products: every product (products cannot be hidden yet, gap G-S15-1). */
+/**
+ * Live counts that plan limits apply to. Products (rule 07, #658): active products, plus hidden and archived ones
+ * while they still have stock, counted by the database's plan_product_count so the API and the limit trigger agree.
+ */
 export async function countPlanUsage(storeId: string, resource: UsageResource): Promise<number> {
   if (resource === "products") {
-    const { count, error } = await db()
-      .from("products")
-      .select("id", { count: "exact", head: true })
-      .eq("store_id", storeId);
+    const { data, error } = await db().rpc("plan_product_count", { p_store_id: storeId });
     if (error) throw new PlanReadError(`product count failed: ${error.message}`);
-    return count ?? 0;
+    return Number(data ?? 0);
   }
   const { count, error } = await db()
     .from("users")
