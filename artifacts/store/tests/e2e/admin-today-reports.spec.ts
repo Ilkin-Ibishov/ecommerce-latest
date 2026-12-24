@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { ADMIN_STATE, STAFF_STATE, loginAsAdmin } from "../helpers/admin-auth";
 
 /**
- * E2E: Bu gün (/admin) and Hesabatlar (/admin/reports), NAV-1.
+ * E2E: Bu gün (/admin) and Sifarişlər › Hesabat (/admin/reports), NAV-1.
  * AC6: the owner's Today shows the three tiles, the queue and the reports link, and no table or 7D picker.
  * AC7: the owner's Reports shows the period picker and the basket figure.
  * A seller is turned away from Reports with the admin-only panel.
@@ -23,13 +23,13 @@ test.describe("Today and Reports (owner)", () => {
     await expect(page.getByRole("heading", { name: "Waiting for you" })).toBeVisible();
     await expect(page.getByRole("link", { name: "All numbers and reports →" })).toBeVisible();
     await expect(page.locator("table")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "7D" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "7 days", exact: true })).toHaveCount(0);
   });
 
-  test("Reports shows the 7D/30D picker and the average basket", async ({ page }) => {
+  test("Reports shows the 7 and 30 days picker and the average basket", async ({ page }) => {
     await page.goto("/admin/reports");
-    await expect(page.getByRole("button", { name: "7D" })).toBeVisible({ timeout: 20000 });
-    await expect(page.getByRole("button", { name: "30D" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "7 days", exact: true })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("button", { name: "30 days", exact: true })).toBeVisible();
     await expect(page.getByText("Average basket")).toBeVisible();
   });
 });

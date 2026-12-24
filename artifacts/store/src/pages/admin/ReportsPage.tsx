@@ -12,7 +12,7 @@ import { SalesByDay } from "./dashboard/RevenueCharts";
 import { BreakdownBars } from "./dashboard/BreakdownBars";
 import { TopProductsTable, RecentOrdersTable } from "./dashboard/DashboardTables";
 
-// Pul › Hesabatlar (route /admin/reports): the period's numbers and lists that used to sit on Bu gün.
+// Sifarişlər › Hesabat (route /admin/reports; Pul audit 2026-12-24: these are order numbers): the period's numbers and lists that used to sit on Bu gün.
 export default function ReportsPage() {
   const { t } = useI18n();
   const [reloadNonce, setReloadNonce] = useState(0);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { toCents } from "@/components/admin/counter/payments";
 import { cashGet, cashPost, newClientKey, whatsappLink } from "@/components/admin/cash/cash-api";
 import { formatDateTime } from "@/lib/format-date";
+import { formatAzn } from "@/lib/format-money";
 import { CourierOrdersTable, type Selection, type SettleOrder } from "@/components/admin/cash/CourierOrdersTable";
 import { useCashAction } from "@/components/admin/cash/use-cash-action";
 
@@ -39,6 +40,7 @@ export default function CourierHandoverPage() {
   const [tick, setTick] = useState(0);
   const [receipt, setReceipt] = useState<string | null>(null);
   const { busy, message, setMessage, run } = useCashAction();
+  const formRef = useRef<HTMLElement>(null);
   const setSelection = (s: Selection) => { setSelectionRaw(s); setKey(newClientKey()); };
   const setCash = (v: string) => { setCashRaw(v); setKey(newClientKey()); };
 
@@ -73,7 +75,7 @@ export default function CourierHandoverPage() {
     setKey(newClientKey());
     setTick((n) => n + 1);
     const saved = r.status === "waiting_owner" ? t("Admin.Cash.handoverWaits") : t("Admin.Cash.handoverSaved");
-    const azn = (n: number) => `${n.toFixed(2)} AZN`;
+    const azn = formatAzn;
     const notes = seesMoney ? [
       r.shortfall > 0 ? t("Admin.Cash.handoverShortfall").replace("{amount}", azn(r.shortfall)) : "",
       (r.debt_paid ?? 0) > 0 ? t("Admin.Cash.handoverDebtPaid").replace("{amount}", azn(r.debt_paid ?? 0)) : "",
@@ -98,8 +100,19 @@ export default function CourierHandoverPage() {
       </Field>
       </div>
       {courier && <CourierOrdersTable rows={orders} loading={loading} selection={selection} onChange={setSelection} />}
+      {courier && lines.length > 0 && can("counter.manage") && (
+        // Phones: with many orders the form is far below, so the picked count and cash stay in view until it.
+        <div className="sticky bottom-[calc(var(--admin-bottom-nav-h,0px)+0.75rem)] z-20 flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3 shadow-lg md:hidden">
+          <span className="text-sm font-medium text-ink">
+            {t("Admin.Cash.selectedBar").replace("{n}", String(lines.length)).replace("{amount}", formatAzn(expected))}
+          </span>
+          <Button type="button" size="sm" variant="accent" onClick={() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+            {t("Admin.Cash.goToHandover")}
+          </Button>
+        </div>
+      )}
       {courier && orders.length > 0 && can("counter.manage") && (
-        <section className="d-rise space-y-4 rounded-2xl bg-muted p-4 md:max-w-xl md:p-6">
+        <section ref={formRef} className="d-rise space-y-4 rounded-2xl bg-muted p-4 md:max-w-xl md:p-6">
           <p className="flex flex-col gap-1 text-sm text-muted-foreground">
             {t("Admin.Cash.expectedCash")}
             <Money value={expected} className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink" />

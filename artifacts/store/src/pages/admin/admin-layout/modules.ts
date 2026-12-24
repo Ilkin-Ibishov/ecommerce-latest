@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, ScanLine, ShoppingCart, Package, Boxes, Landmark, Users, Store, Settings2, Bell, History, TrendingUp, UserCog,
+  LayoutDashboard, ScanLine, ShoppingCart, Package, Boxes, Landmark, Users, Store, Settings2, Bell, History, UserCog,
   type LucideIcon,
 } from "lucide-react";
 import { LEGACY_HIDDEN_FOR_STAFF, isOwner, permits, type AdminAccess } from "@/lib/admin-access";
@@ -63,6 +63,7 @@ export const MODULES: readonly NavModule[] = [
       { href: "/admin/reservations", labelKey: "Admin.Nav.reservations", perm: "orders.view|counter.view", badge: "holds_overdue" },
       { href: "/admin/returns", labelKey: "Admin.Nav.returns", perm: "orders.view|counter.view" },
       { href: "/admin/courier-units", labelKey: "Admin.Nav.courierUnits", perm: "orders.view" },
+      { href: "/admin/reports", labelKey: "Admin.Nav.tabReports", perm: "money.view" },
     ] },
   { key: "products", labelKey: "Admin.Nav.products", icon: Package,
     action: { labelKey: "Admin.Products.newProduct", href: "/admin/products/new", perm: "products.manage" }, tabs: [
@@ -85,7 +86,7 @@ export const MODULES: readonly NavModule[] = [
     { href: "/admin/cash", labelKey: "Admin.Nav.cash", perm: "counter.view" },
     { href: "/admin/cash/courier", labelKey: "Admin.Nav.cashCourier", perm: "counter.view" },
     { href: "/admin/counter/debts", labelKey: "Admin.Nav.counterDebts", perm: "counter.view", also: ["/admin/counter/customers"] },
-    { href: "/admin/reports", labelKey: "Admin.Nav.tabReports", perm: "money.view", also: ["/admin/margins"] },
+    { href: "/admin/margins", labelKey: "Admin.Nav.margins", perm: "money.view" },
   ] },
   { key: "customers", labelKey: "Admin.Nav.customers", icon: Users, tabs: [
     { href: "/admin/users", labelKey: "Admin.Nav.customers", perm: "customers.view" },
@@ -115,7 +116,6 @@ export const ALL_MODULES: readonly ModuleKey[] = MODULES.map((m) => m.key);
 export const PALETTE_EXTRAS: readonly (NavTab & { icon: LucideIcon })[] = [
   { href: "/admin/notifications", labelKey: "Admin.Nav.notifications", icon: Bell },
   { href: "/admin/cash/history", labelKey: "Admin.Nav.cashHistory", icon: History, perm: "money.view" },
-  { href: "/admin/margins", labelKey: "Admin.Nav.margins", icon: TrendingUp, perm: "money.view" },
 ];
 
 /**
@@ -203,7 +203,7 @@ function owns(prefix: string, location: string): boolean {
 
 /**
  * The module and tab that own a path: the longest tab href or `also` prefix that is the path or a parent of it,
- * so /admin/counter/debts is Money › Debts, not Till, and /admin/reports/losses is Stock, not Money › Reports.
+ * so /admin/counter/debts is Money › Debts, not Till, and /admin/reports/losses is Stock, not Orders › Report.
  */
 export function activeRoute(
   location: string,

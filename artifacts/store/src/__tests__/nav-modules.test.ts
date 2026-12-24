@@ -83,8 +83,8 @@ describe("NAV-1 module map", () => {
     expect(at("/admin/counter/customers/abc")).toBe("money:/admin/counter/debts");
     expect(at("/admin/counter/receipt/abc")).toBe("till:/admin/counter/sales");
     expect(at("/admin/reports/losses")).toBe("stock:/admin/reports/losses");
-    expect(at("/admin/reports")).toBe("money:/admin/reports");
-    expect(at("/admin/margins")).toBe("money:/admin/reports");
+    expect(at("/admin/reports")).toBe("orders:/admin/reports");
+    expect(at("/admin/margins")).toBe("money:/admin/margins");
     expect(at("/admin/cash/history")).toBe("money:/admin/cash");
     expect(at("/admin/gift-boxes/abc")).toBe("products:/admin/gift-boxes");
     expect(at("/admin/inventory/reorder")).toBe("stock:/admin/inventory/reorder");
@@ -105,6 +105,6 @@ describe("NAV-1 module map", () => {
 
   it("palette extras keep the pages that left the menu, by today's role rule", () => {
     expect(PALETTE_EXTRAS.filter((p) => canSee(SELLER, p)).map((p) => p.href)).toEqual(["/admin/notifications"]);
-    expect(PALETTE_EXTRAS.filter((p) => canSee(OWNER, p))).toHaveLength(3);
+    expect(PALETTE_EXTRAS.filter((p) => canSee(OWNER, p))).toHaveLength(2);
   });
 });
