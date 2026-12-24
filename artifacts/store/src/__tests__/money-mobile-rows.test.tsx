@@ -46,3 +46,11 @@ describe("DataTable mobileRow", () => {
     expect(screen.queryByRole("listitem")).toBeNull();
   });
 });
+
+describe("margin rows", async () => {
+  const { marginPercentText } = await import("@/components/admin/margin-rows");
+  it("shows the percent with one decimal, and a dash when no cost was kept", () => {
+    expect(marginPercentText({ units_sold: 2, revenue: 100, cogs: 50, gross_margin: 50, margin_percent: 50 })).toBe("50.0%");
+    expect(marginPercentText({ units_sold: 2, revenue: 100, cogs: 0, gross_margin: 100, margin_percent: 100 })).toBe("—");
+  });
+});
