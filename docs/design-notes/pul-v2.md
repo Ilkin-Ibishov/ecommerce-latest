@@ -27,3 +27,11 @@ canvas (https://claude.ai/artifact/5BJqwKreTXnyuZy3sA1c3S). The owner agreed to 
 - Data: `useMoneyPlaces` reads the existing routes (cash box, bank, courier holdings, counter debts) in parallel; a part
   that fails is left out, never shown as 0. `CourierHeld.oldest` is the earliest delivered order a courier still holds.
 - Tab names stay as they are, so the e2e access test is unchanged; the limits are fixed in code for now.
+
+## PR2
+- One Money tab **Alınacaq pul** (`/admin/money/receivable`) replaces the tabs "Kuryerdən pul" and "Borclar"; the
+  hand-over and debt pages stay and keep that tab current. Couriers: what each holds, the oldest order's age and
+  "Təhvil al" (opens the hand-over with the courier picked, `?courier=`), plus courier shortfalls. Customers: oldest
+  debt first, over-limit in red, and "Xatırlat", which only opens WhatsApp on the owner's phone with a ready text.
+  A seller without money.view sees the couriers without amounts. Orders are not pre-ticked on the hand-over yet,
+  because each one still needs cash or card picked.

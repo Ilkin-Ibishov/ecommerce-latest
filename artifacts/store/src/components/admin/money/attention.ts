@@ -47,7 +47,7 @@ export function buildAttention(t: T, places: MoneyPlaces, opts: { linesWithoutCo
     const days = daysSince(c.oldest, now);
     if (days === null || days < ATTENTION_LIMITS.courierDays) continue;
     items.push({
-      key: `courier-${c.courier_id}`, tone: "warning", href: "/admin/cash/courier", action: t("Admin.MoneyV2.attnCourierAction"),
+      key: `courier-${c.courier_id}`, tone: "warning", href: `/admin/cash/courier?courier=${c.courier_id}`, action: t("Admin.MoneyV2.attnCourierAction"),
       title: fill(t("Admin.MoneyV2.attnCourierTitle"), { name: c.full_name, amount: formatAzn(c.total) }),
       meta: fill(t("Admin.MoneyV2.attnCourierMeta"), { n: c.orders, d: days }),
     });

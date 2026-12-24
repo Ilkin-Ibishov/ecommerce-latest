@@ -36,7 +36,7 @@ describe("Sizdən gözləyir", () => {
     };
     const items = buildAttention(t, places, { now: NOW });
     expect(items.map((i) => i.key)).toEqual(["till", "courier-k-1", "debt-c-1"]);
-    expect(items.map((i) => i.href)).toEqual(["/admin/cash", "/admin/cash/courier", "/admin/counter/customers/c-1"]);
+    expect(items.map((i) => i.href)).toEqual(["/admin/cash", "/admin/cash/courier?courier=k-1", "/admin/counter/customers/c-1"]);
     expect(items[2].tone).toBe("danger");
   });
 

@@ -31,6 +31,7 @@ export default {
     courierUnits: "Kuryerdəki mallar",
     cash: "Kassadakı pul",
     cashCourier: "Kuryerdən pul",
+    receivable: "Alınacaq pul",
     cashHistory: "Kassa tarixçəsi",
     money: "Pul",
     lossReport: "İtkilər",

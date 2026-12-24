@@ -84,8 +84,10 @@ export const MODULES: readonly NavModule[] = [
   { key: "money", labelKey: "Admin.Nav.money", icon: Landmark, tabs: [
     { href: "/admin/money", labelKey: "Admin.Nav.tabSummary", perm: "money.view" },
     { href: "/admin/cash", labelKey: "Admin.Nav.cash", perm: "counter.view" },
-    { href: "/admin/cash/courier", labelKey: "Admin.Nav.cashCourier", perm: "counter.view" },
-    { href: "/admin/counter/debts", labelKey: "Admin.Nav.counterDebts", perm: "counter.view", also: ["/admin/counter/customers"] },
+    // Pul v2 (docs/design-notes/pul-v2.md): one tab for money that is the shop's but not in hand yet. The courier
+    // hand-over and the debt list stay as pages under it.
+    { href: "/admin/money/receivable", labelKey: "Admin.Nav.receivable", perm: "counter.view",
+      also: ["/admin/cash/courier", "/admin/counter/debts", "/admin/counter/customers"] },
     { href: "/admin/margins", labelKey: "Admin.Nav.margins", perm: "money.view" },
   ] },
   { key: "customers", labelKey: "Admin.Nav.customers", icon: Users, tabs: [
