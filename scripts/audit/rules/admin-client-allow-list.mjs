@@ -16,7 +16,7 @@ export default {
       'artifacts/api-server/src/middlewares/requireCourier.ts',
       'artifacts/api-server/src/middlewares/requireUser.ts',
       'artifacts/api-server/src/routes/store-by-host.ts',
-      'artifacts/api-server/src/lib/asset-uploader.ts', // storage only, no table queries; paths start with the store id
+      'artifacts/api-server/src/lib/object-storage.ts', // storage fallback only, no table queries; paths start with the store id
       'artifacts/api-server/src/lib/request-store.ts', // store_domains host lookup (sign-in store)
       'artifacts/api-server/src/lib/otp.ts', // every query and RPC takes the store id as a parameter (store-keyed OTP)
       'artifacts/api-server/src/lib/notifications.ts', // store id is passed in or derived from the order; inserts stamp store_id

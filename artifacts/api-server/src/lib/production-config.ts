@@ -1,5 +1,6 @@
 import { isProductionRuntime } from "./runtime-env";
 import { resolveSupabaseEnv } from "./env";
+import { R2_ENV_KEYS } from "./r2-client";
 
 /**
  * S16 launch gate: settings a real deployment must have, checked once before listen().
@@ -60,6 +61,19 @@ export function checkProductionConfig(env: NodeJS.ProcessEnv): ProductionConfigR
 
   for (const [name, why] of RECOMMENDED) {
     if ((env[name] ?? "").trim() === "") warnings.push(`${name} is not set: ${why}`);
+  }
+
+  const r2Set = R2_ENV_KEYS.filter((k) => (env[k] ?? "").trim() !== "");
+  if (r2Set.length > 0 && r2Set.length < R2_ENV_KEYS.length) {
+    const missing = R2_ENV_KEYS.filter((k) => (env[k] ?? "").trim() === "");
+    errors.push(`Incomplete R2 configuration; missing: ${missing.join(", ")}`);
+  } else if (r2Set.length === 0) {
+    warnings.push("R2_ACCOUNT_ID is not set: media uploads fall back to Supabase Storage");
+  } else {
+    const r2PublicUrl = (env.R2_PUBLIC_URL ?? "").trim();
+    if (!r2PublicUrl.startsWith("https://")) {
+      errors.push("R2_PUBLIC_URL must use https:// in production");
+    }
   }
   return { production, errors, warnings };
 }
