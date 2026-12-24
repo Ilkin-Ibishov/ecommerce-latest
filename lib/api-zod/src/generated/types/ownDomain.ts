@@ -10,5 +10,8 @@ export interface OwnDomain {
   hostname: string;
   www: string;
   txt_verified: boolean;
+  /** True when the apex or, after the www fallback, www is the store's primary host. */
   is_primary: boolean;
+  /** The host customers land on (the apex, or www when the apex cannot point at us); null until active. */
+  primary_host?: string | null;
 }

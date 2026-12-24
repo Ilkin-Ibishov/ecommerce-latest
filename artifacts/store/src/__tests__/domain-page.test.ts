@@ -88,6 +88,16 @@ describe("DomainPage", () => {
     expect(screen.getByText("Admin.Domain.pill_waiting")).toBeTruthy();
   });
 
+  it("tells the owner to forward the root to www when www became the main address", async () => {
+    route({
+      "GET /api/admin/domain": () => ({ data: { allowed: true, can_add: true, domain: { ...domain, is_primary: true, primary_host: "www.gulnar.az" }, records, status: "active_www" } }),
+    });
+    render(React.createElement(DomainPage));
+    expect(await screen.findByText("Admin.Domain.wwwTitle")).toBeTruthy();
+    expect(screen.getByText("Admin.Domain.pill_active_www")).toBeTruthy();
+    expect(screen.getByText("Admin.Domain.check")).toBeTruthy();
+  });
+
   it("asks before disconnecting the domain", async () => {
     const del = vi.fn(() => ({ data: { removed: "gulnar.az" } }));
     route({

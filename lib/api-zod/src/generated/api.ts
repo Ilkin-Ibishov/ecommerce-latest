@@ -3285,12 +3285,13 @@ export const GetOwnDomainResponse = zod.object({
   "allowed": zod.boolean(),
   "can_add": zod.boolean().optional().describe('A new own domain needs a paid Pro period in force (a store from before plans keeps only one it has).'),
   "until": zod.string().nullish(),
-  "status": zod.union([zod.literal('waiting_for_txt'),zod.literal('hosting_not_configured'),zod.literal('hosting_add_failed'),zod.literal('waiting_for_dns'),zod.literal('issuing_certificate'),zod.literal('hosting_error'),zod.literal('active'),zod.literal(null)]).nullish().describe('Known without asking hosting (active, or TXT not yet found); null until the owner presses Check.'),
+  "status": zod.union([zod.literal('waiting_for_txt'),zod.literal('hosting_not_configured'),zod.literal('hosting_add_failed'),zod.literal('waiting_for_dns'),zod.literal('issuing_certificate'),zod.literal('hosting_error'),zod.literal('active'),zod.literal('active_www'),zod.literal(null)]).nullish().describe('Known without asking hosting (active, or TXT not yet found); null until the owner presses Check.'),
   "domain": zod.object({
   "hostname": zod.string(),
   "www": zod.string(),
   "txt_verified": zod.boolean(),
-  "is_primary": zod.boolean()
+  "is_primary": zod.boolean().describe('True when the apex or, after the www fallback, www is the store\'s primary host.'),
+  "primary_host": zod.string().nullish().describe('The host customers land on (the apex, or www when the apex cannot point at us); null until active.')
 }).nullish(),
   "records": zod.array(zod.object({
   "type": zod.enum(['A', 'CNAME', 'TXT']),
@@ -3329,12 +3330,13 @@ export const RemoveOwnDomainResponse = zod.object({
  */
 export const CheckOwnDomainResponse = zod.object({
   "data": zod.object({
-  "status": zod.enum(['waiting_for_txt', 'hosting_not_configured', 'hosting_add_failed', 'waiting_for_dns', 'issuing_certificate', 'hosting_error', 'active']).optional(),
+  "status": zod.enum(['waiting_for_txt', 'hosting_not_configured', 'hosting_add_failed', 'waiting_for_dns', 'issuing_certificate', 'hosting_error', 'active', 'active_www']).optional(),
   "domain": zod.object({
   "hostname": zod.string(),
   "www": zod.string(),
   "txt_verified": zod.boolean(),
-  "is_primary": zod.boolean()
+  "is_primary": zod.boolean().describe('True when the apex or, after the www fallback, www is the store\'s primary host.'),
+  "primary_host": zod.string().nullish().describe('The host customers land on (the apex, or www when the apex cannot point at us); null until active.')
 }).optional(),
   "records": zod.array(zod.object({
   "type": zod.enum(['A', 'CNAME', 'TXT']),

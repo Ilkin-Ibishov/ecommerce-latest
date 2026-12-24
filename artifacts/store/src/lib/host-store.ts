@@ -25,14 +25,40 @@ export function classifyHost(hostname: string, domain: string = platformDomain()
 }
 
 /**
- * `www.<own domain>` reaches the storefront too (Cloudflare custom hostnames, #415), but the store lives on the
- * apex: returns the apex to move to, or null. The platform's own hosts, local hosts and provider hosts stay put.
+ * True for a shop's own domain or its www (#415): not the platform or its subdomains, not local, not a provider host.
+ */
+export function isOwnDomainHost(hostname: string, domain: string = platformDomain()): boolean {
+  const host = hostname.toLowerCase();
+  if (!host.includes(".") || /^\d+(\.\d+){3}$/.test(host)) return false;
+  if (host === domain || host.endsWith(`.${domain}`)) return false;
+  return !/\.(vercel\.app|workers\.dev|pages\.dev)$/.test(host);
+}
+
+/**
+ * `www.<own domain>` and the apex both reach the storefront (Cloudflare custom hostnames, #415), but the store lives
+ * on one of them. Returns the apex for a www host, or null. The platform's own hosts and provider hosts stay put.
  */
 export function ownDomainApex(hostname: string, domain: string = platformDomain()): string | null {
   const host = hostname.toLowerCase();
   if (!host.startsWith("www.")) return null;
   const apex = host.slice(4);
-  if (!apex.includes(".") || apex === domain || apex.endsWith(`.${domain}`)) return null;
-  if (/\.(vercel\.app|workers\.dev|pages\.dev)$/.test(apex)) return null;
-  return apex;
+  return apex.includes(".") && isOwnDomainHost(apex, domain) ? apex : null;
+}
+
+/**
+ * Where an own-domain page should move to: the other half of the pair when the store says it is primary, or the
+ * apex when a www host belongs to no store ("missing", the apex is primary). Null: stay, also when the API failed.
+ */
+export function pairTarget(hostname: string, lookup: { primary_origin?: string } | "missing" | null, domain: string = platformDomain()): string | null {
+  const host = hostname.toLowerCase();
+  if (!isOwnDomainHost(host, domain) || lookup === null) return null;
+  if (lookup === "missing") return ownDomainApex(host, domain);
+  let primary = "";
+  try {
+    primary = new URL(lookup.primary_origin ?? "").hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+  const partner = host.startsWith("www.") ? host.slice(4) : `www.${host}`;
+  return primary === partner ? primary : null;
 }

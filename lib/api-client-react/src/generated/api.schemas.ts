@@ -1937,7 +1937,10 @@ export interface OwnDomain {
   hostname: string;
   www: string;
   txt_verified: boolean;
+  /** True when the apex or, after the www fallback, www is the store's primary host. */
   is_primary: boolean;
+  /** The host customers land on (the apex, or www when the apex cannot point at us); null until active. */
+  primary_host?: string | null;
 }
 
 /**
@@ -1954,6 +1957,7 @@ export const OwnDomainStateStatus = {
   issuing_certificate: 'issuing_certificate',
   hosting_error: 'hosting_error',
   active: 'active',
+  active_www: 'active_www',
 } as const;
 
 export interface OwnDomainState {
@@ -1978,6 +1982,7 @@ export const OwnDomainCheckStatus = {
   issuing_certificate: 'issuing_certificate',
   hosting_error: 'hosting_error',
   active: 'active',
+  active_www: 'active_www',
 } as const;
 
 export interface OwnDomainCheck {
