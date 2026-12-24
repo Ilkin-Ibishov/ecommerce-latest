@@ -2,6 +2,9 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { formatAzn } from "@/lib/format-money";
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { usePhoneLayout } from "@/lib/hooks/usePhoneLayout";
+import { MobileRows } from "./MobileRows";
+import { marginMobileRow } from "./margin-rows";
 
 export interface MarginContributor {
   variant_id: string;
@@ -37,6 +40,7 @@ export function MarginContributorsTable({
 }: MarginContributorsTableProps) {
   const { t } = useI18n();
   const captionId = useId();
+  const phone = usePhoneLayout();
   const [sortKey, setSortKey] = useState<SortKey>("gross_margin");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
@@ -122,6 +126,10 @@ export function MarginContributorsTable({
         <p className="text-xs text-muted-foreground py-4 text-center">{t("Admin.Margins.empty")}</p>
       ) : (
         <>
+          {phone ? (
+            <MobileRows rows={visibleRows} getRowKey={(c) => c.variant_id} label={title}
+              render={(c) => marginMobileRow(t, c.product_title, c)} />
+          ) : (
           <div className="admin-scroll-x overflow-x-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" role="region" aria-labelledby={captionId} tabIndex={0}>
             <table className="w-full min-w-[640px] text-left text-xs">
               <caption className="sr-only">{title}</caption>
@@ -170,6 +178,7 @@ export function MarginContributorsTable({
               </tbody>
             </table>
           </div>
+          )}
 
           {totalPages > 1 && (
             <div className="flex items-center justify-between pt-2 border-t border-border text-xs">

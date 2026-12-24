@@ -11,6 +11,9 @@ import { selectCategoryTitles } from "@/lib/queries/admin-reads";
 import { getTranslatedField } from "@/lib/utils";
 import { MarginKpis, type MarginKpiData } from "@/components/admin/MarginKpis";
 import { MarginContributorsTable, type MarginContributor } from "@/components/admin/MarginContributorsTable";
+import { MobileRows } from "@/components/admin/MobileRows";
+import { marginMobileRow } from "@/components/admin/margin-rows";
+import { usePhoneLayout } from "@/lib/hooks/usePhoneLayout";
 import { cn } from "@/lib/utils";
 
 import { dButtonVariants } from "@/components/ui/button";
@@ -152,6 +155,7 @@ export function buildMarginDateBounds(
 
 export default function MarginReportPage() {
   const { t, locale } = useI18n();
+  const phone = usePhoneLayout(); // Pul audit 2026-12-24: categories as phone rows
   const tRef = useRef(t);
   tRef.current = t;
   const { can, loading: roleLoading } = useAdminRole();
@@ -352,6 +356,10 @@ export default function MarginReportPage() {
                 <h3 className="font-semibold text-sm text-foreground">{t("Admin.Nav.categories")}</h3>
                 <span className="text-xs text-muted-foreground">{report.categories.length}</span>
               </div>
+              {phone ? (
+                <MobileRows rows={report.categories} getRowKey={(c) => c.category_id ?? c.category_name ?? ""} label={t("Admin.Nav.categories")}
+                  render={(c) => marginMobileRow(t, c.category_id === null ? t("Admin.Margins.uncategorized") : (c.category_name ?? ""), c)} />
+              ) : (
               <div className="admin-scroll-x overflow-x-auto">
                 <table className="w-full min-w-[540px] text-left text-xs">
                   <thead className="border-b border-border text-muted-foreground">
@@ -393,6 +401,7 @@ export default function MarginReportPage() {
                   </tbody>
                 </table>
               </div>
+              )}
             </div>
           )}
 

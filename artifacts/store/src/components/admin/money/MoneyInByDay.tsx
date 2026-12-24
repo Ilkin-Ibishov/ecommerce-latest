@@ -1,4 +1,6 @@
 import { Money } from "@/components/ui/money";
+import { MobileRows } from "@/components/admin/MobileRows";
+import { usePhoneLayout } from "@/lib/hooks/usePhoneLayout";
 import { useI18n } from "@/lib/i18n/context";
 import { formatDate } from "@/lib/format-date";
 import { MONEY_IN_KEYS, type MoneyInDay } from "./money-api";
@@ -7,9 +9,23 @@ import { MONEY_IN_KEYS, type MoneyInDay } from "./money-api";
 // included. Only the ways that took money in the period get a column.
 export function MoneyInByDay({ days }: { days: MoneyInDay[] }) {
   const { t } = useI18n();
+  const phone = usePhoneLayout();
   if (days.length === 0) return null;
   const methods = (Object.keys(MONEY_IN_KEYS) as (keyof typeof MONEY_IN_KEYS)[])
     .filter((m) => days.some((d) => d.by_method[m]));
+  // Phones: a day is one row, its total on the right and each way of paying small under the date (Pul audit 2026-12-24).
+  if (phone) {
+    return (
+      <section aria-labelledby="money-by-day-title" className="rounded-2xl border border-border bg-card p-4">
+        <h2 id="money-by-day-title" className="pb-3 text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Money.moneyByDayTitle")}</h2>
+        <MobileRows rows={days} getRowKey={(d) => d.day} render={(d) => ({
+          title: formatDate(d.day),
+          amount: <Money value={methods.reduce((s, m) => s + Math.round(Number(d.by_method[m] ?? 0) * 100), 0) / 100} />,
+          meta: methods.filter((m) => d.by_method[m]).map((m) => <>{t(MONEY_IN_KEYS[m])} <Money value={d.by_method[m] ?? 0} /></>),
+        })} />
+      </section>
+    );
+  }
   return (
     <div tabIndex={0} role="region" aria-labelledby="money-by-day-caption" className="admin-scroll-x overflow-x-auto rounded-2xl border border-border bg-card p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:p-6">
       <table className="w-full text-sm">

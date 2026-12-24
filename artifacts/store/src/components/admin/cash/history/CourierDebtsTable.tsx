@@ -47,7 +47,7 @@ export function CourierDebtsTable({ refreshKey, onChanged }: { refreshKey: numbe
   ];
   const mobileRow = (r: DebtRow): MobileRow => ({
     title: r.full_name, amount: <Money value={r.balance} />,
-    meta: [r.phone, <>{t("Admin.Cash.colShortfall")} <Money value={r.shortfall_total} /></>],
+    meta: [r.phone, r.shortfall_total > 0 ? <>{t("Admin.Cash.colShortfall")} <Money value={r.shortfall_total} /></> : null],
     footer: action(r),
   });
   return (
