@@ -14,6 +14,7 @@ import { idForAttempt, readIdempotencyKey } from "../lib/idempotency";
 import { findOrderReplay } from "../lib/order-replay";
 import { sendDbError } from "../lib/db-error";
 import { addressDetailsOf } from "../lib/address-details";
+import { recipientArg } from "../lib/order-recipient";
 import { DELIVERY_TIME_REQUIRED, isDeliveryTimeOk, lacksDeliveryTime, loadOrderSchedule, scheduleOf } from "../lib/delivery-time";
 
 const router = Router();
@@ -52,9 +53,16 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     city,
     delivery_method_id,
     delivery_time,
+    gift: giftBody,
   } = req.validatedBody as z.infer<typeof OrderBodySchema>;
   if (!isDeliveryTimeOk(delivery_time)) {
     res.status(400).json({ error: "invalid_input" });
+    return;
+  }
+  // #287: the database checks the store's gift switches in the same call as the order.
+  const gift = giftBody ? recipientArg(giftBody) : null;
+  if (gift && !gift.ok) {
+    res.status(400).json(gift.body);
     return;
   }
 
@@ -118,7 +126,7 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
       customerPhone: verifiedPhone,
       deliveryAddress,
       addressDetails: isPickup ? null : address_details,
-      addressBook: isPickup ? null : { customerAddressId: customer_address_id ?? null, save: save_address ?? false, label: address_label ?? null },
+      addressBook: isPickup ? null : { customerAddressId: customer_address_id ?? null, save: save_address ?? false, label: address_label ?? null, gift: Boolean(gift) },
       location: isPickup ? null : delivery_location ?? null,
       notes: notes ?? null,
       subtotal,
@@ -129,6 +137,7 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
       items: orderItems,
       delivery,
       deliveryTime: delivery_time ?? null,
+      gift: gift?.ok ? gift.gift : null,
     },
   );
   if (!placed.ok) {

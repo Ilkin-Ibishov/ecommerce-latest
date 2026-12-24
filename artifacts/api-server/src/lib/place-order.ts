@@ -4,6 +4,7 @@ import { isDuplicateOf } from "./idempotency";
 import { normalizePhone, validateAzPhone } from "./otp";
 import { scheduleArg, type DeliveryTimeInput } from "./delivery-time";
 import { addressArg, type AddressBookChoice, type AddressDetails, type DeliveryLocationInput } from "./address-details";
+import type { OrderRecipientArg } from "./order-recipient";
 
 export interface PlaceOrderInput {
   orderId: string;
@@ -29,6 +30,8 @@ export interface PlaceOrderInput {
   delivery?: { city: string | null; methodId: string } | null;
   /** #508: when the customer wants the order; only a store with delivery methods asks. */
   deliveryTime?: DeliveryTimeInput | null;
+  /** #287: the order is a gift (place_recipient_order writes the gift row in the same transaction). */
+  gift?: OrderRecipientArg | null;
 }
 
 export type PlaceOrderResult =
@@ -61,6 +64,10 @@ function mapError(err: RpcError): PlaceOrderResult | null {
   if (err.code === "OR020") return { ok: false, status: 400, body: { error: "delivery_date_too_far", code: "OR020" } };
   if (err.code === "OR021") return { ok: false, status: 409, body: { error: "delivery_date_unavailable", code: "OR021" } };
   if (err.code === "OR022") return { ok: false, status: 409, body: { error: "delivery_slot_full", code: "OR022" } };
+  // #287: the store's gift module is off, the gift asks for what the store does not allow, or the method is pickup.
+  if (err.code === "OR027") return { ok: false, status: 400, body: { error: "recipient_order_unavailable", code: "OR027" } };
+  if (err.code === "OR028") return { ok: false, status: 400, body: { error: "recipient_invalid", code: "OR028" } };
+  if (err.code === "OR029") return { ok: false, status: 400, body: { error: "recipient_needs_delivery", code: "OR029" } };
   // F-07 (#440): per-user pending online order cap (3).
   if (err.code === "OR014" || msg.includes("OR014") || msg.includes("Too many pending orders")) {
     return { ok: false, status: 429, body: { error: "too_many_pending_orders", code: "OR014" } };
@@ -116,9 +123,14 @@ export async function placeOrder(db: DbHandle, input: PlaceOrderInput): Promise<
       ? { ...input.addressBook, city: input.addressBook.city ?? input.delivery?.city ?? null }
       : null, input.location ?? null),
   };
-  const { error } = input.delivery
-    ? await db.rpc("place_order_with_delivery", { ...args, p_city: input.delivery.city, p_method: input.delivery.methodId, p_schedule: scheduleArg(input.deliveryTime) })
-    : await db.rpc("place_order", args);
+  const delivery = input.delivery
+    ? { p_city: input.delivery.city ?? undefined, p_method: input.delivery.methodId, p_schedule: scheduleArg(input.deliveryTime) }
+    : null;
+  const { error } = input.gift
+    ? await db.rpc("place_recipient_order", { ...args, ...delivery, p_recipient: input.gift as unknown as Json })
+    : delivery
+      ? await db.rpc("place_order_with_delivery", { ...args, ...delivery, p_city: input.delivery!.city })
+      : await db.rpc("place_order", args);
   if (!error) return { ok: true };
   const err = error as RpcError;
   // A retry with the same Idempotency-Key reaches the orders primary key; the whole call rolled back (AR-13).

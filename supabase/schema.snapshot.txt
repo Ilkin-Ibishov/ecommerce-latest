@@ -709,6 +709,16 @@ column | order_items.sku_snapshot | text
 column | order_items.store_id | uuid not null default public.default_store_id()
 column | order_items.variant_id | uuid
 column | order_items.variant_title_snapshot | text
+column | order_recipients.call_first | text not null default 'sender'::text
+column | order_recipients.card_from | text
+column | order_recipients.card_text | text
+column | order_recipients.created_at | timestamp with time zone not null default now()
+column | order_recipients.hide_prices | boolean not null default true
+column | order_recipients.order_id | uuid not null
+column | order_recipients.payer | text not null default 'sender'::text
+column | order_recipients.recipient_name | text not null
+column | order_recipients.recipient_phone | text not null
+column | order_recipients.store_id | uuid not null default public.default_store_id()
 column | order_status_history.changed_at | timestamp with time zone not null default now()
 column | order_status_history.changed_by | uuid
 column | order_status_history.id | uuid not null default gen_random_uuid()
@@ -1696,6 +1706,16 @@ constraint | order_items.order_items_quantity_check | CHECK ((quantity > 0))
 constraint | order_items.order_items_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | order_items.order_items_store_id_id_key | UNIQUE (store_id, id)
 constraint | order_items.order_items_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE SET NULL (variant_id)
+constraint | order_recipients.chk_order_recipients_pays_sees_price | CHECK (((payer = 'sender'::text) OR (NOT hide_prices)))
+constraint | order_recipients.order_recipients_call_first_check | CHECK ((call_first = ANY (ARRAY['sender'::text, 'recipient'::text])))
+constraint | order_recipients.order_recipients_card_from_check | CHECK (((card_from IS NULL) OR (char_length(card_from) <= 60)))
+constraint | order_recipients.order_recipients_card_text_check | CHECK (((card_text IS NULL) OR (char_length(card_text) <= 150)))
+constraint | order_recipients.order_recipients_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE CASCADE
+constraint | order_recipients.order_recipients_payer_check | CHECK ((payer = ANY (ARRAY['sender'::text, 'recipient'::text])))
+constraint | order_recipients.order_recipients_pkey | PRIMARY KEY (order_id)
+constraint | order_recipients.order_recipients_recipient_name_check | CHECK (((char_length(btrim(recipient_name)) >= 1) AND (char_length(btrim(recipient_name)) <= 120)))
+constraint | order_recipients.order_recipients_recipient_phone_check | CHECK (((char_length(btrim(recipient_phone)) >= 7) AND (char_length(btrim(recipient_phone)) <= 20)))
+constraint | order_recipients.order_recipients_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | order_status_history.order_status_history_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE CASCADE
 constraint | order_status_history.order_status_history_pkey | PRIMARY KEY (id)
 constraint | order_status_history.order_status_history_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
@@ -7936,6 +7956,22 @@ BEGIN
 END;
 $function$
 
+function | guard_recipient_order_prepaid() | CREATE OR REPLACE FUNCTION public.guard_recipient_order_prepaid()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.status IN ('shipped'::public.order_status, 'delivered'::public.order_status)
+     AND OLD.status IS DISTINCT FROM NEW.status
+     AND EXISTS (SELECT 1 FROM public.order_recipients AS g WHERE g.order_id = NEW.id AND g.payer = 'sender')
+     AND EXISTS (SELECT 1 FROM public.order_marks AS m WHERE m.order_id = NEW.id AND m.to_collect > 0) THEN
+    RAISE EXCEPTION 'A gift the sender pays for goes out only once it is paid in full' USING ERRCODE = 'OR026';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | hand_order_to_carrier(p_order uuid, p_actor uuid, p_carrier_name text, p_tracking_ref text, p_cost numeric) | CREATE OR REPLACE FUNCTION public.hand_order_to_carrier(p_order uuid, p_actor uuid, p_carrier_name text DEFAULT NULL::text, p_tracking_ref text DEFAULT NULL::text, p_cost numeric DEFAULT NULL::numeric)
  RETURNS TABLE(old_status text, new_status text, delivery_fee_azn numeric, total_azn numeric, restocked_count integer)
  LANGUAGE plpgsql
@@ -9017,6 +9053,56 @@ BEGIN
     RAISE EXCEPTION 'The delivery fee is now %', v_fee USING ERRCODE = 'DL004';
   END IF;
   PERFORM public.apply_order_schedule(p_order_id, p_schedule);
+  RETURN p_order_id;
+END;
+$function$
+
+function | place_recipient_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_recipient jsonb, p_city text, p_method uuid, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb, p_schedule jsonb) | CREATE OR REPLACE FUNCTION public.place_recipient_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_recipient jsonb, p_city text DEFAULT NULL::text, p_method uuid DEFAULT NULL::uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric, p_coupon_id uuid DEFAULT NULL::uuid, p_address jsonb DEFAULT NULL::jsonb, p_schedule jsonb DEFAULT NULL::jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+  v_pickup boolean;
+  v_payer text := COALESCE(NULLIF(btrim(p_recipient->>'payer'), ''), 'sender');
+  v_call text := COALESCE(NULLIF(btrim(p_recipient->>'call_first'), ''), 'sender');
+  v_hide boolean;
+BEGIN
+  IF p_recipient IS NULL OR jsonb_typeof(p_recipient) <> 'object' THEN
+    RAISE EXCEPTION 'recipient_details_required' USING ERRCODE = 'OR028';
+  END IF;
+  IF v_payer NOT IN ('sender', 'recipient') OR v_call NOT IN ('sender', 'recipient') THEN
+    RAISE EXCEPTION 'recipient_choice_unknown' USING ERRCODE = 'OR028';
+  END IF;
+
+  IF p_method IS NULL THEN
+    PERFORM public.place_order(p_order_id, p_user_id, p_customer_name, p_customer_phone, p_delivery_address,
+      p_subtotal, p_discount, p_total, p_items, p_notes, p_delivery_fee, p_coupon_id, p_address);
+  ELSE
+    PERFORM public.place_order_with_delivery(p_order_id, p_user_id, p_customer_name, p_customer_phone,
+      p_delivery_address, p_subtotal, p_discount, p_total, p_items, p_city, p_method, p_notes, p_delivery_fee,
+      p_coupon_id, p_address, p_schedule);
+  END IF;
+
+  SELECT o.store_id, o.is_pickup INTO v_store, v_pickup FROM public.orders AS o WHERE o.id = p_order_id;
+  IF NOT public.recipient_orders_enabled(v_store) THEN
+    RAISE EXCEPTION 'recipient_orders_off' USING ERRCODE = 'OR027';
+  END IF;
+  IF v_pickup THEN
+    RAISE EXCEPTION 'recipient_needs_delivery' USING ERRCODE = 'OR029';
+  END IF;
+  IF v_payer = 'recipient' AND NOT public.recipient_pays_enabled(v_store) THEN
+    RAISE EXCEPTION 'recipient_cannot_pay' USING ERRCODE = 'OR028';
+  END IF;
+  -- Hidden unless the buyer turned it off; never hidden when the recipient pays.
+  v_hide := v_payer = 'sender' AND COALESCE((p_recipient->>'hide_prices')::boolean, true);
+
+  INSERT INTO public.order_recipients (order_id, store_id, recipient_name, recipient_phone, card_text, card_from,
+    hide_prices, payer, call_first)
+  VALUES (p_order_id, v_store, btrim(p_recipient->>'recipient_name'), btrim(p_recipient->>'recipient_phone'),
+    NULLIF(btrim(p_recipient->>'card_text'), ''), NULLIF(btrim(p_recipient->>'card_from'), ''), v_hide, v_payer, v_call);
   RETURN p_order_id;
 END;
 $function$
@@ -10365,6 +10451,26 @@ BEGIN
 
   RETURN public.courier_line_balance(p_item_id);
 END;
+$function$
+
+function | recipient_orders_enabled(p_store uuid) | CREATE OR REPLACE FUNCTION public.recipient_orders_enabled(p_store uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT EXISTS (SELECT 1 FROM public.store_settings AS s
+                 WHERE s.store_id = p_store AND s.key = 'recipient_orders_enabled' AND s.value = 'true');
+$function$
+
+function | recipient_pays_enabled(p_store uuid) | CREATE OR REPLACE FUNCTION public.recipient_pays_enabled(p_store uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT EXISTS (SELECT 1 FROM public.store_settings AS s
+                 WHERE s.store_id = p_store AND s.key = 'recipient_pays_enabled' AND s.value = 'true');
 $function$
 
 function | recompute_variant_cost(p_variant_id uuid, p_from_date timestamp with time zone) | CREATE OR REPLACE FUNCTION public.recompute_variant_cost(p_variant_id uuid, p_from_date timestamp with time zone DEFAULT NULL::timestamp with time zone)
@@ -14376,6 +14482,16 @@ BEGIN
 END;
 $function$
 
+function | trg_order_recipients_guard() | CREATE OR REPLACE FUNCTION public.trg_order_recipients_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'order_recipients rows are written once, with the order' USING ERRCODE = 'OR025';
+END;
+$function$
+
 function | trg_order_transfers_guard() | CREATE OR REPLACE FUNCTION public.trg_order_transfers_guard()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -15299,6 +15415,7 @@ grant function | guard_failed_cancel_transfer_void() | postgres:EXECUTE, service
 grant function | guard_order_courier() | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_order_reconfirm() | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_pickup_payment() | postgres:EXECUTE, service_role:EXECUTE
+grant function | guard_recipient_order_prepaid() | postgres:EXECUTE, service_role:EXECUTE
 grant function | hand_order_to_carrier(p_order uuid, p_actor uuid, p_carrier_name text, p_tracking_ref text, p_cost numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | handle_new_user() | postgres:EXECUTE, service_role:EXECUTE
 grant function | has_my_permission(p_permission text) | authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -15334,6 +15451,7 @@ grant function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text
 grant function | place_manual_order_with_delivery(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_city text, p_method uuid, p_user_id uuid, p_notes text, p_delivery_fee numeric, p_address jsonb, p_schedule jsonb, p_window jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | place_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | place_order_with_delivery(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_city text, p_method uuid, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb, p_schedule jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | place_recipient_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_recipient jsonb, p_city text, p_method uuid, p_notes text, p_delivery_fee numeric, p_coupon_id uuid, p_address jsonb, p_schedule jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | plan_assembly_batch(p_box_product_id uuid, p_planned integer, p_ready_by date, p_assignee_id uuid, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | post_counter_sale(p_sale jsonb, p_payload_hash text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | post_goods_receipt(p_receipt_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -15355,6 +15473,8 @@ grant function | receipt_landed_costs(p_receipt_id uuid) | postgres:EXECUTE, ser
 grant function | receipt_line_landed_cost(p_line_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | receipt_line_landed_total(p_line_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | receive_courier_units(p_item_id uuid, p_quantity integer, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | recipient_orders_enabled(p_store uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | recipient_pays_enabled(p_store uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | recompute_variant_cost(p_variant_id uuid, p_from_date timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
 grant function | record_bank_check(p_actual numeric, p_reason text, p_note text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | record_bank_movement(p_kind text, p_amount numeric, p_reason text, p_client_key uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -15454,6 +15574,7 @@ grant function | trg_order_courier_events_append_only() | postgres:EXECUTE, serv
 grant function | trg_order_delivery_attempts_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_failed_cancels_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_item_parts() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_order_recipients_guard() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_transfers_guard() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_orders_carrier_sync() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_pickup_payments_append_only() | postgres:EXECUTE, service_role:EXECUTE
@@ -15562,6 +15683,7 @@ grant relation | order_hold_queue | authenticated:SELECT, postgres:DELETE, postg
 grant relation | order_item_costs | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_items | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | order_marks | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | order_recipients | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_status_history | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | order_transfers | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_window_changes | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
@@ -15882,6 +16004,8 @@ index | order_items.idx_order_items_order_id | CREATE INDEX idx_order_items_orde
 index | order_items.idx_order_items_variant_id | CREATE INDEX idx_order_items_variant_id ON public.order_items USING btree (variant_id)
 index | order_items.order_items_pkey | CREATE UNIQUE INDEX order_items_pkey ON public.order_items USING btree (id)
 index | order_items.order_items_store_id_id_key | CREATE UNIQUE INDEX order_items_store_id_id_key ON public.order_items USING btree (store_id, id)
+index | order_recipients.idx_order_recipients_store | CREATE INDEX idx_order_recipients_store ON public.order_recipients USING btree (store_id, created_at)
+index | order_recipients.order_recipients_pkey | CREATE UNIQUE INDEX order_recipients_pkey ON public.order_recipients USING btree (order_id)
 index | order_status_history.idx_order_status_history_changed_at | CREATE INDEX idx_order_status_history_changed_at ON public.order_status_history USING btree (order_id, changed_at)
 index | order_status_history.idx_order_status_history_order_id | CREATE INDEX idx_order_status_history_order_id ON public.order_status_history USING btree (order_id)
 index | order_status_history.order_status_history_pkey | CREATE UNIQUE INDEX order_status_history_pkey ON public.order_status_history USING btree (id)
@@ -16248,6 +16372,9 @@ policy | public.order_items.OrderItems: own via order | PERMISSIVE | SELECT | pu
 policy | public.order_items.OrderItems: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission)
 policy | public.order_items.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_items.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.order_recipients.OrderRecipients: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission)
+policy | public.order_recipients.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.order_recipients.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_status_history.OrderStatusHistory: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('orders.view'::text) AS has_my_permission)
 policy | public.order_status_history.Users can read history for their own orders | PERMISSIVE | SELECT | public | using (order_id IN ( SELECT orders.id
    FROM public.orders
@@ -16506,6 +16633,7 @@ table | order_delivery_attempts | rls=true forced=false replica=d
 table | order_failed_cancels | rls=true forced=false replica=d
 table | order_item_costs | rls=true forced=false replica=d
 table | order_items | rls=true forced=false replica=d
+table | order_recipients | rls=true forced=false replica=d
 table | order_status_history | rls=true forced=false replica=d
 table | order_transfers | rls=true forced=false replica=d
 table | order_window_changes | rls=true forced=false replica=d
@@ -16742,6 +16870,9 @@ trigger | public.order_item_costs.trg_order_item_costs_store_api_guard | CREATE 
 trigger | public.order_items.trg_order_items_cost_keep | CREATE TRIGGER trg_order_items_cost_keep AFTER INSERT ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_sale_line_keep_cost() enabled=O
 trigger | public.order_items.trg_order_items_guard_store_id | CREATE TRIGGER trg_order_items_guard_store_id BEFORE UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_items.trg_order_items_store_api_guard | CREATE TRIGGER trg_order_items_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.order_recipients.trg_order_recipients_guard | CREATE TRIGGER trg_order_recipients_guard BEFORE UPDATE ON public.order_recipients FOR EACH ROW EXECUTE FUNCTION public.trg_order_recipients_guard() enabled=O
+trigger | public.order_recipients.trg_order_recipients_guard_store_id | CREATE TRIGGER trg_order_recipients_guard_store_id BEFORE UPDATE ON public.order_recipients FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.order_recipients.trg_order_recipients_store_api_guard | CREATE TRIGGER trg_order_recipients_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_recipients FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_status_history.trg_order_status_history_guard_store_id | CREATE TRIGGER trg_order_status_history_guard_store_id BEFORE UPDATE ON public.order_status_history FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_status_history.trg_order_status_history_store_api_guard | CREATE TRIGGER trg_order_status_history_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_status_history FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_transfers.trg_order_transfers_failed_cancel | CREATE TRIGGER trg_order_transfers_failed_cancel BEFORE UPDATE OF voided_at ON public.order_transfers FOR EACH ROW EXECUTE FUNCTION public.guard_failed_cancel_transfer_void() enabled=O
@@ -16758,6 +16889,7 @@ trigger | public.orders.trg_orders_courier_guard | CREATE TRIGGER trg_orders_cou
 trigger | public.orders.trg_orders_delivery_steps_guard | CREATE TRIGGER trg_orders_delivery_steps_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_delivery_steps() enabled=O
 trigger | public.orders.trg_orders_guard_store_id | CREATE TRIGGER trg_orders_guard_store_id BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.orders.trg_orders_pickup_payment_guard | CREATE TRIGGER trg_orders_pickup_payment_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_pickup_payment() enabled=O
+trigger | public.orders.trg_orders_recipient_prepaid_guard | CREATE TRIGGER trg_orders_recipient_prepaid_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_recipient_order_prepaid() enabled=O
 trigger | public.orders.trg_orders_reconfirm_guard | CREATE TRIGGER trg_orders_reconfirm_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_order_reconfirm() enabled=O
 trigger | public.orders.trg_orders_store_api_guard | CREATE TRIGGER trg_orders_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.orders.trg_orders_updated_at | CREATE TRIGGER trg_orders_updated_at BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
