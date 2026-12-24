@@ -100,6 +100,31 @@ describe("a whole line and many lines", () => {
     await waitFor(() => expect(api.state.saved[0]?.quantity).toBe(24));
   });
 
+  // Enter and the button are stopped by the field's own min and step; a click on a match and "Məhsul yarat" are not.
+  it.each(["0", "-3", "1.5"])("a click on a match with a quantity of %s is refused, not saved as 1; what was typed stays", async (wrong) => {
+    await open();
+    type(box(), "şam");
+    await options();
+    type(quantity(), wrong);
+    fireEvent.click(screen.getByRole("option"));
+    expect(screen.getByText("Admin.Receipts.qtyPositive")).toBeTruthy();
+    expect(document.activeElement).toBe(quantity());
+    expect([box().value, quantity().value]).toEqual(["şam", wrong]);
+    expect(savedIds()).toEqual([]);
+    type(quantity(), "4");
+    expect(screen.queryByText("Admin.Receipts.qtyPositive")).toBeNull();
+    fireEvent.click(screen.getByRole("option"));
+    await waitFor(() => expect(api.state.saved).toEqual([{ variant_id: "v-candle", quantity: 4, sort_order: 1 }]));
+  });
+
+  it("an empty quantity is 1, so a scan needs no number", async () => {
+    await open();
+    type(box(), CODES.tower);
+    type(quantity(), "");
+    enter();
+    await waitFor(() => expect(api.state.saved[0]?.quantity).toBe(1));
+  });
+
   it("AC 8: an unknown code stays on the screen and does not stop the others", async () => {
     await open();
     for (const code of [CODES.tower, CODES.unknown, CODES.candle]) {

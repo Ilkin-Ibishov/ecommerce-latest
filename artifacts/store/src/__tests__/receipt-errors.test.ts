@@ -226,7 +226,7 @@ describe("the confirm question", () => {
     type(costOf("v-tower"), "20");
     fireEvent.blur(costOf("v-tower"));
     fireEvent.click(post());
-    expect(await screen.findByText("offline")).toBeTruthy();
+    expect(await screen.findByText("Əməliyyat alınmadı. Yenidən cəhd edin.")).toBeTruthy();
     await waitFor(() => expect(post().disabled).toBe(false));
     expect(screen.queryByRole("dialog")).toBeNull();
   });

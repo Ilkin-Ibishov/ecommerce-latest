@@ -2,6 +2,7 @@ import { useState, type Dispatch, type SetStateAction } from "react";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/context";
+import { receiptErrorKey } from "@/lib/receipt-error";
 import type { SupplierItem } from "@/components/admin/SupplierModal";
 import type { ReceiptDetailResponse } from "./types";
 
@@ -89,7 +90,7 @@ export function useReceiptHeaderEdit({
     if (seesCost && editAdditionalCosts.trim() !== "") {
       const parsedCost = Number(editAdditionalCosts);
       if (!Number.isFinite(parsedCost) || parsedCost < 0) {
-        setErrorMsg("Additional costs must be a non-negative number");
+        setErrorMsg(t("Admin.Receipts.costsNonNegative"));
         setActionLoading(false);
         return;
       }
@@ -106,7 +107,7 @@ export function useReceiptHeaderEdit({
       setEditingHeader(false);
       await fetchReceipt();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));
+      setErrorMsg(t(receiptErrorKey(err)));
     } finally {
       setActionLoading(false);
     }

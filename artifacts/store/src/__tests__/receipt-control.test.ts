@@ -210,7 +210,7 @@ describe("a new draft from a reversed receipt", () => {
     await openReceipt(REVERSED);
     mocks.adminJson.mockRejectedValueOnce(new Error("offline"));
     fireEvent.click(button("Yeni qaralama yarat")!);
-    expect((await screen.findByRole("alert")).textContent).toContain("offline");
+    expect((await screen.findByRole("alert")).textContent).toContain("Əməliyyat alınmadı. Yenidən cəhd edin.");
     expect(mocks.go).not.toHaveBeenCalled();
   });
 });

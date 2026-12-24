@@ -81,10 +81,11 @@ describe("STK-010: Error alerts and MarginReportPage fetch race", () => {
   });
 
   it("renders role=alert instead of empty state when list/detail endpoints fail", async () => {
-    for (const [Comp, emptyKey] of [[ReceiptsPage, "Admin.Receipts.empty"], [ReceiptDetailPage, "Admin.Receipts.empty"], [StocktakesPage, "Admin.Stocktakes.empty"], [SuppliersPage, "Admin.Suppliers.empty"], [ReorderPage, "Admin.Reorder.emptyState"], [StocktakeCountPage, "Stocktake not found"]] as const) {
+    // The receipt pages say it in the store's language; the others still show the error's own text.
+    for (const [Comp, emptyKey, says = "HTTP 500"] of [[ReceiptsPage, "Admin.Receipts.empty", "Admin.Receipts.listFailed"], [ReceiptDetailPage, "Admin.Receipts.empty", "Admin.Receipts.loadFailed"], [StocktakesPage, "Admin.Stocktakes.empty"], [SuppliersPage, "Admin.Suppliers.empty"], [ReorderPage, "Admin.Reorder.emptyState"], [StocktakeCountPage, "Stocktake not found"]] as const) {
       mocks.adminJson.mockRejectedValueOnce(new Error("HTTP 500"));
       render(h(Comp, { id: "id-1" }));
-      await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("HTTP 500"));
+      await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(says));
       expect(screen.queryByText(emptyKey)).toBeNull();
       cleanup();
     }
