@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { ADMIN_STATE, STAFF_STATE, loginAsAdmin } from "../helpers/admin-auth";
 
 /**
- * E2E: Bu gün (/admin) and Hesabatlar (/admin/reports), NAV-1.
+ * E2E: Bu gün (/admin) and Sifarişlər › Hesabat (/admin/reports), NAV-1.
  * AC6: the owner's Today shows the three tiles, the queue and the reports link, and no table or 7D picker.
  * AC7: the owner's Reports shows the period picker and the basket figure.
  * A seller is turned away from Reports with the admin-only panel.

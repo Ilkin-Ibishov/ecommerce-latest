@@ -40,7 +40,7 @@ const part = {
     tabSell: "Sell",
     tabStock: "Stock on hand",
     tabSummary: "Summary",
-    tabReports: "Reports",
+    tabReports: "Report",
     tabStore: "Shop",
     actionNewSale: "New sale",
     moduleTabsAria: "Section pages",
