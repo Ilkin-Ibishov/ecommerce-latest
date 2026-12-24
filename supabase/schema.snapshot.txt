@@ -3375,6 +3375,25 @@ AS $function$
   SELECT EXISTS (SELECT 1 FROM public.auth_ip_blocks AS b WHERE b.ip = p_ip AND b.unblocked_at IS NULL);
 $function$
 
+function | bank_backdated_expenses(p_store_id uuid, p_since timestamp with time zone) | CREATE OR REPLACE FUNCTION public.bank_backdated_expenses(p_store_id uuid, p_since timestamp with time zone)
+ RETURNS numeric
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE(sum(CASE WHEN x.kind = 'reversal' THEN -x.amount ELSE x.amount END), 0)::numeric(14,2)
+  FROM public.expenses x
+  LEFT JOIN public.expenses o ON o.id = x.reverses_id
+  WHERE x.store_id = p_store_id
+    AND x.created_at >= p_since
+    AND COALESCE(o.paid_from, x.paid_from) = 'bank'
+    AND EXISTS (
+      SELECT 1 FROM public.bank_checks c
+      WHERE c.store_id = p_store_id
+        AND c.created_at <= COALESCE(o.created_at, x.created_at)
+        AND public.money_day(c.created_at) > COALESCE(o.spent_on, x.spent_on))
+$function$
+
 function | bank_expected(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.bank_expected(p_store_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3394,6 +3413,7 @@ DECLARE
   v_days jsonb;
   v_transit numeric;
   v_transit_comm numeric;
+  v_back numeric;
 BEGIN
   SELECT c.* INTO v_start FROM public.bank_checks c WHERE c.store_id = p_store_id AND c.kind = 'start';
   SELECT s.commission_pct INTO v_rate FROM public.bank_settings s WHERE s.store_id = p_store_id;
@@ -3405,8 +3425,10 @@ BEGIN
   WHERE c.store_id = p_store_id
     AND NOT EXISTS (SELECT 1 FROM public.bank_checks n WHERE n.prev_check_id = c.id);
   v_now := public.bank_totals(p_store_id);
+  v_back := public.bank_backdated_expenses(p_store_id, v_last.created_at);
   FOR v_key, v_val IN SELECT t.key, t.value FROM jsonb_each_text(v_now) t LOOP
-    v_delta := v_val::numeric - COALESCE((v_last.totals ->> v_key)::numeric, 0);
+    v_delta := v_val::numeric - COALESCE((v_last.totals ->> v_key)::numeric, 0)
+      + CASE WHEN v_key = 'expense' THEN v_back ELSE 0 END;
     v_since := v_since || jsonb_build_object(v_key, v_delta);
     v_sum := v_sum + v_delta;
   END LOOP;
@@ -3445,6 +3467,7 @@ BEGIN
     'last_check_difference', v_last.difference,
     'totals', v_now,
     'since', v_since,
+    'backdated_expenses', v_back,
     'expected_in_bank', (v_last.actual_balance + v_sum)::numeric(14,2),
     'in_transit', v_transit::numeric(14,2),
     'in_transit_commission', v_transit_comm,
@@ -3703,6 +3726,25 @@ BEGIN
 END;
 $function$
 
+function | cash_backdated_expenses(p_store_id uuid, p_since timestamp with time zone) | CREATE OR REPLACE FUNCTION public.cash_backdated_expenses(p_store_id uuid, p_since timestamp with time zone)
+ RETURNS numeric
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE(sum(CASE WHEN x.kind = 'reversal' THEN -x.amount ELSE x.amount END), 0)::numeric(12,2)
+  FROM public.expenses x
+  LEFT JOIN public.expenses o ON o.id = x.reverses_id
+  WHERE x.store_id = p_store_id
+    AND x.created_at >= p_since
+    AND COALESCE(o.paid_from, x.paid_from) = 'cash'
+    AND EXISTS (
+      SELECT 1 FROM public.cash_closes c
+      WHERE c.store_id = p_store_id
+        AND c.closed_at <= COALESCE(o.created_at, x.created_at)
+        AND public.money_day(c.closed_at) > COALESCE(o.spent_on, x.spent_on))
+$function$
+
 function | cash_box_expected(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.cash_box_expected(p_store_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3717,6 +3759,7 @@ DECLARE
   v_key text;
   v_val text;
   v_delta numeric;
+  v_back numeric;
 BEGIN
   -- The last row of the chain: the start or close no close follows yet.
   SELECT c.* INTO v_last FROM public.cash_closes c
@@ -3726,8 +3769,10 @@ BEGIN
     RETURN jsonb_build_object('started', false);
   END IF;
   v_now := public.cash_box_totals(p_store_id);
+  v_back := public.cash_backdated_expenses(p_store_id, v_last.closed_at);
   FOR v_key, v_val IN SELECT t.key, t.value FROM jsonb_each_text(v_now) t LOOP
-    v_delta := v_val::numeric - COALESCE((v_last.totals ->> v_key)::numeric, 0);
+    v_delta := v_val::numeric - COALESCE((v_last.totals ->> v_key)::numeric, 0)
+      + CASE WHEN v_key = 'expense' THEN v_back ELSE 0 END;
     v_period := v_period || jsonb_build_object(v_key, v_delta);
     v_sum := v_sum + v_delta;
   END LOOP;
@@ -3739,6 +3784,7 @@ BEGIN
     'opening', v_last.kept_amount,
     'totals', v_now,
     'period', v_period,
+    'backdated_expenses', v_back,
     'expected', (v_last.kept_amount + v_sum)::numeric(12,2));
 END;
 $function$
@@ -14921,6 +14967,7 @@ grant function | assign_order_courier(p_order uuid, p_courier uuid, p_actor uuid
 grant function | assign_order_stock(p_order_id uuid, p_store_id uuid, p_actor_id uuid) | postgres:EXECUTE
 grant function | assign_store_role(p_actor uuid, p_user uuid, p_role_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | auth_ip_blocked(p_ip text) | postgres:EXECUTE, service_role:EXECUTE
+grant function | bank_backdated_expenses(p_store_id uuid, p_since timestamp with time zone) | postgres:EXECUTE
 grant function | bank_expected(p_store_id uuid) | postgres:EXECUTE
 grant function | bank_lock(p_store_id uuid) | postgres:EXECUTE
 grant function | bank_money_items(p_store_id uuid) | postgres:EXECUTE
@@ -14931,6 +14978,7 @@ grant function | break_bundles(p_box_product_id uuid, p_boxes integer, p_note te
 grant function | bundle_max_boxes(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | cancel_failed_delivery(p_order uuid, p_fault text, p_actor uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | cancel_order(p_order uuid, p_actor uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | cash_backdated_expenses(p_store_id uuid, p_since timestamp with time zone) | postgres:EXECUTE
 grant function | cash_box_expected(p_store_id uuid) | postgres:EXECUTE
 grant function | cash_box_lock(p_store_id uuid) | postgres:EXECUTE
 grant function | cash_box_state(p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
