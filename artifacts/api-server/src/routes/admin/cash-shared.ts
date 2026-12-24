@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { writeAudit } from "../../lib/audit";
+import { runAuditedRpc } from "../../lib/audit";
 import { callAdminRpc, sendDbError } from "../../lib/db-error";
 import type { Permission } from "@workspace/common";
 import { can } from "../../middlewares/requireTeam";
@@ -31,22 +31,19 @@ export interface CashAudit {
 }
 
 /**
- * Calls an S7 function with the session user, writes the audit line on success and sends the result.
+ * Calls an S7 function with the session user (with its audit line in the same transaction) and sends the result.
  * `shape` trims the answer for the caller (a seller never gets a courier's debt, rules §6).
  */
 export async function runCashRpc(
   req: Request, res: Response, fn: string, params: Record<string, unknown>, audit: CashAudit | null, status = 200,
   shape: (data: unknown) => unknown = (d) => d,
 ): Promise<void> {
-  const { data, error } = await callAdminRpc(req.admin!, fn, { ...params, p_session_user: req.user!.id });
+  const args = { ...params, p_session_user: req.user!.id };
+  // #656 part 2: an audited action and its line commit together (run_audited); a read runs on its own.
+  const { data, error } = audit ? await runAuditedRpc(req, fn, args, audit) : await callAdminRpc(req.admin!, fn, args);
   if (error) {
     sendDbError(req, res, error);
     return;
-  }
-  if (audit) {
-    const rec = (data ?? {}) as { id?: unknown };
-    const entityId = audit.entityId ?? (typeof rec.id === "string" ? rec.id : undefined);
-    writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: audit.action, entityType: audit.entityType, entityId, details: audit.details ?? {} });
   }
   res.status(status).json(shape(data ?? {}));
 }

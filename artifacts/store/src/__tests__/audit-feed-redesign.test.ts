@@ -8,6 +8,7 @@ import { auditArea } from "@/components/admin/audit-areas";
 import { auditHighlight, auditSentence, conjugateForYou, type AuditLine } from "@/components/admin/audit-sentence";
 import { groupAuditLines, openSupportUntil, quickActions, relativeDay, splitByDay } from "@/pages/admin/audit/audit-feed";
 import { actionsFilter } from "@/pages/admin/audit/audit-filters";
+import { readAuditDetails } from "@/components/admin/audit-details";
 
 const tOf = (dict: unknown) => (key: string) =>
   (key.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], dict) as string | undefined) ?? key;
@@ -77,5 +78,13 @@ describe("feed", () => {
     expect(openSupportUntil([started], now)?.toISOString()).toBe("2026-12-24T10:30:00.000Z");
     expect(openSupportUntil([line({ action: "support_session_ended" }), started], now)).toBeNull();
     expect(openSupportUntil([line({ action: "support_session_started", changes: { expires_at: "2026-12-24T09:00:00Z" } })], now)).toBeNull();
+  });
+});
+
+describe("details", () => {
+  it("hides the backfill mark and a change whose two sides are the same", () => {
+    const d = readAuditDetails({ label: "Satıcı", label_backfilled: true, changes: { name: ["Satıcı", "Satıcı"], price: [1, 2] } });
+    expect(d.label).toBe("Satıcı");
+    expect(d.rows.map((r) => r.key)).toEqual(["price"]);
   });
 });
