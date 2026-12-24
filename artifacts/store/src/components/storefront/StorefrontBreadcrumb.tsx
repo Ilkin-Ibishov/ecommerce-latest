@@ -1,6 +1,7 @@
 import { Link } from "wouter";
+import { ChevronLeft } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
-import { getTranslatedField } from "@/lib/utils";
+import { cn, getTranslatedField } from "@/lib/utils";
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -22,6 +23,8 @@ export interface BreadcrumbSegment {
 export interface StorefrontBreadcrumbProps {
   segments: BreadcrumbSegment[];
   currentLabel: string;
+  /** On phones show one back link to the nearest parent instead of the whole trail (product page). */
+  compact?: boolean;
 }
 
 export interface BreadcrumbJsonLd {
@@ -122,6 +125,7 @@ export function generateBreadcrumbJsonLd(
 export function StorefrontBreadcrumb({
   segments,
   currentLabel,
+  compact = false,
 }: StorefrontBreadcrumbProps) {
   const { t, locale } = useI18n();
 
@@ -132,6 +136,7 @@ export function StorefrontBreadcrumb({
   };
 
   const allSegments = [homeSegment, ...segments];
+  const parent = allSegments[allSegments.length - 1];
   const baseUrl = typeof window !== "undefined" ? getCanonicalOrigin() ?? window.location.origin : "";
 
   const jsonLd = generateBreadcrumbJsonLd(allSegments, currentLabel, baseUrl);
@@ -143,7 +148,21 @@ export function StorefrontBreadcrumb({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <Breadcrumb aria-label={t("Aria.breadcrumb")}>
-        <BreadcrumbList className="overflow-x-auto whitespace-nowrap flex-nowrap">
+        {compact && (
+          <Link
+            href={parent.href}
+            className="-ml-1 inline-flex min-h-11 max-w-full items-center gap-1 rounded-[4px] pr-2 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+          >
+            <ChevronLeft size={18} aria-hidden className="shrink-0" />
+            <span className="truncate">{parent.label}</span>
+          </Link>
+        )}
+        <BreadcrumbList
+          className={cn(
+            "flex-nowrap overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+            compact && "hidden md:flex",
+          )}
+        >
           {allSegments.map((segment, index) => (
             <BreadcrumbItem key={`${segment.href}-${index}`}>
               {index > 0 && <BreadcrumbSeparator />}
