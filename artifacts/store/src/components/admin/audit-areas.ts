@@ -22,6 +22,7 @@ export const AREA_LABEL_KEYS: Record<AuditArea, MessageKey> = {
 const RULES: Array<[RegExp, AuditArea]> = [
   [/cash|bank|expense|payout|counter_debt|courier_debt|courier_owed|courier_handover|deposit_refund|payment_recorded|order_transfer/, "money"],
   [/counter|void_counter_sale|withdraw_counter_sale/, "counter"],
+  [/^reorder_/, "storefront"],
   [/stock|goods_receipt|stocktake|supplier|variant|gift_box|assembly|bundle|courier_units/, "stock"],
   [/order|courier|carrier|deliver|packing|reservation|customer_return|self_delivery|manual_order/, "orders"],
   [/store_role|team|user_role|invite|auth_denied|password/, "team"],

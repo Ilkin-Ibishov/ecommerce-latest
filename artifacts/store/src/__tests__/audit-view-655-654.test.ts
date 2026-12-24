@@ -4,7 +4,7 @@ import { KNOWN_AUDIT_ACTIONS } from "@/components/admin/audit-action-labels";
 import { actionsInArea, auditArea } from "@/components/admin/audit-areas";
 import { auditFieldLabel, auditTone, auditValue } from "@/components/admin/audit-format";
 import { actionsFilter, buildAuditHref, parseAuditFilters, presetRange } from "@/pages/admin/audit/audit-filters";
-import { auditColumns } from "@/pages/admin/audit/audit-columns";
+import { auditRowTexts, auditSentence } from "@/components/admin/audit-sentence";
 
 const t = (k: string) => k;
 
@@ -36,11 +36,13 @@ describe("plain words (#655)", () => {
     for (const a of ["update_product", "update_order_status", "create_product"]) expect(auditTone(a)).toBe("neutral");
   });
 
-  it("shows no action code or id on hover, and the details cell spans the phone card", () => {
-    const cols = auditColumns(t, "me");
-    const details = cols.find((c) => c.key === "changes")!;
-    expect(details.label).toBe("");
-    for (const c of cols) expect(c.className).toContain("h-auto");
+  it("shows no action code or id: a sentence, and the details in plain words", () => {
+    const line = { id: "1", created_at: "2026-12-24T05:25:00Z", action: "update_product_price", entity: "product", entity_id: "p-1", changes: { label: "Saat", changes: { price: [10, 11] } }, actor_id: "me", users: null };
+    expect(auditSentence(t, "en", line, "me")).toBe("Admin.AuditSentences.update_product_price");
+    const rows = auditRowTexts(t, line);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.after).toContain("11.00 AZN");
+    expect(JSON.stringify(rows)).not.toContain("p-1");
   });
 });
 
@@ -71,14 +73,14 @@ describe("filters in the URL (#654)", () => {
     const actor = "2c83c2cb-0000-4000-8000-000000000001";
     const href = buildAuditHref({ actor, area: "money", from: "2026-12-01", to: "2026-12-24", page: 2 });
     expect(href).toBe(`/admin/audit?page=2&actor=${actor}&area=money&from=2026-12-01&to=2026-12-24`);
-    expect(parseAuditFilters(href.split("?")[1]!)).toEqual({ actor, area: "money", action: "", from: "2026-12-01", to: "2026-12-24" });
-    expect(parseAuditFilters("actor=x&area=nope&from=yesterday")).toEqual({ actor: "", area: "", action: "", from: "", to: "" });
+    expect(parseAuditFilters(href.split("?")[1]!)).toEqual({ actor, area: "money", action: "", from: "2026-12-01", to: "2026-12-24", q: "", quick: "" });
+    expect(parseAuditFilters("actor=x&area=nope&from=yesterday")).toEqual({ actor: "", area: "", action: "", from: "", to: "", q: "", quick: "" });
   });
 
   it("filters by one action, or by the actions of an area", () => {
-    expect(actionsFilter({ actor: "", area: "money", action: "cash_top_up", from: "", to: "" })).toEqual(["cash_top_up"]);
-    expect(actionsFilter({ actor: "", area: "money", action: "", from: "", to: "" })).toContain("cash_owner_take_out");
-    expect(actionsFilter({ actor: "", area: "", action: "", from: "", to: "" })).toBeNull();
+    expect(actionsFilter({ area: "money", action: "cash_top_up" })).toEqual(["cash_top_up"]);
+    expect(actionsFilter({ area: "money", action: "" })).toContain("cash_owner_take_out");
+    expect(actionsFilter({ area: "", action: "" })).toBeNull();
   });
 
   it("gives local day ranges for the period buttons", () => {
