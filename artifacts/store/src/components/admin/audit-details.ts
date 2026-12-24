@@ -34,6 +34,10 @@ export function fallbackAuditLabel(entity: string | null, entityId: string | nul
   return null;
 }
 
+function isIdKey(key: string): boolean {
+  return key === "id" || key === "ids" || key.endsWith("_id") || key.endsWith("_ids");
+}
+
 function isPair(v: unknown): v is [unknown, unknown] {
   return Array.isArray(v) && v.length === 2;
 }
@@ -83,5 +87,6 @@ export function readAuditDetails(raw: unknown): AuditDetails {
     if (used.has(key)) continue;
     visible.push({ key, value, isChange: false });
   }
-  return { label, rows: visible };
+  // A bare id (source_id, receipt_id, ids) means nothing to an owner; the line's own link already names the target.
+  return { label, rows: visible.filter((r) => !isIdKey(r.key)) };
 }
