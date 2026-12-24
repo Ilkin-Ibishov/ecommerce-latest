@@ -23,6 +23,8 @@ import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { CheckoutSection } from "@/components/storefront/checkout/CheckoutSection";
+import { CheckoutGiftBlock } from "@/components/storefront/checkout/CheckoutGiftBlock";
+import { EMPTY_GIFT, giftBody, giftErrors, type GiftForm } from "@/lib/checkout-gift";
 import { CheckoutSummary } from "@/components/storefront/checkout/CheckoutSummary";
 import { CheckoutCoupon } from "@/components/storefront/checkout/CheckoutCoupon";
 import { CheckoutSubmit } from "@/components/storefront/checkout/CheckoutSubmit";
@@ -89,6 +91,10 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   // S10, #508: pickup or delivery, the city and method, and when (a store without methods keeps its old fee rule).
   const deliveryForm = useOrderDelivery(draft);
   const { city, setCity, methodId, setMethodId, isPickup, options: delivery, method: chosenMethod, way, time } = deliveryForm;
+  // #287: "send as a gift", when the shop has the module on; a gift is always delivered, never picked up.
+  const [gift, setGift] = useState<GiftForm>(EMPTY_GIFT);
+  const giftOffered = Boolean(settings.gift?.enabled) && !isPickup;
+  const asGift = giftOffered && gift.on;
   // #588: a customer who is not signed in confirms the number with a WhatsApp code, and that places the order.
   const refusePhone = useCallback(() => setFieldErrors((e) => ({ ...e, customer_phone: t("PasswordLogin.invalidPhone") })), [t]);
   const code = useCheckoutCode(refusePhone);
@@ -236,6 +242,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     }
     if (deliveryForm.asksAddress && !form.delivery_address.trim()) errors.delivery_address = t("Checkout.fieldRequired");
     for (const [field, key] of Object.entries(deliveryForm.missing())) errors[field] = t(key);
+    if (asGift) for (const [field, key] of Object.entries(giftErrors(gift))) errors[field] = t(key);
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -298,6 +305,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           displayed_total: goodsAmt,
           displayed_delivery_fee: deliveryQuote !== null ? deliveryQuote.fee : undefined,
           ...deliveryForm.body(),
+          gift: asGift ? giftBody(gift, settings.gift) : undefined,
         }),
       });
       // The server answered: a 5xx may still be retried with the same key, anything else starts a new attempt.
@@ -465,7 +473,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
               {deliveryForm.asksAddress && (
                 <>
                 <SavedAddressPicker addresses={addressBook.addresses} value={addressBook.savedId} onChange={addressBook.pick} />
-                <Field id="checkout-address" label={t("Checkout.addressLabel")} required error={fieldErrors.delivery_address}
+                <Field id="checkout-address" label={t(asGift ? "StoreBuy.gift.addressLabel" : "Checkout.addressLabel")} required error={fieldErrors.delivery_address}
                   hint={isVagueAddress(form.delivery_address, Boolean(pin)) ? t("Delivery.addressVague") : undefined}>
                   <Input size="touch" className="rounded-[10px]" autoComplete="street-address" value={form.delivery_address} maxLength={250}
                     placeholder={t("Checkout.addressPlaceholder")}
@@ -502,12 +510,32 @@ export default function CheckoutPage({ locale }: { locale: string }) {
               )}
             </CheckoutSection>
 
-            <CheckoutSection step={3} title={t("StoreBuy.checkout.paymentTitle")}>
+            {giftOffered && (
+              <CheckoutSection step={3} title={t("StoreBuy.gift.title")}>
+                <CheckoutGiftBlock value={gift} recipientCanPay={Boolean(settings.gift?.recipient_can_pay)}
+                  buyerName={form.customer_name} errors={fieldErrors}
+                  onChange={(next) => {
+                    // The buyer's own saved address is not the recipient's: switching to a gift starts it empty.
+                    if (next.on && !gift.on && addressBook.savedId) {
+                      addressBook.detach();
+                      setForm((f) => ({ ...f, delivery_address: "" }));
+                    }
+                    setGift(next);
+                    setFieldErrors((e) => ({ ...e, gift_recipient_name: "", gift_recipient_phone: "" }));
+                  }} />
+              </CheckoutSection>
+            )}
+
+            <CheckoutSection step={giftOffered ? 4 : 3} title={t("StoreBuy.checkout.paymentTitle")}>
               <div className="flex items-center gap-3.5 rounded-xl border border-ink p-4 shadow-[inset_0_0_0_1px_hsl(var(--foreground))]">
                 <span aria-hidden="true" className="size-5 shrink-0 rounded-full border-[6px] border-primary" />
                 <span className="flex flex-col gap-0.5">
-                  <span className="text-[15px] font-medium text-ink">{t("StoreBuy.checkout.payOnDelivery")}</span>
-                  <span className="text-[13px] text-muted-foreground">{t("Checkout.cashPayment")}</span>
+                  <span className="text-[15px] font-medium text-ink">
+                    {t(asGift && gift.payer === "sender" ? "StoreBuy.gift.paySenderTitle" : "StoreBuy.checkout.payOnDelivery")}
+                  </span>
+                  <span className="text-[13px] text-muted-foreground">
+                    {t(!asGift ? "Checkout.cashPayment" : gift.payer === "sender" ? "StoreBuy.gift.paySenderHint" : "StoreBuy.gift.payRecipientHint")}
+                  </span>
                 </span>
               </div>
               <Field id="checkout-notes" label={t("Checkout.notesLabel")}>
