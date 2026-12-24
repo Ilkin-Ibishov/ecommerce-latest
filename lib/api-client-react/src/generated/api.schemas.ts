@@ -2983,6 +2983,57 @@ export type CreateOrderRequestItemsItem = {
   quantity: number;
 };
 
+/**
+ * sender (default) pays in advance; recipient pays at the door only where the store allows it (400 recipient_invalid).
+ */
+export type OrderRecipientInputPayer = typeof OrderRecipientInputPayer[keyof typeof OrderRecipientInputPayer];
+
+
+export const OrderRecipientInputPayer = {
+  sender: 'sender',
+  recipient: 'recipient',
+} as const;
+
+/**
+ * Who the courier calls first (default sender).
+ */
+export type OrderRecipientInputCallFirst = typeof OrderRecipientInputCallFirst[keyof typeof OrderRecipientInputCallFirst];
+
+
+export const OrderRecipientInputCallFirst = {
+  sender: 'sender',
+  recipient: 'recipient',
+} as const;
+
+/**
+ * #287. Sends the order as a gift; only on a store with the gift module on (400 recipient_order_unavailable). delivery_address is the recipient's; a pickup method is refused (400 recipient_needs_delivery).
+ */
+export interface OrderRecipientInput {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  recipient_name: string;
+  /**
+     * An Azerbaijani number; the courier may call it.
+     * @maxLength 30
+     */
+  recipient_phone: string;
+  /** @maxLength 150 */
+  card_text?: string | null;
+  /**
+     * Who the card is from; empty sends it anonymously.
+     * @maxLength 60
+     */
+  card_from?: string | null;
+  /** sender (default) pays in advance; recipient pays at the door only where the store allows it (400 recipient_invalid). */
+  payer?: OrderRecipientInputPayer;
+  /** No prices on the packing slip (default true); ignored when the recipient pays. */
+  hide_prices?: boolean;
+  /** Who the courier calls first (default sender). */
+  call_first?: OrderRecipientInputCallFirst;
+}
+
 export interface CreateOrderRequest {
   /**
      * S10. A name from GET /delivery-cities. Required when the store has delivery methods, except for pickup (#508).
@@ -3033,6 +3084,7 @@ export interface CreateOrderRequest {
   displayed_total: number;
   /** @minimum 0 */
   displayed_delivery_fee?: number | null;
+  gift?: OrderRecipientInput | null;
 }
 
 export interface PreparingStepState {

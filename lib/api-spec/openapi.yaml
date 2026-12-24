@@ -12739,10 +12739,50 @@ components:
           type: number
           minimum: 0
           nullable: true
+        gift:
+          allOf:
+            - $ref: "#/components/schemas/OrderRecipientInput"
+          nullable: true
       required:
         - items
         - customer_name
         - displayed_total
+
+    OrderRecipientInput:
+      type: object
+      description: "#287. Sends the order as a gift; only on a store with the gift module on (400 recipient_order_unavailable). delivery_address is the recipient's; a pickup method is refused (400 recipient_needs_delivery)."
+      properties:
+        recipient_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        recipient_phone:
+          type: string
+          maxLength: 30
+          description: An Azerbaijani number; the courier may call it.
+        card_text:
+          type: string
+          maxLength: 150
+          nullable: true
+        card_from:
+          type: string
+          maxLength: 60
+          nullable: true
+          description: Who the card is from; empty sends it anonymously.
+        payer:
+          type: string
+          enum: [sender, recipient]
+          description: "sender (default) pays in advance; recipient pays at the door only where the store allows it (400 recipient_invalid)."
+        hide_prices:
+          type: boolean
+          description: No prices on the packing slip (default true); ignored when the recipient pays.
+        call_first:
+          type: string
+          enum: [sender, recipient]
+          description: Who the courier calls first (default sender).
+      required:
+        - recipient_name
+        - recipient_phone
 
     PreparingStepState:
       type: object

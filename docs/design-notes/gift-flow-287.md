@@ -10,8 +10,8 @@ Choices delegated by Ilkin on 2026-12-24, decided by Claude, owner may veto. Scr
 - **Courier calls:** the sender first by default; at checkout the buyer may pick the recipient first.
 - **Plan:** every shop gets the module during the pilot; free or Pro is decided before the public launch.
 
-## 2. Data (names checked against `schema.snapshot.txt`)
-- `order_gifts`, one row per gift order: `order_id` (key), `store_id`, `recipient_name`, `recipient_phone`,
+## 2. Data (schema names stay generic, `no-customer-industry-naming`)
+- `order_recipients`, one row per gift order: `order_id` (key), `store_id`, `recipient_name`, `recipient_phone`,
   `card_text` (at most 150 characters, may be empty), `card_from` (empty = anonymous), `hide_prices`,
   `payer` (`sender` | `recipient`), `call_first` (`sender` | `recipient`). Checks: `payer = 'recipient'` means
   `hide_prices = false`. Store-scoped RLS like the other order tables.
@@ -19,8 +19,8 @@ Choices delegated by Ilkin on 2026-12-24, decided by Claude, owner may veto. Scr
   delivery fields, and the address book saves it with `customer_addresses.is_gift`.
 - Packaging is an ordinary order line: the owner picks one product whose `track_stock = false` variants are the
   choices (price 0 allowed), as decided on 2026-11-28.
-- Switches in `store_settings`: `gift_enabled`, `gift_recipient_can_pay` (both `false` unless set),
-  `gift_wrap_product_id`.
+- Switches in `store_settings`: `recipient_orders_enabled`, `recipient_pays_enabled` (both off unless set),
+  `recipient_wrap_product_id`. Placed by `place_recipient_order`; the API field stays `gift`.
 
 ## 3. Money
 No new money table. Advance payment is today's card-to-card transfer (`order_transfers`, `record_order_transfer`),

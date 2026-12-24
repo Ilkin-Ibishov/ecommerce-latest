@@ -3331,6 +3331,68 @@ export type Database = {
           },
         ];
       };
+      order_recipients: {
+        Row: {
+          call_first: string;
+          card_from: string | null;
+          card_text: string | null;
+          created_at: string;
+          hide_prices: boolean;
+          order_id: string;
+          payer: string;
+          recipient_name: string;
+          recipient_phone: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          call_first?: string;
+          card_from?: string | null;
+          card_text?: string | null;
+          created_at?: string;
+          hide_prices?: boolean;
+          order_id: string;
+          payer?: string;
+          recipient_name: string;
+          recipient_phone: string;
+          store_id?: string;
+        };
+        Update: {
+          call_first?: string;
+          card_from?: string | null;
+          card_text?: string | null;
+          created_at?: string;
+          hide_prices?: boolean;
+          order_id?: string;
+          payer?: string;
+          recipient_name?: string;
+          recipient_phone?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "order_recipients_order_id_fkey";
+            columns: ["store_id", "order_id"];
+            isOneToOne: true;
+            referencedRelation: "order_marks";
+            referencedColumns: ["store_id", "order_id"];
+          },
+          {
+            foreignKeyName: "order_recipients_order_id_fkey";
+            columns: ["store_id", "order_id"];
+            isOneToOne: true;
+            referencedRelation: "orders";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "order_recipients_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       order_items: {
         Row: {
           id: string;
@@ -6862,6 +6924,8 @@ export type Database = {
         Returns: number;
       };
       delivery_slots_enabled: { Args: { p_store: string }; Returns: boolean };
+      recipient_orders_enabled: { Args: { p_store: string }; Returns: boolean };
+      recipient_pays_enabled: { Args: { p_store: string }; Returns: boolean };
       delivery_working_weekdays: {
         Args: { p_store: string };
         Returns: number[];
@@ -7178,6 +7242,28 @@ export type Database = {
           p_items: Json;
           p_notes?: string;
           p_order_id: string;
+          p_subtotal: number;
+          p_total: number;
+          p_user_id: string;
+        };
+        Returns: string;
+      };
+      place_recipient_order: {
+        Args: {
+          p_address?: Json;
+          p_city?: string;
+          p_coupon_id?: string;
+          p_customer_name: string;
+          p_customer_phone: string;
+          p_delivery_address: string;
+          p_delivery_fee?: number;
+          p_discount: number;
+          p_recipient: Json;
+          p_items: Json;
+          p_method?: string;
+          p_notes?: string;
+          p_order_id: string;
+          p_schedule?: Json;
           p_subtotal: number;
           p_total: number;
           p_user_id: string;

@@ -10,6 +10,7 @@ import type { CreateOrderRequestItemsItem } from './createOrderRequestItemsItem'
 import type { DeliveryLocation } from './deliveryLocation';
 import type { DeliveryTime } from './deliveryTime';
 import type { DeliveryWindowInput } from './deliveryWindowInput';
+import type { OrderRecipientInput } from './orderRecipientInput';
 
 export interface CreateOrderRequest {
   /**
@@ -61,4 +62,5 @@ export interface CreateOrderRequest {
   displayed_total: number;
   /** @minimum 0 */
   displayed_delivery_fee?: number | null;
+  gift?: OrderRecipientInput | null;
 }
