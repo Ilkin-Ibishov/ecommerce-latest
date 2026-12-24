@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-68 files. The subject column is the file's own first sentence, so a
+69 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -17,6 +17,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`cash-and-expenses.md`](cash-and-expenses.md) | Design note: cash/card accounting and expense tracking | immutable, supports split tender). | 5 KB |
 | [`categories-and-delivery-methods.md`](categories-and-delivery-methods.md) | Design note: categories and delivery methods (#259) | The category rules below are proposed from dukanim.az plus our own analysis; the bible marks them P until built. | 7 KB |
 | [`chore-counter-sale-payments.md`](chore-counter-sale-payments.md) | Design Note: `counter_sale_payments` | In retail point-of-sale systems, recording money taken at the till as a single flat column (`counter_sales.payment_method`) is an architectural anti-pattern tha | 19 KB |
+| [`cloudflare-r2-storage.md`](cloudflare-r2-storage.md) | Design note: Cloudflare R2 image storage (#437) | Issue #437 moves uploaded product images and store assets from Supabase Storage to Cloudflare R2 so the platform gains a 10× larger free storage tier (10 GB vs | 11 KB |
 | [`control-plane-schema.md`](control-plane-schema.md) | Control plane in schema `control_plane` | Decided 2026-12-14: Ilkin said "Köçür" to moving the control plane into the store project, so test and production fit the Supabase free plan's two projects. | 3 KB |
 | [`core-phase-1.md`](core-phase-1.md) | Core refactor phase 1: dead code and shared pure utilities | Remove code nothing calls and give duplicated pure helpers one source, with zero behaviour change. | 2 KB |
 | [`counter-zero-sale-guard.md`](counter-zero-sale-guard.md) | Design note: guard against 0.00 AZN (free) counter sales | Prevents cashiers and shop owners from ringing up free (`0.00 AZN`) counter sales by mistake or without auditability (owner request, 2026-12-16, Variant 2). | 4 KB |

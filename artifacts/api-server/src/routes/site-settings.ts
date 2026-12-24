@@ -16,6 +16,7 @@ import { writeAudit } from "../lib/audit";
 import { auditDiff } from "../lib/audit-diff";
 import { auditRead } from "../lib/audit-label";
 import { validateAndUpload, AssetValidationError, type AssetCategory } from "../lib/asset-uploader";
+import { deleteOwnedObjectByUrl } from "../lib/object-storage";
 import { platformStatus } from "../middlewares/platformStatus";
 import { hslContrastRatio, MIN_CONTRAST_SAVE, parseHsl } from "@workspace/color-contrast";
 import { reportRequestError } from "../lib/observability";
@@ -415,6 +416,9 @@ async function handleAssetUpload(
     if (updateError) {
       req.log.error({ error: updateError }, `Failed to update ${urlField} in site_settings`);
       reportRequestError(req, updateError, `Failed to update ${urlField} in site_settings`);
+      deleteOwnedObjectByUrl(result.url, storeIdOf(req)).catch((cleanupErr: unknown) => {
+        req.log.warn({ err: cleanupErr, url: result.url }, "Failed to clean up orphaned site asset upload");
+      });
       res.status(500).json({ error: `Upload succeeded but failed to update settings` });
       return;
     }
