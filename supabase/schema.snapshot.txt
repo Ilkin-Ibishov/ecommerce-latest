@@ -3366,6 +3366,110 @@ BEGIN
 END;
 $function$
 
+function | audit_entity_label(p_entity text, p_id uuid) | CREATE OR REPLACE FUNCTION public.audit_entity_label(p_entity text, p_id uuid)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT public.audit_entity_label_in(public.default_store_id(), p_entity, p_id)
+$function$
+
+function | audit_entity_label_in(p_store uuid, p_entity text, p_id uuid) | CREATE OR REPLACE FUNCTION public.audit_entity_label_in(p_store uuid, p_entity text, p_id uuid)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT CASE p_entity
+    WHEN 'product' THEN (
+      SELECT pt.title FROM public.product_translations pt
+      WHERE pt.store_id = p_store AND pt.product_id = p_id
+      ORDER BY (pt.lang_code = 'az') DESC, pt.lang_code LIMIT 1)
+    WHEN 'product_variant' THEN (
+      SELECT concat_ws(' · ',
+               (SELECT pt.title FROM public.product_translations pt
+                WHERE pt.store_id = p_store AND pt.product_id = pv.product_id
+                ORDER BY (pt.lang_code = 'az') DESC, pt.lang_code LIMIT 1),
+               NULLIF(pv.sku, ''))
+      FROM public.product_variants pv WHERE pv.store_id = p_store AND pv.id = p_id)
+    WHEN 'order' THEN (
+      SELECT '#' || upper(left(o.id::text, 8)) FROM public.orders o WHERE o.store_id = p_store AND o.id = p_id)
+    WHEN 'supplier' THEN (SELECT s.name FROM public.suppliers s WHERE s.store_id = p_store AND s.id = p_id)
+    WHEN 'category' THEN (
+      SELECT ct.title FROM public.category_translations ct
+      WHERE ct.store_id = p_store AND ct.category_id = p_id
+      ORDER BY (ct.lang_code = 'az') DESC, ct.lang_code LIMIT 1)
+    WHEN 'brand' THEN (SELECT b.name FROM public.brand_entries b WHERE b.store_id = p_store AND b.id = p_id)
+    WHEN 'coupon' THEN (SELECT c.code FROM public.coupons c WHERE c.store_id = p_store AND c.id = p_id)
+    WHEN 'banner' THEN (SELECT b.title FROM public.banners b WHERE b.store_id = p_store AND b.id = p_id)
+    WHEN 'goods_receipt' THEN (
+      SELECT g.receipt_number FROM public.goods_receipts g WHERE g.store_id = p_store AND g.id = p_id)
+    WHEN 'goods_receipt_line' THEN (
+      SELECT concat_ws(' · ', g.receipt_number, public.audit_entity_label_in(p_store, 'product_variant', l.variant_id))
+      FROM public.goods_receipt_lines l
+      JOIN public.goods_receipts g ON g.id = l.receipt_id AND g.store_id = l.store_id
+      WHERE l.store_id = p_store AND l.id = p_id)
+    WHEN 'stocktake' THEN (
+      SELECT concat_ws(' · ', s.stocktake_number, NULLIF(s.title, ''))
+      FROM public.stocktakes s WHERE s.store_id = p_store AND s.id = p_id)
+    WHEN 'counter_sale' THEN (
+      SELECT '#' || cs.sale_number::text FROM public.counter_sales cs WHERE cs.store_id = p_store AND cs.id = p_id)
+    WHEN 'reservation' THEN (
+      SELECT r.reservation_number FROM public.reservations r WHERE r.store_id = p_store AND r.id = p_id)
+    WHEN 'delivery_method' THEN (
+      SELECT d.name FROM public.delivery_methods d WHERE d.store_id = p_store AND d.id = p_id)
+    WHEN 'user' THEN (SELECT u.full_name FROM public.users u WHERE u.store_id = p_store AND u.id = p_id)
+    WHEN 'store_role' THEN (SELECT r.name FROM public.store_roles r WHERE r.store_id = p_store AND r.id = p_id)
+    ELSE NULL
+  END
+$function$
+
+function | audit_log_fill_labels() | CREATE OR REPLACE FUNCTION public.audit_log_fill_labels()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_label text;
+  v_key text;
+  v_name_key text;
+  v_id text;
+  v_name text;
+  v_uuid constant text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
+BEGIN
+  IF jsonb_typeof(NEW.changes) IS DISTINCT FROM 'object' THEN
+    RETURN NEW;
+  END IF;
+  BEGIN
+    IF NEW.entity_id IS NOT NULL AND NOT (NEW.changes ? 'label') THEN
+      v_label := public.audit_entity_label_in(NEW.store_id, NEW.entity, NEW.entity_id);
+      IF v_label IS NOT NULL AND v_label <> '' THEN
+        NEW.changes := NEW.changes || jsonb_build_object('label', v_label);
+      END IF;
+    END IF;
+    FOREACH v_key IN ARRAY ARRAY['courier_id', 'old_courier_id', 'carrier_id', 'old_carrier_id', 'cashier_id',
+                                 'from', 'to'] LOOP
+      -- 'from' and 'to' are people only on a courier reassign line.
+      CONTINUE WHEN v_key IN ('from', 'to') AND NEW.action <> 'reassign_order_carrier';
+      v_name_key := regexp_replace(v_key, '_id$', '') || '_name';
+      CONTINUE WHEN NEW.changes ? v_name_key OR jsonb_typeof(NEW.changes -> v_key) IS DISTINCT FROM 'string';
+      v_id := NEW.changes ->> v_key;
+      CONTINUE WHEN v_id !~ v_uuid;
+      SELECT u.full_name INTO v_name FROM public.users u WHERE u.store_id = NEW.store_id AND u.id = v_id::uuid;
+      IF v_name IS NOT NULL AND v_name <> '' THEN
+        NEW.changes := NEW.changes || jsonb_build_object(v_name_key, v_name);
+      END IF;
+    END LOOP;
+  EXCEPTION WHEN OTHERS THEN
+    -- A name is a convenience; the line itself must still be written.
+    RAISE WARNING 'audit_log_fill_labels: %', SQLERRM;
+  END;
+  RETURN NEW;
+END;
+$function$
+
 function | auth_ip_blocked(p_ip text) | CREATE OR REPLACE FUNCTION public.auth_ip_blocked(p_ip text)
  RETURNS boolean
  LANGUAGE sql
@@ -14966,6 +15070,9 @@ grant function | assign_order_carrier(p_order uuid, p_carrier uuid, p_actor uuid
 grant function | assign_order_courier(p_order uuid, p_courier uuid, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | assign_order_stock(p_order_id uuid, p_store_id uuid, p_actor_id uuid) | postgres:EXECUTE
 grant function | assign_store_role(p_actor uuid, p_user uuid, p_role_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | audit_entity_label(p_entity text, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | audit_entity_label_in(p_store uuid, p_entity text, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | audit_log_fill_labels() | postgres:EXECUTE, service_role:EXECUTE
 grant function | auth_ip_blocked(p_ip text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | bank_backdated_expenses(p_store_id uuid, p_since timestamp with time zone) | postgres:EXECUTE
 grant function | bank_expected(p_store_id uuid) | postgres:EXECUTE
@@ -16342,6 +16449,7 @@ trigger | public.assembly_confirms.trg_assembly_confirms_store_api_guard | CREAT
 trigger | public.assembly_losses.trg_assembly_losses_guard_store_id | CREATE TRIGGER trg_assembly_losses_guard_store_id BEFORE UPDATE ON public.assembly_losses FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.assembly_losses.trg_assembly_losses_immutable | CREATE TRIGGER trg_assembly_losses_immutable BEFORE DELETE OR UPDATE ON public.assembly_losses FOR EACH ROW EXECUTE FUNCTION public.trg_assembly_rows_immutable() enabled=O
 trigger | public.assembly_losses.trg_assembly_losses_store_api_guard | CREATE TRIGGER trg_assembly_losses_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.assembly_losses FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.audit_log.audit_log_fill_labels | CREATE TRIGGER audit_log_fill_labels BEFORE INSERT ON public.audit_log FOR EACH ROW EXECUTE FUNCTION public.audit_log_fill_labels() enabled=O
 trigger | public.audit_log.trg_audit_log_guard_store_id | CREATE TRIGGER trg_audit_log_guard_store_id BEFORE UPDATE ON public.audit_log FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.audit_log.trg_audit_log_store_api_guard | CREATE TRIGGER trg_audit_log_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.audit_log FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.auth_events.trg_auth_events_guard_store_id | CREATE TRIGGER trg_auth_events_guard_store_id BEFORE UPDATE ON public.auth_events FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O

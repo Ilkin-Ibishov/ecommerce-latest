@@ -171,7 +171,9 @@ describe("API-006 / API-007 (CAT): categories error checks and pre-validation", 
     mocks.mockAdmin = rpcAnswer({ code: "ST203", message: "ST203: category has products" });
     const conflict = await invoke("DELETE", "/admin/categories/:id", { params: { id: "cat-in-use" } });
     expect(conflict.status).toBe(409);
-    expect(rpcCalls[0]).toEqual({ fn: "admin_delete_category", params: { p_category_id: "cat-in-use", p_target_category_id: null } });
+    // #652: the route first reads the category's name for the log (audit_entity_label), then deletes.
+    expect(rpcCalls.find((c) => c.fn === "admin_delete_category"))
+      .toEqual({ fn: "admin_delete_category", params: { p_category_id: "cat-in-use", p_target_category_id: null } });
 
     mocks.mockAdmin = rpcAnswer({ code: "ST016", message: "ST016: category not found" });
     const notFound = await invoke("DELETE", "/admin/categories/:id", { params: { id: "cat-missing" } });

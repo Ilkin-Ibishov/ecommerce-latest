@@ -121,6 +121,7 @@ const part = {
     columnEntity: "Объект",
     columnDetails: "Изменения",
     viewChanges: "Подробнее",
+    deletedTag: "удалено",
     filterAllActions: "Все действия",
     filterFrom: "С:",
     filterTo: "По:",

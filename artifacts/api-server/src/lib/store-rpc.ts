@@ -22,6 +22,8 @@ const STORE_AWARE: Record<string, boolean> = {
   save_store_role: true,
   delete_store_role: true,
   assign_store_role: true,
+  // #652: reads one row's name in default_store_id() only (the log label a delete route keeps).
+  audit_entity_label: true,
   change_team_member: true,
   // #542: the §11.2 check for a rename or an invite resend; reads only default_store_id().
   rbac_assert_team_change: true,
