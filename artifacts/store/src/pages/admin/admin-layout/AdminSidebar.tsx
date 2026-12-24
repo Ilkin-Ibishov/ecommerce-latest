@@ -111,7 +111,7 @@ export function AdminSidebar({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 md:px-3 md:py-1 md:[scrollbar-width:none] md:[&::-webkit-scrollbar]:hidden">
-          <SidebarNav access={access} location={location} />
+          <SidebarNav access={access} location={location} onNavigate={() => setSidebarOpen(false)} />
         </div>
 
         {/* Footer: shop link, language, who is signed in */}
