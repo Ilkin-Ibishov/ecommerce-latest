@@ -46,6 +46,7 @@ const AdminProductImportPage = lazy(() => import("@/pages/admin/ProductImportPag
 const AdminReorderPage = lazy(() => import("@/pages/admin/ReorderPage"));
 const AdminSuppliersPage = lazy(() => import("@/pages/admin/SuppliersPage"));
 const AdminPlanPage = lazy(() => import("@/pages/admin/PlanPage"));
+const AdminDomainPage = lazy(() => import("@/pages/admin/DomainPage"));
 const AdminReceiptsPage = lazy(() => import("@/pages/admin/ReceiptsPage"));
 const AdminReceiptDetailPage = lazy(() => import("@/pages/admin/ReceiptDetailPage"));
 const AdminMarginReportPage = lazy(() => import("@/pages/admin/MarginReportPage"));
@@ -233,6 +234,7 @@ function AdminRoutes() {
             <Route path="/admin/comments" component={AdminCommentsPage} />
             <Route path="/admin/audit" component={AdminAuditPage} />
             <Route path="/admin/plan" component={AdminPlanPage} />
+            <Route path="/admin/domain" component={AdminDomainPage} />
             <Route path="/admin/settings" component={AdminSettingsPage} />
             <Route path="/admin/team" component={AdminTeamPage} />
             <Route path="/admin/team/roles" component={AdminTeamRolesPage} />

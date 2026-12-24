@@ -5,10 +5,13 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { OwnDomainDnsRecordState } from './ownDomainDnsRecordState';
 import type { OwnDomainDnsRecordType } from './ownDomainDnsRecordType';
 
 export interface OwnDomainDnsRecord {
   type: OwnDomainDnsRecordType;
   name: string;
   value: string | null;
+  /** What the last look saw for this record; absent when nobody has looked yet. */
+  state?: OwnDomainDnsRecordState;
 }

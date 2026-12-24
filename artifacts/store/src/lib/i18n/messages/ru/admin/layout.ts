@@ -42,6 +42,7 @@ const part = {
     tabSummary: "Сводка",
     tabReports: "Отчёт",
     tabStore: "Магазин",
+    domain: "Свой домен",
     actionNewSale: "Новая продажа",
     moduleTabsAria: "Страницы раздела",
   },
