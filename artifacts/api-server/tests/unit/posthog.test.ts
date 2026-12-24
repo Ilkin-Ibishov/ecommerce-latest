@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import type { Request, Response, NextFunction } from "express";
 import {
   captureServerEvent,
   flushPostHog,
@@ -6,6 +7,11 @@ import {
   setPostHogServerClientForTests,
 } from "../../src/lib/posthog";
 import { reportRequestError } from "../../src/lib/observability";
+
+const otpWhatsappMock = vi.hoisted(() => ({
+  sendWhatsAppOTP: vi.fn(async () => ({ ok: true as const })),
+}));
+vi.mock("../../src/lib/whatsapp", () => ({ sendWhatsAppOTP: otpWhatsappMock.sendWhatsAppOTP }));
 
 describe("backend PostHog wrapper", () => {
   const originalKey = process.env.POSTHOG_API_KEY;
@@ -108,5 +114,72 @@ describe("backend PostHog wrapper", () => {
     expect(serialized).not.toContain("994501234567");
     expect(serialized).not.toContain("user@example.com");
     expect(serialized).not.toContain("DB failed");
+  });
+
+  it("emits PII-free otp_requested and otp_failed on /auth/otp routes without phone or OTP code", async () => {
+    const origNodeEnv = process.env.NODE_ENV;
+    const origBypass = process.env.E2E_DISABLE_AUTH_RATELIMIT;
+    process.env.NODE_ENV = "development";
+    process.env.E2E_DISABLE_AUTH_RATELIMIT = "1";
+    process.env.POSTHOG_API_KEY = "phc_server_test";
+
+    try {
+      const mock = {
+        capture: vi.fn(),
+        isFeatureEnabled: vi.fn().mockResolvedValue(false),
+        shutdown: vi.fn().mockResolvedValue(undefined),
+      };
+      setPostHogServerClientForTests(mock, "phc_server_test");
+
+      const { default: authRouter } = await import("../../src/routes/auth");
+      const otp = await import("../../src/lib/otp");
+      otp._resetDevOtpStore();
+
+      async function postRoute(path: string, body: unknown) {
+        type Layer = { route?: { path: string; methods: Record<string, boolean>; stack: Array<{ handle: (req: Request, res: Response, next: NextFunction) => unknown }> } };
+        const layer = ((authRouter as unknown as { stack?: Layer[] }).stack ?? []).find((l) => l.route?.path === path && l.route.methods.post);
+        if (!layer?.route) throw new Error(`Missing ${path}`);
+        let status = 200;
+        let sent = false;
+        const req = {
+          method: "POST", url: path, originalUrl: path, params: {}, query: {}, body, ip: "127.0.0.1", headers: {},
+          app: { get: () => false }, get: () => undefined, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+        } as unknown as Request;
+        const res = {
+          status(c: number) { status = c; return this; },
+          json() { sent = true; return this; },
+          send() { sent = true; return this; },
+          setHeader() { return this; },
+          getHeader() { return undefined; },
+        } as unknown as Response;
+        for (const h of layer.route.stack) {
+          if (sent) break;
+          let nextCalled = false;
+          await h.handle(req, res, () => { nextCalled = true; });
+          if (!nextCalled && !sent) break;
+        }
+        return status;
+      }
+
+      const phone = "+994507778899";
+      expect(await postRoute("/auth/otp/request", { phone })).toBe(200);
+      const issuedCode = otp.devGetLastOTP("00000000-0000-4000-8000-000000000001", phone)!;
+      const wrongCode = issuedCode === "654321" ? "765432" : "654321";
+      expect(await postRoute("/auth/otp/request", { phone })).toBe(429);
+      expect(await postRoute("/auth/otp/verify", { phone, code: wrongCode })).toBe(400);
+
+      const events = mock.capture.mock.calls.map((c) => c[0] as { event: string; properties: Record<string, unknown> });
+      expect(events.map((e) => e.event)).toEqual(["otp_requested", "otp_failed", "otp_failed"]);
+      expect(events[1]?.properties).toMatchObject({ stage: "request", reason: "cooldown" });
+      expect(events[2]?.properties).toMatchObject({ stage: "verify" });
+      const raw = JSON.stringify(events);
+      expect(raw).not.toContain("994507778899");
+      expect(raw).not.toContain(wrongCode);
+      expect(raw).not.toContain(issuedCode);
+    } finally {
+      process.env.NODE_ENV = origNodeEnv;
+      if (origBypass === undefined) delete process.env.E2E_DISABLE_AUTH_RATELIMIT;
+      else process.env.E2E_DISABLE_AUTH_RATELIMIT = origBypass;
+    }
   });
 });

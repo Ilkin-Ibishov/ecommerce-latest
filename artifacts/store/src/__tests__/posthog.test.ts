@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { renderHook, act } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderLanding, type PlatformConfig } from "@/lib/landing/render-landing";
+import { useCounterSale } from "@/components/admin/counter/useCounterSale";
+import { I18nProvider } from "@/lib/i18n/context";
+import React from "react";
 import {
   captureEvent,
   capturePageview,
@@ -175,5 +179,50 @@ describe("frontend PostHog wrapper", () => {
     expect(withKey).toContain('"capture_exceptions":false');
     expect(withKey).toContain('"maskAllInputs":true');
     expect(withKey).toContain('"ui_host":"https://eu.posthog.com"');
+  });
+
+  it("emits admin_counter_sale_completed when useCounterSale posts a till sale", async () => {
+    vi.stubEnv("VITE_POSTHOG_KEY", "phc_counter_test");
+    const fake = makeFakePostHog();
+    await initPostHog(async () => ({ default: fake }));
+
+    const fetchSpy = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ id: "sale-uuid-1", sale_number: 101, total_amount: 25, status: "posted" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchSpy);
+
+    const wrapper = ({ children }: { children: React.ReactNode }) =>
+      React.createElement(I18nProvider, { initialLocale: "az" }, children);
+    const { result } = renderHook(
+      () =>
+        useCounterSale({
+          lines: [{ key: "v1", variant_id: "v1", product_id: "p1", title: "Gül", quantity: 2, unit_price: 12.5, track_stock: true, available: 10 }],
+          displayedTotal: 25,
+          legs: [{ method: "cash", amount: 25 }],
+          customerId: null,
+          discount: "0",
+          tenderedAmount: "30",
+          onPosted: vi.fn(),
+          onWithdrawn: vi.fn(),
+        }),
+      { wrapper },
+    );
+
+    await act(async () => {
+      await result.current.complete();
+    });
+
+    expect(fake.capture).toHaveBeenCalledWith(
+      "admin_counter_sale_completed",
+      expect.objectContaining({
+        status: "posted",
+        payment_count: 1,
+        line_count: 1,
+      }),
+    );
+    vi.unstubAllGlobals();
   });
 });
