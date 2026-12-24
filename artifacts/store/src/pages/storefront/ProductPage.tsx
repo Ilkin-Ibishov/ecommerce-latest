@@ -143,10 +143,11 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
   );
 
   return (
-    <div className={cn(D_CONTAINER, "pt-4")}>
+    <div className={cn(D_CONTAINER, "pt-1 md:pt-4")}>
       <StorefrontBreadcrumb
         segments={breadcrumbSegments}
         currentLabel={product._translation.title}
+        compact
       />
       <ProductDetail
         product={product}

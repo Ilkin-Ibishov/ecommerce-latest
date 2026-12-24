@@ -131,8 +131,8 @@ export default function ProductDetail({ product, images, translation, comments: 
   }));
 
   return (
-    <div className="pt-2 pb-16 md:pb-20">
-      <div className="grid gap-6 md:gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-14">
+    <div className="pt-1 pb-16 md:pt-2 md:pb-20">
+      <div className="grid gap-5 md:gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-14">
         <ProductGallery
           images={images}
           title={translation.title}
@@ -144,14 +144,14 @@ export default function ProductDetail({ product, images, translation, comments: 
         />
 
         {/* Buy box (Product board): sticky beside the gallery on desktop */}
-        <div className="d-rise flex min-w-0 flex-col gap-5 lg:sticky lg:top-24">
-          <div className="flex flex-col gap-2">
+        <div className="d-rise flex min-w-0 flex-col gap-4 md:gap-5 lg:sticky lg:top-24">
+          <div className="flex flex-col gap-1.5 md:gap-2">
             {(product.brand || product.sku) && (
               <p className="text-sm text-muted-foreground">
                 {[product.brand, product.sku].filter(Boolean).join(" · ")}
               </p>
             )}
-            <h1 className="text-[28px] leading-[1.15] font-semibold tracking-[-0.02em] md:text-[32px] lg:text-[36px] lg:leading-[1.1] lg:tracking-[-0.03em]">
+            <h1 className="text-[24px] leading-[1.2] font-semibold tracking-[-0.02em] sm:text-[28px] sm:leading-[1.15] md:text-[32px] lg:text-[36px] lg:leading-[1.1] lg:tracking-[-0.03em]">
               {translation.title}
             </h1>
             {avgRating != null && <StarDisplay rating={avgRating} count={ratingsWithVal.length} href="#product-reviews" />}
