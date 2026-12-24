@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { classifyHost, ownDomainApex } from "../lib/host-store";
+import { classifyHost, ownDomainApex, pairTarget } from "../lib/host-store";
 import config from "../../landing/platform-config.json";
 
 describe("classifyHost", () => {
@@ -42,5 +42,21 @@ describe("ownDomainApex (#415)", () => {
     for (const h of [`www.${d}`, `www.gul.${d}`, "www.x.vercel.app", "www.x.workers.dev", "gulnar.az", "localhost", "www.localhost"]) {
       expect(ownDomainApex(h, d)).toBeNull();
     }
+  });
+});
+
+describe("pairTarget (#415 www fallback)", () => {
+  const d = "satio.example";
+  it("moves to the primary half of the pair, or to the apex when www has no store", () => {
+    expect(pairTarget("gulnar.az", { primary_origin: "https://www.gulnar.az" }, d)).toBe("www.gulnar.az");
+    expect(pairTarget("www.gulnar.az", { primary_origin: "https://gulnar.az" }, d)).toBe("gulnar.az");
+    expect(pairTarget("www.gulnar.az", "missing", d)).toBe("gulnar.az");
+  });
+  it("stays on the primary half, on an API failure, and off own domains", () => {
+    expect(pairTarget("www.gulnar.az", { primary_origin: "https://www.gulnar.az" }, d)).toBeNull();
+    expect(pairTarget("www.gulnar.az", null, d)).toBeNull();
+    expect(pairTarget("gulnar.az", "missing", d)).toBeNull();
+    expect(pairTarget(`gul.${d}`, { primary_origin: "https://gulnar.az" }, d)).toBeNull();
+    expect(pairTarget("gulnar.az", { primary_origin: "https://other.az" }, d)).toBeNull();
   });
 });

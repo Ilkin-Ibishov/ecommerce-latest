@@ -23,7 +23,7 @@ function HowItWorks() {
   return (
     <Panel tone="muted" title={t("Admin.Domain.howTitle")}>
       <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm text-muted-foreground">
-        {(["how1", "how2", "how3", "how4"] as const).map((k) => <li key={k}>{t(`Admin.Domain.${k}`)}</li>)}
+        {(["how1", "how2", "how5", "how3", "how4"] as const).map((k) => <li key={k}>{t(`Admin.Domain.${k}`)}</li>)}
       </ol>
     </Panel>
   );

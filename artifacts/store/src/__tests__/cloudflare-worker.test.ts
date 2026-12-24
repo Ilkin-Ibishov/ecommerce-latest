@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { handleRequest, isPlatformHost, ownDomainApex, type WorkerEnv } from "../../../../cloudflare/worker";
+import { handleRequest, isPlatformHost, ownDomainApex, pairRedirect, type WorkerEnv } from "../../../../cloudflare/worker";
 
 function makeEnv(overrides: Partial<WorkerEnv> = {}): { env: WorkerEnv; assetFetch: ReturnType<typeof vi.fn> } {
   const assetFetch = vi.fn(async (input: RequestInfo | URL) => {
@@ -37,14 +37,24 @@ describe("Cloudflare storefront worker", () => {
     }
   });
 
-  it("sends www of an own domain to its apex with the path and query, and leaves platform hosts alone (#415)", async () => {
-    const { env, assetFetch } = makeEnv();
-    const res = await handleRequest(new Request("https://www.gulnar.az/sitemap.xml?x=1"), env);
+  it("moves the half of an own domain that is not primary to the one that is, never on an API failure (#415)", async () => {
+    const { env } = makeEnv();
+    const api = (status: number, body: unknown = {}) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
+    // Apex primary: www has no row of its own.
+    let res = await handleRequest(new Request("https://www.gulnar.az/az?x=1"), env, api(404) as unknown as typeof fetch);
     expect(res.status).toBe(301);
-    expect(res.headers.get("location")).toBe("https://gulnar.az/sitemap.xml?x=1");
-    expect(assetFetch).not.toHaveBeenCalled();
-    expect(ownDomainApex("www.satio.website", true)).toBeNull();
-    expect(ownDomainApex("gulnar.az", false)).toBeNull();
+    expect(res.headers.get("location")).toBe("https://gulnar.az/az?x=1");
+    // www fallback: the apex row says www is primary.
+    res = await handleRequest(new Request("https://gulnar.az/"), env, api(200, { id: "s1", status: "active", primary_origin: "https://www.gulnar.az" }) as unknown as typeof fetch);
+    expect(res.status).toBe(301);
+    expect(res.headers.get("location")).toBe("https://www.gulnar.az/");
+    // The primary half itself, and an API that failed, are served.
+    res = await handleRequest(new Request("https://www.gulnar.az/"), env, api(200, { id: "s1", status: "active", primary_origin: "https://www.gulnar.az" }) as unknown as typeof fetch);
+    expect(res.status).toBe(200);
+    res = await handleRequest(new Request("https://www.gulnar.az/"), env, api(502) as unknown as typeof fetch);
+    expect(res.status).toBe(200);
+    expect(pairRedirect("www.satio.website", true, "missing")).toBeNull();
+    expect(pairRedirect("gul.satio.website", false, { id: "s", primary_origin: "https://gulnar.az" })).toBeNull();
     expect(ownDomainApex("www.az", false)).toBeNull();
   });
 

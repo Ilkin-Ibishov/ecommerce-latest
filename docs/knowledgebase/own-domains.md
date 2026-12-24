@@ -37,8 +37,9 @@ Without the three variables, Check answers `hosting_not_configured` and the owne
 
 Check states: `waiting_for_txt` → `waiting_for_dns` (Cloudflare does not see the CNAME) → `issuing_certificate` →
 `active` (both hosts active; the apex becomes the primary host). `hosting_error`: blocked host or a certificate that
-timed out; pressing Check again restarts the certificate. `www` is sent to the apex by the Worker (301 on Worker
-paths) and by the storefront on load.
+timed out; pressing Check again restarts the certificate. `active_www`: www works but the apex record does not, so
+`www.<domain>` becomes primary (a `store_domains` row) and the owner forwards the apex to it at the registrar; a later
+Check with the apex working makes the apex primary. Each half redirects to the primary one (Worker and storefront).
 
 ## Not verified
 On 2026-12-24 the exact create (`POST`), read, certificate retry (`PATCH`) and delete calls of
