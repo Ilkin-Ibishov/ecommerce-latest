@@ -159,7 +159,7 @@ describe("CounterPage focus on menu toggle (#616)", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  it("refocuses the product search after hiding from the sidebar button on the till", () => {
+  it("refocuses the product search when hiding via the single top-bar toggle (no duplicate sidebar button)", () => {
     const loc = memoryLocation({ path: "/admin/counter", record: true });
     const { getByTestId } = render(
       <Router hook={loc.hook} searchHook={loc.searchHook}>
@@ -170,16 +170,18 @@ describe("CounterPage focus on menu toggle (#616)", () => {
     );
     const input = getByTestId("counter-lookup");
     const topBarToggle = document.querySelector("header button[aria-controls='admin-sidebar']") as HTMLButtonElement;
-    const sidebarHide = document.querySelector("#admin-sidebar button[aria-controls='admin-sidebar']") as HTMLButtonElement;
+    const sidebarHide = document.querySelector("#admin-sidebar button[aria-controls='admin-sidebar']");
+
+    expect(sidebarHide).toBeNull();
 
     // Open the menu on the till first
     fireEvent.click(topBarToggle);
     expect(document.querySelector("#admin-sidebar")!.className).not.toContain("md:hidden");
     mocks.lookupFocus.mockClear();
 
-    // Hide via the sidebar's own button: focus must end on the product search, not the top-bar toggle
-    sidebarHide.focus();
-    fireEvent.click(sidebarHide);
+    // Hide via the single top-bar toggle: focus must end on the product search
+    topBarToggle.focus();
+    fireEvent.click(topBarToggle);
 
     expect(document.querySelector("#admin-sidebar")!.className).toContain("md:hidden");
     expect(mocks.lookupFocus).toHaveBeenCalledTimes(1);

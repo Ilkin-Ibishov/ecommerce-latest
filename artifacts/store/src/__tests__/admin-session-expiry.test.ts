@@ -153,8 +153,12 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
       expect(screen.getByTestId("admin-child")).toBeTruthy();
     });
 
-    const signOutButtons = screen.getAllByRole("button", { name: /Sign Out/i });
-    fireEvent.click(signOutButtons[0]);
+    const accountTrigger = document.querySelector("#admin-sidebar button[aria-haspopup='menu']") as HTMLButtonElement;
+    expect(accountTrigger).toBeTruthy();
+    fireEvent.click(accountTrigger);
+
+    const signOutButton = screen.getByRole("menuitem", { name: /Sign Out/i });
+    fireEvent.click(signOutButton);
 
     await waitFor(() => {
       expect(mocks.signOut).toHaveBeenCalledTimes(1);

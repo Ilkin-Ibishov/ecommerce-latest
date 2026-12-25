@@ -19,6 +19,7 @@ export function useAdminSession() {
   const [authStatus, setAuthStatus] = useState<AuthStatus>("checking");
   const [userRole, setUserRole] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  const [userDisplayName, setUserDisplayName] = useState<string | null>(null);
   // #541: what the menu, tabs and buttons follow (GET /admin/me, or users.role against an old API).
   const [access, setAccess] = useState<AdminAccess>(NO_ACCESS);
   const accessRefreshRef = useRef<Promise<void> | null>(null);
@@ -28,6 +29,15 @@ export function useAdminSession() {
   const authed = authStatus === "authed";
   const checkSeqRef = useRef(0);
   const verifyInFlightRef = useRef<Promise<void> | null>(null);
+
+  const clearSessionUser = useCallback((nextStatus: AuthStatus) => {
+    setUserRole(null);
+    setUserId(null);
+    setUserDisplayName(null);
+    setSentryUser(null);
+    resetPostHogUser();
+    setAuthStatus(nextStatus);
+  }, []);
 
   const verifySession = useCallback(() => {
     if (verifyInFlightRef.current) return verifyInFlightRef.current;
@@ -50,28 +60,12 @@ export function useAdminSession() {
             msg.includes("session") ||
             msg.includes("jwt") ||
             msg.includes("token");
-          if (isSessionMissing) {
-            setUserRole(null);
-            setUserId(null);
-            setSentryUser(null);
-            resetPostHogUser();
-            setAuthStatus("unauthenticated");
-            return;
-          }
-          setUserRole(null);
-          setUserId(null);
-          setSentryUser(null);
-          resetPostHogUser();
-          setAuthStatus("error");
+          clearSessionUser(isSessionMissing ? "unauthenticated" : "error");
           return;
         }
 
         if (!user) {
-          setUserRole(null);
-          setUserId(null);
-          setSentryUser(null);
-          resetPostHogUser();
-          setAuthStatus("unauthenticated");
+          clearSessionUser("unauthenticated");
           return;
         }
 
@@ -81,9 +75,12 @@ export function useAdminSession() {
         if (roleError && roleError.code !== "PGRST116") {
           setUserRole(null);
           setUserId(null);
+          setUserDisplayName(null);
           setAuthStatus("error");
           return;
         }
+
+        const displayName = data?.full_name?.trim() || data?.phone?.trim() || null;
 
         setSentryUser(user.id ?? null);
         identifyPostHogUser(user.id ?? null, { role: data?.role ?? null, surface: "admin" });
@@ -92,6 +89,7 @@ export function useAdminSession() {
           if (seq !== checkSeqRef.current) return;
           setUserRole(data.role);
           setUserId(user.id ?? null);
+          setUserDisplayName(displayName);
           if (loaded.kind === "not_team") {
             setAccess(NO_ACCESS);
             setAuthStatus("not_staff");
@@ -108,24 +106,24 @@ export function useAdminSession() {
           // Couriers sign in but have no admin screens yet (S10 adds their deliveries).
           setUserRole(data.role);
           setUserId(user.id ?? null);
+          setUserDisplayName(displayName);
           setAuthStatus("courier");
         } else {
           setUserRole(data?.role ?? null);
           setUserId(user.id ?? null);
+          setUserDisplayName(displayName);
           setAuthStatus("not_staff");
         }
       } catch {
         if (seq !== checkSeqRef.current) return;
-        setUserRole(null);
-        setUserId(null);
-        setAuthStatus("error");
+        clearSessionUser("error");
       } finally {
         verifyInFlightRef.current = null;
       }
     })();
     verifyInFlightRef.current = run;
     return run;
-  }, []);
+  }, [clearSessionUser]);
 
   /**
    * #541 (§9.5): read GET /admin/me again, so a changed store role changes the menu without a new sign-in. A failed
@@ -195,17 +193,18 @@ export function useAdminSession() {
     verifySession();
 
     const supabase = createClient();
+    const resetSignedOutState = () => {
+      checkSeqRef.current += 1;
+      setAccess(NO_ACCESS);
+      setInboxCount(0);
+      clearSessionUser("unauthenticated");
+    };
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT" || !session) {
-        checkSeqRef.current += 1;
-        setUserRole(null);
-        setAccess(NO_ACCESS);
-        setSentryUser(null);
-        resetPostHogUser();
-        setAuthStatus("unauthenticated");
-        setInboxCount(0);
+        resetSignedOutState();
       } else if (
         event === "SIGNED_IN" ||
         event === "TOKEN_REFRESHED" ||
@@ -216,13 +215,7 @@ export function useAdminSession() {
     });
 
     const handleUnauthorized = () => {
-      checkSeqRef.current += 1;
-      setUserRole(null);
-      setAccess(NO_ACCESS);
-      setSentryUser(null);
-      resetPostHogUser();
-      setAuthStatus("unauthenticated");
-      setInboxCount(0);
+      resetSignedOutState();
       setSessionExpired(true);
       toast({
         title: tRef.current("Admin.Common.error"),
@@ -236,7 +229,7 @@ export function useAdminSession() {
       subscription.unsubscribe();
       window.removeEventListener(ADMIN_UNAUTHORIZED_EVENT, handleUnauthorized);
     };
-  }, [verifySession]);
+  }, [verifySession, clearSessionUser]);
 
   const handleSignOut = async (redirectTo: string | null = "/az") => {
     const supabase = createClient();
@@ -245,13 +238,10 @@ export function useAdminSession() {
     } catch {
       // Even if signOut fails (e.g. network error), reset local UI state and leave admin.
     } finally {
-      setSentryUser(null);
-      resetPostHogUser();
       checkSeqRef.current += 1;
-      setUserRole(null);
       setAccess(NO_ACCESS);
-      setAuthStatus("unauthenticated");
       setInboxCount(0);
+      clearSessionUser("unauthenticated");
       if (redirectTo) {
         window.location.href = redirectTo;
       }
@@ -259,7 +249,7 @@ export function useAdminSession() {
   };
 
   return {
-    authStatus, setAuthStatus, userRole, userId, access, bootstrapAvailable, inboxCount, authed, sessionExpired,
+    authStatus, setAuthStatus, userRole, userId, userDisplayName, access, bootstrapAvailable, inboxCount, authed, sessionExpired,
     verifySession, refreshAccess, handleSignOut,
   };
 }

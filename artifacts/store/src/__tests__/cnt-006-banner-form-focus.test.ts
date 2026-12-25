@@ -8,11 +8,26 @@ import BannersPage from "@/pages/admin/BannersPage";
 vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor("admin") }; });
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
-    from: () => ({
-      select: () => ({
-        order: async () => ({ data: [], error: null }),
-      }),
-    }),
+    from: (table: string) => {
+      if (table === "products") {
+        return {
+          select: () => ({
+            eq: () => ({
+              order: () => ({
+                order: async () => ({ data: [], error: null }),
+              }),
+            }),
+          }),
+        };
+      }
+      return {
+        select: () => ({
+          order: () => ({
+            order: async () => ({ data: [], error: null }),
+          }),
+        }),
+      };
+    },
   }),
 }));
 
@@ -33,7 +48,7 @@ afterEach(() => {
 
 describe("CNT-006: BannersPage form inputs keep focus and stable DOM identity across keystrokes", () => {
   it('typing "Summer sale" into the banner title keeps focus and does not remount the input', async () => {
-    const { container } = render(React.createElement(BannersPage));
+    const { baseElement } = render(React.createElement(BannersPage));
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Admin\.Banners\.addBanner/ })).toBeTruthy();
@@ -41,7 +56,7 @@ describe("CNT-006: BannersPage form inputs keep focus and stable DOM identity ac
 
     fireEvent.click(screen.getByRole("button", { name: /Admin\.Banners\.addBanner/ }));
 
-    const titleInput = container.querySelector('input[name="title"]') as HTMLInputElement;
+    const titleInput = baseElement.querySelector('input[name="title"]') as HTMLInputElement;
     expect(titleInput).toBeTruthy();
     titleInput.focus();
     expect(document.activeElement).toBe(titleInput);
@@ -52,7 +67,7 @@ describe("CNT-006: BannersPage form inputs keep focus and stable DOM identity ac
       typed += ch;
       fireEvent.change(titleInput, { target: { value: typed } });
       // Verify the exact same DOM node remains mounted and focused after every single character
-      expect(container.querySelector('input[name="title"]')).toBe(titleInput);
+      expect(baseElement.querySelector('input[name="title"]')).toBe(titleInput);
       expect(document.activeElement).toBe(titleInput);
     }
 
@@ -60,7 +75,7 @@ describe("CNT-006: BannersPage form inputs keep focus and stable DOM identity ac
   });
 
   it("keeps focus on subtitle, CTA text, and CTA URL inputs while typing", async () => {
-    const { container } = render(React.createElement(BannersPage));
+    const { baseElement } = render(React.createElement(BannersPage));
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Admin\.Banners\.addBanner/ })).toBeTruthy();
@@ -71,9 +86,8 @@ describe("CNT-006: BannersPage form inputs keep focus and stable DOM identity ac
     for (const [name, sample] of [
       ["subtitle", "Up to 50% off"],
       ["cta_text", "Shop now"],
-      ["cta_url", "/products"],
     ] as const) {
-      const input = container.querySelector(`input[name="${name}"]`) as HTMLInputElement;
+      const input = baseElement.querySelector(`input[name="${name}"]`) as HTMLInputElement;
       expect(input).toBeTruthy();
       input.focus();
       expect(document.activeElement).toBe(input);
@@ -82,10 +96,25 @@ describe("CNT-006: BannersPage form inputs keep focus and stable DOM identity ac
       for (const ch of sample) {
         acc += ch;
         fireEvent.change(input, { target: { value: acc } });
-        expect(container.querySelector(`input[name="${name}"]`)).toBe(input);
+        expect(baseElement.querySelector(`input[name="${name}"]`)).toBe(input);
         expect(document.activeElement).toBe(input);
       }
       expect(input.value).toBe(sample);
     }
+
+    fireEvent.click(screen.getByRole("radio", { name: "Admin.Banners.destinationCustom" }));
+    const urlInput = baseElement.querySelector('input[name="cta_url"]') as HTMLInputElement;
+    expect(urlInput).toBeTruthy();
+    urlInput.focus();
+    expect(document.activeElement).toBe(urlInput);
+
+    let urlAcc = "";
+    for (const ch of "/products") {
+      urlAcc += ch;
+      fireEvent.change(urlInput, { target: { value: urlAcc } });
+      expect(baseElement.querySelector('input[name="cta_url"]')).toBe(urlInput);
+      expect(document.activeElement).toBe(urlInput);
+    }
+    expect(urlInput.value).toBe("/products");
   });
 });

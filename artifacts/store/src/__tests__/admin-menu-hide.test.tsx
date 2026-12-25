@@ -161,16 +161,13 @@ describe("AdminLayout hide/show sidebar (#616)", () => {
     expect(document.querySelector("#admin-main")!.className).toContain("max-w-[1296px]");
   });
 
-  it("8: hiding from the sidebar button moves focus to the top-bar toggle", () => {
+  it("8: keeps a single desktop sidebar toggle in the top bar (none duplicated in the sidebar)", () => {
     renderLayout("/admin/orders");
-    const sidebarHide = document.querySelector("#admin-sidebar button[aria-controls='admin-sidebar']") as HTMLButtonElement;
+    const sidebarToggle = document.querySelector("#admin-sidebar button[aria-controls='admin-sidebar']");
     const topBarToggle = document.querySelector("header button[aria-controls='admin-sidebar']") as HTMLButtonElement;
 
-    sidebarHide.focus();
-    fireEvent.click(sidebarHide);
-
-    expect(document.querySelector("#admin-sidebar")!.className).toContain("md:hidden");
-    expect(document.activeElement).toBe(topBarToggle);
+    expect(sidebarToggle).toBeNull();
+    expect(topBarToggle).toBeTruthy();
   });
 
   it("10: phone width keeps desktop-only controls hidden with md:flex and does not add md:hidden to aside", () => {
@@ -178,11 +175,11 @@ describe("AdminLayout hide/show sidebar (#616)", () => {
     setMatchMedia(true);
     renderLayout("/admin/counter");
     const topBarToggle = document.querySelector("header button[aria-controls='admin-sidebar']") as HTMLButtonElement;
-    const sidebarHide = document.querySelector("#admin-sidebar button[aria-controls='admin-sidebar']") as HTMLButtonElement;
+    const sidebarToggle = document.querySelector("#admin-sidebar button[aria-controls='admin-sidebar']");
 
     expect(document.querySelector("#admin-sidebar")!.className).not.toContain("md:hidden");
     expect(topBarToggle.className).toContain("md:flex");
-    expect(sidebarHide.className).toContain("md:flex");
+    expect(sidebarToggle).toBeNull();
   });
 
   it("11: falls back to shown when localStorage throws", () => {

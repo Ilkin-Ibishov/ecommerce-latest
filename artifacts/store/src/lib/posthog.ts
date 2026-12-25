@@ -25,7 +25,7 @@ const DEFAULT_PROXY_HOST = "/ingest";
 const DEFAULT_UI_HOST = "https://eu.posthog.com";
 const ADMIN_MASK_SELECTOR = '[data-ph-surface="admin"] *, [data-ph-surface="platform"] *';
 const MAX_PENDING_EVENTS = 30;
-const LOCALE_PREFIX_RE = /^\/(az|ru|en)(?:\/|$)/i;
+import { LOCALE_PREFIX_RE } from "@workspace/common";
 
 let client: PostHogLike | null = null;
 let initialized = false;

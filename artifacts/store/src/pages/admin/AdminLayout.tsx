@@ -62,7 +62,7 @@ function AdminLayoutInner({
   const { t } = useI18n();
   const [location, setLocation] = useLocation();
   const {
-    authStatus, setAuthStatus, userId, access, bootstrapAvailable, inboxCount, authed, verifySession, refreshAccess,
+    authStatus, setAuthStatus, userId, userDisplayName, access, bootstrapAvailable, inboxCount, authed, verifySession, refreshAccess,
     handleSignOut, sessionExpired,
   } = useAdminSession();
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -71,7 +71,6 @@ function AdminLayoutInner({
   const [subtitleSlot, setSubtitleSlot] = useState<HTMLElement | null>(null);
   const drawer = useMobileDrawer(location);
   const menu = useAdminMenu(location, drawer.isMobile);
-  const menuToggleRef = useRef<HTMLButtonElement>(null);
   const menuContextValue = useMemo(() => ({ menuHidden: menu.hidden }), [menu.hidden]);
   // The shop's own name, logo and accent (see useStoreBrand).
   const { storeName, logoUrl } = useStoreBrand(adminLocale);
@@ -174,13 +173,10 @@ function AdminLayoutInner({
           sidebarOpen={drawer.open}
           setSidebarOpen={drawer.setOpen}
           desktopHidden={menu.hidden}
-          onHide={() => {
-            menu.toggle();
-            menuToggleRef.current?.focus();
-          }}
           storeName={storeName}
           logoUrl={logoUrl}
           access={access}
+          userDisplayName={userDisplayName}
           location={location}
           adminLocale={adminLocale}
           setAdminLocale={setAdminLocale}
@@ -195,7 +191,6 @@ function AdminLayoutInner({
             inboxCount={inboxCount}
             menuHidden={menu.hidden}
             onToggleMenu={menu.toggle}
-            menuToggleRef={menuToggleRef}
             onOpenSearch={() => setPaletteOpen(true)}
           />
 

@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
-import { isSafeBannerUrl } from "@workspace/common";
+import { isSafeBannerUrl, hasLocalePrefix } from "@workspace/common";
 import { sendDbError } from "../lib/db-error";
 
 const router = Router();
@@ -17,7 +17,7 @@ export function formatStorefrontCtaUrl(ctaUrl: string | null | undefined): strin
   if (!trimmed) return null;
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   if (trimmed === "/") return "/";
-  if (/^\/(?:az|ru|en)(?:\/|$)/.test(trimmed)) return trimmed;
+  if (hasLocalePrefix(trimmed)) return trimmed;
   return trimmed.replace(/^\/+/, "");
 }
 
