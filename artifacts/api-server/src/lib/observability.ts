@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/node";
 import type { Request, Response, NextFunction } from "express";
+import { captureServerEvent } from "./posthog";
 
 export interface ErrorContext {
   requestId?: string;
@@ -108,15 +109,32 @@ export function reportRequestError(req: Request, err: unknown, fallbackMessage =
     normalized = new Error(safeMessage);
   }
   const errorDetails = extractErrorDetails(err);
+  const requestId = req.id ? String(req.id) : undefined;
+  const storeId = req.store?.id ?? req.storeId;
+  const userId = req.authUser?.id ?? req.user?.id;
+  const route = resolveRequestRoute(req);
   reportError(normalized, {
-    requestId: req.id ? String(req.id) : undefined,
-    storeId: req.store?.id ?? req.storeId,
+    requestId,
+    storeId,
     storeSlug: req.store?.slug || undefined,
-    userId: req.authUser?.id ?? req.user?.id,
+    userId,
     userRole: req.userRole,
     storeRoleId: req.storeRole?.id,
-    route: resolveRequestRoute(req),
+    route,
     errorDetails,
+  });
+  const code = errorDetails?.code;
+  const status = errorDetails?.status ?? errorDetails?.statusCode;
+  captureServerEvent({
+    distinctId: userId ?? (storeId ? `store:${storeId}` : "server"),
+    storeId,
+    event: "server_error",
+    properties: {
+      ...(requestId ? { request_id: requestId } : {}),
+      ...(route ? { route } : {}),
+      ...(typeof code === "string" || typeof code === "number" ? { error_code: String(code) } : {}),
+      ...(typeof status === "number" ? { status_code: status } : {}),
+    },
   });
 }
 

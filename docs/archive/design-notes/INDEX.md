@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-71 files. The subject column is the file's own first sentence, so a
+72 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -47,6 +47,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`per-store-auth-whatsapp.md`](per-store-auth-whatsapp.md) | Design note — Per-store sign-in and WhatsApp (shared multi-tenancy T2 §2.3–2.5, T4 §4.3) | Spec: `docs/archive/tasks/shared-multi-tenancy.md` (§4.1, §6), `docs/tasks/store-whatsapp-sender.md`. | 6 KB |
 | [`platform-landing-signup.md`](platform-landing-signup.md) | Design note: platform landing page and instant sign-up | Owner request (2026-12-06): pick working placeholders for brand, domain and prices; sign-up must open instantly, with no manual approval; landing first, then sign-up. | 4 KB |
 | [`platform-plan-payments.md`](platform-plan-payments.md) | Design note: platform Plan payments page | ("is there no admin page for me in v1?"). | 2 KB |
+| [`posthog-sentry-bridge.md`](posthog-sentry-bridge.md) | Design note: PostHog-Sentry error bridge, `/ingest` proxy, and admin replay masking | Connects Sentry error reporting and PostHog analytics in both directions while routing browser PostHog traffic through a same-origin Cloudflare Worker `/ingest/ | 6 KB |
 | [`posthog.md`](posthog.md) | Design note: PostHog product analytics, session replay, and feature flags | Adds PostHog across all Satio surfaces — static platform landing (`satio.website`), buyer storefronts (`*.satio.website` and custom domains), store admin (`/adm | 12 KB |
 | [`product-import.md`](product-import.md) | Design note: product import from CSV/Excel (#257) | A new seller types 200-500 SKUs by hand. | 4 KB |
 | [`product-specs.md`](product-specs.md) | Design note: product specifications get a real table | (2026-12-04, answer "Saxla"). | 4 KB |
