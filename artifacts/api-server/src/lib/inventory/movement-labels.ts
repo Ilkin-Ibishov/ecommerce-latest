@@ -1,6 +1,8 @@
+import { logger } from "../logger";
+
 /**
  * #712: turn raw stock movement reference IDs (UUIDs) into human-readable labels like GR-2026-0007 or #1001.
- * Batched by reference_type (at most one query per type on the 25-row page) so the modal never shows raw UUIDs.
+ * Batched by reference_type (independent lookups run in parallel) so the modal never shows raw UUIDs.
  */
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -9,9 +11,19 @@ export interface MovementRef {
   reference_id: string | null;
 }
 
-type AdminClient = { from: (table: string) => any };
+type QueryError = { message?: string; code?: string } | null;
+type QueryResult = PromiseLike<{ data: unknown; error: QueryError }>;
+export type LabelTable = "goods_receipt_lines" | "goods_receipts" | "orders" | "stocktakes" | "counter_sales";
 
-function uniqueUuids(rows: MovementRef[], types: ReadonlySet<string>): string[] {
+export interface MovementLabelClient {
+  from: (table: LabelTable) => {
+    select: (cols: string) => {
+      in: (col: "id", ids: string[]) => QueryResult;
+    };
+  };
+}
+
+function uniqueUuids(rows: ReadonlyArray<MovementRef>, types: ReadonlySet<string>): string[] {
   const out = new Set<string>();
   for (const r of rows) {
     if (r.reference_type && types.has(r.reference_type) && r.reference_id && UUID_RE.test(r.reference_id)) {
@@ -21,78 +33,104 @@ function uniqueUuids(rows: MovementRef[], types: ReadonlySet<string>): string[] 
   return [...out];
 }
 
+function str(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+async function fetchBatch(
+  admin: MovementLabelClient,
+  table: LabelTable,
+  cols: string,
+  ids: string[],
+): Promise<ReadonlyArray<Record<string, unknown>>> {
+  if (ids.length === 0) return [];
+  try {
+    const { data, error } = await admin.from(table).select(cols).in("id", ids);
+    if (error) {
+      logger.warn({ table, code: error.code, err: error.message }, "movement label lookup failed");
+      return [];
+    }
+    return Array.isArray(data) ? data.filter(isRecord) : [];
+  } catch (err) {
+    logger.warn({ table, err }, "movement label lookup threw");
+    return [];
+  }
+}
+
 export async function resolveMovementReferenceLabels(
-  admin: AdminClient,
-  rows: MovementRef[],
+  admin: MovementLabelClient,
+  rows: ReadonlyArray<MovementRef>,
 ): Promise<Map<string, string>> {
   const labels = new Map<string, string>();
   const key = (type: string, id: string) => `${type}:${id}`;
 
   const lineIds = uniqueUuids(rows, new Set(["goods_receipt_line"]));
-  const receiptIds = new Set(uniqueUuids(rows, new Set(["goods_receipt"])));
-  const lineToReceipt = new Map<string, string>();
-
-  if (lineIds.length > 0) {
-    try {
-      const { data } = await admin.from("goods_receipt_lines").select("id, receipt_id").in("id", lineIds);
-      for (const row of (data ?? []) as Array<{ id: string; receipt_id: string }>) {
-        if (row.id && row.receipt_id) {
-          lineToReceipt.set(row.id, row.receipt_id);
-          receiptIds.add(row.receipt_id);
-        }
-      }
-    } catch { /* best-effort labels */ }
-  }
-
-  if (receiptIds.size > 0) {
-    try {
-      const receiptMap = new Map<string, string>();
-      const { data } = await admin.from("goods_receipts").select("id, receipt_number").in("id", [...receiptIds]);
-      for (const row of (data ?? []) as Array<{ id: string; receipt_number: string }>) {
-        if (row.id && row.receipt_number) {
-          receiptMap.set(row.id, row.receipt_number);
-          labels.set(key("goods_receipt", row.id), row.receipt_number);
-        }
-      }
-      for (const [lineId, recId] of lineToReceipt) {
-        const num = receiptMap.get(recId);
-        if (num) labels.set(key("goods_receipt_line", lineId), num);
-      }
-    } catch { /* best-effort labels */ }
-  }
-
+  const directReceiptIds = uniqueUuids(rows, new Set(["goods_receipt"]));
   const orderIds = uniqueUuids(rows, new Set(["order"]));
-  if (orderIds.length > 0) {
-    try {
-      const { data } = await admin.from("orders").select("id, order_number").in("id", orderIds);
-      for (const row of (data ?? []) as Array<{ id: string; order_number: number | null }>) {
-        if (row.id) {
-          const num = row.order_number != null ? `#${row.order_number}` : `#${row.id.slice(0, 8).toUpperCase()}`;
-          labels.set(key("order", row.id), num);
-        }
-      }
-    } catch { /* best-effort labels */ }
-  }
-
   const stocktakeIds = uniqueUuids(rows, new Set(["stocktake"]));
-  if (stocktakeIds.length > 0) {
-    try {
-      const { data } = await admin.from("stocktakes").select("id, stocktake_number").in("id", stocktakeIds);
-      for (const row of (data ?? []) as Array<{ id: string; stocktake_number: string }>) {
-        if (row.id && row.stocktake_number) labels.set(key("stocktake", row.id), row.stocktake_number);
-      }
-    } catch { /* best-effort labels */ }
-  }
-
   const saleIds = uniqueUuids(rows, new Set(["counter_sale"]));
-  if (saleIds.length > 0) {
-    try {
-      const { data } = await admin.from("counter_sales").select("id, sale_number").in("id", saleIds);
-      for (const row of (data ?? []) as Array<{ id: string; sale_number: number | null }>) {
-        if (row.id && row.sale_number != null) labels.set(key("counter_sale", row.id), `#${row.sale_number}`);
-      }
-    } catch { /* best-effort labels */ }
-  }
 
+  const resolveReceipts = async (): Promise<void> => {
+    const receiptIds = new Set(directReceiptIds);
+    const lineToReceipt = new Map<string, string>();
+
+    const lineRows = await fetchBatch(admin, "goods_receipt_lines", "id, receipt_id", lineIds);
+    for (const row of lineRows) {
+      const id = str(row.id);
+      const receiptId = str(row.receipt_id);
+      if (id && receiptId) {
+        lineToReceipt.set(id, receiptId);
+        receiptIds.add(receiptId);
+      }
+    }
+
+    const receiptRows = await fetchBatch(admin, "goods_receipts", "id, receipt_number", [...receiptIds]);
+    const receiptMap = new Map<string, string>();
+    for (const row of receiptRows) {
+      const id = str(row.id);
+      const receiptNumber = str(row.receipt_number);
+      if (id && receiptNumber) {
+        receiptMap.set(id, receiptNumber);
+        labels.set(key("goods_receipt", id), receiptNumber);
+      }
+    }
+    for (const [lineId, recId] of lineToReceipt) {
+      const num = receiptMap.get(recId);
+      if (num) labels.set(key("goods_receipt_line", lineId), num);
+    }
+  };
+
+  const resolveOrders = async (): Promise<void> => {
+    const orderRows = await fetchBatch(admin, "orders", "id, order_number", orderIds);
+    for (const row of orderRows) {
+      const id = str(row.id);
+      if (!id) continue;
+      const num = row.order_number != null ? `#${String(row.order_number)}` : `#${id.slice(0, 8).toUpperCase()}`;
+      labels.set(key("order", id), num);
+    }
+  };
+
+  const resolveStocktakes = async (): Promise<void> => {
+    const stocktakeRows = await fetchBatch(admin, "stocktakes", "id, stocktake_number", stocktakeIds);
+    for (const row of stocktakeRows) {
+      const id = str(row.id);
+      const num = str(row.stocktake_number);
+      if (id && num) labels.set(key("stocktake", id), num);
+    }
+  };
+
+  const resolveSales = async (): Promise<void> => {
+    const saleRows = await fetchBatch(admin, "counter_sales", "id, sale_number", saleIds);
+    for (const row of saleRows) {
+      const id = str(row.id);
+      if (id && row.sale_number != null) labels.set(key("counter_sale", id), `#${String(row.sale_number)}`);
+    }
+  };
+
+  await Promise.all([resolveReceipts(), resolveOrders(), resolveStocktakes(), resolveSales()]);
   return labels;
 }
