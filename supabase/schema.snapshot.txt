@@ -14743,9 +14743,13 @@ function | trg_orders_number() | CREATE OR REPLACE FUNCTION public.trg_orders_nu
  SET search_path TO ''
 AS $function$
 BEGIN
+  -- A restore (session_replication_role = replica, as in a data dump) keeps the number it brings. Everything else,
+  -- tests that write with triggers off included, gets the next number from the counter.
   IF TG_OP = 'INSERT' THEN
-    NEW.order_number := 1000 + public.next_store_counter(NEW.store_id, 'order');
-  ELSIF NEW.order_number IS DISTINCT FROM OLD.order_number THEN
+    IF NEW.order_number IS NULL OR current_setting('session_replication_role') <> 'replica' THEN
+      NEW.order_number := 1000 + public.next_store_counter(NEW.store_id, 'order');
+    END IF;
+  ELSIF NEW.order_number IS DISTINCT FROM OLD.order_number AND current_setting('session_replication_role') <> 'replica' THEN
     RAISE EXCEPTION 'An order number never changes (order %)', OLD.id USING ERRCODE = '42501';
   END IF;
   RETURN NEW;
@@ -17167,7 +17171,7 @@ trigger | public.orders.trg_orders_compute_total | CREATE TRIGGER trg_orders_com
 trigger | public.orders.trg_orders_courier_guard | CREATE TRIGGER trg_orders_courier_guard BEFORE UPDATE OF status, courier_id, carrier_user_id ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_order_courier() enabled=O
 trigger | public.orders.trg_orders_delivery_steps_guard | CREATE TRIGGER trg_orders_delivery_steps_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_delivery_steps() enabled=O
 trigger | public.orders.trg_orders_guard_store_id | CREATE TRIGGER trg_orders_guard_store_id BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
-trigger | public.orders.trg_orders_number | CREATE TRIGGER trg_orders_number BEFORE INSERT OR UPDATE OF order_number ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_orders_number() enabled=O
+trigger | public.orders.trg_orders_number | CREATE TRIGGER trg_orders_number BEFORE INSERT OR UPDATE OF order_number ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_orders_number() enabled=A
 trigger | public.orders.trg_orders_pickup_payment_guard | CREATE TRIGGER trg_orders_pickup_payment_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_pickup_payment() enabled=O
 trigger | public.orders.trg_orders_recipient_prepaid_guard | CREATE TRIGGER trg_orders_recipient_prepaid_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_recipient_order_prepaid() enabled=O
 trigger | public.orders.trg_orders_reconfirm_guard | CREATE TRIGGER trg_orders_reconfirm_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_order_reconfirm() enabled=O

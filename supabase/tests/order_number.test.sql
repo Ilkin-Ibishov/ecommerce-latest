@@ -2,7 +2,7 @@
 -- log names an order by it. Ids use the prefix 00000000-0000-4000-8000-0000000715..; every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(10);
 
 create function pg_temp.id(n int) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-0000000715' || lpad(n::text, 2, '0'))::uuid $$;
@@ -38,6 +38,14 @@ rollback to savepoint s715;
 insert into public.orders (id, store_id, user_id, customer_name, customer_phone, delivery_address, subtotal_azn, total_azn)
 values (pg_temp.id(25), pg_temp.id(1), pg_temp.id(11), 'A', '+994500000715', 'x', 10, 10);
 select is((select order_number from public.orders where id = pg_temp.id(25)), 1003::bigint, 'a failed order leaves no gap');
+
+-- A test or tool that writes with triggers off still gets a number.
+set local session_replication_role = replica;
+insert into public.orders (id, store_id, user_id, customer_name, customer_phone, delivery_address, subtotal_azn, total_azn)
+values (pg_temp.id(26), pg_temp.id(1), pg_temp.id(11), 'A', '+994500000715', 'x', 10, 10);
+set local session_replication_role = origin;
+select is((select order_number from public.orders where id = pg_temp.id(26)), 1004::bigint,
+          'an order written with triggers off gets the next number too');
 
 select is(public.audit_entity_label_in(pg_temp.id(1), 'order', pg_temp.id(22)), '#1002', 'the audit log names an order by its number');
 

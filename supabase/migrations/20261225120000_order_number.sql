@@ -6,7 +6,8 @@
 -- BEFORE INSERT trigger: every way an order is created gets one, and a number given by the writer is replaced.
 -- The counter row is locked by its upsert until the order's transaction ends, so two orders placed at the same
 -- moment wait for each other and get different numbers; an order whose transaction fails gives its number back.
--- A number never changes once given (BEFORE UPDATE guard).
+-- A number never changes once given (BEFORE UPDATE guard). The trigger fires always, also with triggers off
+-- (session_replication_role = replica); there a restore keeps the number it brings.
 --
 -- Applies to an empty database and to one with rows. Existing orders are numbered per store in the order they were
 -- created (created_at, then id), from 1001, and each store's counter is set to its count, so its next order takes the
@@ -42,9 +43,13 @@ SECURITY DEFINER
 SET search_path TO ''
 AS $$
 BEGIN
+  -- A restore (session_replication_role = replica, as in a data dump) keeps the number it brings. Everything else,
+  -- tests that write with triggers off included, gets the next number from the counter.
   IF TG_OP = 'INSERT' THEN
-    NEW.order_number := 1000 + public.next_store_counter(NEW.store_id, 'order');
-  ELSIF NEW.order_number IS DISTINCT FROM OLD.order_number THEN
+    IF NEW.order_number IS NULL OR current_setting('session_replication_role') <> 'replica' THEN
+      NEW.order_number := 1000 + public.next_store_counter(NEW.store_id, 'order');
+    END IF;
+  ELSIF NEW.order_number IS DISTINCT FROM OLD.order_number AND current_setting('session_replication_role') <> 'replica' THEN
     RAISE EXCEPTION 'An order number never changes (order %)', OLD.id USING ERRCODE = '42501';
   END IF;
   RETURN NEW;
@@ -57,3 +62,6 @@ GRANT EXECUTE ON FUNCTION public.trg_orders_number() TO service_role;
 CREATE TRIGGER trg_orders_number
   BEFORE INSERT OR UPDATE OF order_number ON public.orders
   FOR EACH ROW EXECUTE FUNCTION public.trg_orders_number();
+
+-- It fires with session_replication_role = replica too, so an order written with triggers off still gets a number.
+ALTER TABLE public.orders ENABLE ALWAYS TRIGGER trg_orders_number;
