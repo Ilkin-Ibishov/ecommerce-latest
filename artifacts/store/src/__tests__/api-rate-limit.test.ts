@@ -38,14 +38,27 @@ describe("API rate limit in the client", () => {
     expect(mocks.fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("a POST, a long wait or a 429 with no Retry-After is not retried", async () => {
+  it("a POST, a long wait, an empty or missing Retry-After is not retried", async () => {
     mocks.fetchMock.mockResolvedValue(limited("2"));
     expect((await apiFetch("/orders", { method: "POST", body: "{}" })).status).toBe(429);
     mocks.fetchMock.mockResolvedValue(limited("45"));
     expect((await apiFetch("/products")).status).toBe(429);
     mocks.fetchMock.mockResolvedValue(limited(null));
     expect((await apiFetch("/products")).status).toBe(429);
-    expect(mocks.fetchMock).toHaveBeenCalledTimes(3);
+    mocks.fetchMock.mockResolvedValue(limited("   "));
+    expect((await apiFetch("/products")).status).toBe(429);
+    expect(mocks.fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it("an aborted GET does not retry after hitting 429", async () => {
+    const controller = new AbortController();
+    mocks.fetchMock.mockResolvedValueOnce(limited("5"));
+    const p = apiFetch("/products", { signal: controller.signal });
+    await Promise.resolve();
+    controller.abort();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect((await p).status).toBe(429);
+    expect(mocks.fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("apiJson throws the page-language text, not the raw English message", async () => {

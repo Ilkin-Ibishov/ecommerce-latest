@@ -104,4 +104,11 @@ describe("general API rate limits (#702)", () => {
     expect(rs.slice(0, L.EDGE_READ_MAX).every((s) => s === 200)).toBe(true);
     expect(rs[L.EDGE_READ_MAX]).toBe(429);
   });
+
+  it("Evolution webhook path skips general and IP-ceiling buckets", async () => {
+    await startApp();
+    const rs = statuses(await hit(L.EVOLUTION_WEBHOOK_PATH, L.ANON_IP_MAX + 10));
+    expect(rs.every((s) => s === 200)).toBe(true);
+    expect(statuses(await hit("/api/products", 1))[0]).toBe(200);
+  });
 });

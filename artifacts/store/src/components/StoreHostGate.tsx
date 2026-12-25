@@ -39,21 +39,26 @@ function readEdgeBootstrap(hostname: string): State | null {
   return applyStorePayload(boot);
 }
 
-// #702: how long to wait before the gate asks again by itself after "busy" (429) or "error".
-let nextTryMs = 15_000;
+const DEFAULT_RETRY_MS = 15_000;
 const AUTO_TRIES = 3;
 
-async function resolve(hostname: string): Promise<State> {
+interface ResolveResult {
+  state: State;
+  retryMs: number;
+}
+
+async function resolve(hostname: string): Promise<ResolveResult> {
   const res = await apiFetch(`/public/store-by-host?host=${encodeURIComponent(hostname)}`);
-  if (res.status === 404) return "not-found";
+  if (res.status === 404) return { state: "not-found", retryMs: DEFAULT_RETRY_MS };
   if (res.status === 429) {
-    nextTryMs = Math.min(Math.max(retryAfterMs(res, 15_000), 2_000), 60_000);
-    return "busy";
+    return {
+      state: "busy",
+      retryMs: Math.min(Math.max(retryAfterMs(res, DEFAULT_RETRY_MS), 2_000), 60_000),
+    };
   }
-  nextTryMs = 15_000;
-  if (!res.ok) return "error";
+  if (!res.ok) return { state: "error", retryMs: DEFAULT_RETRY_MS };
   const body = (await res.json()) as BootstrapStore;
-  return applyStorePayload(body);
+  return { state: applyStorePayload(body), retryMs: DEFAULT_RETRY_MS };
 }
 
 // An own domain is a pair, apex and www: the half that is not primary moves to the one that is (#415). The Worker
@@ -107,24 +112,56 @@ export function StoreHostGate({ children }: { children: ReactNode }) {
     if (host.kind === "platform") return "active";
     return readEdgeBootstrap(host.hostname) ?? "loading";
   });
+  const [retryMs, setRetryMs] = useState(DEFAULT_RETRY_MS);
 
   useEffect(() => {
     if (host.kind === "platform") return;
     if (readEdgeBootstrap(host.hostname)) return;
+    let cancelled = false;
     const p = prefetchedPromise && prefetchedHost === host.hostname ? prefetchedPromise : resolve(host.hostname);
-    p.then(setState, () => setState("error"));
+    p.then(
+      (result) => {
+        if (cancelled) return;
+        setRetryMs(result.retryMs);
+        setState(result.state);
+      },
+      () => {
+        if (cancelled) return;
+        setRetryMs(DEFAULT_RETRY_MS);
+        setState("error");
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
   }, [host.kind === "store" ? host.hostname : ""]);
 
   // #702: after "busy" or "error" the gate asks again by itself a few times, so a short rate-limit hit heals alone.
   const [tries, setTries] = useState(0);
   useEffect(() => {
     if (host.kind === "platform" || (state !== "busy" && state !== "error") || tries >= AUTO_TRIES) return;
+    let cancelled = false;
     const timer = setTimeout(() => {
-      setTries((n) => n + 1);
-      resolve(host.hostname).then(setState, () => setState("error"));
-    }, nextTryMs);
-    return () => clearTimeout(timer);
-  }, [state, tries]);
+      resolve(host.hostname).then(
+        (result) => {
+          if (cancelled) return;
+          setRetryMs(result.retryMs);
+          setState(result.state);
+          setTries((n) => n + 1);
+        },
+        () => {
+          if (cancelled) return;
+          setRetryMs(DEFAULT_RETRY_MS);
+          setState("error");
+          setTries((n) => n + 1);
+        },
+      );
+    }, retryMs);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [host.kind === "store" ? host.hostname : "", state, tries, retryMs]);
 
   const [path] = useLocation();
   if (state === "loading") return null;

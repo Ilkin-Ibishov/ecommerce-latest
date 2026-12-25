@@ -87,9 +87,11 @@ export async function apiRequest(input: RequestInfo | URL, init: ApiInit = {}): 
     addSentryBreadcrumb("http.api", "API 429", { url: urlOf(input).split("?")[0], status: 429 }, "warning");
     // No Retry-After (a business 429 such as too_many_pending_orders) means no retry.
     const wait = retryAfterMs(res, Number.POSITIVE_INFINITY);
-    if ((method === "GET" || method === "HEAD") && wait <= RATE_LIMIT_RETRY_MAX_MS) {
-      await sleep(wait);
-      res = await fetch(input, { ...rest, headers });
+    const signal = rest.signal ?? (input instanceof Request ? input.signal : undefined);
+    if ((method === "GET" || method === "HEAD") && wait <= RATE_LIMIT_RETRY_MAX_MS && !signal?.aborted) {
+      if (await sleep(wait, signal)) {
+        res = await fetch(input, { ...rest, headers });
+      }
     }
   }
   if (res.status >= 500) {
