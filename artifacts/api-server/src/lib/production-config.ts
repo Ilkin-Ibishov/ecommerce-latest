@@ -25,8 +25,6 @@ const RECOMMENDED = [
   ["ALLOWED_ORIGINS", "the platform's own site is refused by CORS without it (store subdomains need only PLATFORM_DOMAIN)"],
   ["MESSAGING_CREDENTIALS_KEY", "owners cannot save their WhatsApp sender without it"],
   ["PLATFORM_SECRET_MASTER", "per-store control-plane credentials cannot be derived without it"],
-  ["ULTRAMSG_INSTANCE", "sign-in codes cannot be sent without the platform WhatsApp sender"],
-  ["ULTRAMSG_TOKEN", "sign-in codes cannot be sent without the platform WhatsApp sender"],
   ["SENTRY_DSN", "errors in production are not reported anywhere"],
 ] as const;
 
@@ -61,6 +59,37 @@ export function checkProductionConfig(env: NodeJS.ProcessEnv): ProductionConfigR
 
   for (const [name, why] of RECOMMENDED) {
     if ((env[name] ?? "").trim() === "") warnings.push(`${name} is not set: ${why}`);
+  }
+
+  const evoUrl = (env.EVOLUTION_API_URL ?? "").trim();
+  const evoKey = (env.EVOLUTION_API_KEY ?? "").trim();
+  const evoInstance = (env.EVOLUTION_PLATFORM_INSTANCE ?? "").trim();
+  const evoWebhook = (env.EVOLUTION_WEBHOOK_SECRET ?? "").trim();
+  const evoWebhookUrl = (env.EVOLUTION_WEBHOOK_URL ?? "").trim();
+  const publicApiUrl = (env.PUBLIC_API_URL ?? "").trim();
+  const hasAnyEvolution = Boolean(evoUrl || evoKey || evoInstance);
+  const hasEvolution = Boolean(evoUrl && evoKey && evoInstance);
+  const hasUltramsg = Boolean((env.ULTRAMSG_INSTANCE ?? "").trim() && (env.ULTRAMSG_TOKEN ?? "").trim());
+  if (hasAnyEvolution && !hasEvolution) {
+    const missingEvo = [
+      !evoUrl && "EVOLUTION_API_URL",
+      !evoKey && "EVOLUTION_API_KEY",
+      !evoInstance && "EVOLUTION_PLATFORM_INSTANCE",
+    ].filter(Boolean).join(", ");
+    warnings.push(`Incomplete Evolution configuration; missing: ${missingEvo}`);
+  } else if (!hasEvolution && !hasUltramsg) {
+    warnings.push("EVOLUTION_API_URL is not set: sign-in codes cannot be sent without the platform WhatsApp sender");
+  }
+  if (evoUrl) {
+    if (!evoWebhook) {
+      warnings.push("EVOLUTION_WEBHOOK_SECRET is not set: Evolution connection webhooks cannot be verified");
+    }
+    if (!evoWebhookUrl && !publicApiUrl) {
+      warnings.push("EVOLUTION_WEBHOOK_URL is not set: set it (or PUBLIC_API_URL) for Evolution webhooks");
+    }
+    if (!evoUrl.startsWith("https://") && !evoUrl.includes(".railway.internal")) {
+      warnings.push("EVOLUTION_API_URL should use https:// outside Railway private networking");
+    }
   }
 
   const r2Set = R2_ENV_KEYS.filter((k) => (env[k] ?? "").trim() !== "");

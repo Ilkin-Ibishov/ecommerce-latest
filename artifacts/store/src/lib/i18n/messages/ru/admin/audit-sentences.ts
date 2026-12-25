@@ -161,6 +161,7 @@ export default {
     remove_whatsapp_credentials: "{who}: подключение WhatsApp удалено",
     send_notification: "{who}: отправлено уведомление",
     set_whatsapp_credentials: "{who}: подключение WhatsApp настроено",
+    connect_whatsapp_evolution: "{who}: запущено подключение WhatsApp по QR",
     update_notification_preferences: "{who}: настройки уведомлений изменены",
     update_settings: "{who}: настройки магазина изменены",
     fallback: "{who}: внесено изменение",

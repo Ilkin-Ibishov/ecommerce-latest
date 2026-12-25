@@ -161,6 +161,7 @@ export default {
     remove_whatsapp_credentials: "{who} WhatsApp bağlantısını sildi",
     send_notification: "{who} bildiriş göndərdi",
     set_whatsapp_credentials: "{who} WhatsApp bağlantısını qurdu",
+    connect_whatsapp_evolution: "{who} WhatsApp QR qoşulmasını başlatdı",
     update_notification_preferences: "{who} bildiriş parametrlərini dəyişdi",
     update_settings: "{who} mağaza parametrlərini dəyişdi",
     fallback: "{who} dəyişiklik etdi",

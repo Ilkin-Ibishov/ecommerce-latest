@@ -4431,6 +4431,37 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
+        "502":
+          description: evolution_unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/settings/whatsapp/connect:
+    post:
+      operationId: connectWhatsappEvolution
+      tags: [settings]
+      summary: Create or connect the store's Evolution WhatsApp instance and return a QR code
+      responses:
+        "200":
+          description: Connection state and QR code base64 image (null if already open)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappConnectResult"
+        "502":
+          description: evolution_unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: evolution_not_configured or messaging_key_not_configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /admin/settings/whatsapp/test:
     post:
@@ -11093,6 +11124,9 @@ components:
       properties:
         configured:
           type: boolean
+        provider:
+          type: string
+          enum: [ultramsg, evolution]
         instance_id:
           type: string
         token_last4:
@@ -11102,6 +11136,7 @@ components:
           nullable: true
         status:
           type: string
+          enum: [connecting, connected, disconnected, error]
         last_checked_at:
           type: string
           nullable: true
@@ -11111,9 +11146,25 @@ components:
         platform_fallback:
           type: boolean
           description: True when the platform-wide default credentials are set
+        evolution_enabled:
+          type: boolean
+          description: True when Evolution API, webhook URL/secret, and encryption key are all configured
       required:
         - configured
         - platform_fallback
+        - evolution_enabled
+    WhatsappConnectResult:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [connecting, connected]
+        qr_base64:
+          type: string
+          nullable: true
+      required:
+        - status
+        - qr_base64
     WhatsappStatus:
       type: object
       properties:

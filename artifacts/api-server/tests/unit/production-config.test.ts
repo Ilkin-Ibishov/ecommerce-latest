@@ -80,4 +80,44 @@ describe("checkProductionConfig (S16 launch gate)", () => {
     const httpR2 = checkProductionConfig({ ...BASE, NODE_ENV: "production", R2_PUBLIC_URL: "http://media.satio.website" });
     expect(httpR2.errors.join(" ")).toContain("R2_PUBLIC_URL");
   });
+
+  it("accepts Evolution platform vars in place of UltraMsg and warns when webhook secret or both senders are missing", () => {
+    const { ULTRAMSG_INSTANCE: _i, ULTRAMSG_TOKEN: _t, ...withoutUltramsg } = BASE;
+
+    const none = checkProductionConfig({ ...withoutUltramsg, NODE_ENV: "production" });
+    expect(none.errors).toEqual([]);
+    expect(none.warnings.map((w) => w.split(" ")[0])).toEqual(["EVOLUTION_API_URL"]);
+
+    const partial = checkProductionConfig({
+      ...withoutUltramsg,
+      NODE_ENV: "production",
+      EVOLUTION_API_URL: "http://evolution.railway.internal:8080",
+      EVOLUTION_WEBHOOK_SECRET: "wh-secret",
+    });
+    expect(partial.errors).toEqual([]);
+    expect(partial.warnings.join(" ")).toContain("Incomplete Evolution configuration");
+
+    const evoNoSecret = checkProductionConfig({
+      ...withoutUltramsg,
+      NODE_ENV: "production",
+      EVOLUTION_API_URL: "http://evolution.railway.internal:8080",
+      EVOLUTION_API_KEY: "evo-key",
+      EVOLUTION_PLATFORM_INSTANCE: "platform_main",
+      PUBLIC_API_URL: "https://api.satio.az",
+    });
+    expect(evoNoSecret.errors).toEqual([]);
+    expect(evoNoSecret.warnings.map((w) => w.split(" ")[0])).toEqual(["EVOLUTION_WEBHOOK_SECRET"]);
+
+    const evoComplete = checkProductionConfig({
+      ...withoutUltramsg,
+      NODE_ENV: "production",
+      EVOLUTION_API_URL: "http://evolution.railway.internal:8080",
+      EVOLUTION_API_KEY: "evo-key",
+      EVOLUTION_PLATFORM_INSTANCE: "platform_main",
+      EVOLUTION_WEBHOOK_SECRET: "wh-secret",
+      EVOLUTION_WEBHOOK_URL: "http://api.railway.internal:8080/api/webhooks/evolution",
+    });
+    expect(evoComplete.errors).toEqual([]);
+    expect(evoComplete.warnings).toEqual([]);
+  });
 });
