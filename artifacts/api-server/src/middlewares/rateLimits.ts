@@ -30,6 +30,7 @@ const globalRateLimitDisabled = config.e2eDisableGlobalRateLimit;
 // NEVER set it in production — same rule as E2E_DISABLE_AUTH_RATELIMIT (this file).
 // The till lookup has its own larger bucket so searching never blocks a sale; any other spelling of the path stays under the global limit too.
 export const TILL_LOOKUP_PATH = "/api/admin/counter/lookup";
+export const EVOLUTION_WEBHOOK_PATH = "/api/webhooks/evolution";
 export const SIGNED_IN_MAX = 300;
 export const ANON_IP_MAX = 600;
 export const IP_CEILING_MAX = 900;
@@ -70,7 +71,12 @@ function rateLimited(limiter: string, error: string): Options["handler"] {
 }
 
 const TOO_MANY = "Too many requests, please try again later";
-const skipGeneral = (req: Request) => globalRateLimitDisabled || req.path === TILL_LOOKUP_PATH || isEdgeRead(req);
+const skipGeneral = (req: Request) =>
+  globalRateLimitDisabled ||
+  req.path === TILL_LOOKUP_PATH ||
+  req.path === EVOLUTION_WEBHOOK_PATH ||
+  req.path === `${EVOLUTION_WEBHOOK_PATH}/` ||
+  isEdgeRead(req);
 
 export const globalRateLimit = rateLimit({
   skip: skipGeneral,
@@ -80,6 +86,31 @@ export const globalRateLimit = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   handler: rateLimited("global", TOO_MANY),
+});
+
+export const evolutionWebhookRateLimit = rateLimit({
+  windowMs: 60_000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: rateLimited("evolution_webhook", TOO_MANY),
+  skip: () => globalRateLimitDisabled,
+});
+
+export const whatsappConnectRateLimit = rateLimit({
+  windowMs: 60_000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const storeId = (req as { storeId?: string; store?: { id?: string } }).storeId
+      ?? (req as { store?: { id?: string } }).store?.id
+      ?? req.ip
+      ?? "unknown";
+    return `whatsapp-connect:${storeId}`;
+  },
+  handler: rateLimited("whatsapp_connect", TOO_MANY),
+  skip: () => globalRateLimitDisabled,
 });
 
 export const ipCeilingRateLimit = rateLimit({
@@ -102,7 +133,6 @@ export const edgeReadRateLimit = rateLimit({
 
 /** Mount order in app.ts: the till lookup bucket first (on its path), then these. */
 export const apiRateLimits = [edgeReadRateLimit, ipCeilingRateLimit, globalRateLimit];
-
 export const tillLookupRateLimit = rateLimit({
   windowMs: 60_000,
   max: 300,

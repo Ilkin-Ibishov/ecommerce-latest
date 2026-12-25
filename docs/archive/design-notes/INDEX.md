@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-73 files. The subject column is the file's own first sentence, so a
+74 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -28,6 +28,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`delivery-v2-phase-3.md`](delivery-v2-phase-3.md) | Design note: delivery v2, phase 3 (epic #515, issues #506 and #508) | Phase 3 lets a customer say how and when they get an order, and keeps the promised dates on it. | 4 KB |
 | [`design-d-full-rollout.md`](design-d-full-rollout.md) | Design D full rollout (latest canvas, all surfaces) | Goal: bring the whole product to the owner's latest "E-commerce UI Redesign" canvas (local copy `Documents\Claude\ecommerce-design\01-E-commerce-UI-Redesign`, v | 6 KB |
 | [`design-system-m1.md`](design-system-m1.md) | Design note: M1, design tokens and primitives (#282, epic #288) | Give the storefront and admin one token layer that matches the approved base theme "D", without rewriting pages. | 3 KB |
+| [`evolution-whatsapp.md`](evolution-whatsapp.md) | Design note: self-hosted Evolution API for WhatsApp | Replaces paid UltraMsg (\$39/store/month) with a self-hosted Evolution API v2 service on Railway so the platform and each store can send WhatsApp messages via i | 10 KB |
 | [`free-checkout-map.md`](free-checkout-map.md) | Design note: free cardless checkout map pin (#595) | Replaces the Google Maps JavaScript API + Places API (New) checkout map picker from #502 (PR #526) with a cardless, commercially permitted stack: **MapLibre GL | 10 KB |
 | [`goods-receipt-errors.md`](goods-receipt-errors.md) | Design note: error prevention on a goods receipt | A wrong cost, a product scanned twice and text forgotten in the search box should be seen before a goods receipt is confirmed, because a confirmed one is never edited. | 2 KB |
 | [`login-screens.md`](login-screens.md) | Login screens on the design canvas (admin and platform) | The canvas "E-commerce UI Redesign" (live version 1797353774-7b72) gets four sign-in boards, desktop and phone. | 3 KB |

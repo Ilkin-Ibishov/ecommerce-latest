@@ -235,6 +235,15 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     finally { setCouponLoading(false); }
   };
 
+  const focusFirstInvalid = () => {
+    window.requestAnimationFrame(() => {
+      const target = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+      if (!target) return;
+      target.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      target.focus?.({ preventScroll: true });
+    });
+  };
+
   const validate = (): boolean => {
     const errors: Record<string, string> = {};
     if (!form.customer_name.trim()) errors.customer_name = t("Checkout.fieldRequired");
@@ -247,7 +256,11 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     for (const [field, key] of Object.entries(deliveryForm.missing())) errors[field] = t(key);
     if (asGift) for (const [field, key] of Object.entries(giftErrors(gift))) errors[field] = t(key);
     setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
+    if (Object.keys(errors).length > 0) {
+      focusFirstInvalid();
+      return false;
+    }
+    return true;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

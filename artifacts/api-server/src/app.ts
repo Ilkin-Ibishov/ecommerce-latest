@@ -12,10 +12,16 @@ import { isVerifiedStoreOrigin } from "./lib/store-origins";
 import { errorHandler } from "./middlewares/errorHandler";
 import { nameRequestSpan } from "./lib/observability";
 import { sentryTunnelHandler } from "./routes/sentry-tunnel";
+import { evolutionWebhookHandler, requireEvolutionWebhookHeader } from "./routes/webhooks/evolution";
 import { CorsOriginError, corsRejection } from "./middlewares/corsRejection";
 import { jsonBodyLimit } from "./middlewares/jsonBodyLimit";
 import { config } from "./lib/config";
-import { TILL_LOOKUP_PATH, apiRateLimits, tillLookupRateLimit } from "./middlewares/rateLimits";
+import {
+  TILL_LOOKUP_PATH,
+  apiRateLimits,
+  evolutionWebhookRateLimit,
+  tillLookupRateLimit,
+} from "./middlewares/rateLimits";
 
 const app: Express = express();
 
@@ -95,6 +101,16 @@ app.use(nameRequestSpan);
 // Proxy browser Sentry envelopes before JSON parsing and storeContext so ad-blockers cannot drop them.
 // 2mb accommodates error-triggered Session Replay segment envelopes without opening a large DoS surface.
 app.post("/api/sentry-tunnel", express.raw({ type: "*/*", limit: "2mb" }), sentryTunnelHandler);
+
+// Inbound Evolution API v2 webhooks arrive from the private service without a store Host header.
+// Rate-limited, header-gated before body parsing, and capped at 16 KB to resist unauthenticated floods.
+app.post(
+  "/api/webhooks/evolution",
+  evolutionWebhookRateLimit,
+  requireEvolutionWebhookHeader,
+  express.json({ limit: "16kb" }),
+  evolutionWebhookHandler,
+);
 
 // SEC-012 / CNT-021: Explicit JSON body size limit
 app.use(jsonBodyLimit);
