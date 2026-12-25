@@ -26,6 +26,24 @@ describe("ownedStoragePath", () => {
   it("returns null for foreign URLs and other buckets", () => {
     expect(ownedStoragePath("https://evil.example/a.png", "site-assets", A)).toBeNull();
     expect(ownedStoragePath(`https://x/storage/v1/object/public/other/${A}/1.png`, "site-assets", A)).toBeNull();
+    expect(ownedStoragePath(`https://evil.example/?q=/storage/v1/object/public/site-assets/${A}/1.png`, "site-assets", A)).toBeNull();
+    expect(ownedStoragePath(`http://x.supabase.co/storage/v1/object/public/site-assets/${A}/1.png`, "site-assets", A)).toBeNull();
+    expect(ownedStoragePath(`https://user:pass@x.supabase.co/storage/v1/object/public/site-assets/${A}/1.png`, "site-assets", A)).toBeNull();
+  });
+  it("enforces exact supabaseUrl origin when provided", () => {
+    const supa = "https://proj.supabase.co";
+    expect(ownedStoragePath(`${supa}/storage/v1/object/public/site-assets/${A}/1.png`, "site-assets", A, supa)).toBe(`${A}/1.png`);
+    expect(ownedStoragePath(`https://evil.internal/storage/v1/object/public/site-assets/${A}/1.png`, "site-assets", A, supa)).toBeNull();
+    expect(ownedStoragePath(`${supa}/storage/v1/object/public/site-assets/${A}/1.png`, "site-assets", A, null)).toBeNull();
+  });
+  it("allows local http://127.0.0.1 or http://localhost ONLY when supabaseUrl matches that local origin", () => {
+    const localIp = "http://127.0.0.1:54321";
+    const localHost = "http://localhost:54321";
+    expect(ownedStoragePath(`${localIp}/storage/v1/object/public/site-assets/${A}/1.png`, "site-assets", A, localIp)).toBe(`${A}/1.png`);
+    expect(ownedStoragePath(`${localHost}/storage/v1/object/public/site-assets/${A}/1.png`, "site-assets", A, localHost)).toBe(`${A}/1.png`);
+    expect(ownedStoragePath(`${localIp}/storage/v1/object/public/site-assets/${A}/1.png`, "site-assets", A, "https://proj.supabase.co")).toBeNull();
+    expect(ownedStoragePath(`${localIp}/storage/v1/object/public/site-assets/${A}/1.png`, "site-assets", A)).toBeNull();
+    expect(ownedStoragePath(`http://proj.supabase.co/storage/v1/object/public/site-assets/${A}/1.png`, "site-assets", A, "http://proj.supabase.co")).toBeNull();
   });
 });
 
