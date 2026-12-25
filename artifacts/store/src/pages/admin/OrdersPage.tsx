@@ -252,6 +252,30 @@ function OrdersListView({ status, fromDate, toDate, due }: { status: string; fro
         error={error}
         onRetry={refetch}
         getRowKey={(o) => String(o.id)}
+        mobileRow={(o) => {
+          const statusLabel = STATUS_KEYS[o.status] ? t(STATUS_KEYS[o.status]) : String(o.status).replace(/_/g, " ");
+          const ageDays = o.status === "pending" ? pendingOrderAgeDays(o.created_at, loadedAt) : null;
+          const late = !FINISHED.has(o.status) && isOrderLate(o, now);
+          return {
+            title: (
+              <Link href={`/admin/orders/${o.id}`} className="d-link inline-flex flex-wrap items-baseline gap-x-1.5 text-ink">
+                <span className="tabular font-mono text-xs font-semibold">{orderLabel(o)}</span>
+                <span className="font-medium">{o.customer_name}</span>
+              </Link>
+            ),
+            amount: <Money value={o.total_azn} />,
+            aside: <Badge variant={orderStatusTone(o.status)}>{statusLabel}</Badge>,
+            meta: [
+              formatDate(o.created_at),
+              ageDays === 0 ? t("Admin.Orders.pendingNew")
+                : ageDays !== null && ageDays > 0
+                  ? (ageDays === 1 ? t("Admin.Orders.pendingWaitingOne") : t("Admin.Orders.pendingWaitingDays").replace("{count}", String(ageDays)))
+                  : null,
+              o.delivery_fee_azn === null && o.status !== "pending" ? t("Admin.Orders.feeNotSet") : null,
+              late ? t("DeliveryTime.late") : null,
+            ],
+          };
+        }}
         empty={
           <TableEmptyState
             colSpan={6}
