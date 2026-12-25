@@ -93,7 +93,7 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
                 <ul className="flex flex-col">
                   {visiblePages.map((page) => (
                     <li key={page.id}>
-                      <Link href={`/${locale}/page/${page.slug}`} className={LINK} aria-label={page.title || page.slug}>
+                      <Link href={page.slug === "delivery" ? `/${locale}/policies/delivery` : `/${locale}/page/${page.slug}`} className={LINK} aria-label={page.title || page.slug}>
                         {page.title || page.slug}
                       </Link>
                     </li>

@@ -17,7 +17,10 @@ export function useHeaderLinks(locale: string, pages: NavPage[]): HeaderLink[] {
   return [
     { href: `/${locale}/products`, label: t("Header.products") },
     { href: `/${locale}/categories`, label: t("Header.categories") },
-    ...pages.map((page) => ({ href: `/${locale}/page/${page.slug}`, label: page.title })),
+    ...pages.map((page) => ({
+      href: page.slug === "delivery" ? `/${locale}/policies/delivery` : `/${locale}/page/${page.slug}`,
+      label: page.title,
+    })),
   ];
 }
 
