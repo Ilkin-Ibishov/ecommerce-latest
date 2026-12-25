@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Link } from "wouter";
 import { Printer } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
@@ -39,11 +39,21 @@ import { dButtonVariants } from "@/components/ui/button";
 import { D_PANEL_MUTED } from "@/lib/design/d-classes";
 import { orderNo } from "@workspace/common";
 const RETURN_STATUSES = new Set(["delivered", "cancelled", "refused_at_delivery"]);
+const DESKTOP_QUERY = "(min-width: 1024px)";
+const subDesktop = (cb: () => void) => {
+  const m = typeof window !== "undefined" ? window.matchMedia?.(DESKTOP_QUERY) : undefined;
+  m?.addEventListener?.("change", cb);
+  return () => m?.removeEventListener?.("change", cb);
+};
+const readDesktop = () => (typeof window !== "undefined" && window.matchMedia ? window.matchMedia(DESKTOP_QUERY).matches : true);
+const useDesktopOrderLayout = () => useSyncExternalStore(subDesktop, readDesktop, () => true);
 
 export default function OrderDetailPage({ id }: { id: string }) {
   const { t, locale } = useI18n();
+  const isDesktop = useDesktopOrderLayout();
   const {
     apiError, order, loading, loadError, loadOrder, newStatus, setNewStatus, saving, saved, error, setError,
+    statusErrorMsg, setStatusErrorMsg, feeErrorMsg, setFeeErrorMsg, feeRequiredError, setFeeRequiredError,
     deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved, adminNotes, setAdminNotes, notesSaving, notesSaved,
     handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused, cancelReason, setCancelReason, cancellation,
     windowInput, setWindowInput,
@@ -106,6 +116,36 @@ export default function OrderDetailPage({ id }: { id: string }) {
   const isTerminalStatus = allowedNextStatuses.length === 0;
   const stockNoticeKey = orderStockNoticeKey(order, newStatus);
 
+  const statusPanel = (manages || can("orders.delivery_fee")) ? (
+    <OrderStatusPanel
+      order={order}
+      canSetFee={can("orders.delivery_fee")}
+      canSetStatus={manages}
+      newStatus={newStatus}
+      setNewStatus={(s) => { setNewStatus(s); setStatusErrorMsg(""); setFeeRequiredError(false); }}
+      saving={saving}
+      saved={saved}
+      deliveryFeeInput={deliveryFeeInput}
+      setDeliveryFeeInput={(v) => { setDeliveryFeeInput(v); setFeeErrorMsg(""); setFeeRequiredError(false); }}
+      feeSaving={feeSaving}
+      feeSaved={feeSaved}
+      selectableStatuses={selectableStatuses}
+      isTerminalStatus={isTerminalStatus}
+      stockNoticeKey={stockNoticeKey}
+      refused={refused}
+      setRefused={setRefused}
+      cancelReason={cancelReason}
+      setCancelReason={setCancelReason}
+      windowInput={windowInput}
+      setWindowInput={setWindowInput}
+      statusError={statusErrorMsg}
+      feeError={feeErrorMsg}
+      feeRequiredError={feeRequiredError}
+      handleSaveFee={handleSaveFee}
+      handleSaveStatus={handleSaveStatus}
+    />
+  ) : null;
+
   return (
     <div className="space-y-5 md:space-y-6">
       <AdminPageHeader
@@ -160,6 +200,8 @@ export default function OrderDetailPage({ id }: { id: string }) {
       <div className={cn("grid items-start gap-5 md:gap-6", seesSide && "lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]")}>
         <div className="min-w-0 space-y-5 md:space-y-6">
           <OrderSummaryCards order={order} delivered={delivered} />
+          {/* #708: on phones, put status / delivery fee right after the summary instead of below every panel. */}
+          {!isDesktop && statusPanel}
           {gift && <OrderGiftPanel orderId={order.id} gift={gift} status={order.status} toCollect={Number(desk.mark?.to_collect ?? 0)} />}
 
           {manages && <OrderCourierPanel order={order} onChanged={() => void loadOrder(true)} />}
@@ -181,30 +223,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
         {seesSide && (
         <aside className="min-w-0 space-y-5 md:space-y-6 lg:sticky lg:top-6">
           {/* Update Delivery Fee & Status — hidden on print */}
-          {(manages || can("orders.delivery_fee")) && <OrderStatusPanel
-            order={order}
-            canSetFee={can("orders.delivery_fee")}
-            canSetStatus={manages}
-            newStatus={newStatus}
-            setNewStatus={setNewStatus}
-            saving={saving}
-            saved={saved}
-            deliveryFeeInput={deliveryFeeInput}
-            setDeliveryFeeInput={setDeliveryFeeInput}
-            feeSaving={feeSaving}
-            feeSaved={feeSaved}
-            selectableStatuses={selectableStatuses}
-            isTerminalStatus={isTerminalStatus}
-            stockNoticeKey={stockNoticeKey}
-            refused={refused}
-            setRefused={setRefused}
-            cancelReason={cancelReason}
-            setCancelReason={setCancelReason}
-            windowInput={windowInput}
-            setWindowInput={setWindowInput}
-            handleSaveFee={handleSaveFee}
-            handleSaveStatus={handleSaveStatus}
-          />}
+          {isDesktop && statusPanel}
 
           {/* Admin Notes — hidden on print */}
           {isOwner && <OrderNotesPanel
