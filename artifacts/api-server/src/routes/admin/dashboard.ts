@@ -2,6 +2,8 @@ import { Router, type IRouter, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { reportRequestError } from "../../lib/observability";
+import { orderNumbersById } from "../../lib/order-number";
+import type { DbHandle } from "../../lib/store-db";
 
 const router: IRouter = Router();
 
@@ -85,6 +87,8 @@ const dashboardRpcResultSchema = z.object({
       customer_name: z.string().nullable(),
       customer_phone: z.string().nullable(),
       created_at: z.string(),
+      // #715: added by the route below, not by the database function.
+      order_number: z.number().nullable().optional(),
     }),
   ),
   low_stock_products: z.array(
@@ -216,6 +220,16 @@ router.get(
       }
       if (!prevCust.error && typeof prevCust.count === "number") {
         parsedData.previous.new_customers = prevCust.count;
+      }
+    }
+
+    // #715: the recent orders show the store's running number; without it they fall back to the id's first characters.
+    if (parsedData.recent_orders.length > 0 && typeof (req.admin as { from?: unknown })?.from === "function") {
+      try {
+        const numbers = await orderNumbersById(req.admin as unknown as DbHandle, parsedData.recent_orders.map((o) => o.id));
+        parsedData.recent_orders = parsedData.recent_orders.map((o) => ({ ...o, order_number: numbers.get(o.id) ?? null }));
+      } catch (err) {
+        req.log.warn({ err }, "Failed to load order numbers for the dashboard");
       }
     }
 

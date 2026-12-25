@@ -376,6 +376,8 @@ export const CourierMovableOrderStatus = {
 
 export interface CourierMovableOrder {
   id: string;
+  /** #715. The store's running order number (1001, 1002, ...), shown as #1001. */
+  order_number?: number;
   status: CourierMovableOrderStatus;
   customer_name: string;
   city: string | null;
@@ -467,6 +469,8 @@ export interface CourierOrderGift {
 
 export interface CourierOrder {
   id: string;
+  /** #715. The store's running order number (1001, 1002, ...), shown as #1001. */
+  order_number?: number;
   status: string;
   customer_name: string;
   /** Null once the delivery has finished. */
@@ -1495,6 +1499,8 @@ export interface CourierUnitBalance {
   waived_amount?: number | null;
   last_event_at?: string | null;
   customer_name?: string | null;
+  /** #715. The store's running order number, shown as #1001. */
+  order_number?: number | null;
   order_status?: string | null;
 }
 
@@ -2528,6 +2534,7 @@ export interface InboxEvent {
   actor_id: string | null;
   actor_name: string | null;
   unread: boolean;
+  /** What the event shows for the order: its running number (#715, "1001"), or its id's first 8 characters for a row without one. */
   order_id?: string | null;
   customer_name?: string | null;
   sale_number?: number | null;

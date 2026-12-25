@@ -28,7 +28,7 @@ router.get("/courier/orders", platformStatus("admin_read"), requireCourier, asyn
   const since = new Date(Date.now() - DAY_MS).toISOString();
   const { data: orders, error } = await db
     .from("orders")
-    .select("id, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, delivery_lat, delivery_lng, address_changed_at, city, delivery_method_name, promised_from, promised_to, delivery_time_choice, delivery_slot_start, delivery_slot_end, next_delivery_date, notes, courier_note, total_azn, created_at, updated_at, order_items(id, product_title_snapshot, variant_title_snapshot, quantity)")
+    .select("id, order_number, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, delivery_lat, delivery_lng, address_changed_at, city, delivery_method_name, promised_from, promised_to, delivery_time_choice, delivery_slot_start, delivery_slot_end, next_delivery_date, notes, courier_note, total_azn, created_at, updated_at, order_items(id, product_title_snapshot, variant_title_snapshot, quantity)")
     .eq("courier_id", req.user!.id)
     .or(`status.in.(${OPEN.join(",")}),and(status.in.(${DONE.join(",")}),updated_at.gte."${since}")`)
     .order("created_at", { ascending: true })
@@ -66,6 +66,8 @@ router.get("/courier/orders", platformStatus("admin_read"), requireCourier, asyn
     const total = Number(o.total_azn);
     return {
       id: o.id,
+      // #715: the store's running number, the one the courier says on the phone.
+      order_number: o.order_number,
       status: o.status,
       customer_name: o.customer_name,
       customer_phone: open ? o.customer_phone : null,

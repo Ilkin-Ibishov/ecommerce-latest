@@ -9,6 +9,8 @@ import type { CourierMovableOrderStatus } from './courierMovableOrderStatus';
 
 export interface CourierMovableOrder {
   id: string;
+  /** #715. The store's running order number (1001, 1002, ...), shown as #1001. */
+  order_number?: number;
   status: CourierMovableOrderStatus;
   customer_name: string;
   city: string | null;

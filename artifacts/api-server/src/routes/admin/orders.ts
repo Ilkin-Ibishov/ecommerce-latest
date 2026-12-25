@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { MANAGE_ORDER_STATUSES } from "@workspace/common";
+import { MANAGE_ORDER_STATUSES, orderNo, parseOrderNumberSearch } from "@workspace/common";
 import { UpdateOrderNotesBody, UpdateOrderStatusBody as GeneratedUpdateOrderStatusBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { confirmOrderWithWindow, isDeliveryWindowOk } from "../../lib/delivery-time";
@@ -28,10 +28,11 @@ export function csvCell(value: unknown): string {
 }
 
 export function buildOrdersCsv(orders: Array<Record<string, unknown>>): string {
-  const headers = ["Order ID", "Status", "Customer Name", "Phone", "Address", "Notes", "Total (AZN)", "Discount (AZN)", "Delivery (AZN)", "Date",
+  const headers = ["Order No", "Status", "Customer Name", "Phone", "Address", "Notes", "Total (AZN)", "Discount (AZN)", "Delivery (AZN)", "Date",
     "Cancel reason", "Cancelled by"];
   const rows = orders.map((o) => [
-    String(o.id ?? "").slice(0, 8).toUpperCase(),
+    // #715: the store's running number ("1001"), the one staff say on the phone.
+    orderNo({ id: String(o.id ?? ""), order_number: o.order_number as number | null | undefined }),
     o.status ?? "",
     o.customer_name ?? "",
     o.customer_phone ?? "",
@@ -63,6 +64,9 @@ function buildExportOrderSearchOrFilter(rawSearch: string): string {
   const term = quotePostgrestValue(`%${escapeIlike(trimmed)}%`);
   const clauses = [`customer_name.ilike.${term}`, `customer_phone.ilike.${term}`];
   const bare = trimmed.startsWith("#") ? trimmed.slice(1) : trimmed;
+  // #715: "1001" or "#1001" finds the order by its number; the old 8-character code still works.
+  const number = parseOrderNumberSearch(trimmed);
+  if (number !== null) clauses.push(`order_number.eq.${number}`);
   if (EXPORT_UUID_RE.test(bare)) {
     clauses.push(`id.eq.${bare.toLowerCase()}`);
   } else {
@@ -115,7 +119,7 @@ router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void>
   const { data: orders, error } = await fetchAllPaged<Record<string, unknown>>(async (rangeFrom, rangeTo) => {
     let query = ctx.admin
       .from("orders")
-      .select("id, status, total_azn, discount_azn, delivery_fee_azn, customer_name, customer_phone, delivery_address, notes, created_at")
+      .select("id, order_number, status, total_azn, discount_azn, delivery_fee_azn, customer_name, customer_phone, delivery_address, notes, created_at")
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .range(rangeFrom, rangeTo);

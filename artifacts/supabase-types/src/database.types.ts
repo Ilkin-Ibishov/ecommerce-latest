@@ -3640,6 +3640,7 @@ export type Database = {
           is_pickup: boolean;
           landmark: string | null;
           notes: string | null;
+          order_number: number;
           place_id: string | null;
           source: string;
           status: Database["public"]["Enums"]["order_status"];
@@ -3689,6 +3690,7 @@ export type Database = {
           is_pickup?: boolean;
           landmark?: string | null;
           notes?: string | null;
+          order_number?: number;
           place_id?: string | null;
           source?: string;
           status?: Database["public"]["Enums"]["order_status"];
@@ -3737,6 +3739,7 @@ export type Database = {
           is_pickup?: boolean;
           landmark?: string | null;
           notes?: string | null;
+          order_number?: number;
           place_id?: string | null;
           source?: string;
           status?: Database["public"]["Enums"]["order_status"];

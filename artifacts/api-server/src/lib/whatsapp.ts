@@ -10,6 +10,9 @@ import { platformCredentials, resolveCredentials, type Credentials } from "./mes
 import { config } from "./config";
 import { buildShippedMessage, loadShippedOrder, type ShippedOrder } from "./shipped-message";
 import { storePrimaryOrigin } from "./store-origins";
+import { createStoreDb } from "./store-db";
+import { loadOrderNumber } from "./order-number";
+import { orderNo } from "@workspace/common";
 
 type StoreCtx = { name: string; phone: string };
 
@@ -144,6 +147,7 @@ export async function sendWhatsAppStatusUpdate(
     storePrimaryOrigin(storeId).catch(() => null),
   ]);
   const order: ShippedOrder = loaded ?? {
+    orderNumber: null,
     items: [],
     deliveryFee: deliveryFee ?? null,
     totalAzn: totalAzn ?? null,
@@ -166,10 +170,12 @@ const ATTEMPT_REASONS_AZ: Record<string, string> = {
 export async function sendWhatsAppOwnerDeliveryFailed(
   storeId: string, phone: string, orderId: string, attemptNo: number, reason: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const ctx = await storeContext(storeId);
-  const shortId = orderId.slice(0, 8).toUpperCase();
+  const [ctx, orderNumber] = await Promise.all([
+    storeContext(storeId),
+    loadOrderNumber(createStoreDb(getAdminSupabase(), storeId), orderId).catch(() => null),
+  ]);
   const message =
-    `⚠️ ${ctx.name} — Sifariş #${shortId}\n\n` +
+    `⚠️ ${ctx.name} — Sifariş #${orderNo({ id: orderId, order_number: orderNumber })}\n\n` +
     `Çatdırılmadı. Cəhd sayı: ${attemptNo}. Səbəb: ${ATTEMPT_REASONS_AZ[reason] ?? reason}.`;
   return sendMessage(storeId, phone, message);
 }

@@ -12,6 +12,8 @@ import type { MapPoint } from './mapPoint';
 
 export interface CourierOrder {
   id: string;
+  /** #715. The store's running order number (1001, 1002, ...), shown as #1001. */
+  order_number?: number;
   status: string;
   customer_name: string;
   /** Null once the delivery has finished. */

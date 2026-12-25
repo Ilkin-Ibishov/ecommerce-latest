@@ -1,12 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@workspace/supabase-types";
-import { escapeIlike, quotePostgrestValue } from "@workspace/common";
+import { escapeIlike, parseOrderNumberSearch, quotePostgrestValue } from "@workspace/common";
 import { orderDueFilter, type OrderDueFilter } from "@/lib/order-due";
 
 // The orders list select string, reproduced exactly from the inline admin query
 // so the returned column set is unchanged.
 const ORDERS_SELECT =
-  "id, status, total_azn, discount_azn, customer_name, customer_phone, delivery_address, delivery_fee_azn, created_at, city, delivery_method_name, is_pickup, delivery_time_choice, promised_from, promised_to, delivery_slot_start, delivery_slot_end";
+  "id, order_number, status, total_azn, discount_azn, customer_name, customer_phone, delivery_address, delivery_fee_azn, created_at, city, delivery_method_name, is_pickup, delivery_time_choice, promised_from, promised_to, delivery_slot_start, delivery_slot_end";
 
 /**
  * An order row as selected by the admin orders list — the subset of columns the
@@ -15,6 +15,7 @@ const ORDERS_SELECT =
 export type OrderRow = Pick<
   Tables<"orders">,
   | "id"
+  | "order_number"
   | "status"
   | "total_azn"
   | "discount_azn"
@@ -54,6 +55,9 @@ export function buildOrderSearchOrFilter(rawSearch: string): string {
   const term = quotePostgrestValue(`%${escapeIlike(trimmed)}%`);
   const clauses = [`customer_name.ilike.${term}`, `customer_phone.ilike.${term}`];
   const bare = trimmed.startsWith("#") ? trimmed.slice(1) : trimmed;
+  // #715: "1001" or "#1001" finds the order by its number; the old 8-character code still works.
+  const number = parseOrderNumberSearch(trimmed);
+  if (number !== null) clauses.push(`order_number.eq.${number}`);
   if (UUID_RE.test(bare)) {
     clauses.push(`id.eq.${bare.toLowerCase()}`);
   } else {
