@@ -117,11 +117,13 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
 
           <HeaderNav links={links} locale={locale} />
 
-          <div className="hidden min-w-0 flex-1 md:block lg:w-64 lg:flex-none lg:transition-[width] lg:duration-300 lg:ease-d lg:focus-within:w-80">
+          <div className="hidden min-w-0 flex-1 md:block lg:w-72 lg:flex-none lg:transition-[width] lg:duration-300 lg:ease-d lg:focus-within:w-[22rem]">
             <SearchBar locale={locale} onClose={() => {}} inline />
           </div>
 
           <div className="-mr-2 flex shrink-0 items-center gap-0.5">
+            <LocaleSwitcher currentLocale={locale} className="mr-1 hidden lg:block" />
+
             <button
               type="button"
               onClick={() => setSearchOpen((v) => !v)}
@@ -140,7 +142,6 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
 
             <AccountMenu locale={locale} user={user} onSignIn={openLogin} onSignOut={handleSignOut} />
             <CartIconButton onClick={openCart} />
-            <LocaleSwitcher currentLocale={locale} className="ml-1 hidden lg:flex" />
           </div>
         </div>
 
