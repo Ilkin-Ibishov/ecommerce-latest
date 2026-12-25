@@ -3,7 +3,9 @@ import { addCalendarDays, bakuTodayIso } from "@workspace/common";
 import { apiUrl } from "@/lib/api";
 import { adminFetch, adminJson } from "@/lib/admin-fetch";
 import { formatDeliveryDay } from "@/lib/delivery-time";
+import { useConfirm } from "@/lib/hooks/useConfirm";
 import { useI18n } from "@/lib/i18n/context";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -31,6 +33,7 @@ export function DeliveryClosedDaysSection() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [affected, setAffected] = useState<{ day: string; count: number } | null>(null);
+  const { confirm, dialogProps } = useConfirm();
   const today = bakuTodayIso();
 
   const load = useCallback(async () => {
@@ -83,9 +86,14 @@ export function DeliveryClosedDaysSection() {
   };
 
   const reopen = (d: ClosedDay) => {
-    if (!window.confirm(t("Admin.DeliveryClosedDays.reopenConfirm").replace("{day}", formatDeliveryDay(d.day, locale)))) return;
-    if (affected?.day === d.day) setAffected(null);
-    void call(`/admin/delivery-schedule/closed-days/${d.day}`, { method: "DELETE" });
+    confirm({
+      title: t("Admin.DeliveryClosedDays.reopenTitle"),
+      message: t("Admin.DeliveryClosedDays.reopenConfirm").replace("{day}", formatDeliveryDay(d.day, locale)),
+      onConfirm: () => {
+        if (affected?.day === d.day) setAffected(null);
+        void call(`/admin/delivery-schedule/closed-days/${d.day}`, { method: "DELETE" });
+      },
+    });
   };
 
   return (
@@ -121,13 +129,15 @@ export function DeliveryClosedDaysSection() {
           <Input type="date" min={today} max={addCalendarDays(today, FURTHEST_DAY)} value={day}
             onChange={(e) => { setDay(e.target.value); setError(null); }} />
         </Field>
-        <Field id={`${id}-note`} label={t("Admin.DeliveryClosedDays.note")} hint={t("Admin.DeliveryClosedDays.noteHint")} className="min-w-48 flex-1">
-          <Input maxLength={100} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Field id={`${id}-note`} label={t("Admin.DeliveryClosedDays.note")} className="min-w-48 flex-1">
+          <Input maxLength={100} value={note} onChange={(e) => setNote(e.target.value)} aria-describedby={`${id}-note-hint`} />
         </Field>
         <Button type="submit" variant="secondary" size="sm" disabled={busy || days === null || day === ""}>
           {t("Admin.DeliveryClosedDays.close")}
         </Button>
       </form>
+      <p id={`${id}-note-hint`} className="-mt-2 text-xs text-muted-foreground">{t("Admin.DeliveryClosedDays.noteHint")}</p>
+      <ConfirmDialog {...dialogProps} confirmLabel={t("Admin.DeliveryClosedDays.reopen")} />
     </div>
   );
 }
