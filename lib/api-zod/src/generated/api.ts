@@ -3530,7 +3530,7 @@ export const ListInboxResponse = zod.object({
   "actor_id": zod.string().nullable(),
   "actor_name": zod.string().nullable(),
   "unread": zod.boolean(),
-  "order_id": zod.string().nullish(),
+  "order_id": zod.string().nullish().describe('What the event shows for the order: its running number (#715, \"1001\"), or its id\'s first 8 characters for a row without one.'),
   "customer_name": zod.string().nullish(),
   "sale_number": zod.number().nullish(),
   "void_reason": zod.string().nullish(),
@@ -4142,6 +4142,7 @@ export const ListCourierUnitsResponse = zod.object({
   "waived_amount": zod.number().nullish().describe('Null for staff'),
   "last_event_at": zod.string().nullish(),
   "customer_name": zod.string().nullish(),
+  "order_number": zod.number().nullish().describe('#715. The store\'s running order number, shown as #1001.'),
   "order_status": zod.string().nullish()
 }))
 })
@@ -4178,6 +4179,7 @@ export const ReceiveCourierUnitsResponse = zod.object({
   "waived_amount": zod.number().nullish().describe('Null for staff'),
   "last_event_at": zod.string().nullish(),
   "customer_name": zod.string().nullish(),
+  "order_number": zod.number().nullish().describe('#715. The store\'s running order number, shown as #1001.'),
   "order_status": zod.string().nullish()
 })
 
@@ -4213,6 +4215,7 @@ export const MarkCourierUnitsNotReturnedResponse = zod.object({
   "waived_amount": zod.number().nullish().describe('Null for staff'),
   "last_event_at": zod.string().nullish(),
   "customer_name": zod.string().nullish(),
+  "order_number": zod.number().nullish().describe('#715. The store\'s running order number, shown as #1001.'),
   "order_status": zod.string().nullish()
 })
 
@@ -4249,6 +4252,7 @@ export const WaiveCourierOwedResponse = zod.object({
   "waived_amount": zod.number().nullish().describe('Null for staff'),
   "last_event_at": zod.string().nullish(),
   "customer_name": zod.string().nullish(),
+  "order_number": zod.number().nullish().describe('#715. The store\'s running order number, shown as #1001.'),
   "order_status": zod.string().nullish()
 })
 
@@ -6058,6 +6062,7 @@ export const ListCourierMovableOrdersParams = zod.object({
 
 export const ListCourierMovableOrdersResponseItem = zod.object({
   "id": zod.string(),
+  "order_number": zod.number().optional().describe('#715. The store\'s running order number (1001, 1002, ...), shown as #1001.'),
   "status": zod.enum(['ready_for_dispatch', 'shipped']),
   "customer_name": zod.string(),
   "city": zod.string().nullable(),
@@ -6121,6 +6126,7 @@ export const listCourierOrdersResponseAddressDetailsOneLandmarkMax = 100;
 
 export const ListCourierOrdersResponseItem = zod.object({
   "id": zod.string().uuid(),
+  "order_number": zod.number().optional().describe('#715. The store\'s running order number (1001, 1002, ...), shown as #1001.'),
   "status": zod.string(),
   "customer_name": zod.string(),
   "customer_phone": zod.string().nullable().describe('Null once the delivery has finished.'),

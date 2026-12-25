@@ -269,7 +269,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
 
       {isDraft && leftShort.length > 0 && (
         <Notice tone="warning">
-          <OrdersLeftShortText orderIds={leftShort} />
+          <OrdersLeftShortText orderLabels={leftShort} />
         </Notice>
       )}
       {isDraft && leftShortStatus === "failed" && <Notice tone="warning">{t("Admin.OrderDesk.ordersLeftShortUnknown")}</Notice>}

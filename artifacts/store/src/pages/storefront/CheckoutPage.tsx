@@ -68,6 +68,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const [placedPhone, setPlacedPhone] = useState("");
   const [placedItems, setPlacedItems] = useState<CartItem[]>([]);
   const [orderId, setOrderId] = useState("");
+  const [orderNumber, setOrderNumber] = useState<number | null>(null);
   const [placedSchedule, setPlacedSchedule] = useState<OrderSchedule>({});
   const [error, setError] = useState("");
   // One Idempotency-Key per order attempt, kept until the server answers, so a retry after a timeout or a
@@ -349,6 +350,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
         return;
       }
       setOrderId(data.orderId);
+      setOrderNumber(typeof data.order_number === "number" ? data.order_number : null);
       setPlacedTotal(data.total ?? total);
       setPlacedSchedule(data);
       setPlacedFee(data.delivery_fee ?? null);
@@ -374,6 +376,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       name={form.customer_name}
       phone={placedPhone || verifiedPhone || form.customer_phone}
       orderId={orderId}
+      orderNumber={orderNumber}
       total={placedTotal}
       fee={placedFee}
       items={placedItems}

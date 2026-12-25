@@ -16,6 +16,7 @@ import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Money } from "@/components/ui/money";
 import { NativeSelect } from "@/components/ui/input";
+import { orderLabel } from "@workspace/common";
 
 const PAGE_SIZE = 25;
 
@@ -53,7 +54,7 @@ export function AgedOrderHoldsView({ hours }: { hours: string }) {
       align: "left",
       cell: (o) => (
         <Link href={`/admin/orders/${o.id}`} className="d-link tabular font-mono text-xs font-semibold text-ink">
-          #{String(o.id).slice(0, 8).toUpperCase()}
+          {orderLabel(o)}
         </Link>
       ),
     },

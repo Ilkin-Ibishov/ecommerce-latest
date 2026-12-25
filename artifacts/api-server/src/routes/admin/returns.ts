@@ -14,6 +14,7 @@ import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { readIdempotencyKey } from "../../lib/idempotency";
 import { param } from "../../lib/param";
+import { orderNumbersById } from "../../lib/order-number";
 
 // S11 (rules §5, §4 and §11, design note s11-returns §4): customer returns. Staff and owner look up a sale or order,
 // preview and record a return; the owner's posts at once, a seller's waits. Only the owner approves or rejects. The
@@ -54,6 +55,13 @@ function validBody(body: ReturnBody): boolean {
   return !!body.order_id && body.lines.every((l) => !!l.order_item_id && Number.isInteger(l.quantity));
 }
 
+/** #715: an order return names the order by its running number; the database function answers with its id only. */
+async function withOrderNumber(req: Request, ret: Record<string, unknown> | null): Promise<Record<string, unknown> | null> {
+  if (!ret || typeof ret.order_id !== "string") return ret;
+  const numbers = await orderNumbersById(req.admin!, [ret.order_id]);
+  return { ...ret, order_number: numbers.get(ret.order_id) ?? null };
+}
+
 router.get("/admin/returns/source", requireTeam, guard("GET /admin/returns/source"), async (req: Request, res: Response): Promise<void> => {
   const parsed = GetCustomerReturnSourceQueryParams.safeParse(req.query);
   const q = parsed.success ? parsed.data : undefined;
@@ -70,7 +78,7 @@ router.get("/admin/returns/source", requireTeam, guard("GET /admin/returns/sourc
     sendDbError(req, res, error, { logMessage: "Failed to load a return source" });
     return;
   }
-  res.json(data);
+  res.json(await withOrderNumber(req, data as Record<string, unknown> | null));
 });
 
 router.post("/admin/returns/preview", requireTeam, guard("POST /admin/returns/preview"), async (req: Request, res: Response): Promise<void> => {
@@ -141,7 +149,7 @@ router.get("/admin/returns", requireTeam, guard("GET /admin/returns"), async (re
   }
   let query = req
     .admin!.from("customer_returns")
-    .select("*, counter_sales!customer_returns_sale_id_fkey(sale_number)")
+    .select("*, counter_sales!customer_returns_sale_id_fkey(sale_number), orders!customer_returns_order_id_fkey(order_number)")
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(200);
@@ -154,9 +162,11 @@ router.get("/admin/returns", requireTeam, guard("GET /admin/returns"), async (re
     return;
   }
   res.json(
-    (data ?? []).map(({ counter_sales: sale, ...r }) => ({
+    (data ?? []).map(({ counter_sales: sale, orders: order, ...r }) => ({
       ...r,
       sale_number: (sale as { sale_number: number } | null)?.sale_number ?? null,
+      // #715: the order's running number, shown as "#1001".
+      order_number: (order as { order_number: number } | null)?.order_number ?? null,
     })),
   );
 });
@@ -186,7 +196,7 @@ router.get("/admin/returns/:id", requireTeam, guard("GET /admin/returns/:id"), a
     }
     ret.exchange_needs = needs.data;
   }
-  res.json(ret);
+  res.json(await withOrderNumber(req, ret));
 });
 
 // #349 (rules §5): an exchange where no money goes out needs no approval. The database checks the new sale.

@@ -778,6 +778,7 @@ column | orders.is_pickup | boolean not null default false
 column | orders.landmark | text
 column | orders.next_delivery_date | date
 column | orders.notes | text
+column | orders.order_number | bigint not null
 column | orders.place_id | text
 column | orders.promised_from | date
 column | orders.promised_to | date
@@ -1751,6 +1752,7 @@ constraint | orders.chk_orders_lng_az | CHECK (((delivery_lng >= 44.7) AND (deli
 constraint | orders.chk_orders_location_pair | CHECK (((delivery_lat IS NULL) = (delivery_lng IS NULL)))
 constraint | orders.chk_orders_location_source | CHECK (((delivery_lat IS NULL) OR (address_source = ANY (ARRAY['autocomplete'::text, 'pin'::text, 'courier_fix'::text]))))
 constraint | orders.chk_orders_method_name | CHECK (((delivery_method_id IS NULL) OR (delivery_method_name IS NOT NULL)))
+constraint | orders.chk_orders_order_number | CHECK ((order_number > 1000))
 constraint | orders.chk_orders_place_id_len | CHECK (((char_length(place_id) >= 1) AND (char_length(place_id) <= 300)))
 constraint | orders.chk_orders_promised | CHECK ((((promised_from IS NULL) = (promised_to IS NULL)) AND ((promised_from IS NULL) OR (promised_to >= promised_from))))
 constraint | orders.chk_orders_slot | CHECK ((((delivery_slot_start IS NULL) = (delivery_slot_end IS NULL)) AND ((delivery_slot_id IS NULL) OR (delivery_slot_start IS NOT NULL)) AND ((delivery_slot_start IS NULL) OR (NOT (delivery_time_choice IS DISTINCT FROM 'date'::text)))))
@@ -1770,6 +1772,7 @@ constraint | orders.orders_entered_by_fkey | FOREIGN KEY (store_id, entered_by) 
 constraint | orders.orders_pkey | PRIMARY KEY (id)
 constraint | orders.orders_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | orders.orders_store_id_id_key | UNIQUE (store_id, id)
+constraint | orders.orders_store_order_number_key | UNIQUE (store_id, order_number)
 constraint | orders.orders_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id)
 constraint | otp_ip_log.otp_ip_log_pkey | PRIMARY KEY (id)
 constraint | otp_ip_log.otp_ip_log_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE
@@ -3456,7 +3459,7 @@ AS $function$
                NULLIF(pv.sku, ''))
       FROM public.product_variants pv WHERE pv.store_id = p_store AND pv.id = p_id)
     WHEN 'order' THEN (
-      SELECT '#' || upper(left(o.id::text, 8)) FROM public.orders o WHERE o.store_id = p_store AND o.id = p_id)
+      SELECT '#' || o.order_number::text FROM public.orders o WHERE o.store_id = p_store AND o.id = p_id)
     WHEN 'supplier' THEN (SELECT s.name FROM public.suppliers s WHERE s.store_id = p_store AND s.id = p_id)
     WHEN 'category' THEN (
       SELECT ct.title FROM public.category_translations ct
@@ -14733,6 +14736,26 @@ BEGIN
 END;
 $function$
 
+function | trg_orders_number() | CREATE OR REPLACE FUNCTION public.trg_orders_number()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  -- A restore (session_replication_role = replica, as in a data dump) keeps the number it brings. Everything else,
+  -- tests that write with triggers off included, gets the next number from the counter.
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.order_number IS NULL OR current_setting('session_replication_role') <> 'replica' THEN
+      NEW.order_number := 1000 + public.next_store_counter(NEW.store_id, 'order');
+    END IF;
+  ELSIF NEW.order_number IS DISTINCT FROM OLD.order_number AND current_setting('session_replication_role') <> 'replica' THEN
+    RAISE EXCEPTION 'An order number never changes (order %)', OLD.id USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | trg_pickup_payments_append_only() | CREATE OR REPLACE FUNCTION public.trg_pickup_payments_append_only()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -15826,6 +15849,7 @@ grant function | trg_order_item_product_on_sale() | postgres:EXECUTE, service_ro
 grant function | trg_order_recipients_guard() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_transfers_guard() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_orders_carrier_sync() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_orders_number() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_pickup_payments_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_product_kind_immutable() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_product_status_change() | postgres:EXECUTE, service_role:EXECUTE
@@ -16277,6 +16301,7 @@ index | orders.orders_created_idx | CREATE INDEX orders_created_idx ON public.or
 index | orders.orders_pkey | CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)
 index | orders.orders_status_idx | CREATE INDEX orders_status_idx ON public.orders USING btree (status)
 index | orders.orders_store_id_id_key | CREATE UNIQUE INDEX orders_store_id_id_key ON public.orders USING btree (store_id, id)
+index | orders.orders_store_order_number_key | CREATE UNIQUE INDEX orders_store_order_number_key ON public.orders USING btree (store_id, order_number)
 index | orders.orders_user_idx | CREATE INDEX orders_user_idx ON public.orders USING btree (user_id)
 index | otp_ip_log.otp_ip_log_ip_created_idx | CREATE INDEX otp_ip_log_ip_created_idx ON public.otp_ip_log USING btree (ip, created_at DESC)
 index | otp_ip_log.otp_ip_log_pkey | CREATE UNIQUE INDEX otp_ip_log_pkey ON public.otp_ip_log USING btree (id)
@@ -17146,6 +17171,7 @@ trigger | public.orders.trg_orders_compute_total | CREATE TRIGGER trg_orders_com
 trigger | public.orders.trg_orders_courier_guard | CREATE TRIGGER trg_orders_courier_guard BEFORE UPDATE OF status, courier_id, carrier_user_id ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_order_courier() enabled=O
 trigger | public.orders.trg_orders_delivery_steps_guard | CREATE TRIGGER trg_orders_delivery_steps_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_delivery_steps() enabled=O
 trigger | public.orders.trg_orders_guard_store_id | CREATE TRIGGER trg_orders_guard_store_id BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.orders.trg_orders_number | CREATE TRIGGER trg_orders_number BEFORE INSERT OR UPDATE OF order_number ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_orders_number() enabled=A
 trigger | public.orders.trg_orders_pickup_payment_guard | CREATE TRIGGER trg_orders_pickup_payment_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_pickup_payment() enabled=O
 trigger | public.orders.trg_orders_recipient_prepaid_guard | CREATE TRIGGER trg_orders_recipient_prepaid_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_recipient_order_prepaid() enabled=O
 trigger | public.orders.trg_orders_reconfirm_guard | CREATE TRIGGER trg_orders_reconfirm_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_order_reconfirm() enabled=O

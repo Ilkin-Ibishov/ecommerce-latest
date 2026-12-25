@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { orderNo } from "@workspace/common";
 import { Link } from "wouter";
 import type { CartItem } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
@@ -11,6 +12,8 @@ interface CheckoutSuccessProps {
   name: string;
   phone: string;
   orderId: string;
+  /** #715: the store's running number ("1001"); null from an API that does not send it yet. */
+  orderNumber?: number | null;
   total: number;
   /** Delivery fee the server charged, or null when it is told at confirmation. */
   fee: number | null;
@@ -28,7 +31,7 @@ const NEXT_STEPS = ["received", "confirm", "courier", "delivered"] as const;
  * "Order received" screen (MShopSuccess board): a check that draws itself, the order chips, what happens
  * next as a short timeline, and two ways on. With reduced motion the check is simply there.
  */
-export function CheckoutSuccess({ locale, name, phone, orderId, total, fee, items = [], isPickup = false, when = null }: CheckoutSuccessProps) {
+export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = null, total, fee, items = [], isPickup = false, when = null }: CheckoutSuccessProps) {
   const { t } = useI18n();
   const [drawn, setDrawn] = useState(false);
 
@@ -37,7 +40,7 @@ export function CheckoutSuccess({ locale, name, phone, orderId, total, fee, item
     return () => window.cancelAnimationFrame(id);
   }, []);
 
-  const shortId = orderId.slice(0, 8).toUpperCase();
+  const shortId = orderNo({ id: orderId, order_number: orderNumber });
   const trackHref = orderId ? `/${locale}/orders/${orderId.slice(0, 8)}` : `/${locale}/profile`;
   const steps = isPickup ? NEXT_STEPS.slice(0, 2) : NEXT_STEPS;
   const totalQty = items.reduce((sum, item) => sum + item.quantity, 0);

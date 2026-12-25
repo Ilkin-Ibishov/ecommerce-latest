@@ -12,7 +12,7 @@ const router = Router();
 router.get("/admin/couriers/:id/orders", requireTeam, guard("GET /admin/couriers/:id/orders"), async (req: Request, res: Response): Promise<void> => {
   const { data, error } = await req.admin!
     .from("orders")
-    .select("id, status, customer_name, city, delivery_address, total_azn, created_at")
+    .select("id, order_number, status, customer_name, city, delivery_address, total_azn, created_at")
     .eq("carrier_user_id", param(req, "id"))
     .in("status", ["ready_for_dispatch", "shipped"])
     .order("created_at");

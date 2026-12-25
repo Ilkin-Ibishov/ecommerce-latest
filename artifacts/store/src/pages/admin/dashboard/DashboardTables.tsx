@@ -9,6 +9,7 @@ import type { DateRange } from "@/lib/dashboard-date-range";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { RecentOrder, TopProduct } from "@/components/admin/dashboard/dashboard-summary";
 import { formatDate } from "@/lib/format-date";
+import { orderLabel } from "@workspace/common";
 
 const STATUS_DOT: Record<string, string> = {
   pending: "bg-warning",
@@ -95,7 +96,7 @@ export function RecentOrdersTable({ loading, recentOrders }: { loading: boolean;
               className="grid min-h-12 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-1 py-2.5 transition-colors duration-(--d-touch) hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
               <span className="truncate text-sm font-medium text-ink">
-                <span className="font-mono text-xs text-muted-foreground">#{String(order.id).slice(0, 8).toUpperCase()}</span>
+                <span className="font-mono text-xs text-muted-foreground">{orderLabel(order)}</span>
                 {" · "}{order.customer_name ?? order.customer_phone ?? "—"}
               </span>
               <span className="text-sm font-semibold text-ink tabular-nums">{Number(order.total_azn).toFixed(2)} AZN</span>

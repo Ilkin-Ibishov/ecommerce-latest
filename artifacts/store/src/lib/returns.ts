@@ -1,5 +1,6 @@
 // S11 returns: the shapes /admin/returns sends and takes, and the words for its refusals.
 import { ApiError } from "@/lib/api-client";
+import { orderNo } from "@workspace/common";
 
 export type ReturnReason = "change_of_mind" | "faulty" | "damaged";
 export type ReturnStatus = "posted" | "needs_owner" | "rejected";
@@ -16,6 +17,8 @@ export interface ReturnRow {
   sale_id: string | null;
   sale_number: number | null;
   order_id: string | null;
+  /** #715: the store's running order number, shown as "#1001". */
+  order_number?: number | null;
   status: ReturnStatus;
   refund_total: number;
   fee_refund: number;
@@ -69,7 +72,7 @@ export function toSource(raw: Raw): ReturnSource {
   return {
     source: isSale ? "counter_sale" : "order",
     id: String(isSale ? raw.sale_id : raw.order_id),
-    label: isSale ? `#${raw.sale_number}` : String(raw.order_id).slice(0, 8).toUpperCase(),
+    label: isSale ? `#${raw.sale_number}` : orderNo({ id: String(raw.order_id), order_number: raw.order_number as number | null | undefined }),
     status: String(raw.status ?? ""),
     soldOn: (isSale ? raw.sold_on : raw.delivered_on) as string | null,
     customer: (raw.customer_name as string | null) ?? null,

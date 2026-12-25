@@ -15,6 +15,9 @@ Status letters and sources: `docs/business-rules.md`.
   as possible", with no time named [Ilkin 2026-12-13].
 - B An order taken by phone or WhatsApp is entered by a seller in admin and starts as `phone_verified`, with no
   confirmation call [Ilkin 2026-12-13; built S9, `/admin/orders/new`].
+- D Every order is named by a running number per store from #1001 (`orders.order_number`, given by the database at
+  insert from the store's counter, never changed), on every screen, print, export and message. Links keep the id, so
+  old links still open; admin search finds "1001", "#1001" and the old 8-character code [owner 2026-12-25, #715].
 - D Delivery works exactly as in dukanim.az: the store lists delivery methods (price, free-over amount, days, cities
   reached, and who carries its orders: own courier, external service such as Bolt or Wolt, post or pickup [owner
   2026-12-19, #492]); the customer picks a city from a fixed list of 73 and sees only methods reaching it; the fee

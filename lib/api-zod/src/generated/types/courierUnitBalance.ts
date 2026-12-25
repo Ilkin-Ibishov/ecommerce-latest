@@ -23,5 +23,7 @@ export interface CourierUnitBalance {
   waived_amount?: number | null;
   last_event_at?: string | null;
   customer_name?: string | null;
+  /** #715. The store's running order number, shown as #1001. */
+  order_number?: number | null;
   order_status?: string | null;
 }

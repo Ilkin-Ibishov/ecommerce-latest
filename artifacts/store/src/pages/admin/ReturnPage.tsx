@@ -16,6 +16,7 @@ import { ExchangeBox } from "@/components/admin/returns/ExchangeBox";
 import { ReturnRefunds } from "@/components/admin/returns/ReturnRefunds";
 import { returnError, STATUS_LABEL, type ReturnDetail } from "@/lib/returns";
 import { StickyActionBar } from "@/components/ui/sticky-action-bar";
+import { orderNo } from "@workspace/common";
 
 // S11 one return (AC 9-10, 14): what came back, why, and how the money went back. A seller's return waits; only the
 // owner approves it (stock and money move then) or rejects it with a reason. A recorded return is never edited.
@@ -74,7 +75,7 @@ export default function ReturnPage({ id }: { id: string }) {
               </Link>
             ) : (
               <Link href={`/admin/orders/${ret.order_id}`} className="d-link text-ink">
-                {t("Admin.Returns.fromOrder").replace("{id}", (ret.order_id ?? "").slice(0, 8).toUpperCase())}
+                {t("Admin.Returns.fromOrder").replace("{id}", `#${orderNo({ id: ret.order_id ?? "", order_number: ret.order_number })}`)}
               </Link>
             )}
             {" · "}{formatDateTime(ret.created_at)}

@@ -15,6 +15,7 @@ import { findOrderReplay } from "../lib/order-replay";
 import { sendDbError } from "../lib/db-error";
 import { addressDetailsOf } from "../lib/address-details";
 import { recipientArg } from "../lib/order-recipient";
+import { loadOrderNumber } from "../lib/order-number";
 import { DELIVERY_TIME_REQUIRED, isDeliveryTimeOk, lacksDeliveryTime, loadOrderSchedule, scheduleOf } from "../lib/delivery-time";
 
 const router = Router();
@@ -163,14 +164,17 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     storeId: req.store?.id,
     properties: { order_id: order.id, channel: "storefront", item_count: orderItems.length, total_amount: totalAzn },
   });
+  const [schedule, orderNumber] = await Promise.all([loadOrderSchedule(admin, order.id), loadOrderNumber(admin, order.id)]);
   res.status(201).json({
     success: true,
     orderId: order.id,
+    // #715: the store's running number ("#1001") the success page shows.
+    order_number: orderNumber,
     total: totalAzn,
     delivery_fee: deliveryFee,
     customer_phone: verifiedPhone,
     // #506: the dates the order was saved with, so the page shows those and not its own guess.
-    ...(await loadOrderSchedule(admin, order.id)),
+    ...schedule,
   });
   return;
 });
@@ -197,7 +201,7 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
   // Fetch order — support full UUID or the short ID (first 8 hex digits) that the shop's links carry
   let orderQuery = admin
     .from("orders")
-    .select("id, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, total_azn, discount_azn, subtotal_azn, delivery_fee_azn, created_at, user_id, is_pickup, delivery_method_name, promised_from, promised_to, delivery_time_choice, delivery_slot_start, delivery_slot_end")
+    .select("id, order_number, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, total_azn, discount_azn, subtotal_azn, delivery_fee_azn, created_at, user_id, is_pickup, delivery_method_name, promised_from, promised_to, delivery_time_choice, delivery_slot_start, delivery_slot_end")
     .eq("user_id", user.id);
 
   if (ORDER_UUID_RE.test(id)) {
@@ -260,6 +264,7 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
 
   res.json({
     id: order.id,
+    order_number: order.order_number,
     status: order.status,
     customer_name: order.customer_name,
     customer_phone: order.customer_phone,

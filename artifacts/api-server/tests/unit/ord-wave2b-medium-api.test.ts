@@ -115,6 +115,20 @@ describe("Wave 2B Medium ORD API fixes", () => {
   });
 });
 
+describe("#715: the orders export names each order by its number", () => {
+  it("puts the store's running number first, and the id's first characters for a row without one", () => {
+    const row = { status: "pending", customer_name: "A", customer_phone: "1", delivery_address: "B", notes: null,
+      total_azn: 5, discount_azn: 0, delivery_fee_azn: null, created_at: "2026-12-25T10:00:00Z" };
+    const [head, numbered, old] = buildOrdersCsv([
+      { ...row, id: "abcdef12-0000-0000-0000-000000000000", order_number: 1001 },
+      { ...row, id: "abcdef12-0000-0000-0000-000000000000" },
+    ]).split("\n");
+    expect(head.startsWith('"Order No",')).toBe(true);
+    expect(numbered.startsWith('"1001",')).toBe(true);
+    expect(old.startsWith('"ABCDEF12",')).toBe(true);
+  });
+});
+
 describe("#497: cancel reason in the orders export", () => {
   it("adds why and who for a cancelled order", () => {
     const csv = buildOrdersCsv([{

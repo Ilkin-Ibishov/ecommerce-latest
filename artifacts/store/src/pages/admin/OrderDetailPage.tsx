@@ -37,6 +37,7 @@ import { useDeliveredByItem } from "./order-detail/refused-lines";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { D_PANEL_MUTED } from "@/lib/design/d-classes";
+import { orderNo } from "@workspace/common";
 const RETURN_STATUSES = new Set(["delivered", "cancelled", "refused_at_delivery"]);
 
 export default function OrderDetailPage({ id }: { id: string }) {
@@ -109,7 +110,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
     <div className="space-y-5 md:space-y-6">
       <AdminPageHeader
         back={{ href: "/admin/orders", label: t("Admin.OrderDetail.backToOrders"), className: "no-print" }}
-        title={t("Admin.OrderDetail.orderTitle").replace("{id}", order.id.slice(0, 8).toUpperCase())}
+        title={t("Admin.OrderDetail.orderTitle").replace("{id}", orderNo(order))}
         badge={<Badge variant={orderStatusTone(order.status)} className="text-[13px]">{getStatusLabel(order.status)}</Badge>}
         subtitle={<span className="tabular">{formatDateTime(order.created_at)} · {order.customer_name}</span>}
         actions={

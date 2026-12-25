@@ -9,11 +9,14 @@ import { Badge } from "@/components/ui/badge";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { CourierUnitAction, type CourierStep } from "./courier-units/CourierUnitAction";
+import { orderLabel } from "@workspace/common";
 
 // S4 (AC 7, 9): units still with a courier after a cancel at ready_for_dispatch, a refusal at delivery or refused
 // lines. Staff and the owner receive them back; the owner marks units not returned and waives what is owed.
 interface CourierUnitRow {
   order_id: string;
+  /** #715: the store's running order number, shown as "#1001". */
+  order_number?: number | null;
   item_id: string;
   product_title_snapshot?: string | null;
   sku_snapshot?: string | null;
@@ -97,7 +100,7 @@ export default function CourierUnitsPage() {
     {
       key: "order",
       header: t("Admin.CourierUnits.columnOrder"),
-      cell: (r) => <Link href={`/admin/orders/${r.order_id}`} className="d-link tabular font-mono text-xs font-semibold text-ink">#{r.order_id.slice(0, 8).toUpperCase()}</Link>,
+      cell: (r) => <Link href={`/admin/orders/${r.order_id}`} className="d-link tabular font-mono text-xs font-semibold text-ink">{orderLabel({ id: r.order_id, order_number: r.order_number })}</Link>,
     },
     { key: "customer", header: t("Admin.CourierUnits.columnCustomer"), cell: (r) => r.customer_name ?? "" },
     {

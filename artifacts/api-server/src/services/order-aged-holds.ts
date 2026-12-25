@@ -1,6 +1,9 @@
 import type { DbHandle } from "../lib/store-db";
+import { orderNumbersById } from "../lib/order-number";
 
 export interface AgedOrderHoldItem {
+  /** #715: the store's running order number, null when it could not be read. */
+  order_number: number | null;
   id: string;
   status: string;
   source: string;
@@ -70,11 +73,15 @@ export async function fetchAgedOrderHolds(
     }
   }
 
+  // #715: the store's running number for each order; a failed read leaves the id's first characters on screen.
+  const numbers = ids.length > 0 ? await orderNumbersById(admin, ids).catch(() => new Map<string, number>()) : new Map<string, number>();
+
   const items = list.map((row) => {
     const mark = marksMap.get(row.id);
     const holdMs = new Date(row.oldest_hold_at).getTime();
     return {
       id: row.id,
+      order_number: numbers.get(row.id) ?? null,
       status: row.status,
       source: row.source,
       customer_name: row.customer_name,

@@ -1,3 +1,4 @@
+import { orderNo } from "@workspace/common";
 import type { DbHandle } from "./store-db";
 
 /**
@@ -5,6 +6,8 @@ import type { DbHandle } from "./store-db";
  * writing the text are split so the text can be tested without a database.
  */
 export interface ShippedOrder {
+  /** #715: the store's running number for the order ("1001"); null when it cannot be read. */
+  orderNumber: number | null;
   items: Array<{ title: string; quantity: number }>;
   deliveryFee: number | null;
   totalAzn: number | null;
@@ -36,8 +39,10 @@ export function paymentLine(totalAzn: number, transferredAzn: number): string {
 }
 
 export function buildShippedMessage({ storeName, storePhone, orderId, order, origin }: ShippedMessageInput): string {
+  // #715: the message names the order by its number; the link keeps the id, so links already sent keep working.
   const shortId = orderId.slice(0, 8);
-  const lines: string[] = [`🚚 ${storeName} — Sifariş #${shortId.toUpperCase()}`, "", "Sifarişiniz yola düşdü!"];
+  const label = orderNo({ id: orderId, order_number: order.orderNumber });
+  const lines: string[] = [`🚚 ${storeName} — Sifariş #${label}`, "", "Sifarişiniz yola düşdü!"];
   if (order.items.length > 0) lines.push("", ...order.items.map((i) => `• ${i.title} × ${i.quantity}`));
   if (order.deliveryFee !== null) {
     lines.push(order.deliveryFee > 0 ? `🚚 Çatdırılma: ${azn(order.deliveryFee)}` : "🚚 Çatdırılma: pulsuz");
@@ -55,13 +60,14 @@ const num = (v: unknown): number | null => (v === null || v === undefined ? null
 export async function loadShippedOrder(admin: DbHandle, storeId: string, orderId: string): Promise<ShippedOrder | null> {
   try {
     const [orderRes, itemsRes, transfersRes] = await Promise.all([
-      admin.from("orders").select("delivery_fee_azn, total_azn, user_id").eq("store_id", storeId).eq("id", orderId).maybeSingle(),
+      admin.from("orders").select("order_number, delivery_fee_azn, total_azn, user_id").eq("store_id", storeId).eq("id", orderId).maybeSingle(),
       admin.from("order_items").select("product_title_snapshot, quantity").eq("store_id", storeId).eq("order_id", orderId),
       admin.from("order_transfers").select("amount").eq("store_id", storeId).eq("order_id", orderId).is("voided_at", null),
     ]);
     const order = orderRes.data;
     if (orderRes.error || !order) return null;
     return {
+      orderNumber: order.order_number ?? null,
       items: (itemsRes.data ?? []).map((i) => ({
         title: String(i.product_title_snapshot ?? "").trim() || "Məhsul",
         quantity: Number(i.quantity ?? 1),

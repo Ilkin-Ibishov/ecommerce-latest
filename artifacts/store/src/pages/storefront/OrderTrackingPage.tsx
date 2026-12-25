@@ -15,6 +15,7 @@ import type { OrderSchedule } from "@/lib/delivery-time";
 import type { StatusHistoryEntry } from "@/lib/order-tracking/deriveStepStates";
 
 import { dButtonVariants } from "@/components/ui/button";
+import { orderNo } from "@workspace/common";
 interface OrderTrackingPageProps {
   locale: string;
   shortId: string;
@@ -27,6 +28,8 @@ interface OrderItem extends TrackedOrderItem {
 
 interface OrderData extends OrderSchedule {
   id: string;
+  /** #715: the store's running number, shown as "#1001". */
+  order_number?: number | null;
   status: string;
   customer_name: string;
   customer_phone: string;
@@ -205,7 +208,7 @@ export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPage
             {failed ? <X size={24} strokeWidth={2.5} /> : <Check size={24} strokeWidth={2.5} />}
           </span>
           <p className="text-sm font-medium text-muted-foreground">
-            {t("OrderTracking.orderTracking")} · <span className="font-mono">#{shortId.toUpperCase()}</span>
+            {t("OrderTracking.orderTracking")} · <span className="font-mono">#{orderNo(order)}</span>
           </p>
           <h1 className="text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-3xl">
             {t(STATUS_HEADLINE[order.status] ?? STATUS_HEADLINE.pending)}

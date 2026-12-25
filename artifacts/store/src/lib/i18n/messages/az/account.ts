@@ -9,7 +9,7 @@ Checkout: {
   orderSummary: "Sifariş icmalı",
   orderAccepted: "Sifariş qəbul edildi!",
   thankYou: "Təşəkkür edirik, {name}. Sifarişiniz qəbul edildi.",
-  orderId: "Sifariş ID:",
+  orderId: "Sifariş nömrəsi:",
   courierWillCall: "Kuryer çatdırılmadan əvvəl {phone} nömrəsinə zəng edəcək. Çatdırılmada {amount} AZN nağd ödəyəcəksiniz.",
   courierWillCallGoods: "Kuryer sizinlə əlaqə saxlayacaq. Məhsulların məbləği {amount} AZN; çatdırılma haqqını təsdiq zamanı bildiririk.",
   totalChanged: "Məbləğ dəyişdi. Yeni məbləğ {amount} AZN. Zəhmət olmasa yoxlayıb təsdiqləyin.",

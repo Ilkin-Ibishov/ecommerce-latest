@@ -9364,6 +9364,9 @@ components:
       properties:
         id:
           type: string
+        order_number:
+          type: integer
+          description: "#715. The store's running order number (1001, 1002, ...), shown as #1001."
         status:
           type: string
           enum: [ready_for_dispatch, shipped]
@@ -9430,6 +9433,9 @@ components:
         id:
           type: string
           format: uuid
+        order_number:
+          type: integer
+          description: "#715. The store's running order number (1001, 1002, ...), shown as #1001."
         status:
           type: string
         customer_name:
@@ -10803,6 +10809,10 @@ components:
         customer_name:
           type: string
           nullable: true
+        order_number:
+          type: integer
+          nullable: true
+          description: "#715. The store's running order number, shown as #1001."
         order_status:
           type: string
           nullable: true
@@ -12059,6 +12069,7 @@ components:
         order_id:
           type: string
           nullable: true
+          description: "What the event shows for the order: its running number (#715, \"1001\"), or its id's first 8 characters for a row without one."
         customer_name:
           type: string
           nullable: true

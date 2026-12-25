@@ -1,6 +1,7 @@
 import type { DashboardKpis, RecentOrder, SignalsSummary } from "@/components/admin/dashboard/dashboard-summary";
 import { AGED_HOLD_HOURS_DEFAULT, agedOrderHoldsHref } from "@/lib/queries/order-aged-holds";
 import type { LowStockSignalVariant } from "./types";
+import { orderLabel } from "@workspace/common";
 
 export type QueueTone = "urgent" | "warn" | "calm";
 
@@ -43,7 +44,7 @@ export function buildQueue(
     items.push({
       id: `order-${o.id}`,
       tone: "urgent",
-      title: `#${String(o.id).slice(0, 8).toUpperCase()} · ${name}`,
+      title: `${orderLabel(o)} · ${name}`,
       amount: `${Number(o.total_azn).toFixed(2)} AZN`,
       meta: t("Admin.Shell.todayPendingMeta"),
       href: `/admin/orders/${o.id}`,

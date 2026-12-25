@@ -39,6 +39,8 @@ export interface SignalsSummary {
 
 export interface RecentOrder {
   id: string;
+  /** #715: the store's running order number, shown as "#1001". */
+  order_number?: number | null;
   status: string;
   total_azn: number | string;
   customer_name: string | null;
