@@ -67,7 +67,13 @@ export function checkProductionConfig(env: NodeJS.ProcessEnv): ProductionConfigR
   const evoWebhook = (env.EVOLUTION_WEBHOOK_SECRET ?? "").trim();
   const hasEvolution = Boolean(evoUrl && evoKey && evoInstance);
   const hasUltramsg = Boolean((env.ULTRAMSG_INSTANCE ?? "").trim() && (env.ULTRAMSG_TOKEN ?? "").trim());
-  if (!hasEvolution && !hasUltramsg) {
+  if (evoUrl && !hasEvolution) {
+    const missingEvo = [
+      !evoKey && "EVOLUTION_API_KEY",
+      !evoInstance && "EVOLUTION_PLATFORM_INSTANCE",
+    ].filter(Boolean).join(", ");
+    warnings.push(`Incomplete Evolution configuration; missing: ${missingEvo}`);
+  } else if (!hasEvolution && !hasUltramsg) {
     warnings.push("EVOLUTION_API_URL is not set: sign-in codes cannot be sent without the platform WhatsApp sender");
   }
   if (evoUrl && !evoWebhook) {

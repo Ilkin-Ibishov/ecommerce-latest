@@ -88,6 +88,15 @@ describe("checkProductionConfig (S16 launch gate)", () => {
     expect(none.errors).toEqual([]);
     expect(none.warnings.map((w) => w.split(" ")[0])).toEqual(["EVOLUTION_API_URL"]);
 
+    const partial = checkProductionConfig({
+      ...withoutUltramsg,
+      NODE_ENV: "production",
+      EVOLUTION_API_URL: "http://evolution.railway.internal:8080",
+      EVOLUTION_WEBHOOK_SECRET: "wh-secret",
+    });
+    expect(partial.errors).toEqual([]);
+    expect(partial.warnings.join(" ")).toContain("Incomplete Evolution configuration");
+
     const evoNoSecret = checkProductionConfig({
       ...withoutUltramsg,
       NODE_ENV: "production",

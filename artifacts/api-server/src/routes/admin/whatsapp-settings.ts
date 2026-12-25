@@ -1,4 +1,4 @@
-import { Router, type Request } from "express";
+import { Router } from "express";
 import { SaveWhatsappSettingsBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { writeAudit } from "../../lib/audit";
@@ -24,13 +24,10 @@ const router = Router();
 
 export const PutSchema = SaveWhatsappSettingsBody;
 
-function buildEvolutionWebhookUrl(req: Request): string {
+function resolveEvolutionWebhookUrl(): string {
+  if (config.evolutionWebhookUrl) return config.evolutionWebhookUrl;
   const base = config.publicApiUrl?.trim().replace(/\/+$/, "");
-  if (base) return `${base}/api/webhooks/evolution`;
-  const domain = config.platformDomain?.trim();
-  if (domain) return `https://${domain}/api/webhooks/evolution`;
-  const host = req.get("host");
-  return host ? `${req.protocol}://${host}/api/webhooks/evolution` : "";
+  return base ? `${base}/api/webhooks/evolution` : "";
 }
 
 // The credentials belong to the admin's own store (req.storeId, set by requireAdmin).
@@ -51,7 +48,8 @@ router.get("/admin/settings/whatsapp/usage", requireAdmin, async (req, res): Pro
 });
 
 router.post("/admin/settings/whatsapp/connect", requireAdmin, async (req, res): Promise<void> => {
-  if (!evolutionConfigured()) {
+  const webhookUrl = resolveEvolutionWebhookUrl();
+  if (!evolutionConfigured() || !webhookUrl || !config.evolutionWebhookSecret) {
     res.status(503).json({ error: "evolution_not_configured" });
     return;
   }
@@ -61,7 +59,6 @@ router.post("/admin/settings/whatsapp/connect", requireAdmin, async (req, res): 
   }
   const storeId = req.storeId!;
   const instanceName = evolutionInstanceId(storeId);
-  const webhookUrl = buildEvolutionWebhookUrl(req);
 
   let result;
   try {
@@ -129,10 +126,12 @@ router.delete("/admin/settings/whatsapp", requireAdmin, async (req, res): Promis
     try {
       await logoutAndDeleteInstance(evolutionInstanceId(storeId));
     } catch (err) {
-      req.log.warn({ err, storeId }, "Evolution instance delete failed during disconnect");
+      req.log.error({ err, storeId }, "Evolution instance delete failed during disconnect");
+      res.status(502).json({ error: "evolution_unavailable" });
+      return;
     }
   }
-  await deleteCredentials(storeId);
+  await deleteCredentials(storeId, current.provider);
   writeAudit({
     admin: req.admin!, req, actorId: req.user!.id, action: "remove_whatsapp_credentials",
     entityType: "messaging_credentials",

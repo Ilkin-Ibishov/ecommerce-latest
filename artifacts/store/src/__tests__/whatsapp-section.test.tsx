@@ -151,4 +151,20 @@ describe("WhatsAppSection Evolution QR flow", () => {
       expect(mocks.adminFetch).toHaveBeenCalledWith(expect.stringContaining("/admin/settings/whatsapp"), { method: "DELETE" }),
     );
   });
+
+  it("shows an error when connect returns connecting without a QR code", async () => {
+    mocks.adminFetch.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.endsWith("/usage")) return jsonResponse({ rows: [] });
+      if (url.endsWith("/connect") && init?.method === "POST") {
+        return jsonResponse({ status: "connecting", qr_base64: null });
+      }
+      return jsonResponse({ configured: false, platform_fallback: true, evolution_enabled: true });
+    });
+
+    render(<WhatsAppSection />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Admin.Settings.whatsappConnect" })).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Admin.Settings.whatsappConnect" }));
+
+    await waitFor(() => expect(screen.getByText("Admin.Settings.saveFailed")).toBeTruthy());
+  });
 });

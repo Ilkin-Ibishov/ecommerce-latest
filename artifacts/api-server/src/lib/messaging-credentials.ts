@@ -74,8 +74,8 @@ export function platformCredentials(): Credentials | null {
 
 /** Connected Evolution store row -> UltraMsg store row -> platform env fallback -> null. */
 export async function resolveCredentials(storeId: string): Promise<Credentials | null> {
-  try {
-    if (evolutionConfigured()) {
+  if (evolutionConfigured()) {
+    try {
       const { data: evo } = await (getAdminSupabase() as any)
         .from("messaging_credentials")
         .select("instance_id, token_ciphertext, token_iv, token_tag")
@@ -91,8 +91,12 @@ export async function resolveCredentials(storeId: string): Promise<Credentials |
           source: "store",
         };
       }
+    } catch (err) {
+      logger.warn({ err }, "Per-store Evolution credentials unusable, trying next sender");
     }
+  }
 
+  try {
     const { data: um } = await (getAdminSupabase() as any)
       .from("messaging_credentials")
       .select("instance_id, token_ciphertext, token_iv, token_tag")
@@ -108,7 +112,7 @@ export async function resolveCredentials(storeId: string): Promise<Credentials |
       };
     }
   } catch (err) {
-    logger.warn({ err }, "Per-store messaging credentials unusable, using platform sender");
+    logger.warn({ err }, "Per-store UltraMsg credentials unusable, using platform sender");
   }
   return platformCredentials();
 }
@@ -131,24 +135,30 @@ export async function getMaskedState(storeId: string): Promise<MaskedState> {
   const platform_fallback = Boolean(platformCredentials());
   const cols = "provider, instance_id, token_last4, sender_phone, status, last_checked_at, updated_at";
 
-  const { data: evo } = await (getAdminSupabase() as any)
-    .from("messaging_credentials")
-    .select(cols)
-    .eq("store_id", storeId)
-    .eq("provider", "evolution")
-    .maybeSingle();
-  if (evo) {
-    return { configured: evo.status === "connected", ...evo, provider: "evolution", platform_fallback, evolution_enabled };
+  const [{ data: evo }, { data: um }] = await Promise.all([
+    (getAdminSupabase() as any)
+      .from("messaging_credentials")
+      .select(cols)
+      .eq("store_id", storeId)
+      .eq("provider", "evolution")
+      .maybeSingle(),
+    (getAdminSupabase() as any)
+      .from("messaging_credentials")
+      .select(cols)
+      .eq("store_id", storeId)
+      .eq("provider", "ultramsg")
+      .maybeSingle(),
+  ]);
+
+  if (evo?.status === "connected") {
+    return { configured: true, ...evo, provider: "evolution", platform_fallback, evolution_enabled };
   }
-
-  const { data: um } = await (getAdminSupabase() as any)
-    .from("messaging_credentials")
-    .select(cols)
-    .eq("store_id", storeId)
-    .eq("provider", "ultramsg")
-    .maybeSingle();
-  if (um) return { configured: true, ...um, provider: "ultramsg", platform_fallback, evolution_enabled };
-
+  if (um) {
+    return { configured: true, ...um, provider: "ultramsg", platform_fallback, evolution_enabled };
+  }
+  if (evo) {
+    return { configured: false, ...evo, provider: "evolution", platform_fallback, evolution_enabled };
+  }
   return { configured: false, platform_fallback, evolution_enabled };
 }
 
@@ -183,7 +193,11 @@ export async function saveEvolutionCredentials(
       .eq("store_id", storeId).eq("provider", "evolution").maybeSingle();
     if (existing) {
       const { error } = await db.from("messaging_credentials")
-        .update({ status: input.status, last_checked_at: now, updated_by: input.updatedBy, updated_at: now })
+        .update({
+          status: input.status,
+          ...(input.status === "connecting" ? { sender_phone: input.senderPhone ?? null } : {}),
+          last_checked_at: now, updated_by: input.updatedBy, updated_at: now,
+        })
         .eq("store_id", storeId).eq("provider", "evolution");
       if (error) throw new Error(error.message);
       return;
@@ -220,9 +234,13 @@ export async function updateEvolutionConnectionState(
   return Boolean(data);
 }
 
-export async function deleteCredentials(storeId: string): Promise<void> {
-  const { error } = await (getAdminSupabase() as any)
+export async function deleteCredentials(storeId: string, provider?: Provider): Promise<void> {
+  let query = (getAdminSupabase() as any)
     .from("messaging_credentials").delete().eq("store_id", storeId);
+  if (provider) {
+    query = query.eq("provider", provider);
+  }
+  const { error } = await query;
   if (error) throw new Error(error.message);
 }
 

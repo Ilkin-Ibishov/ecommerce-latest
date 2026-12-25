@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { config } from "../../lib/config";
@@ -10,14 +10,14 @@ import {
 const WebhookBodySchema = z.object({
   event: z.string().min(1),
   instance: z.string().min(1),
-  sender: z.string().optional(),
+  sender: z.string().nullish(),
   data: z
     .object({
-      state: z.string().optional(),
-      sender: z.string().optional(),
-      wuid: z.string().optional(),
+      state: z.string().nullish(),
+      sender: z.string().nullish(),
+      wuid: z.string().nullish(),
     })
-    .optional(),
+    .nullish(),
 });
 
 const STATE_MAP: Record<string, EvolutionStatus> = {
@@ -28,16 +28,17 @@ const STATE_MAP: Record<string, EvolutionStatus> = {
 
 export function verifyWebhookSecret(provided: string | undefined, expected: string): boolean {
   if (!provided || !expected) return false;
-  const a = Buffer.from(provided, "utf8");
-  const b = Buffer.from(expected, "utf8");
-  if (a.length !== b.length) return false;
+  const a = createHash("sha256").update(provided, "utf8").digest();
+  const b = createHash("sha256").update(expected, "utf8").digest();
   return timingSafeEqual(a, b);
 }
 
-/** Extracts an E.164 phone number (`+99450...`) from a WhatsApp JID (`99450...@s.whatsapp.net`). */
-export function extractPhoneFromJid(jid: string | undefined): string | null {
+/** Extracts an E.164 phone number (`+99450...`) from a user WhatsApp JID (`99450...@s.whatsapp.net`). */
+export function extractPhoneFromJid(jid: string | null | undefined): string | null {
   if (!jid) return null;
-  const localPart = jid.split("@")[0]?.split(":")[0] ?? "";
+  const [localRaw, domain] = jid.split("@");
+  if (domain?.toLowerCase() !== "s.whatsapp.net") return null;
+  const localPart = localRaw?.split(":")[0] ?? "";
   const digits = localPart.replace(/\D/g, "");
   if (digits.length < 8 || digits.length > 15) return null;
   return `+${digits}`;
@@ -56,6 +57,11 @@ export async function evolutionWebhookHandler(req: Request, res: Response): Prom
   const parsed = WebhookBodySchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_payload" });
+    return;
+  }
+
+  if (!parsed.data.instance.startsWith("store_")) {
+    res.json({ ok: true, ignored: true });
     return;
   }
 

@@ -54,10 +54,13 @@ describe("evolution webhook", () => {
     expect(verifyWebhookSecret("anything", "")).toBe(false);
   });
 
-  it("extracts E.164 phone numbers from WhatsApp JIDs", () => {
+  it("extracts E.164 phone numbers only from @s.whatsapp.net user JIDs", () => {
     expect(extractPhoneFromJid("994501234567@s.whatsapp.net")).toBe("+994501234567");
     expect(extractPhoneFromJid("994501234567:12@s.whatsapp.net")).toBe("+994501234567");
+    expect(extractPhoneFromJid("12345678901@g.us")).toBeNull();
+    expect(extractPhoneFromJid("12345678901@lid")).toBeNull();
     expect(extractPhoneFromJid("invalid")).toBeNull();
+    expect(extractPhoneFromJid(null)).toBeNull();
     expect(extractPhoneFromJid(undefined)).toBeNull();
   });
 
@@ -102,6 +105,23 @@ describe("evolution webhook", () => {
       { event: "connection.update", instance: "store_a", data: { state: "connecting" } },
     );
     expect(mocks.updateState).toHaveBeenLastCalledWith("store_a", { status: "connecting", senderPhone: null });
+  });
+
+  it("accepts null optional fields and ignores non-store instances", async () => {
+    const nullFields = await postWebhook(
+      { "x-webhook-secret": "super-secret-value" },
+      { event: "connection.update", instance: "store_a", sender: null, data: { state: "open", sender: null, wuid: null } },
+    );
+    expect(nullFields).toEqual({ status: 200, json: { ok: true, updated: true } });
+    expect(mocks.updateState).toHaveBeenLastCalledWith("store_a", { status: "connected", senderPhone: null });
+
+    mocks.updateState.mockClear();
+    const platformInst = await postWebhook(
+      { "x-webhook-secret": "super-secret-value" },
+      { event: "connection.update", instance: "platform_main", data: { state: "open" } },
+    );
+    expect(platformInst).toEqual({ status: 200, json: { ok: true, ignored: true } });
+    expect(mocks.updateState).not.toHaveBeenCalled();
   });
 
   it("ignores non-connection events and rejects malformed payloads", async () => {

@@ -113,11 +113,20 @@ describe("admin whatsapp-settings Evolution routes", () => {
     );
   });
 
-  it("POST /admin/settings/whatsapp/connect returns 503 when unconfigured and 502 on upstream failure", async () => {
+  it("POST /admin/settings/whatsapp/connect returns 503 when unconfigured (including missing webhook URL/secret) and 502 on upstream failure", async () => {
     vi.stubEnv("EVOLUTION_API_URL", "");
     expect((await callRoute("POST", "/admin/settings/whatsapp/connect")).status).toBe(503);
 
     vi.stubEnv("EVOLUTION_API_URL", "http://evolution.internal:8080");
+    vi.stubEnv("EVOLUTION_WEBHOOK_SECRET", "");
+    expect((await callRoute("POST", "/admin/settings/whatsapp/connect")).status).toBe(503);
+
+    vi.stubEnv("EVOLUTION_WEBHOOK_SECRET", "wh-secret");
+    vi.stubEnv("PUBLIC_API_URL", "");
+    vi.stubEnv("EVOLUTION_WEBHOOK_URL", "");
+    expect((await callRoute("POST", "/admin/settings/whatsapp/connect")).status).toBe(503);
+
+    vi.stubEnv("EVOLUTION_WEBHOOK_URL", "http://api.railway.internal:8080/api/webhooks/evolution");
     vi.stubEnv("MESSAGING_CREDENTIALS_KEY", "");
     expect((await callRoute("POST", "/admin/settings/whatsapp/connect")).status).toBe(503);
 
@@ -127,18 +136,24 @@ describe("admin whatsapp-settings Evolution routes", () => {
     expect(errRes).toEqual({ status: 502, json: { error: "evolution_unavailable" } });
   });
 
-  it("DELETE /admin/settings/whatsapp logs out and deletes Evolution instance only when provider is evolution", async () => {
+  it("DELETE /admin/settings/whatsapp logs out and deletes Evolution instance only when provider is evolution, and fails closed on upstream error", async () => {
     state.masked = { configured: true, provider: "evolution", instance_id: `store_${STORE_A}`, platform_fallback: true, evolution_enabled: true };
     const resEvo = await callRoute("DELETE", "/admin/settings/whatsapp");
     expect(resEvo).toEqual({ status: 200, json: { success: true } });
     expect(state.logoutAndDelete).toHaveBeenCalledWith(`store_${STORE_A}`);
-    expect(state.deleteCreds).toHaveBeenCalledWith(STORE_A);
+    expect(state.deleteCreds).toHaveBeenCalledWith(STORE_A, "evolution");
+
+    vi.clearAllMocks();
+    state.logoutAndDelete.mockRejectedValueOnce(new Error("boom"));
+    const failEvo = await callRoute("DELETE", "/admin/settings/whatsapp");
+    expect(failEvo).toEqual({ status: 502, json: { error: "evolution_unavailable" } });
+    expect(state.deleteCreds).not.toHaveBeenCalled();
 
     vi.clearAllMocks();
     state.masked = { configured: true, provider: "ultramsg", instance_id: "inst-1", platform_fallback: true, evolution_enabled: true };
     const resUm = await callRoute("DELETE", "/admin/settings/whatsapp");
     expect(resUm).toEqual({ status: 200, json: { success: true } });
     expect(state.logoutAndDelete).not.toHaveBeenCalled();
-    expect(state.deleteCreds).toHaveBeenCalledWith(STORE_A);
+    expect(state.deleteCreds).toHaveBeenCalledWith(STORE_A, "ultramsg");
   });
 });

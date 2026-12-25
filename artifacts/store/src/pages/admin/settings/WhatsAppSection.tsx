@@ -31,6 +31,7 @@ export default function WhatsAppSection() {
   const [state, setState] = useState<State | null>(null);
   const [usage, setUsage] = useState<UsageRow[]>([]);
   const [qrBase64, setQrBase64] = useState<string | null>(null);
+  const [qrAttempt, setQrAttempt] = useState(0);
   const [qrExpired, setQrExpired] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
@@ -39,7 +40,7 @@ export default function WhatsAppSection() {
 
   const loadState = useCallback(async (): Promise<State | null> => {
     const res = await adminFetch(apiUrl("/admin/settings/whatsapp"));
-    if (!res.ok) return null;
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const next = (await res.json()) as State;
     setState(next);
     return next;
@@ -61,7 +62,11 @@ export default function WhatsAppSection() {
   }, [loadState]);
 
   useEffect(() => {
-    void loadAll().catch(() => setMessage({ text: tRef.current("Admin.Settings.networkError"), error: true }));
+    let active = true;
+    void loadAll().catch(() => {
+      if (active) setMessage({ text: tRef.current("Admin.Settings.networkError"), error: true });
+    });
+    return () => { active = false; };
   }, [loadAll]);
 
   useEffect(() => {
@@ -74,6 +79,7 @@ export default function WhatsAppSection() {
           setQrBase64(null);
           setQrExpired(false);
           setMessage({ text: tRef.current("Admin.Settings.whatsappSaved"), error: false });
+          void loadAll().catch(() => {});
         }
       }).catch(() => {});
     }, POLL_INTERVAL_MS);
@@ -90,7 +96,7 @@ export default function WhatsAppSection() {
       clearInterval(poll);
       clearTimeout(timeout);
     };
-  }, [qrBase64, loadState]);
+  }, [qrBase64, qrAttempt, loadState, loadAll]);
 
   async function connect() {
     setBusy(true);
@@ -114,6 +120,9 @@ export default function WhatsAppSection() {
         setMessage({ text: t("Admin.Settings.whatsappSaved"), error: false });
       } else if (body.qr_base64) {
         setQrBase64(body.qr_base64);
+        setQrAttempt((n) => n + 1);
+      } else {
+        setMessage({ text: t("Admin.Settings.saveFailed"), error: true });
       }
     } catch {
       setMessage({ text: t("Admin.Settings.networkError"), error: true });
@@ -180,7 +189,7 @@ export default function WhatsAppSection() {
       </h2>
       <p className="text-sm text-muted-foreground">{t("Admin.Settings.whatsappHint")}</p>
 
-      {state?.status === "disconnected" && (
+      {(state?.status === "disconnected" || state?.status === "error") && (
         <Notice tone="warning" role={undefined} title={t("Admin.Settings.whatsappDisconnectedTitle")}>
           {state.platform_fallback
             ? t("Admin.Settings.whatsappDisconnectedFallback")
@@ -231,7 +240,7 @@ export default function WhatsAppSection() {
               {t("Admin.Settings.whatsappQrExpired")}
             </Notice>
           )}
-          {state?.status !== "disconnected" && (
+          {state?.status !== "disconnected" && state?.status !== "error" && (
             <p className="text-sm font-medium text-foreground">
               {state?.platform_fallback
                 ? t("Admin.Settings.whatsappPlatformFallback")

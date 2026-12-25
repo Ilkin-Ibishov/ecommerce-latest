@@ -49,6 +49,7 @@ describe("evolution-client", () => {
       integration: "WHATSAPP-BAILEYS",
       qrcode: true,
       webhook: {
+        enabled: true,
         url: "https://api.satio.az/api/webhooks/evolution",
         headers: { "x-webhook-secret": "sec-1" },
         events: ["CONNECTION_UPDATE"],
@@ -56,16 +57,18 @@ describe("evolution-client", () => {
     });
   });
 
-  it("createOrConnectInstance falls back to GET /instance/connect when instance already exists (403/409)", async () => {
+  it("createOrConnectInstance syncs webhook and fetches QR when instance already exists (403/409)", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ message: "already exists" }), { status: 403 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ webhook: { enabled: true } }), { status: 200 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ base64: "QR_FRESH" }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const res = await createOrConnectInstance("store_s1", "", "");
+    const res = await createOrConnectInstance("store_s1", "http://api.railway.internal:8080/api/webhooks/evolution", "sec-2");
     expect(res).toEqual({ qrBase64: "QR_FRESH", state: "connecting", token: "" });
-    expect(fetchMock.mock.calls[1]?.[0]).toBe("http://evolution.internal:8080/instance/connect/store_s1");
+    expect(fetchMock.mock.calls[1]?.[0]).toBe("http://evolution.internal:8080/webhook/set/store_s1");
+    expect(fetchMock.mock.calls[2]?.[0]).toBe("http://evolution.internal:8080/instance/connect/store_s1");
   });
 
   it("getConnectionState returns open, connecting, or close", async () => {
@@ -87,10 +90,10 @@ describe("evolution-client", () => {
     expect(JSON.parse(String(init.body))).toEqual({ number: "994501234567", text: "Hello", delay: 1200 });
   });
 
-  it("logoutAndDeleteInstance treats 404 responses as idempotent", async () => {
+  it("logoutAndDeleteInstance treats 404 as idempotent and still deletes if logout fails", async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(new Response("", { status: 404 }))
+      .mockResolvedValueOnce(new Response("", { status: 500 }))
       .mockResolvedValueOnce(new Response("", { status: 404 }));
     vi.stubGlobal("fetch", fetchMock);
 

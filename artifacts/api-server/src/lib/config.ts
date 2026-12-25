@@ -54,4 +54,5 @@ export const config = {
   get evolutionApiKey() { return env().EVOLUTION_API_KEY?.trim() ?? ""; },
   get evolutionPlatformInstance() { return env().EVOLUTION_PLATFORM_INSTANCE?.trim() ?? ""; },
   get evolutionWebhookSecret() { return env().EVOLUTION_WEBHOOK_SECRET?.trim() ?? ""; },
+  get evolutionWebhookUrl() { return env().EVOLUTION_WEBHOOK_URL?.trim().replace(/\/+$/, "") ?? ""; },
 };

@@ -22,8 +22,9 @@ const globalRateLimitDisabled = config.e2eDisableGlobalRateLimit;
 // NEVER set it in production — same rule as E2E_DISABLE_AUTH_RATELIMIT (this file).
 // The lookup has its own larger bucket so searching never blocks a sale; any other spelling of the path stays under the global limit too.
 export const TILL_LOOKUP_PATH = "/api/admin/counter/lookup";
+export const EVOLUTION_WEBHOOK_PATH = "/api/webhooks/evolution";
 export const globalRateLimit = rateLimit({
-  skip: (req) => globalRateLimitDisabled || req.path === TILL_LOOKUP_PATH,
+  skip: (req) => globalRateLimitDisabled || req.path === TILL_LOOKUP_PATH || req.path === EVOLUTION_WEBHOOK_PATH,
   windowMs: 60_000,
   max: 100,
   standardHeaders: true,
