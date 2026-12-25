@@ -71,6 +71,8 @@ const NEW_ROUTES: Record<string, string> = {
   "DELETE /admin/delivery-schedule/slots/:id": "OWNER",
   // #615 Part E: the monthly WhatsApp counts sit beside the store's WhatsApp settings, so they stay with the owner.
   "GET /admin/settings/whatsapp/usage": "OWNER",
+  // Evolution API v2 QR pairing sits beside the store's WhatsApp settings, owner-only.
+  "POST /admin/settings/whatsapp/connect": "OWNER",
 };
 
 describe("Seller = pre-F2 staff on every route (#538 T2)", () => {

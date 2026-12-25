@@ -3058,13 +3058,15 @@ export const UpdateStoreSettingsResponse = zod.object({
  */
 export const GetWhatsappSettingsResponse = zod.object({
   "configured": zod.boolean(),
+  "provider": zod.enum(['ultramsg', 'evolution']).optional(),
   "instance_id": zod.string().optional(),
   "token_last4": zod.string().optional(),
   "sender_phone": zod.string().nullish(),
   "status": zod.string().optional(),
   "last_checked_at": zod.string().nullish(),
   "updated_at": zod.string().nullish(),
-  "platform_fallback": zod.boolean().describe('True when the platform-wide default credentials are set')
+  "platform_fallback": zod.boolean().describe('True when the platform-wide default credentials are set'),
+  "evolution_enabled": zod.boolean().describe('True when Evolution API URL and key are configured')
 })
 
 
@@ -3086,13 +3088,15 @@ export const SaveWhatsappSettingsBody = zod.object({
 
 export const SaveWhatsappSettingsResponse = zod.object({
   "configured": zod.boolean(),
+  "provider": zod.enum(['ultramsg', 'evolution']).optional(),
   "instance_id": zod.string().optional(),
   "token_last4": zod.string().optional(),
   "sender_phone": zod.string().nullish(),
   "status": zod.string().optional(),
   "last_checked_at": zod.string().nullish(),
   "updated_at": zod.string().nullish(),
-  "platform_fallback": zod.boolean().describe('True when the platform-wide default credentials are set')
+  "platform_fallback": zod.boolean().describe('True when the platform-wide default credentials are set'),
+  "evolution_enabled": zod.boolean().describe('True when Evolution API URL and key are configured')
 })
 
 
@@ -3101,6 +3105,15 @@ export const SaveWhatsappSettingsResponse = zod.object({
  */
 export const DeleteWhatsappSettingsResponse = zod.object({
   "success": zod.boolean()
+})
+
+
+/**
+ * @summary Create or connect the store's Evolution WhatsApp instance and return a QR code
+ */
+export const ConnectWhatsappEvolutionResponse = zod.object({
+  "status": zod.enum(['connecting', 'connected']),
+  "qr_base64": zod.string().nullable()
 })
 
 

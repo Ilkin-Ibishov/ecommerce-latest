@@ -379,6 +379,7 @@ import type {
   VoidCounterSale200,
   VoidCounterSaleRequest,
   VoidOrderTransferRequest,
+  WhatsappConnectResult,
   WhatsappCredentialsInput,
   WhatsappMaskedState,
   WhatsappSendResult,
@@ -10227,6 +10228,76 @@ export const useDeleteWhatsappSettings = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getDeleteWhatsappSettingsMutationOptions(options));
+    }
+
+export const getConnectWhatsappEvolutionUrl = () => {
+
+
+
+
+  return `/api/admin/settings/whatsapp/connect`
+}
+
+/**
+ * @summary Create or connect the store's Evolution WhatsApp instance and return a QR code
+ */
+export const connectWhatsappEvolution = async ( options?: RequestInit): Promise<WhatsappConnectResult> => {
+
+  return customFetch<WhatsappConnectResult>(getConnectWhatsappEvolutionUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getConnectWhatsappEvolutionMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof connectWhatsappEvolution>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof connectWhatsappEvolution>>, TError,void, TContext> => {
+
+const mutationKey = ['connectWhatsappEvolution'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof connectWhatsappEvolution>>, void> = () => {
+
+
+          return  connectWhatsappEvolution(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConnectWhatsappEvolutionMutationResult = NonNullable<Awaited<ReturnType<typeof connectWhatsappEvolution>>>
+
+    export type ConnectWhatsappEvolutionMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Create or connect the store's Evolution WhatsApp instance and return a QR code
+ */
+export const useConnectWhatsappEvolution = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof connectWhatsappEvolution>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof connectWhatsappEvolution>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getConnectWhatsappEvolutionMutationOptions(options));
     }
 
 export const getSendWhatsappSettingsTestUrl = () => {

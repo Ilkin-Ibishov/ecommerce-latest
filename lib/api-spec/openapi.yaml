@@ -4432,6 +4432,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
 
+  /admin/settings/whatsapp/connect:
+    post:
+      operationId: connectWhatsappEvolution
+      tags: [settings]
+      summary: Create or connect the store's Evolution WhatsApp instance and return a QR code
+      responses:
+        "200":
+          description: Connection state and QR code base64 image (null if already open)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappConnectResult"
+        "502":
+          description: evolution_unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: evolution_not_configured or messaging_key_not_configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/settings/whatsapp/test:
     post:
       operationId: sendWhatsappSettingsTest
@@ -11093,6 +11118,9 @@ components:
       properties:
         configured:
           type: boolean
+        provider:
+          type: string
+          enum: [ultramsg, evolution]
         instance_id:
           type: string
         token_last4:
@@ -11111,9 +11139,25 @@ components:
         platform_fallback:
           type: boolean
           description: True when the platform-wide default credentials are set
+        evolution_enabled:
+          type: boolean
+          description: True when Evolution API URL and key are configured
       required:
         - configured
         - platform_fallback
+        - evolution_enabled
+    WhatsappConnectResult:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [connecting, connected]
+        qr_base64:
+          type: string
+          nullable: true
+      required:
+        - status
+        - qr_base64
     WhatsappStatus:
       type: object
       properties:

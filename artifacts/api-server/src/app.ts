@@ -12,6 +12,7 @@ import { isVerifiedStoreOrigin } from "./lib/store-origins";
 import { errorHandler } from "./middlewares/errorHandler";
 import { nameRequestSpan } from "./lib/observability";
 import { sentryTunnelHandler } from "./routes/sentry-tunnel";
+import { evolutionWebhookHandler } from "./routes/webhooks/evolution";
 import { CorsOriginError, corsRejection } from "./middlewares/corsRejection";
 import { jsonBodyLimit } from "./middlewares/jsonBodyLimit";
 import { config } from "./lib/config";
@@ -97,6 +98,9 @@ app.post("/api/sentry-tunnel", express.raw({ type: "*/*", limit: "2mb" }), sentr
 // SEC-012 / CNT-021: Explicit JSON body size limit
 app.use(jsonBodyLimit);
 app.use(express.urlencoded({ extended: true }));
+
+// Inbound Evolution API v2 webhooks arrive from the private service without a store Host header.
+app.post("/api/webhooks/evolution", evolutionWebhookHandler);
 
 app.use("/api", storeContext, router);
 
