@@ -92,8 +92,8 @@ Update `src/pages/admin/settings/WhatsAppSection.tsx` and all three locale files
 - **DB tests (pgTAP):** Verify `messaging_credentials` accepts `evolution` + new statuses and still rejects unknown providers/statuses and client access.
 - **Checks:** `pnpm run typecheck`, `pnpm test:unit`, `pnpm run audit:invariants`, `pnpm run docs:index`, `pnpm run docs:size`.
 
-## 8. Open questions for owner sign-off
+## 8. Decisions (finalized 2026-12-25)
 
-1. **DB for Evolution API:** Share the existing Supabase Postgres (`?schema=evolution`) or use a separate free Neon Postgres to keep the store DB completely isolated?
-2. **UltraMsg form in admin UI:** Once Evolution QR pairing is live, remove the UltraMsg manual form from `WhatsAppSection.tsx` or hide it behind an "Advanced" toggle?
-3. **Railway topology:** One Evolution service per Railway project (`ecommerce-test` for staging + `satio-prod` for production), or a single shared Evolution service?
+1. **DB for Evolution API:** Use the existing Supabase Postgres with an isolated `?schema=evolution` schema (`satio-test` for staging, `satio-prod` for production). Avoids adding a separate Neon account/cold-start risk; light mode stores <5 MB and never touches `public`.
+2. **UltraMsg removal:** Remove the manual UltraMsg form from `WhatsAppSection.tsx` in this phase so owners only see QR pairing. Keep `ULTRAMSG_*` env fallback in the backend for a 7-day rollback window after prod cutover, then remove UltraMsg completely in a follow-up cleanup PR.
+3. **Railway topology:** Two isolated Evolution services — one inside `satio-prod` (24/7, private network `http://evolution.railway.internal:8080`) and one inside `ecommerce-test` (with **App Sleeping** enabled so staging stays ~\$0.20/mo). Keeps prod WhatsApp sessions isolated from test runs and avoids exposing Evolution API to the public internet.
