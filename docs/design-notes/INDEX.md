@@ -4,7 +4,7 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-8 files. The subject column is the file's own first sentence, so a
+9 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -12,6 +12,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`data-map-and-flows.md`](data-map-and-flows.md) | Design note: data map and main business flows | What the system stores, area by area, and how the main jobs of a shop move through it. | 12 KB |
 | [`delivery-v2-phase-1.md`](delivery-v2-phase-1.md) | Design note: delivery v2, phase 1 (epic #515, first issue #492) | Epic #515 reworks delivery so that every store, with or without its own courier, can finish a delivery order. | 15 KB |
 | [`delivery-v2-phase-2.md`](delivery-v2-phase-2.md) | Design note: delivery v2, phase 2 (epic #515, issues #500 to #505) | Phase 2 of epic #515 gives an order a precise address: details (entrance, floor), a saved address book, a Google Maps pin, map links by coordinates, address cha | 7 KB |
+| [`evolution-whatsapp.md`](evolution-whatsapp.md) | Design note: self-hosted Evolution API for WhatsApp | Replaces paid UltraMsg (\$39/store/month) with a self-hosted Evolution API v2 service on Railway so the platform and each store can send WhatsApp messages via i | 10 KB |
 | [`gift-flow-287.md`](gift-flow-287.md) | Design note: gift flow (#287) | A buyer sends an order as a gift: someone else receives it, with a card, packaging and no prices on the slip. | 3 KB |
 | [`goods-receipt-large-invoices.md`](goods-receipt-large-invoices.md) | Design note: large invoices and control on goods receipts | A new product or supplier on an invoice, an unreadable receipt number and a receipt that has to be typed again after a mistake stop the work at the door. | 2 KB |
 | [`pul-v2.md`](pul-v2.md) | Design note: Pul v2, the money module made simpler | The owner should see in a few seconds what needs them, where their money is and what the month has earned, with forms behind buttons and the details one tap away. | 4 KB |
