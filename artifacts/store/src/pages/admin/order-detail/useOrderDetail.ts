@@ -27,6 +27,9 @@ export function useOrderDetail(id: string) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  const [statusErrorMsg, setStatusErrorMsg] = useState("");
+  const [feeErrorMsg, setFeeErrorMsg] = useState("");
+  const [feeRequiredError, setFeeRequiredError] = useState(false);
   // S4: units refused at the door, per order line, sent with the delivered status.
   const [refused, setRefused] = useState<Record<string, string>>({});
   // #497 (BR-16): every cancel from the order page says why.
@@ -116,10 +119,10 @@ export function useOrderDetail(id: string) {
   const handleSaveStatus = async () => {
     if (saving || newStatus === order.status) return;
     if (newStatus === "cancelled" && cancelReason.trim() === "") {
-      setError(t("Admin.OrderDetail.cancelReasonRequired"));
+      setStatusErrorMsg(t("Admin.OrderDetail.cancelReasonRequired"));
       return;
     }
-    setSaving(true); setError("");
+    setSaving(true); setError(""); setStatusErrorMsg(""); setFeeRequiredError(false);
     try {
       const refusedLines = newStatus === "delivered" ? refusedLinesPayload(refused) : [];
       const confirmWindow =
@@ -130,7 +133,7 @@ export function useOrderDetail(id: string) {
           ? { date: windowInput.date, start: windowInput.start || null, end: windowInput.end || null }
           : undefined;
       if (confirmWindow && validateDeliveryWindow(windowInput)) {
-        setError(t("DeliveryTime.agreedWindowInvalid"));
+        setStatusErrorMsg(t("DeliveryTime.agreedWindowInvalid"));
         setSaving(false);
         return;
       }
@@ -142,7 +145,8 @@ export function useOrderDetail(id: string) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(statusError(data));
+        setStatusErrorMsg(statusError(data));
+        if (data.error === "delivery_fee_required") setFeeRequiredError(true);
       } else {
         setRefused({});
         if (newStatus === "cancelled") setCancellation({ reason: cancelReason.trim(), cancelled_by_role: "owner" });
@@ -164,7 +168,7 @@ export function useOrderDetail(id: string) {
         setTimeout(() => setSaved(false), 2000);
       }
     } catch {
-      setError(t("Admin.Common.networkError"));
+      setStatusErrorMsg(t("Admin.Common.networkError"));
     }
     setSaving(false);
   };
@@ -173,6 +177,7 @@ export function useOrderDetail(id: string) {
     if (feeSaving || deliveryFeeInput.trim() === "") return;
     setFeeSaving(true);
     setError("");
+    setFeeErrorMsg("");
     try {
       const res = await adminFetch(apiUrl(`/admin/orders/${id}/status`), {
         method: "PATCH",
@@ -180,8 +185,10 @@ export function useOrderDetail(id: string) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(apiError(data.error, t("Admin.OrderDetail.failedToUpdate")));
+        setFeeErrorMsg(apiError(data.error, t("Admin.OrderDetail.failedToUpdate")));
       } else {
+        setFeeRequiredError(false);
+        setStatusErrorMsg("");
         setOrder((prev: any) => ({
           ...prev,
           delivery_fee_azn: data.delivery_fee !== undefined ? data.delivery_fee : Number(deliveryFeeInput),
@@ -191,7 +198,7 @@ export function useOrderDetail(id: string) {
         setTimeout(() => setFeeSaved(false), 2000);
       }
     } catch {
-      setError(t("Admin.Common.networkError"));
+      setFeeErrorMsg(t("Admin.Common.networkError"));
     }
     setFeeSaving(false);
   };
@@ -222,6 +229,7 @@ export function useOrderDetail(id: string) {
 
   return {
     apiError, order, loading, loadError, loadOrder, newStatus, setNewStatus, saving, saved, error, setError,
+    statusErrorMsg, setStatusErrorMsg, feeErrorMsg, setFeeErrorMsg, feeRequiredError, setFeeRequiredError,
     deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved, adminNotes, setAdminNotes, notesSaving, notesSaved,
     handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused, cancelReason, setCancelReason, cancellation,
     windowInput, setWindowInput,

@@ -1,15 +1,17 @@
+import { useEffect, useRef } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { getStatusLabelFactory } from "./status-label";
 import { RefusedLinesInput } from "./RefusedLinesInput";
 import { Notice } from "@/components/ui/notice";
 import { DeliveryWindowFields } from "@/components/delivery/DeliveryWindowFields";
 import type { DeliveryWindowInput } from "@/lib/delivery-time";
+import { cn } from "@/lib/utils";
 
 import { dButtonVariants } from "@/components/ui/button";
 export function OrderStatusPanel({
   order, canSetFee, canSetStatus, newStatus, setNewStatus, saving, saved, deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved,
   selectableStatuses, isTerminalStatus, stockNoticeKey, handleSaveFee, handleSaveStatus, refused, setRefused,
-  cancelReason, setCancelReason, windowInput, setWindowInput,
+  cancelReason, setCancelReason, windowInput, setWindowInput, statusError, feeError, feeRequiredError,
 }: {
   order: any;
   /** #541: the delivery fee needs orders.delivery_fee (S13); the status orders.manage. */
@@ -37,9 +39,23 @@ export function OrderStatusPanel({
   /** #614: optional agreed delivery/pickup window when confirming pending -> phone_verified. */
   windowInput: DeliveryWindowInput;
   setWindowInput: (value: DeliveryWindowInput) => void;
+  /** #701: errors shown right beside the status/fee controls instead of only at the top of the page. */
+  statusError?: string;
+  feeError?: string;
+  feeRequiredError?: boolean;
 }) {
   const { t } = useI18n();
+  const feeInputRef = useRef<HTMLInputElement>(null);
+  const statusErrRef = useRef<HTMLDivElement>(null);
   const getStatusLabel = getStatusLabelFactory(t, order?.is_pickup === true);
+  useEffect(() => {
+    if (feeRequiredError && feeInputRef.current) {
+      feeInputRef.current.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      feeInputRef.current.focus?.({ preventScroll: true });
+    } else if (statusError && statusErrRef.current) {
+      statusErrRef.current.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    }
+  }, [feeRequiredError, statusError]);
   return (
       <div className="rounded-2xl border border-border bg-card p-4 md:p-6 space-y-4 no-print">
         <h2 className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.OrderDetail.sectionUpdateStatus")}</h2>
@@ -53,6 +69,7 @@ export function OrderStatusPanel({
             {t("Admin.OrderDetail.fieldDelivery")}
           </label>
           <input
+            ref={feeInputRef}
             id="order-delivery-fee"
             type="number"
             step="0.01"
@@ -60,7 +77,11 @@ export function OrderStatusPanel({
             value={deliveryFeeInput}
             onChange={(e) => setDeliveryFeeInput(e.target.value)}
             placeholder="0.00"
-            className="tabular w-32 h-11 rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring md:h-10"
+            aria-invalid={feeRequiredError || Boolean(feeError) || undefined}
+            className={cn(
+              "tabular w-32 h-11 rounded-[10px] border bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 md:h-10",
+              feeRequiredError || feeError ? "border-destructive ring-1 ring-destructive focus:ring-destructive" : "border-input focus:ring-ring",
+            )}
           />
           <button
             type="button"
@@ -70,6 +91,7 @@ export function OrderStatusPanel({
           >
             {feeSaving ? t("Admin.Common.saving") : feeSaved ? t("Admin.OrderDetail.saved") : t("Admin.OrderDetail.setFee")}
           </button>
+          {feeError && <Notice tone="danger" className="basis-full">{feeError}</Notice>}
         </div>}
 
         {/* Status update */}
@@ -95,6 +117,7 @@ export function OrderStatusPanel({
             {saving ? t("Admin.Common.saving") : saved ? t("Admin.OrderDetail.saved") : t("Admin.OrderDetail.saveStatus")}
           </button>
         </div>
+        {statusError && <div ref={statusErrRef}><Notice tone="danger">{statusError}</Notice></div>}
         {newStatus === "phone_verified" && order.status === "pending" && (
           <div className="space-y-2 border-t border-border pt-3">
             <p className="text-sm font-medium text-ink">
