@@ -1,13 +1,44 @@
 import { InfoLayout } from "@/components/storefront/info/InfoLayout";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
+import { useDeliveryOptions } from "@/lib/delivery";
+import { usePageTitle } from "@/lib/usePageTitle";
+import { formatAzn } from "@/lib/format-money";
+import { Skeleton } from "@/components/ui/skeleton";
 import { D_PANEL_MUTED } from "@/lib/design/d-classes";
 import { cn } from "@/lib/utils";
 
-const DELIVERY_CONTENT: Record<string, { title: string; points: string[] }> = {
-  az: { title: "Çatdırılma Məlumatı", points: ["Çatdırılma yalnız Azərbaycan ərazisini əhatə edir.", "Çatdırılma müddəti: adətən 1-3 iş günü.", "Ödəniş çatdırılma zamanı nağd şəkildə həyata keçirilir (AZN).", "Minimum sifariş məbləği yoxdur.", "Sifarişin statusunu WhatsApp vasitəsilə izləmək olar."] },
-  ru: { title: "Информация о доставке", points: ["Доставка осуществляется только по территории Азербайджана.", "Срок доставки: обычно 1-3 рабочих дня.", "Оплата производится наличными при доставке (AZN).", "Минимальная сумма заказа отсутствует.", "Статус заказа можно отслеживать через WhatsApp."] },
-  en: { title: "Delivery Information", points: ["Delivery covers Azerbaijan territory only.", "Delivery time: usually 1-3 business days.", "Payment is made in cash upon delivery (AZN).", "No minimum order amount.", "Order status can be tracked via WhatsApp."] },
+const DELIVERY_CONTENT: Record<string, { title: string; legacyEta: string; points: string[] }> = {
+  az: {
+    title: "Çatdırılma Məlumatı",
+    legacyEta: "Çatdırılma müddəti: adətən 1-3 iş günü.",
+    points: [
+      "Çatdırılma yalnız Azərbaycan ərazisini əhatə edir.",
+      "Ödəniş çatdırılma zamanı nağd şəkildə həyata keçirilir (AZN).",
+      "Minimum sifariş məbləği yoxdur.",
+      "Sifariş yola düşəndə WhatsApp-a bildiriş və (hesabınız varsa) izləmə linki göndəririk.",
+    ],
+  },
+  ru: {
+    title: "Информация о доставке",
+    legacyEta: "Срок доставки: обычно 1-3 рабочих дня.",
+    points: [
+      "Доставка осуществляется только по территории Азербайджана.",
+      "Оплата производится наличными при доставке (AZN).",
+      "Минимальная сумма заказа отсутствует.",
+      "Когда заказ отправляется, мы присылаем сообщение в WhatsApp (со ссылкой для отслеживания, если у вас есть аккаунт).",
+    ],
+  },
+  en: {
+    title: "Delivery Information",
+    legacyEta: "Delivery time: usually 1-3 business days.",
+    points: [
+      "Delivery covers Azerbaijan territory only.",
+      "Payment is made in cash upon delivery (AZN).",
+      "No minimum order amount.",
+      "When your order is on the way, we send a WhatsApp update (with a tracking link if you have an account).",
+    ],
+  },
 };
 
 const RETURNS_CONTENT: Record<string, { title: string; points: string[] }> = {
@@ -37,49 +68,107 @@ function PointList({ points }: { points: string[] }) {
   );
 }
 
+function formatThreshold(value: number, t: (key: string) => string): string {
+  return t("TrustBadges.freeDeliverySubtitle").replace(
+    "{amount}",
+    Number.isInteger(value) ? String(value) : value.toFixed(2),
+  );
+}
+
+function formatEta(min: number | null, max: number | null, t: (key: string) => string): string | null {
+  if (min === null && max === null) return null;
+  if (min === null || max === null || min === max) {
+    return t("Delivery.etaOne").replace("{days}", String(min ?? max));
+  }
+  return t("Delivery.eta").replace("{min}", String(min)).replace("{max}", String(max));
+}
+
 export function DeliveryPage({ locale }: { locale: string }) {
   const { t } = useI18n();
   const { settings } = useSettings();
+  const delivery = useDeliveryOptions("");
+  usePageTitle(locale, t("StoreBuy.info.delivery"));
   const page = DELIVERY_CONTENT[locale] ?? DELIVERY_CONTENT.en;
 
+  const hasMethods = !delivery.loading && delivery.hasMethods && delivery.methods.length > 0;
   const feeNum = settings.delivery_fee_azn !== null && settings.delivery_fee_azn !== undefined
     ? Number(settings.delivery_fee_azn)
     : null;
   const feeValue = feeNum !== null
     ? feeNum === 0
       ? t("Checkout.free")
-      : `${feeNum.toFixed(2)} AZN`
+      : formatAzn(feeNum)
     : t("Checkout.deliveryToldAtConfirmation");
 
   const thresholdNum = settings.free_delivery_threshold_azn !== null && settings.free_delivery_threshold_azn !== undefined
     ? Number(settings.free_delivery_threshold_azn)
     : null;
-  const freeValue = thresholdNum !== null && thresholdNum > 0
-    ? t("TrustBadges.freeDeliverySubtitle").replace("{amount}", Number.isInteger(thresholdNum) ? String(thresholdNum) : thresholdNum.toFixed(2))
-    : "—";
+  const freeValue = thresholdNum !== null && thresholdNum > 0 ? formatThreshold(thresholdNum, t) : "—";
+  const points = delivery.loading || hasMethods ? page.points : [page.points[0], page.legacyEta, ...page.points.slice(1)];
 
   return (
     <InfoLayout locale={locale} title={page.title}>
-      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className={cn(D_PANEL_MUTED, "flex flex-col gap-1 p-4 md:p-5")}>
-          <span className="text-[13px] text-muted-foreground">{t("Checkout.delivery")}</span>
-          <span className="tabular text-lg font-bold tracking-tight text-ink">{feeValue}</span>
+      {delivery.loading ? (
+        <div className="mb-6 space-y-2.5" role="status" aria-label={t("Common.loading")}>
+          <Skeleton className="h-[72px] w-full rounded-2xl" />
+          <Skeleton className="h-[72px] w-full rounded-2xl" />
         </div>
-        <div className={cn(D_PANEL_MUTED, "flex flex-col gap-1 p-4 md:p-5")}>
-          <span className="text-[13px] text-muted-foreground">{t("TrustBadges.freeDelivery")}</span>
-          <span className="tabular text-lg font-bold tracking-tight text-ink">{freeValue}</span>
+      ) : hasMethods ? (
+        <div className="mb-6 space-y-3">
+          <ul className="space-y-2.5" aria-label={t("Delivery.methodLegend")}>
+            {delivery.methods.map((m) => {
+              const price = Number(m.price);
+              const freeOver = m.free_over !== null && m.free_over !== undefined ? Number(m.free_over) : null;
+              const eta = formatEta(m.eta_min_days, m.eta_max_days, t);
+              const details = [
+                m.is_pickup ? t("Delivery.pickup") : null,
+                eta,
+                freeOver !== null && freeOver > 0 ? formatThreshold(freeOver, t) : null,
+              ].filter(Boolean);
+              return (
+                <li key={m.id} className={cn(D_PANEL_MUTED, "flex items-center justify-between gap-4 p-4 md:p-5")}>
+                  <div className="min-w-0">
+                    <p className="text-[16px] font-semibold text-ink">{m.name}</p>
+                    {details.length > 0 && (
+                      <p className="mt-0.5 text-[13px] text-muted-foreground">{details.join(" · ")}</p>
+                    )}
+                  </div>
+                  <span className={cn("tabular shrink-0 text-lg font-bold tracking-tight", price === 0 ? "text-success" : "text-ink")}>
+                    {price === 0 ? t("Delivery.free") : formatAzn(price)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className={cn(D_PANEL_MUTED, "flex items-center justify-between gap-4 p-4 md:p-5")}>
+            <span className="text-[13px] text-muted-foreground">{t("StoreBuy.checkout.paymentTitle")}</span>
+            <span className="text-base font-bold tracking-tight text-ink">{t("StoreBuy.checkout.payOnDelivery")}</span>
+          </div>
         </div>
-        <div className={cn(D_PANEL_MUTED, "flex flex-col gap-1 p-4 md:p-5")}>
-          <span className="text-[13px] text-muted-foreground">{t("StoreBuy.checkout.paymentTitle")}</span>
-          <span className="text-lg font-bold tracking-tight text-ink">{t("StoreBuy.checkout.payOnDelivery")}</span>
+      ) : (
+        <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className={cn(D_PANEL_MUTED, "flex flex-col gap-1 p-4 md:p-5")}>
+            <span className="text-[13px] text-muted-foreground">{t("Checkout.delivery")}</span>
+            <span className="tabular text-lg font-bold tracking-tight text-ink">{feeValue}</span>
+          </div>
+          <div className={cn(D_PANEL_MUTED, "flex flex-col gap-1 p-4 md:p-5")}>
+            <span className="text-[13px] text-muted-foreground">{t("TrustBadges.freeDelivery")}</span>
+            <span className="tabular text-lg font-bold tracking-tight text-ink">{freeValue}</span>
+          </div>
+          <div className={cn(D_PANEL_MUTED, "flex flex-col gap-1 p-4 md:p-5")}>
+            <span className="text-[13px] text-muted-foreground">{t("StoreBuy.checkout.paymentTitle")}</span>
+            <span className="text-lg font-bold tracking-tight text-ink">{t("StoreBuy.checkout.payOnDelivery")}</span>
+          </div>
         </div>
-      </div>
-      <PointList points={page.points} />
+      )}
+      <PointList points={points} />
     </InfoLayout>
   );
 }
 
 export function ReturnsPage({ locale }: { locale: string }) {
+  const { t } = useI18n();
+  usePageTitle(locale, t("StoreBuy.info.returns"));
   const page = RETURNS_CONTENT[locale] ?? RETURNS_CONTENT.en;
   return (
     <InfoLayout locale={locale} title={page.title}>
@@ -89,6 +178,8 @@ export function ReturnsPage({ locale }: { locale: string }) {
 }
 
 export function TermsPage({ locale }: { locale: string }) {
+  const { t } = useI18n();
+  usePageTitle(locale, t("StoreBuy.info.terms"));
   const page = TERMS_CONTENT[locale] ?? TERMS_CONTENT.en;
   return (
     <InfoLayout locale={locale} title={page.title}>
