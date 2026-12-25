@@ -1,12 +1,13 @@
 import { isProductionRuntime } from "./runtime-env";
 /**
- * WhatsApp messaging via UltraMsg (https://ultramsg.com).
+ * WhatsApp messaging via Evolution API v2 or UltraMsg (https://ultramsg.com).
  * Each store sends through its own instance (lib/messaging-credentials.ts); the platform
- * ULTRAMSG_INSTANCE / ULTRAMSG_TOKEN env vars are the fallback. The store's name and
+ * Evolution / UltraMsg env vars are the fallback. The store's name and
  * contact phone come from its own site_settings row.
  */
 import { getAdminSupabase } from "./supabase";
 import { platformCredentials, resolveCredentials, type Credentials } from "./messaging-credentials";
+import { sendEvolutionText } from "./evolution-client";
 import { config } from "./config";
 import { buildShippedMessage, loadShippedOrder, type ShippedOrder } from "./shipped-message";
 import { storePrimaryOrigin } from "./store-origins";
@@ -30,13 +31,21 @@ async function storeContext(storeId: string): Promise<StoreCtx> {
   }
 }
 
-async function sendWithCredentials(creds: Credentials | null, phone: string, message: string): Promise<{ ok: boolean; error?: string }> {
+export async function sendWithCredentials(
+  creds: Credentials | null,
+  phone: string,
+  message: string,
+): Promise<{ ok: boolean; error?: string }> {
   if (!creds) {
     if (isProductionRuntime()) {
       return { ok: false, error: "messaging_unavailable" };
     }
     console.log(`[WhatsApp MOCK] To ${phone}:\n${message}`);
     return { ok: true };
+  }
+
+  if (creds.provider === "evolution") {
+    return sendEvolutionText(creds.instanceId, phone, message, creds.token);
   }
 
   try {

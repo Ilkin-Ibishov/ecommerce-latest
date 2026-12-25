@@ -80,4 +80,33 @@ describe("checkProductionConfig (S16 launch gate)", () => {
     const httpR2 = checkProductionConfig({ ...BASE, NODE_ENV: "production", R2_PUBLIC_URL: "http://media.satio.website" });
     expect(httpR2.errors.join(" ")).toContain("R2_PUBLIC_URL");
   });
+
+  it("accepts Evolution platform vars in place of UltraMsg and warns when webhook secret or both senders are missing", () => {
+    const { ULTRAMSG_INSTANCE: _i, ULTRAMSG_TOKEN: _t, ...withoutUltramsg } = BASE;
+
+    const none = checkProductionConfig({ ...withoutUltramsg, NODE_ENV: "production" });
+    expect(none.errors).toEqual([]);
+    expect(none.warnings.map((w) => w.split(" ")[0])).toEqual(["EVOLUTION_API_URL"]);
+
+    const evoNoSecret = checkProductionConfig({
+      ...withoutUltramsg,
+      NODE_ENV: "production",
+      EVOLUTION_API_URL: "http://evolution.railway.internal:8080",
+      EVOLUTION_API_KEY: "evo-key",
+      EVOLUTION_PLATFORM_INSTANCE: "platform_main",
+    });
+    expect(evoNoSecret.errors).toEqual([]);
+    expect(evoNoSecret.warnings.map((w) => w.split(" ")[0])).toEqual(["EVOLUTION_WEBHOOK_SECRET"]);
+
+    const evoComplete = checkProductionConfig({
+      ...withoutUltramsg,
+      NODE_ENV: "production",
+      EVOLUTION_API_URL: "http://evolution.railway.internal:8080",
+      EVOLUTION_API_KEY: "evo-key",
+      EVOLUTION_PLATFORM_INSTANCE: "platform_main",
+      EVOLUTION_WEBHOOK_SECRET: "wh-secret",
+    });
+    expect(evoComplete.errors).toEqual([]);
+    expect(evoComplete.warnings).toEqual([]);
+  });
 });
