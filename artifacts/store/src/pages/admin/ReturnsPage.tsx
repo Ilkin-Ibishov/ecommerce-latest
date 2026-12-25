@@ -17,6 +17,7 @@ import { STATUS_LABEL, type ReturnRow, type ReturnStatus } from "@/lib/returns";
 import { dButtonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { orderNo } from "@workspace/common";
 type Filter = "all" | ReturnStatus;
 const RETURN_TONE: Record<ReturnStatus, Tone> = { needs_owner: "warning", posted: "success", rejected: "neutral" };
 
@@ -85,7 +86,7 @@ export default function ReturnsPage() {
                 <p className="text-sm text-muted-foreground">
                   {r.source === "counter_sale"
                     ? t("Admin.Returns.fromSale").replace("{n}", String(r.sale_number ?? ""))
-                    : t("Admin.Returns.fromOrder").replace("{id}", (r.order_id ?? "").slice(0, 8).toUpperCase())}
+                    : t("Admin.Returns.fromOrder").replace("{id}", `#${orderNo({ id: r.order_id ?? "", order_number: r.order_number })}`)}
                   {" · "}{formatDateTime(r.created_at)}
                 </p>
               </div>

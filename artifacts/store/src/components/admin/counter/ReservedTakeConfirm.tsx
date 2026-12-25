@@ -22,7 +22,7 @@ export function ReservedTakeConfirm({ takes, confirmed, disabled, onConfirmedCha
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         {t("Admin.Counter.reservedTakeWarning").replace("{items}", items)}
       </p>
-      <OrdersLeftShortText id="reserved-take-orders" orderIds={leftShort} className="pl-[22px]" />
+      <OrdersLeftShortText id="reserved-take-orders" orderLabels={leftShort} className="pl-[22px]" />
       {leftShortStatus === "failed" && (
         <p id="reserved-take-orders" className="pl-[22px]">{t("Admin.OrderDesk.ordersLeftShortUnknown")}</p>
       )}

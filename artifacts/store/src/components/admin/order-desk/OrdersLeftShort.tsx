@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/context";
-import { getHoldQueue, ordersLeftShort, shortOrderLabel, type OnHandChange } from "@/lib/queries/order-hold-queue";
+import { getHoldQueue, orderLabelsFor, ordersLeftShort, type OnHandChange } from "@/lib/queries/order-hold-queue";
 
 const QUEUE_WAIT_MS = 4000;
 
@@ -11,14 +11,17 @@ const QUEUE_WAIT_MS = 4000;
  * than 4 s gives no list, so the save is never held up by the warning.
  */
 export async function ordersLeftShortByProduct(productId: string, target: number): Promise<string[]> {
+  // #715: the answer is the orders' labels ("#1001"), ready to show.
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error("timeout")), QUEUE_WAIT_MS);
     });
-    const rows = await Promise.race([getHoldQueue(createClient(), { productId }), timeout]);
+    const client = createClient();
+    const rows = await Promise.race([getHoldQueue(client, { productId }), timeout]);
     const variants = [...new Set(rows.map((r) => r.variant_id))];
-    return ordersLeftShort(rows, variants.map((variant_id) => ({ variant_id, target })));
+    const ids = ordersLeftShort(rows, variants.map((variant_id) => ({ variant_id, target })));
+    return await Promise.race([orderLabelsFor(client, ids), timeout]);
   } catch {
     return [];
   } finally {
@@ -26,6 +29,7 @@ export async function ordersLeftShortByProduct(productId: string, target: number
   }
 }
 
+/** `orders` holds the orders' labels ("#1001"), oldest first (#715). */
 export type OrdersLeftShortState = { orders: string[]; status: "idle" | "loading" | "ready" | "failed" };
 
 /**
@@ -53,9 +57,11 @@ export function useOrdersLeftShort(changes: OnHandChange[]): OrdersLeftShortStat
       return;
     }
     setState({ orders: [], status: "loading" });
+    const client = createClient();
     Promise.resolve()
-      .then(() => getHoldQueue(createClient(), { variantIds: wanted.map((c) => c.variant_id) }))
-      .then((rows) => live && setState({ orders: ordersLeftShort(rows, wanted), status: "ready" }))
+      .then(() => getHoldQueue(client, { variantIds: wanted.map((c) => c.variant_id) }))
+      .then((rows) => orderLabelsFor(client, ordersLeftShort(rows, wanted)))
+      .then((labels) => live && setState({ orders: labels, status: "ready" }))
       .catch(() => live && setState({ orders: [], status: "failed" }));
     return () => {
       live = false;
@@ -64,17 +70,17 @@ export function useOrdersLeftShort(changes: OnHandChange[]): OrdersLeftShortStat
   return state;
 }
 
-/** "After this, stock will not fully cover these orders: #1A2B3C4D, #5E6F7A8B." Nothing when none is left short. */
-export function OrdersLeftShortText({ orderIds, className, id }: { orderIds: string[]; className?: string; id?: string }) {
+/** "After this, stock will not fully cover these orders: #1001, #1004." Nothing when none is left short. */
+export function OrdersLeftShortText({ orderLabels, className, id }: { orderLabels: string[]; className?: string; id?: string }) {
   const { t } = useI18n();
-  if (orderIds.length === 0) return null;
+  if (orderLabels.length === 0) return null;
   return (
     <p id={id} className={className} data-testid="orders-left-short">
-      {ordersLeftShortMessage(t, orderIds)}
+      {ordersLeftShortMessage(t, orderLabels)}
     </p>
   );
 }
 
-export function ordersLeftShortMessage(t: (key: string) => string, orderIds: string[]): string {
-  return t("Admin.OrderDesk.ordersLeftShort").replace("{orders}", orderIds.map(shortOrderLabel).join(", "));
+export function ordersLeftShortMessage(t: (key: string) => string, orderLabels: string[]): string {
+  return t("Admin.OrderDesk.ordersLeftShort").replace("{orders}", orderLabels.join(", "));
 }

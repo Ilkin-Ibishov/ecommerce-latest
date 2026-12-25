@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { selectAdminOrder } from "@/lib/queries/admin-reads";
 import { getOrderRecipient, type OrderRecipientRow } from "@/lib/queries/order-recipient";
 import { Notice } from "@/components/ui/notice";
+import { orderNo } from "@workspace/common";
 
 type Mode = "card" | "slip";
 interface SlipLine { title: string; variant: string | null; quantity: number }
@@ -31,7 +32,7 @@ export default function GiftPrintPage({ id }: { id: string }) {
         const items = (order.order_items ?? []) as Array<{ product_title_snapshot: string | null; variant_title_snapshot: string | null; quantity: number }>;
         setData({
           gift,
-          orderNo: String(order.id).slice(0, 8).toUpperCase(),
+          orderNo: orderNo(order),
           address: String(order.delivery_address ?? ""),
           lines: items.map((i) => ({ title: i.product_title_snapshot ?? "", variant: i.variant_title_snapshot, quantity: i.quantity })),
         });

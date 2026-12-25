@@ -25,6 +25,7 @@ import { useOrdersExport } from "@/components/admin/sell-ui/useOrdersExport";
 import { CourierReassignPanel } from "@/components/admin/delivery/CourierReassignPanel";
 import { AgedOrderHoldsView } from "@/components/admin/AgedOrderHoldsView";
 import { agedOrderHoldsHref, parseAgedHoldHours } from "@/lib/queries/order-aged-holds";
+import { orderLabel } from "@workspace/common";
 
 const STATUSES = ["pending", "phone_verified", "preparing", "ready_for_dispatch", "shipped", "delivery_failed", "delivered", "refused_at_delivery", "cancelled"];
 
@@ -131,7 +132,7 @@ function OrdersListView({ status, fromDate, toDate, due }: { status: string; fro
       align: "left",
       cell: (o) => (
         <Link href={`/admin/orders/${o.id}`} className="d-link tabular font-mono text-xs font-semibold text-ink">
-          #{String(o.id).slice(0, 8).toUpperCase()}
+          {orderLabel(o)}
         </Link>
       ),
     },

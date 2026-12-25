@@ -6,6 +6,7 @@ import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { OrderProgressBars } from "./OrderProgressBars";
+import { orderNo } from "@workspace/common";
 
 /** Status label keys, shared with the tracking page. */
 const STATUS_LABEL_KEYS: Record<string, string> = {
@@ -109,7 +110,7 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h3 className="text-[15px] font-semibold text-ink sm:text-base">
-            <span className="font-mono">#{order.id.slice(0, 8).toUpperCase()}</span> · {created}
+            <span className="font-mono">#{orderNo(order)}</span> · {created}
           </h3>
           <span className="tabular text-sm text-muted-foreground">
             {t("StoreBuy.account.itemsCount").replace("{count}", String(itemCount))} · {Number(order.total_azn).toFixed(2)} AZN

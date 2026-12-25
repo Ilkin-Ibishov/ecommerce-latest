@@ -202,7 +202,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
         )}
         {leftShort?.value === value && (
           <div role="status" className="text-[10px] text-warning max-w-[180px] text-right">
-            <OrdersLeftShortText orderIds={leftShort.orders} />
+            <OrdersLeftShortText orderLabels={leftShort.orders} />
             <p>{t("Admin.OrderDesk.saveAgainToConfirm")}</p>
           </div>
         )}

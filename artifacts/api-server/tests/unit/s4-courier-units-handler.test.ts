@@ -42,7 +42,7 @@ vi.mock("./helpers/session-stub", () => ({
     req.admin = {
       from(table: string) {
         if (table === "order_courier_balances") return chain(() => ({ data: h.state.rows, error: h.state.listError }));
-        if (table === "orders") return chain(() => ({ data: [{ id: "o1", customer_name: "Aysel", status: "cancelled" }], error: null }));
+        if (table === "orders") return chain(() => ({ data: [{ id: "o1", order_number: 1007, customer_name: "Aysel", status: "cancelled" }], error: null }));
         if (table === "order_items") {
           return chain(() => ({ data: h.state.lineOnOrder ? { id: "i1" } : null, error: h.state.lineError }));
         }
@@ -82,7 +82,7 @@ describe("GET /admin/courier-units", () => {
     const res = await fetch(`${base}/admin/courier-units`);
     expect(res.status).toBe(200);
     expect((await readJson(res)).items).toEqual([{ order_id: "o1", item_id: "i1", outstanding_quantity: 2, owed_amount: 3.33,
-      waived_amount: 0, customer_name: "Aysel", order_status: "cancelled" }]);
+      waived_amount: 0, customer_name: "Aysel", order_status: "cancelled", order_number: 1007 }]);
   });
 
   it("hides amounts from staff", async () => {

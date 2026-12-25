@@ -11,7 +11,7 @@ Checkout: {
   orderSummary: "Order Summary",
   orderAccepted: "Order Accepted!",
   thankYou: "Thank you, {name}. Your order has been accepted.",
-  orderId: "Order ID:",
+  orderId: "Order number:",
   courierWillCall: "The courier will call {phone} before delivery. You will pay {amount} AZN cash on delivery.",
   courierWillCallGoods: "The courier will contact you. Goods total {amount} AZN; we tell you the delivery fee at confirmation.",
   totalChanged: "The total changed. New total {amount} AZN. Please review and confirm.",

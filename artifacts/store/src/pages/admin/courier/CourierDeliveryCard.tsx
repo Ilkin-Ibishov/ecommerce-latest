@@ -12,8 +12,11 @@ import { Badge } from "@/components/ui/badge";
 import { formatAddressDetails } from "@/lib/address-details";
 import { formatDeliveryDay, orderTimeText, type OrderSchedule } from "@/lib/delivery-time";
 import { directionsUrl, type MapPoint } from "@/lib/maps/map-links";
+import { orderLabel } from "@workspace/common";
 export interface CourierOrder extends OrderSchedule {
   id: string;
+  /** #715: the store's running order number, shown as "#1001". */
+  order_number?: number | null;
   status: string;
   customer_name: string;
   customer_phone: string | null;
@@ -81,7 +84,7 @@ export function CourierDeliveryCard({ order, statusLabel, act }: { order: Courie
   };
 
   return (
-    <article className="d-rise space-y-4 rounded-2xl border border-border bg-card p-4" aria-label={`#${order.id.slice(0, 8).toUpperCase()}`}>
+    <article className="d-rise space-y-4 rounded-2xl border border-border bg-card p-4" aria-label={orderLabel(order)}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-base font-semibold text-ink">{order.customer_name}</p>

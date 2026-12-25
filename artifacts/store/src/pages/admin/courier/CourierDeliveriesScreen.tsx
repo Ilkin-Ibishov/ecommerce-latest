@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { getStatusLabelFactory } from "../order-detail/status-label";
 import { CourierDeliveryCard, type CourierOrder } from "./CourierDeliveryCard";
+import { orderLabel } from "@workspace/common";
 
 /**
  * S10: what a courier sees after signing in. Their open deliveries first (with the customer's phone and what to
@@ -79,7 +80,7 @@ export function CourierDeliveriesScreen({ onSignOut }: { onSignOut: () => void }
             <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
               {finished.map((o) => (
                 <li key={o.id} className="flex justify-between gap-3 px-4 py-3 text-sm">
-                  <span>#{o.id.slice(0, 8).toUpperCase()} · {o.customer_name}</span>
+                  <span>{orderLabel(o)} · {o.customer_name}</span>
                   <span className="text-muted-foreground">{statusLabel(o.status)}</span>
                 </li>
               ))}
