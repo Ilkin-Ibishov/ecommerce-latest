@@ -125,6 +125,13 @@ const CODED_VALUE_KEYS: Record<string, Record<string, MessageKey>> = {
   outcome: { answered: "Admin.Audit.values.answered", no_answer: "Admin.Audit.values.no_answer" },
 };
 
+/** #658: a product's sale status, in the words the products list uses. Order statuses never use these values. */
+const PRODUCT_STATUS_KEYS: Record<string, MessageKey> = {
+  active: "Admin.Products.status.filterActive",
+  hidden: "Admin.Products.status.hiddenPill",
+  archived: "Admin.Products.status.archivedPill",
+};
+
 const PAID_FROM_KEYS: Record<string, MessageKey> = {
   cash: "Admin.Audit.values.cash",
   bank: "Admin.Audit.values.bank",
@@ -145,6 +152,7 @@ export function auditValue(t: T, key: string, value: unknown): string {
   if (typeof value === "object") return t("Admin.Audit.values.changed");
   const s = String(value);
   if (key === "status" && ORDER_STATUS_KEYS[s]) return t(ORDER_STATUS_KEYS[s] as MessageKey);
+  if (key === "status" && PRODUCT_STATUS_KEYS[s]) return t(PRODUCT_STATUS_KEYS[s]);
   if (key === "reason" && STOCK_REASON_KEYS[s]) return t(STOCK_REASON_KEYS[s]);
   if (key === "write_off_reason" && WRITE_OFF_KEYS[s]) return t(WRITE_OFF_KEYS[s]);
   if (key === "paid_from" && PAID_FROM_KEYS[s]) return t(PAID_FROM_KEYS[s]);

@@ -17,6 +17,9 @@ describe("plain words (#655)", () => {
 
   it("translates statuses, reasons, payment sources, permissions and yes/no", () => {
     expect(auditValue(t, "status", "pending")).toBe("Admin.Orders.statusPending");
+    expect(auditValue(t, "status", "active")).toBe("Admin.Products.status.filterActive");
+    expect(auditValue(t, "status", "hidden")).toBe("Admin.Products.status.hiddenPill");
+    expect(auditValue(t, "status", "archived")).toBe("Admin.Products.status.archivedPill");
     expect(auditValue(t, "reason", "damage_write_off")).toBe("Admin.StockReasons.damage_write_off");
     expect(auditValue(t, "write_off_reason", "expired")).toBe("Admin.WriteOffReasons.expired");
     expect(auditValue(t, "paid_from", "cash")).toBe("Admin.Audit.values.cash");
