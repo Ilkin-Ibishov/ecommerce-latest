@@ -35,7 +35,7 @@ export function AdminPageHeader({ title, subtitle, back, badge, actions, classNa
       <>
         {actions && chrome.actionsSlot && createPortal(actions, chrome.actionsSlot)}
         {subtitle && chrome.subtitleSlot &&
-          createPortal(<p className="max-w-2xl text-sm text-muted-foreground md:text-[15px]">{subtitle}</p>, chrome.subtitleSlot)}
+          createPortal(<p className="max-w-2xl text-xs text-muted-foreground md:text-[13px]">{subtitle}</p>, chrome.subtitleSlot)}
       </>
     );
   }

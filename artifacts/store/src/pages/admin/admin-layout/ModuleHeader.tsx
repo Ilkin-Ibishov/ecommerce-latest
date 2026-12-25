@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { Plus } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
 import { dButtonVariants } from "@/components/ui/button";
 import { PAGE_TITLE_CLASS } from "@/components/admin/AdminPageHeader";
 import { ModuleTabs } from "./ModuleTabs";
@@ -8,8 +9,9 @@ import type { HeaderRoute } from "./module-chrome";
 import { routePath } from "./modules";
 
 /**
- * NAV-1: the module's title, main action and tab row. On a tab's own route it owns the h1 and gives the page two
- * slots (actions, subtitle); on a deeper route it is only the tab row and the page keeps its own h1.
+ * NAV-1 compact header: on a tab's own route, desktop places the module title in AdminTopBar
+ * (keeping the semantic h1 screen-reader-accessible here while visible on phones) so tabs and
+ * actions share one clean row. On deeper routes, only the tab row renders and the page owns its h1.
  */
 export function ModuleHeader({ route, setActionsSlot, setSubtitleSlot }: {
   route: HeaderRoute;
@@ -18,22 +20,26 @@ export function ModuleHeader({ route, setActionsSlot, setSubtitleSlot }: {
 }) {
   const { t } = useI18n();
   const { module, tab, own } = route;
-  if (!own) return <div className="mb-5"><ModuleTabs module={module} active={tab} /></div>;
+  if (!own) return <div className="mb-4"><ModuleTabs module={module} active={tab} /></div>;
   const action = module.action && routePath(module.action.href) !== tab.href ? module.action : undefined;
   return (
-    <header className="d-rise mb-5 space-y-3 md:mb-6">
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-        <h1 className={PAGE_TITLE_CLASS}>{t(module.labelKey)}</h1>
-        <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
-          <div ref={setActionsSlot} className="contents" />
-          {action && (
-            <Link href={action.href} className={dButtonVariants()}>
-              <Plus size={16} aria-hidden="true" /> {t(action.labelKey)}
-            </Link>
-          )}
+    <header className="d-rise mb-4 space-y-2">
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-4 md:border-b md:border-border">
+        <div className="flex items-end justify-between gap-3 md:contents">
+          <h1 className={cn(PAGE_TITLE_CLASS, "md:sr-only")}>{t(module.labelKey)}</h1>
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end md:order-2 md:pb-1.5">
+            <div ref={setActionsSlot} className="contents" />
+            {action && (
+              <Link href={action.href} className={dButtonVariants({ size: "sm" })}>
+                <Plus size={15} aria-hidden="true" /> {t(action.labelKey)}
+              </Link>
+            )}
+          </div>
+        </div>
+        <div className="min-w-0 md:order-1 md:-mb-px md:flex-1">
+          <ModuleTabs module={module} active={tab} borderless />
         </div>
       </div>
-      <ModuleTabs module={module} active={tab} />
       <div ref={setSubtitleSlot} className="empty:hidden" />
     </header>
   );
