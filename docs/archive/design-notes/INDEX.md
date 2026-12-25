@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-72 files. The subject column is the file's own first sentence, so a
+73 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -29,6 +29,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`design-d-full-rollout.md`](design-d-full-rollout.md) | Design D full rollout (latest canvas, all surfaces) | Goal: bring the whole product to the owner's latest "E-commerce UI Redesign" canvas (local copy `Documents\Claude\ecommerce-design\01-E-commerce-UI-Redesign`, v | 6 KB |
 | [`design-system-m1.md`](design-system-m1.md) | Design note: M1, design tokens and primitives (#282, epic #288) | Give the storefront and admin one token layer that matches the approved base theme "D", without rewriting pages. | 3 KB |
 | [`free-checkout-map.md`](free-checkout-map.md) | Design note: free cardless checkout map pin (#595) | Replaces the Google Maps JavaScript API + Places API (New) checkout map picker from #502 (PR #526) with a cardless, commercially permitted stack: **MapLibre GL | 10 KB |
+| [`goods-receipt-errors.md`](goods-receipt-errors.md) | Design note: error prevention on a goods receipt | A wrong cost, a product scanned twice and text forgotten in the search box should be seen before a goods receipt is confirmed, because a confirmed one is never edited. | 2 KB |
 | [`login-screens.md`](login-screens.md) | Login screens on the design canvas (admin and platform) | The canvas "E-commerce UI Redesign" (live version 1797353774-7b72) gets four sign-in boards, desktop and phone. | 3 KB |
 | [`m1-variants-ledger.md`](m1-variants-ledger.md) | M1 Design Note: Variant Layer, Stock Movement Ledger, and Staff Roles | Phase M1 replaces mutable product-level stock with an immutable, append-only stock movement ledger and introduces product variants as the sellable unit of inventory. | 23 KB |
 | [`m2a-receiving-cost.md`](m2a-receiving-cost.md) | M2a Design Note: Goods Receipt, Suppliers, Weighted-Average Cost, and Margin Read | Phase M2a introduces commercial valuation to physical inventory. | 60 KB |
