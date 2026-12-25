@@ -53,6 +53,7 @@ export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
   close_cash_box: "Admin.Audit.actions.close_cash_box",
   confirm_assembly: "Admin.Audit.actions.confirm_assembly",
   confirm_courier_handover: "Admin.Audit.actions.confirm_courier_handover",
+  connect_whatsapp_evolution: "Admin.Audit.actions.connect_whatsapp_evolution",
   counter_debt_repayment: "Admin.Audit.actions.counter_debt_repayment",
   counter_debt_reversal: "Admin.Audit.actions.counter_debt_reversal",
   counter_debt_write_off: "Admin.Audit.actions.counter_debt_write_off",
