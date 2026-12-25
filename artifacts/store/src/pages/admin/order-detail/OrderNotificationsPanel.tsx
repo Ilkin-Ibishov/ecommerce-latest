@@ -6,12 +6,10 @@ import type { useOrderNotifications } from "./useOrderNotifications";
 import { formatDateTime } from "@/lib/format-date";
 import { ChevronDown } from "lucide-react";
 
-import { dButtonVariants } from "@/components/ui/button";
 export function OrderNotificationsPanel({ notif }: { notif: ReturnType<typeof useOrderNotifications> }) {
   const { t, locale } = useI18n();
   const {
-    notifications, notifsOpen, setNotifsOpen, retryingNotifId, testPhone, setTestPhone,
-    testSending, testResult, handleRetryNotification, handleTestSend,
+    notifications, notifsOpen, setNotifsOpen, retryingNotifId, handleRetryNotification,
   } = notif;
   const getNotifTypeLabel = (type: string) => {
     const key = NOTIF_TYPE_KEY_MAP[type];
@@ -69,31 +67,6 @@ export function OrderNotificationsPanel({ notif }: { notif: ReturnType<typeof us
               </div>
             )}
 
-            {/* Test message sender */}
-            <div className="pt-2 border-t border-border">
-              <p className="text-xs text-muted-foreground mb-2">{t("Admin.OrderDetail.testMessage")}</p>
-              <div className="flex gap-2">
-                <input
-                  type="tel"
-                  placeholder="+994501234567"
-                  value={testPhone}
-                  onChange={(e) => setTestPhone(e.target.value)}
-                  className="tabular min-w-0 flex-1 h-11 rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring md:h-10"
-                />
-                <button
-                  onClick={handleTestSend}
-                  disabled={testSending || !testPhone}
-                  className={dButtonVariants({ variant: "outline" })}
-                >
-                  {testSending ? "…" : t("Admin.OrderDetail.send")}
-                </button>
-              </div>
-              {testResult && (
-                <p className={`text-xs mt-1 ${testResult.startsWith("✓") ? "text-success" : "text-destructive"}`}>
-                  {testResult}
-                </p>
-              )}
-            </div>
           </div>
         )}
       </div>
