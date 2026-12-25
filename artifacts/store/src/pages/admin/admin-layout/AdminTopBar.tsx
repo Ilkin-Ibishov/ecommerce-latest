@@ -16,7 +16,6 @@ export function AdminTopBar({
   inboxCount,
   menuHidden = false,
   onToggleMenu,
-  menuToggleRef,
   onOpenSearch,
 }: {
   storeName: string;
@@ -25,7 +24,6 @@ export function AdminTopBar({
   inboxCount: number;
   menuHidden?: boolean;
   onToggleMenu?: () => void;
-  menuToggleRef?: React.RefObject<HTMLButtonElement | null>;
   onOpenSearch: () => void;
 }) {
   const { t } = useI18n();
@@ -37,7 +35,6 @@ export function AdminTopBar({
     <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/90 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:gap-4 md:px-6 lg:px-8">
       {onToggleMenu && (
         <button
-          ref={menuToggleRef}
           type="button"
           onClick={onToggleMenu}
           aria-label={toggleLabel}

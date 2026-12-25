@@ -8,8 +8,7 @@ import type { createClient } from "@/lib/supabase/client";
 type Client = ReturnType<typeof createClient>;
 
 export function selectAdminBanners(supabase: Client) {
-  const q = (supabase as any).from("banners").select("*").order("sort_order");
-  return typeof q?.order === "function" ? q.order("id", { ascending: true }) : q;
+  return (supabase as any).from("banners").select("*").order("sort_order").order("id", { ascending: true });
 }
 
 export async function selectAuditLog(
@@ -106,8 +105,36 @@ export async function selectInventoryProductsPage(supabase: Client, offset: numb
   return { ...result, paged: typeof query.range === "function" };
 }
 
+const BANNER_PRODUCT_PAGE_SIZE = 1000;
+
+export async function selectBannerProductOptions(supabase: Client) {
+  const allRows: Array<{
+    id: string;
+    slug: string;
+    product_translations: Array<{ lang_code: string; title: string }> | null;
+  }> = [];
+
+  for (let offset = 0; ; offset += BANNER_PRODUCT_PAGE_SIZE) {
+    const query = supabase
+      .from("products")
+      .select("id, slug, product_translations(lang_code, title)")
+      .eq("status", "active")
+      .order("slug", { ascending: true })
+      .order("id", { ascending: true });
+    const result = typeof query.range === "function"
+      ? await query.range(offset, offset + BANNER_PRODUCT_PAGE_SIZE - 1)
+      : await query;
+    if (result.error) return { data: null, error: result.error };
+    const batch = result.data ?? [];
+    allRows.push(...batch);
+    if (typeof query.range !== "function" || batch.length < BANNER_PRODUCT_PAGE_SIZE) {
+      return { data: allRows, error: null };
+    }
+  }
+}
+
 export function selectUserRole(supabase: Client, userId: string) {
-  return supabase.from("users").select("role").eq("id", userId).single();
+  return supabase.from("users").select("role, full_name, phone").eq("id", userId).single();
 }
 
 /** #504: an order's address changes, newest first (staff and owner read them through RLS). */

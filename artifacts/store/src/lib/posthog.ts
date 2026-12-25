@@ -1,3 +1,4 @@
+import { LOCALE_PREFIX_RE } from "@workspace/common";
 import { getStoreId } from "@/lib/store-context";
 
 export type PostHogSurface = "landing" | "storefront" | "admin" | "platform";
@@ -26,7 +27,6 @@ const DEFAULT_UI_HOST = "https://eu.posthog.com";
 const ADMIN_MASK_SELECTOR = '[data-ph-surface="admin"] *, [data-ph-surface="platform"] *';
 const REPLAY_BLOCK_SELECTOR = '[data-ph-block], .ph-no-capture';
 const MAX_PENDING_EVENTS = 30;
-const LOCALE_PREFIX_RE = /^\/(az|ru|en)(?:\/|$)/i;
 
 let client: PostHogLike | null = null;
 let initialized = false;

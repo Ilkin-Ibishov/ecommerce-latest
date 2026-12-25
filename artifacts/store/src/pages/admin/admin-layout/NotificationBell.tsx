@@ -25,7 +25,7 @@ export function NotificationBell({ count, active, className }: { count: number; 
       <CountPill
         key={count}
         count={count}
-        className="d-pop absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center px-1 text-[10px] text-destructive-foreground md:right-0.5 md:top-0.5"
+        className="d-pop absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center px-1 text-[10px] leading-none text-destructive-foreground ring-2 ring-background md:-right-1 md:-top-1"
       />
     </Link>
   );
