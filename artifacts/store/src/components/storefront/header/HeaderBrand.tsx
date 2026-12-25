@@ -1,9 +1,12 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 
 /**
  * The shop's mark: its logo when it has one, otherwise a small accent dot and the shop name
- * (design D header). The dot is the only place the accent shows in the header at rest.
+ * (design D header). When the uploaded logo is a compact/square mark (aspect ratio <= 1.5),
+ * the shop name is shown beside it so visitors always recognize the store without duplicating
+ * wide horizontal wordmark logos.
  */
 export function HeaderBrand({
   locale,
@@ -18,6 +21,19 @@ export function HeaderBrand({
   className?: string;
   onNavigate?: () => void;
 }) {
+  const imgRef = useRef<HTMLImageElement>(null);
+  const [isCompactMark, setIsCompactMark] = useState(false);
+
+  const inspectLogoRatio = (img: HTMLImageElement | null) => {
+    if (!img || !img.naturalHeight) return;
+    setIsCompactMark(img.naturalWidth / img.naturalHeight <= 1.5);
+  };
+
+  useEffect(() => {
+    setIsCompactMark(false);
+    if (imgRef.current?.complete) inspectLogoRatio(imgRef.current);
+  }, [logoUrl]);
+
   return (
     <Link
       href={`/${locale}`}
@@ -29,13 +45,22 @@ export function HeaderBrand({
       )}
     >
       {logoUrl ? (
-        <img
-          src={logoUrl}
-          alt={storeName}
-          width={160}
-          height={40}
-          className="h-9 w-auto max-w-[42vw] object-contain sm:h-10 md:max-w-[200px]"
-        />
+        <>
+          <img
+            ref={imgRef}
+            src={logoUrl}
+            alt={isCompactMark ? "" : storeName}
+            width={160}
+            height={40}
+            onLoad={(e) => inspectLogoRatio(e.currentTarget)}
+            className="h-9 w-auto max-w-[42vw] shrink-0 rounded-lg object-contain sm:h-10 md:max-w-[200px]"
+          />
+          {isCompactMark && (
+            <span data-store-brand="" className="truncate text-lg font-semibold tracking-[-0.03em] md:text-[21px]">
+              {storeName}
+            </span>
+          )}
+        </>
       ) : (
         <>
           <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-full bg-primary" />

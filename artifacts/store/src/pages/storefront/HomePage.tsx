@@ -53,7 +53,7 @@ export default function HomePage({ locale }: { locale: string }) {
     : null;
 
   return (
-    <div className={cn(D_CONTAINER, "flex flex-col gap-14 pb-4 md:gap-20 lg:gap-[88px]")}>
+    <div className={cn(D_CONTAINER, "flex flex-col gap-12 pb-4 md:gap-16 lg:gap-[72px]")}>
       <HeroCarousel locale={locale} spotlight={spotlight} banners={banners} />
 
       {!configured && import.meta.env.DEV && <SetupBanner />}
