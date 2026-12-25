@@ -28,12 +28,12 @@ export function WhereMoneyCard({ places }: { places: MoneyPlaces }) {
     ...(bank?.started && Number(bank.in_transit ?? 0) > 0
       ? [{ key: "transit", label: t("Admin.Money.whereTransit"), href: "#bank", value: Number(bank.in_transit) }] : []),
     ...(courierTotal > 0 && couriers ? [{
-      key: "couriers", label: t("Admin.Money.whereCouriers"), href: "/admin/cash/courier", value: courierTotal / 100,
+      key: "couriers", label: t("Admin.Money.whereCouriers"), href: "/admin/money/receivable", value: courierTotal / 100,
       hint: t("Admin.Money.whereCouriersHint").replace("{n}", String(courierOrders))
         .replace("{names}", couriers.items.slice(0, 3).map((c) => c.full_name).join(", ")),
     }] : []),
     ...(debts && debts.open_debt > 0 ? [{
-      key: "debts", label: t("Admin.Money.whereDebts"), href: "/admin/counter/debts", value: debts.open_debt,
+      key: "debts", label: t("Admin.Money.whereDebts"), href: "/admin/money/receivable", value: debts.open_debt,
       hint: debtors > 0 ? t("Admin.MoneyV2.whereDebtsHint").replace("{n}", String(debtors)) : undefined,
     }] : []),
   ];

@@ -33,6 +33,7 @@ const part = {
     courierUnits: "With couriers",
     cash: "Cash in the till",
     cashCourier: "Cash from couriers",
+    receivable: "To collect",
     cashHistory: "Cash history",
     money: "Money",
     lossReport: "Losses",

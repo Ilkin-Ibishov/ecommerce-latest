@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearch } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
@@ -32,7 +33,9 @@ export default function CourierHandoverPage() {
   // #541: the shortfall, debt and extra notes are money details (money.view); saving needs counter.manage.
   const seesMoney = can("money.view");
   const [couriers, setCouriers] = useState<Courier[]>([]);
-  const [courier, setCourier] = useState("");
+  // Pul v2: "Təhvil al" on Alınacaq pul opens this page with that courier picked (?courier=<id>).
+  const picked = new URLSearchParams(useSearch()).get("courier") ?? "";
+  const [courier, setCourier] = useState(picked);
   const [orders, setOrders] = useState<SettleOrder[]>([]);
   const [loading, setLoading] = useState(false);
   const [selection, setSelectionRaw] = useState<Selection>({});
