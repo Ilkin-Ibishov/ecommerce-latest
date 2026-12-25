@@ -19,7 +19,7 @@ import { TILL_LOOKUP_PATH, apiRateLimits, tillLookupRateLimit } from "./middlewa
 
 const app: Express = express();
 
-// SEC-004: Trust proxy for correct client IP behind Vercel/Railway
+// SEC-004: Trust proxy for correct client IP behind Railway
 app.set("trust proxy", 1);
 
 // SEC-009: Security headers (before CORS)

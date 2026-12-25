@@ -43,11 +43,11 @@ notice or in-app customer data removal; own shop domain on Pro, `docs/archive/de
 1. Owner merges the #597 PR (#600).
 2. **Production launch (#168, #230):** run `pnpm run launch:preflight` and `pnpm run launch:smoke` against
    `https://api-production-df0115cb.up.railway.app` / `satio.website`. Other `v1 pilot` issues: #424, #435, #543.
-3. **After launch:** own domains: Cloudflare setup left (#415, `knowledgebase/own-domains.md`); retire Vercel (#599).
+3. **After launch:** own domains: Cloudflare setup left (#415, `knowledgebase/own-domains.md`).
 
 ## Waiting on the owner (`blocked:owner`)
 
-- Legal entity details on the landing (#424); keep or delete the legacy Vercel project (#599); own-domain Cloudflare setup (#415).
+- Legal entity details on the landing (#424); own-domain Cloudflare setup (#415).
 - Seller interviews (#261), demo outreach (#265), paid-plan gateway (#232); optional `satio.az` domain.
 - Production smoke OTP phones (#168), Railway Hobby plan when trial ends ~2027-01-03 (PR #375).
 - Carried from 2026-12-06: staff delivery fee, `AnnouncementBar` text, 3 M4 minors, "not selling" floor, SHL-010 banner,

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { isAllowedOrigin } from "../../src/lib/origin";
 
-const allowed = ["https://ecommerce-latest-six.vercel.app"];
+const allowed = ["https://test.satio.website"];
 
 describe("isAllowedOrigin", () => {
   it("allows listed origins and requests without Origin", () => {

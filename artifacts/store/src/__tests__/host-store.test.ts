@@ -1,12 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
 import { classifyHost, ownDomainApex, pairTarget } from "../lib/host-store";
-import config from "../../landing/platform-config.json";
 
 describe("classifyHost", () => {
   const d = "satio.example";
-  it("treats apex, www, localhost, vercel.app and IPs as platform", () => {
-    for (const h of [d, `www.${d}`, "localhost", "127.0.0.1", "ecommerce-latest-six.vercel.app", "evil-satio.example"]) {
+  it("treats apex, www, localhost, foreign hosts and IPs as platform", () => {
+    for (const h of [d, `www.${d}`, "localhost", "127.0.0.1", "evil-satio.example"]) {
       expect(classifyHost(h, d).kind).toBe("platform");
     }
   });
@@ -16,19 +14,6 @@ describe("classifyHost", () => {
   it("rejects nested and malformed labels", () => {
     expect(classifyHost("a.b.satio.example", d).kind).toBe("platform");
     expect(classifyHost("-x-.satio.example", d).kind).toBe("platform");
-  });
-});
-
-describe("vercel.json host rule", () => {
-  it("redirects / to the landing only on hosts that match the platform domain", () => {
-    const v = JSON.parse(readFileSync(new URL("../../../../vercel.json", import.meta.url), "utf8"));
-    const landing = v.redirects.find((r: { destination: string }) => r.destination === "/landing/");
-    const value: string = landing.has[0].value;
-    const re = new RegExp(`^(${value})$`);
-    const dom = config.domain;
-    expect(re.test(dom)).toBe(true);
-    expect(re.test(`www.${dom}`)).toBe(true);
-    expect(re.test(`my-shop.${dom}`)).toBe(false);
   });
 });
 

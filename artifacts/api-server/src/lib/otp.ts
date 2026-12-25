@@ -31,7 +31,7 @@ const TEST_CODE = "999999";
 // Empty outside development, so it cannot match in production.
 if (!IS_DEV && config.devLoginPhones.trim()) {
   // A hard-coded code must never be an auth bypass in production: refuse to boot instead.
-  throw new Error("DEV_LOGIN_PHONES must not be set in production (NODE_ENV=production or a Railway/Vercel host)");
+  throw new Error("DEV_LOGIN_PHONES must not be set in production (NODE_ENV=production or a hosting platform)");
 }
 const DEV_LOGIN_PHONES = new Set<string>(
   IS_DEV

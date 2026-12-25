@@ -13,7 +13,7 @@ export function platformDomain(): string {
 /**
  * Decides whether a hostname is the platform itself (current single-store behaviour)
  * or a store subdomain `<slug>.<platformDomain>` that must be resolved via the API.
- * localhost, IPs, *.vercel.app, the apex and `www` stay on the platform path.
+ * localhost, IPs, foreign hosts, the apex and `www` stay on the platform path.
  */
 export function classifyHost(hostname: string, domain: string = platformDomain()): HostKind {
   const host = hostname.toLowerCase();
