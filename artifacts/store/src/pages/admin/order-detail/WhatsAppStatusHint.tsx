@@ -14,8 +14,9 @@ function useWhatsAppSender(): WhatsAppSender {
   useEffect(() => {
     if (loading || !isOwner) return;
     let alive = true;
-    adminFetch(apiUrl("/admin/settings/whatsapp"))
-      .then((r) => (r.ok ? r.json() : null))
+    Promise.resolve()
+      .then(() => adminFetch(apiUrl("/admin/settings/whatsapp")))
+      .then((r) => (r?.ok ? r.json() : null))
       .then((s: { configured?: boolean; platform_fallback?: boolean } | null) => {
         if (!alive || !s) return;
         setSender(s.configured ? "own" : s.platform_fallback ? "platform" : "none");
