@@ -1,3 +1,4 @@
+import { resolveSupabaseEnv } from "./env";
 import { isProductionRuntime } from "./runtime-env";
 
 /**
@@ -55,4 +56,6 @@ export const config = {
   get evolutionPlatformInstance() { return env().EVOLUTION_PLATFORM_INSTANCE?.trim() ?? ""; },
   get evolutionWebhookSecret() { return env().EVOLUTION_WEBHOOK_SECRET?.trim() ?? ""; },
   get evolutionWebhookUrl() { return env().EVOLUTION_WEBHOOK_URL?.trim().replace(/\/+$/, "") ?? ""; },
+  get supabaseUrl() { return resolveSupabaseEnv(env()).url.trim().replace(/\/+$/, ""); },
+  get r2PublicUrl() { return env().R2_PUBLIC_URL?.trim().replace(/\/+$/, "") ?? ""; },
 };

@@ -1,4 +1,5 @@
 import { getAdminSupabase } from "./supabase";
+import { config } from "./config";
 import { createR2Client, resolveR2Config, type R2Client } from "./r2-client";
 import { parseOwnedStorageObject, type OwnedStorageObject } from "./storage-path";
 
@@ -25,7 +26,7 @@ export function resetObjectStorageCache(): void {
 
 export function resolveOwnedStorageUrl(url: string, storeId: string): OwnedStorageObject | null {
   const r2 = getR2Client();
-  return parseOwnedStorageObject(url, storeId, r2?.publicUrl ?? process.env.R2_PUBLIC_URL ?? null);
+  return parseOwnedStorageObject(url, storeId, r2?.publicUrl ?? config.r2PublicUrl ?? null, config.supabaseUrl || undefined);
 }
 
 export async function uploadObject(params: {
@@ -59,7 +60,7 @@ export async function uploadObject(params: {
 
 export async function deleteOwnedObjectByUrl(url: string, storeId: string): Promise<boolean> {
   const r2 = getR2Client();
-  const owned = parseOwnedStorageObject(url, storeId, r2?.publicUrl ?? process.env.R2_PUBLIC_URL ?? null);
+  const owned = parseOwnedStorageObject(url, storeId, r2?.publicUrl ?? config.r2PublicUrl ?? null, config.supabaseUrl || undefined);
   if (!owned) return false;
 
   if (owned.provider === "r2") {

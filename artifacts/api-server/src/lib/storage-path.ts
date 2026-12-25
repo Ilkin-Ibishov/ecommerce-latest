@@ -9,7 +9,7 @@ function normalizeAndVerifyPrefix(rawPath: string, storeId: string, allowLegacyF
   } catch {
     return null;
   }
-  if (!path || path.includes("\\")) return null;
+  if (!path || path.includes("\\") || /[\x00-\x1f\x7f]/.test(path)) return null;
   if (path.split("/").some((seg) => seg === ".." || seg === "." || seg === "")) return null;
   if (path.toLowerCase().startsWith(`${storeId.toLowerCase()}/`)) return path;
   if (allowLegacyFirstStore && storeId.toLowerCase() === FIRST_STORE_ID && !UUID_PREFIX.test(path)) return path;
@@ -18,15 +18,44 @@ function normalizeAndVerifyPrefix(rawPath: string, storeId: string, allowLegacyF
 
 /**
  * Storage path of an object in Supabase `bucket`, taken from a public URL, ONLY when the object belongs to `storeId`.
+ * When `supabaseUrl` is supplied, the URL must also match its exact HTTPS origin and base path.
  * The service-role client can delete any object, so a URL an admin stored (logo_url, product image url) must
  * never be trusted: a URL naming another store's object returns null.
  * New objects live under `<store_id>/`; legacy objects have no store prefix and belong to the first store.
  */
-export function ownedStoragePath(url: string, bucket: string, storeId: string): string | null {
+export function ownedStoragePath(
+  url: string,
+  bucket: string,
+  storeId: string,
+  supabaseUrl?: string | null,
+): string | null {
+  if (!url || url.includes("\\")) return null;
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(url);
+  } catch {
+    return null;
+  }
+  if (parsedUrl.protocol !== "https:" || parsedUrl.username || parsedUrl.password) return null;
+
   const marker = `/storage/v1/object/public/${bucket}/`;
-  const idx = url.indexOf(marker);
-  if (idx === -1) return null;
-  return normalizeAndVerifyPrefix(url.slice(idx + marker.length), storeId, true);
+  let expectedPrefix = marker;
+  if (supabaseUrl !== undefined) {
+    if (!supabaseUrl || supabaseUrl.includes("\\")) return null;
+    let parsedSupa: URL;
+    try {
+      parsedSupa = new URL(supabaseUrl);
+    } catch {
+      return null;
+    }
+    if (parsedSupa.protocol !== "https:" || parsedSupa.username || parsedSupa.password) return null;
+    if (parsedUrl.origin !== parsedSupa.origin) return null;
+    const basePath = parsedSupa.pathname.replace(/\/+$/, "");
+    expectedPrefix = `${basePath}${marker}`;
+  }
+
+  if (!parsedUrl.pathname.startsWith(expectedPrefix)) return null;
+  return normalizeAndVerifyPrefix(parsedUrl.pathname.slice(expectedPrefix.length), storeId, true);
 }
 
 /**
@@ -34,7 +63,7 @@ export function ownedStoragePath(url: string, bucket: string, storeId: string): 
  * the key starts with `<storeId>/`. R2 has no unprefixed legacy objects.
  */
 export function ownedR2Path(url: string, publicBaseUrl: string, storeId: string): string | null {
-  if (url.includes("\\")) return null;
+  if (!url || !publicBaseUrl || url.includes("\\") || publicBaseUrl.includes("\\")) return null;
   let parsedUrl: URL;
   let parsedBase: URL;
   try {
@@ -43,10 +72,12 @@ export function ownedR2Path(url: string, publicBaseUrl: string, storeId: string)
   } catch {
     return null;
   }
+  if (parsedUrl.protocol !== "https:" || parsedBase.protocol !== "https:") return null;
+  if (parsedUrl.username || parsedUrl.password || parsedBase.username || parsedBase.password) return null;
   if (parsedUrl.origin !== parsedBase.origin) return null;
   const basePath = parsedBase.pathname.replace(/\/+$/, "");
-  if (basePath && !parsedUrl.pathname.startsWith(`${basePath}/`)) return null;
-  const relativePath = parsedUrl.pathname.slice(basePath.length).replace(/^\/+/, "");
+  if (!parsedUrl.pathname.startsWith(`${basePath}/`)) return null;
+  const relativePath = parsedUrl.pathname.slice(basePath.length + 1);
   return normalizeAndVerifyPrefix(relativePath, storeId, false);
 }
 
@@ -61,13 +92,14 @@ export function parseOwnedStorageObject(
   url: string,
   storeId: string,
   r2PublicUrl?: string | null,
+  supabaseUrl?: string | null,
 ): OwnedStorageObject | null {
   if (r2PublicUrl) {
     const r2Key = ownedR2Path(url, r2PublicUrl, storeId);
     if (r2Key) return { provider: "r2", key: r2Key };
   }
   for (const bucket of ["site-assets", "product-images"] as const) {
-    const supaPath = ownedStoragePath(url, bucket, storeId);
+    const supaPath = ownedStoragePath(url, bucket, storeId, supabaseUrl);
     if (supaPath) return { provider: "supabase", bucket, path: supaPath };
   }
   return null;

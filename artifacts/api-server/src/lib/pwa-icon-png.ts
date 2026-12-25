@@ -1,6 +1,11 @@
 import { deflateSync } from "node:zlib";
 import { detectMimeType, getImageDimensions } from "./asset-uploader";
 import { getGlyphRows } from "./pwa-icon-glyphs";
+import {
+  fetchIconBytes,
+  validateOwnedStoreAssetUrl,
+  type StorageOriginConfig,
+} from "./pwa-icon-fetch";
 
 const DEFAULT_THEME = "#0F766E";
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
@@ -146,46 +151,31 @@ function isPngBuffer(buf: Buffer): boolean {
   return buf.length >= PNG_SIGNATURE.length && buf.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE);
 }
 
-/** Fetches a store's logo/favicon as a square PNG via wsrv.nl, falling back to a direct square PNG or generated initial PNG. */
+/** Fetches a store's owned logo/favicon as a square PNG via wsrv.nl, falling back to a direct square PNG or generated initial PNG. */
 export async function resolveStoreIconPng(
   input: {
+    storeId: string;
     name: string;
     iconUrl: string | null | undefined;
     themeColor: string;
     size: number;
     maskable: boolean;
     opaque: boolean;
+    storageOrigins?: StorageOriginConfig;
   },
   fetchImpl: typeof fetch = fetch,
 ): Promise<Buffer> {
-  const iconUrl = input.iconUrl?.trim();
-  if (iconUrl && iconUrl.startsWith("https://")) {
-    const wsrvUrl = buildWsrvIconUrl(iconUrl, input.size, { opaque: input.opaque || input.maskable });
-    try {
-      const res = await fetchImpl(wsrvUrl, {
-        headers: { Accept: "image/png" },
-        signal: AbortSignal.timeout(4000),
-      });
-      if (res.ok) {
-        const buf = Buffer.from(await res.arrayBuffer());
-        if (isPngBuffer(buf)) return buf;
-      }
-    } catch {
-      // fall through to direct fetch or generated fallback
-    }
-    try {
-      const directRes = await fetchImpl(iconUrl, {
-        headers: { Accept: "image/png" },
-        signal: AbortSignal.timeout(3000),
-      });
-      if (directRes.ok) {
-        const buf = Buffer.from(await directRes.arrayBuffer());
-        const detected = detectMimeType(buf);
-        const dims = detected?.mime === "image/png" ? getImageDimensions(buf, "image/png") : null;
-        if (dims && dims.width === dims.height) return buf;
-      }
-    } catch {
-      // fall through to generated fallback
+  const safeIconUrl = validateOwnedStoreAssetUrl(input.iconUrl, input.storeId, input.storageOrigins);
+  if (safeIconUrl) {
+    const wsrvUrl = buildWsrvIconUrl(safeIconUrl, input.size, { opaque: input.opaque || input.maskable });
+    const wsrvBuf = await fetchIconBytes(wsrvUrl, 4000, fetchImpl);
+    if (wsrvBuf && isPngBuffer(wsrvBuf)) return wsrvBuf;
+
+    const directBuf = await fetchIconBytes(safeIconUrl, 3000, fetchImpl);
+    if (directBuf) {
+      const detected = detectMimeType(directBuf);
+      const dims = detected?.mime === "image/png" ? getImageDimensions(directBuf, "image/png") : null;
+      if (dims && dims.width === dims.height) return directBuf;
     }
   }
   return buildFallbackIconPng(input);
