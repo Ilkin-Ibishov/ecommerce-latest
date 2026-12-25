@@ -26,7 +26,7 @@ export function resetObjectStorageCache(): void {
 
 export function resolveOwnedStorageUrl(url: string, storeId: string): OwnedStorageObject | null {
   const r2 = getR2Client();
-  return parseOwnedStorageObject(url, storeId, r2?.publicUrl ?? config.r2PublicUrl ?? null, config.supabaseUrl || undefined);
+  return parseOwnedStorageObject(url, storeId, r2?.publicUrl ?? (config.r2PublicUrl || null), config.supabaseUrl || undefined);
 }
 
 export async function uploadObject(params: {
@@ -60,7 +60,7 @@ export async function uploadObject(params: {
 
 export async function deleteOwnedObjectByUrl(url: string, storeId: string): Promise<boolean> {
   const r2 = getR2Client();
-  const owned = parseOwnedStorageObject(url, storeId, r2?.publicUrl ?? config.r2PublicUrl ?? null, config.supabaseUrl || undefined);
+  const owned = parseOwnedStorageObject(url, storeId, r2?.publicUrl ?? (config.r2PublicUrl || null), config.supabaseUrl || undefined);
   if (!owned) return false;
 
   if (owned.provider === "r2") {

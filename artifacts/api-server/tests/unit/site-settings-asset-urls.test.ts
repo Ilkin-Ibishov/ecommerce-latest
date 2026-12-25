@@ -45,7 +45,7 @@ vi.mock("../../src/lib/logger", () => ({
   logger: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
 }));
 
-const ENV_KEYS = ["SUPABASE_URL", "VITE_SUPABASE_URL", "R2_PUBLIC_URL"] as const;
+const ENV_KEYS = ["SUPABASE_URL", "VITE_SUPABASE_URL", "R2_PUBLIC_URL", "NODE_ENV", "RAILWAY_ENVIRONMENT"] as const;
 const savedEnv = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
 
 let server: Server;
@@ -123,11 +123,31 @@ describe("PATCH /api/site-settings logo_url and favicon_url validation (#738)", 
     ["cross-store Supabase URL", `${SUPA_URL}/storage/v1/object/public/site-assets/${STORE_B}/logos/1.png`],
     ["cross-store R2 URL", `${R2_URL}/${STORE_B}/logos/1.png`],
     ["relative path", "/logos/1.png"],
+    ["wsrv.nl filename with query-string SSRF", `${SUPA_URL}/storage/v1/object/public/site-assets/${STORE_A}/wsrv.nl.png?url=http://169.254.169.254/latest/meta-data/`],
+    ["local http://127.0.0.1 when SUPABASE_URL is https", `http://127.0.0.1:54321/storage/v1/object/public/site-assets/${STORE_A}/logos/1.png`],
   ])("rejects %s for logo_url and favicon_url with 400 and field details", async (_label, badUrl) => {
     const res = await patchSettings({ logo_url: badUrl, favicon_url: badUrl });
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("Validation failed");
     expect(Object.keys(res.body.details as object).sort()).toEqual(["favicon_url", "logo_url"]);
+    expect(h.writes).toEqual([]);
+  });
+
+  it("allows local http://127.0.0.1:54321 only outside production when SUPABASE_URL matches it", async () => {
+    process.env.NODE_ENV = "test";
+    delete process.env.RAILWAY_ENVIRONMENT;
+    process.env.SUPABASE_URL = "http://127.0.0.1:54321";
+    const localUrl = `http://127.0.0.1:54321/storage/v1/object/public/site-assets/${STORE_A}/logos/1.png`;
+
+    const devRes = await patchSettings({ logo_url: localUrl });
+    expect(devRes.status).toBe(200);
+    expect(h.writes).toEqual(["update"]);
+
+    h.writes.length = 0;
+    process.env.NODE_ENV = "production";
+    const prodRes = await patchSettings({ logo_url: localUrl });
+    expect(prodRes.status).toBe(400);
+    expect(Object.keys(prodRes.body.details as object)).toEqual(["logo_url"]);
     expect(h.writes).toEqual([]);
   });
 });

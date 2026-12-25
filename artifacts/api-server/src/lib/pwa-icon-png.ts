@@ -132,12 +132,13 @@ export function buildFallbackIconPng(input: {
 /** Builds a wsrv.nl URL that outputs a square PNG of `size`×`size` without distortion. */
 export function buildWsrvIconUrl(sourceUrl: string, size: number, options: { opaque: boolean }): string {
   let raw = sourceUrl;
-  if (raw.includes("wsrv.nl")) {
-    try {
-      raw = new URL(raw).searchParams.get("url") ?? raw;
-    } catch {
-      // keep raw
+  try {
+    const parsed = new URL(raw);
+    if (parsed.hostname.toLowerCase() === "wsrv.nl") {
+      raw = parsed.searchParams.get("url") ?? raw;
     }
+  } catch {
+    // keep raw
   }
   const params = new URLSearchParams({ url: raw, w: String(size), h: String(size), fit: "contain", output: "png" });
   if (options.opaque) {

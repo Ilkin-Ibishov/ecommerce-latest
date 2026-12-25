@@ -1,6 +1,7 @@
 import { FIRST_STORE_ID } from "./store-scope";
 
 const UUID_PREFIX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\//i;
+const LOCAL_DEV_HOSTS = new Set(["127.0.0.1", "localhost"]);
 
 function normalizeAndVerifyPrefix(rawPath: string, storeId: string, allowLegacyFirstStore: boolean): string | null {
   let path = rawPath.split(/[?#]/)[0] ?? "";
@@ -36,7 +37,7 @@ export function ownedStoragePath(
   } catch {
     return null;
   }
-  if (parsedUrl.protocol !== "https:" || parsedUrl.username || parsedUrl.password) return null;
+  if (parsedUrl.username || parsedUrl.password) return null;
 
   const marker = `/storage/v1/object/public/${bucket}/`;
   let expectedPrefix = marker;
@@ -48,10 +49,14 @@ export function ownedStoragePath(
     } catch {
       return null;
     }
-    if (parsedSupa.protocol !== "https:" || parsedSupa.username || parsedSupa.password) return null;
-    if (parsedUrl.origin !== parsedSupa.origin) return null;
+    if (parsedSupa.username || parsedSupa.password) return null;
+    const isLocalHttp = parsedSupa.protocol === "http:" && LOCAL_DEV_HOSTS.has(parsedSupa.hostname.toLowerCase());
+    if (parsedSupa.protocol !== "https:" && !isLocalHttp) return null;
+    if (parsedUrl.protocol !== parsedSupa.protocol || parsedUrl.origin !== parsedSupa.origin) return null;
     const basePath = parsedSupa.pathname.replace(/\/+$/, "");
     expectedPrefix = `${basePath}${marker}`;
+  } else if (parsedUrl.protocol !== "https:") {
+    return null;
   }
 
   if (!parsedUrl.pathname.startsWith(expectedPrefix)) return null;

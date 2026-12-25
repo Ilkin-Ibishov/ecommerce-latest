@@ -49,6 +49,7 @@ export function validateOwnedStoreAssetUrl(
     return null;
   }
   if (parsed.protocol !== "https:" || parsed.username || parsed.password) return null;
+  if (parsed.search || parsed.hash || trimmed.includes("?") || trimmed.includes("#")) return null;
   if (isForbiddenHostname(parsed.hostname)) return null;
 
   const r2PublicUrl = (origins?.r2PublicUrl !== undefined ? origins.r2PublicUrl : config.r2PublicUrl)?.trim() ?? "";
@@ -66,6 +67,32 @@ export function validateOwnedStoreAssetUrl(
   }
 
   return null;
+}
+
+/**
+ * Validates `logo_url` / `favicon_url` saved via `PATCH /api/site-settings`.
+ * Allows HTTPS owned storage URLs everywhere, and outside production also allows
+ * a clean (no query/hash/userinfo) local Supabase `http://127.0.0.1` / `http://localhost`
+ * storage URL matching the configured `SUPABASE_URL` for local dev and CI tests.
+ */
+export function isAllowedSiteAssetSettingUrl(rawUrl: string, storeId: string): boolean {
+  if (validateOwnedStoreAssetUrl(rawUrl, storeId)) return true;
+  if (config.isProductionRuntime || !rawUrl || !storeId) return false;
+  if (rawUrl.includes("\\") || /[\x00-\x1f\x7f]/.test(rawUrl)) return false;
+  const trimmed = rawUrl.trim();
+  const supaUrl = config.supabaseUrl;
+  if (!trimmed || !supaUrl || trimmed.includes("?") || trimmed.includes("#")) return false;
+  try {
+    const parsed = new URL(trimmed);
+    const parsedSupa = new URL(supaUrl);
+    const host = parsedSupa.hostname.toLowerCase();
+    if (parsedSupa.protocol !== "http:" || (host !== "127.0.0.1" && host !== "localhost")) return false;
+    if (parsed.username || parsed.password || parsed.search || parsed.hash) return false;
+    if (parsed.origin !== parsedSupa.origin) return false;
+  } catch {
+    return false;
+  }
+  return SUPABASE_ICON_BUCKETS.some((bucket) => ownedStoragePath(trimmed, bucket, storeId, supaUrl) !== null);
 }
 
 /**

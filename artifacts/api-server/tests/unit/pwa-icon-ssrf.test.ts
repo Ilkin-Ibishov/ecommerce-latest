@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { getImageDimensions } from "../../src/lib/asset-uploader";
-import { MAX_ICON_FETCH_BYTES, readResponseBytesWithLimit } from "../../src/lib/pwa-icon-fetch";
-import { buildFallbackIconPng, resolveStoreIconPng } from "../../src/lib/pwa-icon-png";
+import { MAX_ICON_FETCH_BYTES, readResponseBytesWithLimit, validateOwnedStoreAssetUrl } from "../../src/lib/pwa-icon-fetch";
+import { buildFallbackIconPng, buildWsrvIconUrl, resolveStoreIconPng } from "../../src/lib/pwa-icon-png";
 import { DEFAULT_STORE_ID } from "../helpers/store.js";
 
 const STORE_A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -38,6 +38,8 @@ describe("PWA icon proxy SSRF, redirect, and memory cap (#738, #736)", () => {
     ["URL with embedded credentials", `https://user:pass@proj.supabase.co/storage/v1/object/public/site-assets/${STORE_A}/logo.png`],
     ["non-https scheme", `http://proj.supabase.co/storage/v1/object/public/site-assets/${STORE_A}/logo.png`],
     ["path traversal", `${SUPABASE_URL}/storage/v1/object/public/site-assets/${STORE_A}/../${STORE_B}/logo.png`],
+    ["wsrv.nl filename with query-string SSRF", `${SUPABASE_URL}/storage/v1/object/public/site-assets/${STORE_A}/wsrv.nl.png?url=http://169.254.169.254/latest/meta-data/`],
+    ["hash fragment on owned URL", `${SUPABASE_URL}/storage/v1/object/public/site-assets/${STORE_A}/logo.png#frag`],
   ];
 
   it.each(rejectedUrls)("rejects %s without calling fetchImpl", async (_label, iconUrl) => {
@@ -45,6 +47,23 @@ describe("PWA icon proxy SSRF, redirect, and memory cap (#738, #736)", () => {
     const out = await resolveStoreIconPng(baseInput(iconUrl), fetchMock);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(getImageDimensions(out, "image/png")).toEqual({ width: 192, height: 192 });
+  });
+
+  it("does not unwrap query-less owned paths whose filename contains wsrv.nl", async () => {
+    const ownedWsrvName = `${SUPABASE_URL}/storage/v1/object/public/site-assets/${STORE_A}/wsrv.nl.png`;
+    const built = buildWsrvIconUrl(ownedWsrvName, 192, { opaque: false });
+    expect(new URL(built).searchParams.get("url")).toBe(ownedWsrvName);
+    const samplePng = buildFallbackIconPng({ name: "W", themeColor: "#0F766E", size: 192, maskable: false });
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(samplePng, { status: 200 }));
+    const out = await resolveStoreIconPng(baseInput(ownedWsrvName), fetchMock);
+    expect(out.equals(samplePng)).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(built);
+  });
+
+  it("still rejects http://127.0.0.1:54321 in validateOwnedStoreAssetUrl even when supabaseUrl is local dev", () => {
+    const localUrl = `http://127.0.0.1:54321/storage/v1/object/public/site-assets/${STORE_A}/logo.png`;
+    expect(validateOwnedStoreAssetUrl(localUrl, STORE_A, { supabaseUrl: "http://127.0.0.1:54321" })).toBeNull();
   });
 
   it("allows legacy unprefixed Supabase path for FIRST_STORE_ID only", async () => {
