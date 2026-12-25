@@ -4,6 +4,7 @@ import { useSettings } from "@/lib/settings/context";
 import { useDeliveryOptions } from "@/lib/delivery";
 import { usePageTitle } from "@/lib/usePageTitle";
 import { formatAzn } from "@/lib/format-money";
+import { Skeleton } from "@/components/ui/skeleton";
 import { D_PANEL_MUTED } from "@/lib/design/d-classes";
 import { cn } from "@/lib/utils";
 
@@ -89,7 +90,7 @@ export function DeliveryPage({ locale }: { locale: string }) {
   usePageTitle(locale, t("StoreBuy.info.delivery"));
   const page = DELIVERY_CONTENT[locale] ?? DELIVERY_CONTENT.en;
 
-  const hasMethods = delivery.hasMethods && delivery.methods.length > 0;
+  const hasMethods = !delivery.loading && delivery.hasMethods && delivery.methods.length > 0;
   const feeNum = settings.delivery_fee_azn !== null && settings.delivery_fee_azn !== undefined
     ? Number(settings.delivery_fee_azn)
     : null;
@@ -103,11 +104,16 @@ export function DeliveryPage({ locale }: { locale: string }) {
     ? Number(settings.free_delivery_threshold_azn)
     : null;
   const freeValue = thresholdNum !== null && thresholdNum > 0 ? formatThreshold(thresholdNum, t) : "—";
-  const points = hasMethods ? page.points : [page.points[0], page.legacyEta, ...page.points.slice(1)];
+  const points = delivery.loading || hasMethods ? page.points : [page.points[0], page.legacyEta, ...page.points.slice(1)];
 
   return (
     <InfoLayout locale={locale} title={page.title}>
-      {hasMethods ? (
+      {delivery.loading ? (
+        <div className="mb-6 space-y-2.5" role="status" aria-label={t("Common.loading")}>
+          <Skeleton className="h-[72px] w-full rounded-2xl" />
+          <Skeleton className="h-[72px] w-full rounded-2xl" />
+        </div>
+      ) : hasMethods ? (
         <div className="mb-6 space-y-3">
           <ul className="space-y-2.5" aria-label={t("Delivery.methodLegend")}>
             {delivery.methods.map((m) => {

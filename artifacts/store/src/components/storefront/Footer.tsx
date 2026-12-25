@@ -3,6 +3,7 @@ import { Phone, MapPin, Mail, Instagram, Facebook, Send, Clock } from "lucide-re
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
 import { useNavPages } from "@/lib/queries/useNavPages";
+import { cmsPageHref } from "@/lib/nav-pages";
 import { cn } from "@/lib/utils";
 import { FooterColumn } from "./footer/FooterColumn";
 
@@ -93,7 +94,7 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
                 <ul className="flex flex-col">
                   {visiblePages.map((page) => (
                     <li key={page.id}>
-                      <Link href={page.slug === "delivery" ? `/${locale}/policies/delivery` : `/${locale}/page/${page.slug}`} className={LINK} aria-label={page.title || page.slug}>
+                      <Link href={cmsPageHref(locale, page.slug)} className={LINK} aria-label={page.title || page.slug}>
                         {page.title || page.slug}
                       </Link>
                     </li>
