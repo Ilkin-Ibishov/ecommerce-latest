@@ -1,3 +1,4 @@
+import { LOCALE_PREFIX_RE } from "@workspace/common";
 import { getStoreId } from "@/lib/store-context";
 
 export type PostHogSurface = "landing" | "storefront" | "admin" | "platform";
@@ -25,7 +26,6 @@ const DEFAULT_PROXY_HOST = "/ingest";
 const DEFAULT_UI_HOST = "https://eu.posthog.com";
 const ADMIN_MASK_SELECTOR = '[data-ph-surface="admin"] *, [data-ph-surface="platform"] *';
 const MAX_PENDING_EVENTS = 30;
-import { LOCALE_PREFIX_RE } from "@workspace/common";
 
 let client: PostHogLike | null = null;
 let initialized = false;

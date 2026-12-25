@@ -1,4 +1,4 @@
-export const LOCALE_PREFIX_RE = /^\/(?:az|ru|en)(?:\/|$)/i;
+export const LOCALE_PREFIX_RE = /^\/(az|ru|en)(?:\/|$)/i;
 
 export function hasLocalePrefix(path: string): boolean {
   return LOCALE_PREFIX_RE.test(path.trim());
