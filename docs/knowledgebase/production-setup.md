@@ -45,7 +45,7 @@ agent does not do them. Everything else is in the repo already. Test deployment 
      first, then without `--dry-run`.
 
 ## 3. Storefront on Cloudflare Workers (owner)
-Worker `satio-storefront` deploys from branch `production` (not Vercel).
+Worker `satio-storefront` deploys from branch `production`.
 - Build variables are listed in `test-deployment.md`; set `VITE_API_URL` to the API URL plus `/api` and redeploy.
 - Set `API_ORIGIN` in `wrangler.jsonc` (top-level `vars`, not `env.test`) and `DEFAULT_API_ORIGIN` in
   `cloudflare/worker.ts` to the API URL.

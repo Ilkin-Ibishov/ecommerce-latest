@@ -77,21 +77,10 @@ describe("SEC-006: boot guard exits before listen() when service key is missing"
   });
 });
 
-describe("SEC-007: vercel.json build env ships no control-plane credentials", () => {
-  const vercelJsonPath = resolve(import.meta.dirname, "../../../../vercel.json");
-
-  function readBuildEnv(): Record<string, string> {
-    const parsed = JSON.parse(readFileSync(vercelJsonPath, "utf8")) as {
-      build?: { env?: Record<string, string> };
-    };
-    return parsed.build?.env ?? {};
-  }
-
-  it("contains no VITE_CONTROL_PLANE_* keys in build.env", () => {
-    const env = readBuildEnv();
-    const controlPlaneKeys = Object.keys(env).filter((k) => k.startsWith("VITE_CONTROL_PLANE_"));
-    expect(controlPlaneKeys).toEqual([]);
-    expect(env.VITE_CONTROL_PLANE_SUPABASE_URL).toBeUndefined();
-    expect(env.VITE_CONTROL_PLANE_SUPABASE_ANON_KEY).toBeUndefined();
+describe("SEC-007: the storefront's Worker config ships no control-plane credentials", () => {
+  it("names no control-plane variable in wrangler.jsonc", () => {
+    const text = readFileSync(resolve(import.meta.dirname, "../../../../wrangler.jsonc"), "utf8");
+    expect(text).toContain("satio-storefront");
+    expect(text).not.toMatch(/CONTROL_PLANE/);
   });
 });

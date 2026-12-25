@@ -57,7 +57,7 @@ export async function storeContext(req: Request, res: Response, next: NextFuncti
   const host = hostFromRequest(req);
 
   // Hosts that belong to the first store without a store_domains row: localhost outside production (dev, E2E),
-  // and the hostnames listed in LEGACY_FIRST_STORE_HOSTS (the pre-multi-tenancy site, e.g. the *.vercel.app URL).
+  // and the hostnames listed in LEGACY_FIRST_STORE_HOSTS (e.g. test.satio.website).
   if (host && isFirstStoreHost(host)) {
     req.store = { id: FIRST_STORE_ID, slug: "", status: "active" };
     next();

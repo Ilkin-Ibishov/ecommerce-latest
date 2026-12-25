@@ -11,7 +11,7 @@ import { config } from "../lib/config";
  *
  * This bypass activates ONLY when `E2E_DISABLE_AUTH_RATELIMIT === "1"`, which is
  * set exclusively in the CI "Start API server" step. It MUST NOT be set in any
- * production environment (Vercel / Railway), or the SEC-004 protection is off.
+ * production environment (Railway), or the SEC-004 protection is off.
  */
 const authRateLimitDisabled = config.e2eDisableAuthRateLimit;
 const globalRateLimitDisabled = config.e2eDisableGlobalRateLimit;
@@ -22,13 +22,43 @@ const globalRateLimitDisabled = config.e2eDisableGlobalRateLimit;
 // NEVER set it in production — same rule as E2E_DISABLE_AUTH_RATELIMIT (this file).
 // The lookup has its own larger bucket so searching never blocks a sale; any other spelling of the path stays under the global limit too.
 export const TILL_LOOKUP_PATH = "/api/admin/counter/lookup";
+export const EVOLUTION_WEBHOOK_PATH = "/api/webhooks/evolution";
 export const globalRateLimit = rateLimit({
-  skip: (req) => globalRateLimitDisabled || req.path === TILL_LOOKUP_PATH,
+  skip: (req) =>
+    globalRateLimitDisabled ||
+    req.path === TILL_LOOKUP_PATH ||
+    req.path === EVOLUTION_WEBHOOK_PATH ||
+    req.path === `${EVOLUTION_WEBHOOK_PATH}/`,
   windowMs: 60_000,
   max: 100,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many requests, please try again later" },
+});
+
+export const evolutionWebhookRateLimit = rateLimit({
+  windowMs: 60_000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many requests, please try again later" },
+  skip: () => globalRateLimitDisabled,
+});
+
+export const whatsappConnectRateLimit = rateLimit({
+  windowMs: 60_000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const storeId = (req as { storeId?: string; store?: { id?: string } }).storeId
+      ?? (req as { store?: { id?: string } }).store?.id
+      ?? req.ip
+      ?? "unknown";
+    return `whatsapp-connect:${storeId}`;
+  },
+  message: { error: "Too many requests, please try again later" },
+  skip: () => globalRateLimitDisabled,
 });
 
 export const tillLookupRateLimit = rateLimit({

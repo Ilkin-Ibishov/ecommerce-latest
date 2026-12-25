@@ -50,4 +50,9 @@ export const config = {
   get messagingCredentialsKey() { return env().MESSAGING_CREDENTIALS_KEY; },
   get ultramsgInstance() { return env().ULTRAMSG_INSTANCE ?? ""; },
   get ultramsgToken() { return env().ULTRAMSG_TOKEN ?? ""; },
+  get evolutionApiUrl() { return env().EVOLUTION_API_URL?.trim().replace(/\/+$/, "") ?? ""; },
+  get evolutionApiKey() { return env().EVOLUTION_API_KEY?.trim() ?? ""; },
+  get evolutionPlatformInstance() { return env().EVOLUTION_PLATFORM_INSTANCE?.trim() ?? ""; },
+  get evolutionWebhookSecret() { return env().EVOLUTION_WEBHOOK_SECRET?.trim() ?? ""; },
+  get evolutionWebhookUrl() { return env().EVOLUTION_WEBHOOK_URL?.trim().replace(/\/+$/, "") ?? ""; },
 };
