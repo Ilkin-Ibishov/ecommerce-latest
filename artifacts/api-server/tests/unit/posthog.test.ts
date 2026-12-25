@@ -176,6 +176,25 @@ describe("backend PostHog wrapper", () => {
       expect(raw).not.toContain("994507778899");
       expect(raw).not.toContain(wrongCode);
       expect(raw).not.toContain(issuedCode);
+
+      // Transient WhatsApp/UltraMsg send failure must emit otp_failed(delivery_failed), not otp_requested
+      mock.capture.mockClear();
+      otpWhatsappMock.sendWhatsAppOTP.mockResolvedValueOnce({ ok: false, error: "UltraMsg 500 for +994509998877" } as never);
+      expect(await postRoute("/auth/otp/request", { phone: "+994509998877" })).toBe(200);
+      const failEvents = mock.capture.mock.calls.map((c) => c[0] as { event: string; properties: Record<string, unknown> });
+      expect(failEvents).toEqual([
+        {
+          distinctId: "store:00000000-0000-4000-8000-000000000001",
+          event: "otp_failed",
+          properties: {
+            store_id: "00000000-0000-4000-8000-000000000001",
+            stage: "request",
+            reason: "delivery_failed",
+          },
+        },
+      ]);
+      expect(JSON.stringify(failEvents)).not.toContain("994509998877");
+      expect(JSON.stringify(failEvents)).not.toContain("UltraMsg");
     } finally {
       process.env.NODE_ENV = origNodeEnv;
       if (origBypass === undefined) delete process.env.E2E_DISABLE_AUTH_RATELIMIT;

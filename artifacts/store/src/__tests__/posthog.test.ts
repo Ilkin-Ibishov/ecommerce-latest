@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { render, renderHook, act, cleanup } from "@testing-library/react";
+import { Router, Route } from "wouter";
+import { memoryLocation } from "wouter/memory-location";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderLanding, type PlatformConfig } from "@/lib/landing/render-landing";
 import { useCounterSale } from "@/components/admin/counter/useCounterSale";
+import { PostHogPageview } from "@/components/PostHogPageview";
 import { I18nProvider } from "@/lib/i18n/context";
 import React from "react";
 import {
@@ -43,6 +46,7 @@ describe("frontend PostHog wrapper", () => {
   });
 
   afterEach(() => {
+    cleanup();
     resetPostHogForTests();
     vi.unstubAllEnvs();
   });
@@ -224,5 +228,57 @@ describe("frontend PostHog wrapper", () => {
       }),
     );
     vi.unstubAllGlobals();
+  });
+
+  it("omits replayUrl from getPostHogSentryContext when sessionRecordingStarted() is false", async () => {
+    vi.stubEnv("VITE_POSTHOG_KEY", "phc_no_replay");
+    const fake = {
+      ...makeFakePostHog(),
+      sessionRecordingStarted: vi.fn().mockReturnValue(false),
+    };
+    await initPostHog(async () => ({ default: fake }));
+
+    expect(getPostHogSentryContext()).toEqual({ distinctId: "ph-distinct-1" });
+    expect(fake.get_session_replay_url).not.toHaveBeenCalled();
+  });
+
+  it("sets data-ph-surface synchronously before MutationObserver microtask on SPA navigation to /admin", async () => {
+    const maskSelector = '[data-ph-surface="admin"] *, [data-ph-surface="platform"] *';
+    const { hook, navigate } = memoryLocation({ path: "/az/products" });
+    render(
+      React.createElement(Router, {
+        hook,
+        children: [
+          React.createElement(PostHogPageview, { key: "ph" }),
+          React.createElement(Route, { key: "sf", path: "/az/products" }, React.createElement("span", null, "Public shoe")),
+          React.createElement(
+            Route,
+            { key: "adm", path: "/admin/orders" },
+            React.createElement("span", { "data-testid": "secret" }, "Leyla +994501234567 Debt 150 AZN"),
+          ),
+        ],
+      }),
+    );
+    expect(document.documentElement.dataset.phSurface).toBe("storefront");
+
+    const observedMatches: boolean[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const rec of records) {
+        rec.addedNodes.forEach((node) => {
+          const el = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement;
+          if (el?.textContent?.includes("Leyla")) {
+            observedMatches.push(el.matches(maskSelector));
+          }
+        });
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    await act(async () => {
+      navigate("/admin/orders");
+    });
+    observer.disconnect();
+
+    expect(observedMatches).toEqual([true]);
   });
 });

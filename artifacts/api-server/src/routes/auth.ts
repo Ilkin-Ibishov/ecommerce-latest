@@ -77,14 +77,18 @@ router.post("/auth/otp/request", authRateLimit, authPhoneRateLimit, ipBlockGuard
     return res.status(429).json({ error: "Rate limit exceeded", reason: issued.reason });
   }
   const sent = await sendWhatsAppOTP(store.storeId, phone, issued.code);
-  if (!sent.ok && sent.error === "messaging_unavailable") {
+  if (!sent.ok) {
+    const reason = sent.error === "messaging_unavailable" ? "messaging_unavailable" : "delivery_failed";
     captureServerEvent({
       distinctId: `store:${store.storeId}`,
       storeId: store.storeId,
       event: "otp_failed",
-      properties: { stage: "request", reason: "messaging_unavailable" },
+      properties: { stage: "request", reason },
     });
-    return res.status(503).json({ error: "messaging_unavailable" });
+    if (sent.error === "messaging_unavailable") {
+      return res.status(503).json({ error: "messaging_unavailable" });
+    }
+    return res.json({ success: true });
   }
   captureServerEvent({ distinctId: `store:${store.storeId}`, storeId: store.storeId, event: "otp_requested" });
   return res.json({ success: true });

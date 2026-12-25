@@ -1,6 +1,6 @@
 import { StoreHostGate } from "@/components/StoreHostGate";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
-import { capturePageview } from "@/lib/posthog";
+import { PostHogPageview } from "@/components/PostHogPageview";
 import { Switch, Route, Router as WouterRouter, Redirect, useLocation } from "wouter";
 import { useEffect, Suspense } from "react";
 import { lazyPage as lazy } from "@/lib/lazy-page";
@@ -136,14 +136,6 @@ function ScrollToTop() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [location]);
-  return null;
-}
-
-function PostHogPageview() {
-  const [location] = useLocation();
-  useEffect(() => {
-    capturePageview(location);
   }, [location]);
   return null;
 }

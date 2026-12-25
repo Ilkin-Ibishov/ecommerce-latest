@@ -17,6 +17,7 @@ interface PostHogLike {
   getFeatureFlag: (flag: string) => boolean | string | undefined;
   get_distinct_id?: () => string;
   get_session_replay_url?: (options?: { withTimestamp?: boolean }) => string;
+  sessionRecordingStarted?: () => boolean;
 }
 
 const DEFAULT_DIRECT_HOST = "https://eu.i.posthog.com";
@@ -50,6 +51,10 @@ function syncSurfaceDataset(surface: PostHogSurface): void {
   if (typeof document !== "undefined" && document.documentElement) {
     document.documentElement.dataset.phSurface = surface;
   }
+}
+
+export function syncPostHogSurface(pathname: string): void {
+  syncSurfaceDataset(resolveSurface(pathname));
 }
 
 function resolveLocale(pathname: string): string | undefined {
@@ -197,7 +202,8 @@ export function getPostHogSentryContext(): PostHogSentryContext {
   if (!client) return {};
   try {
     const distinctId = client.get_distinct_id?.();
-    const replayUrl = client.get_session_replay_url?.({ withTimestamp: true });
+    const replayActive = client.sessionRecordingStarted ? client.sessionRecordingStarted() : true;
+    const replayUrl = replayActive ? client.get_session_replay_url?.({ withTimestamp: true }) : undefined;
     return {
       ...(distinctId ? { distinctId } : {}),
       ...(replayUrl ? { replayUrl } : {}),
