@@ -32,6 +32,8 @@ import { DeliveryClosedDaysSection } from "@/pages/admin/settings/DeliveryClosed
 const sent = (method: string) => calls.list.filter((c) => c.init?.method === method);
 const dayInput = () => screen.getByLabelText("Admin.DeliveryClosedDays.day") as HTMLInputElement;
 
+// The mocked t() is a new function on every render, so the section loads the schedule again after renders: each test
+// keeps state.days, the "server" list, in step with the answer it gives, as the real API would be.
 beforeEach(() => {
   calls.list = [];
   state.days = [];
@@ -55,7 +57,8 @@ describe("closed days (#714)", () => {
     await screen.findByText("Admin.DeliveryClosedDays.none");
     fireEvent.change(dayInput(), { target: { value: "2026-12-31" } });
     fireEvent.change(screen.getByLabelText(/Admin.DeliveryClosedDays.note\b/), { target: { value: "  Yeni il " } });
-    state.answer.body = { closed_days: [{ day: "2026-12-31", note: "Yeni il" }], slots: [], affected_orders: 0 };
+    state.days = [{ day: "2026-12-31", note: "Yeni il" }];
+    state.answer.body = { closed_days: state.days, slots: [], affected_orders: 0 };
     fireEvent.click(screen.getByText("Admin.DeliveryClosedDays.close"));
     await waitFor(() => expect(sent("POST")).toHaveLength(1));
     expect(sent("POST")[0].url).toBe("/api/admin/delivery-schedule/closed-days");
@@ -69,7 +72,8 @@ describe("closed days (#714)", () => {
     render(React.createElement(DeliveryClosedDaysSection));
     await screen.findByText("Admin.DeliveryClosedDays.none");
     fireEvent.change(dayInput(), { target: { value: "2026-12-31" } });
-    state.answer.body = { closed_days: [{ day: "2026-12-31", note: null }], slots: [], affected_orders: 3 };
+    state.days = [{ day: "2026-12-31", note: null }];
+    state.answer.body = { closed_days: state.days, slots: [], affected_orders: 3 };
     fireEvent.click(screen.getByText("Admin.DeliveryClosedDays.close"));
     expect(await screen.findByText("Admin.DeliveryClosedDays.affected")).toBeTruthy();
   });
@@ -91,6 +95,7 @@ describe("closed days (#714)", () => {
     vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
     fireEvent.click(reopen);
     expect(sent("DELETE")).toHaveLength(0);
+    state.days = [];
     state.answer.body = { closed_days: [], slots: [] };
     fireEvent.click(reopen);
     await waitFor(() => expect(sent("DELETE")).toHaveLength(1));
