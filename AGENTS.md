@@ -11,7 +11,7 @@ Supabase/Postgres with RLS · Zod · Orval codegen from OpenAPI · Vitest · Pla
 Layout: `artifacts/store` (UI), `artifacts/api-server` (API), `lib/*` (shared, generated),
 `supabase/migrations` (schema, control plane in schema `control_plane`).
 Hosting: storefront/admin on Cloudflare Workers (auto-deploy: `main` → test, `production` → prod), API on Railway
-(deployed by hand), Supabase migrated by workflow. Vercel is legacy. Details: `docs/knowledgebase/test-deployment.md`.
+(deployed by hand), Supabase migrated by workflow. Details: `docs/knowledgebase/test-deployment.md`.
 
 ## Commands
 - `pnpm run verify` (typecheck, offline unit tests, invariants; one line each when green, logs in

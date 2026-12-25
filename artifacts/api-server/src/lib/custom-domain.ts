@@ -8,7 +8,7 @@ import { promises as dns } from "node:dns";
 
 const FQDN = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
-/** Hosting providers' own addresses. `.vercel.app` stays until the legacy Vercel project is gone (#599). */
+/** Hosting providers' own addresses: nobody can prove they own one, so a shop can't add it. */
 const RESERVED_SUFFIXES = [".workers.dev", ".pages.dev", ".vercel.app", ".up.railway.app"];
 
 export type HostProblem = "invalid" | "platform_domain" | "reserved_host";

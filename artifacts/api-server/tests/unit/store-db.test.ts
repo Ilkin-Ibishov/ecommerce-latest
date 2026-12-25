@@ -118,10 +118,10 @@ describe("hostFromRequest", () => {
 describe("isFirstStoreHost", () => {
   it("maps localhost outside production and listed legacy hosts only", () => {
     const prevEnv = process.env.NODE_ENV;
-    process.env.LEGACY_FIRST_STORE_HOSTS = "old.vercel.app, other.app";
+    process.env.LEGACY_FIRST_STORE_HOSTS = "old.example.app, other.app";
     process.env.NODE_ENV = "test";
     expect(isFirstStoreHost("localhost")).toBe(true);
-    expect(isFirstStoreHost("old.vercel.app")).toBe(true);
+    expect(isFirstStoreHost("old.example.app")).toBe(true);
     expect(isFirstStoreHost("evil.example")).toBe(false);
     process.env.NODE_ENV = "production";
     expect(isFirstStoreHost("localhost")).toBe(false);

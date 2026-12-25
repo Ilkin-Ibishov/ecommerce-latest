@@ -11,7 +11,7 @@ import { config } from "../lib/config";
  *
  * This bypass activates ONLY when `E2E_DISABLE_AUTH_RATELIMIT === "1"`, which is
  * set exclusively in the CI "Start API server" step. It MUST NOT be set in any
- * production environment (Vercel / Railway), or the SEC-004 protection is off.
+ * production environment (Railway), or the SEC-004 protection is off.
  */
 const authRateLimitDisabled = config.e2eDisableAuthRateLimit;
 const globalRateLimitDisabled = config.e2eDisableGlobalRateLimit;
