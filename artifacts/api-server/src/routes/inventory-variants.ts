@@ -9,6 +9,7 @@ import { sendDbError } from "../lib/db-error";
 import { detectBarcodeSource } from "../lib/barcode-lookup";
 import { sendBarcodeConflictIfDuplicate } from "./admin/products-shared";
 import { setOpeningCost } from "../lib/inventory/variant-cost";
+import { resolveMovementReferenceLabels } from "../lib/inventory/movement-labels";
 import { zodErrorText } from "../lib/zod-error";
 
 // ─── 2. Variant Movement History (Deliverables §7 item 6 / F4 unit_cost secrecy) ──
@@ -42,15 +43,20 @@ router.get("/admin/variants/:id/movements", requireTeam, guard("GET /admin/varia
 
   if (error) return sendDbError(req, res, error);
 
-  const sanitized = (movements ?? []).map((m: any) => {
+  const rows = (movements ?? []) as any[];
+  const refLabels = await resolveMovementReferenceLabels(admin, rows);
+  const sanitized = rows.map((m: any) => {
+    const reference_label = m.reference_type && m.reference_id
+      ? refLabels.get(`${m.reference_type}:${m.reference_id}`) ?? null
+      : null;
     if (!seesCost) {
       const { stock_movement_costs, unit_cost, ...safeRow } = m;
-      return safeRow;
+      return { ...safeRow, reference_label };
     }
     const smc = Array.isArray(m.stock_movement_costs) ? m.stock_movement_costs[0] : m.stock_movement_costs;
     const unitCost = smc?.unit_cost != null ? Number(smc.unit_cost) : null;
     const { stock_movement_costs, ...rest } = m;
-    return { ...rest, unit_cost: unitCost };
+    return { ...rest, unit_cost: unitCost, reference_label };
   });
 
   return res.json({ movements: sanitized, total: count ?? sanitized.length });
