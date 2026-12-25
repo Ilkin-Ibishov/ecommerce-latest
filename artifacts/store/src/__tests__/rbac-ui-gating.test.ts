@@ -46,7 +46,7 @@ describe("#541 module map by permission (§9.5)", () => {
       till: ["/admin/counter", "/admin/counter/sales"],
       orders: ["/admin/orders", "/admin/reservations", "/admin/returns", "/admin/courier-units", "/admin/reports"],
       stock: ["/admin/reports/losses"],
-      money: ["/admin/money", "/admin/cash", "/admin/money/receivable", "/admin/margins"],
+      money: ["/admin/money", "/admin/cash", "/admin/money/receivable", "/admin/money/profit"],
     });
     const all = Object.fromEntries(MODULES.filter((m) => m.key !== "settings").map((m) => [m.key, m.tabs.map((t) => t.href)]));
     expect(menu(role(TEMPLATES.manager))).toEqual(all);

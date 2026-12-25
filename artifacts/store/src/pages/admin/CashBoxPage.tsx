@@ -11,6 +11,7 @@ import { CashCountSection } from "@/components/admin/cash/CashCountSection";
 import { CashCloseSection } from "@/components/admin/cash/CashCloseSection";
 import { CashMovementForm } from "@/components/admin/cash/CashMovementForm";
 import { CashPeriodSummary } from "@/components/admin/cash/CashPeriodSummary";
+import { RecentCloses } from "@/components/admin/cash/RecentCloses";
 import { ExpenseForm } from "@/components/admin/money/ExpenseForm";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -31,10 +32,12 @@ export default function CashBoxPage() {
   const [closed, setClosed] = useState<CashMessage | null>(null);
   // Pul v2: the two forms wait behind buttons, so the page opens on the count and the close.
   const [sheet, setSheet] = useState<"move" | "expense" | null>(null);
+  const [tick, setTick] = useState(0);
 
   const load = useCallback(() => {
     setError(null);
     cashGet<CashBoxState>("/admin/cash/box").then(setState).catch((e: unknown) => setError(t(cashErrorKey(e))));
+    setTick((n) => n + 1);
   }, [t]);
   useEffect(load, [load]);
   useEffect(() => {
@@ -89,6 +92,7 @@ export default function CashBoxPage() {
                     className={cn(dButtonVariants({ variant: "outline" }), "min-h-11 flex-1 md:min-h-10")}>{t("Admin.MoneyV2.cashExpenseButton")}</button>}
                 </div>
               )}
+              {can("money.view") && <RecentCloses refresh={tick} />}
               <BottomSheet open={sheet === "move"} onOpenChange={(o) => setSheet(o ? "move" : null)} title={t("Admin.Cash.movementTitle")}>
                 <CashMovementForm variant="dialog" people={people} onSaved={load} />
               </BottomSheet>

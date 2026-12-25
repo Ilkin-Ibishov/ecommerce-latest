@@ -83,6 +83,7 @@ const AdminCounterDebtsPage = lazy(() => import("@/pages/admin/CounterDebtsPage"
 const AdminCashBoxPage = lazy(() => import("@/pages/admin/CashBoxPage"));
 const AdminMoneyPage = lazy(() => import("@/pages/admin/MoneyPage"));
 const AdminReceivablePage = lazy(() => import("@/pages/admin/ReceivablePage"));
+const AdminProfitPage = lazy(() => import("@/pages/admin/ProfitPage"));
 const AdminCashHistoryPage = lazy(() => import("@/pages/admin/CashHistoryPage"));
 const AdminCourierHandoverPage = lazy(() => import("@/pages/admin/CourierHandoverPage"));
 const AdminCounterCustomerPage = lazy(() => import("@/pages/admin/CounterCustomerPage"));
@@ -210,6 +211,7 @@ function AdminRoutes() {
             <Route path="/admin/cash/courier" component={AdminCourierHandoverPage} />
             <Route path="/admin/money" component={AdminMoneyPage} />
             <Route path="/admin/money/receivable" component={AdminReceivablePage} />
+            <Route path="/admin/money/profit" component={AdminProfitPage} />
             <Route path="/admin/counter/customers/:id">{(params) => <AdminCounterCustomerPage id={params.id} />}</Route>
             <Route path="/admin/gift-boxes" component={AdminGiftBoxesPage} />
             <Route path="/admin/gift-boxes/:id">{(params) => <AdminGiftBoxPage id={params.id} />}</Route>

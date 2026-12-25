@@ -35,3 +35,12 @@ canvas (https://claude.ai/artifact/5BJqwKreTXnyuZy3sA1c3S). The owner agreed to 
   debt first, over-limit in red, and "Xatırlat", which only opens WhatsApp on the owner's phone with a ready text.
   A seller without money.view sees the couriers without amounts. Orders are not pre-ticked on the hand-over yet,
   because each one still needs cash or card picked.
+
+## PR3
+- **Qazanc** tab (`/admin/money/profit`) replaces the "Profit report" tab; the per-product margins page stays under it.
+  Bu gün / 7 gün / Bu ay chips and "Dövr seç" (a sheet with quick picks and two dates that shows the comparison
+  period before "Göstər"). The page: the profit and "of every 100 AZN", a receipt (sales − cost of goods − expenses −
+  bank commission = profit), three comparison sentences, where the sales money is (in, on debt, with couriers now),
+  the best and the loss-making product, and the period's expense list. No chart. `profit-period.ts` holds the rule.
+- The money page loses "Ətraflı hesabat": "Bu ay" links to Qazanc instead.
+- **Kassa**: the last three closes, with their difference, under the till (owner view).

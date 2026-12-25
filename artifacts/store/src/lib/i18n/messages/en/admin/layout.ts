@@ -34,6 +34,7 @@ const part = {
     cash: "Cash in the till",
     cashCourier: "Cash from couriers",
     receivable: "To collect",
+    profit: "Profit",
     cashHistory: "Cash history",
     money: "Money",
     lossReport: "Losses",
