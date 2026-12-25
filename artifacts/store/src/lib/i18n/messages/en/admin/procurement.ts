@@ -25,6 +25,8 @@ const part = {
   Receipts: {
     view: "View",
     missingCost: "Missing cost",
+    missingCostThisReceipt: "No cost on this receipt",
+    useLastPurchase: "Use",
     qtyPositive: "Quantity must be a whole number greater than 0",
     costNonNegative: "Unit cost must be a non-negative number",
     barcodeNotFound: "\"{code}\" not found",
