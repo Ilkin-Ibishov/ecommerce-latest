@@ -23,6 +23,8 @@ interface UnderlineTabsProps {
   asTabs?: boolean
   /** default: admin filter row (padded tabs, 14 px). spaced: storefront row (no padding, 24 px gaps, 15 px). */
   size?: "default" | "spaced"
+  /** Omit the bottom 1 px rule when a parent bar already supplies a shared border. */
+  borderless?: boolean
   className?: string
 }
 
@@ -43,7 +45,7 @@ const ARROWS: Record<string, (i: number, last: number) => number> = {
  * 1 px rule. It scrolls sideways on a phone (bleeding to the screen edge in admin) and keeps the chosen
  * tab in view. Links say so with aria-current, toggle buttons with aria-pressed, tabs with aria-selected.
  */
-export function UnderlineTabs({ items, active, ariaLabel, asTabs = false, size = "default", className }: UnderlineTabsProps) {
+export function UnderlineTabs({ items, active, ariaLabel, asTabs = false, size = "default", borderless = false, className }: UnderlineTabsProps) {
   const rowRef = useRef<HTMLDivElement>(null)
   const index = items.findIndex((item) => item.key === active)
   const rect = useSlidingIndicator(rowRef, index, { keepInView: true, revision: items.length })
@@ -85,11 +87,11 @@ export function UnderlineTabs({ items, active, ariaLabel, asTabs = false, size =
           SIZE[size].row,
         )}
       >
-        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-border" />
+        {!borderless && <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-border" />}
         {items.map((item, i) => {
           const selected = i === index
           const cls = cn(
-            "relative inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap transition-colors duration-[120ms] motion-reduce:transition-none",
+            "relative inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap transition-colors duration-[120ms] motion-reduce:transition-none md:min-h-10",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
             "disabled:pointer-events-none disabled:opacity-50",
             SIZE[size].tab,
