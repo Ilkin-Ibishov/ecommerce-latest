@@ -5,15 +5,20 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { WhatsappMaskedStateProvider } from './whatsappMaskedStateProvider';
+import type { WhatsappMaskedStateStatus } from './whatsappMaskedStateStatus';
 
 export interface WhatsappMaskedState {
   configured: boolean;
+  provider?: WhatsappMaskedStateProvider;
   instance_id?: string;
   token_last4?: string;
   sender_phone?: string | null;
-  status?: string;
+  status?: WhatsappMaskedStateStatus;
   last_checked_at?: string | null;
   updated_at?: string | null;
   /** True when the platform-wide default credentials are set */
   platform_fallback: boolean;
+  /** True when Evolution API, webhook URL/secret, and encryption key are all configured */
+  evolution_enabled: boolean;
 }

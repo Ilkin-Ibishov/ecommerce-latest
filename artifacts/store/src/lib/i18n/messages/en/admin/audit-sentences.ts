@@ -161,6 +161,7 @@ export default {
     remove_whatsapp_credentials: "{who} removed the WhatsApp connection",
     send_notification: "{who} sent a notification",
     set_whatsapp_credentials: "{who} set up the WhatsApp connection",
+    connect_whatsapp_evolution: "{who} started WhatsApp QR pairing",
     update_notification_preferences: "{who} changed the notification settings",
     update_settings: "{who} changed the shop settings",
     fallback: "{who} made a change",

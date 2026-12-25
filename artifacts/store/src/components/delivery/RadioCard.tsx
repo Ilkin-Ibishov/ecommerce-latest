@@ -32,6 +32,7 @@ export function RadioCard({ name, value, checked, onChange, index = 0, invalid, 
         value={value}
         checked={checked}
         onChange={onChange}
+        aria-invalid={invalid || undefined}
         className="size-5 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-subtle bg-background transition-[border-width,border-color] duration-[120ms] ease-d checked:border-[6px] checked:border-primary focus:outline-none"
       />
       <span className="min-w-0 flex-1">

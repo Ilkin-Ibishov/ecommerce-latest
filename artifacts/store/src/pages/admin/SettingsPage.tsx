@@ -31,12 +31,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 // Team accounts and roles (#404) moved to the Team module (/admin/team, #542); settings links there.
 // "gift": the gift module switches (#287), saved at once.
 type Tab = SettingsTab | "till" | "gift";
+const TABS: readonly Tab[] = ["branding", "identity", "typography", "delivery", "till", "gift"];
+/** #709: `?tab=identity` opens a section directly (the order page links to the WhatsApp settings). */
+function tabFromUrl(): Tab {
+  const tab = new URLSearchParams(window.location.search).get("tab");
+  return TABS.includes(tab as Tab) ? (tab as Tab) : "branding";
+}
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function AdminSettingsPage() {
   const { t } = useI18n();
-  const [activeTab, setActiveTab] = useState<Tab>("branding");
+  const [activeTab, setActiveTab] = useState<Tab>(tabFromUrl);
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [savedSnapshot, setSavedSnapshot] = useState<SiteSettings | null>(null);
   const [loading, setLoading] = useState(true);
