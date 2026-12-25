@@ -30,4 +30,21 @@ export default {
     err_delivery_slot_exists: "Bu saatlarla aralıq artıq var.",
     err_invalid_delivery_slot: "Saatları və limiti yoxlayın.",
   },
+  // #714: days the store takes no new orders.
+  DeliveryClosedDays: {
+    title: "Bağlı günlər",
+    hint: "Bu günlərdə yeni çatdırılma və götürmə sifarişi qəbul olunmur: vitrində və telefon sifarişində gün siyahısında görünmür, \"Mümkün qədər tez\" onları keçir. Verilmiş sifarişlər öz gününü saxlayır.",
+    day: "Gün",
+    note: "Qeyd",
+    noteHint: "İstəyə görə, məs. Yeni il. Yalnız siz görürsünüz.",
+    close: "Günü bağla",
+    reopen: "Aç",
+    none: "Bağlı gün yoxdur: hər gün sifariş götürülür.",
+    reopenConfirm: "{day} yenidən açılsın? Müştərilər bu günü yenə seçə biləcək.",
+    affected: "{day} üçün {count} açıq sifariş var. Onlar dəyişmədi: müştərilərlə başqa gün razılaşın.",
+    dayInvalid: "Bu günü və ya sonrakı bir günü seçin.",
+    loadFailed: "Bağlı günləri yükləmək alınmadı.",
+    saveFailed: "Bağlı günü yadda saxlamaq alınmadı.",
+    err_invalid_closed_day: "Bu günü və ya sonrakı bir günü seçin.",
+  },
 };
