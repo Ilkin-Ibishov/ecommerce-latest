@@ -56,7 +56,7 @@ jobs:
           supabase init --force >/dev/null
           supabase link --project-ref "$PROJECT_REF"
           supabase db dump --linked -s public,private,control_plane,auth -f schema.sql
-          supabase db dump --linked -s public,private,auth --data-only --use-copy -f data.sql
+          supabase db dump --linked -s public,private,control_plane,auth --data-only --use-copy -f data.sql
           cp supabase/.temp/pooler-url pooler-url
           ls -l
 
@@ -64,7 +64,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/b"
           url=$(cat pooler-url)
-          counts_sql="select format('%I.%I', schemaname, tablename) t, (xpath('/row/c/text()', query_to_xml(format('select count(*) c from %I.%I', schemaname, tablename), false, true, '')))[1]::text::bigint n from pg_tables where schemaname in ('public') order by 1"
+          counts_sql="select format('%I.%I', schemaname, tablename) t, (xpath('/row/c/text()', query_to_xml(format('select count(*) c from %I.%I', schemaname, tablename), false, true, '')))[1]::text::bigint n from pg_tables where schemaname in ('public','control_plane') order by 1"
           echo "$counts_sql" > counts.sql
           PGPASSWORD="$SUPABASE_DB_PASSWORD" psql "$url" -At -F' ' -f counts.sql > live-counts.txt
           cat live-counts.txt
@@ -136,7 +136,7 @@ jobs:
           supabase init --force >/dev/null
           supabase link --project-ref "$PROJECT_REF"
           supabase db dump --linked -s public,private,control_plane,auth -f schema.sql
-          supabase db dump --linked -s public,private,auth --data-only --use-copy -f data.sql
+          supabase db dump --linked -s public,private,control_plane,auth --data-only --use-copy -f data.sql
           cp supabase/.temp/pooler-url pooler-url
 
       - name: Live production row counts
@@ -144,7 +144,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/b"
           url=$(cat pooler-url)
-          counts_sql="select format('%I.%I', schemaname, tablename) t, (xpath('/row/c/text()', query_to_xml(format('select count(*) c from %I.%I', schemaname, tablename), false, true, '')))[1]::text::bigint n from pg_tables where schemaname in ('public') order by 1"
+          counts_sql="select format('%I.%I', schemaname, tablename) t, (xpath('/row/c/text()', query_to_xml(format('select count(*) c from %I.%I', schemaname, tablename), false, true, '')))[1]::text::bigint n from pg_tables where schemaname in ('public','control_plane') order by 1"
           echo "$counts_sql" > counts.sql
           PGPASSWORD="$SUPABASE_DB_PASSWORD" psql "$url" -At -F' ' -f counts.sql > live-counts.txt
 

@@ -4,9 +4,9 @@ The Supabase free plan has no backups, so `.github/workflows/db-backup.yml` make
 
 - **When:** daily at 02:43 UTC, and on demand (Actions > DB Backup > Run workflow).
 - **What:** `supabase db dump` of schemas `public`, `private`, `control_plane` and `auth` (schema file and data file).
-- **Check:** each run restores the dump into a scratch Postgres 17 and compares per-table row counts of `public` with the live DB. A mismatch fails the run.
-- **Where:** gpg-encrypted (AES256) artifact `db-backup`, kept 30 days. The repo is public, so never upload an unencrypted dump.
-- **Secrets:** `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `BACKUP_PASSPHRASE`. The passphrase is also saved on the owner's PC; losing it makes every backup unreadable.
+- **Check:** each run restores the dump into a scratch Postgres 17 and compares per-table row counts of `public` and `control_plane` with the live DB. A mismatch fails the run.
+- **Where:** gpg-encrypted (AES256) artifacts `db-backup` (test) and `db-backup-production`, kept 30 days. The repo is public, so never upload an unencrypted dump.
+- **Secrets:** `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `BACKUP_PASSPHRASE`; production also `PROD_SUPABASE_PROJECT_REF`, `PROD_SUPABASE_DB_PASSWORD`. Without them the production job skips and still shows green. The passphrase is also saved on the owner's PC; losing it makes every backup unreadable.
 - **CLI install:** `supabase/setup-cli` resolves `version: latest` through the GitHub API. Without `github-token` it calls the API unauthenticated and can hit the shared runner rate limit; that is why the Dec 20, 2026 backup failed. Keep `github-token: ${{ github.token }}` on every `setup-cli` step.
 - **Failed run:** GitHub emails the owner. Rerun it from Actions > DB Backup the same day, so no day is missing.
 
