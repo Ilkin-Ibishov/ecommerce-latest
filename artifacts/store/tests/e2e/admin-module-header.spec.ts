@@ -25,7 +25,8 @@ test.describe("Admin module header", () => {
   });
 
   test("AC3: Debts belongs to Money, not the till", async ({ page }) => {
-    await expectCurrentInBoth(page, "/admin/counter/debts", "Debts", "Money");
+    // Pul v2: the debt list is a page under "To collect".
+    await expectCurrentInBoth(page, "/admin/counter/debts", "To collect", "Money");
   });
 
   test("AC3: a gift box detail page keeps its tab current", async ({ page }) => {

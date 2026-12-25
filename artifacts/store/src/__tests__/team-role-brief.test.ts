@@ -13,7 +13,7 @@ describe("role summary (Bu rolla işçi)", () => {
       "Admin.Nav.orders",
       "Admin.Nav.products: only Admin.Nav.categories, Admin.Nav.giftBoxes",
       "Admin.Nav.inventory",
-      "Admin.Nav.money: only Admin.Nav.cash, Admin.Nav.cashCourier, Admin.Nav.counterDebts",
+      "Admin.Nav.money: only Admin.Nav.cash, Admin.Nav.receivable",
       "Admin.Nav.customers: only Admin.Nav.comments",
     ]);
   });

@@ -33,6 +33,8 @@ const part = {
     courierUnits: "Товары у курьеров",
     cash: "Деньги в кассе",
     cashCourier: "Деньги от курьеров",
+    receivable: "К получению",
+    profit: "Прибыль",
     cashHistory: "История кассы",
     money: "Деньги",
     lossReport: "Потери",

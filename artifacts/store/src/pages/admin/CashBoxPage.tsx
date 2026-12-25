@@ -11,11 +11,14 @@ import { CashCountSection } from "@/components/admin/cash/CashCountSection";
 import { CashCloseSection } from "@/components/admin/cash/CashCloseSection";
 import { CashMovementForm } from "@/components/admin/cash/CashMovementForm";
 import { CashPeriodSummary } from "@/components/admin/cash/CashPeriodSummary";
+import { RecentCloses } from "@/components/admin/cash/RecentCloses";
 import { ExpenseForm } from "@/components/admin/money/ExpenseForm";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import type { CashMessage } from "@/components/admin/cash/use-cash-action";
 
 import { dButtonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 // "Kassa" (S7, docs/archive/design-notes/s7-till-close.md §5): start the box, count it blind, close it, and record
 // cash put in or taken out. The owner also sees where expected cash comes from and what waits for them.
 export default function CashBoxPage() {
@@ -27,10 +30,14 @@ export default function CashBoxPage() {
   const [people, setPeople] = useState<CashPerson[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [closed, setClosed] = useState<CashMessage | null>(null);
+  // Pul v2: the two forms wait behind buttons, so the page opens on the count and the close.
+  const [sheet, setSheet] = useState<"move" | "expense" | null>(null);
+  const [tick, setTick] = useState(0);
 
   const load = useCallback(() => {
     setError(null);
     cashGet<CashBoxState>("/admin/cash/box").then(setState).catch((e: unknown) => setError(t(cashErrorKey(e))));
+    setTick((n) => n + 1);
   }, [t]);
   useEffect(load, [load]);
   useEffect(() => {
@@ -77,8 +84,21 @@ export default function CashBoxPage() {
             {/* Phones: the owner's expected cash comes first, then the count; the column's children join the grid. */}
             <div className="min-w-0 space-y-5 max-lg:contents lg:sticky lg:top-4">
               <div className="min-w-0 max-lg:order-first empty:hidden"><CashPeriodSummary state={state} /></div>
-              {works && <CashMovementForm people={people} onSaved={load} />}
-              {allows("counter.manage|money.out") && <ExpenseForm people={people} owner={false} onSaved={load} />}
+              {(works || allows("counter.manage|money.out")) && (
+                <div className="flex gap-2">
+                  {works && <button type="button" onClick={() => setSheet("move")}
+                    className={cn(dButtonVariants({ variant: "outline" }), "min-h-11 flex-1 md:min-h-10")}>{t("Admin.MoneyV2.cashMoveButton")}</button>}
+                  {allows("counter.manage|money.out") && <button type="button" onClick={() => setSheet("expense")}
+                    className={cn(dButtonVariants({ variant: "outline" }), "min-h-11 flex-1 md:min-h-10")}>{t("Admin.MoneyV2.cashExpenseButton")}</button>}
+                </div>
+              )}
+              {can("money.view") && <RecentCloses refresh={tick} />}
+              <BottomSheet open={sheet === "move"} onOpenChange={(o) => setSheet(o ? "move" : null)} title={t("Admin.Cash.movementTitle")}>
+                <CashMovementForm variant="dialog" people={people} onSaved={load} />
+              </BottomSheet>
+              <BottomSheet open={sheet === "expense"} onOpenChange={(o) => setSheet(o ? "expense" : null)} title={t("Admin.MoneyV2.cashExpenseButton")}>
+                <ExpenseForm variant="dialog" people={people} owner={false} onSaved={load} />
+              </BottomSheet>
             </div>
           </div>
         </>

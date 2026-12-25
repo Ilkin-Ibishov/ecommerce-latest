@@ -30,4 +30,22 @@ export default {
     err_delivery_slot_exists: "A window with these hours exists already.",
     err_invalid_delivery_slot: "Check the hours and the limit.",
   },
+  // #714: days the store takes no new orders.
+  DeliveryClosedDays: {
+    title: "Closed days",
+    hint: "No new delivery or pickup orders on these days: the shop window and the phone-order form leave them out of the day list, and \"As soon as possible\" skips them. Orders already placed keep their day.",
+    day: "Day",
+    note: "Note",
+    noteHint: "Optional, e.g. New Year. Only you see it.",
+    close: "Close the day",
+    reopen: "Open",
+    reopenTitle: "Open the day again?",
+    none: "No closed days: orders are taken every day.",
+    reopenConfirm: "Once {day} is open, customers can pick it again.",
+    affected: "{count} open orders are for {day}. They were not changed: agree another day with those customers.",
+    dayInvalid: "Pick today or a later day.",
+    loadFailed: "Could not load the closed days.",
+    saveFailed: "Could not save the closed day.",
+    err_invalid_closed_day: "Pick today or a later day.",
+  },
 };

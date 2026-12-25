@@ -17,7 +17,7 @@ describe("#541 module map by permission (§9.5)", () => {
       orders: ["/admin/orders", "/admin/reservations", "/admin/returns", "/admin/courier-units"],
       products: ["/admin/categories", "/admin/gift-boxes"],
       stock: ["/admin/inventory", "/admin/receipts", "/admin/stocktakes", "/admin/suppliers"],
-      money: ["/admin/cash", "/admin/cash/courier", "/admin/counter/debts"],
+      money: ["/admin/cash", "/admin/money/receivable"],
       customers: ["/admin/comments"],
     });
     expect(menu(role(TEMPLATES.cashier))).toEqual({
@@ -25,7 +25,7 @@ describe("#541 module map by permission (§9.5)", () => {
       orders: ["/admin/reservations", "/admin/returns"],
       products: ["/admin/gift-boxes"],
       stock: ["/admin/inventory", "/admin/receipts", "/admin/stocktakes", "/admin/suppliers"],
-      money: ["/admin/cash", "/admin/cash/courier", "/admin/counter/debts"],
+      money: ["/admin/cash", "/admin/money/receivable"],
     });
     expect(menu(role(TEMPLATES.order_desk))).toEqual({
       orders: ["/admin/orders", "/admin/reservations", "/admin/returns", "/admin/courier-units"],
@@ -46,7 +46,7 @@ describe("#541 module map by permission (§9.5)", () => {
       till: ["/admin/counter", "/admin/counter/sales"],
       orders: ["/admin/orders", "/admin/reservations", "/admin/returns", "/admin/courier-units", "/admin/reports"],
       stock: ["/admin/reports/losses"],
-      money: ["/admin/money", "/admin/cash", "/admin/cash/courier", "/admin/counter/debts", "/admin/margins"],
+      money: ["/admin/money", "/admin/cash", "/admin/money/receivable", "/admin/money/profit"],
     });
     const all = Object.fromEntries(MODULES.filter((m) => m.key !== "settings").map((m) => [m.key, m.tabs.map((t) => t.href)]));
     expect(menu(role(TEMPLATES.manager))).toEqual(all);

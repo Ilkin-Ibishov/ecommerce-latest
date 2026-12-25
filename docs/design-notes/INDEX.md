@@ -4,7 +4,7 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-8 files. The subject column is the file's own first sentence, so a
+9 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -15,5 +15,6 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`gift-flow-287.md`](gift-flow-287.md) | Design note: gift flow (#287) | A buyer sends an order as a gift: someone else receives it, with a card, packaging and no prices on the slip. | 3 KB |
 | [`goods-receipt-errors.md`](goods-receipt-errors.md) | Design note: error prevention on a goods receipt | A wrong cost, a product scanned twice and text forgotten in the search box should be seen before a goods receipt is confirmed, because a confirmed one is never edited. | 2 KB |
 | [`goods-receipt-large-invoices.md`](goods-receipt-large-invoices.md) | Design note: large invoices and control on goods receipts | A new product or supplier on an invoice, an unreadable receipt number and a receipt that has to be typed again after a mistake stop the work at the door. | 2 KB |
+| [`pul-v2.md`](pul-v2.md) | Design note: Pul v2, the money module made simpler | The owner should see in a few seconds what needs them, where their money is and what the month has earned, with forms behind buttons and the details one tap away. | 4 KB |
 | [`roles-and-permissions.md`](roles-and-permissions.md) | Design note: roles and permissions (#276; store roles since #544) | Who may do what in a store's admin. | 10 KB |
 | [`storefront-themes.md`](storefront-themes.md) | Design note: storefront themes | Every shop picks the look of its own shop window from a set of themes, as on dukanim.az (Ilkin, 2026-12-23). | 5 KB |

@@ -12,6 +12,8 @@ import { TodayHeader } from "./dashboard/TodayHeader";
 import { TodayQueue } from "./dashboard/TodayQueue";
 import { TodayTiles } from "./dashboard/TodayTiles";
 import { useTodaySales } from "./dashboard/useTodaySales";
+import { AttentionList } from "@/components/admin/money/AttentionList";
+import { useMoneyPlaces } from "@/components/admin/money/money-places";
 
 // ─── Today (Bu gün) ───────────────────────────────────────────
 // Greeting, then today's three numbers, then what waits for the owner. The period's full numbers
@@ -19,13 +21,15 @@ import { useTodaySales } from "./dashboard/useTodaySales";
 export default function DashboardPage() {
   const { t } = useI18n();
   // #541: Today needs money.view; the onboarding checklist is the owner's (GET /admin/onboarding: OWNER).
-  const { isOwner } = useAdminRole();
+  const { isOwner, can } = useAdminRole();
   const [reloadNonce, setReloadNonce] = useState(0);
   const dateRange = useMemo(() => getDateRange("thisMonth"), []);
   const {
     loading, loadError, kpis, recentOrders, lowStockSignals, signals, agedOrderHoldsCount, signalsFailed, signalsLoading,
   } = useDashboardData(t, dateRange, reloadNonce);
   const sales = useTodaySales(reloadNonce);
+  // Pul v2: the same "Sizdən gözləyir" cards as the money page (an open till, cash a courier holds, a debt over its limit).
+  const places = useMoneyPlaces(reloadNonce);
 
   const queue = useMemo(
     () => buildQueue(t, kpis, recentOrders, signals, lowStockSignals, agedOrderHoldsCount),
@@ -37,6 +41,7 @@ export default function DashboardPage() {
     <div className="flex flex-col gap-8 md:gap-10">
       {isOwner && <OnboardingChecklist />}
       <TodayHeader waiting={queue.length} loading={loading || signalsLoading} />
+      {can("money.view") && <AttentionList places={places} />}
 
       {loadError && (
         <Notice

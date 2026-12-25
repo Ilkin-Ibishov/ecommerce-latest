@@ -3,6 +3,7 @@ import { DeliveryMethodsSection } from "./DeliveryMethodsSection";
 import { DeliveryMaxAttemptsInput } from "./DeliveryMaxAttemptsInput";
 import { DeliverySettingSwitch } from "./DeliverySettingSwitch";
 import { DeliverySlotsSection } from "./DeliverySlotsSection";
+import { DeliveryClosedDaysSection } from "./DeliveryClosedDaysSection";
 import { useSelfDeliveryOn } from "@/lib/hooks/useSelfDeliveryOn";
 import type { SiteSettings } from "@/lib/settings/context";
 import { useI18n } from "@/lib/i18n/context";
@@ -77,6 +78,9 @@ export default function DeliveryTab({ settings, onChange, errors = {} }: Deliver
 
       {/* #617: the hours the customer picks after the day. */}
       <DeliverySlotsSection />
+
+      {/* #714: days the store takes no new orders. */}
+      <DeliveryClosedDaysSection />
 
       {methodCount === 0 && (<>
       <h3 className="font-semibold text-sm border-t border-border pt-4">{t("Admin.Delivery.legacyTitle")}</h3>

@@ -58,7 +58,7 @@ Status letters and sources: `docs/business-rules.md`.
   never a fixed amount: the owner sets each method's fee in settings [Ilkin 2026-12-13].
 - D Every online, phone and WhatsApp order of a store with delivery methods says how the customer gets it (pickup or
   delivery) and when: "as soon as possible" or a day up to today + 30. Pickup follows the same rules and asks for no
-  city or address. The cutoff is 15:00 for both and every day is a working day; no screen changes that [Ilkin 2026-12-22]. Hours
+  city or address. The cutoff is 15:00 for both and every day is a working day [Ilkin 2026-12-22] unless the owner closes that day in Settings › Delivery › Closed days (#714) [Ilkin 2026-12-25]. Hours
   are offered only in a store that switches them on (next rule) [owner 2026-12-23, #617]. All days are Asia/Baku. The promise counts from
   today, or from tomorrow at or after the cutoff, plus the method's days; it is stored on the
   order and later edits of the method or settings never move it. A method without days promises nothing. Stock is held at
