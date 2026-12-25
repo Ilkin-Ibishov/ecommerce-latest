@@ -24,7 +24,7 @@ const part = {
     pendingNew: "New",
     pendingWaitingOne: "Waiting 1 day",
     pendingWaitingDays: "Waiting {count} days",
-    searchPlaceholder: "Search by name or phone…",
+    searchPlaceholder: "Name, phone or order number…",
     resultCount: "{count} results for \"{query}\"",
     totalCount: "{count} total",
     exportCsv: "Export CSV",

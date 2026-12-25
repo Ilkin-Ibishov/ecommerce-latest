@@ -22,7 +22,7 @@ export default {
     pendingNew: "Yeni",
     pendingWaitingOne: "1 gündür gözləyir",
     pendingWaitingDays: "{count} gündür gözləyir",
-    searchPlaceholder: "Ad və ya telefona görə axtar…",
+    searchPlaceholder: "Ad, telefon və ya sifariş nömrəsi…",
     resultCount: "\"{query}\" üçün {count} nəticə",
     totalCount: "Cəmi {count}",
     exportCsv: "CSV ixrac et",

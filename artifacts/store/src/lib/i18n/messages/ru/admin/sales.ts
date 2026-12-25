@@ -24,7 +24,7 @@ const part = {
     pendingNew: "Новый",
     pendingWaitingOne: "Ждёт 1 дн.",
     pendingWaitingDays: "Ждёт {count} дн.",
-    searchPlaceholder: "Поиск по имени или телефону…",
+    searchPlaceholder: "Имя, телефон или номер заказа…",
     resultCount: "{count} результатов для \"{query}\"",
     totalCount: "Всего {count}",
     exportCsv: "Экспорт CSV",
