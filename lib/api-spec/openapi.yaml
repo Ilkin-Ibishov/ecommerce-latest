@@ -4431,6 +4431,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
+        "502":
+          description: evolution_unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /admin/settings/whatsapp/connect:
     post:
@@ -11130,6 +11136,7 @@ components:
           nullable: true
         status:
           type: string
+          enum: [connecting, connected, disconnected, error]
         last_checked_at:
           type: string
           nullable: true
@@ -11141,7 +11148,7 @@ components:
           description: True when the platform-wide default credentials are set
         evolution_enabled:
           type: boolean
-          description: True when Evolution API URL and key are configured
+          description: True when Evolution API, webhook URL/secret, and encryption key are all configured
       required:
         - configured
         - platform_fallback

@@ -15,12 +15,19 @@ vi.mock("../../src/lib/messaging-credentials", async (importOriginal) => {
   };
 });
 
-import { evolutionWebhookHandler, extractPhoneFromJid, verifyWebhookSecret } from "../../src/routes/webhooks/evolution";
+import {
+  deriveWebhookSecret,
+  evolutionWebhookHandler,
+  extractPhoneFromJid,
+  requireEvolutionWebhookHeader,
+  verifyWebhookSecret,
+} from "../../src/routes/webhooks/evolution";
+
+const STORE_ID_A = "store_00000000-0000-4000-8000-00000000000a";
 
 async function postWebhook(headers: Record<string, string>, body: unknown): Promise<{ status: number; json: unknown }> {
   const app = express();
-  app.use(express.json());
-  app.post("/api/webhooks/evolution", evolutionWebhookHandler);
+  app.post("/api/webhooks/evolution", requireEvolutionWebhookHeader, express.json({ limit: "16kb" }), evolutionWebhookHandler);
   let server!: Server;
   await new Promise<void>((r) => { server = app.listen(0, () => r()); });
   const port = (server.address() as AddressInfo).port;
@@ -40,6 +47,7 @@ describe("evolution webhook", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("EVOLUTION_WEBHOOK_SECRET", "super-secret-value");
+    vi.stubEnv("EVOLUTION_PLATFORM_INSTANCE", "platform_main");
   });
 
   afterEach(() => {
@@ -76,18 +84,18 @@ describe("evolution webhook", () => {
     expect(mocks.updateState).not.toHaveBeenCalled();
   });
 
-  it("maps connection.update open -> connected with extracted sender_phone", async () => {
+  it("maps connection.update open -> connected with extracted sender_phone using per-instance HMAC secret", async () => {
     const res = await postWebhook(
-      { "x-webhook-secret": "super-secret-value" },
+      { "x-webhook-secret": deriveWebhookSecret(STORE_ID_A, "super-secret-value") },
       {
         event: "connection.update",
-        instance: "store_00000000-0000-4000-8000-00000000000a",
+        instance: STORE_ID_A,
         sender: "994501234567@s.whatsapp.net",
         data: { state: "open" },
       },
     );
     expect(res).toEqual({ status: 200, json: { ok: true, updated: true } });
-    expect(mocks.updateState).toHaveBeenCalledWith("store_00000000-0000-4000-8000-00000000000a", {
+    expect(mocks.updateState).toHaveBeenCalledWith(STORE_ID_A, {
       status: "connected",
       senderPhone: "+994501234567",
     });
@@ -95,32 +103,39 @@ describe("evolution webhook", () => {
 
   it("maps close -> disconnected and connecting -> connecting", async () => {
     await postWebhook(
-      { "x-webhook-secret": "super-secret-value" },
-      { event: "CONNECTION_UPDATE", instance: "store_a", data: { state: "close" } },
+      { "x-webhook-secret": deriveWebhookSecret(STORE_ID_A, "super-secret-value") },
+      { event: "CONNECTION_UPDATE", instance: STORE_ID_A, data: { state: "close" } },
     );
-    expect(mocks.updateState).toHaveBeenLastCalledWith("store_a", { status: "disconnected", senderPhone: null });
+    expect(mocks.updateState).toHaveBeenLastCalledWith(STORE_ID_A, { status: "disconnected", senderPhone: null });
 
     await postWebhook(
-      { "x-webhook-secret": "super-secret-value" },
-      { event: "connection.update", instance: "store_a", data: { state: "connecting" } },
+      { "x-webhook-secret": deriveWebhookSecret(STORE_ID_A, "super-secret-value") },
+      { event: "connection.update", instance: STORE_ID_A, data: { state: "connecting" } },
     );
-    expect(mocks.updateState).toHaveBeenLastCalledWith("store_a", { status: "connecting", senderPhone: null });
+    expect(mocks.updateState).toHaveBeenLastCalledWith(STORE_ID_A, { status: "connecting", senderPhone: null });
   });
 
-  it("accepts null optional fields and ignores non-store instances", async () => {
+  it("accepts null optional fields, ignores non-UUID store names, and tracks platform_main disconnects", async () => {
     const nullFields = await postWebhook(
-      { "x-webhook-secret": "super-secret-value" },
-      { event: "connection.update", instance: "store_a", sender: null, data: { state: "open", sender: null, wuid: null } },
+      { "x-webhook-secret": deriveWebhookSecret(STORE_ID_A, "super-secret-value") },
+      { event: "connection.update", instance: STORE_ID_A, sender: null, data: { state: "open", sender: null, wuid: null } },
     );
     expect(nullFields).toEqual({ status: 200, json: { ok: true, updated: true } });
-    expect(mocks.updateState).toHaveBeenLastCalledWith("store_a", { status: "connected", senderPhone: null });
+    expect(mocks.updateState).toHaveBeenLastCalledWith(STORE_ID_A, { status: "connected", senderPhone: null });
 
     mocks.updateState.mockClear();
+    const badUuid = await postWebhook(
+      { "x-webhook-secret": "super-secret-value" },
+      { event: "connection.update", instance: "store_not_a_uuid", data: { state: "open" } },
+    );
+    expect(badUuid).toEqual({ status: 200, json: { ok: true, ignored: true } });
+    expect(mocks.updateState).not.toHaveBeenCalled();
+
     const platformInst = await postWebhook(
       { "x-webhook-secret": "super-secret-value" },
-      { event: "connection.update", instance: "platform_main", data: { state: "open" } },
+      { event: "connection.update", instance: "platform_main", data: { state: "close" } },
     );
-    expect(platformInst).toEqual({ status: 200, json: { ok: true, ignored: true } });
+    expect(platformInst).toEqual({ status: 200, json: { ok: true, platform: true } });
     expect(mocks.updateState).not.toHaveBeenCalled();
   });
 

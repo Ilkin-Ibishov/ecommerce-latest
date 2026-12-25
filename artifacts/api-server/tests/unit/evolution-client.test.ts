@@ -5,6 +5,7 @@ import {
   getConnectionState,
   logoutAndDeleteInstance,
   sendEvolutionText,
+  stripPngBase64Prefix,
 } from "../../src/lib/evolution-client";
 
 describe("evolution-client", () => {
@@ -41,6 +42,11 @@ describe("evolution-client", () => {
     const res = await createOrConnectInstance("store_s1", "https://api.satio.az/api/webhooks/evolution", "sec-1");
     expect(res).toEqual({ qrBase64: "ABC123==", state: "connecting", token: "inst-token-123" });
 
+    // Only PNG base64 data URIs are accepted; SVG/malformed data URIs are rejected.
+    expect(stripPngBase64Prefix("data:image/svg+xml;base64,PHN2Zz4=")).toBeNull();
+    expect(stripPngBase64Prefix("javascript:alert(1)")).toBeNull();
+    expect(stripPngBase64Prefix("data:image/png;base64,QUJDRA==")).toBe("QUJDRA==");
+
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("http://evolution.internal:8080/instance/create");
     expect(new Headers(init.headers).get("apikey")).toBe("master-key");
@@ -62,13 +68,30 @@ describe("evolution-client", () => {
       .fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ message: "already exists" }), { status: 403 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ webhook: { enabled: true } }), { status: 200 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ base64: "QR_FRESH" }), { status: 200 }));
+      .mockResolvedValueOnce(new Response(JSON.stringify({ base64: "U1RBVEU=" }), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
     const res = await createOrConnectInstance("store_s1", "http://api.railway.internal:8080/api/webhooks/evolution", "sec-2");
-    expect(res).toEqual({ qrBase64: "QR_FRESH", state: "connecting", token: "" });
+    expect(res).toEqual({ qrBase64: "U1RBVEU=", state: "connecting", token: "" });
     expect(fetchMock.mock.calls[1]?.[0]).toBe("http://evolution.internal:8080/webhook/set/store_s1");
     expect(fetchMock.mock.calls[2]?.[0]).toBe("http://evolution.internal:8080/instance/connect/store_s1");
+  });
+
+  it("createOrConnectInstance fails closed on auth 403 and non-2xx webhook sync", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ message: "Unauthorized" }), { status: 403 })),
+    );
+    await expect(createOrConnectInstance("store_s1", "http://api.railway.internal:8080/api/webhooks/evolution", "sec"))
+      .rejects.toThrow("403");
+
+    const syncFail = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ message: "conflict" }), { status: 409 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "bad webhook" }), { status: 500 }));
+    vi.stubGlobal("fetch", syncFail);
+    await expect(createOrConnectInstance("store_s1", "http://api.railway.internal:8080/api/webhooks/evolution", "sec"))
+      .rejects.toThrow("webhook sync failed");
   });
 
   it("getConnectionState returns open, connecting, or close", async () => {
@@ -83,11 +106,13 @@ describe("evolution-client", () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 201 }));
     vi.stubGlobal("fetch", fetchMock);
 
-    const res = await sendEvolutionText("store_s1", "+994501234567", "Hello");
+    const res = await sendEvolutionText("store_s1", "+994501234567", "Hello", "inst-tok");
     expect(res).toEqual({ ok: true });
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("http://evolution.internal:8080/message/sendText/store_s1");
+    expect(new Headers(init.headers).get("apikey")).toBe("inst-tok");
     expect(JSON.parse(String(init.body))).toEqual({ number: "994501234567", text: "Hello", delay: 1200 });
+    expect(init.redirect).toBe("error");
   });
 
   it("logoutAndDeleteInstance treats 404 as idempotent and still deletes if logout fails", async () => {

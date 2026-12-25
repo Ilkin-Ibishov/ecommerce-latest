@@ -24,12 +24,41 @@ const globalRateLimitDisabled = config.e2eDisableGlobalRateLimit;
 export const TILL_LOOKUP_PATH = "/api/admin/counter/lookup";
 export const EVOLUTION_WEBHOOK_PATH = "/api/webhooks/evolution";
 export const globalRateLimit = rateLimit({
-  skip: (req) => globalRateLimitDisabled || req.path === TILL_LOOKUP_PATH || req.path === EVOLUTION_WEBHOOK_PATH,
+  skip: (req) =>
+    globalRateLimitDisabled ||
+    req.path === TILL_LOOKUP_PATH ||
+    req.path === EVOLUTION_WEBHOOK_PATH ||
+    req.path === `${EVOLUTION_WEBHOOK_PATH}/`,
   windowMs: 60_000,
   max: 100,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many requests, please try again later" },
+});
+
+export const evolutionWebhookRateLimit = rateLimit({
+  windowMs: 60_000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many requests, please try again later" },
+  skip: () => globalRateLimitDisabled,
+});
+
+export const whatsappConnectRateLimit = rateLimit({
+  windowMs: 60_000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const storeId = (req as { storeId?: string; store?: { id?: string } }).storeId
+      ?? (req as { store?: { id?: string } }).store?.id
+      ?? req.ip
+      ?? "unknown";
+    return `whatsapp-connect:${storeId}`;
+  },
+  message: { error: "Too many requests, please try again later" },
+  skip: () => globalRateLimitDisabled,
 });
 
 export const tillLookupRateLimit = rateLimit({

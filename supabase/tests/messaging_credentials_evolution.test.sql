@@ -1,10 +1,10 @@
--- Evolution API v2 widening of public.messaging_credentials (docs/design-notes/evolution-whatsapp.md §3).
--- Verifies provider/status check constraints, client privilege revocation, and immutable store_id guard.
+-- Evolution API v2 widening of public.messaging_credentials (docs/archive/design-notes/evolution-whatsapp.md §3).
+-- Verifies provider/status check constraints, client/store_api privilege revocation, RLS policy, and immutable store_id guard.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(22);
 
--- 1-8. Clients (anon, authenticated) have no table privileges; RLS remains enabled.
+-- 1-12. Clients (anon, authenticated, store_api) have no table privileges; RLS remains enabled.
 select is(has_table_privilege('anon', 'public.messaging_credentials', 'SELECT'), false, 'anon cannot select messaging_credentials');
 select is(has_table_privilege('anon', 'public.messaging_credentials', 'INSERT'), false, 'anon cannot insert messaging_credentials');
 select is(has_table_privilege('anon', 'public.messaging_credentials', 'UPDATE'), false, 'anon cannot update messaging_credentials');
@@ -13,11 +13,21 @@ select is(has_table_privilege('authenticated', 'public.messaging_credentials', '
 select is(has_table_privilege('authenticated', 'public.messaging_credentials', 'INSERT'), false, 'authenticated cannot insert messaging_credentials');
 select is(has_table_privilege('authenticated', 'public.messaging_credentials', 'UPDATE'), false, 'authenticated cannot update messaging_credentials');
 select is(has_table_privilege('authenticated', 'public.messaging_credentials', 'DELETE'), false, 'authenticated cannot delete messaging_credentials');
+select is(has_table_privilege('store_api', 'public.messaging_credentials', 'SELECT'), false, 'store_api cannot select messaging_credentials');
+select is(has_table_privilege('store_api', 'public.messaging_credentials', 'INSERT'), false, 'store_api cannot insert messaging_credentials');
+select is(has_table_privilege('store_api', 'public.messaging_credentials', 'UPDATE'), false, 'store_api cannot update messaging_credentials');
+select is(has_table_privilege('store_api', 'public.messaging_credentials', 'DELETE'), false, 'store_api cannot delete messaging_credentials');
 
 select is(
   (select relrowsecurity from pg_class where oid = 'public.messaging_credentials'::regclass),
   true,
   'RLS remains enabled on messaging_credentials'
+);
+
+select is(
+  (select array_agg(roles::text order by roles::text) from pg_policies where schemaname = 'public' and tablename = 'messaging_credentials'),
+  ARRAY['{service_role}'],
+  'only service_role has a policy on messaging_credentials'
 );
 
 insert into public.stores (id, slug, status) values
@@ -26,7 +36,7 @@ insert into public.stores (id, slug, status) values
 
 set local role service_role;
 
--- 10-14. service_role can insert evolution + connecting and transition through connected, disconnected, error; ultramsg remains valid.
+-- 15-19. service_role can insert evolution + connecting and transition through connected, disconnected, error; ultramsg remains valid.
 select lives_ok(
   $$insert into public.messaging_credentials
       (store_id, provider, instance_id, token_ciphertext, token_iv, token_tag, key_version, token_last4, status)
@@ -63,7 +73,7 @@ select lives_ok(
   'ultramsg provider remains valid'
 );
 
--- 15-16. Unknown provider and unknown status are rejected.
+-- 20-21. Unknown provider and unknown status are rejected.
 select throws_ok(
   $$insert into public.messaging_credentials
       (store_id, provider, instance_id, token_ciphertext, token_iv, token_tag, key_version, token_last4, status)
@@ -86,12 +96,12 @@ select throws_ok(
   'rejects unknown status'
 );
 
--- 17. Immutability trigger prevents changing store_id.
+-- 22. Immutability trigger specifically raises 42501 when changing store_id.
 select throws_ok(
   $$update public.messaging_credentials
     set store_id = '00000000-0000-4000-8000-00000000e102'
     where store_id = '00000000-0000-4000-8000-00000000e101' and provider = 'evolution'$$,
-  null,
+  '42501',
   null,
   'store_id remains immutable on update'
 );

@@ -41,7 +41,7 @@ describe("WhatsAppSection Evolution QR flow", () => {
     mocks.adminFetch.mockImplementation(async (url: string, init?: RequestInit) => {
       if (url.endsWith("/usage")) return jsonResponse({ rows: [] });
       if (url.endsWith("/connect") && init?.method === "POST") {
-        return jsonResponse({ status: "connecting", qr_base64: "QR_DATA_123" });
+        return jsonResponse({ status: "connecting", qr_base64: "UVJfREFUQV8xMjM=" });
       }
       statusCalls++;
       if (statusCalls >= 2) {
@@ -70,7 +70,9 @@ describe("WhatsAppSection Evolution QR flow", () => {
     });
 
     const img = screen.getByAltText("Admin.Settings.whatsappQrAlt") as HTMLImageElement;
-    expect(img.src).toBe("data:image/png;base64,QR_DATA_123");
+    expect(img.src).toBe("data:image/png;base64,UVJfREFUQV8xMjM=");
+    expect(img.className).toContain("ph-no-capture");
+    expect(img.getAttribute("data-ph-block")).not.toBeNull();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(3_100);
@@ -85,7 +87,7 @@ describe("WhatsAppSection Evolution QR flow", () => {
     mocks.adminFetch.mockImplementation(async (url: string, init?: RequestInit) => {
       if (url.endsWith("/usage")) return jsonResponse({ rows: [] });
       if (url.endsWith("/connect") && init?.method === "POST") {
-        return jsonResponse({ status: "connecting", qr_base64: "QR_TIMEOUT" });
+        return jsonResponse({ status: "connecting", qr_base64: "UVJfVElNRU9VVA==" });
       }
       return jsonResponse({ configured: false, status: "connecting", platform_fallback: true, evolution_enabled: true });
     });

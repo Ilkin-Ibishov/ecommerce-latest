@@ -1710,18 +1710,28 @@ export const WhatsappMaskedStateProvider = {
   evolution: 'evolution',
 } as const;
 
+export type WhatsappMaskedStateStatus = typeof WhatsappMaskedStateStatus[keyof typeof WhatsappMaskedStateStatus];
+
+
+export const WhatsappMaskedStateStatus = {
+  connecting: 'connecting',
+  connected: 'connected',
+  disconnected: 'disconnected',
+  error: 'error',
+} as const;
+
 export interface WhatsappMaskedState {
   configured: boolean;
   provider?: WhatsappMaskedStateProvider;
   instance_id?: string;
   token_last4?: string;
   sender_phone?: string | null;
-  status?: string;
+  status?: WhatsappMaskedStateStatus;
   last_checked_at?: string | null;
   updated_at?: string | null;
   /** True when the platform-wide default credentials are set */
   platform_fallback: boolean;
-  /** True when Evolution API URL and key are configured */
+  /** True when Evolution API, webhook URL/secret, and encryption key are all configured */
   evolution_enabled: boolean;
 }
 

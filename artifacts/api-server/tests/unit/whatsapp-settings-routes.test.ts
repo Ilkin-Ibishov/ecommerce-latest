@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
   createOrConnect: vi.fn(),
   logoutAndDelete: vi.fn(),
   saveEvo: vi.fn(),
+  hasEvo: vi.fn(async () => false),
   deleteCreds: vi.fn(),
   writeAudit: vi.fn(),
 }));
@@ -44,6 +45,7 @@ vi.mock("../../src/lib/messaging-credentials", async (importOriginal) => {
   return {
     ...actual,
     getMaskedState: vi.fn(async () => state.masked),
+    hasEvolutionCredentials: state.hasEvo,
     saveEvolutionCredentials: state.saveEvo,
     deleteCredentials: state.deleteCreds,
   };
@@ -52,6 +54,7 @@ vi.mock("../../src/lib/messaging-credentials", async (importOriginal) => {
 vi.mock("../../src/lib/audit", () => ({ writeAudit: state.writeAudit }));
 
 import whatsappSettingsRouter from "../../src/routes/admin/whatsapp-settings";
+import { deriveWebhookSecret } from "../../src/routes/webhooks/evolution";
 
 async function callRoute(method: string, path: string, body?: unknown): Promise<{ status: number; json: unknown }> {
   const app = express();
@@ -88,14 +91,14 @@ describe("admin whatsapp-settings Evolution routes", () => {
     vi.unstubAllEnvs();
   });
 
-  it("POST /admin/settings/whatsapp/connect uses deterministic store_<storeId> and isolates tenants", async () => {
-    state.createOrConnect.mockResolvedValueOnce({ qrBase64: "QR1", state: "connecting", token: "tok-a" });
+  it("POST /admin/settings/whatsapp/connect uses deterministic store_<storeId>, per-instance HMAC secret, and no-store header", async () => {
+    state.createOrConnect.mockResolvedValueOnce({ qrBase64: "QUJD", state: "connecting", token: "tok-a" });
     const resA = await callRoute("POST", "/admin/settings/whatsapp/connect", { instance_id: "store_" + STORE_B });
-    expect(resA).toEqual({ status: 200, json: { status: "connecting", qr_base64: "QR1" } });
+    expect(resA).toEqual({ status: 200, json: { status: "connecting", qr_base64: "QUJD" } });
     expect(state.createOrConnect).toHaveBeenCalledWith(
       `store_${STORE_A}`,
       "https://api.satio.az/api/webhooks/evolution",
-      "wh-secret",
+      deriveWebhookSecret(`store_${STORE_A}`, "wh-secret"),
     );
     expect(state.saveEvo).toHaveBeenCalledWith(STORE_A, { token: "tok-a", status: "connecting", updatedBy: "owner-1" });
     expect(state.writeAudit).toHaveBeenCalledWith(
@@ -109,7 +112,7 @@ describe("admin whatsapp-settings Evolution routes", () => {
     expect(state.createOrConnect).toHaveBeenLastCalledWith(
       `store_${STORE_B}`,
       "https://api.satio.az/api/webhooks/evolution",
-      "wh-secret",
+      deriveWebhookSecret(`store_${STORE_B}`, "wh-secret"),
     );
   });
 
@@ -130,6 +133,7 @@ describe("admin whatsapp-settings Evolution routes", () => {
     vi.stubEnv("MESSAGING_CREDENTIALS_KEY", "");
     expect((await callRoute("POST", "/admin/settings/whatsapp/connect")).status).toBe(503);
 
+    state.activeStoreId = "00000000-0000-4000-8000-00000000000c";
     vi.stubEnv("MESSAGING_CREDENTIALS_KEY", Buffer.alloc(32, 1).toString("base64"));
     state.createOrConnect.mockRejectedValueOnce(new Error("connect ECONNREFUSED"));
     const errRes = await callRoute("POST", "/admin/settings/whatsapp/connect");
@@ -150,10 +154,20 @@ describe("admin whatsapp-settings Evolution routes", () => {
     expect(state.deleteCreds).not.toHaveBeenCalled();
 
     vi.clearAllMocks();
+    state.hasEvo.mockResolvedValueOnce(false);
     state.masked = { configured: true, provider: "ultramsg", instance_id: "inst-1", platform_fallback: true, evolution_enabled: true };
     const resUm = await callRoute("DELETE", "/admin/settings/whatsapp");
     expect(resUm).toEqual({ status: 200, json: { success: true } });
     expect(state.logoutAndDelete).not.toHaveBeenCalled();
     expect(state.deleteCreds).toHaveBeenCalledWith(STORE_A, "ultramsg");
+
+    vi.clearAllMocks();
+    state.hasEvo.mockResolvedValueOnce(true);
+    state.masked = { configured: true, provider: "ultramsg", instance_id: "inst-1", platform_fallback: true, evolution_enabled: true };
+    const resBoth = await callRoute("DELETE", "/admin/settings/whatsapp");
+    expect(resBoth).toEqual({ status: 200, json: { success: true } });
+    expect(state.logoutAndDelete).toHaveBeenCalledWith(`store_${STORE_A}`);
+    expect(state.deleteCreds).toHaveBeenCalledWith(STORE_A, "ultramsg");
+    expect(state.deleteCreds).toHaveBeenCalledWith(STORE_A, "evolution");
   });
 });

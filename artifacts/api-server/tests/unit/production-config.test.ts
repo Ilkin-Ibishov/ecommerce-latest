@@ -103,6 +103,7 @@ describe("checkProductionConfig (S16 launch gate)", () => {
       EVOLUTION_API_URL: "http://evolution.railway.internal:8080",
       EVOLUTION_API_KEY: "evo-key",
       EVOLUTION_PLATFORM_INSTANCE: "platform_main",
+      PUBLIC_API_URL: "https://api.satio.az",
     });
     expect(evoNoSecret.errors).toEqual([]);
     expect(evoNoSecret.warnings.map((w) => w.split(" ")[0])).toEqual(["EVOLUTION_WEBHOOK_SECRET"]);
@@ -114,6 +115,7 @@ describe("checkProductionConfig (S16 launch gate)", () => {
       EVOLUTION_API_KEY: "evo-key",
       EVOLUTION_PLATFORM_INSTANCE: "platform_main",
       EVOLUTION_WEBHOOK_SECRET: "wh-secret",
+      EVOLUTION_WEBHOOK_URL: "http://api.railway.internal:8080/api/webhooks/evolution",
     });
     expect(evoComplete.errors).toEqual([]);
     expect(evoComplete.warnings).toEqual([]);

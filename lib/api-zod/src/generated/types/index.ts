@@ -612,6 +612,7 @@ export * from './whatsappConnectResultStatus';
 export * from './whatsappCredentialsInput';
 export * from './whatsappMaskedState';
 export * from './whatsappMaskedStateProvider';
+export * from './whatsappMaskedStateStatus';
 export * from './whatsappSendResult';
 export * from './whatsappStatus';
 export * from './whatsappTestRequest';

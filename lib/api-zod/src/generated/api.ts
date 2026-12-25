@@ -3062,11 +3062,11 @@ export const GetWhatsappSettingsResponse = zod.object({
   "instance_id": zod.string().optional(),
   "token_last4": zod.string().optional(),
   "sender_phone": zod.string().nullish(),
-  "status": zod.string().optional(),
+  "status": zod.enum(['connecting', 'connected', 'disconnected', 'error']).optional(),
   "last_checked_at": zod.string().nullish(),
   "updated_at": zod.string().nullish(),
   "platform_fallback": zod.boolean().describe('True when the platform-wide default credentials are set'),
-  "evolution_enabled": zod.boolean().describe('True when Evolution API URL and key are configured')
+  "evolution_enabled": zod.boolean().describe('True when Evolution API, webhook URL\/secret, and encryption key are all configured')
 })
 
 
@@ -3092,11 +3092,11 @@ export const SaveWhatsappSettingsResponse = zod.object({
   "instance_id": zod.string().optional(),
   "token_last4": zod.string().optional(),
   "sender_phone": zod.string().nullish(),
-  "status": zod.string().optional(),
+  "status": zod.enum(['connecting', 'connected', 'disconnected', 'error']).optional(),
   "last_checked_at": zod.string().nullish(),
   "updated_at": zod.string().nullish(),
   "platform_fallback": zod.boolean().describe('True when the platform-wide default credentials are set'),
-  "evolution_enabled": zod.boolean().describe('True when Evolution API URL and key are configured')
+  "evolution_enabled": zod.boolean().describe('True when Evolution API, webhook URL\/secret, and encryption key are all configured')
 })
 
 

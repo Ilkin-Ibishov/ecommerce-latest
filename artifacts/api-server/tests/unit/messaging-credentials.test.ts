@@ -171,7 +171,7 @@ describe("per-store messaging credentials", () => {
     expect(res).toEqual({ ok: true });
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(`http://evolution.internal:8080/message/sendText/store_${STORE_B}`);
-    expect(new Headers(init.headers).get("apikey")).toBe("evo-master");
+    expect(new Headers(init.headers).get("apikey")).toBe("evo-tok");
     expect(JSON.parse(String(init.body))).toEqual({ number: "994501234567", text: "Salam", delay: 1200 });
     vi.unstubAllGlobals();
   });

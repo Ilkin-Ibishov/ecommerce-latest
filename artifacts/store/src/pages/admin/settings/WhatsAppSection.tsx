@@ -22,6 +22,17 @@ type State = {
 
 const POLL_INTERVAL_MS = 3_000;
 const QR_TIMEOUT_MS = 90_000;
+const BASE64_RE = /^[A-Za-z0-9+/]+=*$/;
+const MAX_QR_BASE64_LEN = 65_536;
+
+function safePngDataUrl(raw: string | null): string | null {
+  if (!raw) return null;
+  const cleaned = raw.startsWith("data:image/png;base64,")
+    ? raw.slice("data:image/png;base64,".length).trim()
+    : raw.trim();
+  if (!cleaned || cleaned.length > MAX_QR_BASE64_LEN || !BASE64_RE.test(cleaned)) return null;
+  return `data:image/png;base64,${cleaned}`;
+}
 
 /** Per-store WhatsApp sender managed via Evolution API QR pairing (with legacy connected UltraMsg display). */
 export default function WhatsAppSection() {
@@ -38,55 +49,67 @@ export default function WhatsAppSection() {
   const tRef = useRef(t);
   tRef.current = t;
 
-  const loadState = useCallback(async (): Promise<State | null> => {
-    const res = await adminFetch(apiUrl("/admin/settings/whatsapp"));
+  const fetchState = useCallback(async (signal?: AbortSignal): Promise<State> => {
+    const res = await adminFetch(apiUrl("/admin/settings/whatsapp"), { signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const next = (await res.json()) as State;
-    setState(next);
-    return next;
+    return (await res.json()) as State;
   }, []);
 
-  const loadAll = useCallback(async () => {
-    const [nextState, usageRes] = await Promise.all([
-      loadState(),
-      adminFetch(apiUrl("/admin/settings/whatsapp/usage")),
-    ]);
-    if (nextState?.configured) {
+  const fetchUsage = useCallback(async (signal?: AbortSignal): Promise<UsageRow[] | null> => {
+    const res = await adminFetch(apiUrl("/admin/settings/whatsapp/usage"), { signal });
+    if (!res.ok) return null;
+    const body = (await res.json()) as { rows?: UsageRow[] };
+    return Array.isArray(body.rows) ? body.rows : [];
+  }, []);
+
+  const loadAll = useCallback(async (signal?: AbortSignal) => {
+    const [nextState, nextUsage] = await Promise.all([fetchState(signal), fetchUsage(signal)]);
+    if (signal?.aborted) return;
+    setState(nextState);
+    if (nextState.configured) {
       setQrBase64(null);
       setQrExpired(false);
     }
-    if (usageRes.ok) {
-      const body = (await usageRes.json()) as { rows?: UsageRow[] };
-      setUsage(Array.isArray(body.rows) ? body.rows : []);
-    }
-  }, [loadState]);
+    if (nextUsage) setUsage(nextUsage);
+  }, [fetchState, fetchUsage]);
 
   useEffect(() => {
-    let active = true;
-    void loadAll().catch(() => {
-      if (active) setMessage({ text: tRef.current("Admin.Settings.networkError"), error: true });
+    const controller = new AbortController();
+    void loadAll(controller.signal).catch(() => {
+      if (!controller.signal.aborted) {
+        setMessage({ text: tRef.current("Admin.Settings.networkError"), error: true });
+      }
     });
-    return () => { active = false; };
+    return () => { controller.abort(); };
   }, [loadAll]);
 
   useEffect(() => {
     if (!qrBase64) return;
     let active = true;
+    let inFlight = false;
+    const controller = new AbortController();
+
     const poll = setInterval(() => {
-      void loadState().then((next) => {
-        if (!active || !next) return;
+      if (inFlight || !active) return;
+      inFlight = true;
+      void fetchState(controller.signal).then((next) => {
+        if (!active) return;
+        setState(next);
         if (next.configured && next.status === "connected") {
           setQrBase64(null);
           setQrExpired(false);
           setMessage({ text: tRef.current("Admin.Settings.whatsappSaved"), error: false });
-          void loadAll().catch(() => {});
+          void fetchUsage(controller.signal).then((rows) => {
+            if (active && rows) setUsage(rows);
+          }).catch(() => {});
         }
-      }).catch(() => {});
+      }).catch(() => {}).finally(() => { inFlight = false; });
     }, POLL_INTERVAL_MS);
 
     const timeout = setTimeout(() => {
       if (!active) return;
       clearInterval(poll);
+      controller.abort();
       setQrBase64(null);
       setQrExpired(true);
     }, QR_TIMEOUT_MS);
@@ -95,8 +118,9 @@ export default function WhatsAppSection() {
       active = false;
       clearInterval(poll);
       clearTimeout(timeout);
+      controller.abort();
     };
-  }, [qrBase64, qrAttempt, loadState, loadAll]);
+  }, [qrBase64, qrAttempt, fetchState, fetchUsage]);
 
   async function connect() {
     setBusy(true);
@@ -108,7 +132,7 @@ export default function WhatsAppSection() {
       if (!res.ok) {
         const key = body.error === "messaging_key_not_configured"
           ? "Admin.Settings.whatsappKeyMissing"
-          : body.error === "evolution_not_configured"
+          : body.error === "evolution_not_configured" || body.error === "evolution_unavailable"
             ? "Admin.Settings.whatsappUnavailable"
             : "Admin.Settings.saveFailed";
         setMessage({ text: t(key), error: true });
@@ -118,8 +142,8 @@ export default function WhatsAppSection() {
         setQrBase64(null);
         await loadAll();
         setMessage({ text: t("Admin.Settings.whatsappSaved"), error: false });
-      } else if (body.qr_base64) {
-        setQrBase64(body.qr_base64);
+      } else if (safePngDataUrl(body.qr_base64 ?? null)) {
+        setQrBase64(body.qr_base64!);
         setQrAttempt((n) => n + 1);
       } else {
         setMessage({ text: t("Admin.Settings.saveFailed"), error: true });
@@ -142,7 +166,11 @@ export default function WhatsAppSection() {
         await loadAll();
         setMessage({ text: t("Admin.Settings.whatsappRemoved"), error: false });
       } else {
-        setMessage({ text: t("Admin.Settings.saveFailed"), error: true });
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        setMessage({
+          text: t(body.error === "evolution_unavailable" ? "Admin.Settings.whatsappUnavailable" : "Admin.Settings.saveFailed"),
+          error: true,
+        });
       }
     } catch {
       setMessage({ text: t("Admin.Settings.networkError"), error: true });
@@ -178,9 +206,8 @@ export default function WhatsAppSection() {
     }
   }
 
-  const qrSrc = qrBase64
-    ? (qrBase64.startsWith("data:") ? qrBase64 : `data:image/png;base64,${qrBase64}`)
-    : null;
+  const qrSrc = safePngDataUrl(qrBase64);
+  const showDisconnectedBanner = Boolean(state && !state.configured && (state.status === "disconnected" || state.status === "error"));
 
   return (
     <section className="rounded-2xl border border-border bg-card p-4 sm:p-6 space-y-4" aria-labelledby={titleId}>
@@ -189,18 +216,20 @@ export default function WhatsAppSection() {
       </h2>
       <p className="text-sm text-muted-foreground">{t("Admin.Settings.whatsappHint")}</p>
 
-      {(state?.status === "disconnected" || state?.status === "error") && (
+      {showDisconnectedBanner && (
         <Notice tone="warning" role={undefined} title={t("Admin.Settings.whatsappDisconnectedTitle")}>
-          {state.platform_fallback
+          {state!.platform_fallback
             ? t("Admin.Settings.whatsappDisconnectedFallback")
             : t("Admin.Settings.whatsappDisconnectedNoFallback")}
         </Notice>
       )}
 
-      {state?.configured ? (
+      {!state ? null : state.configured ? (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="success" dot>{t("Admin.Settings.whatsappConnected")}</Badge>
+            <Badge variant={state.status === "error" ? "warning" : "success"} dot>
+              {t("Admin.Settings.whatsappConnected")}
+            </Badge>
             <span className="text-sm font-medium text-foreground">
               {state.sender_phone || (state.provider === "ultramsg" ? `${state.instance_id} · …${state.token_last4}` : state.instance_id)}
             </span>
@@ -219,7 +248,10 @@ export default function WhatsAppSection() {
           <img
             src={qrSrc}
             alt={t("Admin.Settings.whatsappQrAlt")}
-            className="size-56 rounded-xl border border-border bg-white p-2 object-contain"
+            data-ph-block=""
+            data-rr-block=""
+            data-sentry-block=""
+            className="ph-no-capture size-56 rounded-xl border border-border bg-white p-2 object-contain"
           />
           <p className="text-sm text-muted-foreground">{t("Admin.Settings.whatsappQrHint")}</p>
           <Button type="button" variant="outline" disabled={busy} onClick={connect}>
@@ -240,18 +272,20 @@ export default function WhatsAppSection() {
               {t("Admin.Settings.whatsappQrExpired")}
             </Notice>
           )}
-          {state?.status !== "disconnected" && state?.status !== "error" && (
+          {!showDisconnectedBanner && (
             <p className="text-sm font-medium text-foreground">
-              {state?.platform_fallback
-                ? t("Admin.Settings.whatsappPlatformFallback")
-                : t("Admin.Settings.whatsappNotConnected")}
+              {state.status === "connecting"
+                ? t("Admin.Settings.whatsappConnecting")
+                : state.platform_fallback
+                  ? t("Admin.Settings.whatsappPlatformFallback")
+                  : t("Admin.Settings.whatsappNotConnected")}
             </p>
           )}
-          {state?.evolution_enabled ? (
+          {state.evolution_enabled ? (
             <Button type="button" disabled={busy} onClick={connect}>
               {busy ? t("Admin.Settings.whatsappConnecting") : t("Admin.Settings.whatsappConnect")}
             </Button>
-          ) : state && (
+          ) : (
             <p className="text-sm text-muted-foreground">{t("Admin.Settings.whatsappUnavailable")}</p>
           )}
         </div>

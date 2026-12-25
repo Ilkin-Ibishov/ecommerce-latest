@@ -10185,7 +10185,7 @@ export const deleteWhatsappSettings = async ( options?: RequestInit): Promise<Su
 
 
 
-export const getDeleteWhatsappSettingsMutationOptions = <TError = ErrorType<unknown>,
+export const getDeleteWhatsappSettingsMutationOptions = <TError = ErrorType<ErrorResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteWhatsappSettings>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteWhatsappSettings>>, TError,void, TContext> => {
 
@@ -10214,12 +10214,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteWhatsappSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof deleteWhatsappSettings>>>
 
-    export type DeleteWhatsappSettingsMutationError = ErrorType<unknown>
+    export type DeleteWhatsappSettingsMutationError = ErrorType<ErrorResponse>
 
     /**
  * @summary Remove WhatsApp credentials for this store
  */
-export const useDeleteWhatsappSettings = <TError = ErrorType<unknown>,
+export const useDeleteWhatsappSettings = <TError = ErrorType<ErrorResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteWhatsappSettings>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof deleteWhatsappSettings>>,
