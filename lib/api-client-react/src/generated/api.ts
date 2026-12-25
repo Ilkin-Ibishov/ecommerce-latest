@@ -65,7 +65,8 @@ import type {
   BulkFlagRequest,
   BulkFlagResult,
   BulkIdsRequest,
-  BundleRequest,
+  BulkStatusRequest,
+  BulkStatusResult,
   CancelAssemblyBatch200,
   CancelAssemblyBatch409,
   CashCloseApprovalRequest,
@@ -91,7 +92,10 @@ import type {
   CounterCustomerLimitRequest,
   CounterCustomerRequest,
   CounterDebtReversalRequest,
+  CounterFavoriteRequest,
+  CounterFavorites,
   CounterLookupParams,
+  CounterLookupRequest,
   CounterLookupResult,
   CounterRepaymentRequest,
   CounterSettingsRequest,
@@ -111,7 +115,6 @@ import type {
   CourierUnitList,
   CourierUnitsQuantityRequest,
   CourierWaiveRequest,
-  CreateBundle201,
   CreateCounterCustomer201,
   CreateGiftBox201,
   CreateGiftBox409,
@@ -135,13 +138,20 @@ import type {
   DamageAssemblyPart200,
   DamageAssemblyPart409,
   DamageAssemblyPartRequest,
-  DeleteBundle200,
   DeliveryAttemptResult,
   DeliveryAttemptsResponse,
   DeliveryCityList,
+  DeliveryClosedDayInput,
+  DeliveryDays,
   DeliveryMethod,
   DeliveryMethodInput,
   DeliveryMethodList,
+  DeliverySchedule,
+  DeliverySlotInput,
+  DeliverySlotUpdate,
+  DeliveryWindowHistoryResponse,
+  DeliveryWindowInput,
+  DeliveryWindowResult,
   EditOrderRequest,
   EditOrderResult,
   ErrorResponse,
@@ -177,10 +187,13 @@ import type {
   GetStorePlan200,
   GetStoreSettings200,
   GetTrialStatus200,
+  GetWhatsappSettingsUsage200,
   GiftBoxRequest,
   GoodsReceipt,
+  GoodsReceiptCopy,
   GoodsReceiptInput,
   GoodsReceiptLine,
+  GoodsReceiptLineAdded,
   GoodsReceiptLineInput,
   GoodsReceiptLineUpdateInput,
   GoodsReceiptList,
@@ -197,14 +210,11 @@ import type {
   ListAgedReservations200,
   ListAgedReservationsParams,
   ListBrandsParams,
-  ListBundles200,
-  ListBundlesParams,
   ListCashCloses200,
   ListCashClosesParams,
   ListCashMovements200,
   ListCashMovementsParams,
   ListCashPeople200,
-  ListCounterBundles200Item,
   ListCounterCustomers200,
   ListCounterCustomersParams,
   ListCounterDebts200,
@@ -307,8 +317,6 @@ import type {
   ReviewEligibility,
   RoleTemplate,
   SaveStoreRoleRequest,
-  SearchProductImages200,
-  SearchProductImagesRequest,
   SelfDeliveredRequest,
   SelfDeliveryState,
   SendWhatsappSettingsTest200,
@@ -337,7 +345,6 @@ import type {
   SupplierList,
   SupplierPatch,
   TeamMemberRenamed,
-  UpdateBundle200,
   UpdateCommentRequest,
   UpdateCounterSettings200,
   UpdateGiftBox200,
@@ -1597,9 +1604,9 @@ export const getAddGoodsReceiptLineUrl = (id: string,) => {
  * @summary Add line to draft goods receipt
  */
 export const addGoodsReceiptLine = async (id: string,
-    goodsReceiptLineInput: GoodsReceiptLineInput, options?: RequestInit): Promise<GoodsReceiptLine> => {
+    goodsReceiptLineInput: GoodsReceiptLineInput, options?: RequestInit): Promise<GoodsReceiptLineAdded> => {
 
-  return customFetch<GoodsReceiptLine>(getAddGoodsReceiptLineUrl(id),
+  return customFetch<GoodsReceiptLineAdded>(getAddGoodsReceiptLineUrl(id),
   {
     ...options,
     method: 'POST',
@@ -1871,6 +1878,77 @@ export const usePostGoodsReceiptAction = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getPostGoodsReceiptActionMutationOptions(options));
+    }
+
+export const getCopyGoodsReceiptActionUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/receipts/${id}/copy`
+}
+
+/**
+ * Copies the supplier, invoice number, note, extra costs, lines and their costs. A reversed receipt has at most one such draft; a repeated call answers with it. No cost is returned.
+ * @summary Make a new draft from a reversed goods receipt
+ */
+export const copyGoodsReceiptAction = async (id: string, options?: RequestInit): Promise<GoodsReceiptCopy> => {
+
+  return customFetch<GoodsReceiptCopy>(getCopyGoodsReceiptActionUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getCopyGoodsReceiptActionMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof copyGoodsReceiptAction>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof copyGoodsReceiptAction>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['copyGoodsReceiptAction'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof copyGoodsReceiptAction>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  copyGoodsReceiptAction(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CopyGoodsReceiptActionMutationResult = NonNullable<Awaited<ReturnType<typeof copyGoodsReceiptAction>>>
+
+    export type CopyGoodsReceiptActionMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Make a new draft from a reversed goods receipt
+ */
+export const useCopyGoodsReceiptAction = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof copyGoodsReceiptAction>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof copyGoodsReceiptAction>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getCopyGoodsReceiptActionMutationOptions(options));
     }
 
 export const getReverseGoodsReceiptActionUrl = (id: string,) => {
@@ -3698,7 +3776,7 @@ export const useUpdateReservationPrice = <TError = ErrorType<ErrorResponse | voi
       return useMutation(getUpdateReservationPriceMutationOptions(options));
     }
 
-export const getCounterLookupUrl = (params: CounterLookupParams,) => {
+export const getCounterLookupUrl = (params?: CounterLookupParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -3714,9 +3792,10 @@ export const getCounterLookupUrl = (params: CounterLookupParams,) => {
 }
 
 /**
- * @summary Find variants by exact barcode, else by name or SKU (staff)
+ * Exactly one of q and product_id. A tap on a till favourite (#578) sends product_id.
+ * @summary Find variants by exact barcode, else by name or SKU, or every variant of one product (staff)
  */
-export const counterLookup = async (params: CounterLookupParams, options?: RequestInit): Promise<CounterLookupResult> => {
+export const counterLookup = async (params?: CounterLookupParams, options?: RequestInit): Promise<CounterLookupResult> => {
 
   return customFetch<CounterLookupResult>(getCounterLookupUrl(params),
   {
@@ -3738,7 +3817,7 @@ export const getCounterLookupQueryKey = (params?: CounterLookupParams,) => {
     }
 
 
-export const getCounterLookupQueryOptions = <TData = Awaited<ReturnType<typeof counterLookup>>, TError = ErrorType<ErrorResponse | void>>(params: CounterLookupParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof counterLookup>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getCounterLookupQueryOptions = <TData = Awaited<ReturnType<typeof counterLookup>>, TError = ErrorType<ErrorResponse | void>>(params?: CounterLookupParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof counterLookup>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -3761,11 +3840,11 @@ export type CounterLookupQueryError = ErrorType<ErrorResponse | void>
 
 
 /**
- * @summary Find variants by exact barcode, else by name or SKU (staff)
+ * @summary Find variants by exact barcode, else by name or SKU, or every variant of one product (staff)
  */
 
 export function useCounterLookup<TData = Awaited<ReturnType<typeof counterLookup>>, TError = ErrorType<ErrorResponse | void>>(
- params: CounterLookupParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof counterLookup>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ params?: CounterLookupParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof counterLookup>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
@@ -3782,20 +3861,92 @@ export function useCounterLookup<TData = Awaited<ReturnType<typeof counterLookup
 
 
 
-export const getListCounterBundlesUrl = () => {
+export const getCounterLookupByBodyUrl = () => {
 
 
 
 
-  return `/api/admin/counter/bundles`
+  return `/api/admin/counter/lookup`
 }
 
 /**
- * @summary Active bundles with their lines (staff)
+ * Changes nothing. Exactly one of q and product_id.
+ * @summary The same search with the text in the body, so the browser's permission request is not repeated for every text
  */
-export const listCounterBundles = async ( options?: RequestInit): Promise<ListCounterBundles200Item[]> => {
+export const counterLookupByBody = async (counterLookupRequest: CounterLookupRequest, options?: RequestInit): Promise<CounterLookupResult> => {
 
-  return customFetch<ListCounterBundles200Item[]>(getListCounterBundlesUrl(),
+  return customFetch<CounterLookupResult>(getCounterLookupByBodyUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      counterLookupRequest,)
+  }
+);}
+
+
+
+
+export const getCounterLookupByBodyMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof counterLookupByBody>>, TError,{data: BodyType<CounterLookupRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof counterLookupByBody>>, TError,{data: BodyType<CounterLookupRequest>}, TContext> => {
+
+const mutationKey = ['counterLookupByBody'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof counterLookupByBody>>, {data: BodyType<CounterLookupRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  counterLookupByBody(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CounterLookupByBodyMutationResult = NonNullable<Awaited<ReturnType<typeof counterLookupByBody>>>
+    export type CounterLookupByBodyMutationBody = BodyType<CounterLookupRequest>
+    export type CounterLookupByBodyMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary The same search with the text in the body, so the browser's permission request is not repeated for every text
+ */
+export const useCounterLookupByBody = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof counterLookupByBody>>, TError,{data: BodyType<CounterLookupRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof counterLookupByBody>>,
+        TError,
+        {data: BodyType<CounterLookupRequest>},
+        TContext
+      > => {
+      return useMutation(getCounterLookupByBodyMutationOptions(options));
+    }
+
+export const getListCounterFavoritesUrl = () => {
+
+
+
+
+  return `/api/admin/counter/favorites`
+}
+
+/**
+ * @summary The till's favourites, in the order they were added (#578)
+ */
+export const listCounterFavorites = async ( options?: RequestInit): Promise<CounterFavorites> => {
+
+  return customFetch<CounterFavorites>(getListCounterFavoritesUrl(),
   {
     ...options,
     method: 'GET'
@@ -3808,45 +3959,45 @@ export const listCounterBundles = async ( options?: RequestInit): Promise<ListCo
 
 
 
-export const getListCounterBundlesQueryKey = () => {
+export const getListCounterFavoritesQueryKey = () => {
     return [
-    `/api/admin/counter/bundles`
+    `/api/admin/counter/favorites`
     ] as const;
     }
 
 
-export const getListCounterBundlesQueryOptions = <TData = Awaited<ReturnType<typeof listCounterBundles>>, TError = ErrorType<ErrorResponse | void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCounterBundles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getListCounterFavoritesQueryOptions = <TData = Awaited<ReturnType<typeof listCounterFavorites>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCounterFavorites>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListCounterBundlesQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListCounterFavoritesQueryKey();
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCounterBundles>>> = ({ signal }) => listCounterBundles({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCounterFavorites>>> = ({ signal }) => listCounterFavorites({ signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCounterBundles>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCounterFavorites>>, TError, TData> & { queryKey: QueryKey }
 }
 
-export type ListCounterBundlesQueryResult = NonNullable<Awaited<ReturnType<typeof listCounterBundles>>>
-export type ListCounterBundlesQueryError = ErrorType<ErrorResponse | void>
+export type ListCounterFavoritesQueryResult = NonNullable<Awaited<ReturnType<typeof listCounterFavorites>>>
+export type ListCounterFavoritesQueryError = ErrorType<void>
 
 
 /**
- * @summary Active bundles with their lines (staff)
+ * @summary The till's favourites, in the order they were added (#578)
  */
 
-export function useListCounterBundles<TData = Awaited<ReturnType<typeof listCounterBundles>>, TError = ErrorType<ErrorResponse | void>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCounterBundles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export function useListCounterFavorites<TData = Awaited<ReturnType<typeof listCounterFavorites>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCounterFavorites>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getListCounterBundlesQueryOptions(options)
+  const queryOptions = getListCounterFavoritesQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
@@ -3858,6 +4009,149 @@ export function useListCounterBundles<TData = Awaited<ReturnType<typeof listCoun
 
 
 
+
+export const getAddCounterFavoriteUrl = () => {
+
+
+
+
+  return `/api/admin/counter/favorites`
+}
+
+/**
+ * A product that is already in the list is not an error. Returns the new list.
+ * @summary Add a product at the end of the till's favourites (at most 5, audited;
+ */
+export const addCounterFavorite = async (counterFavoriteRequest: CounterFavoriteRequest, options?: RequestInit): Promise<CounterFavorites> => {
+
+  return customFetch<CounterFavorites>(getAddCounterFavoriteUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      counterFavoriteRequest,)
+  }
+);}
+
+
+
+
+export const getAddCounterFavoriteMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addCounterFavorite>>, TError,{data: BodyType<CounterFavoriteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addCounterFavorite>>, TError,{data: BodyType<CounterFavoriteRequest>}, TContext> => {
+
+const mutationKey = ['addCounterFavorite'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addCounterFavorite>>, {data: BodyType<CounterFavoriteRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  addCounterFavorite(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddCounterFavoriteMutationResult = NonNullable<Awaited<ReturnType<typeof addCounterFavorite>>>
+    export type AddCounterFavoriteMutationBody = BodyType<CounterFavoriteRequest>
+    export type AddCounterFavoriteMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Add a product at the end of the till's favourites (at most 5, audited;
+ */
+export const useAddCounterFavorite = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addCounterFavorite>>, TError,{data: BodyType<CounterFavoriteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof addCounterFavorite>>,
+        TError,
+        {data: BodyType<CounterFavoriteRequest>},
+        TContext
+      > => {
+      return useMutation(getAddCounterFavoriteMutationOptions(options));
+    }
+
+export const getRemoveCounterFavoriteUrl = (productId: string,) => {
+
+
+
+
+  return `/api/admin/counter/favorites/${productId}`
+}
+
+/**
+ * A product that is not in the list is not an error. Returns the new list.
+ * @summary Take a product out of the till's favourites (audited;
+ */
+export const removeCounterFavorite = async (productId: string, options?: RequestInit): Promise<CounterFavorites> => {
+
+  return customFetch<CounterFavorites>(getRemoveCounterFavoriteUrl(productId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getRemoveCounterFavoriteMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeCounterFavorite>>, TError,{productId: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeCounterFavorite>>, TError,{productId: string}, TContext> => {
+
+const mutationKey = ['removeCounterFavorite'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeCounterFavorite>>, {productId: string}> = (props) => {
+          const {productId} = props ?? {};
+
+          return  removeCounterFavorite(productId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveCounterFavoriteMutationResult = NonNullable<Awaited<ReturnType<typeof removeCounterFavorite>>>
+
+    export type RemoveCounterFavoriteMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Take a product out of the till's favourites (audited;
+ */
+export const useRemoveCounterFavorite = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeCounterFavorite>>, TError,{productId: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof removeCounterFavorite>>,
+        TError,
+        {productId: string},
+        TContext
+      > => {
+      return useMutation(getRemoveCounterFavoriteMutationOptions(options));
+    }
 
 export const getListCounterSalesUrl = (params?: ListCounterSalesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -8017,303 +8311,6 @@ export const useCancelAssemblyBatch = <TError = ErrorType<ErrorResponse | void |
       return useMutation(getCancelAssemblyBatchMutationOptions(options));
     }
 
-export const getListBundlesUrl = (params?: ListBundlesParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/api/admin/bundles?${stringifiedParams}` : `/api/admin/bundles`
-}
-
-/**
- * @summary All bundles including inactive (owner only)
- */
-export const listBundles = async (params?: ListBundlesParams, options?: RequestInit): Promise<ListBundles200> => {
-
-  return customFetch<ListBundles200>(getListBundlesUrl(params),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getListBundlesQueryKey = (params?: ListBundlesParams,) => {
-    return [
-    `/api/admin/bundles`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getListBundlesQueryOptions = <TData = Awaited<ReturnType<typeof listBundles>>, TError = ErrorType<ErrorResponse | void>>(params?: ListBundlesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBundles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getListBundlesQueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listBundles>>> = ({ signal }) => listBundles(params, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listBundles>>, TError, TData> & { queryKey: QueryKey }
-}
-
-export type ListBundlesQueryResult = NonNullable<Awaited<ReturnType<typeof listBundles>>>
-export type ListBundlesQueryError = ErrorType<ErrorResponse | void>
-
-
-/**
- * @summary All bundles including inactive (owner only)
- */
-
-export function useListBundles<TData = Awaited<ReturnType<typeof listBundles>>, TError = ErrorType<ErrorResponse | void>>(
- params?: ListBundlesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBundles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-
-  const queryOptions = getListBundlesQueryOptions(params,options)
-
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-
-
-
-
-
-
-export const getCreateBundleUrl = () => {
-
-
-
-
-  return `/api/admin/bundles`
-}
-
-/**
- * @summary Create a bundle (owner only)
- */
-export const createBundle = async (bundleRequest: BundleRequest, options?: RequestInit): Promise<CreateBundle201> => {
-
-  return customFetch<CreateBundle201>(getCreateBundleUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      bundleRequest,)
-  }
-);}
-
-
-
-
-export const getCreateBundleMutationOptions = <TError = ErrorType<ErrorResponse | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createBundle>>, TError,{data: BodyType<BundleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof createBundle>>, TError,{data: BodyType<BundleRequest>}, TContext> => {
-
-const mutationKey = ['createBundle'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createBundle>>, {data: BodyType<BundleRequest>}> = (props) => {
-          const {data} = props ?? {};
-
-          return  createBundle(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type CreateBundleMutationResult = NonNullable<Awaited<ReturnType<typeof createBundle>>>
-    export type CreateBundleMutationBody = BodyType<BundleRequest>
-    export type CreateBundleMutationError = ErrorType<ErrorResponse | void>
-
-    /**
- * @summary Create a bundle (owner only)
- */
-export const useCreateBundle = <TError = ErrorType<ErrorResponse | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createBundle>>, TError,{data: BodyType<BundleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
-        Awaited<ReturnType<typeof createBundle>>,
-        TError,
-        {data: BodyType<BundleRequest>},
-        TContext
-      > => {
-      return useMutation(getCreateBundleMutationOptions(options));
-    }
-
-export const getUpdateBundleUrl = (id: string,) => {
-
-
-
-
-  return `/api/admin/bundles/${id}`
-}
-
-/**
- * @summary Replace a bundle's fields and lines (owner only)
- */
-export const updateBundle = async (id: string,
-    bundleRequest: BundleRequest, options?: RequestInit): Promise<UpdateBundle200> => {
-
-  return customFetch<UpdateBundle200>(getUpdateBundleUrl(id),
-  {
-    ...options,
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      bundleRequest,)
-  }
-);}
-
-
-
-
-export const getUpdateBundleMutationOptions = <TError = ErrorType<ErrorResponse | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateBundle>>, TError,{id: string;data: BodyType<BundleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof updateBundle>>, TError,{id: string;data: BodyType<BundleRequest>}, TContext> => {
-
-const mutationKey = ['updateBundle'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateBundle>>, {id: string;data: BodyType<BundleRequest>}> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  updateBundle(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type UpdateBundleMutationResult = NonNullable<Awaited<ReturnType<typeof updateBundle>>>
-    export type UpdateBundleMutationBody = BodyType<BundleRequest>
-    export type UpdateBundleMutationError = ErrorType<ErrorResponse | void>
-
-    /**
- * @summary Replace a bundle's fields and lines (owner only)
- */
-export const useUpdateBundle = <TError = ErrorType<ErrorResponse | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateBundle>>, TError,{id: string;data: BodyType<BundleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
-        Awaited<ReturnType<typeof updateBundle>>,
-        TError,
-        {id: string;data: BodyType<BundleRequest>},
-        TContext
-      > => {
-      return useMutation(getUpdateBundleMutationOptions(options));
-    }
-
-export const getDeleteBundleUrl = (id: string,) => {
-
-
-
-
-  return `/api/admin/bundles/${id}`
-}
-
-/**
- * @summary Deactivate a bundle (owner only)
- */
-export const deleteBundle = async (id: string, options?: RequestInit): Promise<DeleteBundle200> => {
-
-  return customFetch<DeleteBundle200>(getDeleteBundleUrl(id),
-  {
-    ...options,
-    method: 'DELETE'
-
-
-  }
-);}
-
-
-
-
-export const getDeleteBundleMutationOptions = <TError = ErrorType<ErrorResponse | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteBundle>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof deleteBundle>>, TError,{id: string}, TContext> => {
-
-const mutationKey = ['deleteBundle'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteBundle>>, {id: string}> = (props) => {
-          const {id} = props ?? {};
-
-          return  deleteBundle(id,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type DeleteBundleMutationResult = NonNullable<Awaited<ReturnType<typeof deleteBundle>>>
-
-    export type DeleteBundleMutationError = ErrorType<ErrorResponse | void>
-
-    /**
- * @summary Deactivate a bundle (owner only)
- */
-export const useDeleteBundle = <TError = ErrorType<ErrorResponse | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteBundle>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
-        Awaited<ReturnType<typeof deleteBundle>>,
-        TError,
-        {id: string},
-        TContext
-      > => {
-      return useMutation(getDeleteBundleMutationOptions(options));
-    }
-
 export const getListBannersUrl = () => {
 
 
@@ -10302,6 +10299,83 @@ export const useSendWhatsappSettingsTest = <TError = ErrorType<ErrorResponse>,
       return useMutation(getSendWhatsappSettingsTestMutationOptions(options));
     }
 
+export const getGetWhatsappSettingsUsageUrl = () => {
+
+
+
+
+  return `/api/admin/settings/whatsapp/usage`
+}
+
+/**
+ * @summary Monthly WhatsApp message counts by type for the caller's store
+ */
+export const getWhatsappSettingsUsage = async ( options?: RequestInit): Promise<GetWhatsappSettingsUsage200> => {
+
+  return customFetch<GetWhatsappSettingsUsage200>(getGetWhatsappSettingsUsageUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWhatsappSettingsUsageQueryKey = () => {
+    return [
+    `/api/admin/settings/whatsapp/usage`
+    ] as const;
+    }
+
+
+export const getGetWhatsappSettingsUsageQueryOptions = <TData = Awaited<ReturnType<typeof getWhatsappSettingsUsage>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWhatsappSettingsUsage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWhatsappSettingsUsageQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWhatsappSettingsUsage>>> = ({ signal }) => getWhatsappSettingsUsage({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWhatsappSettingsUsage>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetWhatsappSettingsUsageQueryResult = NonNullable<Awaited<ReturnType<typeof getWhatsappSettingsUsage>>>
+export type GetWhatsappSettingsUsageQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Monthly WhatsApp message counts by type for the caller's store
+ */
+
+export function useGetWhatsappSettingsUsage<TData = Awaited<ReturnType<typeof getWhatsappSettingsUsage>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWhatsappSettingsUsage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetWhatsappSettingsUsageQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
 export const getGetWhatsappStatusUrl = () => {
 
 
@@ -11204,7 +11278,7 @@ export const getCheckOwnDomainUrl = () => {
 }
 
 /**
- * @summary Check the TXT proof, add the domain to hosting and read its DNS state
+ * @summary Check the TXT proof, add the domain and www to Cloudflare custom hostnames and read their state
  */
 export const checkOwnDomain = async ( options?: RequestInit): Promise<CheckOwnDomain200> => {
 
@@ -11252,7 +11326,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CheckOwnDomainMutationError = ErrorType<ErrorResponse>
 
     /**
- * @summary Check the TXT proof, add the domain to hosting and read its DNS state
+ * @summary Check the TXT proof, add the domain and www to Cloudflare custom hostnames and read their state
  */
 export const useCheckOwnDomain = <TError = ErrorType<ErrorResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkOwnDomain>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -12968,6 +13042,157 @@ export const useChangeOrderAddress = <TError = ErrorType<ErrorResponse | void>,
       return useMutation(getChangeOrderAddressMutationOptions(options));
     }
 
+export const getSetOrderDeliveryWindowUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/delivery-window`
+}
+
+/**
+ * #614. Staff and owner until shipped (pickup: until delivered). Replaces promised_from and promised_to with the agreed day, stores optional start/end hours, and appends to order_window_changes.
+ * @summary Set or change the agreed delivery or pickup window
+ */
+export const setOrderDeliveryWindow = async (id: string,
+    deliveryWindowInput: DeliveryWindowInput, options?: RequestInit): Promise<DeliveryWindowResult> => {
+
+  return customFetch<DeliveryWindowResult>(getSetOrderDeliveryWindowUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      deliveryWindowInput,)
+  }
+);}
+
+
+
+
+export const getSetOrderDeliveryWindowMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOrderDeliveryWindow>>, TError,{id: string;data: BodyType<DeliveryWindowInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setOrderDeliveryWindow>>, TError,{id: string;data: BodyType<DeliveryWindowInput>}, TContext> => {
+
+const mutationKey = ['setOrderDeliveryWindow'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setOrderDeliveryWindow>>, {id: string;data: BodyType<DeliveryWindowInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setOrderDeliveryWindow(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetOrderDeliveryWindowMutationResult = NonNullable<Awaited<ReturnType<typeof setOrderDeliveryWindow>>>
+    export type SetOrderDeliveryWindowMutationBody = BodyType<DeliveryWindowInput>
+    export type SetOrderDeliveryWindowMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Set or change the agreed delivery or pickup window
+ */
+export const useSetOrderDeliveryWindow = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOrderDeliveryWindow>>, TError,{id: string;data: BodyType<DeliveryWindowInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setOrderDeliveryWindow>>,
+        TError,
+        {id: string;data: BodyType<DeliveryWindowInput>},
+        TContext
+      > => {
+      return useMutation(getSetOrderDeliveryWindowMutationOptions(options));
+    }
+
+export const getListOrderDeliveryWindowChangesUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/delivery-window/history`
+}
+
+/**
+ * #614. Owner and sellers. Every set or change of the window, newest first, with who made it (changed_by_name is null when the staff member has no name or no longer exists).
+ * @summary The agreed delivery or pickup window's change history
+ */
+export const listOrderDeliveryWindowChanges = async (id: string, options?: RequestInit): Promise<DeliveryWindowHistoryResponse> => {
+
+  return customFetch<DeliveryWindowHistoryResponse>(getListOrderDeliveryWindowChangesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOrderDeliveryWindowChangesQueryKey = (id: string,) => {
+    return [
+    `/api/admin/orders/${id}/delivery-window/history`
+    ] as const;
+    }
+
+
+export const getListOrderDeliveryWindowChangesQueryOptions = <TData = Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOrderDeliveryWindowChangesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>> = ({ signal }) => listOrderDeliveryWindowChanges(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListOrderDeliveryWindowChangesQueryResult = NonNullable<Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>>
+export type ListOrderDeliveryWindowChangesQueryError = ErrorType<void>
+
+
+/**
+ * @summary The agreed delivery or pickup window's change history
+ */
+
+export function useListOrderDeliveryWindowChanges<TData = Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOrderDeliveryWindowChanges>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListOrderDeliveryWindowChangesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
 export const getLogOrderCallUrl = (id: string,) => {
 
 
@@ -14596,6 +14821,78 @@ export const useBulkSetProductFlag = <TError = ErrorType<ErrorResponse | BulkFla
       return useMutation(getBulkSetProductFlagMutationOptions(options));
     }
 
+export const getBulkSetProductStatusUrl = () => {
+
+
+
+
+  return `/api/admin/products/bulk-status`
+}
+
+/**
+ * #658. Sets the status of each product on its own: one that cannot change is reported in failed with the database's reason (product_in_gift_box with the boxes in detail, gift_box_batch_open, plan_limit_reached) and the others still change. Each changed product writes hide_product, archive_product or restore_product to the store's log. Restore means status active.
+ * @summary Hide, archive or restore products
+ */
+export const bulkSetProductStatus = async (bulkStatusRequest: BulkStatusRequest, options?: RequestInit): Promise<BulkStatusResult> => {
+
+  return customFetch<BulkStatusResult>(getBulkSetProductStatusUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      bulkStatusRequest,)
+  }
+);}
+
+
+
+
+export const getBulkSetProductStatusMutationOptions = <TError = ErrorType<ErrorResponse | BulkStatusResult>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkSetProductStatus>>, TError,{data: BodyType<BulkStatusRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof bulkSetProductStatus>>, TError,{data: BodyType<BulkStatusRequest>}, TContext> => {
+
+const mutationKey = ['bulkSetProductStatus'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bulkSetProductStatus>>, {data: BodyType<BulkStatusRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  bulkSetProductStatus(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BulkSetProductStatusMutationResult = NonNullable<Awaited<ReturnType<typeof bulkSetProductStatus>>>
+    export type BulkSetProductStatusMutationBody = BodyType<BulkStatusRequest>
+    export type BulkSetProductStatusMutationError = ErrorType<ErrorResponse | BulkStatusResult>
+
+    /**
+ * @summary Hide, archive or restore products
+ */
+export const useBulkSetProductStatus = <TError = ErrorType<ErrorResponse | BulkStatusResult>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkSetProductStatus>>, TError,{data: BodyType<BulkStatusRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof bulkSetProductStatus>>,
+        TError,
+        {data: BodyType<BulkStatusRequest>},
+        TContext
+      > => {
+      return useMutation(getBulkSetProductStatusMutationOptions(options));
+    }
+
 export const getUpdateAdminProductUrl = (id: string,) => {
 
 
@@ -16035,78 +16332,6 @@ export const useReorderProductImages = <TError = ErrorType<ErrorResponse>,
       return useMutation(getReorderProductImagesMutationOptions(options));
     }
 
-export const getSearchProductImagesUrl = (id: string,) => {
-
-
-
-
-  return `/api/admin/products/${id}/images/search`
-}
-
-/**
- * @summary Search the web for product images
- */
-export const searchProductImages = async (id: string,
-    searchProductImagesRequest: SearchProductImagesRequest, options?: RequestInit): Promise<SearchProductImages200> => {
-
-  return customFetch<SearchProductImages200>(getSearchProductImagesUrl(id),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      searchProductImagesRequest,)
-  }
-);}
-
-
-
-
-export const getSearchProductImagesMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof searchProductImages>>, TError,{id: string;data: BodyType<SearchProductImagesRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof searchProductImages>>, TError,{id: string;data: BodyType<SearchProductImagesRequest>}, TContext> => {
-
-const mutationKey = ['searchProductImages'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof searchProductImages>>, {id: string;data: BodyType<SearchProductImagesRequest>}> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  searchProductImages(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type SearchProductImagesMutationResult = NonNullable<Awaited<ReturnType<typeof searchProductImages>>>
-    export type SearchProductImagesMutationBody = BodyType<SearchProductImagesRequest>
-    export type SearchProductImagesMutationError = ErrorType<ErrorResponse>
-
-    /**
- * @summary Search the web for product images
- */
-export const useSearchProductImages = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof searchProductImages>>, TError,{id: string;data: BodyType<SearchProductImagesRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
-        Awaited<ReturnType<typeof searchProductImages>>,
-        TError,
-        {id: string;data: BodyType<SearchProductImagesRequest>},
-        TContext
-      > => {
-      return useMutation(getSearchProductImagesMutationOptions(options));
-    }
-
 export const getLookupProductImagesByBarcodeUrl = (id: string,) => {
 
 
@@ -17076,6 +17301,521 @@ export function useListDeliveryMethods<TData = Awaited<ReturnType<typeof listDel
 
 
 
+
+export const getListDeliveryDaysUrl = (id: string,) => {
+
+
+
+
+  return `/api/delivery-methods/${id}/days`
+}
+
+/**
+ * #508. Public. Working days from the method's earliest day to today + 30, in Asia/Baku. Empty for an unknown or switched-off method.
+ * @summary The days and hours a customer can choose for a delivery method
+ */
+export const listDeliveryDays = async (id: string, options?: RequestInit): Promise<DeliveryDays> => {
+
+  return customFetch<DeliveryDays>(getListDeliveryDaysUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDeliveryDaysQueryKey = (id: string,) => {
+    return [
+    `/api/delivery-methods/${id}/days`
+    ] as const;
+    }
+
+
+export const getListDeliveryDaysQueryOptions = <TData = Awaited<ReturnType<typeof listDeliveryDays>>, TError = ErrorType<ErrorResponse>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeliveryDays>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDeliveryDaysQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDeliveryDays>>> = ({ signal }) => listDeliveryDays(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDeliveryDays>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListDeliveryDaysQueryResult = NonNullable<Awaited<ReturnType<typeof listDeliveryDays>>>
+export type ListDeliveryDaysQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary The days and hours a customer can choose for a delivery method
+ */
+
+export function useListDeliveryDays<TData = Awaited<ReturnType<typeof listDeliveryDays>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeliveryDays>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListDeliveryDaysQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetDeliveryScheduleUrl = () => {
+
+
+
+
+  return `/api/admin/delivery-schedule`
+}
+
+/**
+ * #506, #508. Owner only. Closed days from today on. The cutoff and the working weekdays are store settings.
+ * @summary The store's closed days and hours for pickup and delivery
+ */
+export const getDeliverySchedule = async ( options?: RequestInit): Promise<DeliverySchedule> => {
+
+  return customFetch<DeliverySchedule>(getGetDeliveryScheduleUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDeliveryScheduleQueryKey = () => {
+    return [
+    `/api/admin/delivery-schedule`
+    ] as const;
+    }
+
+
+export const getGetDeliveryScheduleQueryOptions = <TData = Awaited<ReturnType<typeof getDeliverySchedule>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDeliverySchedule>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDeliveryScheduleQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeliverySchedule>>> = ({ signal }) => getDeliverySchedule({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDeliverySchedule>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDeliveryScheduleQueryResult = NonNullable<Awaited<ReturnType<typeof getDeliverySchedule>>>
+export type GetDeliveryScheduleQueryError = ErrorType<void>
+
+
+/**
+ * @summary The store's closed days and hours for pickup and delivery
+ */
+
+export function useGetDeliverySchedule<TData = Awaited<ReturnType<typeof getDeliverySchedule>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDeliverySchedule>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDeliveryScheduleQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAddDeliveryClosedDayUrl = () => {
+
+
+
+
+  return `/api/admin/delivery-schedule/closed-days`
+}
+
+/**
+ * #506. Owner only. A day that is closed already is not an error. affected_orders counts the open orders whose customer chose this day; they keep it until staff agree another one.
+ * @summary Close a day for pickup and delivery
+ */
+export const addDeliveryClosedDay = async (deliveryClosedDayInput: DeliveryClosedDayInput, options?: RequestInit): Promise<DeliverySchedule> => {
+
+  return customFetch<DeliverySchedule>(getAddDeliveryClosedDayUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      deliveryClosedDayInput,)
+  }
+);}
+
+
+
+
+export const getAddDeliveryClosedDayMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addDeliveryClosedDay>>, TError,{data: BodyType<DeliveryClosedDayInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addDeliveryClosedDay>>, TError,{data: BodyType<DeliveryClosedDayInput>}, TContext> => {
+
+const mutationKey = ['addDeliveryClosedDay'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addDeliveryClosedDay>>, {data: BodyType<DeliveryClosedDayInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  addDeliveryClosedDay(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddDeliveryClosedDayMutationResult = NonNullable<Awaited<ReturnType<typeof addDeliveryClosedDay>>>
+    export type AddDeliveryClosedDayMutationBody = BodyType<DeliveryClosedDayInput>
+    export type AddDeliveryClosedDayMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Close a day for pickup and delivery
+ */
+export const useAddDeliveryClosedDay = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addDeliveryClosedDay>>, TError,{data: BodyType<DeliveryClosedDayInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof addDeliveryClosedDay>>,
+        TError,
+        {data: BodyType<DeliveryClosedDayInput>},
+        TContext
+      > => {
+      return useMutation(getAddDeliveryClosedDayMutationOptions(options));
+    }
+
+export const getRemoveDeliveryClosedDayUrl = (day: string,) => {
+
+
+
+
+  return `/api/admin/delivery-schedule/closed-days/${day}`
+}
+
+/**
+ * #506. Owner only. A day that is not closed is not an error.
+ * @summary Open a closed day again
+ */
+export const removeDeliveryClosedDay = async (day: string, options?: RequestInit): Promise<DeliverySchedule> => {
+
+  return customFetch<DeliverySchedule>(getRemoveDeliveryClosedDayUrl(day),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getRemoveDeliveryClosedDayMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeDeliveryClosedDay>>, TError,{day: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeDeliveryClosedDay>>, TError,{day: string}, TContext> => {
+
+const mutationKey = ['removeDeliveryClosedDay'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeDeliveryClosedDay>>, {day: string}> = (props) => {
+          const {day} = props ?? {};
+
+          return  removeDeliveryClosedDay(day,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveDeliveryClosedDayMutationResult = NonNullable<Awaited<ReturnType<typeof removeDeliveryClosedDay>>>
+
+    export type RemoveDeliveryClosedDayMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Open a closed day again
+ */
+export const useRemoveDeliveryClosedDay = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeDeliveryClosedDay>>, TError,{day: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof removeDeliveryClosedDay>>,
+        TError,
+        {day: string},
+        TContext
+      > => {
+      return useMutation(getRemoveDeliveryClosedDayMutationOptions(options));
+    }
+
+export const getCreateDeliverySlotUrl = () => {
+
+
+
+
+  return `/api/admin/delivery-schedule/slots`
+}
+
+/**
+ * #508. Owner only. Once a kind has hours, a customer who picks a day must pick hours too.
+ * @summary Add hours for pickup or for delivery
+ */
+export const createDeliverySlot = async (deliverySlotInput: DeliverySlotInput, options?: RequestInit): Promise<DeliverySchedule> => {
+
+  return customFetch<DeliverySchedule>(getCreateDeliverySlotUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      deliverySlotInput,)
+  }
+);}
+
+
+
+
+export const getCreateDeliverySlotMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDeliverySlot>>, TError,{data: BodyType<DeliverySlotInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDeliverySlot>>, TError,{data: BodyType<DeliverySlotInput>}, TContext> => {
+
+const mutationKey = ['createDeliverySlot'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDeliverySlot>>, {data: BodyType<DeliverySlotInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createDeliverySlot(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDeliverySlotMutationResult = NonNullable<Awaited<ReturnType<typeof createDeliverySlot>>>
+    export type CreateDeliverySlotMutationBody = BodyType<DeliverySlotInput>
+    export type CreateDeliverySlotMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Add hours for pickup or for delivery
+ */
+export const useCreateDeliverySlot = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDeliverySlot>>, TError,{data: BodyType<DeliverySlotInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createDeliverySlot>>,
+        TError,
+        {data: BodyType<DeliverySlotInput>},
+        TContext
+      > => {
+      return useMutation(getCreateDeliverySlotMutationOptions(options));
+    }
+
+export const getUpdateDeliverySlotUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/delivery-schedule/slots/${id}`
+}
+
+/**
+ * #508. Owner only. Orders already placed keep the hours they were placed with.
+ * @summary Change a slot's hours or its number of orders
+ */
+export const updateDeliverySlot = async (id: string,
+    deliverySlotUpdate: DeliverySlotUpdate, options?: RequestInit): Promise<DeliverySchedule> => {
+
+  return customFetch<DeliverySchedule>(getUpdateDeliverySlotUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      deliverySlotUpdate,)
+  }
+);}
+
+
+
+
+export const getUpdateDeliverySlotMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDeliverySlot>>, TError,{id: string;data: BodyType<DeliverySlotUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDeliverySlot>>, TError,{id: string;data: BodyType<DeliverySlotUpdate>}, TContext> => {
+
+const mutationKey = ['updateDeliverySlot'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDeliverySlot>>, {id: string;data: BodyType<DeliverySlotUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateDeliverySlot(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDeliverySlotMutationResult = NonNullable<Awaited<ReturnType<typeof updateDeliverySlot>>>
+    export type UpdateDeliverySlotMutationBody = BodyType<DeliverySlotUpdate>
+    export type UpdateDeliverySlotMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Change a slot's hours or its number of orders
+ */
+export const useUpdateDeliverySlot = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDeliverySlot>>, TError,{id: string;data: BodyType<DeliverySlotUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateDeliverySlot>>,
+        TError,
+        {id: string;data: BodyType<DeliverySlotUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateDeliverySlotMutationOptions(options));
+    }
+
+export const getDeleteDeliverySlotUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/delivery-schedule/slots/${id}`
+}
+
+/**
+ * #508. Owner only. Orders keep their hours.
+ * @summary Delete a slot
+ */
+export const deleteDeliverySlot = async (id: string, options?: RequestInit): Promise<DeliverySchedule> => {
+
+  return customFetch<DeliverySchedule>(getDeleteDeliverySlotUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteDeliverySlotMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDeliverySlot>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteDeliverySlot>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteDeliverySlot'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDeliverySlot>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteDeliverySlot(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteDeliverySlotMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDeliverySlot>>>
+
+    export type DeleteDeliverySlotMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Delete a slot
+ */
+export const useDeleteDeliverySlot = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDeliverySlot>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteDeliverySlot>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteDeliverySlotMutationOptions(options));
+    }
 
 export const getListAdminDeliveryMethodsUrl = () => {
 

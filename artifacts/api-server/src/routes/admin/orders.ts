@@ -1,10 +1,13 @@
 import { Router } from "express";
 import { z } from "zod";
+import { MANAGE_ORDER_STATUSES, orderNo, parseOrderNumberSearch } from "@workspace/common";
 import { UpdateOrderNotesBody, UpdateOrderStatusBody as GeneratedUpdateOrderStatusBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
+import { confirmOrderWithWindow, isDeliveryWindowOk } from "../../lib/delivery-time";
 import { requireTeam, guard, can } from "../../middlewares/requireTeam";
-import { queueNotification } from "../../lib/notifications";
+import { isNotificationAllowed, queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
+import { captureServerEvent } from "../../lib/posthog";
 import { cancelOrder, setOrderStatus, setOrderStatusWithFee, setPickupOrderDelivered } from "../../lib/rpc";
 import { isOrderStatusTransitionAllowed, ORDER_STATUSES } from "../../lib/order-status";
 import { sendDbError, sendInternalError } from "../../lib/db-error";
@@ -25,10 +28,11 @@ export function csvCell(value: unknown): string {
 }
 
 export function buildOrdersCsv(orders: Array<Record<string, unknown>>): string {
-  const headers = ["Order ID", "Status", "Customer Name", "Phone", "Address", "Notes", "Total (AZN)", "Discount (AZN)", "Delivery (AZN)", "Date",
+  const headers = ["Order No", "Status", "Customer Name", "Phone", "Address", "Notes", "Total (AZN)", "Discount (AZN)", "Delivery (AZN)", "Date",
     "Cancel reason", "Cancelled by"];
   const rows = orders.map((o) => [
-    String(o.id ?? "").slice(0, 8).toUpperCase(),
+    // #715: the store's running number ("1001"), the one staff say on the phone.
+    orderNo({ id: String(o.id ?? ""), order_number: o.order_number as number | null | undefined }),
     o.status ?? "",
     o.customer_name ?? "",
     o.customer_phone ?? "",
@@ -60,6 +64,9 @@ function buildExportOrderSearchOrFilter(rawSearch: string): string {
   const term = quotePostgrestValue(`%${escapeIlike(trimmed)}%`);
   const clauses = [`customer_name.ilike.${term}`, `customer_phone.ilike.${term}`];
   const bare = trimmed.startsWith("#") ? trimmed.slice(1) : trimmed;
+  // #715: "1001" or "#1001" finds the order by its number; the old 8-character code still works.
+  const number = parseOrderNumberSearch(trimmed);
+  if (number !== null) clauses.push(`order_number.eq.${number}`);
   if (EXPORT_UUID_RE.test(bare)) {
     clauses.push(`id.eq.${bare.toLowerCase()}`);
   } else {
@@ -112,7 +119,7 @@ router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void>
   const { data: orders, error } = await fetchAllPaged<Record<string, unknown>>(async (rangeFrom, rangeTo) => {
     let query = ctx.admin
       .from("orders")
-      .select("id, status, total_azn, discount_azn, delivery_fee_azn, customer_name, customer_phone, delivery_address, notes, created_at")
+      .select("id, order_number, status, total_azn, discount_azn, delivery_fee_azn, customer_name, customer_phone, delivery_address, notes, created_at")
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .range(rangeFrom, rangeTo);
@@ -209,8 +216,8 @@ const UpdateOrderStatusBody = GeneratedUpdateOrderStatusBody.refine((data) => da
   });
 
 // S10 (rules §1): orders.manage moves an order along its delivery; any other status (a cancel, back to pending) needs
-// orders.cancel and a typed fee needs orders.delivery_fee (#538 §4.3, §9.2).
-const SELLER_STATUSES = new Set(["phone_verified", "preparing", "ready_for_dispatch", "shipped", "delivered", "refused_at_delivery"]);
+// orders.cancel and a typed fee needs orders.delivery_fee (#538 §4.3, §9.2). The admin UI reads the same list (#543).
+const MANAGE_STATUSES: ReadonlySet<string> = new Set(MANAGE_ORDER_STATUSES);
 
 router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders/:id/status"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
@@ -220,14 +227,24 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
     res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
-  const { status, delivery_fee_azn, refused_lines, pickup_payment_method, cancel_reason } = parsed.data;
+  const { status, delivery_fee_azn, refused_lines, pickup_payment_method, cancel_reason, delivery_window } = parsed.data;
+  if (delivery_window !== undefined) {
+    if (status !== "phone_verified") {
+      res.status(400).json({ error: "delivery_window_only_at_acceptance" });
+      return;
+    }
+    if (!isDeliveryWindowOk(delivery_window)) {
+      res.status(400).json({ error: "invalid_delivery_window" });
+      return;
+    }
+  }
   // #493: a failed delivery attempt needs its reason, which the attempt endpoint records (#496), not a bare status.
   if (status === "delivery_failed") {
     res.status(409).json({ error: "invalid_status_transition" });
     return;
   }
   if ((delivery_fee_azn !== undefined && !can(req, "orders.delivery_fee"))
-    || (status !== undefined && !SELLER_STATUSES.has(status) && !can(req, "orders.cancel"))) {
+    || (status !== undefined && !MANAGE_STATUSES.has(status) && !can(req, "orders.cancel"))) {
     res.status(403).json({ error: "missing_permission" });
     return;
   }
@@ -238,8 +255,8 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
   }
   const admin = ctx.admin;
 
-  // Pre-validate status transition before committing delivery_fee_azn when both are sent.
-  if (delivery_fee_azn !== undefined && status !== undefined) {
+  // Pre-validate status transition before committing delivery_fee_azn or delivery_window.
+  if (status !== undefined && (delivery_fee_azn !== undefined || delivery_window !== undefined)) {
     const { data: current, error: curErr } = await admin
       .from("orders")
       .select("id, status, is_pickup")
@@ -256,6 +273,10 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
     }
     if (!current) {
       res.status(404).json({ error: "not_found" });
+      return;
+    }
+    if (delivery_window !== undefined && current.status !== "pending") {
+      res.status(400).json({ error: "delivery_window_only_at_acceptance" });
       return;
     }
     // The store's preparing setting is the database's to check; the pre-check only knows the order's own kind.
@@ -306,16 +327,30 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
   let currentTotal: number | null = null;
 
   if (status !== undefined) {
-    const withFee = delivery_fee_azn !== undefined
+    const withWindow = delivery_window !== undefined
+      ? await confirmOrderWithWindow(
+          admin,
+          rawId,
+          ctx.user.id,
+          delivery_window,
+          delivery_fee_azn !== undefined ? Number(delivery_fee_azn) : undefined,
+        )
+      : null;
+    const withFee = !withWindow && delivery_fee_azn !== undefined
       ? await setOrderStatusWithFee(admin, rawId, status, ctx.user.id, Number(delivery_fee_azn), refused_lines)
       : null;
-    const { data: statusRes, error: statusErr } = withFee
+    const { data: statusRes, error: statusErr } = withWindow
+      ?? withFee
       ?? (pickup_payment_method !== undefined
         ? await setPickupOrderDelivered(admin, rawId, pickup_payment_method, ctx.user.id)
         : status === "cancelled" && cancel_reason !== undefined
           ? await cancelOrder(admin, rawId, ctx.user.id, cancel_reason.trim())
           : await setOrderStatus(admin, rawId, status, ctx.user.id, refused_lines));
-    if (withFee?.data) feeChanged = toQ(withFee.data.old_fee) !== toQ(withFee.data.new_fee);
+    if (withWindow?.data && delivery_fee_azn !== undefined) {
+      feeChanged = toQ(withWindow.data.old_fee) !== toQ(withWindow.data.delivery_fee_azn);
+    } else if (withFee?.data) {
+      feeChanged = toQ(withFee.data.old_fee) !== toQ(withFee.data.new_fee);
+    }
 
     if (statusErr) {
       const code = statusErr.code ?? "";
@@ -399,6 +434,12 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
       entityId: rawId,
       details: { old_status: oldStatus, status, ...(cancel_reason?.trim() ? { cancel_reason: cancel_reason.trim() } : {}) },
     });
+    captureServerEvent({
+      distinctId: ctx.user.id,
+      event: "order_status_changed",
+      storeId: req.store?.id,
+      properties: { order_id: rawId, from_status: oldStatus, to_status: status },
+    });
   }
 
   // Read order contact/totals for notifications (and response when only fee changed)
@@ -424,43 +465,19 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
   }
   const effectiveOldStatus = oldStatus ?? order.status;
 
-  // 3. Notifications
-  if (order.customer_phone) {
-    if (status !== undefined && status !== effectiveOldStatus) {
-      if (status === "phone_verified") {
-        queueNotification({
-          type: "status_changed",
-          recipient: order.customer_phone,
-          payload: {
-            order_id: rawId,
-            status,
-            old_status: effectiveOldStatus,
-            delivery_fee: currentFee,
-            total: currentTotal,
-          },
-        }).catch(() => {});
-      } else {
-        queueNotification({
-          type: "status_changed",
-          recipient: order.customer_phone,
-          payload: { order_id: rawId, status, old_status: effectiveOldStatus },
-        }).catch(() => {});
-      }
-    }
-
-    // One fee message per change: phone_verified carries it when this request moves there.
-    const phoneVerifiedMoved = status === "phone_verified" && status !== effectiveOldStatus;
-    if (feeChanged && !phoneVerifiedMoved) {
-      queueNotification({
-        type: "delivery_fee_set",
-        recipient: order.customer_phone,
-        payload: {
-          order_id: rawId,
-          delivery_fee: currentFee ?? Number(delivery_fee_azn),
-          total: currentTotal,
-        },
-      }).catch(() => {});
-    }
+  // 3. Notifications (#615 Part A: customer receives only `shipped` with the final order).
+  if (order.customer_phone && status === "shipped" && status !== effectiveOldStatus) {
+    queueNotification({
+      type: "status_changed",
+      recipient: order.customer_phone,
+      payload: {
+        order_id: rawId,
+        status,
+        old_status: effectiveOldStatus,
+        delivery_fee: currentFee,
+        total: currentTotal,
+      },
+    }).catch(() => {});
   }
 
   res.json({ success: true, delivery_fee: currentFee, total: currentTotal });
@@ -535,7 +552,11 @@ router.get("/admin/orders/:id/notifications", requireAdmin, async (req, res): Pr
       .order("created_at", { ascending: false })
       .order("id", { ascending: false });
     if (error) throw error;
-    res.json(data ?? []);
+    // #615: the resend button shows only for a failed message that may still be sent (one rule, in notifications.ts).
+    res.json((data ?? []).map((n: { status: string; type: string; payload: Record<string, unknown> | null }) => ({
+      ...n,
+      retryable: n.status === "failed" && isNotificationAllowed(n.type, n.payload),
+    })));
   } catch (err) {
     req.log.warn({ err, orderId: req.params.id }, "Failed to fetch notifications");
     res.json([]);

@@ -1,11 +1,10 @@
 # Database Agent Guidelines
 
 This directory holds the schema: `migrations/` (the baseline and everything after it), the generated
-`schema.snapshot.txt` (read it first), and `archive/` (old pre-baseline and control-plane chains:
+`schema.snapshot.txt` (grep it, 1 MB), and `archive/` (old pre-baseline and control-plane chains:
 read-only history, never applied or edited). The control plane is schema `control_plane`, server-only
 (docs/archive/design-notes/control-plane-schema.md).
-Loaded by scope, so these rules apply to any SQL work here. Never run a migration against a
-production project — local or branch database only.
+Never run a migration against a production project — local or branch database only.
 
 ## Non-negotiable
 - One concern per migration file. Do not bundle a table creation with an unrelated backfill.
@@ -20,8 +19,7 @@ production project — local or branch database only.
   objects and grants, not rows.
 - A migration that inserts rows a new store needs also needs a pgTAP test for them
   (`default_rows.test.sql`). The squash once lost all of them, unnoticed.
-- Migrations must be forward-only. Never edit a migration that is already committed to `main`;
-  write a new one.
+- Forward-only: never edit a migration already committed to `main`; write a new one.
 - A migration must apply cleanly to an empty database **and** to a database holding existing rows.
   State which in the design note.
 
@@ -40,8 +38,8 @@ Some tables in this schema are append-only ledgers. For those:
 
 ## Before you finish
 - Test database behaviour with pgTAP in `supabase/tests/` (`pnpm exec supabase test db`, local
-  stack). A TypeScript copy of a function's logic does not test the function.
-- Apply the migration locally and confirm the app still boots.
+  stack). A TypeScript copy of a function's logic does not test the function. Test UUIDs are hex.
+- Apply the migration locally (risky SQL in a rolled-back transaction first) and confirm the app still boots.
 - If the schema changed in a way the OpenAPI spec describes, regenerate:
   `pnpm --filter @workspace/api-spec run codegen`.
 - Run `pnpm run audit:invariants`.

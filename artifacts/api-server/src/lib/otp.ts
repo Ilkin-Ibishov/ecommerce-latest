@@ -13,7 +13,7 @@ function asJsonObject(value: Json | null | undefined): { [key: string]: Json | u
 const OTP_TTL_MINUTES = 5;
 const COOLDOWN_SECONDS = 60;
 const MAX_REQUESTS_PER_HOUR = 5;
-const MAX_REQUESTS_PER_DAY = 10;
+const MAX_REQUESTS_PER_DAY = 5;
 const MAX_VERIFY_ATTEMPTS = 5;
 
 const IS_DEV = !isProductionRuntime();
@@ -119,11 +119,26 @@ export function devGetLastOTP(storeId: string, phone: string, namespace?: string
   return entry.code;
 }
 
+/** Seconds until this number may get a new code, read from its latest send (otp_send_log, as request_otp_code counts); the full cooldown when unknown. */
+async function cooldownLeft(storeId: string, dbPhone: string): Promise<number> {
+  const { data } = await getAdminSupabase()
+    .from("otp_send_log")
+    .select("created_at")
+    .eq("store_id", storeId)
+    .eq("phone", dbPhone)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!data?.created_at) return COOLDOWN_SECONDS;
+  const left = Math.ceil((new Date(data.created_at).getTime() + COOLDOWN_SECONDS * 1000 - Date.now()) / 1000);
+  return Math.min(COOLDOWN_SECONDS, Math.max(1, left));
+}
+
 export async function requestOTP(
   storeId: string,
   phone: string,
   namespace?: string,
-): Promise<{ allowed: boolean; reason?: string; code?: string }> {
+): Promise<{ allowed: boolean; reason?: string; code?: string; retryAfterSeconds?: number }> {
   const dbPhone = scopedPhone(phone, namespace);
   if (IS_DEV) {
     const now = Date.now();
@@ -133,7 +148,8 @@ export async function requestOTP(
       const recent = (devSendHistory.get(key) ?? []).filter((ts) => ts >= now - 24 * 60 * 60 * 1000);
       devSendHistory.set(key, recent);
       if (recent.length > 0 && now - recent[recent.length - 1] < COOLDOWN_SECONDS * 1000) {
-        return { allowed: false, reason: "cooldown" };
+        const retryAfterSeconds = Math.max(1, Math.ceil((COOLDOWN_SECONDS * 1000 - (now - recent[recent.length - 1])) / 1000));
+        return { allowed: false, reason: "cooldown", retryAfterSeconds };
       }
       if (recent.filter((ts) => ts >= oneHourAgo).length >= MAX_REQUESTS_PER_HOUR) {
         return { allowed: false, reason: "rate_limit_hour" };
@@ -172,9 +188,11 @@ export async function requestOTP(
   }
   const result = asJsonObject(data);
   if (!result.allowed) {
+    const reason = typeof result.reason === "string" ? result.reason : "cooldown";
     return {
       allowed: false,
-      reason: typeof result.reason === "string" ? result.reason : "cooldown",
+      reason,
+      ...(reason === "cooldown" ? { retryAfterSeconds: await cooldownLeft(storeId, dbPhone) } : {}),
     };
   }
   return { allowed: true, code };

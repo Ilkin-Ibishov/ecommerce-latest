@@ -1,46 +1,56 @@
-import { useRef, useState } from "react";
-import { Crosshair, MapPin } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Crosshair, Loader2, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { useI18n } from "@/lib/i18n/context";
-import { mapsBrowserKey } from "@/lib/maps/google-maps";
+import { mapSearchKey, reverseGeocode } from "@/lib/maps/geoapify";
 import { isInAzerbaijan, roundCoord, type DeliveryPin } from "@/lib/maps/location";
 import { MapPlaceSearch } from "./MapPlaceSearch";
 import { useMapPin } from "./useMapPin";
 
 interface MapPinPickerProps {
   value: DeliveryPin | null;
+  city?: string;
   onChange: (pin: DeliveryPin | null) => void;
-  /** A picked suggestion's address text; checkout fills its address field with it when that field is empty. */
+  /** Address text from reverse-geocoding "My location"; checkout fills the input only when it is empty. */
   onAddressSuggested?: (address: string) => void;
+  /** The place the customer picked in the search: an explicit choice, so checkout puts it into the address. */
+  onAddressPicked?: (address: string) => void;
   idPrefix: string;
 }
 
 type Problem = "outside" | "locationDenied" | null;
 
+const PROBLEM_KEYS = {
+  outside: "Delivery.mapOutside",
+  locationDenied: "Delivery.mapLocationDenied",
+} as const;
+
 /**
- * #502 (docs/design-notes/delivery-v2-phase-2.md §2.3, spec FR-17): an optional map pin under the text address. The
- * map loads only when the customer opens it. They can search an address (Google suggestions in Azerbaijan), click or
- * drag the pin, or use their own location. Without a key, or when the map fails, the text address alone is used, as
- * before. The pin never replaces the text address, which stays required.
+ * #595 (docs/archive/design-notes/free-checkout-map.md): free cardless map pin picker (MapLibre GL JS + OpenFreeMap).
+ * Both "Mark on the map" and one-tap "My location" are always visible under the address field; address search and
+ * reverse geocoding activate when VITE_MAP_SEARCH_KEY is set. The text address stays required.
  */
-export function MapPinPicker({ value, onChange, onAddressSuggested, idPrefix }: MapPinPickerProps) {
+export function MapPinPicker({ value, city, onChange, onAddressSuggested, onAddressPicked, idPrefix }: MapPinPickerProps) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const [problem, setProblem] = useState<Problem>(null);
   const [locating, setLocating] = useState(false);
   const container = useRef<HTMLDivElement | null>(null);
+  const reverseAbort = useRef<AbortController | null>(null);
   const language = locale === "ru" ? "ru" : locale === "en" ? "en" : "az";
+  const hasSearchKey = Boolean(mapSearchKey());
   const change = (pin: DeliveryPin | null) => { setProblem(null); onChange(pin); };
-  const { status, api, focus } = useMapPin({
-    open, container, value, onChange: change, onOutside: () => setProblem("outside"), language,
+  const { status, focus } = useMapPin({
+    open, container, value, city, onChange: change, onOutside: () => setProblem("outside"),
   });
 
-  if (!mapsBrowserKey()) return null;
+  useEffect(() => () => { reverseAbort.current?.abort(); }, []);
 
   const locate = () => {
     if (!navigator.geolocation) { setProblem("locationDenied"); return; }
     setLocating(true);
+    setProblem(null);
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         setLocating(false);
@@ -48,50 +58,85 @@ export function MapPinPicker({ value, onChange, onAddressSuggested, idPrefix }: 
         if (!isInAzerbaijan(point)) { setProblem("outside"); return; }
         change({ ...point, source: "pin" });
         focus();
+        setOpen(true);
+        if (hasSearchKey && onAddressSuggested) {
+          reverseAbort.current?.abort();
+          const controller = new AbortController();
+          reverseAbort.current = controller;
+          void reverseGeocode({ lat: point.lat, lng: point.lng, language, signal: controller.signal }).then((address) => {
+            if (!controller.signal.aborted && address) onAddressSuggested(address);
+          });
+        }
       },
       () => { setLocating(false); setProblem("locationDenied"); },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     );
   };
 
+  const locateButton = (
+    <Button type="button" variant="outline" onClick={locate} disabled={locating} aria-busy={locating}>
+      {locating ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Crosshair aria-hidden="true" />}
+      {locating ? t("Delivery.mapLocating") : t("Delivery.mapMyLocation")}
+    </Button>
+  );
+
   if (!open) {
     return (
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" onClick={() => setOpen(true)}>
-          <MapPin aria-hidden="true" />
-          {value ? t("Delivery.mapChange") : t("Delivery.mapOpen")}
-        </Button>
-        {value && <span className="text-sm text-muted-foreground">{t("Delivery.mapPinSet")}</span>}
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+            <MapPin aria-hidden="true" />
+            {value ? t("Delivery.mapChange") : t("Delivery.mapOpen")}
+          </Button>
+          {locateButton}
+          {value && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+              <Check aria-hidden="true" className="size-3.5" />
+              {t("Delivery.mapPinSet")}
+            </span>
+          )}
+        </div>
+        {problem && <Notice tone="warning">{t(PROBLEM_KEYS[problem])}</Notice>}
       </div>
     );
   }
 
   return (
-    <div className="space-y-2" aria-label={t("Delivery.mapTitle")} role="group">
+    <div className="space-y-2.5 rounded-xl border border-border bg-card p-3" aria-label={t("Delivery.mapTitle")} role="group">
+      {/* Search needs no WebGL, so it stays when the map itself fails to load. */}
+      {hasSearchKey && (
+        <MapPlaceSearch
+          idPrefix={idPrefix} language={language} city={city} onOutside={() => setProblem("outside")}
+          onPick={(pin, address) => { change(pin); focus(); (onAddressPicked ?? onAddressSuggested)?.(address); }}
+        />
+      )}
       {status === "failed" ? (
         <Notice tone="warning">{t("Delivery.mapFailed")}</Notice>
       ) : (
         <>
-          {api && (
-            <MapPlaceSearch
-              api={api} idPrefix={idPrefix} language={language} onOutside={() => setProblem("outside")}
-              onPick={(pin, address) => { change(pin); focus(); onAddressSuggested?.(address); }}
-            />
-          )}
-          <div ref={container} className="h-60 w-full overflow-hidden rounded-[10px] bg-muted" data-testid={`${idPrefix}-map`} />
+          <div className="relative h-60 w-full overflow-hidden rounded-[10px] border border-border bg-muted">
+            <div ref={container} className="h-full w-full" data-testid={`${idPrefix}-map`} />
+            {status === "loading" && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 bg-muted/80 text-sm text-muted-foreground">
+                <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                {t("Delivery.mapLoading")}
+              </div>
+            )}
+          </div>
           <p className="text-[13px] text-muted-foreground">{status === "loading" ? t("Delivery.mapLoading") : t("Delivery.mapHint")}</p>
         </>
       )}
-      {problem && <Notice tone="warning">{t(problem === "outside" ? "Delivery.mapOutside" : "Delivery.mapLocationDenied")}</Notice>}
-      <div className="flex flex-wrap gap-2">
-        {status !== "failed" && (
-          <Button type="button" variant="outline" onClick={locate} disabled={locating}>
-            <Crosshair aria-hidden="true" />
-            {t("Delivery.mapMyLocation")}
+      {problem && <Notice tone="warning">{t(PROBLEM_KEYS[problem])}</Notice>}
+      <div className="flex flex-wrap items-center gap-2">
+        {locateButton}
+        {value && (
+          <Button type="button" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => change(null)}>
+            {t("Delivery.mapClear")}
           </Button>
         )}
-        {value && <Button type="button" variant="ghost" onClick={() => change(null)}>{t("Delivery.mapClear")}</Button>}
-        <Button type="button" variant="ghost" onClick={() => setOpen(false)}>{t("Delivery.mapDone")}</Button>
+        <Button type="button" variant="secondary" className="ml-auto" onClick={() => setOpen(false)}>
+          {t("Delivery.mapDone")}
+        </Button>
       </div>
     </div>
   );

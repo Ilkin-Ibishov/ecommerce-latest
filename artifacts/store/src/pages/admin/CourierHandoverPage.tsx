@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearch } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
@@ -10,6 +11,9 @@ import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { toCents } from "@/components/admin/counter/payments";
 import { cashGet, cashPost, newClientKey, whatsappLink } from "@/components/admin/cash/cash-api";
 import { formatDateTime } from "@/lib/format-date";
+import { formatAzn } from "@/lib/format-money";
+import { MobileRows } from "@/components/admin/MobileRows";
+import { fetchCourierHeld, type CourierHeld } from "@/components/admin/cash/courier-held";
 import { CourierOrdersTable, type Selection, type SettleOrder } from "@/components/admin/cash/CourierOrdersTable";
 import { useCashAction } from "@/components/admin/cash/use-cash-action";
 
@@ -29,7 +33,9 @@ export default function CourierHandoverPage() {
   // #541: the shortfall, debt and extra notes are money details (money.view); saving needs counter.manage.
   const seesMoney = can("money.view");
   const [couriers, setCouriers] = useState<Courier[]>([]);
-  const [courier, setCourier] = useState("");
+  // Pul v2: "Təhvil al" on Alınacaq pul opens this page with that courier picked (?courier=<id>).
+  const picked = new URLSearchParams(useSearch()).get("courier") ?? "";
+  const [courier, setCourier] = useState(picked);
   const [orders, setOrders] = useState<SettleOrder[]>([]);
   const [loading, setLoading] = useState(false);
   const [selection, setSelectionRaw] = useState<Selection>({});
@@ -39,12 +45,20 @@ export default function CourierHandoverPage() {
   const [tick, setTick] = useState(0);
   const [receipt, setReceipt] = useState<string | null>(null);
   const { busy, message, setMessage, run } = useCashAction();
+  const formRef = useRef<HTMLElement>(null);
   const setSelection = (s: Selection) => { setSelectionRaw(s); setKey(newClientKey()); };
   const setCash = (v: string) => { setCashRaw(v); setKey(newClientKey()); };
 
+  // Pul audit 2026-12-24: before a courier is picked, the page lists what each one holds, biggest first, so the owner
+  // sees whom to call; a tap picks that courier. Sellers without money.view see only the list of names.
+  const [held, setHeld] = useState<CourierHeld[] | null>(null);
   useEffect(() => {
     cashGet<{ items: Courier[] }>("/admin/couriers/cash").then((r) => setCouriers(r.items)).catch(() => setCouriers([]));
   }, []);
+  useEffect(() => {
+    if (courier || !seesMoney) return;
+    fetchCourierHeld().then((r) => setHeld(r.items)).catch(() => setHeld(null));
+  }, [courier, seesMoney, tick]);
   useEffect(() => {
     setSelectionRaw({});
     setOrders([]);
@@ -73,7 +87,7 @@ export default function CourierHandoverPage() {
     setKey(newClientKey());
     setTick((n) => n + 1);
     const saved = r.status === "waiting_owner" ? t("Admin.Cash.handoverWaits") : t("Admin.Cash.handoverSaved");
-    const azn = (n: number) => `${n.toFixed(2)} AZN`;
+    const azn = formatAzn;
     const notes = seesMoney ? [
       r.shortfall > 0 ? t("Admin.Cash.handoverShortfall").replace("{amount}", azn(r.shortfall)) : "",
       (r.debt_paid ?? 0) > 0 ? t("Admin.Cash.handoverDebtPaid").replace("{amount}", azn(r.debt_paid ?? 0)) : "",
@@ -92,14 +106,37 @@ export default function CourierHandoverPage() {
       <div className="w-full min-w-0 max-w-md">
       <Field label={t("Admin.Cash.courierLabel")} hint={couriers.length === 0 ? t("Admin.Cash.emptyCouriers") : undefined}>
         <NativeSelect value={courier} onChange={(e) => { setCourier(e.target.value); setMessage(null); setReceipt(null); }}>
-          <option value="">{t("Admin.Cash.choosePerson")}</option>
+          <option value="">{t("Admin.Cash.chooseCourier")}</option>
           {couriers.map((c) => <option key={c.courier_id} value={c.courier_id}>{c.full_name}</option>)}
         </NativeSelect>
       </Field>
       </div>
+      {!courier && held && (
+        <section aria-labelledby="courier-held-title" className="space-y-2 md:max-w-xl">
+          <h2 id="courier-held-title" className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Cash.heldTitle")}</h2>
+          {held.length === 0 ? <p className="text-sm text-muted-foreground">{t("Admin.Cash.heldNone")}</p> : (
+            <MobileRows rows={held} getRowKey={(c) => c.courier_id} render={(c) => ({
+              title: <button type="button" className="d-link text-left font-semibold" onClick={() => setCourier(c.courier_id)}>{c.full_name}</button>,
+              amount: <Money value={c.total} />,
+              meta: [t("Admin.Cash.heldOrders").replace("{n}", String(c.orders))],
+            })} />
+          )}
+        </section>
+      )}
       {courier && <CourierOrdersTable rows={orders} loading={loading} selection={selection} onChange={setSelection} />}
+      {courier && lines.length > 0 && can("counter.manage") && (
+        // Phones: with many orders the form is far below, so the picked count and cash stay in view until it.
+        <div className="sticky bottom-[calc(var(--admin-bottom-nav-h,0px)+0.75rem)] z-20 flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3 shadow-lg md:hidden">
+          <span className="text-sm font-medium text-ink">
+            {t("Admin.Cash.selectedBar").replace("{n}", String(lines.length)).replace("{amount}", formatAzn(expected))}
+          </span>
+          <Button type="button" size="sm" variant="accent" onClick={() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+            {t("Admin.Cash.goToHandover")}
+          </Button>
+        </div>
+      )}
       {courier && orders.length > 0 && can("counter.manage") && (
-        <section className="d-rise space-y-4 rounded-2xl bg-muted p-4 md:max-w-xl md:p-6">
+        <section ref={formRef} className="d-rise space-y-4 rounded-2xl bg-muted p-4 md:max-w-xl md:p-6">
           <p className="flex flex-col gap-1 text-sm text-muted-foreground">
             {t("Admin.Cash.expectedCash")}
             <Money value={expected} className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink" />

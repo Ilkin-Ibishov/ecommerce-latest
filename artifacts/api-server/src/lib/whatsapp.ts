@@ -8,6 +8,11 @@ import { isProductionRuntime } from "./runtime-env";
 import { getAdminSupabase } from "./supabase";
 import { platformCredentials, resolveCredentials, type Credentials } from "./messaging-credentials";
 import { config } from "./config";
+import { buildShippedMessage, loadShippedOrder, type ShippedOrder } from "./shipped-message";
+import { storePrimaryOrigin } from "./store-origins";
+import { createStoreDb } from "./store-db";
+import { loadOrderNumber } from "./order-number";
+import { orderNo } from "@workspace/common";
 
 type StoreCtx = { name: string; phone: string };
 
@@ -24,8 +29,6 @@ async function storeContext(storeId: string): Promise<StoreCtx> {
     return { name: "Mağaza", phone: "" };
   }
 }
-
-const contactLine = (ctx: StoreCtx, lead: string): string => (ctx.phone ? `\n${lead}${ctx.phone}` : "");
 
 async function sendWithCredentials(creds: Credentials | null, phone: string, message: string): Promise<{ ok: boolean; error?: string }> {
   if (!creds) {
@@ -72,15 +75,39 @@ async function sendMessage(storeId: string, phone: string, message: string): Pro
   return sendWithCredentials(await resolveCredentials(storeId), phone, message);
 }
 
+/** Minimal monthly usage record for sign-in codes (#615 Part E): no message text, no code, no phone. */
+async function recordOtpUsage(storeId: string, ok: boolean, error?: string): Promise<void> {
+  try {
+    const now = new Date().toISOString();
+    await (getAdminSupabase() as any).from("notifications").insert({
+      store_id: storeId,
+      user_id: null,
+      type: "otp_code",
+      channel: "whatsapp",
+      recipient: "",
+      payload: {},
+      status: ok ? "sent" : "failed",
+      attempts: 1,
+      last_attempt_at: now,
+      ...(ok ? { sent_at: now } : { error_message: error ?? "send_failed" }),
+    });
+  } catch {
+    // Usage counting must never block authentication.
+  }
+}
+
 /** Sends a verification code. Passing storeId=null sends via the platform sender without reading any store's name or credentials. */
 export async function sendWhatsAppOTP(storeId: string | null, phone: string, code: string): Promise<{ ok: boolean; error?: string }> {
   const senderName = storeId ? (await storeContext(storeId)).name : (config.platformDomain?.trim() || "Platform");
   const message =
     `${senderName}: Doğrulama kodunuz *${code}*. ` +
     `5 dəqiqə ərzində etibarlıdır. Heç kimlə paylaşmayın.`;
-  return storeId
-    ? sendMessage(storeId, phone, message)
-    : sendWithCredentials(platformCredentials(), phone, message);
+  if (!storeId) {
+    return sendWithCredentials(platformCredentials(), phone, message);
+  }
+  const result = await sendMessage(storeId, phone, message);
+  await recordOtpUsage(storeId, result.ok, result.error);
+  return result;
 }
 
 /** Tells the account holder their password changed, so a reset they did not ask for is noticed. */
@@ -99,38 +126,13 @@ export async function sendWhatsAppStaffInvite(storeId: string, phone: string, ad
   return sendMessage(storeId, phone, message);
 }
 
-/** Delivery-fee and grand-total lines shared by every message that states a known fee. */
-function feeAndTotalLines(deliveryFee: number, totalAzn: number): { feeLine: string; totalLine: string } {
-  const feeLine = Number(deliveryFee) > 0
-    ? `🚚 Çatdırılma: ${Number(deliveryFee).toFixed(2)} ₼`
-    : `🚚 Çatdırılma: pulsuz`;
-  const totalLine = `💵 Yekun: ${Number(totalAzn).toFixed(2)} ₼ — çatdırılmada nağd`;
-  return { feeLine, totalLine };
-}
-
-export async function sendWhatsAppOrderConfirmed(
-  storeId: string, phone: string,
-  orderId: string,
-  itemCount: number,
-  goodsAzn: number,
-  deliveryFee: number | null,
-  totalAzn: number,
-): Promise<{ ok: boolean; error?: string }> {
-  const ctx = await storeContext(storeId);
-  const shortId = orderId.slice(0, 8).toUpperCase();
-  let tail = `🚚 Çatdırılma: təsdiq zamanı bildirilir\n💵 Ödəniş: Çatdırılmada nağd`;
-  if (deliveryFee !== null) {
-    const { feeLine, totalLine } = feeAndTotalLines(deliveryFee, totalAzn);
-    tail = `${feeLine}\n${totalLine}`;
-  }
-  const message =
-    `✅ ${ctx.name}\n\n` +
-    `Sifariş #${shortId} qəbul edildi!\n` +
-    `📦 ${itemCount} məhsul · ${goodsAzn.toFixed(2)} ₼\n` +
-    `${tail}\n`+contactLine(ctx, "Sualınız üçün: ");
-  return sendMessage(storeId, phone, message);
-}
-
+/**
+ * #615 Parts A & B: the only customer order message is `shipped`. It carries the final items, delivery fee, total,
+ * what is still due at the door and, for an order with an account, a link to the customer's order page
+ * (`/{locale}/orders/:shortId`, which still requires sign-in). Which messages go at all is decided in
+ * notifications.ts (`isNotificationAllowed`). deliveryFee and totalAzn are the caller's figures, used only when the
+ * order cannot be read.
+ */
 export async function sendWhatsAppStatusUpdate(
   storeId: string, phone: string,
   orderId: string,
@@ -138,57 +140,21 @@ export async function sendWhatsAppStatusUpdate(
   deliveryFee?: number | null,
   totalAzn?: number,
 ): Promise<{ ok: boolean; error?: string }> {
-  const ctx = await storeContext(storeId);
-  const shortId = orderId.slice(0, 8).toUpperCase();
-
-  let phoneVerifiedMsg =
-    `📋 ${ctx.name} — Sifariş #${shortId}\n\n` +
-    `Sifarişiniz təsdiqləndi və hazırlanmağa başlandı.`;
-
-  if (deliveryFee !== null && deliveryFee !== undefined) {
-    const { feeLine, totalLine } = feeAndTotalLines(deliveryFee, totalAzn ?? 0);
-    phoneVerifiedMsg += `\n${feeLine}${totalAzn !== undefined ? `\n${totalLine}` : ""}`;
-  }
-
-  const statusMessages: Record<string, string> = {
-    phone_verified: phoneVerifiedMsg,
-    ready_for_dispatch:
-      `📦 ${ctx.name} — Sifariş #${shortId}\n\n` +
-      `Sifarişiniz hazırdır.`,
-    shipped:
-      `🚚 ${ctx.name} — Sifariş #${shortId}\n\n` +
-      `Sifarişiniz yola düşdü! Kuryerimiz sizə çatdıracaq.`,
-    delivered:
-      `🎉 ${ctx.name} — Sifariş #${shortId}\n\n` +
-      `Sifarişiniz çatdırıldı. ${ctx.name}-i seçdiyiniz üçün təşəkkür edirik!`,
-    refused_at_delivery:
-      `↩️ ${ctx.name} — Sifariş #${shortId}\n\n` +
-      `Sifarişiniz qəbul edilmədi və geri qaytarıldı.` +
-      contactLine(ctx, "Ətraflı məlumat üçün: "),
-    cancelled:
-      `❌ ${ctx.name} — Sifariş #${shortId}\n\n` +
-      `Sifarişiniz ləğv edildi.` +
-      contactLine(ctx, "Sualınız varsa: "),
+  if (status !== "shipped") return { ok: false, error: "notification_disabled" };
+  const [ctx, loaded, origin] = await Promise.all([
+    storeContext(storeId),
+    loadShippedOrder(getAdminSupabase(), storeId, orderId),
+    storePrimaryOrigin(storeId).catch(() => null),
+  ]);
+  const order: ShippedOrder = loaded ?? {
+    orderNumber: null,
+    items: [],
+    deliveryFee: deliveryFee ?? null,
+    totalAzn: totalAzn ?? null,
+    transferredAzn: 0,
+    hasAccount: false,
   };
-
-  const message = statusMessages[status];
-  if (!message) return { ok: true };
-  return sendMessage(storeId, phone, message);
-}
-
-export async function sendWhatsAppDeliveryFeeSet(
-  storeId: string, phone: string,
-  orderId: string,
-  deliveryFee: number,
-  totalAzn: number,
-): Promise<{ ok: boolean; error?: string }> {
-  const ctx = await storeContext(storeId);
-  const shortId = orderId.slice(0, 8).toUpperCase();
-  const { feeLine, totalLine } = feeAndTotalLines(deliveryFee, totalAzn);
-  const message =
-    `📋 ${ctx.name} — Sifariş #${shortId}\n\n` +
-    `${feeLine}\n` +
-    `${totalLine}\n`+contactLine(ctx, "Sualınız üçün: ");
+  const message = buildShippedMessage({ storeName: ctx.name, storePhone: ctx.phone, orderId, order, origin });
   return sendMessage(storeId, phone, message);
 }
 
@@ -204,10 +170,12 @@ const ATTEMPT_REASONS_AZ: Record<string, string> = {
 export async function sendWhatsAppOwnerDeliveryFailed(
   storeId: string, phone: string, orderId: string, attemptNo: number, reason: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const ctx = await storeContext(storeId);
-  const shortId = orderId.slice(0, 8).toUpperCase();
+  const [ctx, orderNumber] = await Promise.all([
+    storeContext(storeId),
+    loadOrderNumber(createStoreDb(getAdminSupabase(), storeId), orderId).catch(() => null),
+  ]);
   const message =
-    `⚠️ ${ctx.name} — Sifariş #${shortId}\n\n` +
+    `⚠️ ${ctx.name} — Sifariş #${orderNo({ id: orderId, order_number: orderNumber })}\n\n` +
     `Çatdırılmadı. Cəhd sayı: ${attemptNo}. Səbəb: ${ATTEMPT_REASONS_AZ[reason] ?? reason}.`;
   return sendMessage(storeId, phone, message);
 }

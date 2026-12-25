@@ -1,293 +1,168 @@
-import { useCallback, useId } from "react";
-import { Link, useLocation, useSearch } from "wouter";
-import { createClient } from "@/lib/supabase/client";
-import { selectAuditLog } from "@/lib/queries/admin-reads";
-import { useAdminList } from "@/lib/hooks/useAdminList";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useSearch } from "wouter";
+import { AlertCircle, History, LifeBuoy, SearchX, WifiOff } from "lucide-react";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useI18n } from "@/lib/i18n/context";
-import { DataTable, type Column } from "@/components/admin/DataTable";
+import { formatDate } from "@/lib/format-date";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { Badge } from "@/components/ui/badge";
-import type { Tone } from "@/lib/design/tones";
-import { Pagination } from "@/components/admin/Pagination";
-import { TableEmptyState } from "@/components/admin/TableEmptyState";
-import {
-  ACTION_LABEL_KEYS,
-  ENTITY_LABEL_KEYS,
-  KNOWN_AUDIT_ACTIONS,
-  getAuditEntityHref,
-} from "@/components/admin/audit-action-labels";
-import { formatDateTime } from "@/lib/format-date";
+import { KNOWN_AUDIT_ACTIONS, ACTION_LABEL_KEYS } from "@/components/admin/audit-action-labels";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { dButtonVariants } from "@/components/ui/button";
-import { Notice } from "@/components/ui/notice";
+import { AuditEntry } from "@/pages/admin/audit/AuditEntry";
+import { AuditDetail } from "@/pages/admin/audit/AuditDetail";
+import { AuditFilterBar } from "@/pages/admin/audit/AuditFilterBar";
+import { groupAuditLines, relativeDay, splitByDay } from "@/pages/admin/audit/audit-feed";
+import { useAuditFeed, useAuditPeople, useSupportUntil } from "@/pages/admin/audit/useAuditFeed";
+import {
+  EMPTY_FILTERS, buildAuditHref, parseAuditFilters, toLocalEndOfDayIso, toLocalStartOfDayIso, type AuditFilters,
+} from "@/pages/admin/audit/audit-filters";
 
-export { KNOWN_AUDIT_ACTIONS };
+export { KNOWN_AUDIT_ACTIONS, buildAuditHref, parseAuditFilters, toLocalEndOfDayIso, toLocalStartOfDayIso };
 
-const ACTION_TONE: Record<string, Tone> = {
-  create_product: "success",
-  update_product: "neutral",
-  delete_product: "danger",
-  update_order_status: "warning",
-};
-
-function formatChangeValue(value: unknown): string {
-  if (value === null || value === undefined) return "—";
-  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
-    return String(value);
-  }
-  try {
-    return JSON.stringify(value);
-  } catch {
-    return String(value);
-  }
+function hhmm(d: Date): string {
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-/** Convert a YYYY-MM-DD date input to the local start-of-day (00:00:00.000) ISO timestamp. */
-export function toLocalStartOfDayIso(dateStr: string): string | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
-  if (!m) return null;
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0).toISOString();
+/** Wide screens show the detail beside the feed; phones open it as a bottom sheet. */
+function useWide(): boolean {
+  const query = "(min-width: 1024px)";
+  const [wide, setWide] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(query).matches);
+  useEffect(() => {
+    const mq = typeof window !== "undefined" ? window.matchMedia?.(query) : undefined;
+    if (!mq) return;
+    const on = () => setWide(mq.matches);
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
+  return wide;
 }
 
-/** Convert a YYYY-MM-DD date input to the local end-of-day (23:59:59.999) ISO timestamp. */
-export function toLocalEndOfDayIso(dateStr: string): string | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
-  if (!m) return null;
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59, 999).toISOString();
+function useOnline(): boolean {
+  const [online, setOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine !== false);
+  useEffect(() => {
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => { window.removeEventListener("online", up); window.removeEventListener("offline", down); };
+  }, []);
+  return online;
 }
 
-export function parseAuditFilters(rawSearch: string): {
-  action: string;
-  from: string;
-  to: string;
-} {
-  const params = new URLSearchParams(rawSearch);
-  return {
-    action: params.get("action") ?? "",
-    from: params.get("from") ?? "",
-    to: params.get("to") ?? "",
-  };
-}
-
-export function buildAuditHref(opts: {
-  page?: number;
-  action?: string;
-  from?: string;
-  to?: string;
-}): string {
-  const params = new URLSearchParams();
-  if (opts.page && opts.page > 1) params.set("page", String(opts.page));
-  if (opts.action) params.set("action", opts.action);
-  if (opts.from) params.set("from", opts.from);
-  if (opts.to) params.set("to", opts.to);
-  const qs = params.toString();
-  return `/admin/audit${qs ? `?${qs}` : ""}`;
-}
-
-const PAGE_SIZE = 50;
-
-interface AuditLogRow {
-  id: string;
-  created_at: string;
-  action: string;
-  entity: string | null;
-  entity_id: string | null;
-  changes?: Record<string, unknown> | null;
-  users: { full_name: string | null } | null;
-}
-
+/**
+ * "Kim nə etdi" (redesign, owner decision 2026-12-24): a feed grouped by day, one plain sentence per entry,
+ * repeats folded, Satio support's open visit on top, and the detail beside the feed or in a bottom sheet.
+ */
 export default function AdminAuditPage() {
   const { t } = useI18n();
   const rawSearch = useSearch();
   const [, setLocation] = useLocation();
-  const { action: actionFilter, from: dateFrom, to: dateTo } = parseAuditFilters(rawSearch);
-  const fromDateId = useId();
-  const toDateId = useId();
+  const { userId } = useAdminRole();
+  const filters = useMemo(() => parseAuditFilters(rawSearch), [rawSearch]);
+  const people = useAuditPeople();
+  const supportUntil = useSupportUntil();
+  const online = useOnline();
+  const wide = useWide();
+  const { lines, count, loading, error, loadedAt, loadMore, retry, hasMore } = useAuditFeed(filters);
+  const days = useMemo(() => splitByDay(groupAuditLines(lines)), [lines]);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const selected = days.flatMap((d) => d.groups).find((g) => g.key === selectedKey) ?? null;
+  const filtered = Object.values(filters).some((v) => v !== "");
 
-  const formatActionLabel = (action: string) => {
-    const key = ACTION_LABEL_KEYS[action];
-    return key ? t(key) : action;
+  const onChange = (next: AuditFilters) => { setSelectedKey(null); setLocation(buildAuditHref(next)); };
+  const dayTitle = (date: Date) => {
+    const rel = relativeDay(date);
+    return rel === "today" ? t("Admin.AuditFeed.today") : rel === "yesterday" ? t("Admin.AuditFeed.yesterday") : formatDate(date);
   };
-
-  const columns: Column<AuditLogRow>[] = [
-    {
-      key: "time",
-      header: t("Admin.Audit.columnTime"),
-      align: "left",
-      className: "tabular text-muted-foreground text-xs whitespace-nowrap",
-      cell: (log) => formatDateTime(log.created_at),
-    },
-    {
-      key: "admin",
-      header: t("Admin.Audit.columnAdmin"),
-      align: "left",
-      className: "text-sm font-medium text-ink",
-      cell: (log) => log.users?.full_name ?? t("Admin.Audit.unknownAdmin"),
-    },
-    {
-      key: "action",
-      header: t("Admin.Audit.columnAction"),
-      align: "left",
-      className: "text-xs",
-      cell: (log) => (
-        <Badge variant={ACTION_TONE[log.action] ?? "neutral"} title={log.action}>
-          {formatActionLabel(log.action)}
-        </Badge>
-      ),
-    },
-    {
-      key: "entity",
-      header: t("Admin.Audit.columnEntity"),
-      align: "left",
-      className: "text-xs text-muted-foreground",
-      cell: (log) => {
-        const href = getAuditEntityHref(log.entity, log.entity_id);
-        const labelKey = log.entity ? ENTITY_LABEL_KEYS[log.entity] : undefined;
-        const content = <span title={log.entity_id ?? undefined}>{labelKey ? t(labelKey) : log.entity}</span>;
-        return href ? (
-          <Link href={href} className="d-link text-ink">
-            {content}
-          </Link>
-        ) : content;
-      },
-    },
-    {
-      key: "changes",
-      header: t("Admin.Audit.columnDetails"),
-      align: "left",
-      className: "text-xs",
-      cell: (log) => {
-        const entries = log.changes && typeof log.changes === "object" ? Object.entries(log.changes) : [];
-        if (entries.length === 0) {
-          return <span className="text-muted-foreground">—</span>;
-        }
-        return (
-          <details className="text-xs">
-            <summary className="inline-flex min-h-9 cursor-pointer select-none items-center font-medium text-ink underline-offset-2 hover:underline">
-              {t("Admin.Audit.viewChanges")}
-            </summary>
-            <dl className="d-fade mt-2 max-w-sm space-y-1 overflow-x-auto rounded-[10px] bg-muted p-3 font-mono text-[11px]">
-              {entries.map(([k, v]) => (
-                <div key={k} className="flex gap-2">
-                  <dt className="text-muted-foreground shrink-0">{k}:</dt>
-                  <dd className="break-all text-ink">{formatChangeValue(v)}</dd>
-                </div>
-              ))}
-            </dl>
-          </details>
-        );
-      },
-    },
-  ];
-
-  const fetcher = useCallback(
-    async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
-      const supabase = createClient();
-      const { data, count, error } = await selectAuditLog(supabase, {
-        action: actionFilter,
-        fromIso: dateFrom ? toLocalStartOfDayIso(dateFrom) : null,
-        toIso: dateTo ? toLocalEndOfDayIso(dateTo) : null,
-        offset: args.offset,
-        limit: args.limit,
-      });
-      if (error) {
-        throw new Error(error.message || "Failed to load audit log");
-      }
-      return { rows: (data ?? []) as unknown as AuditLogRow[], count: count ?? 0 };
-    },
-    [actionFilter, dateFrom, dateTo],
-  );
-
-  const { rows: logs, count, loading, error, page, totalPages, refetch } = useAdminList<AuditLogRow>({
-    fetcher,
-    basePath: "/admin/audit",
-    pageSize: PAGE_SIZE,
-    deps: [actionFilter, dateFrom, dateTo],
-  });
-
-  const updateFilters = (next: { action?: string; from?: string; to?: string }) => {
-    setLocation(
-      buildAuditHref({
-        page: 1,
-        action: next.action ?? actionFilter,
-        from: next.from ?? dateFrom,
-        to: next.to ?? dateTo,
-      }),
-    );
-  };
+  const selectedAction = selected?.lines[0]?.action;
+  const sheetTitle = selectedAction && ACTION_LABEL_KEYS[selectedAction] ? t(ACTION_LABEL_KEYS[selectedAction]!) : t("Admin.Audit.title");
 
   return (
-    <div className="space-y-5 md:space-y-6">
+    <div className="space-y-4 md:space-y-5">
       <AdminPageHeader
         title={t("Admin.Audit.title")}
-        subtitle={<><span>{t("Admin.SellUi.auditSubtitle")}</span>{" "}<span className="tabular">{t("Admin.Audit.entries").replace("{count}", String(count))}</span></>}
+        subtitle={<><span>{t("Admin.AuditFeed.subtitle")}</span>{" · "}<span className="tabular">{t("Admin.Audit.entries").replace("{count}", String(count))}</span></>}
       />
 
-      {/* Filter toolbar */}
-      <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
-        <select
-          aria-label={t("Admin.Audit.columnAction")}
-          value={actionFilter}
-          onChange={(e) => updateFilters({ action: e.target.value })}
-          className="col-span-2 h-11 rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring md:h-10 sm:col-span-1"
-        >
-          <option value="">{t("Admin.Audit.filterAllActions")}</option>
-          {KNOWN_AUDIT_ACTIONS.map((action) => (
-            <option key={action} value={action}>{formatActionLabel(action)}</option>
-          ))}
-        </select>
-
-        <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
-          <label htmlFor={fromDateId} className="text-xs text-muted-foreground">{t("Admin.Audit.filterFrom")}</label>
-          <input
-            id={fromDateId}
-            aria-label={t("Admin.Audit.filterFrom")}
-            type="date"
-            value={dateFrom}
-            onChange={(e) => updateFilters({ from: e.target.value })}
-            className="min-w-0 h-11 rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring md:h-10"
-          />
+      {supportUntil && (
+        <div role="status" className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-warning-text">
+          <LifeBuoy size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <div>
+            <p className="text-sm font-semibold">{t("Admin.AuditFeed.supportTitle")}</p>
+            <p className="mt-0.5 text-[13px] leading-snug">{t("Admin.AuditFeed.supportBody").replace("{time}", hhmm(supportUntil))}</p>
+          </div>
         </div>
-
-        <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
-          <label htmlFor={toDateId} className="text-xs text-muted-foreground">{t("Admin.Audit.filterTo")}</label>
-          <input
-            id={toDateId}
-            aria-label={t("Admin.Audit.filterTo")}
-            type="date"
-            value={dateTo}
-            onChange={(e) => updateFilters({ to: e.target.value })}
-            className="min-w-0 h-11 rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring md:h-10"
-          />
-        </div>
-      </div>
-
-      {error && (
-        <Notice
-          tone="danger"
-          action={<button type="button" onClick={refetch} className={dButtonVariants({ variant: "outline" })}>{t("Admin.Common.retry")}</button>}
-        >
-          {error.message || t("Admin.Common.error")}
-        </Notice>
       )}
 
-      <DataTable<AuditLogRow>
-        columns={columns}
-        rows={logs}
-        loading={loading}
-        getRowKey={(log) => String(log.id)}
-        empty={
-          <TableEmptyState
-            colSpan={5}
-            message={error ? (error.message || t("Admin.Common.error")) : t("Admin.Audit.emptyState")}
-          />
-        }
-      />
+      <AuditFilterBar filters={filters} people={people} onChange={onChange} />
 
-      <Pagination
-        page={page}
-        totalPages={totalPages}
-        buildHref={(p) => buildAuditHref({ page: p, action: actionFilter, from: dateFrom, to: dateTo })}
-      />
+      {!online && loadedAt && (
+        <p role="status" className="flex items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-[13px] text-ink">
+          <WifiOff size={16} aria-hidden="true" />
+          {t("Admin.AuditFeed.offline").replace("{time}", hhmm(loadedAt))}
+        </p>
+      )}
+
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <section className="min-w-0 flex-1 overflow-hidden rounded-[14px] border border-border bg-card" aria-busy={loading}>
+          {error && lines.length === 0 ? (
+            <EmptyState variant="panel" role="alert" icon={AlertCircle} title={t("Admin.AuditFeed.errorTitle")} message={t("Admin.AuditFeed.errorBody")}>
+              <button type="button" onClick={retry} className={dButtonVariants({ variant: "outline" })}>{t("Admin.AuditFeed.retry")}</button>
+            </EmptyState>
+          ) : loading && lines.length === 0 ? (
+            <ul aria-hidden="true">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <li key={i} className="flex gap-3 border-t border-border px-4 py-3.5 first:border-t-0">
+                  <Skeleton className="size-9 rounded-full" />
+                  <div className="flex-1 space-y-2 pt-1"><Skeleton className="h-2.5 w-4/5" /><Skeleton className="h-2.5 w-2/5" /></div>
+                </li>
+              ))}
+            </ul>
+          ) : lines.length === 0 ? (
+            filtered ? (
+              <EmptyState variant="panel" icon={SearchX} title={t("Admin.AuditFeed.filteredTitle")} message={t("Admin.AuditFeed.filteredBody")}>
+                <button type="button" onClick={() => onChange(EMPTY_FILTERS)} className={dButtonVariants({ variant: "outline" })}>
+                  {t("Admin.AuditFeed.clearFilters")}
+                </button>
+              </EmptyState>
+            ) : (
+              <EmptyState variant="panel" icon={History} title={t("Admin.AuditFeed.emptyTitle")} message={t("Admin.AuditFeed.emptyBody")} />
+            )
+          ) : (
+            <>
+              {days.map((day) => (
+                <div key={day.key}>
+                  <h2 className="px-4 pb-2 pt-4 text-[15px] font-semibold text-ink md:px-5">{dayTitle(day.date)}</h2>
+                  {day.groups.map((g) => (
+                    <AuditEntry key={g.key} group={g} myId={userId} selected={g.key === selectedKey} onOpen={() => setSelectedKey(g.key)} />
+                  ))}
+                </div>
+              ))}
+              {hasMore && (
+                <div className="border-t border-border p-4 text-center">
+                  <button type="button" onClick={loadMore} disabled={loading} className={dButtonVariants({ variant: "outline" })}>
+                    {t("Admin.AuditFeed.loadMore")}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+
+        {wide && selected && (
+          <aside className="w-[380px] shrink-0 rounded-[14px] border border-border bg-card p-5 lg:sticky lg:top-4">
+            <AuditDetail group={selected} myId={userId} />
+          </aside>
+        )}
+      </div>
+
+      {!wide && (
+        <BottomSheet open={!!selected} onOpenChange={(o) => { if (!o) setSelectedKey(null); }} title={sheetTitle} bodyClassName="pb-6">
+          {selected && <AuditDetail group={selected} myId={userId} />}
+        </BottomSheet>
+      )}
     </div>
   );
 }

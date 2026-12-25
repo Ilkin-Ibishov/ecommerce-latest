@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
+import { readJson } from "../helpers/http.js";
 
 // S4 audit finding 6 (docs/archive/audits/claude-s4-stock-flows-audit-orders-till.md): a PATCH that sends the delivery fee
 // and a status runs both in one database call (set_order_status_with_fee), so a refused step changes nothing (AC 5).
@@ -109,7 +110,7 @@ describe("PATCH /admin/orders/:id/status with a fee and a status (S4 audit findi
     h.state.error = { code: "ST070", message: "Not enough on hand", details: '[{"variant_id": "v1", "on_hand": 0, "needed": 1}]' };
     const res = await patch({ delivery_fee_azn: "5.00", status: "ready_for_dispatch" });
     expect(res.status).toBe(409);
-    expect((await res.json()).error).toBe("short_on_hand");
+    expect((await readJson(res)).error).toBe("short_on_hand");
     expect(h.state.feeRpcCalls).toHaveLength(0);
   });
 
@@ -117,7 +118,7 @@ describe("PATCH /admin/orders/:id/status with a fee and a status (S4 audit findi
     h.state.error = { code: "ST051", message: "Order status closed for fee modification" };
     const res = await patch({ delivery_fee_azn: "5.00", status: "ready_for_dispatch" });
     expect(res.status).toBe(409);
-    expect((await res.json()).error).toBe("fee_closed");
+    expect((await readJson(res)).error).toBe("fee_closed");
   });
 
   it("still sets a fee alone through the fee call, and a status alone through set_order_status", async () => {

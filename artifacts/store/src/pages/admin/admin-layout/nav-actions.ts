@@ -3,7 +3,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { hasPermission, isOwner, type AdminAccess } from "@/lib/admin-access";
-import { canOpen, canSee, moduleHref, visibleModules, type ModuleKey, type NavGate } from "./modules";
+import { NEW_RECEIPT_HREF, canOpen, canSee, moduleHref, visibleModules, type ModuleKey, type NavGate } from "./modules";
 
 /**
  * Quick actions for the phone "+" sheet and the command palette. Each one only opens a screen
@@ -22,7 +22,7 @@ export interface QuickAction extends NavGate {
 export const quickActions: QuickAction[] = [
   { id: "sell", href: "/admin/counter", titleKey: "Admin.Shell.actSell", subKey: "Admin.Shell.actSellSub", icon: ScanLine, big: true, perm: "counter.manage" },
   { id: "product", href: "/admin/products/new", titleKey: "Admin.Shell.actProduct", subKey: "Admin.Shell.actProductSub", icon: Camera, big: true, perm: "products.manage" },
-  { id: "receive", href: "/admin/receipts", titleKey: "Admin.Shell.actReceive", subKey: "Admin.Shell.actReceiveSub", icon: PackageCheck, big: true, perm: "stock.manage" },
+  { id: "receive", href: NEW_RECEIPT_HREF, titleKey: "Admin.Shell.actReceive", subKey: "Admin.Shell.actReceiveSub", icon: PackageCheck, big: true, perm: "stock.manage" },
   { id: "stock", href: "/admin/inventory", titleKey: "Admin.Shell.actStock", subKey: "Admin.Shell.actStockSub", icon: Boxes, big: true, perm: "stock.manage" },
   { id: "order", href: "/admin/orders/new", titleKey: "Admin.OrderDesk.newOrder", subKey: "Admin.Shell.actOrderSub", icon: ShoppingCart, perm: "orders.manage" },
   { id: "reserve", href: "/admin/reservations", titleKey: "Admin.Shell.actReserve", subKey: "Admin.Shell.actReserveSub", icon: BookmarkCheck, perm: "orders.manage|counter.manage" },

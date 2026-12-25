@@ -57,16 +57,19 @@ describe("CNT-011: AuditPage action list, local day boundaries, and error state"
     const gteSpy = vi.fn();
     const lteSpy = vi.fn();
     const chain = {
-      select: () => chain, order: () => chain, eq: () => chain,
+      select: () => chain, order: () => chain, eq: () => chain, in: () => chain,
       gte: (...a: unknown[]) => { gteSpy(...a); return chain; },
       lte: (...a: unknown[]) => { lteSpy(...a); return chain; },
       range: async () => ({ data: null, count: 0, error: { message: "Audit query failed" } }),
     };
     mocks.supabaseFromSpy.mockReturnValue(chain);
     const loc = memoryLocation({ path: "/admin/audit?from=2026-12-05&to=2026-12-05", record: true });
-    render(React.createElement(Router, { hook: loc.hook, searchHook: loc.searchHook }, React.createElement(AuditPage)));
-    expect((await screen.findByRole("alert")).textContent).toContain("Audit query failed");
-    expect(mocks.supabaseFromSpy).toHaveBeenCalledTimes(1);
+    render(React.createElement(Router, { hook: loc.hook, searchHook: loc.searchHook, children: React.createElement(AuditPage) }));
+    // Redesign: the owner sees a plain error with a retry, not the database message.
+    expect((await screen.findByRole("alert")).textContent).toContain("Admin.AuditFeed.errorTitle");
+    expect(screen.getByRole("button", { name: "Admin.AuditFeed.retry" })).toBeTruthy();
+    // One query for the feed and one for an open Satio support visit; never a scan of the whole table.
+    expect(mocks.supabaseFromSpy).toHaveBeenCalledTimes(2);
     expect(gteSpy).toHaveBeenCalledWith("created_at", toLocalStartOfDayIso("2026-12-05"));
     expect(lteSpy).toHaveBeenCalledWith("created_at", toLocalEndOfDayIso("2026-12-05"));
     expect(toLocalStartOfDayIso("2026-12-05")).toBe(new Date(2026, 11, 5, 0, 0, 0, 0).toISOString());

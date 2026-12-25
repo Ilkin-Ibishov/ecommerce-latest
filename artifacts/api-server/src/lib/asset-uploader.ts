@@ -1,7 +1,6 @@
 import { randomBytes } from "crypto";
-import { getAdminSupabase } from "./supabase.js";
 import { logger } from "./logger.js";
-import { ownedStoragePath } from "./storage-path.js";
+import { deleteOwnedObjectByUrl, uploadObject } from "./object-storage.js";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -330,29 +329,21 @@ export async function validateAndUpload(
   // New objects live under <store_id>/ (T2 storage policy); legacy objects keep their old path.
   const filename = `${storeId}/${generateFilename(category, detected.ext)}`;
 
-  // 6. Upload to Supabase Storage
-  const supabase = getAdminSupabase();
-
-  const { error: uploadError } = await supabase.storage
-    .from(BUCKET_NAME)
-    .upload(filename, file, {
+  // 6. Upload to object storage (R2 when configured, Supabase Storage fallback)
+  let publicUrl: string;
+  try {
+    publicUrl = await uploadObject({
+      key: filename,
+      body: file,
       contentType: detected.mime,
-      upsert: false,
+      supabaseBucket: BUCKET_NAME,
     });
-
-  if (uploadError) {
+  } catch (err) {
     throw new AssetValidationError(
-      `Upload failed: ${uploadError.message}`,
+      err instanceof Error ? err.message : "Upload failed",
       500
     );
   }
-
-  // 7. Get public URL
-  const { data: urlData } = supabase.storage
-    .from(BUCKET_NAME)
-    .getPublicUrl(filename);
-
-  const publicUrl = urlData.publicUrl;
 
   // 8. Delete previous asset (don't block on failure)
   if (previousUrl) {
@@ -375,18 +366,8 @@ export async function validateAndUpload(
  * Extract the storage path from a public CDN URL and delete the old file.
  */
 async function deletePreviousAsset(url: string, storeId: string): Promise<void> {
-  // Public URLs typically look like:
-  // https://{project}.supabase.co/storage/v1/object/public/site-assets/logos/1703123456789-abc123.png
-  const path = ownedStoragePath(url, BUCKET_NAME, storeId);
-  if (!path) {
+  const deleted = await deleteOwnedObjectByUrl(url, storeId);
+  if (!deleted) {
     logger.warn({ url }, "Previous asset is not an object of this store; not deleting");
-    return;
-  }
-
-  const supabase = getAdminSupabase();
-  const { error } = await supabase.storage.from(BUCKET_NAME).remove([path]);
-
-  if (error) {
-    throw new Error(`Failed to delete previous asset: ${error.message}`);
   }
 }

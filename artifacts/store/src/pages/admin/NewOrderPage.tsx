@@ -9,9 +9,13 @@ import { VariantSearch } from "@/components/admin/order-desk/VariantSearch";
 import { OrderLinesEditor, addVariantLine, lineFromLookup } from "@/components/admin/order-desk/OrderLinesEditor";
 import { useNewOrder, type ManualSource } from "./new-order/useNewOrder";
 import { DeliveryPicker } from "@/components/delivery/DeliveryPicker";
+import { DeliveryKindPicker } from "@/components/delivery/DeliveryKindPicker";
+import { DeliveryTimePicker } from "@/components/delivery/DeliveryTimePicker";
 import { LocationLinkField } from "@/components/admin/order-desk/LocationLinkField";
 import { AddressDetailsFields } from "@/components/delivery/AddressDetailsFields";
 import { feeOf } from "@/lib/delivery";
+import { DeliveryWindowFields } from "@/components/delivery/DeliveryWindowFields";
+import { formatDeliveryWindow } from "@/lib/delivery-time";
 import { cn } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StickyActionBar } from "@/components/ui/sticky-action-bar";
@@ -20,7 +24,7 @@ import { dButtonVariants } from "@/components/ui/button";
 import { D_PANEL, D_PANEL_MUTED, D_PANEL_TITLE } from "@/lib/design/d-classes";
 /** S9: a seller types a phone or WhatsApp order. It is saved confirmed, with stock held for it. */
 export default function NewOrderPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [, navigate] = useLocation();
   const form = useNewOrder((result) => {
     const query = result.customer_linked ? "?linked=1" : "";
@@ -29,6 +33,7 @@ export default function NewOrderPage() {
   const shownFee = form.serverTotals
     ? form.serverTotals.delivery_fee
     : form.method ? feeOf(form.method, form.subtotal).fee : undefined;
+  const { delivery } = form;
   const priceMoved = form.serverTotals !== null && Math.round(form.serverTotals.subtotal * 100) !== Math.round(form.subtotal * 100);
 
   return (
@@ -78,20 +83,45 @@ export default function NewOrderPage() {
               />
             </Field>
           </div>
-          <Field label={t("Admin.OrderDesk.address")} required>
-            <Textarea rows={2} value={form.address} onChange={(e) => form.setAddress(e.target.value)} maxLength={500} />
-          </Field>
-          <AddressDetailsFields idPrefix="new-order" value={form.details} onChange={form.setDetails} />
-          <LocationLinkField value={form.pin} onChange={form.setPin} address={form.address} disabled={form.saving} />
-          <DeliveryPicker
-            options={form.delivery}
-            city={form.city}
-            methodId={form.methodId}
-            goods={form.subtotal}
-            onCityChange={form.setCity}
-            onMethodChange={form.setMethodId}
-            disabled={form.saving}
-          />
+          {/* #508: how and when, the same questions and rules as checkout. */}
+          {delivery.asksWay && (
+            <DeliveryKindPicker value={delivery.way} onChange={form.setWay} labels={{
+              legend: t("Admin.OrderDesk.howLegend"), pickup: t("Admin.OrderDesk.wayPickup"), delivery: t("Admin.OrderDesk.wayDelivery"),
+            }} />
+          )}
+          {delivery.way !== "" && !delivery.onlyPickup && (
+            <DeliveryPicker
+              withoutCity={delivery.isPickup}
+              options={delivery.options}
+              city={delivery.city}
+              methodId={delivery.methodId}
+              goods={form.subtotal}
+              onCityChange={form.setCity}
+              onMethodChange={form.setMethodId}
+              disabled={form.saving}
+            />
+          )}
+          {delivery.asksAddress && (
+            <>
+              <Field label={t("Admin.OrderDesk.address")} required>
+                <Textarea rows={2} value={form.address} onChange={(e) => form.setAddress(e.target.value)} maxLength={500} />
+              </Field>
+              <AddressDetailsFields idPrefix="new-order" value={form.details} onChange={form.setDetails} />
+              <LocationLinkField value={form.pin} onChange={form.setPin} address={form.address} disabled={form.saving} />
+            </>
+          )}
+          {form.method && (
+            <DeliveryTimePicker value={delivery.time} onChange={form.setTime} days={delivery.days} legend={t("Admin.OrderDesk.whenLegend")}
+              asapWindow={formatDeliveryWindow(form.method.promised_from, form.method.promised_to, locale)} />
+          )}
+          {/* #614: a store without methods types the agreed day; otherwise only hours for the chosen day. */}
+          {!delivery.options.hasMethods && !delivery.options.loading && (
+            <DeliveryWindowFields value={form.windowInput} onChange={form.setWindowInput} disabled={form.saving} allowClear />
+          )}
+          {form.method && delivery.time.choice === "date" && delivery.time.date && (
+            <DeliveryWindowFields value={form.windowInput} onChange={form.setWindowInput} disabled={form.saving} allowClear fixedDay
+              hint={t("Admin.OrderDesk.agreedHoursHint")} />
+          )}
           <Field label={t("Admin.OrderDesk.notes")} hint={t("Admin.OrderDesk.notesHint")}>
             <Textarea rows={2} value={form.notes} onChange={(e) => form.setNotes(e.target.value)} maxLength={1000} />
           </Field>

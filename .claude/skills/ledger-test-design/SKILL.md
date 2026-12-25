@@ -41,7 +41,7 @@ genuinely should change, that is a separate commit with its own justification.
 
 ## Conformance testing the ledger
 
-`tests/helpers/stock-model.ts` is a pure in-memory model. Today the property tests assert that the
+`artifacts/api-server/tests/unit/helpers/stock-model.ts` is a pure in-memory model. Today the property tests assert that the
 *model* is correct, which proves nothing about the system — the read-modify-write bug in
 `admin/orders.ts` was invisible to all of them.
 

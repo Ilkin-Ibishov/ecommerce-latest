@@ -91,11 +91,12 @@ beforeEach(() => h.reset());
 const send = (method: string, path: string, body: unknown, headers: Record<string, string> = {}) =>
   fetch(`${base}${path}`, { method, headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
 const P = "00000000-0000-4000-8000-0000000000a1";
+const M = "00000000-0000-4000-8000-0000000000c1";
 const manual = { source: "phone", customer_name: "Aysel", customer_phone: "050 111 22 33", delivery_address: "Baku",
   items: [{ product_id: P, quantity: 2 }], displayed_total: 20, displayed_delivery_fee: 3 };
 
 describe("POST /admin/orders/manual", () => {
-  it("places the order, links the one customer with the phone, audits and sends the order message", async () => {
+  it("places the order, links the one customer with the phone, audits and sends no WhatsApp message (#615)", async () => {
     const res = await send("POST", "/admin/orders/manual", manual);
     expect(res.status).toBe(201);
     expect(await res.json()).toMatchObject({ total: 23, delivery_fee: 3, customer_linked: true });
@@ -103,7 +104,7 @@ describe("POST /admin/orders/manual", () => {
     expect(call.fn).toBe("place_manual_order");
     expect(call.params).toMatchObject({ p_actor: "actor-1", p_source: "phone", p_user_id: "c1", p_subtotal: 20, p_delivery_fee: 3 });
     expect(h.writeAudit).toHaveBeenCalledOnce();
-    expect(h.queueNotification).toHaveBeenCalledWith(expect.objectContaining({ type: "order_confirmed" }));
+    expect(h.queueNotification).not.toHaveBeenCalled();
   });
 
   it("passes the address details to the database as one trimmed object (#500)", async () => {
@@ -116,6 +117,47 @@ describe("POST /admin/orders/manual", () => {
   it("sends no address object when no detail is given (#500)", async () => {
     await send("POST", "/admin/orders/manual", manual);
     expect(h.state.rpcCalls[0]!.params.p_address).toBeUndefined();
+  });
+
+  it("passes the time answer, and takes a pickup without a city or address (#508)", async () => {
+    const delivery = { city: null, methodId: "m1", methodName: "Mağazadan götürmə", isPickup: true };
+    h.state.quote = { ok: true, quote: { ...(h.state.quote.quote as object), delivery } };
+    const { delivery_address: _none, ...noAddress } = manual;
+    const res = await send("POST", "/admin/orders/manual", { ...noAddress, delivery_time: { choice: "date", date: "2026-12-31" } });
+    expect(res.status).toBe(201);
+    expect(h.state.rpcCalls[0]).toMatchObject({ fn: "place_manual_order_with_delivery", params: {
+      p_city: null, p_method: "m1", p_delivery_address: "Mağazadan götürmə", p_schedule: { choice: "date", date: "2026-12-31" } } });
+  });
+
+  it("refuses a phone order without a time answer on a store with methods (#508)", async () => {
+    const delivery = { city: "Bakı", methodId: "m1", methodName: "Kuryer", isPickup: false };
+    h.state.quote = { ok: true, quote: { ...(h.state.quote.quote as object), delivery } };
+    const refused = await send("POST", "/admin/orders/manual", { ...manual, city: "Bakı", delivery_method_id: M });
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toEqual({ error: "delivery_time_required" });
+    // An agreed window alone does not answer "when": it only adds hours to a chosen day.
+    const windowOnly = await send("POST", "/admin/orders/manual", { ...manual, city: "Bakı", delivery_method_id: M,
+      delivery_window: { date: "2099-01-05", start: "10:00", end: "12:00" } });
+    expect(windowOnly.status).toBe(400);
+    expect(h.state.rpcCalls).toHaveLength(0);
+  });
+
+  it("passes an agreed window with the time answer in the same placement (#508, #614)", async () => {
+    const delivery = { city: "Bakı", methodId: "m1", methodName: "Kuryer", isPickup: false };
+    h.state.quote = { ok: true, quote: { ...(h.state.quote.quote as object), delivery } };
+    const time = { choice: "date", date: "2099-01-05" };
+    const win = { date: "2099-01-05", start: "10:00", end: "12:00" };
+    const res = await send("POST", "/admin/orders/manual", { ...manual, city: "Bakı", delivery_method_id: M, delivery_time: time, delivery_window: win });
+    expect(res.status).toBe(201);
+    expect(h.state.rpcCalls[0]).toMatchObject({ fn: "place_manual_order_with_delivery", params: { p_schedule: time, p_window: win } });
+  });
+
+  it("asks a delivery for an address, and refuses an impossible day (#508)", async () => {
+    const noAddress = await send("POST", "/admin/orders/manual", { ...manual, delivery_address: " " });
+    expect(noAddress.status).toBe(400);
+    const badDay = await send("POST", "/admin/orders/manual", { ...manual, delivery_time: { choice: "date", date: "2026-02-31" } });
+    expect(badDay.status).toBe(400);
+    expect(h.state.rpcCalls).toHaveLength(0);
   });
 
   it("passes a pin read from the customer's location link, and refuses one abroad (#505)", async () => {
@@ -284,13 +326,13 @@ describe("PATCH /admin/orders/:id", () => {
 });
 
 describe("calls and transfers", () => {
-  it("logs a confirming call and tells the customer", async () => {
+  it("logs a confirming call without sending a customer WhatsApp message (#615)", async () => {
     h.state.rpcData = { id: "call1", confirmed: true };
     const res = await send("POST", "/admin/orders/o1/calls", { outcome: "answered", confirm: true });
     expect(res.status).toBe(201);
     expect(h.state.rpcCalls[0]).toEqual({ fn: "log_order_call", params: { p_order: "o1", p_actor: "actor-1",
       p_outcome: "answered", p_note: undefined, p_confirm: true } });
-    expect(h.queueNotification).toHaveBeenCalledWith(expect.objectContaining({ type: "status_changed" }));
+    expect(h.queueNotification).not.toHaveBeenCalled();
   });
 
   it("answers a finished order's call refusal as 409", async () => {

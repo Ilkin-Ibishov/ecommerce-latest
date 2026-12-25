@@ -64,7 +64,7 @@ describe("NAV-1 module map", () => {
     expect(tabsOf(SELLER, "orders")).toEqual(["/admin/orders", "/admin/reservations", "/admin/returns", "/admin/courier-units"]);
     expect(tabsOf(SELLER, "products")).toEqual(["/admin/gift-boxes"]);
     expect(tabsOf(SELLER, "stock")).toEqual(["/admin/inventory", "/admin/stocktakes"]);
-    expect(tabsOf(SELLER, "money")).toEqual(["/admin/cash", "/admin/cash/courier", "/admin/counter/debts"]);
+    expect(tabsOf(SELLER, "money")).toEqual(["/admin/cash", "/admin/money/receivable"]);
     const staff = visibleModules(SELLER);
     expect(staff.find((m) => m.key === "products")?.action).toBeUndefined();
     expect(staff.find((m) => m.key === "stock")?.action).toBeUndefined();
@@ -79,18 +79,20 @@ describe("NAV-1 module map", () => {
     const at = (p: string) => { const r = activeRoute(p); return r && `${r.module.key}:${r.tab.href}`; };
     expect(at("/admin/receipts")).toBe("stock:/admin/receipts");
     expect(at("/admin/receipts/abc")).toBe("stock:/admin/receipts");
-    expect(at("/admin/counter/debts")).toBe("money:/admin/counter/debts");
-    expect(at("/admin/counter/customers/abc")).toBe("money:/admin/counter/debts");
-    expect(at("/admin/counter/receipt/abc")).toBe("till:/admin/counter");
+    expect(at("/admin/counter/debts")).toBe("money:/admin/money/receivable");
+    expect(at("/admin/counter/customers/abc")).toBe("money:/admin/money/receivable");
+    expect(at("/admin/counter/receipt/abc")).toBe("till:/admin/counter/sales");
     expect(at("/admin/reports/losses")).toBe("stock:/admin/reports/losses");
-    expect(at("/admin/reports")).toBe("money:/admin/reports");
-    expect(at("/admin/margins")).toBe("money:/admin/reports");
+    expect(at("/admin/reports")).toBe("orders:/admin/reports");
+    expect(at("/admin/margins")).toBe("money:/admin/money/profit");
+    expect(at("/admin/money/profit")).toBe("money:/admin/money/profit");
     expect(at("/admin/cash/history")).toBe("money:/admin/cash");
     expect(at("/admin/gift-boxes/abc")).toBe("products:/admin/gift-boxes");
     expect(at("/admin/inventory/reorder")).toBe("stock:/admin/inventory/reorder");
     expect(at("/admin/orders?status=pending")).toBe("orders:/admin/orders");
     expect(at("/admin")).toBe("today:/admin");
-    expect(at("/admin/cash/courier")).toBe("money:/admin/cash/courier");
+    expect(at("/admin/cash/courier")).toBe("money:/admin/money/receivable");
+    expect(at("/admin/money/receivable")).toBe("money:/admin/money/receivable");
     expect(at("/admin/orders/abc")).toBe("orders:/admin/orders");
     expect(at("/admin/orders/")).toBe("orders:/admin/orders");
     expect(at("/admin/")).toBe("today:/admin");
@@ -105,6 +107,6 @@ describe("NAV-1 module map", () => {
 
   it("palette extras keep the pages that left the menu, by today's role rule", () => {
     expect(PALETTE_EXTRAS.filter((p) => canSee(SELLER, p)).map((p) => p.href)).toEqual(["/admin/notifications"]);
-    expect(PALETTE_EXTRAS.filter((p) => canSee(OWNER, p))).toHaveLength(3);
+    expect(PALETTE_EXTRAS.filter((p) => canSee(OWNER, p))).toHaveLength(2);
   });
 });

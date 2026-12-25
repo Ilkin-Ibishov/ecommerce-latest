@@ -33,7 +33,7 @@ test.describe("Admin Panel", () => {
 
     test("date range selector changes displayed data", async ({ page }) => {
       await page.goto("/admin/reports");
-      const btn7d = page.getByRole("button", { name: "7D" });
+      const btn7d = page.getByRole("button", { name: "7 days", exact: true });
       await btn7d.click();
       await expect(btn7d).toHaveAttribute("aria-pressed", "true");
       await expect(page.getByText("Last 7 days").first()).toBeVisible({ timeout: 10000 });
@@ -42,7 +42,7 @@ test.describe("Admin Panel", () => {
     test("low stock alert is not on Today (the queue carries it)", async ({ page }) => {
       await page.goto("/admin");
       await expect(page.getByText("Sales today")).toBeVisible({ timeout: 20000 });
-      await expect(page.getByRole("button", { name: "7D" })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "7 days", exact: true })).toHaveCount(0);
       await expect(page.getByText("Low Stock Alert")).toHaveCount(0);
     });
   });
@@ -163,7 +163,12 @@ test.describe("Admin Panel", () => {
     test("displays audit log with filter controls", async ({ page }) => {
       await page.goto("/admin/audit");
       await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible({ timeout: 20000 });
-      await expect(page.locator("select").filter({ hasText: "All actions" })).toBeVisible();
+      // Redesign (2026-12-24): search, Who / Topic / When, and the date inputs appear after "Pick dates".
+      await expect(page.getByRole("searchbox", { name: "Search" })).toBeVisible();
+      await expect(page.locator("select").filter({ hasText: "All topics" })).toBeVisible();
+      const when = page.locator("select").filter({ hasText: "Any time" });
+      await expect(when).toBeVisible();
+      await when.selectOption("custom");
       await expect(page.locator("input[type=date]").first()).toBeVisible();
     });
   });

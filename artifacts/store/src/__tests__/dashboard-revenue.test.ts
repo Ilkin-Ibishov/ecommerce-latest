@@ -136,7 +136,7 @@ describe("SHL-005 & SHL-006: dashboard summary helpers and SQL RPC contract", ()
 describe("SHL-005, SHL-006 & SHL-004: period numbers (NAV-1: Pul › Hesabatlar) rendering and error feedback", () => {
   it("renders Revenue 100.00 AZN, AOV 100.00 AZN, and 2 total orders from SQL-aggregated endpoint", async () => {
     const { hook } = memoryLocation({ path: "/admin" });
-    render(h(WouterRouter, { hook }, h(ReportsPage)));
+    render(h(WouterRouter, { hook, children: h(ReportsPage) }));
 
     await waitFor(() => {
       expect(screen.getAllByText("100.00 AZN").length).toBeGreaterThanOrEqual(2);
@@ -154,7 +154,7 @@ describe("SHL-005, SHL-006 & SHL-004: period numbers (NAV-1: Pul › Hesabatlar)
     mocks.adminJson.mockRejectedValueOnce(new Error("Summary RPC failed"));
 
     const { hook } = memoryLocation({ path: "/admin" });
-    render(h(WouterRouter, { hook }, h(ReportsPage)));
+    render(h(WouterRouter, { hook, children: h(ReportsPage) }));
 
     await waitFor(() => {
       expect(screen.getByRole("alert")).toBeTruthy();

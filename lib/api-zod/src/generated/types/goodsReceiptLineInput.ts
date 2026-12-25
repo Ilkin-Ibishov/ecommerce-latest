@@ -23,4 +23,6 @@ export interface GoodsReceiptLineInput {
      * @maximum 99999
      */
   sort_order?: number;
+  /** One id per scan or typed line, the same on a retry. With it the entry can join a line of the same variant and cost; without it every call makes a line. */
+  entry_id?: string;
 }

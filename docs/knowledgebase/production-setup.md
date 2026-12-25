@@ -33,8 +33,16 @@ agent does not do them. Everything else is in the repo already. Test deployment 
    with generated secrets, deploys from `origin/main`, sets GitHub secrets, and checks `/api/healthz`.
 2. Never set `DEV_LOGIN_PHONES`, `E2E_DISABLE_GLOBAL_RATELIMIT`, or `E2E_DISABLE_AUTH_RATELIMIT`. Read the start-up log
    after deploy (`artifacts/api-server/src/lib/production-config.ts`).
-3. Own shop domains are still coded against Vercel (`artifacts/api-server/src/lib/custom-domain.ts`), so `VERCEL_*`
-   stay unset and own domains do not work in production yet.
+3. Own shop domains use Cloudflare custom hostnames: zone setup and the `CF_SAAS_*` variables are in
+   [own-domains.md](own-domains.md). Until they are set, own domains do not work.
+4. **Media storage on Cloudflare R2 (owner, recommended before launch):**
+   - Enable R2 in Cloudflare Dashboard, create bucket `satio-media-prod` (and `satio-media-test` for test), and
+     connect custom domains `media.satio.website` (prod) and `media-test.satio.website` (test).
+   - Create a scoped R2 API token (Object Read & Write on that bucket) and set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
+     `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, and `R2_PUBLIC_URL` on Railway `api`. Until all 5 are set, uploads fall
+     back to Supabase Storage; setting only some of them refuses startup.
+   - To copy existing Supabase Storage files to R2, run `pnpm exec tsx artifacts/api-server/src/scripts/migrate-storage-to-r2.ts --dry-run`
+     first, then without `--dry-run`.
 
 ## 3. Storefront on Cloudflare Workers (owner)
 Worker `satio-storefront` deploys from branch `production` (not Vercel).

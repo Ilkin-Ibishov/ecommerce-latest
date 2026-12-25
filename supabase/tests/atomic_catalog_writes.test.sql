@@ -1,7 +1,7 @@
 -- pgTAP tests for API-007 (atomic catalog RPCs) and CAT-025 (multi-variant & repeat duplicate).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(11);
 
 insert into auth.users (id, email)
 values ('00000000-0000-4000-8000-00000000c101', 'catalog-admin@example.invalid');
@@ -139,21 +139,6 @@ select is(
 select ok(
   current_setting('app.test_dup1_id')::uuid <> current_setting('app.test_dup2_id')::uuid,
   'repeat admin_duplicate_product on same source succeeds without SKU/slug collision'
-);
-
--- 4. admin_save_bundle rolls back on nonexistent variant_id
-select throws_ok(
-  $$select public.admin_save_bundle(
-    null,
-    'Bad Bundle',
-    10,
-    true,
-    '00000000-0000-4000-8000-00000000c101'::uuid,
-    '[{"variant_id":"00000000-0000-4000-8000-00000000f998","quantity":1}]'::jsonb
-  )$$,
-  null,
-  null,
-  'admin_save_bundle raises when variant_id does not exist'
 );
 
 reset role;

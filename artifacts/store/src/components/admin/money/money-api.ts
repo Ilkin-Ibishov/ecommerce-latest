@@ -5,17 +5,24 @@ import type { TranslationKey } from "@/lib/i18n/messages";
 // S8 money page (docs/archive/tasks/s8-money-page.md): the shapes the money, expense and bank routes return and the dictionary
 // keys for their names. Writes go through cashPost and useCashAction, so a database code shows its own message.
 
+/** Every expense key a saved row may hold, with its name. #613: in the order the owner chose; `packaging` is retired
+ * (old rows keep it and still show its name) and is not offered for a new expense, see EXPENSE_CHOICES. */
 export const EXPENSE_CATEGORIES = {
   rent: "Admin.Money.catRent",
   utilities: "Admin.Money.catUtilities",
+  office: "Admin.Money.catOffice",
   salary: "Admin.Money.catSalary",
+  salary_advance: "Admin.Money.catSalaryAdvance",
+  courier: "Admin.Money.catCourier",
   transport: "Admin.Money.catTransport",
   marketing: "Admin.Money.catMarketing",
-  packaging: "Admin.Money.catPackaging",
   tax: "Admin.Money.catTax",
   other: "Admin.Money.catOther",
+  packaging: "Admin.Money.catPackaging",
 } as const satisfies Record<string, TranslationKey>;
 export type ExpenseCategory = keyof typeof EXPENSE_CATEGORIES;
+/** The reasons a new expense may use (#613, same list as record_expense): the till, the Kassa page and the money page. */
+export const EXPENSE_CHOICES = Object.keys(EXPENSE_CATEGORIES).filter((c) => c !== "packaging") as Exclude<ExpenseCategory, "packaging">[];
 
 export const MONEY_IN_KEYS = {
   cash: "Admin.Money.inCash",
@@ -120,4 +127,14 @@ export function monthSoFar(now: Date = new Date()): { from: string; to: string }
 
 export function moneyPut<T = Record<string, unknown>>(path: string, body: object): Promise<T> {
   return adminJson<T>(apiUrl(path), { method: "PUT", body: JSON.stringify(body) });
+}
+
+/** The same days of last month as monthSoFar (Pul v2 "Bu ay"): the 1st to today's day, cut at last month's end. */
+export function sameDaysLastMonth(now: Date = new Date()): { from: string; to: string } {
+  const today = bakuToday(now);
+  const [y, m, d] = today.split("-").map(Number);
+  const first = new Date(Date.UTC(y, m - 2, 1));
+  const lastDay = new Date(Date.UTC(y, m - 1, 0)).getUTCDate();
+  const ym = first.toISOString().slice(0, 8);
+  return { from: `${ym}01`, to: `${ym}${String(Math.min(d, lastDay)).padStart(2, "0")}` };
 }

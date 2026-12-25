@@ -5,6 +5,7 @@ import { cleanupTestUser } from "./helpers/cleanup.js";
 import { generatePhone } from "./helpers/isolation.js";
 import { createStockedVariant } from "./helpers/stocked-variant.js";
 import { serviceClient } from "./helpers/store.js";
+import { readJson, type JsonObject } from "./helpers/http.js";
 
 /**
  * S13 gift boxes through Express (docs/archive/tasks/s13-gift-boxes.md): roles on every route, planning with short parts,
@@ -49,14 +50,14 @@ describe("S13 gift boxes", () => {
     expect((await call("POST", "/admin/gift-boxes", { ...boxBody(), parts: [{ variant_id: partA, quantity: 1 }] })).status).toBe(400);
     const res = await call("POST", "/admin/gift-boxes", boxBody());
     expect(res.status).toBe(201);
-    boxId = (await res.json()).id;
+    boxId = (await readJson<{ id: string }>(res)).id;
     await db.from("products").update({ sort_order: 1_000_000 }).eq("id", boxId);
-    const owner = await (await call("GET", `/admin/gift-boxes/${boxId}`)).json();
+    const owner = await readJson<{ variant_id: string }>(await call("GET", `/admin/gift-boxes/${boxId}`));
     boxVariant = owner.variant_id;
     expect(owner).toMatchObject({ price: 20, on_hand: 0, bought_separately: 22, saving: 2, max_boxes: 5 });
     expect(owner).toHaveProperty("avg_cost");
     await setRole("staff");
-    const seller = await (await call("GET", `/admin/gift-boxes/${boxId}`)).json();
+    const seller = await readJson<{ parts: JsonObject[] }>(await call("GET", `/admin/gift-boxes/${boxId}`));
     expect(seller).not.toHaveProperty("avg_cost");
     expect(seller.parts[0]).not.toHaveProperty("avg_cost");
   });
@@ -67,15 +68,15 @@ describe("S13 gift boxes", () => {
     await setRole("admin");
     const short = await call("POST", `/admin/gift-boxes/${boxId}/batches`, { planned: 6 });
     expect(short.status).toBe(409);
-    expect(await short.json()).toMatchObject({ error: "parts_short", code: "ST132", max_boxes: 5 });
+    expect(await readJson(short)).toMatchObject({ error: "parts_short", code: "ST132", max_boxes: 5 });
   });
 
   it("a batch holds parts; a seller confirms boxes once per key; the owner breaks and closes", async () => {
     await setRole("admin");
     const planned = await call("POST", `/admin/gift-boxes/${boxId}/batches`, { planned: 3 });
     expect(planned.status).toBe(201);
-    const batch = await planned.json();
-    const detail = await (await call("GET", `/admin/gift-boxes/${boxId}`)).json();
+    const batch = await readJson(planned);
+    const detail = await readJson<{ max_boxes: number; batches: JsonObject[] }>(await call("GET", `/admin/gift-boxes/${boxId}`));
     expect(detail.max_boxes).toBe(2);
     expect(detail.batches[0]).toMatchObject({ id: batch.id, possible: 3 });
 
@@ -83,44 +84,47 @@ describe("S13 gift boxes", () => {
     const key = randomUUID();
     const first = await call("POST", `/admin/assembly-batches/${batch.id}/confirm`, { boxes: 2, idempotency_key: key });
     expect(first.status).toBe(200);
-    expect(await first.json()).not.toHaveProperty("unit_cost");
+    expect(await readJson(first)).not.toHaveProperty("unit_cost");
     expect((await call("POST", `/admin/assembly-batches/${batch.id}/confirm`, { boxes: 2, idempotency_key: key })).status).toBe(200);
     const over = await call("POST", `/admin/assembly-batches/${batch.id}/confirm`, { boxes: 2, idempotency_key: randomUUID() });
-    expect((await over.json()).error).toBe("more_than_batch_holds");
+    expect((await readJson(over)).error).toBe("more_than_batch_holds");
     expect((await call("POST", `/admin/assembly-batches/${batch.id}/close`)).status).toBe(403);
     expect((await call("POST", `/admin/gift-boxes/${boxId}/break`, { boxes: 1 })).status).toBe(403);
 
     await setRole("admin");
-    const after = await (await call("GET", `/admin/gift-boxes/${boxId}`)).json();
+    const after = await readJson(await call("GET", `/admin/gift-boxes/${boxId}`));
     expect(after).toMatchObject({ on_hand: 2, avg_cost: 3 });
     expect((await call("POST", `/admin/assembly-batches/${batch.id}/cancel`)).status).toBe(409);
     const broken = await call("POST", `/admin/gift-boxes/${boxId}/break`, { boxes: 1 });
     expect(broken.status).toBe(200);
-    expect(await broken.json()).toMatchObject({ boxes: 1, loss: 0 });
+    expect(await readJson(broken)).toMatchObject({ boxes: 1, loss: 0 });
     expect((await call("POST", `/admin/assembly-batches/${batch.id}/close`)).status).toBe(200);
-    const closed = await (await call("GET", `/admin/gift-boxes/${boxId}`)).json();
+    const closed = await readJson(await call("GET", `/admin/gift-boxes/${boxId}`));
     expect(closed.batches).toHaveLength(0);
     expect(closed).toMatchObject({ on_hand: 1, max_boxes: 4 });
   });
 
   it("the till sells a box with its parts listed; a seller cannot cut its price", async () => {
     await setRole("staff");
-    const lookup = await (await call("GET", `/admin/counter/lookup?q=${encodeURIComponent((await (await call("GET", `/admin/gift-boxes/${boxId}`)).json()).name)}`)).json();
-    const item = lookup.items.find((i: { variant_id: string }) => i.variant_id === boxVariant);
-    expect(item.box_parts).toHaveLength(2);
+    const { name } = await readJson<{ name: string }>(await call("GET", `/admin/gift-boxes/${boxId}`));
+    const lookup = await readJson<{ items: Array<{ variant_id: string; box_parts: unknown[] }> }>(
+      await call("GET", `/admin/counter/lookup?q=${encodeURIComponent(name)}`),
+    );
+    const item = lookup.items.find((i) => i.variant_id === boxVariant);
+    expect(item?.box_parts).toHaveLength(2);
     const sale = (price: number) => ({
       id: randomUUID(), sold_at: new Date().toISOString(), displayed_total: price, payment_method: "cash",
       lines: [{ variant_id: boxVariant, quantity: 1, charged_unit_price: price }],
     });
     const cut = await call("POST", "/admin/counter/sales", sale(18));
-    expect((await cut.json()).error).toBe("box_below_price");
+    expect((await readJson(cut)).error).toBe("box_below_price");
     const body = sale(20);
     const sold = await call("POST", "/admin/counter/sales", body);
     expect(sold.status).toBe(201);
-    const receipt = await (await call("GET", `/admin/counter/sales/${body.id}`)).json();
-    expect(receipt.lines[0].parts.map((p: { quantity: number }) => p.quantity)).toEqual([1, 2]);
+    const receipt = await readJson<{ lines: Array<{ parts: Array<{ quantity: number }> }> }>(await call("GET", `/admin/counter/sales/${body.id}`));
+    expect(receipt.lines[0].parts.map((p) => p.quantity)).toEqual([1, 2]);
     const none = await call("POST", "/admin/counter/sales", sale(20));
-    expect((await none.json()).error).toBe("box_out_of_stock");
+    expect((await readJson(none)).error).toBe("box_out_of_stock");
   });
 
   it("an online coupon takes its share only from the lines that are not boxes", async () => {
@@ -138,7 +142,7 @@ describe("S13 gift boxes", () => {
         body: JSON.stringify({ code, subtotal: 40, items: [{ product_id: boxId, line_total: 20 }, { product_id: part!.product_id, line_total: 20 }] }),
       });
       expect(res.status).toBe(200);
-      expect((await res.json()).discount_amount).toBe(2);
+      expect((await readJson(res)).discount_amount).toBe(2);
     } finally {
       await db.from("coupons").delete().eq("id", coupon!.id);
     }

@@ -10,6 +10,7 @@ import type { UpdateSiteSettingsRequestColors } from './updateSiteSettingsReques
 import type { UpdateSiteSettingsRequestContact } from './updateSiteSettingsRequestContact';
 import type { UpdateSiteSettingsRequestFonts } from './updateSiteSettingsRequestFonts';
 import type { UpdateSiteSettingsRequestFooterText } from './updateSiteSettingsRequestFooterText';
+import type { UpdateSiteSettingsRequestStorefrontTheme } from './updateSiteSettingsRequestStorefrontTheme';
 import type { UpdateSiteSettingsRequestStoreName } from './updateSiteSettingsRequestStoreName';
 
 /**
@@ -43,4 +44,6 @@ export interface UpdateSiteSettingsRequest {
      * @maximum 99999999.99
      */
   free_delivery_threshold_azn?: number | null;
+  /** Shop window theme (docs/design-notes/storefront-themes.md): d is design D, the free default; bayram is the gift and celebration theme. */
+  storefront_theme?: UpdateSiteSettingsRequestStorefrontTheme;
 }

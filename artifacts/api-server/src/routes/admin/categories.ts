@@ -4,6 +4,7 @@ import { DeleteCategoryBody, ReorderCategoriesBody } from "@workspace/api-zod";
 import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { validate } from "../../middlewares/validate";
 import { writeAudit } from "../../lib/audit";
+import { auditLabel } from "../../lib/audit-label";
 import { callAdminRpc, sendDbError } from "../../lib/db-error";
 import { param } from "../../lib/param";
 import {
@@ -136,6 +137,8 @@ router.delete("/admin/categories/:id", requireTeam, guard("DELETE /admin/categor
   const admin = req.admin!;
   const rawId = param(req, "id");
   const { move_to } = req.validatedBody as z.infer<typeof DeleteCategoryBody>;
+  // #652: keep the name; the row is gone once the delete succeeds.
+  const label = await auditLabel(admin, "category", rawId);
   const { data, error } = await callAdminRpc(admin, "admin_delete_category", {
     p_category_id: rawId,
     p_target_category_id: move_to ?? null,
@@ -154,7 +157,7 @@ router.delete("/admin/categories/:id", requireTeam, guard("DELETE /admin/categor
   const promoted_subcategories = counts.promoted_subcategories ?? 0;
   writeAudit({
     admin, req, actorId: req.user!.id, action: "delete_category", entityType: "category", entityId: rawId,
-    details: { move_to: move_to ?? null, moved_products, promoted_subcategories },
+    details: { label, move_to: move_to ?? null, moved_products, promoted_subcategories },
   });
   res.json({ success: true, moved_products, promoted_subcategories });
 });

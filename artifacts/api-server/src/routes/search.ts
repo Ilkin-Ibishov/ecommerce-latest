@@ -1,10 +1,16 @@
 import { Router } from "express";
 import { storeDb } from "../lib/store-db";
+import { searchProducts } from "../lib/rpc";
+import { matchesAllWords, searchWords } from "../lib/search-fold";
 import { platformStatus } from "../middlewares/platformStatus";
 
 const router = Router();
 
+type FoundRow = { id: string; slug: string; title: string; price: number | string };
+
 // GET /api/search/suggest?q=...&locale=az
+// #673: products come from search_products and categories are compared with folded letters, so "hediyye" finds
+// "Hədiyyə" here as on the search page.
 router.get("/search/suggest", platformStatus("storefront_read"), async (req, res): Promise<void> => {
   const q = Array.isArray(req.query.q) ? req.query.q[0] : req.query.q;
   const locale = Array.isArray(req.query.locale) ? req.query.locale[0] : req.query.locale;
@@ -18,42 +24,47 @@ router.get("/search/suggest", platformStatus("storefront_read"), async (req, res
   }
 
   const admin = storeDb(req);
-  const pattern = `%${query}%`;
+  const words = searchWords(query);
 
-  // Fetch top 6 product suggestions (ignore price <= 0)
-  const productsPromise = admin
-    .from("product_translations")
-    .select("product_id, title, products!inner(id, slug, price, product_images(url, sort_order))")
-    .eq("lang_code", lang)
-    .gt("products.price", 0)
-    .ilike("title", pattern)
-    .limit(6)
-    .then(({ data }) =>
-      (data ?? [])
-        .filter((pt) => Number.isFinite(Number(pt.products?.price)) && Number(pt.products?.price) > 0)
-        .map((pt) => ({
-          id: pt.products?.id ?? pt.product_id,
-          slug: pt.products?.slug,
-          title: pt.title,
-          price: pt.products?.price,
-          image: pt.products?.product_images
-            ?.sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))?.[0]?.url ?? null,
-        }))
-    );
+  // Top 6 product suggestions (ignore price <= 0), in search_products' order.
+  const productsPromise = searchProducts(admin, query, lang).then(async ({ data }) => {
+    const rows = ((data ?? []) as FoundRow[])
+      .filter((r) => Number.isFinite(Number(r.price)) && Number(r.price) > 0)
+      .slice(0, 6);
+    if (!rows.length) return [];
+    const { data: images } = await admin
+      .from("product_images")
+      .select("product_id, url, sort_order")
+      .in("product_id", rows.map((r) => r.id));
+    const firstImage = new Map<string, { url: string; sort: number }>();
+    for (const img of images ?? []) {
+      const sort = img.sort_order ?? 0;
+      const seen = firstImage.get(img.product_id);
+      if (!seen || sort < seen.sort) firstImage.set(img.product_id, { url: img.url, sort });
+    }
+    return rows.map((r) => ({
+      id: r.id,
+      slug: r.slug,
+      title: r.title,
+      price: r.price,
+      image: firstImage.get(r.id)?.url ?? null,
+    }));
+  });
 
-  // Fetch top 3 category suggestions
+  // Top 3 category suggestions. A shop has tens of categories, so they are compared here.
   const categoriesPromise = admin
     .from("category_translations")
     .select("category_id, title, categories(id, slug)")
     .eq("lang_code", lang)
-    .ilike("title", pattern)
-    .limit(3)
     .then(({ data }) =>
-      (data ?? []).map((ct) => ({
-        id: ct.categories?.id ?? ct.category_id,
-        slug: ct.categories?.slug,
-        title: ct.title,
-      }))
+      (data ?? [])
+        .filter((ct) => matchesAllWords(ct.title ?? "", words))
+        .slice(0, 3)
+        .map((ct) => ({
+          id: ct.categories?.id ?? ct.category_id,
+          slug: ct.categories?.slug,
+          title: ct.title,
+        }))
     );
 
   const [products, categories] = await Promise.all([productsPromise, categoriesPromise]);

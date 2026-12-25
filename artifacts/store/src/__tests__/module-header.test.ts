@@ -24,11 +24,7 @@ function renderHeader(path: string, role: "admin" | "staff" = "admin") {
   if (!route) throw new Error("no module header for " + path);
   const { hook } = memoryLocation({ path, static: true });
   render(
-    React.createElement(
-      I18nProvider, { locale: "en", includeAdmin: true },
-      React.createElement(Router, { hook },
-        React.createElement(ModuleHeader, { route, setActionsSlot: () => undefined, setSubtitleSlot: () => undefined })),
-    ),
+    React.createElement(I18nProvider, { locale: "en", includeAdmin: true, children: React.createElement(Router, { hook, children: React.createElement(ModuleHeader, { route, setActionsSlot: () => undefined, setSubtitleSlot: () => undefined }) }) }),
   );
 }
 
@@ -49,7 +45,7 @@ describe("module header", () => {
 
   it("the module action shows on the tab that is not its target and hides on its own tab", () => {
     renderHeader("/admin/inventory");
-    expect(screen.getByRole("link", { name: /New Receipt/ }).getAttribute("href")).toBe("/admin/receipts");
+    expect(screen.getByRole("link", { name: /New Receipt/ }).getAttribute("href")).toBe("/admin/receipts?new=1");
     cleanup();
     renderHeader("/admin/receipts");
     expect(screen.queryByRole("link", { name: /New Receipt/ })).toBeNull();

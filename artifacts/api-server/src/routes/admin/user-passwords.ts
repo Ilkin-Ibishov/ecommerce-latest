@@ -5,6 +5,7 @@ import { sendDbError } from "../../lib/db-error";
 import { param } from "../../lib/param";
 import { deletePassword, recordAuthEvent, revokeSessions } from "../../lib/auth-security";
 import { reportRequestError } from "../../lib/observability";
+import { writeAudit } from "../../lib/audit";
 
 /**
  * Owner clears a seller's or courier's password (design note password-sign-in.md §5): the password is removed and
@@ -51,6 +52,8 @@ router.post("/admin/users/:id/reset-password", requireAdmin, async (req: Request
     return;
   }
   await recordAuthEvent(req.log, storeId, "staff_password_reset", { userId: target.id, actorId: req.user!.id, ip: req.ip });
+  // #653: the owner sees in Kim nə etdi whose password was reset (the name is added by the database).
+  writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "reset_staff_password", entityType: "user", entityId: target.id });
   await recordAuthEvent(req.log, storeId, "sessions_revoked", { userId: target.id, actorId: req.user!.id, ip: req.ip });
   res.status(200).json({ success: true });
   return;

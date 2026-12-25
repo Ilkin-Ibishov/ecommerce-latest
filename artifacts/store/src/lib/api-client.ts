@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
 import { getStoreId } from "@/lib/store-context";
 import { addSentryBreadcrumb } from "@/lib/sentry";
+import { captureEvent } from "@/lib/posthog";
 
 /**
  * The one HTTP client for the API server. Every request gets the `x-store-id` header; `auth` picks
@@ -78,11 +79,23 @@ export async function apiRequest(input: RequestInfo | URL, init: ApiInit = {}): 
   if (res.status >= 500) {
     const requestId = res.headers?.get?.("x-request-id") ?? undefined;
     const rawUrl = typeof input === "string" ? input : input instanceof URL ? input.pathname : input.url;
+    const cleanUrl = rawUrl.split("?")[0];
+    let route = cleanUrl;
+    try {
+      route = new URL(cleanUrl, "http://local").pathname;
+    } catch {
+      route = cleanUrl;
+    }
     addSentryBreadcrumb("http.api", `API ${res.status}`, {
-      url: rawUrl.split("?")[0],
+      url: cleanUrl,
       status: res.status,
       ...(requestId ? { request_id: requestId } : {}),
     }, "error");
+    captureEvent("api_5xx", {
+      status: res.status,
+      route,
+      ...(requestId ? { request_id: requestId } : {}),
+    });
   }
   if (res.status === 401 && auth === "admin") handleUnauthorizedSession();
   return res;

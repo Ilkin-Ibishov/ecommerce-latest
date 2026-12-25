@@ -1,4 +1,4 @@
-// #538 (docs/design-notes/rbac-v1.md Appendix A): Products, images, brands, bundles, barcodes, categories, reviews, coupons and storefront pages.
+// #538 (docs/design-notes/rbac-v1.md Appendix A): Products, images, brands, barcodes, categories, reviews, coupons and storefront pages.
 // "METHOD /path" → permission expression ("a|b" any of, "a+b" all of, "OWNER", "TEAM"). Re-exported by
 // ../route-permissions.ts; one entry per route.
 export const CATALOG_ROUTES: Record<string, string> = {
@@ -18,11 +18,6 @@ export const CATALOG_ROUTES: Record<string, string> = {
   "PATCH /admin/brands/reorder": "products.manage",
   "PATCH /admin/brands/:id": "products.manage",
   "DELETE /admin/brands/:id": "products.manage",
-  // admin/bundles.ts
-  "GET /admin/bundles": "products.view",
-  "POST /admin/bundles": "products.manage",
-  "PUT /admin/bundles/:id": "products.manage",
-  "DELETE /admin/bundles/:id": "products.manage",
   // admin/categories.ts
   "POST /admin/categories": "products.manage|stock.manage",
   "PUT /admin/categories/reorder": "products.manage|stock.manage",
@@ -40,6 +35,8 @@ export const CATALOG_ROUTES: Record<string, string> = {
   // admin/products-bulk.ts
   "PATCH /admin/products/bulk-flag": "products.manage",
   "DELETE /admin/products/bulk": "products.manage",
+  // admin/products-status.ts (#658)
+  "PATCH /admin/products/bulk-status": "products.manage",
   // admin/products-create.ts
   "POST /admin/products": "products.manage",
   // admin/products-duplicate.ts
@@ -71,8 +68,7 @@ export const CATALOG_ROUTES: Record<string, string> = {
   // product-images-manage.ts
   "PATCH /admin/products/:id/images/reorder": "products.manage",
   "DELETE /admin/products/:id/images/:imageId": "products.manage",
-  // product-images-search.ts
-  "POST /admin/products/:id/images/search": "products.manage",
+  // product-images-barcode.ts
   "POST /admin/products/:id/images/barcode": "products.manage",
   // product-images-upload.ts
   "POST /admin/products/:id/images/upload": "products.manage",

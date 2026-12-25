@@ -192,6 +192,16 @@ describe("Orders Integration Tests", () => {
     expect(order!.status).toBe("pending");
   });
 
+  it("opens the order by the short ID the shop links use", async ({ skip }) => {
+    if (setupFailed) skip();
+    const headers = { Authorization: `Bearer ${session.accessToken}` };
+    const res = await fetch(`${BASE_URL}/api/profile/orders/${createdOrderId.slice(0, 8)}`, { headers });
+
+    expect(res.status).toBe(200);
+    const order = (await res.json()) as { id: string };
+    expect(order.id).toBe(createdOrderId);
+  });
+
   it("should return 401 for unauthenticated POST /api/orders", async ({ skip }) => {
     if (setupFailed) skip();
     const res = await fetch(`${BASE_URL}/api/orders`, {

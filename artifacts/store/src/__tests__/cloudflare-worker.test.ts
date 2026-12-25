@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { handleRequest, isPlatformHost, type WorkerEnv } from "../../../../cloudflare/worker";
+import { handleRequest, isPlatformHost, ownDomainApex, pairRedirect, type WorkerEnv } from "../../../../cloudflare/worker";
 
 function makeEnv(overrides: Partial<WorkerEnv> = {}): { env: WorkerEnv; assetFetch: ReturnType<typeof vi.fn> } {
   const assetFetch = vi.fn(async (input: RequestInfo | URL) => {
@@ -35,6 +35,27 @@ describe("Cloudflare storefront worker", () => {
     for (const h of ["gul.satio.website", "my-shop.legacy.example", "customshop.az"]) {
       expect(isPlatformHost(h, env)).toBe(false);
     }
+  });
+
+  it("moves the half of an own domain that is not primary to the one that is, never on an API failure (#415)", async () => {
+    const { env } = makeEnv();
+    const api = (status: number, body: unknown = {}) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
+    // Apex primary: www has no row of its own.
+    let res = await handleRequest(new Request("https://www.gulnar.az/az?x=1"), env, api(404) as unknown as typeof fetch);
+    expect(res.status).toBe(301);
+    expect(res.headers.get("location")).toBe("https://gulnar.az/az?x=1");
+    // www fallback: the apex row says www is primary.
+    res = await handleRequest(new Request("https://gulnar.az/"), env, api(200, { id: "s1", status: "active", primary_origin: "https://www.gulnar.az" }) as unknown as typeof fetch);
+    expect(res.status).toBe(301);
+    expect(res.headers.get("location")).toBe("https://www.gulnar.az/");
+    // The primary half itself, and an API that failed, are served.
+    res = await handleRequest(new Request("https://www.gulnar.az/"), env, api(200, { id: "s1", status: "active", primary_origin: "https://www.gulnar.az" }) as unknown as typeof fetch);
+    expect(res.status).toBe(200);
+    res = await handleRequest(new Request("https://www.gulnar.az/"), env, api(502) as unknown as typeof fetch);
+    expect(res.status).toBe(200);
+    expect(pairRedirect("www.satio.website", true, "missing")).toBeNull();
+    expect(pairRedirect("gul.satio.website", false, { id: "s", primary_origin: "https://gulnar.az" })).toBeNull();
+    expect(ownDomainApex("www.az", false)).toBeNull();
   });
 
   it("redirects / to /landing/ on platform hosts and serves landing SEO files from assets", async () => {
@@ -205,5 +226,90 @@ describe("Cloudflare storefront worker", () => {
     expect(body).toContain("https://wsrv.nl/");
     expect(body).toContain("window.__SATIO_STORE__=");
     expect(body).toContain("00000000-0000-4000-8000-000000000001");
+  });
+
+  it("proxies /ingest/static/* and /ingest/array/* to eu-assets and other /ingest/* paths to eu.i.posthog.com while stripping cookies", async () => {
+    const { env, assetFetch } = makeEnv();
+    const seen: Array<{ url: string; method: string; headers: Headers; body: string }> = [];
+    const upstreamFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const req = input instanceof Request ? input : new Request(input, init);
+      seen.push({
+        url: req.url,
+        method: req.method,
+        headers: new Headers(req.headers),
+        body: req.method === "POST" ? await req.text() : "",
+      });
+      return new Response("ok-ph", {
+        status: 200,
+        headers: {
+          "Content-Type": "application/javascript",
+          "Cache-Control": "public, max-age=3600",
+          "Set-Cookie": "ph_upstream=1; Path=/",
+        },
+      });
+    });
+
+    const staticRes = await handleRequest(
+      new Request("https://satio.website/ingest/static/array.js?v=1", {
+        headers: { Cookie: "platform_session=secret; sb-token=jwt", Authorization: "Bearer secret-jwt" },
+      }),
+      env,
+      upstreamFetch as unknown as typeof fetch,
+    );
+    expect(staticRes.status).toBe(200);
+    expect(await staticRes.text()).toBe("ok-ph");
+    expect(staticRes.headers.get("set-cookie")).toBeNull();
+
+    const arrayRes = await handleRequest(
+      new Request("https://gul.satio.website/ingest/array/phc_123/config.js"),
+      env,
+      upstreamFetch as unknown as typeof fetch,
+    );
+    expect(arrayRes.status).toBe(200);
+
+    const eventRes = await handleRequest(
+      new Request("https://gul.satio.website/ingest/e/?ip=0&_=1700", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: "sb-access-token=secret",
+          Authorization: "Bearer secret",
+        },
+        body: JSON.stringify({ event: "$pageview" }),
+      }),
+      env,
+      upstreamFetch as unknown as typeof fetch,
+    );
+    expect(eventRes.status).toBe(200);
+    expect(assetFetch).not.toHaveBeenCalled();
+
+    expect(seen.map((s) => s.url)).toEqual([
+      "https://eu-assets.i.posthog.com/static/array.js?v=1",
+      "https://eu-assets.i.posthog.com/array/phc_123/config.js",
+      "https://eu.i.posthog.com/e/?ip=0&_=1700",
+    ]);
+    for (const call of seen) {
+      expect(call.headers.get("cookie")).toBeNull();
+      expect(call.headers.get("authorization")).toBeNull();
+    }
+    expect(seen[2].method).toBe("POST");
+    expect(seen[2].body).toBe('{"event":"$pageview"}');
+  });
+
+  it("returns 502 cleanly when PostHog upstream throws and keeps CSP free of external PostHog hosts", async () => {
+    const { env } = makeEnv();
+    const failRes = await handleRequest(
+      new Request("https://satio.website/ingest/e/?ip=0", { method: "POST", body: "{}" }),
+      env,
+      vi.fn(async () => {
+        throw new Error("posthog down");
+      }) as unknown as typeof fetch,
+    );
+    expect(failRes.status).toBe(502);
+
+    const pageRes = await handleRequest(new Request("https://satio.website/landing/"), env);
+    const csp = pageRes.headers.get("content-security-policy") ?? "";
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).not.toContain("posthog.com");
   });
 });

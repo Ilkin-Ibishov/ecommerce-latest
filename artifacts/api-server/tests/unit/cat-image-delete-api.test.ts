@@ -1,7 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import productImagesRouter from "../../src/routes/product-images";
+import { DEFAULT_STORE_ID } from "../helpers/store.js";
 
-const mocks = vi.hoisted(() => ({ mockAdmin: null as unknown }));
+const mocks = vi.hoisted(() => ({
+  mockAdmin: null as unknown,
+  storageRemove: vi.fn(async () => ({ error: null })),
+}));
 
 // #538: the routes moved to requireTeam + guard(); requireTeam runs this file's requireAdmin mock (helpers/team-mock).
 vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
@@ -14,7 +18,7 @@ vi.mock("../../src/middlewares/requireAdmin", () => ({
   },
 }));
 vi.mock("../../src/lib/supabase", () => ({
-  getAdminSupabase: () => ({ storage: { from: () => ({ remove: async () => ({ error: null }) }) } }),
+  getAdminSupabase: () => ({ storage: { from: () => ({ remove: mocks.storageRemove }) } }),
 }));
 
 interface RouteLayer {
@@ -65,5 +69,52 @@ describe("CAT-001 / API-006: DELETE /admin/products/:id/images/:imageId checks r
     };
     const res = await invokeDeleteImage("p-1", "img-1");
     expect(res.status).toBe(500);
+  });
+
+  it("keeps storage object when another product row still references the same URL", async () => {
+    const ownedUrl = `https://x.supabase.co/storage/v1/object/public/product-images/${DEFAULT_STORE_ID}/shared.webp`;
+    mocks.mockAdmin = {
+      from: (table: string) => {
+        if (table === "products") return { select: () => ({ eq: () => ({ single: async () => ({ data: { id: "p-1" }, error: null }) }) }) };
+        if (table === "product_images") {
+          return {
+            select: (cols: string, opts?: { count?: string; head?: boolean }) => {
+              if (opts?.head) return { eq: async () => ({ count: 1, error: null }) };
+              if (cols.includes("url")) return { eq: () => ({ eq: () => ({ single: async () => ({ data: { id: "img-1", url: ownedUrl, source: "upload", sort_order: 0 }, error: null }) }) }) };
+              return { eq: () => ({ order: async () => ({ data: [], error: null }) }) };
+            },
+            delete: () => ({ eq: async () => ({ error: null }) }),
+          };
+        }
+        throw new Error(`Unexpected table: ${table}`);
+      },
+    };
+    const res = await invokeDeleteImage("p-1", "img-1");
+    expect(res.status).toBe(204);
+    expect(mocks.storageRemove).not.toHaveBeenCalled();
+  });
+
+  it("deletes owned storage object when ref count is 0 even if source defaulted to paste", async () => {
+    const ownedUrl = `https://x.supabase.co/storage/v1/object/public/product-images/${DEFAULT_STORE_ID}/solo.webp`;
+    mocks.mockAdmin = {
+      from: (table: string) => {
+        if (table === "products") return { select: () => ({ eq: () => ({ single: async () => ({ data: { id: "p-1" }, error: null }) }) }) };
+        if (table === "product_images") {
+          return {
+            select: (cols: string, opts?: { count?: string; head?: boolean }) => {
+              if (opts?.head) return { eq: async () => ({ count: 0, error: null }) };
+              if (cols.includes("url")) return { eq: () => ({ eq: () => ({ single: async () => ({ data: { id: "img-1", url: ownedUrl, source: "paste", sort_order: 0 }, error: null }) }) }) };
+              return { eq: () => ({ order: async () => ({ data: [], error: null }) }) };
+            },
+            delete: () => ({ eq: async () => ({ error: null }) }),
+          };
+        }
+        throw new Error(`Unexpected table: ${table}`);
+      },
+    };
+    const res = await invokeDeleteImage("p-1", "img-1");
+    expect(res.status).toBe(204);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(mocks.storageRemove).toHaveBeenCalledWith([`${DEFAULT_STORE_ID}/solo.webp`]);
   });
 });

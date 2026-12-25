@@ -24,6 +24,8 @@ export const STOCK_ROUTES: Record<string, string> = {
   "POST /admin/receipts/:id/lines": "stock.manage",
   "PATCH /admin/receipts/:id/lines/:lineId": "stock.manage",
   "DELETE /admin/receipts/:id/lines/:lineId": "stock.manage",
+  // admin/receipts-copy.ts
+  "POST /admin/receipts/:id/copy": "stock.manage",
   // admin/receipts-detail.ts
   "GET /admin/receipts/:id": "stock.view",
   // admin/receipts-list.ts

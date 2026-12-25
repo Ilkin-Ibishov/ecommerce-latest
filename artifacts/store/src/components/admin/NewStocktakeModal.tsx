@@ -61,7 +61,7 @@ export function NewStocktakeModal({ open, canOpeningCount, onClose, onCreated }:
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen && !saving) onClose(); }}>
-      <DialogContent className="max-w-lg p-0 overflow-hidden" aria-describedby={undefined}>
+      <DialogContent className="max-w-lg p-0" aria-describedby={undefined}>
         <DialogHeader className="px-6 py-4 border-b border-border bg-muted/30">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <ClipboardCheck size={20} className="text-brand" aria-hidden="true" />
@@ -140,7 +140,7 @@ export function NewStocktakeModal({ open, canOpeningCount, onClose, onCreated }:
             />
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
+          <div className="sticky bottom-0 z-10 -mx-6 -mb-6 flex items-center justify-end gap-3 border-t border-border bg-background px-6 py-4">
             <button
               type="button"
               onClick={onClose}

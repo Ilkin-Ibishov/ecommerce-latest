@@ -1,9 +1,12 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Edit2 } from "lucide-react";
+import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
+import { NewSupplierButton } from "@/components/admin/NewReceiptModal";
+import { SupplierModal } from "@/components/admin/SupplierModal";
 import type { ReceiptDetailResponse } from "./types";
 import type { ReceiptHeaderEdit } from "./useReceiptHeaderEdit";
-import { formatDate } from "@/lib/format-date";
+import { formatDate, formatDateTime } from "@/lib/format-date";
 import { cn } from "@/lib/utils";
 
 import { dButtonVariants } from "@/components/ui/button";
@@ -27,12 +30,18 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, canEdit, seesCos
   const refFieldId = useId();
   const costFieldId = useId();
   const noteFieldId = useId();
+  const [supplierOpen, setSupplierOpen] = useState(false);
   const {
-    editingHeader, setEditingHeader, suppliers,
+    editingHeader, setEditingHeader, suppliers, suppliersFailed, addSupplier,
     editSupplierId, setEditSupplierId, editPostingDate, setEditPostingDate,
     editReferenceNote, setEditReferenceNote, editNote, setEditNote,
     editAdditionalCosts, setEditAdditionalCosts, openHeaderEditor, handleSaveHeader,
   } = edit;
+
+  const links = ([
+    [t("Admin.Receipts.copiedFrom"), receipt.copied_from],
+    [t("Admin.Receipts.copyLink"), receipt.copy],
+  ] as const).flatMap(([label, linked]) => (linked ? [[label, linked] as const] : []));
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
@@ -92,6 +101,8 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, canEdit, seesCos
                   </option>
                 ))}
               </select>
+              <NewSupplierButton onClick={() => setSupplierOpen(true)} />
+              {suppliersFailed && <p role="alert" className="mt-1 text-xs text-destructive">{t("Admin.Receipts.suppliersFailed")}</p>}
             </div>
             <div>
               <label htmlFor={dateFieldId} className="block text-xs font-medium text-muted-foreground mb-1">
@@ -108,7 +119,7 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, canEdit, seesCos
             </div>
             <div>
               <label htmlFor={refFieldId} className="block text-xs font-medium text-muted-foreground mb-1">
-                {t("Admin.Receipts.receiptNumber")} (Ref)
+                {t("Admin.Receipts.reference")}
               </label>
               <input
                 id={refFieldId}
@@ -184,6 +195,34 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, canEdit, seesCos
               {formatDate(receipt.posting_date)}
             </span>
           </div>
+          {receipt.posted_at && (
+            <div>
+              <span className="text-xs text-muted-foreground block">{t("Admin.Receipts.postedBy")}</span>
+              {receipt.posted_by_name && <span className="font-medium text-foreground block">{receipt.posted_by_name}</span>}
+              <span className="font-mono text-xs text-foreground">{formatDateTime(receipt.posted_at)}</span>
+            </div>
+          )}
+          {receipt.reversed_at && (
+            <div>
+              <span className="text-xs text-muted-foreground block">{t("Admin.Receipts.reversedBy")}</span>
+              {receipt.reversed_by_name && <span className="font-medium text-foreground block">{receipt.reversed_by_name}</span>}
+              <span className="font-mono text-xs text-foreground">{formatDateTime(receipt.reversed_at)}</span>
+            </div>
+          )}
+          {receipt.reversal_reason && (
+            <div className="col-span-2">
+              <span className="text-xs text-muted-foreground block">{t("Admin.Receipts.reversalReason")}</span>
+              <span className="text-foreground break-words">{receipt.reversal_reason}</span>
+            </div>
+          )}
+          {links.map(([label, linked]) => (
+            <div key={linked.id}>
+              <span className="text-xs text-muted-foreground block">{label}</span>
+              <Link href={`/admin/receipts/${linked.id}`} className="font-mono text-xs text-foreground underline underline-offset-2 hover:no-underline">
+                {linked.receipt_number}
+              </Link>
+            </div>
+          ))}
           {receipt.reference_note && (
             <div>
               <span className="text-xs text-muted-foreground block">{t("Admin.Receipts.reference")}</span>
@@ -199,6 +238,9 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, canEdit, seesCos
             </div>
           )}
         </div>
+      )}
+      {editingHeader && (
+        <SupplierModal open={supplierOpen} supplier={null} onClose={() => setSupplierOpen(false)} onSaved={addSupplier} />
       )}
     </div>
   );

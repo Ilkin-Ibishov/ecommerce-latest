@@ -7,6 +7,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import { getControlPlaneClient } from "./client";
 import { platformFetch } from "./fetch";
 import { setSentryUser } from "@/lib/sentry";
+import { identifyPostHogUser, resetPostHogUser } from "@/lib/posthog";
 
 interface PlatformAuthState {
   user: User | null;
@@ -43,6 +44,11 @@ export function PlatformAuthProvider({ children }: { children: ReactNode }) {
       setSession(s);
       setUser(s?.user ?? null);
       setSentryUser(s?.user?.id ?? null);
+      if (s?.user?.id) {
+        identifyPostHogUser(s.user.id, { role: "platform_admin", surface: "platform" });
+      } else {
+        resetPostHogUser();
+      }
 
       // If we have a Supabase session, verify whether a server-side session is already active
       if (s?.access_token) {
@@ -65,6 +71,11 @@ export function PlatformAuthProvider({ children }: { children: ReactNode }) {
       setSession(s);
       setUser(s?.user ?? null);
       setSentryUser(s?.user?.id ?? null);
+      if (s?.user?.id) {
+        identifyPostHogUser(s.user.id, { role: "platform_admin", surface: "platform" });
+      } else {
+        resetPostHogUser();
+      }
       if (!s) {
         setServerSessionReady(false);
       }
@@ -83,6 +94,7 @@ export function PlatformAuthProvider({ children }: { children: ReactNode }) {
     const client = getControlPlaneClient();
     await client.auth.signOut();
     setSentryUser(null);
+    resetPostHogUser();
     setUser(null);
     setSession(null);
     setServerSessionReady(false);

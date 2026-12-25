@@ -6,6 +6,7 @@ import { assertSessionSecret } from "./lib/session-secret";
 import { config } from "./lib/config";
 import { checkProductionConfig } from "./lib/production-config";
 import { flushSentry, reportError } from "./lib/observability";
+import { flushPostHog } from "./lib/posthog";
 
 // SEC-006: eager service-role probe. getAdminSupabase() throws when
 // SUPABASE_SERVICE_ROLE_KEY is unset, so the process aborts BEFORE listen()
@@ -77,7 +78,7 @@ process.on("unhandledRejection", (reason) => {
 process.on("uncaughtException", async (err) => {
   logger.fatal({ err }, "Uncaught exception");
   reportError(err, { mechanism: "uncaughtException" });
-  await flushSentry(2000).catch(() => false);
+  await Promise.allSettled([flushSentry(2000), flushPostHog(2000)]);
   process.exit(1);
 });
 
@@ -85,10 +86,10 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.on(signal, () => {
     logger.info({ signal }, "Shutting down server");
     server.close(() => {
-      void flushSentry(2000).finally(() => process.exit(0));
+      void Promise.allSettled([flushSentry(2000), flushPostHog(2000)]).finally(() => process.exit(0));
     });
     setTimeout(() => {
-      void flushSentry(1000).finally(() => process.exit(0));
+      void Promise.allSettled([flushSentry(1000), flushPostHog(1000)]).finally(() => process.exit(0));
     }, 5000).unref();
   });
 }

@@ -6,6 +6,7 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { useCourierReassign, type MovableOrder } from "./useCourierReassign";
+import { orderLabel } from "@workspace/common";
 
 /**
  * #498 (AU-04, FR-24): when a courier cannot come, their ready orders move to another courier, or to the owner or a
@@ -70,9 +71,9 @@ export function CourierReassignPanel() {
             return (
               <li key={o.id} className="flex items-start gap-3 px-3 py-2">
                 <input type="checkbox" className="mt-1" checked={checked} disabled={busy || locked} onChange={() => toggle(o)}
-                  aria-label={`#${o.id.slice(0, 8).toUpperCase()} ${o.customer_name}`} />
+                  aria-label={`${orderLabel(o)} ${o.customer_name}`} />
                 <span className="min-w-0 flex-1">
-                  <span className="font-medium text-ink">#{o.id.slice(0, 8).toUpperCase()} · {o.customer_name}</span>
+                  <span className="font-medium text-ink">{orderLabel(o)} · {o.customer_name}</span>
                   <span className="block text-muted-foreground">{[o.city, o.delivery_address].filter(Boolean).join(", ")}</span>
                   {o.status === "shipped" && (
                     <span className="block text-xs text-warning">{t(movesOnTheWay ? "Admin.Delivery.reassignOnTheWay" : "Admin.Delivery.reassignOnTheWayOwner")}</span>

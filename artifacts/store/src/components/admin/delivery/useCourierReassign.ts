@@ -7,6 +7,8 @@ import { deskErrorText } from "@/pages/admin/order-detail/constants";
 export interface Carrier { id: string; name: string | null; phone: string | null }
 export interface MovableOrder {
   id: string;
+  /** #715: the store's running order number, shown as "#1001". */
+  order_number?: number | null;
   status: "ready_for_dispatch" | "shipped";
   customer_name: string;
   city: string | null;

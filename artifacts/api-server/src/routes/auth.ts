@@ -12,6 +12,7 @@ import { authRateLimit, authPhoneRateLimit } from "../middlewares/rateLimits";
 import { ipBlockGuard } from "../middlewares/ip-block";
 import { ipCodeGateApplies, passIpCodeGate } from "../lib/ip-block";
 import { reportRequestError } from "../lib/observability";
+import { captureServerEvent } from "../lib/posthog";
 import { getAdminSupabase } from "../lib/supabase";
 
 const router = Router();
@@ -42,12 +43,54 @@ router.post("/auth/otp/request", authRateLimit, authPhoneRateLimit, ipBlockGuard
   const issued = await requestOTP(store.storeId, phone);
   req.log.info({ event: "otp_request", store_id: store.storeId, allowed: issued.allowed, reason: issued.reason }, "otp_request");
   if (!issued.allowed || !issued.code) {
+    captureServerEvent({
+      distinctId: `store:${store.storeId}`,
+      storeId: store.storeId,
+      event: "otp_failed",
+      properties: { stage: "request", ...(issued.reason ? { reason: issued.reason } : {}) },
+    });
+    if (issued.reason === "cooldown") {
+      return res.status(429).json({
+        error: "Rate limit exceeded",
+        reason: issued.reason,
+        retry_after: issued.retryAfterSeconds ?? 60,
+      });
+    }
+    if (issued.reason === "rate_limit_day" || issued.reason === "rate_limit_hour") {
+      let shopPhone = "";
+      try {
+        const { data: settings } = await (getAdminSupabase(store.storeId) as any)
+          .from("site_settings")
+          .select("contact")
+          .eq("store_id", store.storeId)
+          .maybeSingle();
+        shopPhone = String(settings?.contact?.phone ?? "").trim();
+      } catch {
+        shopPhone = "";
+      }
+      return res.status(429).json({
+        error: "Rate limit exceeded",
+        reason: issued.reason,
+        ...(shopPhone ? { shop_phone: shopPhone } : {}),
+      });
+    }
     return res.status(429).json({ error: "Rate limit exceeded", reason: issued.reason });
   }
   const sent = await sendWhatsAppOTP(store.storeId, phone, issued.code);
-  if (!sent.ok && sent.error === "messaging_unavailable") {
-    return res.status(503).json({ error: "messaging_unavailable" });
+  if (!sent.ok) {
+    const reason = sent.error === "messaging_unavailable" ? "messaging_unavailable" : "delivery_failed";
+    captureServerEvent({
+      distinctId: `store:${store.storeId}`,
+      storeId: store.storeId,
+      event: "otp_failed",
+      properties: { stage: "request", reason },
+    });
+    if (sent.error === "messaging_unavailable") {
+      return res.status(503).json({ error: "messaging_unavailable" });
+    }
+    return res.json({ success: true });
   }
+  captureServerEvent({ distinctId: `store:${store.storeId}`, storeId: store.storeId, event: "otp_requested" });
   return res.json({ success: true });
 });
 
@@ -88,6 +131,12 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, ipBlockGuard,
   const result = await verifyOTP(storeId, phone, code);
   req.log.info({ event: "otp_verify", store_id: storeId, valid: result.valid, reason: result.reason }, "otp_verify");
   if (!result.valid) {
+    captureServerEvent({
+      distinctId: `store:${storeId}`,
+      storeId,
+      event: "otp_failed",
+      properties: { stage: "verify", ...(result.reason ? { reason: result.reason } : {}) },
+    });
     res.status(400).json({ error: "Verification failed", reason: result.reason });
     return;
   }

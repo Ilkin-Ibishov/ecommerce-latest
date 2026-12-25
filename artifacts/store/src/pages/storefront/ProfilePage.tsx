@@ -1,3 +1,4 @@
+import { usePageTitle } from "@/lib/usePageTitle";
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
@@ -24,6 +25,7 @@ export default function ProfilePage({ locale }: { locale: string }) {
   const supabase = createClient();
   const { profile, loading: profileLoading, updateProfile } = useProfile();
   const { t } = useI18n();
+  usePageTitle(locale, t("Profile.myOrders"), true);
   const [tab, setTab] = useState<AccountTab>("orders");
   const showSkeleton = useDelayedFlag(pageLoading);
   const showOrdersSkeleton = useDelayedFlag(ordersLoading);

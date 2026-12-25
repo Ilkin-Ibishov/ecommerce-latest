@@ -8,6 +8,7 @@ import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
+import { useRevealOnOpen } from "@/lib/hooks/useRevealOnOpen";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Pagination } from "@/components/admin/Pagination";
 import { SearchInput } from "@/components/admin/SearchInput";
@@ -17,6 +18,7 @@ import { CategoryForm, EMPTY_CATEGORY_FORM, type CategoryFormState } from "./cat
 import { CategoryRows, type RowHandlers } from "./categories/CategoryRows";
 import { checkCategoryForm, categorySaveIssue } from "./categories/category-save";
 import { useUncategorizedCount } from "./categories/useUncategorizedCount";
+import { useRevealSavedCategory } from "./categories/useRevealSavedCategory";
 import { cn } from "@/lib/utils";
 
 import { dButtonVariants } from "@/components/ui/button";
@@ -44,6 +46,7 @@ export default function AdminCategoriesPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const formReveal = useRevealOnOpen<HTMLDivElement>();
   const [editing, setEditing] = useState<CategoryNode | null>(null);
   const [form, setForm] = useState<CategoryFormState>(EMPTY_CATEGORY_FORM);
   const [saving, setSaving] = useState(false);
@@ -67,8 +70,11 @@ export default function AdminCategoriesPage() {
     [locale],
   );
 
-  const { rows: categories, loading, error: loadError, refetch, page, totalPages, searchInput, setSearchInput } =
+  const { rows: categories, loading, error: loadError, refetch, page, setPage, totalPages, search, searchInput, setSearchInput } =
     useAdminList<CategoryNode>({ fetcher, basePath: "/admin/categories", pageSize: PAGE_SIZE });
+  const revealSaved = useRevealSavedCategory({
+    roots: allRoots, rows: categories, search, clearSearch: () => setSearchInput(""), page, setPage, pageSize: PAGE_SIZE,
+  });
   const uncategorized = useUncategorizedCount(reloads);
   const load = async () => { await refetch(); setReloads((n) => n + 1); };
   const fail = (err: unknown) => setActionError(err instanceof Error ? err.message : t("Admin.Common.error"));
@@ -89,6 +95,7 @@ export default function AdminCategoriesPage() {
       : { ...EMPTY_CATEGORY_FORM, parent_id: parentId });
     setFormError(null);
     setShowForm(true);
+    formReveal.reveal();
   };
 
   const handleSave = async () => {
@@ -103,8 +110,13 @@ export default function AdminCategoriesPage() {
     setSaving(true);
     const body = { slug, icon_url: form.icon_url.trim() || null, parent_id: form.parent_id ?? null, translations, is_active: form.is_active };
     try {
-      if (editing) await adminJson(apiUrl(`/admin/categories/${editing.id}`), { method: "PATCH", body: JSON.stringify(body) });
-      else await adminJson(apiUrl("/admin/categories"), { method: "POST", body: JSON.stringify(body) });
+      if (editing) {
+        await adminJson(apiUrl(`/admin/categories/${editing.id}`), { method: "PATCH", body: JSON.stringify(body) });
+        revealSaved(editing.id);
+      } else {
+        const created = await adminJson<{ id: string }>(apiUrl("/admin/categories"), { method: "POST", body: JSON.stringify(body) });
+        revealSaved(created.id);
+      }
       setShowForm(false);
       await load();
     } catch (err) {
@@ -201,18 +213,20 @@ export default function AdminCategoriesPage() {
       )}
 
       {showForm && (
-        <CategoryForm
-          key={editing?.id ?? (form.parent_id ? `sub-${form.parent_id}` : "new")}
-          form={form}
-          setForm={setForm}
-          editing={editing !== null}
-          parentName={parentName}
-          canUpload={managesProducts}
-          error={formError}
-          saving={saving}
-          onSave={handleSave}
-          onClose={() => { setShowForm(false); setFormError(null); }}
-        />
+        <div ref={formReveal.ref} className="scroll-mt-20">
+          <CategoryForm
+            key={editing?.id ?? (form.parent_id ? `sub-${form.parent_id}` : "new")}
+            form={form}
+            setForm={setForm}
+            editing={editing !== null}
+            parentName={parentName}
+            canUpload={managesProducts}
+            error={formError}
+            saving={saving}
+            onSave={handleSave}
+            onClose={() => { setShowForm(false); setFormError(null); }}
+          />
+        </div>
       )}
 
       {(!loadError || categories.length > 0) && (

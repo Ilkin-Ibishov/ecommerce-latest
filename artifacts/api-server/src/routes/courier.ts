@@ -9,6 +9,7 @@ import { shortOnHandItems } from "../lib/order-stock-errors";
 import { queueNotification } from "../lib/notifications";
 import { param } from "../lib/param";
 import { addressDetailsOf } from "../lib/address-details";
+import { scheduleOf } from "../lib/delivery-time";
 import { recordDeliveryAttempt } from "../lib/delivery-attempts";
 
 // S10 (rules §1, roles-and-permissions §4): the courier's own deliveries. Open ones (ready, shipped, failed) and
@@ -27,7 +28,7 @@ router.get("/courier/orders", platformStatus("admin_read"), requireCourier, asyn
   const since = new Date(Date.now() - DAY_MS).toISOString();
   const { data: orders, error } = await db
     .from("orders")
-    .select("id, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, delivery_lat, delivery_lng, address_changed_at, city, delivery_method_name, notes, courier_note, total_azn, created_at, updated_at, order_items(id, product_title_snapshot, variant_title_snapshot, quantity)")
+    .select("id, order_number, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, delivery_lat, delivery_lng, address_changed_at, city, delivery_method_name, promised_from, promised_to, delivery_time_choice, delivery_slot_start, delivery_slot_end, next_delivery_date, notes, courier_note, total_azn, created_at, updated_at, order_items(id, product_title_snapshot, variant_title_snapshot, quantity)")
     .eq("courier_id", req.user!.id)
     .or(`status.in.(${OPEN.join(",")}),and(status.in.(${DONE.join(",")}),updated_at.gte."${since}")`)
     .order("created_at", { ascending: true })
@@ -46,11 +47,27 @@ router.get("/courier/orders", platformStatus("admin_read"), requireCourier, asyn
     }
     for (const t of transfers ?? []) paid.set(t.order_id, (paid.get(t.order_id) ?? 0) + cents(Number(t.amount)));
   }
+  // #287: who receives a gift and who the courier calls first, read only for the open deliveries.
+  const openIds = (orders ?? []).filter((o) => isOpen(o.status)).map((o) => o.id);
+  const gifts = new Map<string, { recipient_name: string; recipient_phone: string; call_first: string; hide_prices: boolean; payer: string }>();
+  if (openIds.length > 0) {
+    const { data: giftRows, error: gErr } = await db
+      .from("order_recipients")
+      .select("order_id, recipient_name, recipient_phone, call_first, hide_prices, payer")
+      .in("order_id", openIds);
+    if (gErr) {
+      sendDbError(req, res, gErr, { logMessage: "Failed to read gift recipients" });
+      return;
+    }
+    for (const { order_id, ...gift } of giftRows ?? []) gifts.set(order_id, gift);
+  }
   const rows = (orders ?? []).map((o) => {
     const open = isOpen(o.status);
     const total = Number(o.total_azn);
     return {
       id: o.id,
+      // #715: the store's running number, the one the courier says on the phone.
+      order_number: o.order_number,
       status: o.status,
       customer_name: o.customer_name,
       customer_phone: open ? o.customer_phone : null,
@@ -64,10 +81,14 @@ router.get("/courier/orders", platformStatus("admin_read"), requireCourier, asyn
       address_changed_at: open ? o.address_changed_at : null,
       city: o.city,
       delivery_method_name: o.delivery_method_name,
+      // #506, #508: when the customer expects it; next_delivery_date is the new day after a failed attempt (#496).
+      ...scheduleOf(o),
+      next_delivery_date: o.next_delivery_date ?? null,
       notes: o.notes,
       courier_note: o.courier_note,
       total,
       to_collect: Math.max(0, cents(total) - (paid.get(o.id) ?? 0)) / 100,
+      gift: open ? gifts.get(o.id) ?? null : null,
       created_at: o.created_at,
       updated_at: o.updated_at,
       items: (o.order_items ?? []).map((i) => ({
@@ -123,7 +144,8 @@ router.post("/courier/orders/:id/status", platformStatus("admin_write"), require
     entityId: orderId,
     details: { old_status: row?.old_status ?? null, status: parsed.data.status, by: "courier" },
   });
-  if (row && row.old_status !== parsed.data.status) {
+  // #615 Part A: customer receives only `shipped`.
+  if (row && row.old_status !== parsed.data.status && parsed.data.status === "shipped") {
     const { data: order } = await db.from("orders").select("customer_phone").eq("id", orderId).maybeSingle();
     if (order?.customer_phone) {
       queueNotification({

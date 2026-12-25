@@ -35,7 +35,8 @@
       "/pwa-icon-512-maskable.png",
       "/apple-touch-icon.png",
       "/llms.txt",
-      "/.well-known/ard.json"
+      "/.well-known/ard.json",
+      "/ingest/*"
     ]
   },
   "vars": {

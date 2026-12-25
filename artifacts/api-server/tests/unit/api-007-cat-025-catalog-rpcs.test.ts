@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { withStoreEq } from "./helpers/store-scope-mock";
 import productsRouter from "../../src/routes/admin/products";
-import bundlesRouter from "../../src/routes/admin/bundles";
 import brandsRouter from "../../src/routes/admin/brands-management";
 
 const mocks = vi.hoisted(() => ({
@@ -66,44 +65,12 @@ async function invoke(router: unknown, method: string, path: string, opts: { par
   return { status, body: respBody };
 }
 
-const V1 = "11111111-1111-4111-8111-111111111111";
 const B1 = "22222222-2222-4222-8222-222222222222";
 const B2 = "33333333-3333-4333-8333-333333333333";
 
 beforeEach(() => vi.clearAllMocks());
 
-describe("API-007 & CAT-025: atomic bundle, brand reorder, and duplicate RPC routes", () => {
-  it("POST/PUT /admin/bundles delegates to admin_save_bundle and maps ST016 to 404", async () => {
-    const rpcCalls: Array<{ fn: string; params: Record<string, unknown> }> = [];
-    mocks.mockAdmin = {
-      from: (t: string) => {
-        if (t === "product_variants") return { select: () => withStoreEq({ in: async () => ({ data: [{ id: V1 }], error: null }) }) };
-        throw new Error(`Unexpected write on table: ${t}`);
-      },
-      rpc: async (fn: string, params: Record<string, unknown>) => {
-        rpcCalls.push({ fn, params });
-        return params.p_bundle_id ? { data: null, error: { code: "ST016", message: "Bundle not found" } } : { data: "bundle-1", error: null };
-      },
-    };
-
-    const created = await invoke(bundlesRouter, "POST", "/admin/bundles", {
-      body: { name: "Starter Kit", bundle_price: 29.5, lines: [{ variant_id: V1, quantity: 2 }] },
-    });
-    expect(created.status).toBe(201);
-    expect(created.body).toEqual({ id: "bundle-1" });
-    expect(rpcCalls[0]).toEqual({
-      fn: "admin_save_bundle",
-      params: expect.objectContaining({ p_bundle_id: null, p_name: "Starter Kit", p_bundle_price: 29.5 }),
-    });
-
-    const missing = await invoke(bundlesRouter, "PUT", "/admin/bundles/:id", {
-      params: { id: "missing-b" },
-      body: { name: "Updated", bundle_price: 30, lines: [{ variant_id: V1, quantity: 1 }] },
-    });
-    expect(missing.status).toBe(404);
-    expect(mocks.writeAuditSpy).toHaveBeenCalledTimes(1);
-  });
-
+describe("API-007 & CAT-025: atomic brand reorder and duplicate RPC routes", () => {
   it("PATCH /admin/brands/reorder delegates to admin_reorder_brands and handles ST018/500 cleanly", async () => {
     mocks.mockAdmin = {
       from: () => ({ select: () => withStoreEq(Promise.resolve({ data: [{ id: B1 }, { id: B2 }], error: null })) }),

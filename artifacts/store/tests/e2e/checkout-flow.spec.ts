@@ -9,7 +9,7 @@ const checkoutForm = (page: Page) => page.locator("form").filter({ has: page.loc
  * Tests the checkout form:
  * - Form validation shows inline errors
  * - Valid form submission flows
- * - Auth requirement before order placement
+ * - Number confirmation before order placement
  * - Coupon code functionality
  */
 
@@ -98,7 +98,7 @@ test.describe("Checkout Flow", () => {
     await expect(errorText).toBeVisible({ timeout: 5_000 });
   });
 
-  test("checkout requires authentication", async ({ page }) => {
+  test("checkout asks a signed-out customer to confirm the number with a code", async ({ page }) => {
     await page.goto("/az/checkout");
     // The form is ready once the cart line from beforeEach is listed
     await expect(checkoutForm(page).locator("ul li").first()).toBeVisible({ timeout: 10_000 });
@@ -116,9 +116,8 @@ test.describe("Checkout Flow", () => {
     const submitBtn = checkoutForm(page).locator('button[type="submit"]');
     await submitBtn.click();
 
-    // Should prompt for login (since we're not authenticated)
-    // Look for login modal or redirect
-    const loginPrompt = page.locator("text=/sign in|daxil|giriş|войти/i").first();
-    await expect(loginPrompt).toBeVisible({ timeout: 10_000 });
+    // #588: the number is confirmed with a WhatsApp code in the same step; no password is asked first
+    await expect(page.getByRole("dialog").getByTestId("login-otp")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("dialog")).toContainText("+994501234567");
   });
 });

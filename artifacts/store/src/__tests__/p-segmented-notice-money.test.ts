@@ -102,16 +102,18 @@ describe("Notice", () => {
 
 // Slice P, AC1: Money shows the one format with tabular figures.
 describe("Money", () => {
+  // Money passes other span attributes through; a spread keeps `data-testid`, which no props type names, typed.
+  const testId = (id: string) => ({ "data-testid": id });
   it("formats, signs and colours amounts", () => {
     render(
       h(
         "div",
         null,
-        h(Money, { value: "12.5", "data-testid": "a" }),
-        h(Money, { value: 3, signed: true, tone: "auto", "data-testid": "b" }),
-        h(Money, { value: -3, signed: true, tone: "auto", "data-testid": "c" }),
-        h(Money, { value: 0.001, signed: true, tone: "auto", "data-testid": "d" }),
-        h(Money, { value: null, "data-testid": "e" }),
+        h(Money, { value: "12.5", ...testId("a") }),
+        h(Money, { value: 3, signed: true, tone: "auto", ...testId("b") }),
+        h(Money, { value: -3, signed: true, tone: "auto", ...testId("c") }),
+        h(Money, { value: 0.001, signed: true, tone: "auto", ...testId("d") }),
+        h(Money, { value: null, ...testId("e") }),
       ),
     );
     const el = (id: string) => screen.getByTestId(id);

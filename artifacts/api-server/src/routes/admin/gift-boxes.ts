@@ -10,7 +10,7 @@ import { readGiftBox } from "../../services/gift-box-read";
 import { sendBarcodeConflictIfDuplicate } from "./products-shared";
 
 // S13 gift boxes (spec AC 1, 2, 14). The owner creates and edits boxes; sellers read them (no cost) and confirm
-// batches (gift-box-batches.ts). save_gift_box checks the parts list as a whole (ST130) and the lock (ST131).
+// batches (gift-box-batches.ts). save_bundle checks the parts list as a whole (ST130) and the lock (ST131).
 const router = Router();
 
 type Translations = { lang_code: string; title: string }[] | null;
@@ -80,12 +80,12 @@ router.post("/admin/gift-boxes", requireTeam, guard("POST /admin/gift-boxes"), e
     res.status(400).json({ error: "invalid_input" });
     return;
   }
-  const { data: id, error } = await callAdminRpc(req.admin!, "save_gift_box", {
+  const { data: id, error } = await callAdminRpc(req.admin!, "save_bundle", {
     p_product_id: null, p_actor_id: req.user!.id, p_payload: parsed.data,
   });
   if (error || typeof id !== "string") {
     if (error && sendBarcodeConflictIfDuplicate(res, error)) return;
-    sendDbError(req, res, error ?? new Error("save_gift_box returned no id"));
+    sendDbError(req, res, error ?? new Error("save_bundle returned no id"));
     return;
   }
   writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "create_gift_box", entityType: "product", entityId: id, details: parsed.data });
@@ -112,7 +112,7 @@ router.put("/admin/gift-boxes/:id", requireTeam, guard("PUT /admin/gift-boxes/:i
     return;
   }
   const id = param(req, "id");
-  const { error } = await callAdminRpc(req.admin!, "save_gift_box", { p_product_id: id, p_actor_id: req.user!.id, p_payload: parsed.data });
+  const { error } = await callAdminRpc(req.admin!, "save_bundle", { p_product_id: id, p_actor_id: req.user!.id, p_payload: parsed.data });
   if (error) {
     if (isStErrorCode(error, "ST016")) {
       res.status(404).json({ error: "not_found" });

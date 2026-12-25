@@ -1,3 +1,4 @@
+import { orderNo } from "@workspace/common";
 import type { DbHandle } from "./store-db";
 import type { Database } from "@workspace/supabase-types";
 import { markUnread, type NeedsYouKey, type RawInboxEvent } from "./inbox";
@@ -105,8 +106,8 @@ export async function fetchAdminEvents(
 ): Promise<{ events: RawInboxEvent[]; seenAt: string | null }> {
   const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
 
-  const [ordersRes, voidsRes, salesRes, stocktakesRes, markerRes, tillCorrections, selfDelivery] = await Promise.all([
-    admin.from("orders").select("id, created_at, customer_name").gte("created_at", fourteenDaysAgo).order("created_at", { ascending: false }).limit(50),
+  const [ordersRes, voidsRes, salesRes, stocktakesRes, markerRes, tillCorrections, selfDelivery, alertOrdersRes] = await Promise.all([
+    admin.from("orders").select("id, order_number, created_at, customer_name").gte("created_at", fourteenDaysAgo).order("created_at", { ascending: false }).limit(50),
     admin.from("counter_sales").select("id, sale_number, voided_at, voided_by, void_reason").eq("status", "voided").gte("voided_at", fourteenDaysAgo).order("voided_at", { ascending: false }).limit(50),
     // A held sale is not "posted"; lines carry the per-line flags, so one query sees both kinds.
     admin.from("counter_sales").select("id, sale_number, posting_date, cashier_id, total_mismatch, counter_sale_lines(price_mismatch, reservation_override)").neq("status", "needs_owner").gte("posting_date", fourteenDaysAgo).order("posting_date", { ascending: false }),
@@ -114,9 +115,11 @@ export async function fetchAdminEvents(
     admin.from("admin_inbox_seen").select("seen_at").eq("user_id", userId).maybeSingle(),
     fetchTillCorrectionEvents(admin, fourteenDaysAgo),
     fetchSelfDeliveryEvents(admin, fourteenDaysAgo),
+    // #615 Part D: each failed attempt and refusal at the door, at the time it happened (the order may have moved on since).
+    admin.from("order_status_history").select("id, order_id, new_status, changed_at, changed_by, orders(customer_name, order_number)").in("new_status", ["delivery_failed", "refused_at_delivery"]).gte("changed_at", fourteenDaysAgo).order("changed_at", { ascending: false }).limit(50),
   ]);
 
-  for (const r of [ordersRes, voidsRes, salesRes, stocktakesRes, markerRes]) check(r.error);
+  for (const r of [ordersRes, voidsRes, salesRes, stocktakesRes, markerRes, alertOrdersRes]) check(r.error);
 
   const flaggedSales = (salesRes.data ?? [])
     .map((m) => {
@@ -128,6 +131,21 @@ export async function fetchAdminEvents(
 
   const rawEvents: RawInboxEvent[] = [...tillCorrections, ...selfDelivery];
 
+  for (const h of alertOrdersRes.data ?? []) {
+    rawEvents.push({
+      id: `${h.new_status}-${h.id}`,
+      kind: h.new_status === "delivery_failed" ? "delivery_failed" : "refused_at_delivery",
+      time: h.changed_at,
+      actor_id: h.changed_by,
+      actor_name: null,
+      unread: false,
+      // #715: the order's number; the link keeps the id.
+      order_id: orderNo({ id: h.order_id, order_number: h.orders?.order_number }),
+      customer_name: h.orders?.customer_name ?? null,
+      link: `/admin/orders/${h.order_id}`,
+    });
+  }
+
   for (const o of ordersRes.data ?? []) {
     rawEvents.push({
       id: `order-${o.id}`,
@@ -136,7 +154,7 @@ export async function fetchAdminEvents(
       actor_id: null,
       actor_name: null,
       unread: false,
-      order_id: typeof o.id === "string" ? o.id.slice(0, 8) : String(o.id),
+      order_id: orderNo(o),
       customer_name: o.customer_name ?? null,
       link: "/admin/orders",
     });

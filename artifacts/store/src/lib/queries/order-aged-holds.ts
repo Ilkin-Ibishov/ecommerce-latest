@@ -7,6 +7,8 @@ export type AgedHoldHoursOption = (typeof AGED_HOLD_HOUR_OPTIONS)[number];
 
 export interface AgedOrderHoldRow {
   id: string;
+  /** #715: the store's running order number, shown as "#1001". */
+  order_number?: number | null;
   status: string;
   source: string;
   customer_name: string;

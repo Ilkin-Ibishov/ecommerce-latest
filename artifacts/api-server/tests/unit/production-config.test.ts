@@ -11,6 +11,11 @@ const BASE = {
   ULTRAMSG_INSTANCE: "i",
   ULTRAMSG_TOKEN: "t",
   SENTRY_DSN: "https://x@sentry.io/1",
+  R2_ACCOUNT_ID: "acc",
+  R2_ACCESS_KEY_ID: "key",
+  R2_SECRET_ACCESS_KEY: "sec",
+  R2_BUCKET: "satio-media-prod",
+  R2_PUBLIC_URL: "https://media.satio.website",
 };
 
 describe("checkProductionConfig (S16 launch gate)", () => {
@@ -61,5 +66,18 @@ describe("checkProductionConfig (S16 launch gate)", () => {
     const r = checkProductionConfig({ ...rest, NODE_ENV: "production" });
     expect(r.errors).toEqual([]);
     expect(r.warnings.map((w) => w.split(" ")[0])).toEqual(["PLATFORM_DOMAIN", "PLATFORM_SECRET_MASTER", "SENTRY_DSN"]);
+  });
+
+  it("warns when R2 is unconfigured and errors when R2 is partially configured or uses http", () => {
+    const { R2_ACCOUNT_ID: _a, R2_ACCESS_KEY_ID: _k, R2_SECRET_ACCESS_KEY: _s, R2_BUCKET: _b, R2_PUBLIC_URL: _u, ...noR2 } = BASE;
+    const unset = checkProductionConfig({ ...noR2, NODE_ENV: "production" });
+    expect(unset.errors).toEqual([]);
+    expect(unset.warnings.map((w) => w.split(" ")[0])).toEqual(["R2_ACCOUNT_ID"]);
+
+    const partial = checkProductionConfig({ ...noR2, NODE_ENV: "production", R2_ACCOUNT_ID: "acc" });
+    expect(partial.errors.join(" ")).toContain("Incomplete R2");
+
+    const httpR2 = checkProductionConfig({ ...BASE, NODE_ENV: "production", R2_PUBLIC_URL: "http://media.satio.website" });
+    expect(httpR2.errors.join(" ")).toContain("R2_PUBLIC_URL");
   });
 });

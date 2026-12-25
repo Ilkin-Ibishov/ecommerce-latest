@@ -43,7 +43,7 @@ sub-agent behaves oddly, not up front.
   `audit:invariants` scans: delete it before running the invariants locally.
 - **Line endings are LF by `.gitattributes`** (#43). If a sub-agent's small edit shows as a
   whole-file diff, compare with `git diff --ignore-cr-at-eol` before reading it.
-- E2E failures: skill `e2e-diagnose`. Locale assertions: skill `locale-key-add`. Locator and SPA timing traps:
+- Failing or flaky tests: skill `flake-triage`. Locale assertions: skill `locale-key-add`. Locator and SPA timing traps:
   "CI and test traps" below.
 - **Supabase CLI v3 (pinned on #51)** targets the local database unless `--remote` is given, and
   `--yes` confirms hosted changes. Read `--help` for the pinned version; most examples online are for

@@ -1,6 +1,8 @@
 import type { Request, Response } from "express";
 import { UpdateVariantBody } from "@workspace/api-zod";
 import { writeAudit } from "../lib/audit";
+import { auditDiff } from "../lib/audit-diff";
+import { auditRead } from "../lib/audit-label";
 import { router, requireTeam, guard } from "./inventory-shared";
 import { can } from "../middlewares/requireTeam";
 import { param } from "../lib/param";
@@ -56,6 +58,15 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
   }
   if (sort_order !== undefined) updates.sort_order = sort_order;
   if (is_default !== undefined) updates.is_default = is_default;
+
+  // #651: the variant as it was, so the log keeps old → new for each changed field.
+  const before = await auditRead<Record<string, unknown>>(() => admin
+    .from("product_variants").select("sku, price, unit_of_measure, track_stock, low_stock_threshold, sort_order, is_default, barcode")
+    .eq("id", variantId).maybeSingle());
+  const costBefore = canCost && typeof cost_price === "number"
+    ? (await auditRead<{ cost_price: unknown }>(() =>
+        admin.from("variant_costs").select("cost_price").eq("variant_id", variantId).maybeSingle()))?.cost_price ?? null
+    : null;
 
   if (Object.keys(updates).length > 0) {
     const { data: updated, error } = await admin.from("product_variants").update(updates).eq("id", variantId).select("id");
@@ -167,6 +178,13 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
     }
   }
 
-  writeAudit({ admin, req, actorId: user.id, action: "update_variant", entityType: "product_variant", entityId: variantId, details: { ...updates, barcode, ...(canCost ? { cost_price, cost_note } : {}) } });
+  const after: Record<string, unknown> = { ...updates };
+  if (barcode !== undefined) after.barcode = barcode ? String(barcode).trim() : null;
+  const changes = auditDiff(before, after);
+  if (canCost && typeof cost_price === "number") Object.assign(changes, auditDiff({ cost_price: costBefore }, { cost_price }));
+  writeAudit({
+    admin, req, actorId: user.id, action: "update_variant", entityType: "product_variant", entityId: variantId,
+    details: { changes, ...(canCost && changes.cost_price && cost_note?.trim() ? { cost_note: cost_note.trim().slice(0, 200) } : {}) },
+  });
   res.json({ success: true });
 });

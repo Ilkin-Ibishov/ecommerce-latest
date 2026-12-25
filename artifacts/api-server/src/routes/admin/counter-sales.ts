@@ -1,10 +1,11 @@
 import { Router, type Request, type Response } from "express";
 import { createHash } from "node:crypto";
 import { PostCounterSaleBody, VoidCounterSaleBody } from "@workspace/api-zod";
-import { priceCounterSale, type BundleDefinition } from "@workspace/counter-pricing";
+import { priceCounterSale, type BundleDefinition, type PricingLine } from "@workspace/counter-pricing";
 import type { Json } from "@workspace/supabase-types";
 import { requireTeam, guard, can } from "../../middlewares/requireTeam";
-import { writeAudit } from "../../lib/audit";
+import { runAuditedRpc } from "../../lib/audit";
+import { captureServerEvent } from "../../lib/posthog";
 import { sendDbError } from "../../lib/db-error";
 import { parsePaginationQuery } from "../../lib/pagination";
 import { bakuDayEnd, bakuDayStart } from "../../lib/baku-day";
@@ -26,10 +27,12 @@ function forViewer(sale: Obj, req: Request): Obj {
 
 const LIST_COLUMNS =
   "id, sale_number, sold_at, posting_date, payment_method, total_amount, status, needs_owner_reason, approval_reasons, total_mismatch, voided_at, void_reason, cashier:users!counter_sales_cashier_id_fkey ( full_name )";
-// The owner's list also carries each sale's flagged lines, so the page can say what was unusual about it.
-const FLAGGED_LINES =
-  "counter_sale_lines ( line_no, list_unit_price, charged_unit_price, price_mismatch, reservation_override, posted_after_count, product_variants ( sku, products ( product_translations ( lang_code, title ) ) ) )";
+// The owner's list also carries each sale's flagged and discounted lines, so the page can say what was unusual about it.
+const NOTED_LINES =
+  "counter_sale_lines ( line_no, list_unit_price, charged_unit_price, discount_type, discount_value, line_discount, price_mismatch, reservation_override, posted_after_count, product_variants ( sku, products ( product_translations ( lang_code, title ) ) ) )";
 const ANY_FLAG = "price_mismatch.eq.true,reservation_override.eq.true,posted_after_count.eq.true";
+// A line discount is shown on the Sales page but is not a flag, so /admin/counter/flagged does not return it.
+const ANY_NOTE = `${ANY_FLAG},line_discount.gt.0`;
 
 router.post("/admin/counter/sales", requireTeam, guard("POST /admin/counter/sales"), async (req: Request, res: Response): Promise<void> => {
   const parsed = PostCounterSaleBody.safeParse(req.body);
@@ -57,9 +60,10 @@ router.post("/admin/counter/sales", requireTeam, guard("POST /admin/counter/sale
     return;
   }
   const boxVariants = new Set((boxRows ?? []).map((r) => r.id as string));
-  const lines = body.lines.map((l, i) => ({
+  const lines: PricingLine[] = body.lines.map((l, i) => ({
     line_no: i + 1, variant_id: l.variant_id, quantity: l.quantity,
     charged_unit_price: l.charged_unit_price, bundle_id: l.bundle_id ?? null, no_sale_discount: boxVariants.has(l.variant_id),
+    discount: l.discount_type && l.discount_value ? { type: l.discount_type, value: l.discount_value } : null,
   }));
   if (!body.payments && !body.payment_method) {
     res.status(400).json({ error: "invalid_payments", details: "payments or payment_method is needed" });
@@ -84,11 +88,15 @@ router.post("/admin/counter/sales", requireTeam, guard("POST /admin/counter/sale
     total_amount: priced.total_amount,
     // The seller's till correction rides on its line (rule §3); post_counter_sale checks and writes it.
     lines: priced.lines.map((l) => {
-      const counted = body.lines[l.line_no - 1]?.counted_quantity;
+      const sent = body.lines[l.line_no - 1];
+      const counted = sent?.counted_quantity;
       return {
         line_no: l.line_no, variant_id: l.variant_id, quantity: l.quantity,
         charged_unit_price: l.charged_unit_price, bundle_id: l.bundle_id ?? null, net_line_total: l.net_line_total,
         ...(counted === undefined ? {} : { counted_quantity: counted }),
+        // As typed, even half a pair: post_counter_sale checks it (ST096, ST097) and works out the amount itself.
+        ...(sent?.discount_type === undefined ? {} : { discount_type: sent.discount_type }),
+        ...(sent?.discount_value === undefined ? {} : { discount_value: sent.discount_value }),
       };
     }),
   };
@@ -105,6 +113,18 @@ router.post("/admin/counter/sales", requireTeam, guard("POST /admin/counter/sale
     return;
   }
   const out = asObj(result.data);
+  if (!out.replayed) {
+    captureServerEvent({
+      distinctId: req.user!.id,
+      event: "counter_sale_completed",
+      storeId: req.store?.id,
+      properties: {
+        payment_method: body.payment_method ?? (body.payments ? "split" : "unknown"),
+        item_count: priced.lines.length,
+        total_amount: priced.total_amount,
+      },
+    });
+  }
   res.status(out.replayed ? 200 : 201).json(forViewer(out, req));
 });
 
@@ -120,9 +140,9 @@ router.get("/admin/counter/sales", requireTeam, guard("GET /admin/counter/sales"
 
   const seesAll = can(req, "money.view");
   let query = req.admin!.from("counter_sales")
-    .select<string, Obj>(seesAll ? `${LIST_COLUMNS}, ${FLAGGED_LINES}` : LIST_COLUMNS, { count: "exact" });
-  // Filters the embedded lines only: a sale without flags stays in the list with no lines.
-  if (seesAll) query = query.or(ANY_FLAG, { referencedTable: "counter_sale_lines" });
+    .select<string, Obj>(seesAll ? `${LIST_COLUMNS}, ${NOTED_LINES}` : LIST_COLUMNS, { count: "exact" });
+  // Filters the embedded lines only: a sale without notes stays in the list with no lines.
+  if (seesAll) query = query.or(ANY_NOTE, { referencedTable: "counter_sale_lines" });
   // §6: without money.view a cashier sees only their own till sales; money.view sees every sale.
   else query = query.eq("cashier_id", req.user!.id);
   if (typeof req.query.status === "string" && req.query.status.trim() !== "") {
@@ -196,35 +216,35 @@ router.post("/admin/counter/sales/:id/void", requireTeam, guard("POST /admin/cou
     return;
   }
   const id = String(req.params.id);
-  const { data, error } = await req.admin!.rpc("void_counter_sale", { p_id: id, p_reason: parsed.data.reason, p_session_user: req.user!.id });
+  const { data, error } = await runAuditedRpc(req, "void_counter_sale", { p_id: id, p_reason: parsed.data.reason, p_session_user: req.user!.id },
+    { action: "void_counter_sale", entityType: "counter_sale", entityId: id, details: parsed.data });
   if (error) {
     sendDbError(req, res, error);
     return;
   }
-  writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "void_counter_sale", entityType: "counter_sale", entityId: id, details: parsed.data });
   res.json(data);
 });
 
 // S6: the seller who rang a sale up withdraws it while it waits for the owner's approval.
 router.post("/admin/counter/sales/:id/withdraw", requireTeam, guard("POST /admin/counter/sales/:id/withdraw"), async (req: Request, res: Response): Promise<void> => {
   const id = String(req.params.id);
-  const { data, error } = await req.admin!.rpc("withdraw_counter_sale", { p_id: id, p_session_user: req.user!.id });
+  const { data, error } = await runAuditedRpc(req, "withdraw_counter_sale", { p_id: id, p_session_user: req.user!.id },
+    { action: "withdraw_counter_sale", entityType: "counter_sale", entityId: id, details: {} });
   if (error) {
     sendDbError(req, res, error);
     return;
   }
-  writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "withdraw_counter_sale", entityType: "counter_sale", entityId: id, details: {} });
-  res.json(forViewer(asObj(data), req));
+  res.json(forViewer(asObj(data as Json | undefined), req));
 });
 
 router.post("/admin/counter/sales/:id/post-pending", requireTeam, guard("POST /admin/counter/sales/:id/post-pending"), async (req: Request, res: Response): Promise<void> => {
   const id = String(req.params.id);
-  const { data, error } = await req.admin!.rpc("post_pending_counter_sale", { p_id: id, p_session_user: req.user!.id });
+  const { data, error } = await runAuditedRpc(req, "post_pending_counter_sale", { p_id: id, p_session_user: req.user!.id },
+    { action: "post_pending_counter_sale", entityType: "counter_sale", entityId: id, details: {} });
   if (error) {
     sendDbError(req, res, error);
     return;
   }
-  writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "post_pending_counter_sale", entityType: "counter_sale", entityId: id, details: {} });
   res.json(data);
 });
 

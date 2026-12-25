@@ -27,6 +27,14 @@ afterEach(() => { cleanup(); m.fetch.mockReset(); m.history = []; vi.restoreAllM
 const order = { id: "o1", status: "phone_verified", is_pickup: false, delivery_address: "Nizami 3", floor: "2", delivery_lat: null, delivery_lng: null };
 
 describe("OrderAddressPanel", () => {
+  it("shows the current address, its details and a map link before any change (#627)", () => {
+    render(h(OrderAddressPanel, { order: { ...order, delivery_lat: 40.4, delivery_lng: 49.84 }, canChangeAddress: false, changesAfterDispatch: false, onSaved: () => {} }));
+    expect(screen.getByText("Nizami 3")).toBeTruthy();
+    expect(screen.getByText(/Delivery.detailFloor 2/)).toBeTruthy();
+    expect(screen.getByText("Admin.OrderDetail.openInGoogleMaps")).toBeTruthy();
+    expect(screen.getByText(/Admin.OrderDetail.pinnedOnMap/)).toBeTruthy();
+  });
+
   it("sends the new address and closes after saving", async () => {
     m.fetch.mockResolvedValue({ ok: true, json: async () => ({ changed: true, notify_courier: false }) });
     const onSaved = vi.fn();
@@ -93,5 +101,24 @@ describe("OrderAddressPanel changes", () => {
     fireEvent.click(screen.getByText("Admin.OrderDesk.addressSave"));
     await waitFor(() => expect(m.fetch).toHaveBeenCalled());
     expect(JSON.parse(String((m.fetch.mock.calls[0]![1] as RequestInit).body))).toEqual({ address: { floor: "5" } });
+  });
+});
+
+describe("Courier card gift (#287)", () => {
+  const base: CourierOrder = {
+    id: "abcdef12-0000-4000-8000-000000000001", status: "shipped", customer_name: "Kamran", customer_phone: "+994501112233",
+    delivery_address: "Nizami 1", city: "Bakı", delivery_method_name: "Kuryer", notes: null, courier_note: null,
+    total: 45, to_collect: 0, items: [],
+  };
+  it("names the recipient, who to call first and that it is a surprise, with a call link", () => {
+    render(h(CourierDeliveryCard, { order: { ...base, gift: { recipient_name: "Leyla", recipient_phone: "+994 50 555 66 77", call_first: "sender", hide_prices: true, payer: "sender" } }, statusLabel: (s: string) => s, act: vi.fn() }));
+    expect(screen.getByText(/Leyla/)).toBeTruthy();
+    expect(screen.getByText("Admin.GiftOrders.courierFirstSender")).toBeTruthy();
+    expect(screen.getByText("Admin.GiftOrders.courierSurprise")).toBeTruthy();
+    expect(screen.getByText(/Admin.GiftOrders.courierCallRecipient/).closest("a")!.getAttribute("href")).toBe("tel:+994505556677");
+  });
+  it("shows nothing extra on an ordinary order", () => {
+    render(h(CourierDeliveryCard, { order: base, statusLabel: (s: string) => s, act: vi.fn() }));
+    expect(screen.queryByText("Admin.GiftOrders.badge", { exact: false })).toBeNull();
   });
 });

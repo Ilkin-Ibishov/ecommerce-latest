@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Link, useLocation, useSearch } from "wouter";
 import { Plus, FileText } from "lucide-react";
@@ -9,8 +9,10 @@ import { Pagination } from "@/components/admin/Pagination";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
+import { receiptErrorKey } from "@/lib/receipt-error";
 import { NewReceiptModal } from "@/components/admin/NewReceiptModal";
 import { formatDate } from "@/lib/format-date";
+import { formatAzn } from "@/lib/format-money";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { dChip } from "@/lib/design/d-classes";
@@ -24,6 +26,8 @@ export interface ReceiptListItem {
   posting_date: string;
   reference_note: string | null;
   note: string | null;
+  /** Absent from an older API. */
+  line_count?: number;
   total_quantity: number;
   total_cost?: number | null;
   additional_costs?: number;
@@ -31,6 +35,13 @@ export interface ReceiptListItem {
 }
 
 const PAGE_SIZE = 25;
+
+/** "12 sətir, cəmi miqdar 340"; a list row does not know the units. */
+function goodsOf(t: (key: string) => string, { line_count: lines, total_quantity: quantity }: ReceiptListItem): string {
+  if (!quantity) return "—";
+  if (lines === undefined) return String(quantity);
+  return t("Admin.Receipts.confirmCountMixed").replace("{lines}", String(lines)).replace("{quantity}", String(quantity));
+}
 
 export default function ReceiptsPage() {
   const { t } = useI18n();
@@ -40,6 +51,19 @@ export default function ReceiptsPage() {
 
   const [statusFilter, setStatusFilter] = useState<"all" | "draft" | "posted" | "reversed">("all");
   const [modalOpen, setModalOpen] = useState(false);
+  const canCreate = can("stock.manage");
+  const seesCost = can("money.view");
+
+  // "Yeni qəbz" elsewhere in the admin comes here with ?new=1. It leaves the address at once: a reload or "Back" must
+  // not open the form again.
+  const opensForm = canCreate && new URLSearchParams(rawSearch).get("new") === "1";
+  useEffect(() => {
+    if (!opensForm) return;
+    setModalOpen(true);
+    const rest = new URLSearchParams(rawSearch);
+    rest.delete("new");
+    setLocation(buildAdminListHref("/admin/receipts", rest.toString(), {}), { replace: true });
+  }, [opensForm, rawSearch, setLocation]);
 
   const fetcher = useCallback(
     async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
@@ -79,14 +103,14 @@ export default function ReceiptsPage() {
     pageSize: PAGE_SIZE,
     deps: [statusFilter],
   });
-  const errorMsg = listError?.message ?? null;
+  const errorMsg = listError ? t(receiptErrorKey(listError, "Admin.Receipts.listFailed")) : null;
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
       <AdminPageHeader
         title={t("Admin.Receipts.title")}
         subtitle={t("Admin.Receipts.subtitle")}
-        actions={can("stock.manage") && (
+        actions={canCreate && (
           <button
             type="button"
             onClick={() => setModalOpen(true)}
@@ -112,7 +136,7 @@ export default function ReceiptsPage() {
             </button>
           ))}
         </div>
-        <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
+        <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} placeholder={t("Admin.Receipts.searchList")} />
       </div>
 
       {loading ? (
@@ -144,8 +168,11 @@ export default function ReceiptsPage() {
               <thead className="border-b border-border text-xs text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3">{t("Admin.Receipts.receiptNumber")}</th>
+                  <th className="px-4 py-3">{t("Admin.Receipts.reference")}</th>
                   <th className="px-4 py-3">{t("Admin.Receipts.supplier")}</th>
                   <th className="px-4 py-3">{t("Admin.Receipts.postingDate")}</th>
+                  <th className="px-4 py-3">{t("Admin.Receipts.confirmGoods")}</th>
+                  {seesCost && <th className="px-4 py-3 text-right">{t("Admin.Receipts.confirmAmount")}</th>}
                   <th className="px-4 py-3">{t("Admin.Receipts.status")}</th>
                   <th className="px-4 py-3 text-right"></th>
                 </tr>
@@ -160,13 +187,20 @@ export default function ReceiptsPage() {
                       onClick={() => setLocation(`/admin/receipts/${r.id}`)}
                       className="hover:bg-muted/30 cursor-pointer transition"
                     >
-                      <td data-label={t("Admin.Receipts.receiptNumber")} className="px-4 py-3 font-mono font-medium text-foreground">
+                      <td data-label={t("Admin.Receipts.receiptNumber")} className="px-4 py-3 font-mono font-medium text-foreground whitespace-nowrap">
                         {r.receipt_number}
                       </td>
+                      <td data-label={t("Admin.Receipts.reference")} className="px-4 py-3 font-mono text-foreground break-words">{r.reference_note ?? "—"}</td>
                       <td data-label={t("Admin.Receipts.supplier")} className="px-4 py-3 text-muted-foreground">{r.supplier_name ?? "—"}</td>
                       <td data-label={t("Admin.Receipts.postingDate")} className="px-4 py-3 text-xs font-mono text-muted-foreground">
                         {formatDate(r.posting_date)}
                       </td>
+                      <td data-label={t("Admin.Receipts.confirmGoods")} className="px-4 py-3 text-muted-foreground tabular">{goodsOf(t, r)}</td>
+                      {seesCost && (
+                        <td data-label={t("Admin.Receipts.confirmAmount")} className="px-4 py-3 text-right font-medium text-foreground tabular whitespace-nowrap">
+                          {formatAzn(r.total_cost)}
+                        </td>
+                      )}
                       <td data-label={t("Admin.Receipts.status")} className="px-4 py-3">
                         <span
                           className={`inline-block px-2 py-0.5 text-[11px] font-medium rounded-full ${
@@ -210,7 +244,7 @@ export default function ReceiptsPage() {
 
       <NewReceiptModal
         open={modalOpen}
-        seesCost={can("money.view")}
+        seesCost={seesCost}
         onClose={() => setModalOpen(false)}
         onCreated={(id) => setLocation(`/admin/receipts/${id}`)}
       />

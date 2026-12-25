@@ -6,11 +6,14 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AddressDetails } from './addressDetails';
+import type { CourierOrderGift } from './courierOrderGift';
 import type { CourierOrderLine } from './courierOrderLine';
 import type { MapPoint } from './mapPoint';
 
 export interface CourierOrder {
   id: string;
+  /** #715. The store's running order number (1001, 1002, ...), shown as #1001. */
+  order_number?: number;
   status: string;
   customer_name: string;
   /** Null once the delivery has finished. */
@@ -24,11 +27,23 @@ export interface CourierOrder {
   address_changed_at?: string | null;
   city: string | null;
   delivery_method_name: string | null;
+  /** #506. The dates the order was promised (YYYY-MM-DD); equal when the customer chose a day. */
+  promised_from?: string | null;
+  promised_to?: string | null;
+  /** #508. asap or date; null for an order nobody asked. */
+  delivery_time_choice?: string | null;
+  /** HH:MM */
+  delivery_slot_start?: string | null;
+  delivery_slot_end?: string | null;
+  /** #496. The new day after a failed attempt; it replaces the promised dates. */
+  next_delivery_date?: string | null;
   notes: string | null;
   courier_note: string | null;
   total: number;
   /** The total minus transfers recorded on the order. */
   to_collect: number;
+  /** #287. Set on a gift order while the delivery is open; null otherwise. */
+  gift?: CourierOrderGift | null;
   created_at: string;
   updated_at: string;
   items: CourierOrderLine[];

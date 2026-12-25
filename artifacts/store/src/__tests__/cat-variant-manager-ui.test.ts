@@ -15,7 +15,7 @@ vi.mock("@/lib/i18n/context", async () => {
 const mocks = vi.hoisted(() => ({
   adminFetchSpy: vi.fn(),
   roleState: {
-    role: "staff" as "admin" | "staff" | "customer" | null,
+    role: "staff" as "admin" | "staff" | null,
     isAdmin: false,
     isStaff: true,
     loading: false,

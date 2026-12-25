@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@workspace/supabase-types";
+import { orderLabel } from "@workspace/common";
 
 // #441: which open orders a stock change leaves without stock. The view order_hold_queue lists the active holds in
 // the order units go out (the oldest order first, deposits and cart holds competing by their own time), with
@@ -57,5 +58,16 @@ export function ordersLeftShort(rows: HoldQueueRow[], changes: OnHandChange[]): 
   return [...after.keys()].filter((id) => (after.get(id) ?? 0) > (before.get(id) ?? 0));
 }
 
-/** The short order number staff see on the order list ("#1A2B3C4D"). */
-export const shortOrderLabel = (orderId: string) => `#${orderId.slice(0, 8).toUpperCase()}`;
+/** The id's first characters ("#1A2B3C4D"), for an order whose number could not be read. */
+export const shortOrderLabel = (orderId: string) => orderLabel({ id: orderId });
+
+/**
+ * #715: the number staff see on the order list ("#1001") for each order id, in the same order. A failed read, or an
+ * order not found, keeps the id's first characters, so the warning is never held up.
+ */
+export async function orderLabelsFor(client: SupabaseClient<Database>, orderIds: string[]): Promise<string[]> {
+  if (orderIds.length === 0) return [];
+  const { data, error } = await client.from("orders").select("id, order_number").in("id", orderIds);
+  const byId = new Map((error ? [] : data ?? []).map((r) => [r.id, r]));
+  return orderIds.map((id) => orderLabel(byId.get(id) ?? { id }));
+}

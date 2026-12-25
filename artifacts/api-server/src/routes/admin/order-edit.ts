@@ -130,7 +130,7 @@ router.patch("/admin/orders/:id", requireTeam, guard("PATCH /admin/orders/:id"),
   // change of lines or delivery; the database prices it again. Other orders keep the store's old fee rule.
   const methodMode = changesDelivery || Boolean(order.delivery_method_name);
   const moneyChanges = Boolean(items) || changesDelivery;
-  let delivery: { city: string; methodId: string } | null = null;
+  let delivery: { city: string | null; methodId: string } | null = null;
   let ruleFee: number | null = null;
   if (packing && order.delivery_method_id) {
     ruleFee = await packingMethodFee(db, order.delivery_method_id, Math.max(0, subtotal - discount));

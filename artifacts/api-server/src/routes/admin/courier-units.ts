@@ -52,7 +52,7 @@ router.get("/admin/courier-units", requireTeam, guard("GET /admin/courier-units"
   if (orderIds.length) {
     const { data: orderRows, error: orderErr } = await admin
       .from("orders")
-      .select("id, customer_name, status")
+      .select("id, order_number, customer_name, status")
       .in("id", orderIds);
     if (orderErr) {
       sendDbError(req, res, orderErr, { logMessage: "Failed to load orders for courier units" });
@@ -66,6 +66,7 @@ router.get("/admin/courier-units", requireTeam, guard("GET /admin/courier-units"
       ...forViewer(r, req),
       customer_name: (order?.customer_name as string | undefined) ?? null,
       order_status: (order?.status as string | undefined) ?? null,
+      order_number: (order?.order_number as number | undefined) ?? null,
     };
   });
   res.json({ items });

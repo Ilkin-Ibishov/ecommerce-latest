@@ -4,7 +4,7 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { validate } from "../../middlewares/validate";
 import { WhatsappTestSchema } from "./schemas";
 import { normalizePhone, validateAzPhone } from "../../lib/otp";
-import { retryExistingNotification } from "../../lib/notifications";
+import { isNotificationAllowed, retryExistingNotification } from "../../lib/notifications";
 import { sendWhatsAppTestMessage } from "../../lib/whatsapp";
 import { resolveCredentials } from "../../lib/messaging-credentials";
 import { sendDbError } from "../../lib/db-error";
@@ -48,6 +48,10 @@ router.post("/admin/notifications/:id/retry", requireAdmin, async (req, res): Pr
   // A notification of another store looks like a missing one.
   if (!notif || notif.store_id !== req.storeId) {
     res.status(404).json({ error: "Notification not found" });
+    return;
+  }
+  if (!isNotificationAllowed(notif.type, notif.payload)) {
+    res.status(409).json({ error: "notification_disabled" });
     return;
   }
   if (notif.status !== "failed") {

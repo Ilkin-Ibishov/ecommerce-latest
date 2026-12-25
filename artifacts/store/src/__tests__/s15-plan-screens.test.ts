@@ -79,7 +79,7 @@ describe("PlanPage", () => {
 });
 
 describe("PlanPage after the audit", () => {
-  it("says a claimed transfer is being checked, and a store from before plans gets no add-domain form", async () => {
+  it("says a claimed transfer is being checked, and points to the own-domain page", async () => {
     const none = {
       ...paused, state: "none", pause_reason: null, limits: null, own_domain: { allowed: true, until: null },
       pending_invoice: { ...paused.pending_invoice, status: "claimed", claimed_at: "2026-12-13T10:00:00Z" },
@@ -91,7 +91,7 @@ describe("PlanPage after the audit", () => {
     render(React.createElement(PlanPage));
     expect(await screen.findByText("Admin.Plan.invoiceClaimed")).toBeTruthy();
     expect(screen.queryByText("Admin.Plan.paid")).toBeNull();
-    expect(await screen.findByText("Admin.Domain.proOnly")).toBeTruthy();
+    expect(screen.getByText("Admin.Domain.planLinkAction").closest("a")?.getAttribute("href")).toBe("/admin/domain");
     expect(screen.queryByText("Admin.Domain.add")).toBeNull();
   });
 

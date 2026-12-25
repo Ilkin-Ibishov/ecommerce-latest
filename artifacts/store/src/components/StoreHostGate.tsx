@@ -1,8 +1,9 @@
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
-import { classifyHost } from "@/lib/host-store";
+import { classifyHost, isOwnDomainHost, pairTarget } from "@/lib/host-store";
 import { setCanonicalOrigin, setStoreId } from "@/lib/store-context";
+import { syncPostHogStore } from "@/lib/posthog";
 
 type State = "loading" | "active" | "paused" | "not-found" | "coming-soon" | "error";
 
@@ -22,6 +23,7 @@ declare global {
 
 function applyStorePayload(body: BootstrapStore): State {
   setStoreId(body.id);
+  syncPostHogStore(body.id);
   setCanonicalOrigin(body.primary_origin);
   if (body.status !== "active") return "coming-soon";
   return body.paused ? "paused" : "active";
@@ -42,6 +44,26 @@ async function resolve(hostname: string): Promise<State> {
   if (!res.ok) return "error";
   const body = (await res.json()) as BootstrapStore;
   return applyStorePayload(body);
+}
+
+// An own domain is a pair, apex and www: the half that is not primary moves to the one that is (#415). The Worker
+// already does this for "/"; this covers deep links, which the Worker does not see.
+function moveToPrimaryHalf(target: string | null): void {
+  if (!target) return;
+  const to = new URL(window.location.href);
+  to.hostname = target;
+  window.location.replace(to.toString());
+}
+if (typeof window !== "undefined" && isOwnDomainHost(window.location.hostname)) {
+  const here = window.location.hostname;
+  const boot = window.__SATIO_STORE__;
+  if (boot?.host?.toLowerCase() === here.toLowerCase() && boot.primary_origin) {
+    moveToPrimaryHalf(pairTarget(here, boot));
+  } else {
+    apiFetch(`/public/store-by-host?host=${encodeURIComponent(here)}`)
+      .then(async (res) => (res.status === 404 ? "missing" as const : res.ok ? ((await res.json()) as BootstrapStore) : null))
+      .then((lookup) => moveToPrimaryHalf(pairTarget(here, lookup)), () => {});
+  }
 }
 
 // Kick off store host resolution immediately at module load time so it runs in parallel with React mount

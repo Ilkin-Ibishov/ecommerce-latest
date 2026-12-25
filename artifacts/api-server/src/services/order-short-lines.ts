@@ -10,6 +10,8 @@ export type ShortLine = { variant_id: string; title: string; needed: number; ava
 /**
  * Lines whose variant has less free stock than the line asks for (several lines of one variant add up). With
  * orderItemIds (an edit), that order's own active holds count as free, since the edit releases them first.
+ * available_quantity is never below 0, so a line keeps the units its order held even when on hand fell below the
+ * holds, as edit_order does (#488).
  * A variant that does not track stock (available null) is never short.
  */
 export async function shortLines(db: OrderDb, wanted: WantedLine[], orderItemIds: string[] = []): Promise<ShortLine[]> {

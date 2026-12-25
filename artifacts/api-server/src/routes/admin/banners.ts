@@ -4,6 +4,7 @@ import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { validate } from "../../middlewares/validate";
 import { CreateBannerSchema, UpdateBannerSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
+import { auditLabel } from "../../lib/audit-label";
 import { sendDbError } from "../../lib/db-error";
 import { param } from "../../lib/param";
 import { isSafeBannerUrl } from "@workspace/common";
@@ -84,6 +85,8 @@ router.patch("/admin/banners/:id", requireTeam, guard("PATCH /admin/banners/:id"
 router.delete("/admin/banners/:id", requireTeam, guard("DELETE /admin/banners/:id"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const id = param(req, "id");
+  // #652: keep the name; the row is gone once the delete succeeds.
+  const label = await auditLabel(ctx.admin, "banner", id);
   const { data, error } = await (ctx.admin as any).from("banners").delete().eq("id", id).select("id");
   if (error) {
     sendDbError(req, res, error);
@@ -93,7 +96,7 @@ router.delete("/admin/banners/:id", requireTeam, guard("DELETE /admin/banners/:i
     res.status(404).json({ error: "Banner not found" });
     return;
   }
-  writeAudit({ admin: ctx.admin, req, actorId: ctx.user.id, action: "delete_banner", entityType: "banner", entityId: id, details: {} });
+  writeAudit({ admin: ctx.admin, req, actorId: ctx.user.id, action: "delete_banner", entityType: "banner", entityId: id, details: { label } });
   res.json({ success: true });
 });
 

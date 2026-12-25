@@ -1,5 +1,6 @@
 import { StoreHostGate } from "@/components/StoreHostGate";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
+import { PostHogPageview } from "@/components/PostHogPageview";
 import { Switch, Route, Router as WouterRouter, Redirect, useLocation } from "wouter";
 import { useEffect, Suspense } from "react";
 import { lazyPage as lazy } from "@/lib/lazy-page";
@@ -12,6 +13,7 @@ import { I18nProvider } from "@/lib/i18n/context";
 import { SettingsProvider } from "@/lib/settings/context";
 import { ThemeApplier } from "@/lib/settings/ThemeApplier";
 import { DesignScope } from "@/components/design/DesignScope";
+import { StorefrontThemeScope } from "@/components/design/StorefrontThemeScope";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { D_CONTAINER } from "@/lib/design/d-classes";
 import StorefrontHeader from "@/components/storefront/Header";
@@ -44,6 +46,7 @@ const AdminProductImportPage = lazy(() => import("@/pages/admin/ProductImportPag
 const AdminReorderPage = lazy(() => import("@/pages/admin/ReorderPage"));
 const AdminSuppliersPage = lazy(() => import("@/pages/admin/SuppliersPage"));
 const AdminPlanPage = lazy(() => import("@/pages/admin/PlanPage"));
+const AdminDomainPage = lazy(() => import("@/pages/admin/DomainPage"));
 const AdminReceiptsPage = lazy(() => import("@/pages/admin/ReceiptsPage"));
 const AdminReceiptDetailPage = lazy(() => import("@/pages/admin/ReceiptDetailPage"));
 const AdminMarginReportPage = lazy(() => import("@/pages/admin/MarginReportPage"));
@@ -55,6 +58,7 @@ const StocktakeVariancePage = lazy(() => import("@/pages/admin/StocktakeVariance
 const ProductFormPage = lazy(() => import("@/pages/admin/ProductFormPage"));
 const AdminOrdersPage = lazy(() => import("@/pages/admin/OrdersPage"));
 const OrderDetailPage = lazy(() => import("@/pages/admin/OrderDetailPage"));
+const GiftPrintPage = lazy(() => import("@/pages/admin/GiftPrintPage"));
 const NewOrderPage = lazy(() => import("@/pages/admin/NewOrderPage"));
 const AdminCouponsPage = lazy(() => import("@/pages/admin/CouponsPage"));
 const AdminCategoriesPage = lazy(() => import("@/pages/admin/CategoriesPage"));
@@ -78,6 +82,8 @@ const AdminCounterReceiptPage = lazy(() => import("@/pages/admin/CounterReceiptP
 const AdminCounterDebtsPage = lazy(() => import("@/pages/admin/CounterDebtsPage"));
 const AdminCashBoxPage = lazy(() => import("@/pages/admin/CashBoxPage"));
 const AdminMoneyPage = lazy(() => import("@/pages/admin/MoneyPage"));
+const AdminReceivablePage = lazy(() => import("@/pages/admin/ReceivablePage"));
+const AdminProfitPage = lazy(() => import("@/pages/admin/ProfitPage"));
 const AdminCashHistoryPage = lazy(() => import("@/pages/admin/CashHistoryPage"));
 const AdminCourierHandoverPage = lazy(() => import("@/pages/admin/CourierHandoverPage"));
 const AdminCounterCustomerPage = lazy(() => import("@/pages/admin/CounterCustomerPage"));
@@ -152,6 +158,7 @@ function StorefrontLayout({ locale, children }: { locale: string; children: Reac
     <SettingsProvider>
       <ThemeApplier />
       <DesignScope />
+      <StorefrontThemeScope />
       <I18nProvider locale={locale}>
         <CartLoadNotice />
         <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip">
@@ -195,6 +202,8 @@ function AdminRoutes() {
             <Route path="/admin/cash/history" component={AdminCashHistoryPage} />
             <Route path="/admin/cash/courier" component={AdminCourierHandoverPage} />
             <Route path="/admin/money" component={AdminMoneyPage} />
+            <Route path="/admin/money/receivable" component={AdminReceivablePage} />
+            <Route path="/admin/money/profit" component={AdminProfitPage} />
             <Route path="/admin/counter/customers/:id">{(params) => <AdminCounterCustomerPage id={params.id} />}</Route>
             <Route path="/admin/gift-boxes" component={AdminGiftBoxesPage} />
             <Route path="/admin/gift-boxes/:id">{(params) => <AdminGiftBoxPage id={params.id} />}</Route>
@@ -205,13 +214,14 @@ function AdminRoutes() {
             <Route path="/admin/stocktakes/:id/review">{(params) => <StocktakeVariancePage id={params.id} />}</Route>
             <Route path="/admin/stocktakes/:id">{(params) => <StocktakeEntry id={params.id} />}</Route>
             <Route path="/admin/stocktakes" component={AdminStocktakesPage} />
-            <Route path="/admin/receipts/:id">{(params) => <AdminReceiptDetailPage id={params.id} />}</Route>
+            <Route path="/admin/receipts/:id">{(params) => <AdminReceiptDetailPage key={params.id} id={params.id} />}</Route>
             <Route path="/admin/receipts" component={AdminReceiptsPage} />
             <Route path="/admin/suppliers" component={AdminSuppliersPage} />
             <Route path="/admin/margins" component={AdminMarginReportPage} />
             <Route path="/admin/reports" component={AdminReportsPage} />
             <Route path="/admin/reports/losses" component={AdminLossReportPage} />
             <Route path="/admin/orders/new" component={NewOrderPage} />
+            <Route path="/admin/orders/:id/gift-print">{(params) => <GiftPrintPage id={params.id} />}</Route>
             <Route path="/admin/orders/:id">{(params) => <OrderDetailPage id={params.id} />}</Route>
             <Route path="/admin/orders" component={AdminOrdersPage} />
             <Route path="/admin/users" component={AdminUsersPage} />
@@ -222,6 +232,7 @@ function AdminRoutes() {
             <Route path="/admin/comments" component={AdminCommentsPage} />
             <Route path="/admin/audit" component={AdminAuditPage} />
             <Route path="/admin/plan" component={AdminPlanPage} />
+            <Route path="/admin/domain" component={AdminDomainPage} />
             <Route path="/admin/settings" component={AdminSettingsPage} />
             <Route path="/admin/team" component={AdminTeamPage} />
             <Route path="/admin/team/roles" component={AdminTeamRolesPage} />
@@ -343,6 +354,7 @@ function App() {
         <StoreHostGate>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
             <ScrollToTop />
+            <PostHogPageview />
             <AppErrorBoundary>
               <Router />
             </AppErrorBoundary>

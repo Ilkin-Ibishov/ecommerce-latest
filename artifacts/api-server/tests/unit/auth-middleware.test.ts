@@ -19,10 +19,8 @@ const mockedGetAdminSupabase = vi.mocked(supabaseLib.getAdminSupabase);
 
 // --- Fake req/res/next factories -------------------------------------------
 
-interface FakeRes extends Response {
-  statusCode?: number;
-  body?: unknown;
-}
+/** Express's Response plus the body the fake json() records; statusCode is Response's own field. */
+type FakeRes = Response & { body?: unknown };
 
 function createReq(headers: Record<string, string> = {}): Request {
   return { headers } as unknown as Request;

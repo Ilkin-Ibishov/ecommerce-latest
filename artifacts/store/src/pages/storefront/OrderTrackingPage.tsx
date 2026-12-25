@@ -1,3 +1,4 @@
+import { usePageTitle } from "@/lib/usePageTitle";
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
@@ -5,30 +6,30 @@ import { apiUrl } from "@/lib/api";
 import { userFetch } from "@/lib/user-fetch";
 import { StatusStepper } from "@/components/storefront/order/StatusStepper";
 import { OrderTrackSkeleton } from "@/components/storefront/order/OrderTrackSkeleton";
-import { OrderDetailsCard } from "@/components/storefront/order/OrderDetailsCard";
+import { OrderDetailsCard, type TrackedOrderItem } from "@/components/storefront/order/OrderDetailsCard";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { cn } from "@/lib/utils";
 import { Check, LogIn, RotateCw, SearchX, WifiOff, X } from "lucide-react";
+import type { OrderSchedule } from "@/lib/delivery-time";
 import type { StatusHistoryEntry } from "@/lib/order-tracking/deriveStepStates";
 
 import { dButtonVariants } from "@/components/ui/button";
+import { orderNo } from "@workspace/common";
 interface OrderTrackingPageProps {
   locale: string;
   shortId: string;
 }
 
-interface OrderItem {
-  id: string;
-  product_id: string;
-  quantity: number;
+interface OrderItem extends TrackedOrderItem {
+  product_id: string | null;
   product_price_snapshot: number;
-  product_title_snapshot: string;
-  line_total: number;
 }
 
-interface OrderData {
+interface OrderData extends OrderSchedule {
   id: string;
+  /** #715: the store's running number, shown as "#1001". */
+  order_number?: number | null;
   status: string;
   customer_name: string;
   customer_phone: string;
@@ -42,6 +43,7 @@ interface OrderData {
   order_items: OrderItem[];
   status_history: StatusHistoryEntry[];
   is_pickup?: boolean;
+  delivery_method_name?: string | null;
 }
 
 const LOCALE_MAP: Record<string, string> = {
@@ -110,6 +112,7 @@ function getDeliveryMessage(
 
 export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPageProps) {
   const { t } = useI18n();
+  usePageTitle(locale, t("OrderTracking.orderTracking"), true);
   const [order, setOrder] = useState<OrderData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{ type: "auth" | "not_found" | "network" } | null>(null);
@@ -205,7 +208,7 @@ export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPage
             {failed ? <X size={24} strokeWidth={2.5} /> : <Check size={24} strokeWidth={2.5} />}
           </span>
           <p className="text-sm font-medium text-muted-foreground">
-            {t("OrderTracking.orderTracking")} · <span className="font-mono">#{shortId.toUpperCase()}</span>
+            {t("OrderTracking.orderTracking")} · <span className="font-mono">#{orderNo(order)}</span>
           </p>
           <h1 className="text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-3xl">
             {t(STATUS_HEADLINE[order.status] ?? STATUS_HEADLINE.pending)}

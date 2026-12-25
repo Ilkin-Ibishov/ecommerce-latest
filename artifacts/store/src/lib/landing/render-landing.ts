@@ -21,6 +21,8 @@ export interface PlatformConfig {
   /** WhatsApp number for price quotes, e.g. +994501234567. Empty: the quote button is left out. */
   contactWhatsapp?: string;
   plans: PlatformPlan[];
+  posthogKey?: string;
+  posthogHost?: string;
 }
 
 export const esc = (s: string): string =>
@@ -114,12 +116,13 @@ if(sent){var code=K.value.trim();if(!code)return bad(K,M.codeRequired);if(!/^\\d
 if(!T.checked)return bad(T,M.terms_required);
 busy=true;B.disabled=true;ld(B,1);clr();say("");
 var p=sent?post("/public/signup",{name:N.value,slug:slug,phone:phone,code:K.value.trim(),accepted_terms:true}):fetch(C.api+"/public/signup/slug-check?slug="+slug).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{s:r.status,j:j}})}).then(function(r){if(r.s>=400)return r;if(!r.j.available)return{s:409,j:{reason:r.j.reason}};return post("/public/signup/otp",{phone:phone})});
-p.then(function(r){if(r.s>=400)return fail(r);if(!sent){sent=true;W.hidden=false;R.hidden=false;cool(30);K.focus();B.textContent=M.create;say(M.codeSent)}else{clearInterval(tm);F.innerHTML="";var d=document.createElement("p");d.className="ok";var n=document.createElement("p");var h=slug+"."+C.domain;if(r.j&&r.j.status==="active"){d.textContent=M.okActive;var a=document.createElement("a");a.href="https://"+h+"/admin";a.textContent=h+"/admin";n.textContent=M.okActiveNote+" ";n.append(a)}else{d.textContent=M.ok+" "+h;n.textContent=M.okNote}F.append(d,n)}}).catch(function(){say(M.error,1)}).then(function(){busy=false;B.disabled=false;ld(B,0)})})})();`;
+function phCapture(ev,props){if(window.posthog&&typeof window.posthog.capture==="function"){window.posthog.capture(ev,props||{})}}
+p.then(function(r){if(r.s>=400)return fail(r);if(!sent){sent=true;W.hidden=false;R.hidden=false;cool(30);K.focus();B.textContent=M.create;say(M.codeSent);phCapture("landing_signup_otp_requested",{locale:C.loc})}else{clearInterval(tm);phCapture("landing_signup_completed",{status:r.j&&r.j.status||"provisioning",locale:C.loc});F.innerHTML="";var d=document.createElement("p");d.className="ok";var n=document.createElement("p");var h=slug+"."+C.domain;if(r.j&&r.j.status==="active"){d.textContent=M.okActive;var a=document.createElement("a");a.href="https://"+h+"/admin";a.textContent=h+"/admin";n.textContent=M.okActiveNote+" ";n.append(a)}else{d.textContent=M.ok+" "+h;n.textContent=M.okNote}F.append(d,n)}}).catch(function(){say(M.error,1)}).then(function(){busy=false;B.disabled=false;ld(B,0)})})})();`;
 
 
 function signupForm(c: LandingCopy, cfg: PlatformConfig, locale: LandingLocale): string {
   const f = c.form;
-  const data = esc(JSON.stringify({ api: cfg.apiBase, domain: cfg.domain, m: f }));
+  const data = esc(JSON.stringify({ api: cfg.apiBase, domain: cfg.domain, loc: locale, m: f }));
   return `<form id="su" class="su" data-cfg="${data}" novalidate>
 <label>${esc(f.name)}<input name="name" autocomplete="organization" maxlength="80" required></label>
 <label>${esc(f.slug)}<span class="sl"><input name="slug" autocapitalize="none" autocomplete="off" maxlength="30" required><em>.${esc(cfg.domain)}</em></span></label>
@@ -132,25 +135,44 @@ function signupForm(c: LandingCopy, cfg: PlatformConfig, locale: LandingLocale):
 <script>${SIGNUP_JS}</script>`;
 }
 
+function posthogSnippet(cfg: PlatformConfig, locale: LandingLocale): string {
+  const key = cfg.posthogKey?.trim();
+  if (!key) return "";
+  const rawHost = (cfg.posthogHost ?? "").trim().replace(/\/+$/, "");
+  const host = !rawHost || rawHost.toLowerCase() === "https://eu.i.posthog.com" ? "/ingest" : rawHost;
+  const assetsHost = host.includes("eu.i.posthog.com") ? "https://eu-assets.i.posthog.com" : host;
+  const initCfg = JSON.stringify({
+    api_host: host,
+    ui_host: "https://eu.posthog.com",
+    capture_exceptions: false,
+    person_profiles: "identified_only",
+    session_recording: { maskAllInputs: true, recordCrossOriginIframes: false },
+  }).replace(/</g, "\\u003c");
+  const safeKey = JSON.stringify(key).replace(/</g, "\\u003c");
+  const safeAssets = JSON.stringify(`${assetsHost}/static/array.js`).replace(/</g, "\\u003c");
+  const safeLoc = JSON.stringify(locale);
+  return `<script>!function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.async=!0,p.src=${safeAssets},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once unregister identify reset".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);posthog.init(${safeKey},${initCfg});posthog.register({surface:"landing",locale:${safeLoc}});document.addEventListener("click",function(ev){var a=ev.target&&ev.target.closest&&ev.target.closest("a[data-ph-ev]");if(!a)return;posthog.capture(a.dataset.phEv,{location:a.dataset.phLoc||undefined,plan_id:a.dataset.phPlan||undefined,action:a.dataset.phAct||undefined,locale:${safeLoc}})});</script>`;
+}
+
 export function renderLanding(locale: LandingLocale, cfg: PlatformConfig): string {
   const c = COPY[locale];
   const other: LandingLocale = locale === "az" ? "ru" : "az";
   const origin = `https://${cfg.domain}`;
   const url = (l: LandingLocale) => esc(origin + landingPath(l));
   const label = cfg.signupOpen ? c.cta : c.ctaClosed;
-  const btn = (cls = "") => {
+  const btn = (cls = "", loc = "hero") => {
     const text = cls === "sm" ? (cfg.signupOpen ? c.navCta : c.navCtaClosed) : label;
     return cfg.signupOpen
-      ? `<a class="btn ${cls}" href="${esc(cfg.signupPath)}">${esc(text)}</a>`
+      ? `<a class="btn ${cls}" data-ph-ev="landing_cta_clicked" data-ph-loc="${loc}" href="${esc(cfg.signupPath)}">${esc(text)}</a>`
       : `<a class="btn ${cls}" aria-disabled="true" href="#start">${esc(text)}</a>`;
   };
   const title = esc(c.title(cfg.brand));
   // Plans show no price (owner 2026-12-21, like kassaprogrami.az): a trial button and, when a number is set, a WhatsApp quote button.
   const wa = (cfg.contactWhatsapp ?? "").replace(/\D/g, "");
-  const planActions = (name: string): string => {
-    const tryBtn = cfg.signupOpen ? `<a class="btn sm" href="${esc(cfg.signupPath)}">${esc(c.planTry)}</a>` : "";
+  const planActions = (planId: string, name: string): string => {
+    const tryBtn = cfg.signupOpen ? `<a class="btn sm" data-ph-ev="landing_plan_clicked" data-ph-plan="${esc(planId)}" data-ph-act="trial" href="${esc(cfg.signupPath)}">${esc(c.planTry)}</a>` : "";
     const quoteBtn = wa
-      ? `<a class="btn sm ol" href="${esc(`https://wa.me/${wa}?text=${encodeURIComponent(c.quoteMessage(cfg.brand, name))}`)}" target="_blank" rel="noopener">${esc(c.planQuote)}</a>`
+      ? `<a class="btn sm ol" data-ph-ev="landing_plan_clicked" data-ph-plan="${esc(planId)}" data-ph-act="quote" href="${esc(`https://wa.me/${wa}?text=${encodeURIComponent(c.quoteMessage(cfg.brand, name))}`)}" target="_blank" rel="noopener">${esc(c.planQuote)}</a>`
       : "";
     return tryBtn || quoteBtn ? `<div class="pa">${tryBtn}${quoteBtn}</div>` : "";
   };
@@ -159,7 +181,7 @@ export function renderLanding(locale: LandingLocale, cfg: PlatformConfig): strin
       const name = c.planNames[p.id] ?? p.id;
       return `<div class="c pl${p.featured ? " f" : ""}">${p.featured ? `<span class="tag">${esc(c.popular)}</span>` : ""}<h3>${esc(name)}</h3>
 <p class="pf">${esc(c.planFor[p.id] ?? "")}</p>
-<ul>${c.limits(p).map((l) => `<li>${esc(l)}</li>`).join("")}<li>${esc(c.noCommission)}</li></ul>${planActions(name)}</div>`;
+<ul>${c.limits(p).map((l) => `<li>${esc(l)}</li>`).join("")}<li>${esc(c.noCommission)}</li></ul>${planActions(p.id, name)}</div>`;
     })
     .join("\n");
   const phone = `<div><div class="ph"><div class="fr a"><img src="/landing/img/counter-${locale}.jpg" width="750" height="1624" alt="${esc(c.mock.order)}"></div><div class="fr b"><img src="/landing/img/dashboard-${locale}.jpg" width="750" height="1624" alt="${esc(c.mock.shop)}"></div></div></div>`;
@@ -169,10 +191,10 @@ export function renderLanding(locale: LandingLocale, cfg: PlatformConfig): strin
 <link rel="canonical" href="${url(locale)}">
 <link rel="alternate" hreflang="az" href="${url("az")}"><link rel="alternate" hreflang="ru" href="${url("ru")}"><link rel="alternate" hreflang="x-default" href="${url("az")}">
 <meta property="og:title" content="${title}"><meta property="og:description" content="${esc(c.description)}"><meta property="og:type" content="website"><meta property="og:url" content="${url(locale)}">
-<link rel="icon" type="image/svg+xml" href="${LANDING_FAVICON}"><style>${CSS}</style></head>
+<link rel="icon" type="image/svg+xml" href="${LANDING_FAVICON}"><style>${CSS}</style>${posthogSnippet(cfg, locale)}</head>
 <body><nav class="nav"><div class="w"><a class="logo" href="${esc(landingPath(locale))}">${wordmark(cfg)}</a>
-<div class="nr"><a class="nl np" href="#pricing">${esc(c.navPricing)}</a><a class="nl" hreflang="${other}" href="${esc(landingPath(other))}">${esc(c.otherLang)}</a>${btn("sm")}</div></div></nav>
-<main><div class="hero"><div class="w"><div><span class="badge">${esc(c.badge)}</span><h1>${esc(c.tagline)}</h1><p>${esc(c.description)}</p>${btn("wh")}</div>${phone}</div></div>
+<div class="nr"><a class="nl np" href="#pricing">${esc(c.navPricing)}</a><a class="nl" hreflang="${other}" href="${esc(landingPath(other))}">${esc(c.otherLang)}</a>${btn("sm", "nav")}</div></div></nav>
+<main><div class="hero"><div class="w"><div><span class="badge">${esc(c.badge)}</span><h1>${esc(c.tagline)}</h1><p>${esc(c.description)}</p>${btn("wh", "hero")}</div>${phone}</div></div>
 <section><div class="w"><h2>${esc(c.featuresTitle)}</h2><div class="g">${c.features(cfg.domain).map((f, i) => `<div class="c"><div class="ic">${ICONS[i % ICONS.length]}</div><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p></div>`).join("")}</div></div></section>
 <section class="alt"><div class="w"><h2>${esc(c.stepsTitle)}</h2><div class="g st">${c.steps(cfg.domain).map((s) => `<div class="c"><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div>`).join("")}</div></div></section>
 <section id="pricing"><div class="w"><h2>${esc(c.pricingTitle)}</h2><p class="pn">${esc(c.priceNote)}</p><span class="trial">${esc(c.trial(cfg.trialDays))}</span><div class="g">${plans}</div></div></section>

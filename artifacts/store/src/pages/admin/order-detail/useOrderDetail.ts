@@ -7,6 +7,13 @@ import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { makeApiError } from "./constants";
 import { refusedLinesPayload } from "./RefusedLinesInput";
+import {
+  EMPTY_DELIVERY_WINDOW,
+  initialDeliveryWindow,
+  sameDeliveryWindow,
+  validateDeliveryWindow,
+  type DeliveryWindowInput,
+} from "@/lib/delivery-time";
 
 export function useOrderDetail(id: string) {
   const { t } = useI18n();
@@ -25,6 +32,9 @@ export function useOrderDetail(id: string) {
   // #497 (BR-16): every cancel from the order page says why.
   const [cancelReason, setCancelReason] = useState("");
   const [cancellation, setCancellation] = useState<{ reason: string | null; cancelled_by_role: string } | null>(null);
+  // #614: agreed delivery/pickup window pre-filled ONLY from a real customer day choice (never from ASAP).
+  const [initialWindow, setInitialWindow] = useState<DeliveryWindowInput>({ ...EMPTY_DELIVERY_WINDOW });
+  const [windowInput, setWindowInput] = useState<DeliveryWindowInput>({ ...EMPTY_DELIVERY_WINDOW });
 
   // Delivery fee state
   const [deliveryFeeInput, setDeliveryFeeInput] = useState("");
@@ -55,6 +65,9 @@ export function useOrderDetail(id: string) {
 
       setOrder(data);
       setNewStatus(data?.status ?? "");
+      const initWin = initialDeliveryWindow(data);
+      setInitialWindow(initWin);
+      setWindowInput(initWin);
       if (data?.status === "cancelled") {
         // The owner reads why; for a seller the row is not visible and nothing shows.
         try {
@@ -109,10 +122,23 @@ export function useOrderDetail(id: string) {
     setSaving(true); setError("");
     try {
       const refusedLines = newStatus === "delivered" ? refusedLinesPayload(refused) : [];
+      const confirmWindow =
+        newStatus === "phone_verified" &&
+        order.status === "pending" &&
+        windowInput.date !== "" &&
+        !sameDeliveryWindow(windowInput, initialWindow)
+          ? { date: windowInput.date, start: windowInput.start || null, end: windowInput.end || null }
+          : undefined;
+      if (confirmWindow && validateDeliveryWindow(windowInput)) {
+        setError(t("DeliveryTime.agreedWindowInvalid"));
+        setSaving(false);
+        return;
+      }
       const res = await adminFetch(apiUrl(`/admin/orders/${id}/status`), {
         method: "PATCH",
         body: JSON.stringify(refusedLines.length ? { status: newStatus, refused_lines: refusedLines }
-          : newStatus === "cancelled" ? { status: newStatus, cancel_reason: cancelReason.trim() } : { status: newStatus }),
+          : newStatus === "cancelled" ? { status: newStatus, cancel_reason: cancelReason.trim() }
+            : confirmWindow ? { status: newStatus, delivery_window: confirmWindow } : { status: newStatus }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -126,6 +152,13 @@ export function useOrderDetail(id: string) {
           status: newStatus,
           delivery_fee_azn: data.delivery_fee !== undefined ? data.delivery_fee : prev.delivery_fee_azn,
           total_azn: data.total !== undefined ? data.total : prev.total_azn,
+          ...(confirmWindow ? {
+            delivery_time_choice: "date",
+            promised_from: confirmWindow.date,
+            promised_to: confirmWindow.date,
+            delivery_slot_start: confirmWindow.start,
+            delivery_slot_end: confirmWindow.end,
+          } : {}),
         }));
         setSaved(true);
         setTimeout(() => setSaved(false), 2000);
@@ -191,5 +224,6 @@ export function useOrderDetail(id: string) {
     apiError, order, loading, loadError, loadOrder, newStatus, setNewStatus, saving, saved, error, setError,
     deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved, adminNotes, setAdminNotes, notesSaving, notesSaved,
     handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused, cancelReason, setCancelReason, cancellation,
+    windowInput, setWindowInput,
   };
 }

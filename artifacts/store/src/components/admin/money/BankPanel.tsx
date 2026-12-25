@@ -1,4 +1,8 @@
+import { useState } from "react";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { usePhoneLayout } from "@/lib/hooks/usePhoneLayout";
+import { Button } from "@/components/ui/button";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Money } from "@/components/ui/money";
 import { useI18n } from "@/lib/i18n/context";
 import { formatDateTime } from "@/lib/format-date";
@@ -15,6 +19,10 @@ export function BankPanel({ bank, activity, onChanged }: { bank: BankState; acti
   const { t } = useI18n();
   const { can } = useAdminRole(); // #541: bank start, payouts, movements and checks need money.manage
   const manages = can("money.manage");
+  // Pul audit 2026-12-24: on a phone the transfer and balance-check forms open from two buttons in a sheet, so the
+  // bank block reads as numbers, card days and records instead of two open forms.
+  const phone = usePhoneLayout();
+  const [sheet, setSheet] = useState<"move" | "check" | null>(null);
   if (!bank.started) return manages ? <BankStart onStarted={onChanged} /> : null;
   const expected = Number(bank.expected_in_bank ?? 0);
   return (
@@ -36,8 +44,19 @@ export function BankPanel({ bank, activity, onChanged }: { bank: BankState; acti
         </p>
       )}
       {manages && <BankCardDays days={bank.card_days ?? []} onSaved={onChanged} />}
-      {manages && <BankMovementForm onSaved={onChanged} />}
-      {manages && <BankCheckForm expected={expected} onSaved={onChanged} />}
+      {manages && !phone && <BankMovementForm onSaved={onChanged} />}
+      {manages && !phone && <BankCheckForm expected={expected} onSaved={onChanged} />}
+      {manages && phone && (
+        <div className="grid grid-cols-2 gap-2">
+          <Button type="button" variant="outline" className="min-h-11 rounded-[10px]" onClick={() => setSheet("move")}>{t("Admin.Money.bankMoveTitle")}</Button>
+          <Button type="button" variant="outline" className="min-h-11 rounded-[10px]" onClick={() => setSheet("check")}>{t("Admin.Money.bankCheckTitle")}</Button>
+          <BottomSheet open={sheet !== null} onOpenChange={(open) => { if (!open) setSheet(null); }}
+            title={t(sheet === "check" ? "Admin.Money.bankCheckTitle" : "Admin.Money.bankMoveTitle")}>
+            {sheet === "move" && <BankMovementForm onSaved={onChanged} />}
+            {sheet === "check" && <BankCheckForm expected={expected} onSaved={onChanged} />}
+          </BottomSheet>
+        </div>
+      )}
       {activity && <BankActivity activity={activity} onChanged={onChanged} />}
     </section>
   );

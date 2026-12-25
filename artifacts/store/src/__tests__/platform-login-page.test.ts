@@ -50,7 +50,7 @@ describe("PlatformLoginPage (boards 70 & M26)", () => {
     mocks.cpSignInWithPassword.mockResolvedValue({ error: { message: "Invalid login credentials" } });
 
     const { container } = render(
-      React.createElement(I18nProvider, { locale: "az" }, React.createElement(PlatformLoginPage)),
+      React.createElement(I18nProvider, { locale: "az", children: React.createElement(PlatformLoginPage) }),
     );
 
     fireEvent.change(container.querySelector('input[name="email"]') as HTMLInputElement, {
@@ -84,7 +84,7 @@ describe("PlatformLoginPage (boards 70 & M26)", () => {
     });
 
     const { container } = render(
-      React.createElement(I18nProvider, { locale: "az" }, React.createElement(PlatformLoginPage)),
+      React.createElement(I18nProvider, { locale: "az", children: React.createElement(PlatformLoginPage) }),
     );
 
     fireEvent.change(container.querySelector('input[name="email"]') as HTMLInputElement, {
@@ -108,7 +108,7 @@ describe("PlatformLoginPage (boards 70 & M26)", () => {
     mocks.cpListFactors.mockResolvedValue({ data: { totp: [{ id: "f-verified" }] } });
     mocks.fetchMock.mockResolvedValue(jsonResponse({ data: { session_id: "s-2" } }, 200));
 
-    render(React.createElement(I18nProvider, { locale: "az" }, React.createElement(PlatformLoginPage)));
+    render(React.createElement(I18nProvider, { locale: "az", children: React.createElement(PlatformLoginPage) }));
 
     await screen.findByText("Authenticator kodu");
     expect(screen.getByText("Sessiya bitdi (8 saat və ya 15 dəqiqə hərəkətsizlik). Yenidən daxil olun.")).toBeTruthy();

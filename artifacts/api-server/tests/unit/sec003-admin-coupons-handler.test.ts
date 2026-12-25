@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
+import { readJson } from "../helpers/http.js";
 
 const h = vi.hoisted(() => {
   const rows = [
@@ -127,10 +128,10 @@ describe("GET /admin/coupons request shaping", () => {
 
     const res = await fetch(`${baseUrl}/admin/coupons`, { method: "GET" });
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = await readJson<{ items: Array<{ code: string }>; total: number }>(res);
     expect(body.total).toBe(h.rows.length);
     expect(body.items).toHaveLength(h.rows.length);
-    expect(body.items.map((c: { code: string }) => c.code)).toEqual(["WELCOME10", "FLAT20"]);
+    expect(body.items.map((c) => c.code)).toEqual(["WELCOME10", "FLAT20"]);
     expect(h.state.fromArg).toBe("coupons");
     expect(h.state.orderCol).toBe("created_at");
     expect(h.state.orderOpts).toEqual({ ascending: false });
@@ -141,7 +142,7 @@ describe("GET /admin/coupons request shaping", () => {
 
     const res = await fetch(`${baseUrl}/admin/coupons`, { method: "GET" });
     expect(res.status).toBe(403);
-    expect(await res.json()).toEqual({ error: "Forbidden" });
+    expect(await readJson(res)).toEqual({ error: "Forbidden" });
     expect(h.state.fromArg).toBeNull();
   });
 });

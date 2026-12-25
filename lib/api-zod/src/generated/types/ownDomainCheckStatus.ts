@@ -13,7 +13,9 @@ export const OwnDomainCheckStatus = {
   waiting_for_txt: 'waiting_for_txt',
   hosting_not_configured: 'hosting_not_configured',
   hosting_add_failed: 'hosting_add_failed',
-  needs_hosting_txt: 'needs_hosting_txt',
   waiting_for_dns: 'waiting_for_dns',
+  issuing_certificate: 'issuing_certificate',
+  hosting_error: 'hosting_error',
   active: 'active',
+  active_www: 'active_www',
 } as const;

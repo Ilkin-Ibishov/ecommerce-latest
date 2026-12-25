@@ -37,15 +37,11 @@ function renderFooter(settings: SiteSettings, pages: unknown[] = []) {
 
   const { hook } = memoryLocation({ path: "/az" });
   return render(
-    React.createElement(
-      WouterRouter,
-      { hook },
-      React.createElement(
+    React.createElement(WouterRouter, { hook, children: React.createElement(
         SettingsProvider,
         null,
-        React.createElement(I18nProvider, { locale: "az" }, React.createElement(StorefrontFooter, { locale: "az" })),
-      ),
-    ),
+        React.createElement(I18nProvider, { locale: "az", children: React.createElement(StorefrontFooter, { locale: "az" }) }),
+      ) }),
   );
 }
 

@@ -16,7 +16,7 @@ export interface OrderQuoteInput {
   couponCode?: string | null;
   displayedTotal: unknown;
   displayedDeliveryFee?: unknown;
-  /** S10: the city and method chosen; required once the store has delivery methods. */
+  /** S10: the city and method chosen; required once the store has delivery methods (pickup needs no city, #508). */
   city?: string | null;
   deliveryMethodId?: string | null;
 }
@@ -41,7 +41,7 @@ export interface OrderQuote {
   couponId: string | null;
   items: QuotedOrderItem[];
   /** S10: set when the store has delivery methods; the order is placed with this city and method. */
-  delivery: { city: string; methodId: string } | null;
+  delivery: { city: string | null; methodId: string; methodName: string; isPickup: boolean } | null;
 }
 
 export type OrderQuoteResult =
@@ -58,7 +58,7 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
 
   const { data: products } = await db
     .from("products")
-    .select("id, price, stock, kind, product_translations(lang_code, title), product_variants(id, price, on_hand, sku, is_default)")
+    .select("id, price, stock, kind, status, product_translations(lang_code, title), product_variants(id, price, on_hand, sku, is_default)")
     .in("id", productIds);
 
   if (!products) return { ok: false, status: 500, body: { error: "Failed to fetch products" } };
@@ -81,6 +81,10 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
   for (const item of items) {
     const product = productMap.get(item.product_id);
     if (!product) return { ok: false, status: 400, body: { error: `Product not found: ${item.product_id}` } };
+    // #658: only active products are sold online; the database refuses the rest too (ST215 / ST216).
+    if (((product as { status?: string }).status ?? "active") !== "active") {
+      return { ok: false, status: 409, body: { error: "product_not_for_sale", product_id: item.product_id } };
+    }
 
     const variants = ((product as any).product_variants ?? []) as any[];
     const variant = item.variant_id
@@ -168,7 +172,9 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
     });
     deliveryFee = quote !== null ? quote.fee : null;
   }
-  const delivery = choice.kind === "ok" ? { city: choice.city, methodId: choice.method.id } : null;
+  const delivery = choice.kind === "ok"
+    ? { city: choice.city, methodId: choice.method.id, methodName: choice.method.name, isPickup: choice.method.is_pickup }
+    : null;
   const totalAzn = deliveryFee !== null ? orderTotal(subtotal, discountAmount, deliveryFee) : netGoods;
 
   // Verify displayed_total (and optional displayed_delivery_fee) before mutating stock

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { GoodsReceiptLine } from './goodsReceiptLine';
+import type { GoodsReceiptLink } from './goodsReceiptLink';
 import type { GoodsReceiptStatus } from './goodsReceiptStatus';
 
 export interface GoodsReceipt {
@@ -18,7 +19,20 @@ export interface GoodsReceipt {
   note?: string | null;
   status: GoodsReceiptStatus;
   transaction_id?: string | null;
+  posted_at?: string | null;
+  /** Who confirmed the receipt. */
+  posted_by_name?: string | null;
+  /** Why the receipt was reversed. Reversed receipts only, as are the next three. */
+  reversal_reason?: string | null;
+  reversed_at?: string | null;
+  reversed_by_name?: string | null;
+  /** The draft or receipt made from this reversed one. */
+  copy?: GoodsReceiptLink | null;
+  /** The reversed receipt this one was made from. Not in the list. */
+  copied_from?: GoodsReceiptLink | null;
   additional_costs?: number | null;
+  /** In the list only. */
+  line_count?: number;
   total_quantity?: number;
   total_cost?: number | null;
   lines?: GoodsReceiptLine[];

@@ -1,3 +1,4 @@
+import { usePageTitle } from "@/lib/usePageTitle";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/context";
 import { cn, getTranslatedField } from "@/lib/utils";
@@ -32,6 +33,7 @@ function SetupBanner() {
  */
 export default function HomePage({ locale }: { locale: string }) {
   const { t } = useI18n();
+  usePageTitle(locale, null);
   const configured = isSupabaseConfigured();
   const { featured, onSale, dealOfDay, categories, loading } = useHomeData(configured);
   const { brands, bannerEnabled, brandsLoaded } = useBrandBanner();

@@ -87,7 +87,7 @@ TrustBadges: {
   freeDelivery: "Pulsuz Çatdırılma",
   freeDeliverySubtitle: "{amount} AZN-dən yuxarı",
   payOnDelivery: "Çatdırılmada Ödəniş",
-  payOnDeliverySubtitle: "Nağd • Kart",
+  payOnDeliverySubtitle: "Nağd, kuryerə",
   easyReturns: "Asan Qaytarma",
   easyReturnsSubtitle: "14 gün ərzində",
   secureShopping: "Təhlükəsiz Alış-veriş",

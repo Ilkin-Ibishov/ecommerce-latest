@@ -182,16 +182,16 @@ export function ProductVariantManager({
 
   return (
     <div className="bg-card border border-border rounded-xl p-5 space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Layers className="text-brand" size={20} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <Layers className="shrink-0 text-brand" size={20} />
           <div>
             <h2 className="font-semibold">{t("Admin.Variants.title")}</h2>
             <p className="text-xs text-muted-foreground">{t("Admin.Variants.subtitle")}</p>
           </div>
         </div>
         {editsVariants && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {variants.length > 0 && (
               <button
                 type="button"
@@ -224,7 +224,7 @@ export function ProductVariantManager({
               <label htmlFor="variant-sku" className="text-xs text-muted-foreground">{t("Admin.Variants.sku")}</label>
               <input id="variant-sku" name="sku" value={sku} onChange={(e) => setSku(e.target.value)} placeholder={t("Admin.Variants.skuPlaceholder")} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
             </div>
-            <div>
+            <div className="col-span-2">
               <label htmlFor="variant-barcode" className="text-xs text-muted-foreground">{t("Admin.Variants.barcodeScan")}</label>
               <div className="flex gap-1">
                 <input id="variant-barcode" name="barcode" value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder={t("Admin.Variants.barcodePlaceholder")} className="min-w-0 flex-1 px-2.5 py-1.5 text-sm rounded border border-border bg-background font-mono" />
@@ -274,14 +274,14 @@ export function ProductVariantManager({
         <div className="space-y-2">
           {variants.map((v) => (
             <div key={v.id} className="p-3 rounded-lg border border-border bg-background/50 hover:bg-muted/20 transition space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <span className={`px-2 py-0.5 rounded text-xs font-semibold ${v.is_default ? "bg-primary/10 text-brand" : "bg-muted text-muted-foreground"}`}>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-start gap-3 sm:items-center">
+                  <span className={`shrink-0 px-2 py-0.5 rounded text-xs font-semibold ${v.is_default ? "bg-primary/10 text-brand" : "bg-muted text-muted-foreground"}`}>
                     {v.is_default ? t("Admin.Variants.default") : t("Admin.Variants.variant")}
                   </span>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-sm font-medium">{v.sku || t("Admin.Variants.noSku")}</span>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-2">
+                      <span className="break-all font-mono text-sm font-medium">{v.sku || t("Admin.Variants.noSku")}</span>
                       {v.barcode && <span className="text-xs text-muted-foreground font-mono">[{v.barcode}]</span>}
                     </div>
                     <span className="text-xs text-muted-foreground">
@@ -290,8 +290,8 @@ export function ProductVariantManager({
                     </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="text-right mr-2">
+                <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">
+                  <div className="mr-auto sm:mr-2 sm:text-right">
                     <span className={`font-mono text-sm font-bold ${v.track_stock === false ? "text-muted-foreground" : v.on_hand <= 0 ? "text-destructive" : v.low_stock_threshold != null && v.on_hand <= v.low_stock_threshold ? "text-orange-400" : "text-emerald-500"}`}>
                       {t("Admin.Variants.onHand").replace("{count}", String(v.on_hand))}
                     </span>
@@ -300,7 +300,7 @@ export function ProductVariantManager({
                     <button
                       type="button"
                       onClick={() => editingId === v.id ? setEditingId(null) : startEdit(v)}
-                      className="flex items-center gap-1 px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition"
+                      className="flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition"
                     >
                       <Pencil size={12} /> {editingId === v.id ? t("Admin.Variants.close") : t("Admin.Common.edit")}
                     </button>
@@ -308,7 +308,7 @@ export function ProductVariantManager({
                   <button
                     type="button"
                     onClick={() => setActiveHistoryVariant(v)}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition"
+                    className="flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition"
                     title={t("Admin.Variants.auditTitle")}
                   >
                     <History size={13} /> {t("Admin.Variants.audit")}
@@ -324,7 +324,7 @@ export function ProductVariantManager({
                       <label htmlFor={`edit-sku-${v.id}`} className="text-xs text-muted-foreground">{t("Admin.Variants.sku")}</label>
                       <input id={`edit-sku-${v.id}`} value={editSku} onChange={(e) => setEditSku(e.target.value)} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
                     </div>
-                    <div>
+                    <div className="col-span-2">
                       <label htmlFor={`edit-barcode-${v.id}`} className="text-xs text-muted-foreground">{t("Admin.Variants.barcode")}</label>
                       <div className="flex gap-1">
                         <input id={`edit-barcode-${v.id}`} value={editBarcode} onChange={(e) => setEditBarcode(e.target.value)} className="min-w-0 flex-1 px-2.5 py-1.5 text-sm rounded border border-border bg-background font-mono" />

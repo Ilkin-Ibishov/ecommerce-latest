@@ -14,6 +14,7 @@ export interface InboxEvent {
   actor_id: string | null;
   actor_name: string | null;
   unread: boolean;
+  /** What the event shows for the order: its running number (#715, "1001"), or its id's first 8 characters for a row without one. */
   order_id?: string | null;
   customer_name?: string | null;
   sale_number?: number | null;

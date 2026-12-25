@@ -91,6 +91,7 @@ vi.mock("../../src/lib/supabase", () => ({
 import storeMetricsRouter from "../../src/routes/store-metrics";
 import express from "express";
 import { DEFAULT_STORE_ID } from "../helpers/store.js";
+import { readJson, type JsonObject } from "../helpers/http.js";
 
 // ---------------------------------------------------------------------------
 // Test fixtures
@@ -149,7 +150,7 @@ async function makeRequest(
     const res = await fetch(`http://127.0.0.1:${port}${path}`, {
       headers: headers ?? {},
     });
-    const body = await res.json();
+    const body = await readJson<{ quota_usage: Record<string, unknown> } & JsonObject>(res);
     return { status: res.status, body };
   } finally {
     server.close();

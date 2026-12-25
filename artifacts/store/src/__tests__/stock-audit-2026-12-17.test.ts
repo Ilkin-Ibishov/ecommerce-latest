@@ -29,7 +29,7 @@ import { scanBarcode } from "@/lib/barcode-scan";
 import { StockCell } from "@/components/admin/StockCell";
 import { ReceiptScannerBar } from "@/components/admin/ReceiptScannerBar";
 import { BarcodeVariantPicker } from "@/components/admin/BarcodeVariantPicker";
-import { ACTION_LABEL_KEYS, ENTITY_LABEL_KEYS } from "@/components/admin/audit-action-labels";
+import { ACTION_LABEL_KEYS, ENTITY_LABEL_KEYS, getAuditEntityHref } from "@/components/admin/audit-action-labels";
 import { InventoryTable } from "@/pages/admin/inventory/InventoryTable";
 import { formatMoney } from "@/pages/admin/inventory/format";
 import type { InventoryProduct } from "@/pages/admin/inventory/types";
@@ -63,7 +63,7 @@ describe("finding an item by name or SKU", () => {
   it("falls back to the name search when no barcode fits, and marks what it found", async () => {
     mocks.adminJson.mockRejectedValueOnce(new ApiError("Barcode not found", 404)).mockResolvedValueOnce(lookup([ITEM]));
     const found = await scanBarcode("maket");
-    expect(mocks.adminJson).toHaveBeenLastCalledWith("/api/admin/counter/lookup?q=maket");
+    expect(mocks.adminJson).toHaveBeenLastCalledWith("/api/admin/counter/lookup", { method: "POST", body: '{"q":"maket"}' });
     expect(found).toMatchObject([{ byName: true, variant: { id: "v-1", sku: "GG-1" }, product: { title: "Maket" } }]);
   });
 
@@ -74,16 +74,17 @@ describe("finding an item by name or SKU", () => {
   });
 
   it("asks before adding a receipt line for a single name match", async () => {
-    mocks.adminJson.mockRejectedValueOnce(new ApiError("Barcode not found", 404)).mockResolvedValueOnce(lookup([ITEM]));
-    const onAddLine = vi.fn().mockResolvedValue(undefined);
-    render(h(ReceiptScannerBar, { seesCost: true, onAddLine }));
+    mocks.adminJson.mockResolvedValueOnce(lookup([ITEM]));
+    const onAddLine = vi.fn().mockResolvedValue({});
+    render(h(ReceiptScannerBar, { seesCost: true, canLookup: true, nextSortOrder: 1, onAddLine, onRefresh: async () => {}, onPendingChange: vi.fn() }));
     const input = screen.getByPlaceholderText("Admin.Receipts.scanBarcode");
     fireEvent.change(input, { target: { value: "maket" } });
     fireEvent.submit(input.closest("form")!);
-    const pick = await screen.findByRole("button", { name: "Admin.Common.select" });
+    const pick = await screen.findByRole("option");
     expect(onAddLine).not.toHaveBeenCalled();
     fireEvent.click(pick);
-    await waitFor(() => expect(onAddLine).toHaveBeenCalledWith("v-1", 1, undefined));
+    await waitFor(() => expect(onAddLine).toHaveBeenCalledWith("v-1", 1, undefined, 1, expect.any(String)));
+    await waitFor(() => expect(screen.queryByText("Admin.Receipts.adding")).toBeNull());
   });
 
   it("keeps the system quantity out of the picker while counting", async () => {
@@ -119,6 +120,11 @@ describe("quick stock edit", () => {
 });
 
 describe("audit labels", () => {
+  it("an old bundle's record keeps its name but links nowhere: its page is gone (#341)", () => {
+    expect(getAuditEntityHref("bundle", "b-1")).toBeNull();
+    expect(ENTITY_LABEL_KEYS.bundle).toBe("Admin.Audit.entities.bundle");
+  });
+
   it("names every action and object the shop admin API writes", () => {
     const routes = join(__dirname, "../../../api-server/src/routes");
     const files = [routes, join(routes, "admin")].flatMap((dir) =>

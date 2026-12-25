@@ -42,39 +42,17 @@ export async function requireTeam(req: Request, res: Response, next: NextFunctio
   next();
 }
 
-/** The owner holds every key; anyone else holds the keys of their store role (requireTeam). */
+/**
+ * The owner holds every key; anyone else holds the keys of their store role (requireTeam). Route handlers use it for
+ * a branch inside a route (§9.2); the route itself is guarded by guard() below (#543: the older requirePermission,
+ * requireAll, canAny and ownerOnly helpers had no caller left and were removed).
+ */
 export function can(req: Request, permission: Permission): boolean {
   return req.userRole === "admin" || req.permissions?.has(permission) === true;
 }
 
-export function canAny(req: Request, permissions: readonly Permission[]): boolean {
-  return permissions.some((p) => can(req, p));
-}
-
 function refuse(res: Response, error: "missing_permission" | "owner_only"): void {
   res.status(403).json({ error });
-}
-
-/** Any one of the keys lets the request through. */
-export function requirePermission(...anyOf: Permission[]): RequestHandler {
-  return function requirePermission(req, res, next) {
-    if (canAny(req, anyOf)) next();
-    else refuse(res, "missing_permission");
-  };
-}
-
-/** Every one of the keys is needed. */
-export function requireAll(...all: Permission[]): RequestHandler {
-  return function requireAll(req, res, next) {
-    if (all.every((p) => can(req, p))) next();
-    else refuse(res, "missing_permission");
-  };
-}
-
-/** Owner-only routes behind requireTeam (§4.4). */
-export function ownerOnly(req: Request, res: Response, next: NextFunction): void {
-  if (req.userRole === "admin") next();
-  else refuse(res, "owner_only");
 }
 
 /** A guard built by guard(): the registry key it checks, so the router walk (tests T1, T2) can read it. */

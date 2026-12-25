@@ -6,7 +6,6 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { StocktakeTypoModal } from "@/components/admin/StocktakeTypoModal";
 import { ImageGrid } from "@/components/admin/ImageGrid";
 import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges";
-import BundlesPage from "@/pages/admin/BundlesPage";
 
 const mocks = vi.hoisted(() => ({
   adminJson: vi.fn(),
@@ -128,46 +127,5 @@ describe("Round D a11y & UX fixes", () => {
       );
     });
     expect(onReorder).toHaveBeenCalledTimes(1);
-  });
-
-  it("BundlesPage shows error+retry on failed load and reactivates inactive bundles (CAT-018)", async () => {
-    mocks.adminJson.mockRejectedValueOnce(new Error("Network down"));
-    render(h(BundlesPage));
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Network down"));
-
-    mocks.adminJson.mockResolvedValueOnce([
-      {
-        id: "b-1",
-        name: "Starter Kit",
-        bundle_price: 25,
-        is_active: false,
-        bundle_lines: [
-          {
-            variant_id: "v-1",
-            quantity: 2,
-            product_variants: { sku: "SKU-1", products: { product_translations: [{ lang_code: "en", title: "Filter" }] } },
-          },
-        ],
-      },
-    ]);
-    fireEvent.click(screen.getByText("Admin.Common.retry"));
-    await waitFor(() => expect(screen.getByText(/Filter \(SKU-1\) × 2/)).toBeTruthy());
-
-    mocks.adminJson.mockResolvedValueOnce({ id: "b-1" }).mockResolvedValueOnce([]);
-    fireEvent.click(screen.getByText("Admin.Bundles.activate"));
-    await waitFor(() => {
-      expect(mocks.adminJson).toHaveBeenCalledWith(
-        expect.stringContaining("/admin/bundles/b-1"),
-        expect.objectContaining({
-          method: "PUT",
-          body: JSON.stringify({
-            name: "Starter Kit",
-            bundle_price: 25,
-            is_active: true,
-            lines: [{ variant_id: "v-1", quantity: 2 }],
-          }),
-        }),
-      );
-    });
   });
 });

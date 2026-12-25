@@ -10,9 +10,13 @@ import { DeliveryAttemptForm } from "../order-detail/DeliveryAttemptForm";
 
 import { Badge } from "@/components/ui/badge";
 import { formatAddressDetails } from "@/lib/address-details";
+import { formatDeliveryDay, orderTimeText, type OrderSchedule } from "@/lib/delivery-time";
 import { directionsUrl, type MapPoint } from "@/lib/maps/map-links";
-export interface CourierOrder {
+import { orderLabel } from "@workspace/common";
+export interface CourierOrder extends OrderSchedule {
   id: string;
+  /** #715: the store's running order number, shown as "#1001". */
+  order_number?: number | null;
   status: string;
   customer_name: string;
   customer_phone: string | null;
@@ -25,10 +29,14 @@ export interface CourierOrder {
   address_changed_at?: string | null;
   city: string | null;
   delivery_method_name: string | null;
+  /** #496: the new day after a failed attempt; it replaces the promised one. */
+  next_delivery_date?: string | null;
   notes: string | null;
   courier_note: string | null;
   total: number;
   to_collect: number;
+  /** #287: a gift's recipient while the delivery is open; customer_name and customer_phone stay the sender's. */
+  gift?: { recipient_name: string; recipient_phone: string; call_first: string; hide_prices: boolean; payer: string } | null;
   items: { id: string; title: string; quantity: number }[];
 }
 
@@ -36,7 +44,8 @@ type Act = (id: string, path: string, init: RequestInit) => Promise<string | nul
 
 /** One open delivery on the courier's screen. Delivered and refused ask once before they are saved. */
 export function CourierDeliveryCard({ order, statusLabel, act }: { order: CourierOrder; statusLabel: (s: string) => string; act: Act }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const when = order.next_delivery_date ? formatDeliveryDay(order.next_delivery_date, locale) : orderTimeText(order, locale, t);
   const mapDialogRef = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,10 +84,23 @@ export function CourierDeliveryCard({ order, statusLabel, act }: { order: Courie
   };
 
   return (
-    <article className="d-rise space-y-4 rounded-2xl border border-border bg-card p-4" aria-label={`#${order.id.slice(0, 8).toUpperCase()}`}>
+    <article className="d-rise space-y-4 rounded-2xl border border-border bg-card p-4" aria-label={orderLabel(order)}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-base font-semibold text-ink">{order.customer_name}</p>
+          {order.gift && (
+            <div className="mt-2 space-y-1 rounded-xl bg-primary/5 px-3 py-2 text-sm">
+              <p className="font-semibold text-primary">{t("Admin.GiftOrders.badge")} · {order.gift.recipient_name}</p>
+              <p className="text-ink">
+                {t(order.gift.call_first === "recipient" ? "Admin.GiftOrders.courierFirstRecipient" : "Admin.GiftOrders.courierFirstSender")}
+              </p>
+              {order.gift.hide_prices && <p className="font-medium text-warning">{t("Admin.GiftOrders.courierSurprise")}</p>}
+              <a href={`tel:${order.gift.recipient_phone.replace(/\s+/g, "")}`}
+                className="inline-flex min-h-9 items-center gap-1.5 font-semibold text-ink underline underline-offset-4">
+                <Phone size={14} aria-hidden="true" /> {t("Admin.GiftOrders.courierCallRecipient")} · {order.gift.recipient_phone}
+              </a>
+            </div>
+          )}
           {address && (
             <button
               type="button"
@@ -92,6 +114,7 @@ export function CourierDeliveryCard({ order, statusLabel, act }: { order: Courie
             </button>
           )}
           {details && <p className="mt-1 text-sm text-ink">{details}</p>}
+          {when && <p className="mt-1 text-sm text-ink"><span className="text-muted-foreground">{t("DeliveryTime.when")}:</span> {when}</p>}
           {order.address_changed_at && <p className="mt-1 text-sm font-medium text-warning">{t("Admin.Delivery.addressChanged")}</p>}
         </div>
         <Badge variant={order.status === "shipped" ? "warning" : "neutral"} className="shrink-0">{statusLabel(order.status)}</Badge>

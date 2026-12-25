@@ -1,9 +1,11 @@
 /**
  * Edge router for Satio storefront & landing on Cloudflare Workers Static Assets.
- * Invoked for `/`, `/az`, `/ru`, `/en`, `/robots.txt`, `/sitemap.xml`, `/manifest.json`,
+ * Invoked for `/`, `/az`, `/ru`, `/en`, `/ingest/*`, `/robots.txt`, `/sitemap.xml`, `/manifest.json`,
  * `/pwa-icon.svg`, `/pwa-icon-*.png`, `/apple-touch-icon.png`, `/llms.txt`, and
  * `/.well-known/ard.json` (`run_worker_first`).
  */
+
+import { isPostHogIngestPath, proxyPostHogIngest } from "./posthog-proxy";
 
 export interface AssetFetcher {
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
@@ -204,7 +206,7 @@ async function fetchStoreBootstrap(
   host: string,
   apiOrigin: string,
   fetchImpl: typeof fetch,
-): Promise<StoreBootstrapPayload | null> {
+): Promise<StoreBootstrapPayload | "missing" | null> {
   const base = apiOrigin.trim().replace(/\/+$/, "");
   const upstream = `${base}/api/public/store-by-host?host=${encodeURIComponent(host)}`;
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -214,6 +216,7 @@ async function fetchStoreBootstrap(
       headers: { Accept: "application/json" },
       ...(controller ? { signal: controller.signal } : {}),
     });
+    if (res.status === 404) return "missing";
     if (!res.ok) return null;
     const data = (await res.json()) as StoreBootstrapPayload;
     return data && typeof data === "object" && data.id ? data : null;
@@ -252,7 +255,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
   "Permissions-Policy": "camera=(self), microphone=(), geolocation=(self)",
   "Content-Security-Policy":
-    "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://www.googletagmanager.com https://connect.facebook.net https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.up.railway.app https://cloudflareinsights.com https://www.google-analytics.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com; worker-src 'self' blob:; upgrade-insecure-requests",
+    "default-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://www.googletagmanager.com https://connect.facebook.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.up.railway.app https://cloudflareinsights.com https://www.google-analytics.com https://tiles.openfreemap.org https://api.geoapify.com; worker-src 'self' blob:; upgrade-insecure-requests",
 };
 
 function withSecurityHeaders(res: Response): Response {
@@ -263,12 +266,40 @@ function withSecurityHeaders(res: Response): Response {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
+/** The apex to send `www.<own domain>` to; null for platform hosts and anything else. */
+export function ownDomainApex(host: string, platform: boolean): string | null {
+  if (platform || !host.startsWith("www.")) return null;
+  const apex = host.slice(4);
+  return apex.includes(".") ? apex : null;
+}
+
+/**
+ * An own domain is a pair, apex and www (#415). The host to send this request to, or null to serve it: the other
+ * half when the store says it is primary, and the apex when a www host belongs to no store (the apex is primary,
+ * so www has no row of its own). An API that did not answer never causes a redirect.
+ */
+export function pairRedirect(host: string, platform: boolean, lookup: StoreBootstrapPayload | "missing" | null): string | null {
+  if (platform || lookup === null) return null;
+  if (lookup === "missing") return ownDomainApex(host, platform);
+  let primary: string;
+  try {
+    primary = new URL(lookup.primary_origin ?? "").hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+  const partner = host.startsWith("www.") ? host.slice(4) : `www.${host}`;
+  return primary === partner ? primary : null;
+}
+
 export async function handleRequest(
   request: Request,
   env: WorkerEnv,
   fetchImpl: typeof fetch = fetch,
 ): Promise<Response> {
   const url = new URL(request.url);
+  if (isPostHogIngestPath(url.pathname)) {
+    return proxyPostHogIngest(request, url, fetchImpl);
+  }
   const host = url.hostname.toLowerCase();
   const origin = url.origin;
   const platform = isPlatformHost(host, env);
@@ -363,7 +394,13 @@ export async function handleRequest(
       env.ASSETS.fetch(request),
       fetchStoreBootstrap(host, apiOrigin, fetchImpl),
     ]);
-    if (bootstrap) {
+    const to = pairRedirect(host, platform, bootstrap);
+    if (to) {
+      const target = new URL(url.toString());
+      target.hostname = to;
+      return Response.redirect(target.toString(), 301);
+    }
+    if (bootstrap && bootstrap !== "missing") {
       const html = await assetRes.text();
       const injected = injectEdgeBootstrap(html, host, bootstrap);
       if (injected !== html) {

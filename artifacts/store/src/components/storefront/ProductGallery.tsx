@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type PointerEvent, type SyntheticEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
@@ -21,6 +21,10 @@ interface ProductGalleryProps {
   badge?: ReactNode;
 }
 
+/** Phone and tablet frame: the first photo's own shape, kept between 4:5 (tall) and 4:3 (wide). */
+const MIN_RATIO = 4 / 5;
+const MAX_RATIO = 4 / 3;
+
 const reduceMotion = () =>
   typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -28,6 +32,8 @@ const reduceMotion = () =>
  * Design D product gallery (Product board). One snap-scrolling strip serves every size: on phone it is
  * swiped with dots below; on tablet and desktop the thumbnails (a row, or a column on desktop) move it.
  * With a mouse the photo zooms toward the pointer; a click or tap opens the full-screen viewer.
+ * Below desktop the frame takes the first photo's shape (clamped), so a wide photo does not sit between
+ * empty bands and push the title and price off the first screen; desktop keeps the square frame.
  */
 export default function ProductGallery({ images, title = "", badge }: ProductGalleryProps) {
   const { t } = useI18n();
@@ -35,6 +41,7 @@ export default function ProductGallery({ images, title = "", badge }: ProductGal
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState<{ i: number; x: number; y: number } | null>(null);
   const [lightbox, setLightbox] = useState<number | null>(null);
+  const [ratio, setRatio] = useState<number | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
   const firstId = sorted[0]?.id;
@@ -43,6 +50,13 @@ export default function ProductGallery({ images, title = "", badge }: ProductGal
     setActive(0);
     trackRef.current?.scrollTo?.({ left: 0 });
   }, [firstId, sorted.length]);
+
+  useEffect(() => setRatio(null), [firstId]);
+
+  const onFirstLoad = (e: SyntheticEvent<HTMLImageElement>) => {
+    const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+    if (w > 0 && h > 0) setRatio(Math.min(MAX_RATIO, Math.max(MIN_RATIO, w / h)));
+  };
 
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
@@ -87,6 +101,7 @@ export default function ProductGallery({ images, title = "", badge }: ProductGal
         <div
           ref={trackRef}
           onScroll={onScroll}
+          style={{ "--gallery-ratio": ratio ?? 1 } as CSSProperties}
           className="-mx-4 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] md:mx-0 md:overflow-hidden md:rounded-xl [&::-webkit-scrollbar]:hidden"
         >
           {sorted.map((img, i) => {
@@ -99,7 +114,7 @@ export default function ProductGallery({ images, title = "", badge }: ProductGal
                 onPointerMove={(e) => onPointerMove(e, i)}
                 onPointerLeave={() => setZoom(null)}
                 aria-label={`${t("StoreBrowse.product.openImage")} · ${fill(t("StoreBrowse.product.imageCounter"), { n: i + 1, total: sorted.length })}`}
-                className="relative aspect-square w-full shrink-0 snap-center overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:cursor-zoom-in"
+                className="relative aspect-(--gallery-ratio) w-full shrink-0 snap-center lg:aspect-square overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:cursor-zoom-in"
               >
                 <div
                   className={cn("h-full w-full transition-transform duration-[220ms] ease-(--ease-d)", zoomed ? "scale-[1.8]" : "scale-100")}
@@ -110,6 +125,7 @@ export default function ProductGallery({ images, title = "", badge }: ProductGal
                     preset="gallery"
                     alt={img.alt_text || title}
                     loading={i === 0 ? "eager" : "lazy"}
+                    onLoad={i === 0 ? onFirstLoad : undefined}
                     className="h-full w-full object-contain"
                   />
                 </div>

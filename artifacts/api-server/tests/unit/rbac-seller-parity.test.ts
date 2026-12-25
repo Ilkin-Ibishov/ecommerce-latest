@@ -50,6 +50,27 @@ const NEW_ROUTES: Record<string, string> = {
   "DELETE /admin/roles/:id": "OWNER",
   "PUT /admin/users/:id/store-role": "employees.manage",
   "PATCH /admin/users/:id": "employees.manage",
+  // #578 the till's favourites: a Seller sees them, whoever manages products edits them.
+  "GET /admin/counter/favorites": "counter.view",
+  "POST /admin/counter/favorites": "products.manage",
+  "DELETE /admin/counter/favorites/:productId": "products.manage",
+  "POST /admin/counter/lookup": "counter.view",
+  // A new draft from a reversed goods receipt: whoever may type a receipt may take its lines over (owner, 2026-12-23).
+  "POST /admin/receipts/:id/copy": "stock.manage",
+  // #614: agreed delivery or pickup window set/edited by staff managing orders until shipped (pickup: delivered).
+  "PATCH /admin/orders/:id/delivery-window": "orders.manage",
+  "GET /admin/orders/:id/delivery-window/history": "orders.view",
+  // #658: hiding, archiving and restoring products is a catalog change.
+  "PATCH /admin/products/bulk-status": "products.manage",
+  // #506, #508: closed days and hours are store settings, so they stay with the owner.
+  "GET /admin/delivery-schedule": "OWNER",
+  "POST /admin/delivery-schedule/closed-days": "OWNER",
+  "DELETE /admin/delivery-schedule/closed-days/:day": "OWNER",
+  "POST /admin/delivery-schedule/slots": "OWNER",
+  "PATCH /admin/delivery-schedule/slots/:id": "OWNER",
+  "DELETE /admin/delivery-schedule/slots/:id": "OWNER",
+  // #615 Part E: the monthly WhatsApp counts sit beside the store's WhatsApp settings, so they stay with the owner.
+  "GET /admin/settings/whatsapp/usage": "OWNER",
 };
 
 describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
@@ -60,18 +81,19 @@ describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
   });
 
   it("compares every route of the old table and every route of the registry", () => {
-    expect(OLD).toHaveLength(233);
+    expect(OLD).toHaveLength(227); // 233 until the web image search route was removed (2026-12-22), 232 until the
+    // old till bundles' five API routes were removed (#341)
     const compared = new Set(OLD.map((r) => r.key));
     expect(Object.keys(ROUTE_PERMISSIONS).filter((k) => !compared.has(k)).sort()).toEqual(Object.keys(NEW_ROUTES).sort());
     expect(OLD.filter((r) => ROUTE_PERMISSIONS[r.key] === undefined).map((r) => r.key)).toEqual([]);
   });
 
-  it("opens none of the routes added after the table to a Seller, except the session (#542)", () => {
+  it("opens none of the routes added after the table to a Seller, except the session (#542), the till's favourites (#578), the POST twin of its search and the copy of a reversed receipt", () => {
     expect(Object.entries(NEW_ROUTES).map(([k]) => `${k}: ${ROUTE_PERMISSIONS[k]}`)).toEqual(
       Object.entries(NEW_ROUTES).map(([k, e]) => `${k}: ${e === "§13.1 session, TEAM" ? "TEAM" : e}`),
     );
     const opened = Object.keys(NEW_ROUTES).filter((k) => permits(ROUTE_PERMISSIONS[k], holder(SELLER)));
-    expect(opened).toEqual(["GET /admin/me"]);
+    expect(opened).toEqual(["GET /admin/me", "GET /admin/counter/favorites", "POST /admin/counter/lookup", "POST /admin/receipts/:id/copy", "PATCH /admin/orders/:id/delivery-window", "GET /admin/orders/:id/delivery-window/history"]);
   });
 
   it("loses no route a staff member could call (0 losses)", () => {

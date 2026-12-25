@@ -42,6 +42,7 @@ import dashboardRouter, {
   NON_REVENUE_ORDER_STATUSES,
   type DashboardRpcPayload,
 } from "../../src/routes/admin/dashboard";
+import { readJson, type JsonObject } from "../helpers/http.js";
 
 const SAMPLE_RPC_PAYLOAD: DashboardRpcPayload = {
   // 1 delivered (100 AZN) + 1 cancelled (50 AZN) + 1 refused_at_delivery (40 AZN):
@@ -120,7 +121,7 @@ describe("SHL-005 & SHL-006: GET /admin/dashboard/summary", () => {
 
     const res = await fetch(`${baseUrl}/admin/dashboard/summary?${qs.toString()}`);
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = await readJson<{ kpis: Record<string, number> } & JsonObject>(res);
 
     expect(body.kpis.revenueCurrent).toBe(100);
     expect(body.kpis.aovCurrent).toBe(100);

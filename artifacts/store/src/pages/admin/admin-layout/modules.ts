@@ -1,11 +1,11 @@
 import {
-  LayoutDashboard, ScanLine, ShoppingCart, Package, Boxes, Landmark, Users, Store, Settings2, Bell, History, TrendingUp, UserCog,
+  LayoutDashboard, ScanLine, ShoppingCart, Package, Boxes, Landmark, Users, Store, Settings2, Bell, History, UserCog,
   type LucideIcon,
 } from "lucide-react";
 import { LEGACY_HIDDEN_FOR_STAFF, isOwner, permits, type AdminAccess } from "@/lib/admin-access";
 
 /**
- * NAV-1 (docs/design-notes/nav-1-admin-modules.md): the admin menu as modules whose pages are tabs. Every screen
+ * NAV-1 (docs/archive/design-notes/nav-1-admin-modules.md): the admin menu as modules whose pages are tabs. Every screen
  * that lists modules or tabs (sidebar, phone bar, "More" sheet, Ctrl K, module header) reads this map; none
  * hard-codes a list. MOD-1 will pass the store's enabled modules to visibleModules.
  */
@@ -45,6 +45,9 @@ export interface NavModule {
   pinned?: true;
 }
 
+/** The list of receipts with the new receipt form already open (ReceiptsPage reads `new`). */
+export const NEW_RECEIPT_HREF = "/admin/receipts?new=1";
+
 export const MODULES: readonly NavModule[] = [
   { key: "today", labelKey: "Admin.Nav.dashboard", icon: LayoutDashboard, tabs: [
     { href: "/admin", labelKey: "Admin.Nav.dashboard", perm: "money.view" },
@@ -52,7 +55,7 @@ export const MODULES: readonly NavModule[] = [
   { key: "till", labelKey: "Admin.Nav.counter", icon: ScanLine,
     action: { labelKey: "Admin.Nav.actionNewSale", href: "/admin/counter", perm: "counter.manage" }, tabs: [
       { href: "/admin/counter", labelKey: "Admin.Nav.tabSell", perm: "counter.view" },
-      { href: "/admin/counter/sales", labelKey: "Admin.Counter.salesLink", perm: "counter.view" },
+      { href: "/admin/counter/sales", labelKey: "Admin.Counter.salesLink", perm: "counter.view", also: ["/admin/counter/receipt"] },
     ] },
   { key: "orders", labelKey: "Admin.Nav.orders", icon: ShoppingCart, badge: "orders_pending",
     action: { labelKey: "Admin.OrderDesk.newOrder", href: "/admin/orders/new", perm: "orders.manage" }, tabs: [
@@ -60,6 +63,7 @@ export const MODULES: readonly NavModule[] = [
       { href: "/admin/reservations", labelKey: "Admin.Nav.reservations", perm: "orders.view|counter.view", badge: "holds_overdue" },
       { href: "/admin/returns", labelKey: "Admin.Nav.returns", perm: "orders.view|counter.view" },
       { href: "/admin/courier-units", labelKey: "Admin.Nav.courierUnits", perm: "orders.view" },
+      { href: "/admin/reports", labelKey: "Admin.Nav.tabReports", perm: "money.view" },
     ] },
   { key: "products", labelKey: "Admin.Nav.products", icon: Package,
     action: { labelKey: "Admin.Products.newProduct", href: "/admin/products/new", perm: "products.manage" }, tabs: [
@@ -69,7 +73,7 @@ export const MODULES: readonly NavModule[] = [
       { href: "/admin/gift-boxes", labelKey: "Admin.Nav.giftBoxes", perm: "stock.view" },
     ] },
   { key: "stock", labelKey: "Admin.Nav.inventory", icon: Boxes,
-    action: { labelKey: "Admin.Receipts.newReceipt", href: "/admin/receipts", perm: "stock.manage" }, tabs: [
+    action: { labelKey: "Admin.Receipts.newReceipt", href: NEW_RECEIPT_HREF, perm: "stock.manage" }, tabs: [
       { href: "/admin/inventory", labelKey: "Admin.Nav.tabStock", perm: "stock.view" },
       { href: "/admin/receipts", labelKey: "Admin.Nav.receipts", perm: "stock.view" },
       { href: "/admin/stocktakes", labelKey: "Admin.Nav.stocktakes", perm: "stock.view" },
@@ -80,9 +84,12 @@ export const MODULES: readonly NavModule[] = [
   { key: "money", labelKey: "Admin.Nav.money", icon: Landmark, tabs: [
     { href: "/admin/money", labelKey: "Admin.Nav.tabSummary", perm: "money.view" },
     { href: "/admin/cash", labelKey: "Admin.Nav.cash", perm: "counter.view" },
-    { href: "/admin/cash/courier", labelKey: "Admin.Nav.cashCourier", perm: "counter.view" },
-    { href: "/admin/counter/debts", labelKey: "Admin.Nav.counterDebts", perm: "counter.view", also: ["/admin/counter/customers"] },
-    { href: "/admin/reports", labelKey: "Admin.Nav.tabReports", perm: "money.view", also: ["/admin/margins"] },
+    // Pul v2 (docs/design-notes/pul-v2.md): one tab for money that is the shop's but not in hand yet. The courier
+    // hand-over and the debt list stay as pages under it.
+    { href: "/admin/money/receivable", labelKey: "Admin.Nav.receivable", perm: "counter.view",
+      also: ["/admin/cash/courier", "/admin/counter/debts", "/admin/counter/customers"] },
+    // Pul v2: "Qazanc" answers the period's profit in sentences; the per-product margins page sits under it.
+    { href: "/admin/money/profit", labelKey: "Admin.Nav.profit", perm: "money.view", also: ["/admin/margins"] },
   ] },
   { key: "customers", labelKey: "Admin.Nav.customers", icon: Users, tabs: [
     { href: "/admin/users", labelKey: "Admin.Nav.customers", perm: "customers.view" },
@@ -102,6 +109,7 @@ export const MODULES: readonly NavModule[] = [
   { key: "settings", labelKey: "Admin.Nav.settings", icon: Settings2, pinned: true, tabs: [
     { href: "/admin/settings", labelKey: "Admin.Nav.tabStore", owner: true },
     { href: "/admin/plan", labelKey: "Admin.Nav.plan", owner: true },
+    { href: "/admin/domain", labelKey: "Admin.Nav.domain", owner: true },
     { href: "/admin/audit", labelKey: "Admin.Nav.audit", owner: true },
   ] },
 ];
@@ -112,7 +120,6 @@ export const ALL_MODULES: readonly ModuleKey[] = MODULES.map((m) => m.key);
 export const PALETTE_EXTRAS: readonly (NavTab & { icon: LucideIcon })[] = [
   { href: "/admin/notifications", labelKey: "Admin.Nav.notifications", icon: Bell },
   { href: "/admin/cash/history", labelKey: "Admin.Nav.cashHistory", icon: History, perm: "money.view" },
-  { href: "/admin/margins", labelKey: "Admin.Nav.margins", icon: TrendingUp, perm: "money.view" },
 ];
 
 /**
@@ -200,7 +207,7 @@ function owns(prefix: string, location: string): boolean {
 
 /**
  * The module and tab that own a path: the longest tab href or `also` prefix that is the path or a parent of it,
- * so /admin/counter/debts is Money › Debts, not Till, and /admin/reports/losses is Stock, not Money › Reports.
+ * so /admin/counter/debts is Money › Debts, not Till, and /admin/reports/losses is Stock, not Orders › Report.
  */
 export function activeRoute(
   location: string,

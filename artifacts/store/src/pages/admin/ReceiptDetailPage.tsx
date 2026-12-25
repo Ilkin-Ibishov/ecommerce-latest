@@ -1,20 +1,24 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useRoute } from "wouter";
-import { ArrowLeft, CheckCircle2, RotateCcw, Trash2, AlertTriangle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Copy, RotateCcw, Trash2, AlertTriangle } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import type { TranslationKey } from "@/lib/i18n/messages";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useConfirm } from "@/lib/hooks/useConfirm";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
+import { receiptErrorKey } from "@/lib/receipt-error";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { ReceiptScannerBar } from "@/components/admin/ReceiptScannerBar";
 import { ReceiptLinesTable, type ReceiptLineItem } from "@/components/admin/ReceiptLinesTable";
 import { ReceiptCostSummary } from "@/components/admin/ReceiptCostSummary";
 import type { ReceiptDetailResponse } from "./receipt-detail/types";
 import { ReceiptHeaderCard } from "./receipt-detail/ReceiptHeaderCard";
+import { ConfirmReceiptDialog } from "./receipt-detail/ConfirmReceiptDialog";
 import { ReverseReceiptDialog } from "./receipt-detail/ReverseReceiptDialog";
 import { useReceiptActions } from "./receipt-detail/useReceiptActions";
 import { useReceiptHeaderEdit } from "./receipt-detail/useReceiptHeaderEdit";
+import { useReceiptReview } from "./receipt-detail/useReceiptReview";
 
 export type { ReceiptDetailResponse } from "./receipt-detail/types";
 
@@ -33,20 +37,40 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<TranslationKey | null>(null);
+  // A receipt already on the screen stays there when a later read fails, so nothing being typed is lost.
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const [linesOnTheWay, setLinesOnTheWay] = useState(0);
+  const readSeq = useRef(0); // an answer to an older read is dropped
+  const shownId = useRef<string | undefined>(undefined);
 
-  const fetchReceipt = useCallback(async () => {
-    if (!receiptId) return;
+  /** Null when the read failed or a newer one took over. */
+  const fetchReceipt = useCallback(async (): Promise<ReceiptDetailResponse | null> => {
+    if (!receiptId) return null;
+    const mine = ++readSeq.current;
     try {
       setLoading(true);
       setErrorMsg(null);
+      setLoadError(null);
       const data = await adminJson<ReceiptDetailResponse>(apiUrl(`/admin/receipts/${receiptId}`));
-      setReceipt(data);
-      setLines(Array.isArray(data?.lines) ? data.lines : []);
+      if (mine !== readSeq.current) return null;
+      shownId.current = receiptId;
+      const now = { ...data, lines: Array.isArray(data?.lines) ? data.lines : [] };
+      setReceipt(now);
+      setLines(now.lines);
+      setRefreshFailed(false);
+      return now;
     } catch (err: unknown) {
+      if (mine !== readSeq.current) return null;
+      if (shownId.current === receiptId) {
+        setRefreshFailed(true);
+        return null;
+      }
       setReceipt(null);
-      setErrorMsg(err instanceof Error ? err.message : "Failed to load receipt");
+      setLoadError(receiptErrorKey(err, "Admin.Receipts.loadFailed"));
+      return null;
     } finally {
-      setLoading(false);
+      if (mine === readSeq.current) setLoading(false);
     }
   }, [receiptId]);
 
@@ -58,12 +82,13 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
     receipt, receiptId, seesCost, fetchReceipt, setErrorMsg, setActionLoading,
   });
   const {
-    lineBusy, reverseOpen, setReverseOpen, reverseReason, setReverseReason,
+    reverseOpen, setReverseOpen, reverseReason, setReverseReason,
     reverseError, setReverseError, handleAddLine, handleUpdateLine, handleDeleteLine,
-    handleDiscardDraft, handlePost, handleReverse, submitReverse,
+    handleDiscardDraft, postReceipt, typedCosts, waitForUpdates, handleReverse, submitReverse, makeCopy,
   } = useReceiptActions({
-    receiptId, receipt, lines, fetchReceipt, actionLoading, setActionLoading, setErrorMsg, confirm,
+    receiptId, receipt, lines, seesCost, fetchReceipt, actionLoading, setActionLoading, setErrorMsg, confirm,
   });
+  const { checking, review, openReview, closeReview, onUnfinishedChange } = useReceiptReview({ seesCost, fetchReceipt, waitForUpdates });
 
   // Refetches after a line edit keep the page mounted, so focus and drafts survive.
   if (loading && !receipt) {
@@ -74,7 +99,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
     );
   }
   if (!receipt) {
-    if (errorMsg) {
+    if (loadError) {
       return (
         <div className="max-w-3xl mx-auto space-y-4">
           <Link
@@ -90,7 +115,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
           >
             <div className="space-y-0.5">
               <p className="text-sm font-semibold">{t("Admin.Common.error")}</p>
-              <p className="text-xs opacity-90">{errorMsg}</p>
+              <p className="text-xs opacity-90">{t(loadError)}</p>
             </div>
             <button
               type="button"
@@ -116,6 +141,8 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
   // A seller confirms a receipt too (S3) but reads no cost; a missing one is refused at posting (ST060).
   const missingCostCount = seesCost ? lines.filter((l) => l.unit_cost == null).length : 0;
 
+  const hasExtraCosts = (receipt.additional_costs ?? 0) > 0;
+
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       <div className="flex items-center justify-between gap-4">
@@ -139,11 +166,22 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
           {isDraft && (
             <button
               type="button"
-              onClick={handlePost}
-              disabled={actionLoading || lines.length === 0 || missingCostCount > 0}
+              onClick={() => void openReview()}
+              disabled={actionLoading || checking || lines.length === 0 || missingCostCount > 0 || linesOnTheWay > 0 || refreshFailed}
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition"
             >
               <CheckCircle2 size={16} /> {t("Admin.Receipts.post")}
+            </button>
+          )}
+          {/* `copy` is null when nothing was made from this reversed receipt yet, and missing from an older API. */}
+          {receipt.status === "reversed" && receipt.copy === null && canEdit && (
+            <button
+              type="button"
+              onClick={() => void makeCopy()}
+              disabled={actionLoading}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition"
+            >
+              <Copy size={16} /> {t("Admin.Receipts.makeCopy")}
             </button>
           )}
           {isPosted && can("stock.adjust") && (
@@ -165,6 +203,19 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
         </div>
       )}
 
+      {refreshFailed && (
+        <div role="alert" className="p-3 text-sm text-destructive bg-destructive/10 rounded-xl flex flex-wrap items-center justify-between gap-2">
+          {t("Admin.Receipts.refreshFailed")}
+          <button
+            type="button"
+            onClick={() => void fetchReceipt()}
+            className="px-3 py-1.5 rounded-lg border border-destructive/40 bg-background text-foreground text-xs font-medium hover:bg-muted transition"
+          >
+            {t("Admin.Common.retry")}
+          </button>
+        </div>
+      )}
+
       {isDraft && missingCostCount > 0 && (
         <div
           role="status"
@@ -173,7 +224,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
         >
           <AlertTriangle size={16} className="shrink-0 text-warning" aria-hidden="true" />
           <span>
-            {missingCostCount} line(s) are missing a unit cost. Enter a unit cost for every line before posting.
+            {t("Admin.Receipts.missingCostLines").replace("{count}", String(missingCostCount))}
           </span>
         </div>
       )}
@@ -190,7 +241,18 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
 
       {isDraft && (
         <div className="bg-muted/10 border border-border rounded-xl p-4">
-          <ReceiptScannerBar seesCost={seesCost} disabled={lineBusy} onAddLine={handleAddLine} />
+          <ReceiptScannerBar
+            key={receipt.id}
+            seesCost={seesCost}
+            canLookup={can("counter.view")}
+            canCreateProduct={can("products.manage")}
+            disabled={actionLoading}
+            nextSortOrder={lines.reduce((max, l) => Math.max(max, l.sort_order ?? 0), 0) + 1}
+            onAddLine={handleAddLine}
+            onRefresh={fetchReceipt}
+            onPendingChange={setLinesOnTheWay}
+            onUnfinishedChange={onUnfinishedChange}
+          />
         </div>
       )}
 
@@ -198,11 +260,13 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
         lines={lines}
         isDraft={isDraft}
         seesCost={seesCost}
+        showLanded={hasExtraCosts && lines.some((l) => l.landed_unit_cost != null)}
+        typedCosts={typedCosts}
         onDeleteLine={handleDeleteLine}
         onUpdateLine={handleUpdateLine}
       />
 
-      {seesCost && lines.length > 0 && (
+      {seesCost && (lines.length > 0 || hasExtraCosts) && (
         <ReceiptCostSummary lines={lines} additionalCosts={receipt.additional_costs} />
       )}
 
@@ -212,9 +276,26 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
         cancelLabel={t("Admin.Common.cancel")}
       />
 
+      {review && isDraft && (
+        <ConfirmReceiptDialog
+          receipt={receipt}
+          lines={lines}
+          seesCost={seesCost}
+          typedCosts={typedCosts}
+          unfinished={review}
+          waiting={linesOnTheWay > 0}
+          onConfirm={() => {
+            closeReview();
+            void postReceipt();
+          }}
+          onCancel={closeReview}
+        />
+      )}
+
       <ReverseReceiptDialog
         open={reverseOpen}
         setOpen={setReverseOpen}
+        receiptNumber={receipt.receipt_number}
         actionLoading={actionLoading}
         reason={reverseReason}
         setReason={setReverseReason}

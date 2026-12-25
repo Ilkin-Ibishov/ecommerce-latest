@@ -4,6 +4,7 @@
  * then the store's storage prefix, then its Auth users. Every step is safe to run again after a partial failure.
  */
 import { getAdminSupabase } from "../supabase";
+import { purgeR2StorePrefix } from "../object-storage";
 import { DEFAULT_STORE_ID } from "@workspace/common";
 
 export { DEFAULT_STORE_ID };
@@ -69,7 +70,9 @@ export async function purgeSharedStore(storeId: string, db: Db = getAdminSupabas
   if (storeId === DEFAULT_STORE_ID) throw new Error("the default store cannot be purged");
   const { data, error } = await (db as any).rpc("purge_store_data", { p_store_id: storeId });
   if (error) throw new Error(`purge_store_data: ${error.message}`);
-  const storageObjectsRemoved = await removeStoragePrefix(db, storeId);
+  const supabaseRemoved = await removeStoragePrefix(db, storeId);
+  const r2Removed = await purgeR2StorePrefix(storeId);
+  const storageObjectsRemoved = supabaseRemoved + r2Removed;
   const authUsersRemoved = await removeAuthUsers(db, storeId);
   return { tables: (data ?? {}) as Record<string, number>, storageObjectsRemoved, authUsersRemoved };
 }

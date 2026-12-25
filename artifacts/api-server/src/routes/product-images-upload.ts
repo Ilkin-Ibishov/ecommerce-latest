@@ -2,6 +2,7 @@ import { storeIdOf } from "../lib/store-scope";
 import { reportRequestError } from "../lib/observability";
 import { requireTeam, guard } from "../middlewares/requireTeam";
 import { validateAndUpload, AssetValidationError } from "../lib/asset-uploader";
+import { deleteOwnedObjectByUrl } from "../lib/object-storage";
 import { router, MAX_IMAGES_PER_PRODUCT, uploadProductImageMiddleware, paramStr, productExists, getImageCount, getNextSortOrder } from "./product-images-shared";
 
 // ---------------------------------------------------------------------------
@@ -68,6 +69,9 @@ router.post(
       if (error) {
         req.log.error({ error, productId }, "Failed to save uploaded image record");
         reportRequestError(req, error, "Failed to save uploaded image record");
+        deleteOwnedObjectByUrl(result.url, storeIdOf(req)).catch((cleanupErr: unknown) => {
+          req.log.warn({ err: cleanupErr, url: result.url }, "Failed to clean up orphaned upload");
+        });
         res.status(500).json({ error: "Upload succeeded but failed to save image record" });
         return;
       }

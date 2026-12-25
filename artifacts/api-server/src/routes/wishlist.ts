@@ -15,7 +15,7 @@ router.get("/wishlist", requireUser, async (req, res) => {
   const admin = storeDb(req);
   const { data } = await admin
     .from("wishlists")
-    .select("id, product_id, created_at, products(id, slug, price, product_images(*), product_translations(*))")
+    .select("id, product_id, created_at, products(id, slug, status, price, product_images(*), product_translations(*))")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 

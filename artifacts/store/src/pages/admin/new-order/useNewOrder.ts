@@ -5,10 +5,12 @@ import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { deskErrorText } from "../order-detail/constants";
 import { linesSubtotal, type DeskLine } from "@/components/admin/order-desk/OrderLinesEditor";
-import { useDeliveryOptions } from "@/lib/delivery";
+import { useOrderDelivery } from "@/components/delivery/useOrderDelivery";
+import type { DeliveryWay } from "@/components/delivery/DeliveryKindPicker";
 import { isOrderPhoneOk } from "@/lib/order-phone";
 import { addressDetailsBody, EMPTY_ADDRESS_DETAILS, type AddressDetails } from "@/lib/address-details";
 import type { MapPoint } from "@/lib/maps/map-links";
+import { EMPTY_DELIVERY_WINDOW, validateDeliveryWindow, type DeliveryTimeAnswer, type DeliveryWindowInput } from "@/lib/delivery-time";
 
 export type ManualSource = "phone" | "whatsapp";
 
@@ -39,10 +41,11 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
   // #505: the pin read from the customer's WhatsApp location link.
   const [pin, setPin] = useState<MapPoint | null>(null);
   const [notes, setNotes] = useState("");
-  // S10: city and delivery method, once the store has methods; the fee then comes from the method.
-  const [city, setCityState] = useState("");
-  const [methodId, setMethodIdState] = useState("");
-  const delivery = useDeliveryOptions(city);
+  // #614: optional agreed window (Asia/Baku day + optional hours). On a store with methods its day is the time answer's
+  // (#508), so only the hours are typed here.
+  const [windowInput, setWindowInput] = useState<DeliveryWindowInput>({ ...EMPTY_DELIVERY_WINDOW });
+  // S10, #508: pickup or delivery, city, method and when, asked as at checkout; the fee then comes from the method.
+  const delivery = useOrderDelivery();
   const [lines, setLinesState] = useState<DeskLine[]>([]);
   const [serverTotals, setServerTotals] = useState<ServerTotals | null>(null);
   const [saving, setSaving] = useState(false);
@@ -55,27 +58,47 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
     setServerTotals(null);
   };
 
+  // Another way, city or method can change the fee: the next save checks the figures again.
+  const setWay = (next: DeliveryWay) => {
+    delivery.setWay(next);
+    setServerTotals(null);
+  };
   const setCity = (next: string) => {
-    setCityState(next);
-    setMethodIdState("");
+    delivery.setCity(next);
+    delivery.setMethodId("");
     setServerTotals(null);
   };
   const setMethodId = (next: string) => {
-    setMethodIdState(next);
+    delivery.setMethodId(next);
     setServerTotals(null);
+  };
+  const setTime = (next: DeliveryTimeAnswer) => {
+    delivery.setTime(next);
+    if (next.date !== delivery.time.date || next.choice !== "date") setWindowInput({ ...EMPTY_DELIVERY_WINDOW });
   };
 
   const subtotal = linesSubtotal(lines);
-  const method = delivery.hasMethods ? delivery.methods.find((m) => m.id === methodId) ?? null : null;
+  const hasMethods = delivery.options.hasMethods;
 
   const submit = async () => {
     if (saving) return;
-    if (!name.trim() || !phone.trim() || !address.trim() || lines.length === 0 || (delivery.hasMethods && !method)) {
+    if (!name.trim() || !phone.trim() || (delivery.asksAddress && !address.trim()) || lines.length === 0) {
       setError(t("Admin.OrderDesk.fillRequired"));
+      return;
+    }
+    const missing = Object.values(delivery.missing())[0];
+    if (missing) {
+      setError(t(missing));
       return;
     }
     if (!isOrderPhoneOk(phone)) {
       setPhoneError(t("Admin.OrderDesk.err_invalid_phone"));
+      return;
+    }
+    const agreed = agreedWindowOf(windowInput, hasMethods ? delivery.time : null);
+    const agreedWindow = agreed ? { date: agreed.date, start: agreed.start || null, end: agreed.end || null } : undefined;
+    if (agreed && validateDeliveryWindow(agreed)) {
+      setError(t("DeliveryTime.agreedWindowInvalid"));
       return;
     }
     setSaving(true);
@@ -88,14 +111,16 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
           source,
           customer_name: name.trim(),
           customer_phone: phone.trim(),
-          delivery_address: address.trim(),
-          address_details: addressDetailsBody(details),
-          ...(pin ? { delivery_location: pin } : {}),
+          // #508: a pickup takes no address; the API writes the method's name in its place.
+          ...(delivery.asksAddress
+            ? { delivery_address: address.trim(), address_details: addressDetailsBody(details), ...(pin ? { delivery_location: pin } : {}) }
+            : {}),
           notes: notes.trim() || null,
           items: lines.map((l) => ({ product_id: l.product_id, variant_id: l.variant_id, quantity: l.quantity })),
           displayed_total: serverTotals?.subtotal ?? subtotal,
           ...(serverTotals ? { displayed_delivery_fee: serverTotals.delivery_fee } : {}),
-          ...(method ? { city, delivery_method_id: method.id } : {}),
+          ...delivery.body(),
+          ...(agreedWindow ? { delivery_window: agreedWindow } : {}),
         }),
       });
       const body = await res.json().catch(() => ({}));
@@ -112,7 +137,9 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
         return;
       }
       if (!res.ok) {
-        setError(deskErrorText(t, body));
+        // #508: a refused day, hours or method is cleared so staff choose it again, as at checkout.
+        const deliveryProblem = delivery.refusal(body?.error);
+        setError(deliveryProblem ? t(deliveryProblem) : deskErrorText(t, body));
         return;
       }
       onCreated(body as ManualOrderResult);
@@ -125,7 +152,17 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
 
   return {
     source, setSource, name, setName, phone, setPhone, phoneError, address, setAddress, details, setDetails, pin, setPin, notes, setNotes,
-    city, setCity, methodId, setMethodId, delivery, method,
+    delivery, setWay, setCity, setMethodId, setTime, method: delivery.method, windowInput, setWindowInput,
     lines, setLines, subtotal, serverTotals, saving, error, submit,
   };
+}
+
+/**
+ * The agreed window to save with the order, or null. A store without methods types a day and hours (#614); on one with
+ * methods the day comes from the time answer, and the window is sent only when hours were typed for that day (#508).
+ */
+export function agreedWindowOf(input: DeliveryWindowInput, time: DeliveryTimeAnswer | null): DeliveryWindowInput | null {
+  if (!time) return input.date ? input : null;
+  if (time.choice !== "date" || !time.date || (!input.start && !input.end)) return null;
+  return { ...input, date: time.date };
 }

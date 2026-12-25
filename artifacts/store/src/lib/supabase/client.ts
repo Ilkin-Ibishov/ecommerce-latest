@@ -1,14 +1,24 @@
 import { createBrowserClient } from "@supabase/ssr";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { processLock, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@workspace/supabase-types";
 import { resolveSupabaseEnv } from "../env";
 import { storeFetch } from "../store-context";
+import { GUEST_MODE_FLAG_KEY } from "./session-guard";
 
 const { url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY } = resolveSupabaseEnv(
   import.meta.env as Record<string, string | undefined>
 );
 
 let _client: SupabaseClient<Database> | null = null;
+
+/** True when the session guard turned on guest mode for this tab (lib/supabase/session-guard.ts). */
+export function isGuestMode(): boolean {
+  try {
+    return typeof window !== "undefined" && window.sessionStorage.getItem(GUEST_MODE_FLAG_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
 
 export function createClient(): SupabaseClient<Database> {
   if (!_client) {
@@ -18,7 +28,15 @@ export function createClient(): SupabaseClient<Database> {
     _client = createBrowserClient<Database>(
       SUPABASE_URL || "https://placeholder.supabase.co",
       SUPABASE_ANON_KEY || "placeholder-key",
-      { global: { fetch: storeFetch } }
+      {
+        global: { fetch: storeFetch },
+        // The session lock stays inside this tab. The default browser-wide Web Lock was never granted on an
+        // Android phone (Dec 24, #670): every read waited for it, even after the saved session was removed.
+        // In guest mode (set by the session guard) the client keeps no session at all.
+        auth: isGuestMode()
+          ? { lock: processLock, persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+          : { lock: processLock },
+      }
     );
   }
   return _client;

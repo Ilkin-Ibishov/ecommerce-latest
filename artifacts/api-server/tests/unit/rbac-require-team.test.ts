@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import type { Request, Response, NextFunction } from "express";
-import type { Permission } from "@workspace/common";
+import { PERMISSIONS, type Permission } from "@workspace/common";
 
 vi.mock("../../src/lib/supabase", () => ({ getSupabase: vi.fn(), getAdminSupabase: vi.fn() }));
 
 import * as supabaseLib from "../../src/lib/supabase";
 import {
-  requireTeam, can, canAny, requirePermission, requireAll, ownerOnly, guard,
+  requireTeam, can, guard,
 } from "../../src/middlewares/requireTeam";
 import { permits, routePermission } from "../../src/lib/route-permissions";
 
@@ -79,43 +79,12 @@ describe("requireTeam", () => {
   });
 });
 
-describe("can / canAny", () => {
+describe("can", () => {
   it("lets the owner through every key and a member through their own keys only", () => {
     expect(can(member("admin"), "orders.delivery_fee")).toBe(true);
     expect(can(member("staff", ["stock.view"]), "stock.view")).toBe(true);
     expect(can(member("staff", ["stock.view"]), "money.view")).toBe(false);
     expect(can({} as Request, "stock.view")).toBe(false);
-    expect(canAny(member("staff", ["counter.view"]), ["orders.view", "counter.view"])).toBe(true);
-    expect(canAny(member("staff"), ["orders.view", "counter.view"])).toBe(false);
-  });
-});
-
-describe("requirePermission / requireAll / ownerOnly", () => {
-  const run = (mw: (req: Request, res: Response, next: NextFunction) => void, req: Request) => {
-    const r = res();
-    const next = vi.fn();
-    mw(req, r, next as unknown as NextFunction);
-    return { r, next };
-  };
-
-  it("requirePermission needs any one key, else 403 missing_permission", () => {
-    expect(run(requirePermission("orders.view", "counter.view"), member("staff", ["counter.view"])).next).toHaveBeenCalled();
-    const { r, next } = run(requirePermission("orders.view"), member("staff", ["counter.view"]));
-    expect(next).not.toHaveBeenCalled();
-    expect(r.statusCode).toBe(403);
-    expect(r.body).toEqual({ error: "missing_permission" });
-  });
-
-  it("requireAll needs every key", () => {
-    expect(run(requireAll("stock.adjust", "money.view"), member("staff", ["stock.adjust", "money.view"])).next).toHaveBeenCalled();
-    expect(run(requireAll("stock.adjust", "money.view"), member("staff", ["stock.adjust"])).r.body).toEqual({ error: "missing_permission" });
-  });
-
-  it("ownerOnly refuses a member with every key with owner_only", () => {
-    expect(run(ownerOnly, member("admin")).next).toHaveBeenCalled();
-    const { r } = run(ownerOnly, member("staff", ["employees.manage", "money.out"]));
-    expect(r.statusCode).toBe(403);
-    expect(r.body).toEqual({ error: "owner_only" });
   });
 });
 
@@ -133,6 +102,11 @@ describe("guard(\"METHOD /path\")", () => {
     expect(call("DELETE /admin/comments/:id", member("staff", ["reviews.moderate", "storefront.manage"])).next).toHaveBeenCalled();
     expect(call("PUT /admin/counter/settings", member("staff", ["counter.manage"])).r.body).toEqual({ error: "owner_only" });
     expect(call("PUT /admin/counter/settings", member("admin")).next).toHaveBeenCalled();
+    // #543 (was the ownerOnly test): an OWNER route refuses a member who holds every key.
+    const all = call("PUT /admin/counter/settings", member("staff", [...PERMISSIONS]));
+    expect(all.next).not.toHaveBeenCalled();
+    expect(all.r.statusCode).toBe(403);
+    expect(all.r.body).toEqual({ error: "owner_only" });
     expect(call("GET /admin/inbox", member("staff")).next).toHaveBeenCalled();
   });
 

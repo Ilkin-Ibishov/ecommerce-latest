@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { Printer } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
@@ -28,11 +29,15 @@ import { OrderTransfersPanel } from "./order-detail/OrderTransfersPanel";
 import { OrderEditPanel } from "./order-detail/OrderEditPanel";
 import { OrderCourierPanel } from "./order-detail/OrderCourierPanel";
 import { OrderAddressPanel } from "./order-detail/OrderAddressPanel";
+import { OrderDeliveryWindowPanel } from "./order-detail/OrderDeliveryWindowPanel";
+import { isOrderLate } from "@/lib/order-due";
 import { OrderAttemptsPanel } from "./order-detail/OrderAttemptsPanel";
+import { OrderGiftPanel, useOrderRecipient } from "./order-detail/OrderGiftPanel";
 import { useDeliveredByItem } from "./order-detail/refused-lines";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { D_PANEL_MUTED } from "@/lib/design/d-classes";
+import { orderNo } from "@workspace/common";
 const RETURN_STATUSES = new Set(["delivered", "cancelled", "refused_at_delivery"]);
 
 export default function OrderDetailPage({ id }: { id: string }) {
@@ -41,6 +46,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
     apiError, order, loading, loadError, loadOrder, newStatus, setNewStatus, saving, saved, error, setError,
     deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved, adminNotes, setAdminNotes, notesSaving, notesSaved,
     handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused, cancelReason, setCancelReason, cancellation,
+    windowInput, setWindowInput,
   } = useOrderDetail(id);
   const getStatusLabel = getStatusLabelFactory(t, order?.is_pickup === true);
   // S9: sellers work the order desk; status, fee, notes and the message log stay the owner's.
@@ -51,9 +57,17 @@ export default function OrderDetailPage({ id }: { id: string }) {
   const notif = useOrderNotifications({ id, saved, feeSaved, setError, apiError, enabled: isOwner && !roleLoading });
   const desk = useOrderDesk(id, () => void loadOrder(true));
   const delivered = useDeliveredByItem(id, order?.status);
+  // #287: the gift part of the order, when it is one.
+  const gift = useOrderRecipient(id);
   const linked = new URLSearchParams(window.location.search).get("linked") === "1";
   // Sellers move orders into preparing too, so they read the step from a route open to them.
   const preparingEnabled = usePreparingStep(!roleLoading);
+  // #614: refresh the late warning once a minute while the page stays open.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   if (loading) return <OrderDetailSkeleton label={t("Admin.Common.loading")} />;
   if (loadError) return (
@@ -96,7 +110,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
     <div className="space-y-5 md:space-y-6">
       <AdminPageHeader
         back={{ href: "/admin/orders", label: t("Admin.OrderDetail.backToOrders"), className: "no-print" }}
-        title={t("Admin.OrderDetail.orderTitle").replace("{id}", order.id.slice(0, 8).toUpperCase())}
+        title={t("Admin.OrderDetail.orderTitle").replace("{id}", orderNo(order))}
         badge={<Badge variant={orderStatusTone(order.status)} className="text-[13px]">{getStatusLabel(order.status)}</Badge>}
         subtitle={<span className="tabular">{formatDateTime(order.created_at)} · {order.customer_name}</span>}
         actions={
@@ -135,14 +149,21 @@ export default function OrderDetailPage({ id }: { id: string }) {
       )}
 
       {linked && <Notice tone="info" className="no-print">{t("Admin.OrderDesk.customerLinked")}</Notice>}
+      {isOrderLate(order, now) && (
+        <Notice tone="danger" role="status" className="no-print">
+          {t(order.is_pickup ? "DeliveryTime.latePickupNotice" : "DeliveryTime.lateNotice")}
+        </Notice>
+      )}
       <OrderMarkNotices mark={desk.mark} total={Number(order.total_azn)} />
       {desk.loadError && <Notice tone="danger" className="no-print">{desk.loadError}</Notice>}
 
       <div className={cn("grid items-start gap-5 md:gap-6", seesSide && "lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]")}>
         <div className="min-w-0 space-y-5 md:space-y-6">
           <OrderSummaryCards order={order} delivered={delivered} />
+          {gift && <OrderGiftPanel orderId={order.id} gift={gift} status={order.status} toCollect={Number(desk.mark?.to_collect ?? 0)} />}
 
           {manages && <OrderCourierPanel order={order} onChanged={() => void loadOrder(true)} />}
+          <OrderDeliveryWindowPanel order={order} canEdit={manages} onSaved={() => void loadOrder(true)} />
           <OrderAttemptsPanel order={order} onChanged={() => void loadOrder(true)} />
           {manages && <OrderEditPanel order={order} isOwner={isOwner} onSaved={() => { void loadOrder(true); void desk.reload(); }} />}
           <OrderAddressPanel order={order} canChangeAddress={manages} changesAfterDispatch={can("orders.cancel")} onSaved={() => void loadOrder(true)} />
@@ -179,6 +200,8 @@ export default function OrderDetailPage({ id }: { id: string }) {
             setRefused={setRefused}
             cancelReason={cancelReason}
             setCancelReason={setCancelReason}
+            windowInput={windowInput}
+            setWindowInput={setWindowInput}
             handleSaveFee={handleSaveFee}
             handleSaveStatus={handleSaveStatus}
           />}

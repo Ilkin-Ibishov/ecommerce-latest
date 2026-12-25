@@ -22,6 +22,13 @@ export interface ImageGridProps {
   onDelete: () => void;
 }
 
+const SOURCE_LABEL_KEYS: Record<string, string> = {
+  search: "Admin.ProductImages.sourceSearch",
+  barcode: "Admin.ProductImages.sourceBarcode",
+  paste: "Admin.ProductImages.sourcePaste",
+  upload: "Admin.ProductImages.sourceUpload",
+};
+
 const SOURCE_BADGE_STYLES: Record<string, string> = {
   search: "bg-blue-100 text-blue-700",
   barcode: "bg-green-100 text-green-700",
@@ -260,13 +267,13 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
 
               {/* Source badge */}
               <div className={cn("absolute bottom-1 left-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full", badgeStyle)}>
-                {image.source}
+                {SOURCE_LABEL_KEYS[image.source] ? t(SOURCE_LABEL_KEYS[image.source]) : image.source}
               </div>
 
               {/* Primary indicator */}
               {isPrimary && (
                 <div className="absolute bottom-1 right-1 bg-amber-100 text-amber-800 text-[10px] font-medium px-1.5 py-0.5 rounded-full">
-                  Primary
+                  {t("Admin.ProductImages.primary")}
                 </div>
               )}
             </div>

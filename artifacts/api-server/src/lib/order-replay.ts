@@ -1,4 +1,5 @@
 import type { DbHandle } from "./store-db";
+import { scheduleOf, type OrderSchedule } from "./delivery-time";
 
 // Stock audit AR-13: the answer to a retried order. The order id comes from the Idempotency-Key (lib/idempotency.ts),
 // so a retry finds the first attempt's order by id. The same user and the same total replay the first answer;
@@ -6,7 +7,7 @@ import type { DbHandle } from "./store-db";
 
 export type OrderReplay =
   | { kind: "none" }
-  | { kind: "replay"; body: { success: true; orderId: string; total: number; delivery_fee: number | null; replayed: true } }
+  | { kind: "replay"; body: { success: true; orderId: string; order_number: number | null; total: number; delivery_fee: number | null; replayed: true } & OrderSchedule }
   | { kind: "conflict"; body: { error: "idempotency_conflict" } };
 
 export async function findOrderReplay(
@@ -17,12 +18,12 @@ export async function findOrderReplay(
 ): Promise<OrderReplay> {
   const { data, error } = await db
     .from("orders")
-    .select("id, user_id, total_azn, delivery_fee_azn")
+    .select("id, order_number, user_id, total_azn, delivery_fee_azn, promised_from, promised_to, delivery_time_choice, delivery_slot_start, delivery_slot_end")
     .eq("id", orderId)
     .maybeSingle();
   if (error) throw error;
   if (!data) return { kind: "none" };
-  const row = data as { id: string; user_id: string; total_azn: number | string; delivery_fee_azn: number | string | null };
+  const row = data as { id: string; order_number: number | null; user_id: string; total_azn: number | string; delivery_fee_azn: number | string | null } & Partial<OrderSchedule>;
   if (row.user_id !== userId || Number(row.total_azn) !== Number(total)) {
     return { kind: "conflict", body: { error: "idempotency_conflict" } };
   }
@@ -31,9 +32,11 @@ export async function findOrderReplay(
     body: {
       success: true,
       orderId: row.id,
+      order_number: row.order_number ?? null,
       total: Number(row.total_azn),
       delivery_fee: row.delivery_fee_azn === null ? null : Number(row.delivery_fee_azn),
       replayed: true,
+      ...scheduleOf(row),
     },
   };
 }

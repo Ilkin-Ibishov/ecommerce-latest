@@ -1,6 +1,18 @@
 import type { MessageKey } from "@/lib/i18n/messages";
 
 export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
+  // #653: actions that reach the log since 2026-12-24.
+  reset_staff_password: "Admin.Audit.actions.reset_staff_password",
+  change_order_address: "Admin.Audit.actions.change_order_address",
+  set_order_delivery_window: "Admin.Audit.actions.set_order_delivery_window",
+  discounted_counter_sale: "Admin.Audit.actions.discounted_counter_sale",
+  add_own_domain: "Admin.Audit.actions.add_own_domain",
+  activate_own_domain: "Admin.Audit.actions.activate_own_domain",
+  remove_own_domain: "Admin.Audit.actions.remove_own_domain",
+  choose_plan: "Admin.Audit.actions.choose_plan",
+  support_session_started: "Admin.Audit.actions.support_session_started",
+  support_session_ended: "Admin.Audit.actions.support_session_ended",
+  add_counter_favorite: "Admin.Audit.actions.add_counter_favorite",
   add_delivery_preset: "Admin.Audit.actions.add_delivery_preset",
   add_goods_receipt_line: "Admin.Audit.actions.add_goods_receipt_line",
   add_stocktake_line: "Admin.Audit.actions.add_stocktake_line",
@@ -9,6 +21,7 @@ export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
   approve_cash_close: "Admin.Audit.actions.approve_cash_close",
   approve_customer_return: "Admin.Audit.actions.approve_customer_return",
   assign_order_carrier: "Admin.Audit.actions.assign_order_carrier",
+  remove_counter_favorite: "Admin.Audit.actions.remove_counter_favorite",
   resend_invite: "Admin.Audit.actions.resend_invite",
   rename_team_member: "Admin.Audit.actions.rename_team_member",
   // #542: written by the role functions in the database (create_store_role, save_store_role, delete_store_role,
@@ -43,6 +56,7 @@ export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
   counter_debt_repayment: "Admin.Audit.actions.counter_debt_repayment",
   counter_debt_reversal: "Admin.Audit.actions.counter_debt_reversal",
   counter_debt_write_off: "Admin.Audit.actions.counter_debt_write_off",
+  copy_goods_receipt: "Admin.Audit.actions.copy_goods_receipt",
   create_banner: "Admin.Audit.actions.create_banner",
   create_brand: "Admin.Audit.actions.create_brand",
   create_bundle: "Admin.Audit.actions.create_bundle",
@@ -72,6 +86,9 @@ export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
   delete_goods_receipt_line: "Admin.Audit.actions.delete_goods_receipt_line",
   delete_page: "Admin.Audit.actions.delete_page",
   delete_product: "Admin.Audit.actions.delete_product",
+  hide_product: "Admin.Audit.actions.hide_product",
+  archive_product: "Admin.Audit.actions.archive_product",
+  restore_product: "Admin.Audit.actions.restore_product",
   delete_stocktake: "Admin.Audit.actions.delete_stocktake",
   delete_stocktake_line: "Admin.Audit.actions.delete_stocktake_line",
   delete_supplier: "Admin.Audit.actions.delete_supplier",
@@ -123,6 +140,11 @@ export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
   update_counter_settings: "Admin.Audit.actions.update_counter_settings",
   update_coupon: "Admin.Audit.actions.update_coupon",
   update_delivery_method: "Admin.Audit.actions.update_delivery_method",
+  add_delivery_closed_day: "Admin.Audit.actions.add_delivery_closed_day",
+  remove_delivery_closed_day: "Admin.Audit.actions.remove_delivery_closed_day",
+  add_delivery_slot: "Admin.Audit.actions.add_delivery_slot",
+  update_delivery_slot: "Admin.Audit.actions.update_delivery_slot",
+  delete_delivery_slot: "Admin.Audit.actions.delete_delivery_slot",
   update_gift_box: "Admin.Audit.actions.update_gift_box",
   update_goods_receipt: "Admin.Audit.actions.update_goods_receipt",
   update_goods_receipt_line: "Admin.Audit.actions.update_goods_receipt_line",
@@ -149,6 +171,9 @@ export const ACTION_LABEL_KEYS: Record<string, MessageKey> = {
 export const KNOWN_AUDIT_ACTIONS: readonly string[] = Object.keys(ACTION_LABEL_KEYS);
 
 export const ENTITY_LABEL_KEYS: Record<string, MessageKey> = {
+  own_domain: "Admin.Audit.entities.own_domain",
+  plan: "Admin.Audit.entities.plan",
+  support_session: "Admin.Audit.entities.support_session",
   assembly_batch: "Admin.Audit.entities.assembly_batch",
   bank_check: "Admin.Audit.entities.bank_check",
   bank_movement: "Admin.Audit.entities.bank_movement",
@@ -170,6 +195,7 @@ export const ENTITY_LABEL_KEYS: Record<string, MessageKey> = {
   courier_handover: "Admin.Audit.entities.courier_handover",
   customer_return: "Admin.Audit.entities.customer_return",
   delivery_method: "Admin.Audit.entities.delivery_method",
+  delivery_schedule: "Admin.Audit.entities.delivery_schedule",
   expense: "Admin.Audit.entities.expense",
   goods_receipt: "Admin.Audit.entities.goods_receipt",
   goods_receipt_line: "Admin.Audit.entities.goods_receipt_line",
@@ -221,10 +247,10 @@ export function getAuditEntityHref(entity: string | null, entityId: string | nul
       return "/admin/suppliers";
     case "site_settings":
       return "/admin/settings";
+    case "own_domain":
+      return "/admin/settings";
     case "comment":
       return "/admin/comments";
-    case "bundle":
-      return "/admin/bundles";
     case "user":
       return "/admin/users";
     case "reservation":

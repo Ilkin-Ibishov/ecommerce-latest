@@ -57,11 +57,13 @@ Thumbs.db
 
 # Replit agent artifacts (legacy)
 # Keep the agent configuration tracked - it must travel with the repo. Claude Code reads
-# .claude/skills and .claude/agents; worktrees live under .claude/worktrees and must never be
-# committed, which is why this is a denylist with narrow negations rather than the reverse.
+# .claude/skills, .claude/agents and the shared hooks in .claude/settings.json; worktrees live under
+# .claude/worktrees and .claude/settings.local.json is personal, so neither may be committed. That is why this
+# is a denylist with narrow negations rather than the reverse.
 .claude/*
 !.claude/skills/
 !.claude/agents/
+!.claude/settings.json
 .config/
 .agent-runs/
 

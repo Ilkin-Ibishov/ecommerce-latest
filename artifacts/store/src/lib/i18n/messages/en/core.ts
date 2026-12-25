@@ -89,7 +89,7 @@ TrustBadges: {
   freeDelivery: "Free Delivery",
   freeDeliverySubtitle: "Over {amount} AZN",
   payOnDelivery: "Pay on Delivery",
-  payOnDeliverySubtitle: "Cash • Card",
+  payOnDeliverySubtitle: "Cash to the courier",
   easyReturns: "Easy Returns",
   easyReturnsSubtitle: "Within 14 days",
   secureShopping: "Secure Shopping",

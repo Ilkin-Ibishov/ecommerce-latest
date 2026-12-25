@@ -14,7 +14,10 @@ type Kind = "top_up" | "owner_take_out" | "deposit_refund";
 
 // Cash put into or taken out of the box that is not a sale (S7 AC 9-12): each names a person and a reason.
 // A resend keeps the same key so a lost answer never records the movement twice; any change makes a new key.
-export function CashMovementForm({ people, onSaved }: { people: CashPerson[]; onSaved: () => void }) {
+// Pul v2: on the Kassa page the form opens from a button in a sheet (`variant="dialog"`: no card or title, the sheet has them).
+export function CashMovementForm({ people, onSaved, variant = "card" }: {
+  people: CashPerson[]; onSaved: () => void; variant?: "card" | "dialog";
+}) {
   const { t } = useI18n();
   const [kind, setKind] = useState<Kind>("top_up");
   const [amount, setAmount] = useState("");
@@ -39,8 +42,9 @@ export function CashMovementForm({ people, onSaved }: { people: CashPerson[]; on
     return { tone: "success", text: t("Admin.Cash.movementSaved") };
   });
   return (
-    <section className="space-y-4 rounded-2xl border border-border bg-card p-4 md:p-6">
-      <h2 className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Cash.movementTitle")}</h2>
+    <section aria-label={variant === "dialog" ? t("Admin.Cash.movementTitle") : undefined}
+      className={variant === "dialog" ? "space-y-4" : "space-y-4 rounded-2xl border border-border bg-card p-4 md:p-6"}>
+      {variant === "card" && <h2 className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Cash.movementTitle")}</h2>}
       <SegmentedControl aria-label={t("Admin.Cash.kindLabel")} value={kind} onValueChange={edit(setKind)} disabled={busy}
         options={[
           { value: "top_up", label: t("Admin.Cash.kindTopUp") },

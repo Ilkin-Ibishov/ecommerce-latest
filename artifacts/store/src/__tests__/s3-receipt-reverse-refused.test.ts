@@ -17,7 +17,7 @@ import { useReceiptActions } from "@/pages/admin/receipt-detail/useReceiptAction
 
 function setup() {
   return renderHook(() => useReceiptActions({
-    receiptId: "r1", receipt: null, lines: [], fetchReceipt: vi.fn(async () => undefined),
+    receiptId: "r1", receipt: null, lines: [], seesCost: true, fetchReceipt: vi.fn(async () => undefined),
     actionLoading: false, setActionLoading: vi.fn(), setErrorMsg: vi.fn(), confirm: vi.fn(async () => true),
   }));
 }
@@ -31,11 +31,11 @@ describe("S3 receipt cancel refused after goods went out", () => {
     expect(result.current.reverseError).toBe("Admin.Receipts.reverseGoodsMovedOut");
   });
 
-  it("keeps the server's text for other errors", async () => {
+  it("goods held for an order have their own words, never the server's code", async () => {
     adminJson.mockRejectedValueOnce(new AdminApiError("insufficient_stock", 409, { code: "ST008" }));
     const { result } = setup();
     act(() => result.current.setReverseReason("wrong price"));
     await act(async () => { await result.current.submitReverse({ preventDefault() {} } as React.FormEvent); });
-    expect(result.current.reverseError).toBe("insufficient_stock");
+    expect(result.current.reverseError).toBe("Admin.Receipts.reverseShort");
   });
 });

@@ -117,9 +117,11 @@ paths:
         "201":
           description: Order placed
         "400":
-          description: Invalid order payload or missing verified phone
+          description: Invalid order payload or missing verified phone; address_required; delivery_date_too_far (OR020)
         "401":
           description: Sign-in required
+        "409":
+          description: Out of stock, total_changed, delivery_date_unavailable (OR021) or delivery_slot_full (OR022)
         "429":
           description: Rate limit or pending order limit exceeded (max 3 pending orders per user)
   /auth/otp/request:
@@ -470,13 +472,25 @@ paths:
               $ref: "#/components/schemas/GoodsReceiptLineInput"
       responses:
         "201":
-          description: Line added
+          description: Line added, or the line this entry joined
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/GoodsReceiptLine"
+                $ref: "#/components/schemas/GoodsReceiptLineAdded"
         "400":
           description: Error adding line
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Receipt not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The receipt is no longer a draft
           content:
             application/json:
               schema:
@@ -566,6 +580,46 @@ paths:
                 $ref: "#/components/schemas/SuccessResponse"
         "400":
           description: Error posting receipt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/receipts/{id}/copy:
+    post:
+      operationId: copyGoodsReceiptAction
+      tags: [receipts]
+      summary: Make a new draft from a reversed goods receipt
+      description: >-
+        Copies the supplier, invoice number, note, extra costs, lines and their costs. A reversed receipt has at most
+        one such draft; a repeated call answers with it. No cost is returned.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The draft was already made
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoodsReceiptCopy"
+        "201":
+          description: Draft made
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoodsReceiptCopy"
+        "404":
+          description: Goods receipt not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The receipt is not reversed
           content:
             application/json:
               schema:
@@ -1361,15 +1415,22 @@ paths:
     get:
       operationId: counterLookup
       tags: [counter]
-      summary: Find variants by exact barcode, else by name or SKU (staff)
+      summary: Find variants by exact barcode, else by name or SKU, or every variant of one product (staff)
+      description: Exactly one of q and product_id. A tap on a till favourite (#578) sends product_id.
       parameters:
         - name: q
           in: query
-          required: true
+          required: false
           schema:
             type: string
             minLength: 1
             maxLength: 100
+        - name: product_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
       responses:
         "200":
           description: OK
@@ -1387,21 +1448,110 @@ paths:
           description: Unauthorized
         "403":
           description: Forbidden
-  /admin/counter/bundles:
-    get:
-      operationId: listCounterBundles
+    post:
+      operationId: counterLookupByBody
       tags: [counter]
-      summary: Active bundles with their lines (staff)
+      summary: The same search with the text in the body, so the browser's permission request is not repeated for every text
+      description: Changes nothing. Exactly one of q and product_id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CounterLookupRequest"
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  type: object
-                  additionalProperties: true
+                $ref: "#/components/schemas/CounterLookupResult"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+  /admin/counter/favorites:
+    get:
+      operationId: listCounterFavorites
+      tags: [counter]
+      summary: The till's favourites, in the order they were added (#578)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CounterFavorites"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+    post:
+      operationId: addCounterFavorite
+      tags: [counter]
+      summary: Add a product at the end of the till's favourites (at most 5, audited; #578)
+      description: A product that is already in the list is not an error. Returns the new list.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CounterFavoriteRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CounterFavorites"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: No such product in this store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: favorites_full
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/counter/favorites/{productId}:
+    delete:
+      operationId: removeCounterFavorite
+      tags: [counter]
+      summary: Take a product out of the till's favourites (audited; #578)
+      description: A product that is not in the list is not an error. Returns the new list.
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CounterFavorites"
         "400":
           description: Invalid request
           content:
@@ -3597,135 +3747,6 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
-  /admin/bundles:
-    get:
-      operationId: listBundles
-      tags: [counter]
-      summary: All bundles including inactive (owner only)
-      parameters:
-        - $ref: "#/components/parameters/PageLimit"
-        - $ref: "#/components/parameters/PageOffset"
-        - $ref: "#/components/parameters/SearchQuery"
-      responses:
-        "200":
-          description: Page of bundles
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  items:
-                    type: array
-                    items:
-                      type: object
-                      additionalProperties: true
-                  total:
-                    type: integer
-                required:
-                  - items
-                  - total
-        "400":
-          description: Invalid pagination parameters
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "401":
-          description: Unauthorized
-        "403":
-          description: Forbidden
-    post:
-      operationId: createBundle
-      tags: [counter]
-      summary: Create a bundle (owner only)
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/BundleRequest"
-      responses:
-        "201":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-        "400":
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "401":
-          description: Unauthorized
-        "403":
-          description: Forbidden
-  /admin/bundles/{id}:
-    put:
-      operationId: updateBundle
-      tags: [counter]
-      summary: Replace a bundle's fields and lines (owner only)
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/BundleRequest"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-        "400":
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "401":
-          description: Unauthorized
-        "403":
-          description: Forbidden
-    delete:
-      operationId: deleteBundle
-      tags: [counter]
-      summary: Deactivate a bundle (owner only)
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-        "400":
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "401":
-          description: Unauthorized
-        "403":
-          description: Forbidden
-
   /admin/banners:
     get:
       operationId: listBanners
@@ -4431,6 +4452,45 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/settings/whatsapp/usage:
+    get:
+      operationId: getWhatsappSettingsUsage
+      tags: [settings]
+      summary: Monthly WhatsApp message counts by type for the caller's store
+      responses:
+        "200":
+          description: "Counts for this month and last month (Asia/Baku months) by kind (shipped, otp_code, owner_delivery_failed, status_changed_old, order_confirmed, delivery_fee_set); kinds with no messages are left out"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  this_month_start:
+                    type: string
+                    format: date-time
+                  last_month_start:
+                    type: string
+                    format: date-time
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                        this_month:
+                          type: integer
+                        last_month:
+                          type: integer
+                      required: [type, this_month, last_month]
+                required: [this_month_start, last_month_start, rows]
+        "500":
+          description: usage_query_failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/whatsapp/status:
     get:
       operationId: getWhatsappStatus
@@ -4769,7 +4829,7 @@ paths:
     post:
       operationId: checkOwnDomain
       tags: [settings]
-      summary: Check the TXT proof, add the domain to hosting and read its DNS state
+      summary: Check the TXT proof, add the domain and www to Cloudflare custom hostnames and read their state
       responses:
         "200":
           description: Current step
@@ -5517,6 +5577,70 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /admin/orders/{id}/delivery-window:
+    patch:
+      operationId: setOrderDeliveryWindow
+      tags: [orders]
+      summary: Set or change the agreed delivery or pickup window
+      description: "#614. Staff and owner until shipped (pickup: until delivered). Replaces promised_from and promised_to with the agreed day, stores optional start/end hours, and appends to order_window_changes."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeliveryWindowInput"
+      responses:
+        "200":
+          description: Saved (changed is false when nothing differed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryWindowResult"
+        "400":
+          description: Validation failed or invalid_delivery_window (past day, half range, or start >= end)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: Order not found
+        "409":
+          description: delivery_window_closed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/orders/{id}/delivery-window/history:
+    get:
+      operationId: listOrderDeliveryWindowChanges
+      tags: [orders]
+      summary: The agreed delivery or pickup window's change history
+      description: "#614. Owner and sellers. Every set or change of the window, newest first, with who made it (changed_by_name is null when the staff member has no name or no longer exists)."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: History
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryWindowHistoryResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: Order not found
   /admin/orders/{id}/calls:
     post:
       operationId: logOrderCall
@@ -6314,6 +6438,15 @@ paths:
           schema:
             type: string
             enum: [asc, desc]
+        - name: status
+          in: query
+          required: false
+          description: >-
+            #658. Left out (or any other value): active and hidden products. "archived" lists only archived products,
+            "active" and "hidden" only that status. Each item carries its status.
+          schema:
+            type: string
+            enum: [active, hidden, archived]
       responses:
         "200":
           description: One page of products
@@ -6456,6 +6589,54 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BulkFlagResult"
+
+  /admin/products/bulk-status:
+    patch:
+      operationId: bulkSetProductStatus
+      tags: [products]
+      summary: Hide, archive or restore products
+      description: >-
+        #658. Sets the status of each product on its own: one that cannot change is reported in failed with the
+        database's reason (product_in_gift_box with the boxes in detail, gift_box_batch_open, plan_limit_reached) and
+        the others still change. Each changed product writes hide_product, archive_product or restore_product to the
+        store's log. Restore means status active.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkStatusRequest"
+      responses:
+        "200":
+          description: Every product changed (or already had that status)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkStatusResult"
+        "207":
+          description: Some products changed, some did not (see failed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkStatusResult"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: None of the products was found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkStatusResult"
+        "409":
+          description: No product changed (see failed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkStatusResult"
 
   /admin/products/{id}:
     patch:
@@ -7159,38 +7340,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
-  /admin/products/{id}/images/search:
-    post:
-      operationId: searchProductImages
-      tags: [products]
-      summary: Search the web for product images
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SearchProductImagesRequest"
-      responses:
-        "200":
-          description: Image results
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-        "400":
-          description: Invalid body
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-
   /admin/products/{id}/images/barcode:
     post:
       operationId: lookupProductImagesByBarcode
@@ -7530,6 +7679,214 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PublicDeliveryMethods"
+  /delivery-methods/{id}/days:
+    get:
+      operationId: listDeliveryDays
+      tags: [delivery]
+      summary: The days and hours a customer can choose for a delivery method
+      description: "#508. Public. Working days from the method's earliest day to today + 30, in Asia/Baku. Empty for an unknown or switched-off method."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The days, earliest first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryDays"
+        "400":
+          description: invalid_input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/delivery-schedule:
+    get:
+      operationId: getDeliverySchedule
+      tags: [delivery]
+      summary: The store's closed days and hours for pickup and delivery
+      description: "#506, #508. Owner only. Closed days from today on. The cutoff and the working weekdays are store settings."
+      responses:
+        "200":
+          description: The schedule
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliverySchedule"
+        "403":
+          description: Forbidden
+  /admin/delivery-schedule/closed-days:
+    post:
+      operationId: addDeliveryClosedDay
+      tags: [delivery]
+      summary: Close a day for pickup and delivery
+      description: "#506. Owner only. A day that is closed already is not an error. affected_orders counts the open orders whose customer chose this day; they keep it until staff agree another one."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeliveryClosedDayInput"
+      responses:
+        "200":
+          description: The whole schedule after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliverySchedule"
+        "400":
+          description: invalid_closed_day (not a day, or before today)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+  /admin/delivery-schedule/closed-days/{day}:
+    delete:
+      operationId: removeDeliveryClosedDay
+      tags: [delivery]
+      summary: Open a closed day again
+      description: "#506. Owner only. A day that is not closed is not an error."
+      parameters:
+        - name: day
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      responses:
+        "200":
+          description: The whole schedule after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliverySchedule"
+        "400":
+          description: invalid_closed_day
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+  /admin/delivery-schedule/slots:
+    post:
+      operationId: createDeliverySlot
+      tags: [delivery]
+      summary: Add hours for pickup or for delivery
+      description: "#508. Owner only. Once a kind has hours, a customer who picks a day must pick hours too."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeliverySlotInput"
+      responses:
+        "200":
+          description: The whole schedule after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliverySchedule"
+        "400":
+          description: invalid_delivery_slot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "409":
+          description: delivery_slot_exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/delivery-schedule/slots/{id}:
+    patch:
+      operationId: updateDeliverySlot
+      tags: [delivery]
+      summary: Change a slot's hours or its number of orders
+      description: "#508. Owner only. Orders already placed keep the hours they were placed with."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeliverySlotUpdate"
+      responses:
+        "200":
+          description: The whole schedule after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliverySchedule"
+        "400":
+          description: invalid_delivery_slot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: delivery_slot_exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteDeliverySlot
+      tags: [delivery]
+      summary: Delete a slot
+      description: "#508. Owner only. Orders keep their hours."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The whole schedule after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliverySchedule"
+        "400":
+          description: invalid_delivery_slot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /admin/delivery-methods:
     get:
       operationId: listAdminDeliveryMethods
@@ -8607,6 +8964,157 @@ components:
       type: array
       items:
         $ref: "#/components/schemas/DeliveryMethod"
+    PublicDeliveryMethod:
+      allOf:
+        - $ref: "#/components/schemas/DeliveryMethod"
+        - type: object
+          properties:
+            promised_from:
+              type: string
+              nullable: true
+              description: "#506. The first day an order placed now would arrive or be ready (YYYY-MM-DD, Baku); null for a method without days."
+            promised_to:
+              type: string
+              nullable: true
+          required: [promised_from, promised_to]
+    DeliveryTime:
+      type: object
+      description: "#508. When the customer wants the order: as soon as possible, or a day (with hours when the store has set them). Required on a store with delivery methods, online and by phone or WhatsApp: without it the order is refused with 400 delivery_time_required."
+      properties:
+        choice:
+          type: string
+          enum: [asap, date]
+        date:
+          type: string
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+          description: Required with choice date. One of the days of GET /delivery-methods/{id}/days.
+        slot_id:
+          type: string
+          format: uuid
+          description: Required with choice date when the store has hours of that kind.
+      required: [choice]
+    DeliveryDaySlot:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        start:
+          type: string
+          description: HH:MM
+        end:
+          type: string
+          description: HH:MM
+        full:
+          type: boolean
+          description: No place left on this day; it cannot be chosen.
+      required: [id, start, end, full]
+    DeliveryDay:
+      type: object
+      properties:
+        date:
+          type: string
+          description: YYYY-MM-DD, a day in Baku
+        slots:
+          type: array
+          nullable: true
+          description: Null when the store has no hours of this kind.
+          items:
+            $ref: "#/components/schemas/DeliveryDaySlot"
+      required: [date, slots]
+    DeliveryDays:
+      type: object
+      properties:
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliveryDay"
+      required: [days]
+    DeliveryClosedDay:
+      type: object
+      properties:
+        day:
+          type: string
+        note:
+          type: string
+          nullable: true
+      required: [day, note]
+    DeliveryClosedDayInput:
+      type: object
+      properties:
+        day:
+          type: string
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+        note:
+          type: string
+          maxLength: 100
+          nullable: true
+      required: [day]
+    DeliverySlot:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        is_pickup:
+          type: boolean
+        start:
+          type: string
+        end:
+          type: string
+        capacity:
+          type: integer
+          nullable: true
+          description: Orders a day; null for no limit.
+      required: [id, is_pickup, start, end, capacity]
+    DeliverySlotUpdate:
+      type: object
+      properties:
+        start:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        end:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        capacity:
+          type: integer
+          minimum: 1
+          maximum: 999
+          nullable: true
+      required: [start, end]
+    DeliverySlotInput:
+      type: object
+      properties:
+        is_pickup:
+          type: boolean
+          description: Hours for pickup, or for delivery. Fixed once the slot exists.
+        start:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        end:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        capacity:
+          type: integer
+          minimum: 1
+          maximum: 999
+          nullable: true
+      required: [is_pickup, start, end]
+    DeliverySchedule:
+      type: object
+      properties:
+        closed_days:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliveryClosedDay"
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliverySlot"
+        affected_orders:
+          type: integer
+          description: Only after a day was closed. Open orders whose customer chose it.
+      required: [closed_days, slots]
     PublicDeliveryMethods:
       type: object
       properties:
@@ -8616,7 +9124,7 @@ components:
         methods:
           type: array
           items:
-            $ref: "#/components/schemas/DeliveryMethod"
+            $ref: "#/components/schemas/PublicDeliveryMethod"
       required: [has_methods, methods]
     DeliveryMethodInput:
       type: object
@@ -8856,6 +9364,9 @@ components:
       properties:
         id:
           type: string
+        order_number:
+          type: integer
+          description: "#715. The store's running order number (1001, 1002, ...), shown as #1001."
         status:
           type: string
           enum: [ready_for_dispatch, shipped]
@@ -8922,6 +9433,9 @@ components:
         id:
           type: string
           format: uuid
+        order_number:
+          type: integer
+          description: "#715. The store's running order number (1001, 1002, ...), shown as #1001."
         status:
           type: string
         customer_name:
@@ -8952,6 +9466,28 @@ components:
         delivery_method_name:
           type: string
           nullable: true
+        promised_from:
+          type: string
+          nullable: true
+          description: "#506. The dates the order was promised (YYYY-MM-DD); equal when the customer chose a day."
+        promised_to:
+          type: string
+          nullable: true
+        delivery_time_choice:
+          type: string
+          nullable: true
+          description: "#508. asap or date; null for an order nobody asked."
+        delivery_slot_start:
+          type: string
+          nullable: true
+          description: HH:MM
+        delivery_slot_end:
+          type: string
+          nullable: true
+        next_delivery_date:
+          type: string
+          nullable: true
+          description: "#496. The new day after a failed attempt; it replaces the promised dates."
         notes:
           type: string
           nullable: true
@@ -8963,6 +9499,11 @@ components:
         to_collect:
           type: number
           description: The total minus transfers recorded on the order.
+        gift:
+          allOf:
+            - $ref: "#/components/schemas/CourierOrderGift"
+          nullable: true
+          description: "#287. Set on a gift order while the delivery is open; null otherwise."
         created_at:
           type: string
         updated_at:
@@ -8972,6 +9513,24 @@ components:
           items:
             $ref: "#/components/schemas/CourierOrderLine"
       required: [id, status, customer_name, customer_phone, delivery_address, city, delivery_method_name, notes, courier_note, total, to_collect, created_at, updated_at, items]
+    CourierOrderGift:
+      type: object
+      description: "#287. The gift's recipient. customer_name and customer_phone stay the sender's."
+      properties:
+        recipient_name:
+          type: string
+        recipient_phone:
+          type: string
+        call_first:
+          type: string
+          enum: [sender, recipient]
+        hide_prices:
+          type: boolean
+          description: A surprise; the courier names no amount to the recipient.
+        payer:
+          type: string
+          enum: [sender, recipient]
+      required: [recipient_name, recipient_phone, call_first, hide_prices, payer]
     CourierOrderList:
       type: array
       items:
@@ -9315,6 +9874,53 @@ components:
           type: string
       required:
         - count
+    BulkStatusRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+        status:
+          type: string
+          enum: [active, hidden, archived]
+      required:
+        - ids
+        - status
+    BulkStatusResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        error:
+          type: string
+        count:
+          type: integer
+        updated:
+          type: array
+          items:
+            type: string
+        failed:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              error:
+                type: string
+              detail:
+                type: string
+                nullable: true
+            required:
+              - id
+              - error
+      required:
+        - count
+        - updated
+        - failed
     BulkDeleteResult:
       type: object
       properties:
@@ -9810,11 +10416,15 @@ components:
         city:
           type: string
           maxLength: 60
-          description: S10. A name from GET /delivery-cities. Required when the store has delivery methods.
+          description: S10. A name from GET /delivery-cities. Required when the store has delivery methods, except for pickup (#508).
         delivery_method_id:
           type: string
           format: uuid
           description: S10. A delivery method that reaches the city. Required when the store has delivery methods.
+        delivery_time:
+          $ref: "#/components/schemas/DeliveryTime"
+        delivery_window:
+          $ref: "#/components/schemas/DeliveryWindowInput"
         source:
           type: string
           enum: [phone, whatsapp]
@@ -9830,6 +10440,7 @@ components:
           type: string
           minLength: 1
           maxLength: 500
+          description: Required unless the chosen method is pickup (400 address_required).
         address_details:
           allOf:
             - $ref: "#/components/schemas/AddressDetails"
@@ -9867,7 +10478,7 @@ components:
           type: number
           nullable: true
           description: The fee staff saw; null or missing when the store has no fee rule.
-      required: [source, customer_name, customer_phone, delivery_address, items, displayed_total]
+      required: [source, customer_name, customer_phone, items, displayed_total]
     ManualOrderResult:
       type: object
       properties:
@@ -10095,6 +10706,8 @@ components:
           type: string
           maxLength: 500
           description: "#497. Only with status cancelled, by the owner. Why the order is cancelled; required with every cancel."
+        delivery_window:
+          $ref: "#/components/schemas/DeliveryWindowInput"
       minProperties: 1
     RefusedLine:
       type: object
@@ -10196,6 +10809,10 @@ components:
         customer_name:
           type: string
           nullable: true
+        order_number:
+          type: integer
+          nullable: true
+          description: "#715. The store's running order number, shown as #1001."
         order_status:
           type: string
           nullable: true
@@ -10435,10 +11052,26 @@ components:
           type: string
           pattern: "^[1-9][0-9]?$"
           description: "#496. Failed delivery attempts after which only the owner sends an order out again. 3 when unset."
+        delivery_cutoff_time:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          description: "#506. HH:MM in Baku. An order placed at or after it counts from the next working day, for pickup and delivery. 15:00 when unset."
+        delivery_working_days:
+          type: string
+          pattern: "^[1-7](,[1-7])*$"
+          description: "#506. The weekdays the store delivers and hands over orders, Monday is 1, such as 1,2,3,4,5. All seven when unset."
         delivery_failed_owner_whatsapp:
           type: string
           enum: ["true", "false"]
           description: "#496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset."
+        delivery_slots_enabled:
+          type: string
+          enum: ["true", "false"]
+          description: "#617. The customer picks one of the store's delivery or pickup hours after the day. Off when unset."
+        delivery_slot_lead_minutes:
+          type: string
+          pattern: "^(0|[1-9][0-9]?|[1-6][0-9]{2}|7[01][0-9]|720)$"
+          description: "#617. Minutes from now before a window may start, 0 to 720. 120 when unset."
     WhatsappCredentialsInput:
       type: object
       properties:
@@ -10709,6 +11342,10 @@ components:
         value:
           type: string
           nullable: true
+        state:
+          type: string
+          enum: [found, missing, error]
+          description: What the last look saw for this record; absent when nobody has looked yet.
       required: [type, name, value]
     OwnDomain:
       type: object
@@ -10721,15 +11358,28 @@ components:
           type: boolean
         is_primary:
           type: boolean
+          description: True when the apex or, after the www fallback, www is the store's primary host.
+        primary_host:
+          type: string
+          nullable: true
+          description: The host customers land on (the apex, or www when the apex cannot point at us); null until active.
       required: [hostname, www, txt_verified, is_primary]
     OwnDomainState:
       type: object
       properties:
         allowed:
           type: boolean
+        can_add:
+          type: boolean
+          description: A new own domain needs a paid Pro period in force (a store from before plans keeps only one it has).
         until:
           type: string
           nullable: true
+        status:
+          type: string
+          nullable: true
+          enum: [waiting_for_txt, hosting_not_configured, hosting_add_failed, waiting_for_dns, issuing_certificate, hosting_error, active, active_www, null]
+          description: Known without asking hosting (active, or TXT not yet found); null until the owner presses Check.
         domain:
           allOf:
             - $ref: "#/components/schemas/OwnDomain"
@@ -10744,7 +11394,7 @@ components:
       properties:
         status:
           type: string
-          enum: [waiting_for_txt, hosting_not_configured, hosting_add_failed, needs_hosting_txt, waiting_for_dns, active]
+          enum: [waiting_for_txt, hosting_not_configured, hosting_add_failed, waiting_for_dns, issuing_certificate, hosting_error, active, active_www]
         domain:
           $ref: "#/components/schemas/OwnDomain"
         records:
@@ -11266,6 +11916,17 @@ components:
                   The seller's count "I counted, there are N" for an item short of on hand (rule §3). N must be above
                   on hand and at most the cart's quantity of the item, once per item, and the item must have no
                   active reservation (409 till_correction_invalid / till_correction_reserved).
+              discount_type:
+                type: string
+                enum: [percent, amount]
+                description: >-
+                  The line's own discount: percent is of the whole line, amount is AZN off the whole line. Send it with
+                  discount_value. Not for a gift box (409 box_no_line_discount).
+              discount_value:
+                type: number
+                minimum: 0.01
+                description: >-
+                  Up to 100 for a percent, up to the line for an amount, at most two decimals (400 invalid_line_discount).
             required: [variant_id, quantity, charged_unit_price]
       required: [id, sold_at, displayed_total, lines]
     CounterLookupItem:
@@ -11337,17 +11998,56 @@ components:
                 type: integer
             required: [title, quantity]
       required: [variant_id, product_id, sku, title, image, options, price, on_hand, available, reserved_quantity, pack_quantity, reservations]
+    CounterLookupRequest:
+      type: object
+      properties:
+        q:
+          type: string
+          minLength: 1
+          maxLength: 100
+        product_id:
+          type: string
+          format: uuid
     CounterLookupResult:
       type: object
       properties:
         matched_by:
           type: string
-          enum: [barcode, search]
+          enum: [barcode, search, product]
         items:
           type: array
           items:
             $ref: "#/components/schemas/CounterLookupItem"
       required: [matched_by, items]
+    CounterFavoriteRequest:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+      required: [product_id]
+    CounterFavorite:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        price_min:
+          type: number
+          description: The lowest price of the product's variants; the product's own price when it has none.
+        price_max:
+          type: number
+      required: [product_id, title, price_min, price_max]
+    CounterFavorites:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CounterFavorite"
+      required: [items]
     InboxEvent:
       type: object
       properties:
@@ -11369,6 +12069,7 @@ components:
         order_id:
           type: string
           nullable: true
+          description: "What the event shows for the order: its running number (#715, \"1001\"), or its id's first 8 characters for a row without one."
         customer_name:
           type: string
           nullable: true
@@ -11531,7 +12232,7 @@ components:
       properties:
         category:
           type: string
-          enum: [rent, utilities, salary, transport, marketing, packaging, tax, other]
+          enum: [rent, utilities, office, salary, salary_advance, courier, transport, marketing, tax, other]
         amount:
           type: number
           exclusiveMinimum: 0
@@ -11840,35 +12541,6 @@ components:
           maxLength: 500
           nullable: true
       required: [boxes]
-    BundleRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 200
-        bundle_price:
-          type: number
-          minimum: 0
-          nullable: true
-        is_active:
-          type: boolean
-          default: true
-        lines:
-          type: array
-          minItems: 1
-          maxItems: 50
-          items:
-            type: object
-            properties:
-              variant_id:
-                type: string
-                format: uuid
-              quantity:
-                type: integer
-                minimum: 1
-            required: [variant_id, quantity]
-      required: [name, lines]
     HealthStatus:
       type: object
       properties:
@@ -12014,6 +12686,98 @@ components:
       required:
         - changed
         - notify_courier
+    DeliveryWindowInput:
+      type: object
+      description: "#614. Agreed delivery or pickup day (Asia/Baku YYYY-MM-DD) and optional time range (HH:MM)."
+      properties:
+        date:
+          type: string
+          pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+        start:
+          type: string
+          pattern: "^\\d{2}:\\d{2}$"
+          nullable: true
+        end:
+          type: string
+          pattern: "^\\d{2}:\\d{2}$"
+          nullable: true
+      required:
+        - date
+    DeliveryWindowSnapshot:
+      type: object
+      properties:
+        promised_from:
+          type: string
+          nullable: true
+        promised_to:
+          type: string
+          nullable: true
+        delivery_time_choice:
+          type: string
+          nullable: true
+        delivery_slot_start:
+          type: string
+          nullable: true
+        delivery_slot_end:
+          type: string
+          nullable: true
+    DeliveryWindowChange:
+      type: object
+      properties:
+        id:
+          type: string
+        changed_by:
+          type: string
+          nullable: true
+        changed_by_name:
+          type: string
+          nullable: true
+        old_value:
+          $ref: "#/components/schemas/DeliveryWindowSnapshot"
+        new_value:
+          $ref: "#/components/schemas/DeliveryWindowSnapshot"
+        changed_at:
+          type: string
+      required:
+        - id
+        - changed_by
+        - changed_by_name
+        - old_value
+        - new_value
+        - changed_at
+    DeliveryWindowHistoryResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliveryWindowChange"
+      required:
+        - items
+    DeliveryWindowResult:
+      type: object
+      properties:
+        changed:
+          type: boolean
+        promised_from:
+          type: string
+        promised_to:
+          type: string
+        delivery_time_choice:
+          type: string
+        delivery_slot_start:
+          type: string
+          nullable: true
+        delivery_slot_end:
+          type: string
+          nullable: true
+      required:
+        - changed
+        - promised_from
+        - promised_to
+        - delivery_time_choice
+        - delivery_slot_start
+        - delivery_slot_end
     MapPoint:
       type: object
       description: "#503. A point on the map."
@@ -12055,11 +12819,15 @@ components:
         city:
           type: string
           maxLength: 60
-          description: S10. A name from GET /delivery-cities. Required when the store has delivery methods.
+          description: S10. A name from GET /delivery-cities. Required when the store has delivery methods, except for pickup (#508).
         delivery_method_id:
           type: string
           format: uuid
           description: S10. A delivery method that reaches the city. Required when the store has delivery methods.
+        delivery_time:
+          $ref: "#/components/schemas/DeliveryTime"
+        delivery_window:
+          $ref: "#/components/schemas/DeliveryWindowInput"
         items:
           type: array
           minItems: 1
@@ -12092,6 +12860,7 @@ components:
           type: string
           minLength: 1
           maxLength: 500
+          description: Required unless the chosen method is pickup (400 address_required).
         address_details:
           allOf:
             - $ref: "#/components/schemas/AddressDetails"
@@ -12125,11 +12894,50 @@ components:
           type: number
           minimum: 0
           nullable: true
+        gift:
+          allOf:
+            - $ref: "#/components/schemas/OrderRecipientInput"
+          nullable: true
       required:
         - items
         - customer_name
-        - delivery_address
         - displayed_total
+
+    OrderRecipientInput:
+      type: object
+      description: "#287. Sends the order as a gift; only on a store with the gift module on (400 recipient_order_unavailable). delivery_address is the recipient's; a pickup method is refused (400 recipient_needs_delivery)."
+      properties:
+        recipient_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        recipient_phone:
+          type: string
+          maxLength: 30
+          description: An Azerbaijani number; the courier may call it.
+        card_text:
+          type: string
+          maxLength: 150
+          nullable: true
+        card_from:
+          type: string
+          maxLength: 60
+          nullable: true
+          description: Who the card is from; empty sends it anonymously.
+        payer:
+          type: string
+          enum: [sender, recipient]
+          description: "sender (default) pays in advance; recipient pays at the door only where the store allows it (400 recipient_invalid)."
+        hide_prices:
+          type: boolean
+          description: No prices on the packing slip (default true); ignored when the recipient pays.
+        call_first:
+          type: string
+          enum: [sender, recipient]
+          description: Who the courier calls first (default sender).
+      required:
+        - recipient_name
+        - recipient_phone
 
     PreparingStepState:
       type: object
@@ -12350,6 +13158,11 @@ components:
         product_title:
           type: string
           nullable: true
+        options:
+          type: array
+          items:
+            type: string
+          description: The variant's option values, such as colour and size, in the order of the product's options.
         quantity:
           type: number
         sort_order:
@@ -12360,6 +13173,20 @@ components:
         total_cost:
           type: number
           nullable: true
+        sale_price:
+          type: number
+          description: The variant's sale price.
+        last_unit_cost:
+          type: number
+          nullable: true
+          description: Invoice cost on the newest confirmed receipt of this variant. Draft receipts, money.view only.
+        last_cost_at:
+          type: string
+          nullable: true
+        landed_unit_cost:
+          type: number
+          nullable: true
+          description: Unit cost with its share of the extra costs. Confirmed and reversed receipts, money.view only.
         created_at:
           type: string
       required:
@@ -12369,6 +13196,22 @@ components:
         - quantity
         - sort_order
         - created_at
+
+    GoodsReceiptLineAdded:
+      allOf:
+        - $ref: "#/components/schemas/GoodsReceiptLine"
+        - type: object
+          properties:
+            previous_quantity:
+              type: number
+              nullable: true
+              description: The line's quantity before this entry joined it. Null when the entry made a new line.
+            repeated:
+              type: boolean
+              description: This entry was already on the receipt and changed nothing.
+          required:
+            - previous_quantity
+            - repeated
 
     GoodsReceiptLineInput:
       type: object
@@ -12389,6 +13232,12 @@ components:
           type: integer
           minimum: -99999
           maximum: 99999
+        entry_id:
+          type: string
+          format: uuid
+          description: >-
+            One id per scan or typed line, the same on a retry. With it the entry can join a line of the same variant
+            and cost; without it every call makes a line.
       required:
         - variant_id
         - quantity
@@ -12436,9 +13285,39 @@ components:
         transaction_id:
           type: string
           nullable: true
+        posted_at:
+          type: string
+          nullable: true
+        posted_by_name:
+          type: string
+          nullable: true
+          description: Who confirmed the receipt.
+        reversal_reason:
+          type: string
+          nullable: true
+          description: Why the receipt was reversed. Reversed receipts only, as are the next three.
+        reversed_at:
+          type: string
+          nullable: true
+        reversed_by_name:
+          type: string
+          nullable: true
+        copy:
+          allOf:
+            - $ref: "#/components/schemas/GoodsReceiptLink"
+          nullable: true
+          description: The draft or receipt made from this reversed one.
+        copied_from:
+          allOf:
+            - $ref: "#/components/schemas/GoodsReceiptLink"
+          nullable: true
+          description: The reversed receipt this one was made from. Not in the list.
         additional_costs:
           type: number
           nullable: true
+        line_count:
+          type: integer
+          description: In the list only.
         total_quantity:
           type: number
         total_cost:
@@ -12459,6 +13338,28 @@ components:
         - status
         - created_at
         - updated_at
+
+    GoodsReceiptLink:
+      type: object
+      properties:
+        id:
+          type: string
+        receipt_number:
+          type: string
+      required:
+        - id
+        - receipt_number
+
+    GoodsReceiptCopy:
+      allOf:
+        - $ref: "#/components/schemas/GoodsReceiptLink"
+        - type: object
+          properties:
+            created:
+              type: boolean
+              description: False when the draft was already there.
+          required:
+            - created
 
     GoodsReceiptInput:
       type: object
@@ -13553,17 +14454,6 @@ components:
       required:
         - image_ids
 
-    SearchProductImagesRequest:
-      type: object
-      properties:
-        query:
-          type: string
-          minLength: 2
-          maxLength: 200
-          pattern: "\\S.*\\S"
-      required:
-        - query
-
     BarcodeImageLookupRequest:
       type: object
       properties:
@@ -13679,6 +14569,10 @@ components:
           minimum: 0.01
           maximum: 99999999.99
           nullable: true
+        storefront_theme:
+          type: string
+          enum: [d, bayram]
+          description: "Shop window theme (docs/design-notes/storefront-themes.md): d is design D, the free default; bayram is the gift and celebration theme."
 
     SignupOtpRequest:
       type: object

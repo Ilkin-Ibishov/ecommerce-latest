@@ -7,7 +7,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(20);
 
 -- The report RPCs read the request store: act as the API would, for the first store.
 set local request.jwt.claims = '{"role":"service_role"}';
@@ -180,12 +180,52 @@ select is(
   'a gift box keeps its full price; the coupon comes off the other lines'
 );
 
--- 8. 1.00 off three 10.00 lines: the last line takes the rounding, so the parts still add up to 29.00.
+-- 8. 1.00 off three 10.00 lines: the last line takes the rounding (0.33, 0.33, 0.34), so parts add up to 29.00.
 select is(
   (select sum((p->>'revenue')::numeric)
    from jsonb_array_elements(public.get_dashboard_summary('2031-11-01T00:00:00Z', '2031-11-30T23:59:59Z', '2031-08-01T00:00:00Z', '2031-08-31T23:59:59Z')->'top_products') p),
   29.00::numeric,
   'top_products add up to the sales total to the qəpik'
+);
+select is(
+  (select array_agg((p->>'revenue')::numeric order by (p->>'revenue')::numeric desc)
+   from jsonb_array_elements(public.get_dashboard_summary('2031-11-01T00:00:00Z', '2031-11-30T23:59:59Z', '2031-08-01T00:00:00Z', '2031-08-31T23:59:59Z')->'top_products') p),
+  array[9.67, 9.67, 9.66]::numeric[],
+  '1.00 discount across three 10.00 lines splits as 0.33, 0.33, 0.34'
+);
+select is(
+  (select jsonb_agg(jsonb_build_object('product_id', p->>'product_id', 'revenue', (p->>'revenue')::numeric) order by p->>'product_id')
+   from jsonb_array_elements(public.get_dashboard_summary('2031-11-01T00:00:00Z', '2031-11-30T23:59:59Z', '2031-08-01T00:00:00Z', '2031-08-31T23:59:59Z')->'top_products') p),
+  (select jsonb_agg(jsonb_build_object('product_id', oi.product_id::text, 'revenue', pt.paid_total::numeric(14, 2)) order by oi.product_id::text)
+   from public.order_item_paid_totals('00000000-0000-4000-8000-00000000d206') pt
+   join public.order_items oi on oi.id = pt.item_id),
+  'rounding order top_products match order_item_paid_totals per product'
+);
+select is(
+  (select jsonb_agg(jsonb_build_object('category_id', c->>'category_id', 'revenue', (c->>'revenue')::numeric) order by c->>'category_id')
+   from jsonb_array_elements(public.get_dashboard_summary('2031-11-01T00:00:00Z', '2031-11-30T23:59:59Z', '2031-08-01T00:00:00Z', '2031-08-31T23:59:59Z')->'revenue_by_category') c),
+  (select jsonb_agg(jsonb_build_object('category_id', pc.category_id::text, 'revenue', pt.paid_total::numeric(14, 2)) order by pc.category_id::text)
+   from public.order_item_paid_totals('00000000-0000-4000-8000-00000000d206') pt
+   join public.order_items oi on oi.id = pt.item_id
+   join public.product_categories pc on pc.product_id = oi.product_id),
+  'rounding order revenue_by_category matches order_item_paid_totals'
+);
+select is(
+  (select jsonb_agg(jsonb_build_object('product_id', p->>'product_id', 'revenue', (p->>'revenue')::numeric) order by p->>'product_id')
+   from jsonb_array_elements(public.get_dashboard_summary('2031-10-01T00:00:00Z', '2031-10-31T23:59:59Z', '2031-08-01T00:00:00Z', '2031-08-31T23:59:59Z')->'top_products') p),
+  (select jsonb_agg(jsonb_build_object('product_id', oi.product_id::text, 'revenue', pt.paid_total::numeric(14, 2)) order by oi.product_id::text)
+   from public.order_item_paid_totals('00000000-0000-4000-8000-00000000d205') pt
+   join public.order_items oi on oi.id = pt.item_id),
+  'mixed bundle order top_products match order_item_paid_totals per product'
+);
+select is(
+  (select jsonb_agg(jsonb_build_object('category_id', c->>'category_id', 'revenue', (c->>'revenue')::numeric) order by c->>'category_id')
+   from jsonb_array_elements(public.get_dashboard_summary('2031-10-01T00:00:00Z', '2031-10-31T23:59:59Z', '2031-08-01T00:00:00Z', '2031-08-31T23:59:59Z')->'revenue_by_category') c),
+  (select jsonb_agg(jsonb_build_object('category_id', pc.category_id::text, 'revenue', pt.paid_total::numeric(14, 2)) order by pc.category_id::text)
+   from public.order_item_paid_totals('00000000-0000-4000-8000-00000000d205') pt
+   join public.order_items oi on oi.id = pt.item_id
+   join public.product_categories pc on pc.product_id = oi.product_id),
+  'mixed bundle order revenue_by_category matches order_item_paid_totals'
 );
 
 select * from finish();

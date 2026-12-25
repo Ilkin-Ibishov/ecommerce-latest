@@ -14,6 +14,7 @@ import BankSettingsSection from "./settings/BankSettingsSection";
 import WhatsAppSection from "./settings/WhatsAppSection";
 import { BrandingTab } from "./settings/BrandingTab";
 import { SettingsShell } from "./settings/SettingsShell";
+import { GiftOrdersSection } from "./settings/GiftOrdersSection";
 import {
   validateSettings,
   getFirstErrorField,
@@ -28,7 +29,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 // "till": the owner's till limits (S6), saved on their own like the WhatsApp section.
 // Team accounts and roles (#404) moved to the Team module (/admin/team, #542); settings links there.
-type Tab = SettingsTab | "till";
+// "gift": the gift module switches (#287), saved at once.
+type Tab = SettingsTab | "till" | "gift";
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
@@ -69,7 +71,18 @@ export default function AdminSettingsPage() {
     (JSON.stringify(settings) !== JSON.stringify(savedSnapshot) ||
       JSON.stringify(colorHexes) !== JSON.stringify(savedColorHexes))
   );
-  const { dialogProps: unsavedDialogProps } = useUnsavedChanges(dirty);
+  // The till section keeps and saves its own form, so it reports its unsaved edits here for the leave guard.
+  const [tillDirty, setTillDirty] = useState(false);
+  const { confirmDiscard, dialogProps: unsavedDialogProps } = useUnsavedChanges(dirty || tillDirty);
+  const selectTab = (next: Tab, proceed: () => void) => {
+    const go = () => {
+      setActiveTab(next);
+      proceed();
+    };
+    // Only the till form is lost on a section change; the site settings stay in this page's state.
+    if (tillDirty && next !== activeTab) confirmDiscard(go);
+    else go();
+  };
 
   useEffect(() => {
     apiFetch("/site-settings")
@@ -262,8 +275,12 @@ export default function AdminSettingsPage() {
     { value: "typography", label: t("Admin.Settings.tabTypography"), hint: t("Admin.StockUi.settings.hintTypography") },
     { value: "delivery", label: t("Admin.Settings.tabDelivery"), hint: t("Admin.StockUi.settings.hintDelivery") },
     { value: "till", label: t("Admin.Settings.tabTill"), hint: t("Admin.StockUi.settings.hintTill") },
+    { value: "gift", label: t("Admin.GiftOrders.tab"), hint: t("Admin.GiftOrders.tabHint") },
   ];
-  const links = [{ href: "/admin/team", label: t("Admin.Settings.tabStaff"), hint: t("Admin.StockUi.settings.hintStaff") }];
+  const links = [
+    { href: "/admin/team", label: t("Admin.Settings.tabStaff"), hint: t("Admin.StockUi.settings.hintStaff") },
+    { href: "/admin/domain", label: t("Admin.Domain.title"), hint: t("Admin.Domain.settingsHint") },
+  ];
 
   return (
     <SettingsShell<Tab>
@@ -271,7 +288,8 @@ export default function AdminSettingsPage() {
       sections={sections}
       links={links}
       active={activeTab}
-      onSelect={setActiveTab}
+      onSelect={selectTab}
+      selfSaving={activeTab === "till" || activeTab === "gift"}
       dirty={dirty}
       saving={saving}
       onSave={handleSave}
@@ -286,6 +304,7 @@ export default function AdminSettingsPage() {
           uploadingTarget={uploadingTarget}
           onUpload={(target, e) => void handleAssetUpload(target, e)}
           onColorChange={handleColorChange}
+          onThemeChange={(storefront_theme) => handleSettingsChange({ storefront_theme })}
         />
       )}
 
@@ -318,7 +337,8 @@ export default function AdminSettingsPage() {
 
       {/* Messaging: saved on its own, apart from the settings form */}
       {activeTab === "identity" && <WhatsAppSection />}
-      {activeTab === "till" && <><TillSettingsSection /><BankSettingsSection /></>}
+      {activeTab === "till" && <><TillSettingsSection onDirtyChange={setTillDirty} /><BankSettingsSection /></>}
+      {activeTab === "gift" && <GiftOrdersSection />}
 
       <ConfirmDialog {...unsavedDialogProps} />
     </SettingsShell>

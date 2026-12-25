@@ -104,6 +104,21 @@ export default defineConfig({
         target: process.env.VITE_API_PROXY_TARGET ?? "http://localhost:5000",
         changeOrigin: true,
       },
+      "/ingest/static": {
+        target: "https://eu-assets.i.posthog.com",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/ingest/, ""),
+      },
+      "/ingest/array": {
+        target: "https://eu-assets.i.posthog.com",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/ingest/, ""),
+      },
+      "/ingest": {
+        target: "https://eu.i.posthog.com",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/ingest/, ""),
+      },
     },
     fs: {
       strict: true,

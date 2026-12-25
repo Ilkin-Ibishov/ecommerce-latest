@@ -16,18 +16,14 @@ const CANDIDATES = [
 function renderGrid(overrides: Partial<React.ComponentProps<typeof ImageCandidateGrid>> = {}) {
   const onSelectionChange = overrides.onSelectionChange ?? vi.fn();
   render(
-    React.createElement(
-      I18nProvider,
-      { locale: "en", includeAdmin: true },
-      React.createElement(ImageCandidateGrid, {
+    React.createElement(I18nProvider, { locale: "en", includeAdmin: true, children: React.createElement(ImageCandidateGrid, {
         candidates: CANDIDATES,
         selectedUrls: [],
         existingUrls: [],
         remainingSlots: 2,
         onSelectionChange,
         ...overrides,
-      }),
-    ),
+      }) }),
   );
   return { onSelectionChange };
 }
