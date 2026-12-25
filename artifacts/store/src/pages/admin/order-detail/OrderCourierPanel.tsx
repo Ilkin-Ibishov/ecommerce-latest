@@ -31,6 +31,7 @@ interface CourierOrder extends OrderSchedule {
   courier_note?: string | null;
   carrier_name?: string | null;
   tracking_ref?: string | null;
+  stock_taken_at_placement?: boolean | null;
   order_items?: { id: string; quantity: number; product_title_snapshot?: string | null; sku_snapshot?: string | null }[];
 }
 
@@ -48,6 +49,10 @@ const PICKUP_NEXT: Record<string, { status: string; labelKey: string; method?: "
   shipped: PICKUP_HANDOVER,
 };
 const ASSIGNABLE = new Set(["phone_verified", "preparing", "ready_for_dispatch", "delivery_failed"]);
+// #711: choosing a carrier for a confirmed order also moves it to ready_for_dispatch (assign_order_carrier).
+const MAKES_READY = new Set(["phone_verified", "preparing"]);
+// #711: the order edit panel sets the city and method while the order is still in these statuses (OrderEditPanel).
+const METHOD_EDITABLE = new Set(["pending", "phone_verified"]);
 // #494: a service or the post carries these, never a person.
 const SERVICE_KINDS = new Set(["external", "post"]);
 
@@ -80,7 +85,17 @@ export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; o
       .catch(() => setSelfEnabled(false));
   }, [order.is_pickup, order.delivery_method_name]);
 
-  if (!order.delivery_method_name) return null;
+  if (!order.delivery_method_name) {
+    // #711: an open delivery order with no method (placed before methods existed) says why it has no courier choice.
+    if (order.is_pickup || !(ASSIGNABLE.has(order.status) || order.status === "pending")) return null;
+    const pickHere = METHOD_EDITABLE.has(order.status) && !order.stock_taken_at_placement;
+    return (
+      <section aria-labelledby="order-courier" className="space-y-3 rounded-2xl border border-border bg-card p-4 md:p-6 no-print">
+        <h2 id="order-courier" className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Delivery.panelTitle")}</h2>
+        <Notice tone="info">{t(pickHere ? "Admin.Delivery.noMethodPickHere" : "Admin.Delivery.noMethodOld")}</Notice>
+      </section>
+    );
+  }
   const current = couriers?.find((c) => c.id === order.courier_id);
 
   const send = async (path: string, init: RequestInit) => {
@@ -150,6 +165,9 @@ export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; o
           <Button type="submit" disabled={busy || !choice || choice === order.carrier_user_id}>
             {order.carrier_user_id ? t("Admin.Delivery.reassign") : t("Admin.Delivery.assign")}
           </Button>
+          {MAKES_READY.has(order.status) && (
+            <p className="w-full text-xs text-muted-foreground">{t("Admin.Delivery.assignMakesReady")}</p>
+          )}
         </form>
       )}
       {SERVICE_KINDS.has(order.delivery_kind ?? "") && (
