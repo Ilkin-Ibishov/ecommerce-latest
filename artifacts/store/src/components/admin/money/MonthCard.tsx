@@ -1,3 +1,4 @@
+import { Link } from "wouter";
 import { Money } from "@/components/ui/money";
 import { formatAzn } from "@/lib/format-money";
 import { useI18n } from "@/lib/i18n/context";
@@ -5,10 +6,8 @@ import type { MoneySummary } from "./money-api";
 
 // "Bu ay" (Pul v2, docs/design-notes/pul-v2.md): three numbers and two plain sentences, no chart. The owner reads what
 // came in, what went out and what was left, then how much of every 100 AZN stayed and how this compares with the same
-// days of last month. The link opens the detailed report below (any period, the expense list, money in by day).
-export function MonthCard({ month, lastMonth, detailsId }: {
-  month: MoneySummary | null; lastMonth: MoneySummary | null; detailsId: string;
-}) {
+// days of last month. The link opens Qazanc, the full report for any period.
+export function MonthCard({ month, lastMonth }: { month: MoneySummary | null; lastMonth: MoneySummary | null }) {
   const { t } = useI18n();
   if (!month) return null;
   const revenue = Number(month.revenue);
@@ -41,13 +40,9 @@ export function MonthCard({ month, lastMonth, detailsId }: {
           : <p className="text-muted-foreground">{t("Admin.MoneyV2.monthNoSales")}</p>}
         {compare && revenue > 0 && <p className="text-muted-foreground">{compare}</p>}
       </div>
-      {/* A fragment does not open a closed <details>, so the click opens it before the page jumps there. */}
-      <a href={`#${detailsId}`} onClick={() => {
-        const el = document.getElementById(detailsId);
-        if (el instanceof HTMLDetailsElement) el.open = true;
-      }} className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-ink underline underline-offset-4 md:min-h-9">
-        {t("Admin.MoneyV2.monthOpenDetails")}
-      </a>
+      <Link href="/admin/money/profit" className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-ink underline underline-offset-4 md:min-h-9">
+        {t("Admin.MoneyV2.profitLink")} ›
+      </Link>
     </section>
   );
 }

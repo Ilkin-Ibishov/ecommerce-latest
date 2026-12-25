@@ -32,6 +32,7 @@ export default {
     cash: "Kassadakı pul",
     cashCourier: "Kuryerdən pul",
     receivable: "Alınacaq pul",
+    profit: "Qazanc",
     cashHistory: "Kassa tarixçəsi",
     money: "Pul",
     lossReport: "İtkilər",

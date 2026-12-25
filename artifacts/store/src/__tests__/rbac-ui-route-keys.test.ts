@@ -43,6 +43,7 @@ describe("#541 the UI uses the API's keys", () => {
       "/admin/suppliers": "GET /admin/suppliers",
       "/admin/reports/losses": "GET /admin/reports/losses",
       "/admin/money": "GET /admin/money/summary",
+      "/admin/money/profit": "GET /admin/money/summary",
       "/admin/cash": "GET /admin/cash/box",
       "/admin/money/receivable": "GET /admin/counter/debts",
       "/admin/coupons": "GET /admin/coupons",

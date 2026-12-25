@@ -84,7 +84,8 @@ describe("NAV-1 module map", () => {
     expect(at("/admin/counter/receipt/abc")).toBe("till:/admin/counter/sales");
     expect(at("/admin/reports/losses")).toBe("stock:/admin/reports/losses");
     expect(at("/admin/reports")).toBe("orders:/admin/reports");
-    expect(at("/admin/margins")).toBe("money:/admin/margins");
+    expect(at("/admin/margins")).toBe("money:/admin/money/profit");
+    expect(at("/admin/money/profit")).toBe("money:/admin/money/profit");
     expect(at("/admin/cash/history")).toBe("money:/admin/cash");
     expect(at("/admin/gift-boxes/abc")).toBe("products:/admin/gift-boxes");
     expect(at("/admin/inventory/reorder")).toBe("stock:/admin/inventory/reorder");

@@ -88,7 +88,8 @@ export const MODULES: readonly NavModule[] = [
     // hand-over and the debt list stay as pages under it.
     { href: "/admin/money/receivable", labelKey: "Admin.Nav.receivable", perm: "counter.view",
       also: ["/admin/cash/courier", "/admin/counter/debts", "/admin/counter/customers"] },
-    { href: "/admin/margins", labelKey: "Admin.Nav.margins", perm: "money.view" },
+    // Pul v2: "Qazanc" answers the period's profit in sentences; the per-product margins page sits under it.
+    { href: "/admin/money/profit", labelKey: "Admin.Nav.profit", perm: "money.view", also: ["/admin/margins"] },
   ] },
   { key: "customers", labelKey: "Admin.Nav.customers", icon: Users, tabs: [
     { href: "/admin/users", labelKey: "Admin.Nav.customers", perm: "customers.view" },
