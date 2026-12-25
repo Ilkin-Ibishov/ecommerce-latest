@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, screen, cleanup, waitFor } from "@testing-library/react";
 import { jsonResponse as json } from "@/__tests__/helpers/http";
+import { addCalendarDays, bakuTodayIso } from "@workspace/common";
 import { agreedWindowOf } from "@/pages/admin/new-order/useNewOrder";
 
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), navigateSpy: vi.fn() }));
@@ -24,9 +25,11 @@ const ITEM = {
   variant_id: "11111111-1111-4111-8111-111111111111", product_id: "22222222-2222-4222-8222-222222222222", sku: "TS-1",
   title: "Köynək", image: null, options: [], price: 25, on_hand: 5, available: 4, reserved_quantity: 0, pack_quantity: 1, reservations: [],
 };
+const DAY_1 = addCalendarDays(bakuTodayIso(), 1);
+const DAY_2 = addCalendarDays(bakuTodayIso(), 2);
 const method = (id: string, over: Record<string, unknown> = {}) => ({
   id, name: id, price: 5, free_over: null, eta_min_days: 1, eta_max_days: 2, reach_all: false, is_pickup: false, cities: ["Bakı"],
-  promised_from: "2026-12-24", promised_to: "2026-12-25", ...over,
+  promised_from: DAY_1, promised_to: DAY_2, ...over,
 });
 const COURIER = method("kuryer");
 const PICKUP = method("pickup", { price: 0, reach_all: true, is_pickup: true, cities: [], promised_from: null, promised_to: null });
@@ -49,7 +52,7 @@ const saved = () => mocks.adminFetchSpy.mock.calls
 beforeEach(() => {
   vi.clearAllMocks();
   methods = [COURIER, PICKUP];
-  dayList = ["2026-12-24", "2026-12-25"];
+  dayList = [DAY_1, DAY_2];
   placed = { status: 201, body: { order_id: "33333333-3333-4333-8333-333333333333", total: 25, delivery_fee: 0, customer_linked: false } };
   mocks.adminFetchSpy.mockImplementation(async (url: string) => (String(url).includes("/admin/counter/lookup")
     ? json({ matched_by: "search", items: [ITEM] })
@@ -82,15 +85,15 @@ describe("phone order: how and when (#508)", () => {
 
     fireEvent.click(screen.getByLabelText("DeliveryTime.pickDay"));
     await waitFor(() => expect(daySelect().options).toHaveLength(3));
-    fireEvent.change(daySelect(), { target: { value: "2026-12-25" } });
+    fireEvent.change(daySelect(), { target: { value: DAY_2 } });
     fireEvent.change(screen.getByLabelText("DeliveryTime.agreedWindowFrom"), { target: { value: "14:00" } });
     fireEvent.change(screen.getByLabelText("DeliveryTime.agreedWindowTo"), { target: { value: "18:00" } });
     save();
     await waitFor(() => expect(mocks.navigateSpy).toHaveBeenCalled());
     expect(saved()[0]).toMatchObject({
       delivery_method_id: "pickup",
-      delivery_time: { choice: "date", date: "2026-12-25" },
-      delivery_window: { date: "2026-12-25", start: "14:00", end: "18:00" },
+      delivery_time: { choice: "date", date: DAY_2 },
+      delivery_window: { date: DAY_2, start: "14:00", end: "18:00" },
     });
     expect(saved()[0]).not.toHaveProperty("city");
     expect(saved()[0]).not.toHaveProperty("delivery_address");
@@ -116,8 +119,8 @@ describe("phone order: how and when (#508)", () => {
     fireEvent.click(screen.getByLabelText("Admin.OrderDesk.wayPickup"));
     fireEvent.click(screen.getByLabelText("DeliveryTime.pickDay"));
     await waitFor(() => expect(daySelect().options).toHaveLength(3));
-    fireEvent.change(daySelect(), { target: { value: "2026-12-24" } });
-    dayList = ["2026-12-25"];
+    fireEvent.change(daySelect(), { target: { value: DAY_1 } });
+    dayList = [DAY_2];
     save();
     expect(await screen.findByText("DeliveryTime.dayUnavailable")).toBeTruthy();
     await waitFor(() => expect(daySelect().options).toHaveLength(2));

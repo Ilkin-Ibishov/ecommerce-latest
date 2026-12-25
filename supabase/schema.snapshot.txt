@@ -1631,8 +1631,8 @@ constraint | goods_receipts.goods_receipts_store_id_id_key | UNIQUE (store_id, i
 constraint | goods_receipts.goods_receipts_store_receipt_number_key | UNIQUE (store_id, receipt_number)
 constraint | goods_receipts.goods_receipts_supplier_id_fkey | FOREIGN KEY (store_id, supplier_id) REFERENCES public.suppliers(store_id, id) ON DELETE SET NULL (supplier_id)
 constraint | messaging_credentials.messaging_credentials_pkey | PRIMARY KEY (store_id, provider)
-constraint | messaging_credentials.messaging_credentials_provider_check | CHECK ((provider = 'ultramsg'::text))
-constraint | messaging_credentials.messaging_credentials_status_check | CHECK ((status = ANY (ARRAY['connected'::text, 'error'::text])))
+constraint | messaging_credentials.messaging_credentials_provider_check | CHECK ((provider = ANY (ARRAY['ultramsg'::text, 'evolution'::text])))
+constraint | messaging_credentials.messaging_credentials_status_check | CHECK ((status = ANY (ARRAY['connecting'::text, 'connected'::text, 'disconnected'::text, 'error'::text])))
 constraint | messaging_credentials.messaging_credentials_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE
 constraint | messaging_credentials.messaging_credentials_store_id_updated_by_fkey | FOREIGN KEY (store_id, updated_by) REFERENCES public.users(store_id, id) ON DELETE SET NULL (updated_by)
 constraint | notifications.notifications_pkey | PRIMARY KEY (id)

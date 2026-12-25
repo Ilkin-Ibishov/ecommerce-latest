@@ -23,6 +23,8 @@ export default {
   Receipts: {
     view: "Bax",
     missingCost: "Maya dəyəri yoxdur",
+    missingCostThisReceipt: "Bu qəbzdə qiymət yoxdur",
+    useLastPurchase: "İstifadə et",
     qtyPositive: "Miqdar 0-dan böyük tam ədəd olmalıdır",
     costNonNegative: "Vahid maya dəyəri mənfi olmayan rəqəm olmalıdır",
     barcodeNotFound: "\"{code}\" tapılmadı",

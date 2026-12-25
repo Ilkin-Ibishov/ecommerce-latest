@@ -25,6 +25,7 @@ const DEFAULT_DIRECT_HOST = "https://eu.i.posthog.com";
 const DEFAULT_PROXY_HOST = "/ingest";
 const DEFAULT_UI_HOST = "https://eu.posthog.com";
 const ADMIN_MASK_SELECTOR = '[data-ph-surface="admin"] *, [data-ph-surface="platform"] *';
+const REPLAY_BLOCK_SELECTOR = '[data-ph-block], .ph-no-capture';
 const MAX_PENDING_EVENTS = 30;
 
 let client: PostHogLike | null = null;
@@ -119,6 +120,7 @@ export async function initPostHog(
       session_recording: {
         maskAllInputs: true,
         maskTextSelector: ADMIN_MASK_SELECTOR,
+        blockSelector: REPLAY_BLOCK_SELECTOR,
         recordCrossOriginIframes: false,
       },
     });

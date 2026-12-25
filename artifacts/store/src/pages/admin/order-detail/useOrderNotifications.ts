@@ -20,9 +20,6 @@ export function useOrderNotifications({
   const [notifsOpen, setNotifsOpen] = useState(false);
   const [retryingNotifId, setRetryingNotifId] = useState<string | null>(null);
   const [notifRefreshKey, setNotifRefreshKey] = useState(0);
-  const [testPhone, setTestPhone] = useState("");
-  const [testSending, setTestSending] = useState(false);
-  const [testResult, setTestResult] = useState<string>("");
   useEffect(() => {
     if (!id || !enabled) return;
     adminFetch(apiUrl(`/admin/orders/${id}/notifications`))
@@ -52,28 +49,7 @@ export function useOrderNotifications({
     }
   };
 
-  const handleTestSend = async () => {
-    if (!testPhone) return;
-    setTestSending(true); setTestResult("");
-    try {
-      const res = await adminFetch(apiUrl("/admin/whatsapp/test"), {
-        method: "POST",
-        body: JSON.stringify({ phone: testPhone }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setTestResult(`${t("Admin.Common.error")}: ${data.error ?? `HTTP ${res.status}`}`);
-      } else {
-        setTestResult(data.ok ? `✓ ${t("Admin.OrderDetail.sent")}` : `${t("Admin.Common.networkError")}: ${data.error ?? t("Admin.OrderDetail.unknownError")}`);
-      }
-    } catch {
-      setTestResult(t("Admin.Common.networkError"));
-    }
-    setTestSending(false);
-  };
-
   return {
-    notifications, notifsOpen, setNotifsOpen, retryingNotifId, testPhone, setTestPhone,
-    testSending, testResult, handleRetryNotification, handleTestSend,
+    notifications, notifsOpen, setNotifsOpen, retryingNotifId, handleRetryNotification,
   };
 }

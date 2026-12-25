@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { useSlidingIndicator } from "@/components/ui/use-sliding-indicator";
 import { SlidingIndicator } from "@/components/ui/sliding-indicator";
+import { cmsPageHref } from "@/lib/nav-pages";
 import type { NavPage } from "./useHeaderPages";
 
 export interface HeaderLink {
@@ -17,7 +18,10 @@ export function useHeaderLinks(locale: string, pages: NavPage[]): HeaderLink[] {
   return [
     { href: `/${locale}/products`, label: t("Header.products") },
     { href: `/${locale}/categories`, label: t("Header.categories") },
-    ...pages.map((page) => ({ href: `/${locale}/page/${page.slug}`, label: page.title })),
+    ...pages.map((page) => ({
+      href: cmsPageHref(locale, page.slug),
+      label: page.title,
+    })),
   ];
 }
 
