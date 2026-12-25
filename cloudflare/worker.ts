@@ -51,8 +51,7 @@ export function isPlatformHost(
     host === "localhost" ||
     host === "127.0.0.1" ||
     host.endsWith(".workers.dev") ||
-    host.endsWith(".pages.dev") ||
-    host.endsWith(".vercel.app")
+    host.endsWith(".pages.dev")
   ) {
     return true;
   }

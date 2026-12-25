@@ -10,7 +10,6 @@ the **test** project.
 | **Database** | Supabase `satio-test` (`qnqgcmggujsptgielhhr`, Frankfurt); Free, `host-migrate.yml` (old `ecommerce-warehouse` / `jcvsnoiacrknzejouxah` in Mumbai is paused) | Supabase `satio-prod` (`hitzpsmcgyehhngakalg`, Frankfurt); Free, `prod-migrate.yml`, `prod-keepalive.yml` (3d ping), `control_plane` exposed |
 | **API** | Railway `ecommerce-test` (`test` env) / `api` (`https://api-test-66760bc6.up.railway.app`, trial until ~2027-01-03 then Hobby) | Railway `satio-prod` / `api` (`https://api-production-df0115cb.up.railway.app`, `ams`, trial until ~2027-01-03 then Hobby) |
 
-Legacy Vercel (`ecommerce-latest-six.vercel.app`) still auto-deploys `main` as fallback; `ecommerce-test2` has no env vars.
 Railway lives in workspace "Ilkin Ateshgah's Projects".
 
 ## Configuration (names only, never values)

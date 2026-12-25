@@ -9,9 +9,9 @@ const rawPort = process.env.PORT ?? "3000";
 const port = Number(rawPort);
 const basePath = process.env.BASE_PATH ?? "/";
 // Sentry release = the deployed commit. Cloudflare Workers Builds sets WORKERS_CI_COMMIT_SHA
-// (and Vercel sets VERCEL_GIT_COMMIT_SHA) at build time; Vite reads VITE_* after this file runs.
+// at build time; Vite reads VITE_* after this file runs.
 process.env.VITE_SENTRY_RELEASE ??=
-  process.env.WORKERS_CI_COMMIT_SHA ?? process.env.CF_PAGES_COMMIT_SHA ?? process.env.VERCEL_GIT_COMMIT_SHA;
+  process.env.WORKERS_CI_COMMIT_SHA ?? process.env.CF_PAGES_COMMIT_SHA;
 
 export default defineConfig({
   base: basePath,
@@ -96,8 +96,8 @@ export default defineConfig({
     strictPort: true,
     host: "0.0.0.0",
     allowedHosts: true,
-    // Proxy /api to the API server in dev (and E2E/CI). This mirrors production,
-    // where /api is same-origin (Vercel rewrite), so the SPA's apiUrl("/api/…")
+    // Proxy /api to the API server in dev (and E2E/CI). It makes
+    // /api same-origin, so the SPA's apiUrl("/api/…")
     // calls work without CORS or a baked-in absolute URL. Target is overridable.
     proxy: {
       "/api": {

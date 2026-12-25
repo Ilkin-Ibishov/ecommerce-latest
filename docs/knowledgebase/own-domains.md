@@ -24,7 +24,7 @@ Done on 2026-12-24 for the zone and Railway `ecommerce-test` → `test` (not `sa
    `satio-saas-custom-hostnames`.
 5. Railway, service `api`, Variables: `CF_SAAS_API_TOKEN` (the token), `CF_SAAS_ZONE_ID`
    (`4523b8528771bfcd4d2345d1f2ab17a8`), `CF_SAAS_CNAME_TARGET` (`customers.satio.website`). Redeploy the API.
-   Remove `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`. Prod: repeat on `satio-prod` before launch.
+   Prod: repeat on `satio-prod` before launch.
 
 Without the three variables, Check answers `hosting_not_configured` and the owner sees "Hosting is not connected yet".
 

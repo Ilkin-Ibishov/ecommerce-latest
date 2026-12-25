@@ -27,7 +27,6 @@ describe("Cloudflare storefront worker", () => {
       "www.legacy.example",
       "satio-storefront.ilkin.workers.dev",
       "satio-test.pages.dev",
-      "ecommerce-latest-six.vercel.app",
       "localhost",
     ]) {
       expect(isPlatformHost(h, env)).toBe(true);
