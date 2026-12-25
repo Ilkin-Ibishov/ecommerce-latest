@@ -64,7 +64,8 @@ function rateLimited(limiter: string, error: string): Options["handler"] {
       { limiter, method: req.method, path: req.path, store_id: typeof store === "string" ? store : undefined },
       "rate limit hit",
     );
-    res.status(options.statusCode).json({ error, code: "rate_limited" });
+    // send, as the default handler does (an object answers JSON).
+    res.status(options.statusCode).send({ error, code: "rate_limited" });
   };
 }
 
