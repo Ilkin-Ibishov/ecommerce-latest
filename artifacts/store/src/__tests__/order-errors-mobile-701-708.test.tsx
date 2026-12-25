@@ -39,6 +39,7 @@ import { EMPTY_DELIVERY_WINDOW } from "@/lib/delivery-time";
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.orderRow = null;
+  mocks.adminFetchSpy.mockImplementation(async () => json({}));
 });
 afterEach(() => {
   cleanup();
