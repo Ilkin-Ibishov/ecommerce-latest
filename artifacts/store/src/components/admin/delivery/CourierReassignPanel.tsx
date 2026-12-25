@@ -45,7 +45,7 @@ export function CourierReassignPanel() {
   return (
     <section aria-labelledby="courier-reassign" className="space-y-4 rounded-2xl border border-border bg-card p-4 md:p-6">
       <h2 id="courier-reassign" className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Delivery.reassignTitle")}</h2>
-      <p className="text-sm text-muted-foreground">{t("Admin.Delivery.reassignHint")}</p>
+      <p className="text-sm text-muted-foreground">{t(selfEnabled ? "Admin.Delivery.reassignHint" : "Admin.Delivery.reassignHintCourier")}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("Admin.Delivery.reassignFrom")}>
           <NativeSelect value={from} disabled={busy} onChange={(e) => pickFrom(e.target.value)}>
