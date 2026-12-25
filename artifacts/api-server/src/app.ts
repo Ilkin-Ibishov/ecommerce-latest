@@ -18,8 +18,8 @@ import { jsonBodyLimit } from "./middlewares/jsonBodyLimit";
 import { config } from "./lib/config";
 import {
   TILL_LOOKUP_PATH,
+  apiRateLimits,
   evolutionWebhookRateLimit,
-  globalRateLimit,
   tillLookupRateLimit,
 } from "./middlewares/rateLimits";
 
@@ -50,6 +50,8 @@ app.use(
           }
         : true,
     credentials: true,
+    // #702: the storefront reads Retry-After on a 429 to wait before one retry.
+    exposedHeaders: ["Retry-After"],
     maxAge: 86_400,
   }),
 );
@@ -57,7 +59,7 @@ app.use(
 app.use(corsRejection);
 
 app.use(TILL_LOOKUP_PATH, tillLookupRateLimit);
-app.use(globalRateLimit);
+app.use(apiRateLimits);
 
 app.use(
   pinoHttp({
