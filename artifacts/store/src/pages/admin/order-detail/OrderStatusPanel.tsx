@@ -2,6 +2,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { getStatusLabelFactory } from "./status-label";
 import { RefusedLinesInput } from "./RefusedLinesInput";
 import { Notice } from "@/components/ui/notice";
+import { WhatsAppStatusHint } from "./WhatsAppStatusHint";
 import { DeliveryWindowFields } from "@/components/delivery/DeliveryWindowFields";
 import type { DeliveryWindowInput } from "@/lib/delivery-time";
 
@@ -116,7 +117,7 @@ export function OrderStatusPanel({
           <RefusedLinesInput items={order.order_items ?? []} refused={refused} setRefused={setRefused} disabled={saving} />
         )}
         </>}
-        <p className="text-xs text-muted-foreground">{t("Admin.OrderDetail.whatsappAutoNotice")}</p>
+        {canSetStatus && <WhatsAppStatusHint order={order} newStatus={newStatus} shippedLabel={getStatusLabel("shipped")} />}
       </div>
   );
 }
