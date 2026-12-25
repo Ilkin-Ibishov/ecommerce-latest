@@ -15,7 +15,7 @@ import { sentryTunnelHandler } from "./routes/sentry-tunnel";
 import { CorsOriginError, corsRejection } from "./middlewares/corsRejection";
 import { jsonBodyLimit } from "./middlewares/jsonBodyLimit";
 import { config } from "./lib/config";
-import { TILL_LOOKUP_PATH, globalRateLimit, tillLookupRateLimit } from "./middlewares/rateLimits";
+import { TILL_LOOKUP_PATH, apiRateLimits, tillLookupRateLimit } from "./middlewares/rateLimits";
 
 const app: Express = express();
 
@@ -44,6 +44,8 @@ app.use(
           }
         : true,
     credentials: true,
+    // #702: the storefront reads Retry-After on a 429 to wait before one retry.
+    exposedHeaders: ["Retry-After"],
     maxAge: 86_400,
   }),
 );
@@ -51,7 +53,7 @@ app.use(
 app.use(corsRejection);
 
 app.use(TILL_LOOKUP_PATH, tillLookupRateLimit);
-app.use(globalRateLimit);
+app.use(apiRateLimits);
 
 app.use(
   pinoHttp({

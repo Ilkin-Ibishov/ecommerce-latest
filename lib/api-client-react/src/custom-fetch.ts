@@ -360,7 +360,16 @@ export async function customFetch<T = unknown>(
 
   const requestInfo = { method, url: resolveUrl(input) };
 
-  const response = await fetch(input, { ...init, method, headers });
+  let response = await fetch(input, { ...init, method, headers });
+
+  // #702: a read that hit the API rate limit waits Retry-After (10 s at most) and tries once more.
+  if (response.status === 429 && (method === "GET" || method === "HEAD")) {
+    const seconds = Number(response.headers.get("retry-after") ?? Number.NaN);
+    if (Number.isFinite(seconds) && seconds >= 0 && seconds <= 10) {
+      await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+      response = await fetch(input, { ...init, method, headers });
+    }
+  }
 
   if (!response.ok) {
     const errorData = await parseErrorBody(response, method);
