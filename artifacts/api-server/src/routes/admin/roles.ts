@@ -2,7 +2,7 @@ import { CreateStoreRoleBody, SaveStoreRoleBody } from "@workspace/api-zod";
 import { Router, type Request, type Response } from "express";
 import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
-import { param } from "../../lib/param";
+import { param, UUID_RE as UUID_REGEX } from "../../lib/param";
 import { roleEditorEnabled } from "../../lib/rbac-flags";
 import { readPermissionCatalog, readRoleTemplates } from "../../lib/rbac-catalog";
 import { loadStoreRoles, requireRoleEditor, sendRoleDbError } from "../../lib/store-roles";
@@ -16,7 +16,6 @@ import { loadStoreRoles, requireRoleEditor, sendRoleDbError } from "../../lib/st
  */
 const router = Router();
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function roleId(req: Request, res: Response): string | null {
   const id = param(req, "id");

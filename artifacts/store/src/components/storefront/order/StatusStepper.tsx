@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+import { dateLocaleFor } from "@/lib/format-date";
 import {
   deriveStepStates,
   stepIndexFor,
@@ -17,14 +18,8 @@ export interface StatusStepperProps {
   isPickup?: boolean;
 }
 
-const LOCALE_MAP: Record<string, string> = {
-  az: "az-AZ",
-  ru: "ru-RU",
-  en: "en-US",
-};
-
 function formatTimestamp(changedAt: string, locale: string): string {
-  const dateLocale = LOCALE_MAP[locale] || "en-US";
+  const dateLocale = dateLocaleFor(locale);
   const date = new Date(changedAt);
   return date.toLocaleDateString(dateLocale, {
     month: "short",

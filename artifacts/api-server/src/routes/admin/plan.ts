@@ -9,7 +9,7 @@ import { Router, type IRouter, type Request, type Response } from "express";
 import { ChooseStorePlanBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { storeIdOf } from "../../lib/store-scope";
-import { param } from "../../lib/param";
+import { param, UUID_RE as UUID } from "../../lib/param";
 import { config } from "../../lib/config";
 import { sendInternalError } from "../../lib/db-error";
 import { writeAudit } from "../../lib/audit";
@@ -20,7 +20,6 @@ import { claimInvoice, createInvoice, voidOpenInvoice } from "../../lib/platform
 
 const router: IRouter = Router();
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const catalog = () =>
   PLAN_IDS.map((id) => ({

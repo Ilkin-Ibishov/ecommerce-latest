@@ -1,6 +1,7 @@
 import { usePageTitle } from "@/lib/usePageTitle";
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "wouter";
+import { dateLocaleFor } from "@/lib/format-date";
 import { useI18n } from "@/lib/i18n/context";
 import { apiUrl } from "@/lib/api";
 import { userFetch } from "@/lib/user-fetch";
@@ -46,12 +47,6 @@ interface OrderData extends OrderSchedule {
   delivery_method_name?: string | null;
 }
 
-const LOCALE_MAP: Record<string, string> = {
-  az: "az-AZ",
-  ru: "ru-RU",
-  en: "en-US",
-};
-
 /** Headline per order status (OrderTrack board): says where the order is in plain words. */
 const STATUS_HEADLINE: Record<string, string> = {
   pending: "StoreBuy.track.head.pending",
@@ -66,7 +61,7 @@ const STATUS_HEADLINE: Record<string, string> = {
 };
 
 function formatDate(dateStr: string, locale: string): string {
-  const dateLocale = LOCALE_MAP[locale] || "en-US";
+  const dateLocale = dateLocaleFor(locale);
   const date = new Date(dateStr);
   return date.toLocaleDateString(dateLocale, {
     year: "numeric",
@@ -89,7 +84,7 @@ function getDeliveryMessage(
     case "delivered": {
       const deliveredEntry = history.find((h) => h.new_status === "delivered");
       if (deliveredEntry) {
-        const dateLocale = LOCALE_MAP[locale] || "en-US";
+        const dateLocale = dateLocaleFor(locale);
         const date = new Date(deliveredEntry.changed_at);
         const formatted = date.toLocaleDateString(dateLocale, {
           year: "numeric",

@@ -7,7 +7,7 @@ import { storeIdOf } from "../../lib/store-scope";
 import { normalizePhone, validateAzPhone, isBypassPhone } from "../../lib/otp";
 import { sendDbError } from "../../lib/db-error";
 import { fetchAllPaged } from "../../lib/pagination";
-import { param } from "../../lib/param";
+import { param, UUID_RE as UUID_REGEX } from "../../lib/param";
 import { checkQuota } from "../../middlewares/enforceQuota";
 import { revokeSessions } from "../../lib/auth-security";
 import { reportRequestError } from "../../lib/observability";
@@ -19,7 +19,6 @@ import { writeAudit } from "../../lib/audit";
 const router = Router();
 
 const SEARCH_PATTERN = /^[\p{L}\p{N} +\-.']*$/u;
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const GetUsersQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

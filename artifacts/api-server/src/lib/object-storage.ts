@@ -1,8 +1,8 @@
+import { UUID_RE } from "./param";
 import { getAdminSupabase } from "./supabase";
 import { createR2Client, resolveR2Config, type R2Client } from "./r2-client";
 import { parseOwnedStorageObject, type OwnedStorageObject } from "./storage-path";
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 let cachedR2: { signature: string; client: R2Client | null } | null = null;
 let ensuredProductImagesBucket = false;

@@ -78,9 +78,7 @@ export const createReceiptSchema = CreateGoodsReceiptBody;
 export const updateReceiptSchema = UpdateGoodsReceiptBody;
 export const reverseReceiptSchema = ReverseGoodsReceiptActionBody;
 
-export function paramId(raw: string | string[] | undefined): string {
-  return Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");
-}
+export { normalizeParam as paramId } from "../../lib/param";
 
 /** The variant's option values (Qırmızı, Böyük), in the order of the product's options. */
 export function optionValues(line: RawReceiptDetailLine): string[] {

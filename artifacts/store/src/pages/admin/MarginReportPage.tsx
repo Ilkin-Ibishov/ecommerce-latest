@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { SHOP_UTC_OFFSET_MINUTES } from "@workspace/common";
 import { formatAzn } from "@/lib/format-money";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ShieldAlert, Calendar, AlertTriangle } from "lucide-react";
@@ -115,7 +116,7 @@ export function parseMarginReportResponse(data: MarginReportResponse): ParsedMar
   };
 }
 
-export const SHOP_UTC_OFFSET_MINUTES = 240; // Asia/Baku (UTC+4, no DST)
+export { SHOP_UTC_OFFSET_MINUTES };
 
 export function formatShopDateInput(
   d: Date = new Date(),

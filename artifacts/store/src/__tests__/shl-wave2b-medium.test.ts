@@ -21,10 +21,6 @@ vi.mock("@/components/admin/OnboardingChecklist", () => ({ OnboardingChecklist: 
 vi.mock("@/lib/admin-fetch", () => ({ adminJson: mocks.adminJson, adminFetch: mocks.adminFetch }));
 vi.mock("@/hooks/use-toast", () => ({ toastAdminError: mocks.toastAdminError, toast: vi.fn() }));
 vi.mock("@/lib/i18n/context");
-vi.mock("recharts", () => {
-  const Box = ({ children }: { children?: React.ReactNode }) => React.createElement("div", null, children);
-  return { ResponsiveContainer: Box, LineChart: Box, Line: Box, XAxis: Box, YAxis: Box, CartesianGrid: Box, Tooltip: Box, PieChart: Box, Pie: Box, Cell: Box, Legend: Box, BarChart: Box, Bar: Box };
-});
 
 import ReportsPage from "@/pages/admin/ReportsPage";
 

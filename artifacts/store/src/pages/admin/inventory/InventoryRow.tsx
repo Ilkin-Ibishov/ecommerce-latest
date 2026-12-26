@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { stockTone } from "@/lib/design/tones";
 import { Badge } from "@/components/ui/badge";
-import { formatMoney } from "./format";
+import { formatAzn as formatMoney } from "@/lib/format-money";
 import type { DeadStockVariant, Filter, InventoryProduct } from "./types";
 
 import { D_TD, D_TR } from "@/lib/design/d-classes";

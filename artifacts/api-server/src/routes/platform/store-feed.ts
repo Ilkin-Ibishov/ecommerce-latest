@@ -18,10 +18,9 @@ import { timingSafeEqual } from "node:crypto";
 import type { Request, Response } from "express";
 import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { getStoreFeed, validateMarkRead } from "../../lib/notifications/feed";
-import { param } from "../../lib/param";
+import { param, UUID_RE as UUID } from "../../lib/param";
 
 const router: IRouter = Router();
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // ---------------------------------------------------------------------------
 // Per_Store_Credential verification (constant-time)

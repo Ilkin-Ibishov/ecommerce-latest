@@ -8,6 +8,7 @@ import { ShoppingBag } from "lucide-react";
 import { useCart, type CartItem } from "@/lib/cart/context";
 import { useSettings } from "@/lib/settings/context";
 import { quoteDelivery, goodsTotal, orderTotal } from "@workspace/order-pricing";
+import { useStorefrontAuth } from "@/lib/auth/storefront-auth";
 import { createClient } from "@/lib/supabase/client";
 import { formatPhone, isValidPhone, startSession, type SignInResult } from "@/components/auth/login-flow";
 import { useProfile } from "@/lib/hooks/useProfile";
@@ -58,9 +59,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const { t } = useI18n();
   usePageTitle(locale, t("Checkout.placeOrder"), true);
 
-  const [user, setUser] = useState<any>(null);
-  // `user` is null until getUser() answers; the sign-in hint waits for this so a signed-in shopper never sees it.
-  const [authKnown, setAuthKnown] = useState(false);
+  const { user, authKnown } = useStorefrontAuth();
   const [loading, setLoading] = useState(false);
   const [placed, setPlaced] = useState(false);
   const [placedTotal, setPlacedTotal] = useState(0);
@@ -107,15 +106,6 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   useEffect(() => {
     if (!placed) saveCheckoutDraft({ form, ...deliveryForm.draft, details, pin });
   }, [placed, form, deliveryForm.draft.way, city, methodId, time, details, pin]);
-
-  useEffect(() => {
-    supabase.auth.getUser()
-      .then(({ data }: any) => setUser(data.user ?? null))
-      .catch(() => { /* treated as signed out */ })
-      .finally(() => setAuthKnown(true));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_: any, session: any) => { setUser(session?.user ?? null); setAuthKnown(true); });
-    return () => subscription.unsubscribe();
-  }, []);
 
   // Refresh cart prices from the server to detect stale/changed prices
   const [priceRefreshed, setPriceRefreshed] = useState(false);

@@ -7,10 +7,9 @@ import { Router, type IRouter } from "express";
 import { requireSuperAdmin } from "../../middlewares/requireSuperAdmin";
 import { getAdminSupabase } from "../../lib/supabase";
 import { EXPORT_TABLES } from "../../lib/platform/store-export-tables";
-import { param } from "../../lib/param";
+import { param, UUID_RE as UUID } from "../../lib/param";
 
 const router: IRouter = Router();
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PAGE = 1000;
 
 router.get("/platform/store-export/:id", requireSuperAdmin, async (req, res): Promise<void> => {

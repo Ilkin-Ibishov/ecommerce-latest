@@ -2,6 +2,7 @@ import { usePageTitle } from "@/lib/usePageTitle";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
 import { X, Check } from "lucide-react";
+import { useStorefrontAuth } from "@/lib/auth/storefront-auth";
 import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
 import { userFetch } from "@/lib/user-fetch";
@@ -21,7 +22,7 @@ import { dButtonVariants } from "@/components/ui/button";
 import { D_CONTAINER } from "@/lib/design/d-classes";
 import { fill } from "@/lib/i18n/fill";
 export default function WishlistPage({ locale }: { locale: string }) {
-  const [user, setUser] = useState<any>(null);
+  const { user, authKnown } = useStorefrontAuth();
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showLogin, setShowLogin] = useState(false);
@@ -35,18 +36,10 @@ export default function WishlistPage({ locale }: { locale: string }) {
   useEffect(() => () => { if (addedTimer.current) clearTimeout(addedTimer.current); }, []);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }: any) => {
-      setUser(data.user ?? null);
-      if (!data.user) { setLoading(false); return; }
-      loadWishlist(data.user);
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_: any, session: any) => {
-      setUser(session?.user ?? null);
-      if (session?.user) loadWishlist(session.user);
-      else { setItems([]); setLoading(false); }
-    });
-    return () => subscription.unsubscribe();
-  }, []);
+    if (!authKnown) return;
+    if (user) void loadWishlist(user);
+    else { setItems([]); setLoading(false); }
+  }, [authKnown, user?.id]);
 
   const loadWishlist = async (_u: any) => {
     setLoading(true);

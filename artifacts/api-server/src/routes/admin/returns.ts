@@ -13,7 +13,7 @@ import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { readIdempotencyKey } from "../../lib/idempotency";
-import { param } from "../../lib/param";
+import { param, UUID_RE } from "../../lib/param";
 import { orderNumbersById } from "../../lib/order-number";
 
 // S11 (rules §5, §4 and §11, design note s11-returns §4): customer returns. Staff and owner look up a sale or order,
@@ -21,7 +21,6 @@ import { orderNumbersById } from "../../lib/order-number";
 // database checks every rule (quantity left, 14 days, payment split, box parts) and writes stock and money together.
 const router = Router();
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isQepik = (n: number) => Math.abs(Math.round(n * 100) - n * 100) < 1e-6;
 
 type ReturnBody = ReturnType<typeof CreateCustomerReturnBody.parse>;

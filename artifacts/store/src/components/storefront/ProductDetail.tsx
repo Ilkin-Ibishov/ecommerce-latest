@@ -5,7 +5,7 @@ import { Ruler, Flame } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
-import { createClient } from "@/lib/supabase/client";
+import { useStorefrontAuth } from "@/lib/auth/storefront-auth";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { toastCartAdd } from "@/hooks/use-toast";
 import { WishlistButton } from "./WishlistButton";
@@ -54,7 +54,7 @@ export default function ProductDetail({
   useEffect(() => {
     setComments(initialComments);
   }, [initialComments]);
-  const [user, setUser] = useState<any>(null);
+  const { user } = useStorefrontAuth();
   const { addItem, updateQty, getItemQty } = useCart();
   const { t } = useI18n();
 
@@ -79,13 +79,6 @@ export default function ProductDetail({
   useEffect(() => {
     setQty(cartQty > 0 ? cartQty : 1);
   }, [product.id, cartQty]);
-  const supabase = createClient();
-
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }: any) => setUser(data.user ?? null));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_: any, session: any) => setUser(session?.user ?? null));
-    return () => subscription.unsubscribe();
-  }, []);
 
   const hasValidPrice = typeof product.price === "number"
     ? Number.isFinite(product.price) && product.price > 0

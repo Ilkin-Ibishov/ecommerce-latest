@@ -31,23 +31,6 @@ vi.mock("@/hooks/use-toast", () => ({
 
 vi.mock("@/lib/i18n/context");
 
-// Recharts ResponsiveContainer relies on ResizeObserver/layout measurements not present in jsdom.
-vi.mock("recharts", () => ({
-  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => React.createElement("div", null, children),
-  LineChart: () => null,
-  Line: () => null,
-  XAxis: () => null,
-  YAxis: () => null,
-  CartesianGrid: () => null,
-  Tooltip: () => null,
-  PieChart: () => null,
-  Pie: () => null,
-  Cell: () => null,
-  Legend: () => null,
-  BarChart: () => null,
-  Bar: () => null,
-}));
-
 import ReportsPage from "@/pages/admin/ReportsPage";
 
 const h = React.createElement;
