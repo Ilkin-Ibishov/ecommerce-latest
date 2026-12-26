@@ -1,4 +1,4 @@
-import { Router } from "express";
+import type { Router } from "express";
 import { z } from "zod";
 import { orderNo, parseOrderNumberSearch } from "@workspace/common";
 import { requireAdmin } from "../../middlewares/requireAdmin";
@@ -6,8 +6,6 @@ import { ORDER_STATUSES } from "../../lib/order-status";
 import { sendDbError } from "../../lib/db-error";
 import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagination";
 import { UUID_RE as EXPORT_UUID_RE } from "../../lib/param";
-
-const router = Router();
 
 const CSV_FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
 
@@ -82,7 +80,8 @@ function buildExportOrderSearchOrFilter(rawSearch: string): string {
   return clauses.join(",");
 }
 
-// GET /admin/orders/export — CSV download (must be mounted before /:id routes)
+/** Register GET /admin/orders/export directly on the parent orders router (must be called before /:id routes). */
+export function registerOrdersExportRoutes(router: Router): void {
 router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawQuery: Record<string, unknown> = {};
@@ -159,5 +158,4 @@ router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void>
   res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
   res.send("\uFEFF" + csv); // BOM for Excel UTF-8
 });
-
-export default router;
+}

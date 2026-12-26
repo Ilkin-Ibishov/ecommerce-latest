@@ -15,14 +15,14 @@ import { parsePaginationQuery, parsePositiveIntParam } from "../../lib/paginatio
 import { fetchAgedOrderHolds } from "../../services/order-aged-holds";
 import { param } from "../../lib/param";
 import { zodErrorText } from "../../lib/zod-error";
-import ordersExportRouter, { csvCell, buildOrdersCsv } from "./orders-export";
+import { registerOrdersExportRoutes, csvCell, buildOrdersCsv } from "./orders-export";
 
 export { csvCell, buildOrdersCsv };
 
 const router = Router();
 
-// Mounted first so /admin/orders/export matches before any /:id route.
-router.use(ordersExportRouter);
+// Registered first so /admin/orders/export matches before any /:id route.
+registerOrdersExportRoutes(router);
 
 // GET /admin/orders/aged-holds — read-time list of pending/phone_verified orders holding stock past N hours (#440)
 router.get("/admin/orders/aged-holds", requireTeam, guard("GET /admin/orders/aged-holds"), async (req, res): Promise<void> => {

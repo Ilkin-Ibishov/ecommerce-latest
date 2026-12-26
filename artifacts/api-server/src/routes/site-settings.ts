@@ -17,7 +17,7 @@ import {
   validateColors,
   validateFonts,
 } from "../lib/site-settings-validation";
-import siteSettingsUploadRouter from "./site-settings-upload";
+import { registerSiteSettingsUploadRoutes } from "./site-settings-upload";
 
 export { isValidHsl, validateColors, validateFonts };
 
@@ -210,6 +210,6 @@ router.patch("/site-settings", requireAdmin, async (req, res): Promise<void> => 
   res.json(data);
 });
 
-router.use(siteSettingsUploadRouter);
+registerSiteSettingsUploadRoutes(router);
 
 export default router;

@@ -1,10 +1,9 @@
-import {
-  Router,
-  type IRouter,
-  type NextFunction,
-  type Request,
-  type RequestHandler,
-  type Response,
+import type {
+  IRouter,
+  NextFunction,
+  Request,
+  RequestHandler,
+  Response,
 } from "express";
 import multer from "multer";
 import type { Database } from "@workspace/supabase-types";
@@ -14,8 +13,6 @@ import { requireAdmin } from "../middlewares/requireAdmin";
 import { validateAndUpload, AssetValidationError, type AssetCategory } from "../lib/asset-uploader";
 import { deleteOwnedObjectByUrl } from "../lib/object-storage";
 import { reportRequestError } from "../lib/observability";
-
-const router: IRouter = Router();
 
 /** Category upload size caps — match asset-uploader.ts limits so oversized bodies are rejected before full buffering */
 const MAX_LOGO_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -118,12 +115,12 @@ async function handleAssetUpload(
   }
 }
 
-router.post("/site-settings/upload/logo", requireAdmin, uploadLogo, async (req, res): Promise<void> => {
-  await handleAssetUpload(req, res, "logo", "logo_url");
-});
+export function registerSiteSettingsUploadRoutes(router: IRouter): void {
+  router.post("/site-settings/upload/logo", requireAdmin, uploadLogo, async (req, res): Promise<void> => {
+    await handleAssetUpload(req, res, "logo", "logo_url");
+  });
 
-router.post("/site-settings/upload/favicon", requireAdmin, uploadFavicon, async (req, res): Promise<void> => {
-  await handleAssetUpload(req, res, "favicon", "favicon_url");
-});
-
-export default router;
+  router.post("/site-settings/upload/favicon", requireAdmin, uploadFavicon, async (req, res): Promise<void> => {
+    await handleAssetUpload(req, res, "favicon", "favicon_url");
+  });
+}
