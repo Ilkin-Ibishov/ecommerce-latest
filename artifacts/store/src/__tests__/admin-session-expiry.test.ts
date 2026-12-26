@@ -177,4 +177,57 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
       expect(mocks.signOut).toHaveBeenCalledTimes(1);
     });
   });
+
+  it("skips auth.getUser() and runs selectUserRole + /admin/me in parallel when getSession returns user + token", async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: { access_token: "tok-fast", user: { id: "admin-fast" } } } });
+    const events: string[] = [];
+    let resolveRole!: (v: unknown) => void;
+    let resolveMe!: (v: Response) => void;
+
+    mocks.from.mockReturnValue({
+      select: () => ({
+        eq: () => ({
+          single: () => {
+            events.push("role:start");
+            return new Promise((resolve) => {
+              resolveRole = resolve;
+            });
+          },
+        }),
+      }),
+    });
+    mocks.fetchMock.mockImplementation((input: string | URL | Request) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes("/admin/me")) {
+        events.push("me:start");
+        return new Promise<Response>((resolve) => {
+          resolveMe = resolve;
+        });
+      }
+      if (url.includes("/admin/inbox/count")) {
+        return Promise.resolve(new Response(JSON.stringify({ count: 0 }), { status: 200 }));
+      }
+      return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    });
+
+    const { hook } = memoryLocation({ path: "/admin" });
+    render(h(WouterRouter, { hook, children: h(AdminLayout, null, h("div", { "data-testid": "admin-child" }, "Dashboard Body")) }));
+
+    await waitFor(() => {
+      expect(events).toEqual(["role:start", "me:start"]);
+    });
+    expect(mocks.getUser).not.toHaveBeenCalled();
+
+    resolveRole({ data: { role: "admin" }, error: null });
+    resolveMe(
+      new Response(
+        JSON.stringify({ role: "admin", user_id: "admin-fast", store_role: null, permissions: [], features: { role_editor: false } }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("admin-child")).toBeTruthy();
+    });
+  });
 });

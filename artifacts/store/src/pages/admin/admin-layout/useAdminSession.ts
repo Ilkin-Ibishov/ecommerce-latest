@@ -9,9 +9,18 @@ import { identifyPostHogUser, resetPostHogUser } from "@/lib/posthog";
 import { toast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n/context";
 import { NO_ACCESS, legacyAccess, sameAccess, type AdminAccess } from "@/lib/admin-access";
-import { loadAdminAccess } from "./load-admin-access";
+import { fetchAdminMe, loadAdminAccess } from "./load-admin-access";
 
 export type AuthStatus = "checking" | "authed" | "unauthenticated" | "not_staff" | "courier" | "error";
+
+function isSessionMissingError(err: { status?: number; message?: string }): boolean {
+  const msg = err.message?.toLowerCase() ?? "";
+  return err.status === 401 || err.status === 403 || msg.includes("session") || msg.includes("jwt") || msg.includes("token");
+}
+
+function preloadAdminShell(): void {
+  void import("./AdminAuthedShell").catch(() => undefined);
+}
 
 export function useAdminSession() {
   const { t } = useI18n();
@@ -49,31 +58,52 @@ export function useAdminSession() {
     const supabase = createClient();
     const run = (async () => {
       try {
-        const {
-          data: { user },
-          error: userError,
-        } = await supabase.auth.getUser();
+        const sessionResult =
+          typeof supabase.auth.getSession === "function" ? await supabase.auth.getSession() : null;
         if (seq !== checkSeqRef.current) return;
 
-        if (userError) {
-          // Distinguish missing/expired session from transient network/auth failures.
-          const msg = userError.message?.toLowerCase() ?? "";
-          const isSessionMissing =
-            userError.status === 401 ||
-            userError.status === 403 ||
-            msg.includes("session") ||
-            msg.includes("jwt") ||
-            msg.includes("token");
-          clearSessionUser(isSessionMissing ? "unauthenticated" : "error");
+        if (sessionResult?.error) {
+          clearSessionUser(isSessionMissingError(sessionResult.error) ? "unauthenticated" : "error");
           return;
         }
 
-        if (!user) {
+        if (sessionResult && !sessionResult.data.session) {
           clearSessionUser("unauthenticated");
           return;
         }
 
-        const { data, error: roleError } = await selectUserRole(supabase, user.id);
+        const localSession = sessionResult?.data.session;
+        if (localSession?.access_token) {
+          preloadAdminShell();
+        }
+
+        let user: { id: string } | null =
+          localSession?.user?.id && localSession.access_token ? localSession.user : null;
+
+        if (!user) {
+          const {
+            data: { user: fetchedUser },
+            error: userError,
+          } = await supabase.auth.getUser();
+          if (seq !== checkSeqRef.current) return;
+
+          if (userError) {
+            clearSessionUser(isSessionMissingError(userError) ? "unauthenticated" : "error");
+            return;
+          }
+
+          if (!fetchedUser) {
+            clearSessionUser("unauthenticated");
+            return;
+          }
+          user = fetchedUser;
+          preloadAdminShell();
+        }
+
+        const [{ data, error: roleError }, meResult] = await Promise.all([
+          selectUserRole(supabase, user.id),
+          fetchAdminMe(),
+        ]);
         if (seq !== checkSeqRef.current) return;
 
         if (roleError && roleError.code !== "PGRST116") {
@@ -89,19 +119,17 @@ export function useAdminSession() {
         setSentryUser(user.id ?? null);
         identifyPostHogUser(user.id ?? null, { role: data?.role ?? null, surface: "admin" });
         if (data?.role === "admin" || data?.role === "staff") {
-          const loaded = await loadAdminAccess(data.role);
-          if (seq !== checkSeqRef.current) return;
           setUserRole(data.role);
           setUserId(user.id ?? null);
           setUserDisplayName(displayName);
-          if (loaded.kind === "not_team") {
+          if (meResult.kind === "not_team") {
             setAccess(NO_ACCESS);
             setAuthStatus("not_staff");
           } else {
             // An unreachable or failing /admin/me must not lock the panel (it did not depend on the API before): the
             // legacy view from users.role stands until a refresh on focus or navigation reads the real keys. The API
             // still checks every request.
-            const next = loaded.kind === "ok" ? loaded.access : legacyAccess(data.role);
+            const next = meResult.kind === "ok" ? meResult.access : legacyAccess(data.role);
             setAccess((prev) => (sameAccess(prev, next) ? prev : next));
             setSessionExpired(false);
             setAuthStatus("authed");
