@@ -237,8 +237,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Trigger revalidation on mount and on every route navigation
+  // Trigger revalidation on mount and route navigation only when the local cache is stale.
   useEffect(() => {
+    if (!isCacheStale()) return;
     const cleanup = revalidate();
     return cleanup;
   }, [location, revalidate]);

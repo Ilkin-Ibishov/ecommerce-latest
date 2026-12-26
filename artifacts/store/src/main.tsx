@@ -14,9 +14,16 @@ import { guardStoredSession } from "@/lib/supabase/session-guard";
 
 if (typeof window !== "undefined") {
   window.addEventListener("vite:preloadError", handleVitePreloadError);
+  const scheduleSentry = () => {
+    void initSentry();
+  };
+  if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(scheduleSentry, { timeout: 2000 });
+  } else {
+    setTimeout(scheduleSentry, 2000);
+  }
 }
 
-void initSentry();
 void initPostHog();
 
 // A Supabase client that never finishes starting would leave every page waiting (storefront and admin alike);
