@@ -27,7 +27,9 @@ const DEFAULT_API_ORIGIN = "https://api-production-df0115cb.up.railway.app";
 const STORE_HOME_PATHS = new Set(["/", "/az", "/ru", "/en"]);
 const STORE_HTML_PREFIXES = ["/az", "/ru", "/en", "/admin"];
 const BOOTSTRAP_TIMEOUT_MS = 800;
-const BOOTSTRAP_CACHE_TTL_SECONDS = 15;
+const BOOTSTRAP_REFRESH_TIMEOUT_MS = 5_000;
+const BOOTSTRAP_FRESH_MS = 15_000;
+const BOOTSTRAP_CACHE_MAX_AGE_SECONDS = 600;
 const STATIC_ASSET_EXT_RE =
   /\.(?:js|mjs|cjs|css|map|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|eot|json|xml|txt|pdf|webmanifest)$/i;
 
@@ -216,6 +218,10 @@ function buildHeroPreloadTag(rawUrl: string): string {
   return `<link rel="preload" as="image" fetchpriority="high" imagesrcset="${escapeHtmlAttr(srcSet)}" imagesizes="(max-width: 1023px) 100vw, 58vw">`;
 }
 
+export interface ExecutionContextLike {
+  waitUntil(promise: Promise<unknown>): void;
+}
+
 interface StoreBootstrapPayload {
   id?: string;
   slug?: string;
@@ -226,10 +232,90 @@ interface StoreBootstrapPayload {
   hero_image_url?: string | null;
 }
 
+interface CachedBootstrapEntry {
+  payload: StoreBootstrapPayload;
+  fetchedAt: number;
+}
+
+const inFlightBootstrapRefresh = new Map<string, Promise<void>>();
+
+async function fetchBootstrapFromOrigin(
+  upstream: string,
+  fetchImpl: typeof fetch,
+  timeoutMs: number,
+): Promise<{ kind: "ok"; payload: StoreBootstrapPayload } | { kind: "missing" } | { kind: "error" }> {
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    const res = await fetchImpl(upstream, {
+      headers: { Accept: "application/json" },
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+    if (res.status === 404) return { kind: "missing" };
+    if (!res.ok) return { kind: "error" };
+    const data = (await res.json()) as StoreBootstrapPayload;
+    if (!(data && typeof data === "object" && data.id)) return { kind: "error" };
+    return { kind: "ok", payload: data };
+  } catch {
+    return { kind: "error" };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function writeBootstrapCache(
+  cache: EdgeCache,
+  cacheKey: Request,
+  payload: StoreBootstrapPayload,
+): Promise<void> {
+  try {
+    const entry: CachedBootstrapEntry = { payload, fetchedAt: Date.now() };
+    await cache.put(
+      cacheKey,
+      new Response(JSON.stringify(entry), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": `public, max-age=${BOOTSTRAP_CACHE_MAX_AGE_SECONDS}`,
+        },
+      }),
+    );
+  } catch {
+    // Ignore cache write failures so bootstrap still succeeds.
+  }
+}
+
+function scheduleBootstrapRefresh(
+  upstream: string,
+  cache: EdgeCache,
+  cacheKey: Request,
+  fetchImpl: typeof fetch,
+  ctx?: ExecutionContextLike,
+): void {
+  let refresh = inFlightBootstrapRefresh.get(upstream);
+  if (!refresh) {
+    refresh = fetchBootstrapFromOrigin(upstream, fetchImpl, BOOTSTRAP_REFRESH_TIMEOUT_MS)
+      .then(async (result) => {
+        if (result.kind === "ok") {
+          await writeBootstrapCache(cache, cacheKey, result.payload);
+        }
+      })
+      .catch(() => {
+        // Keep stale cache entry if background refresh fails.
+      })
+      .finally(() => {
+        inFlightBootstrapRefresh.delete(upstream);
+      });
+    inFlightBootstrapRefresh.set(upstream, refresh);
+  }
+  ctx?.waitUntil(refresh);
+}
+
 async function fetchStoreBootstrap(
   host: string,
   apiOrigin: string,
   fetchImpl: typeof fetch,
+  ctx?: ExecutionContextLike,
 ): Promise<StoreBootstrapPayload | "missing" | null> {
   const base = apiOrigin.trim().replace(/\/+$/, "");
   const upstream = `${base}/api/public/store-by-host?host=${encodeURIComponent(host)}`;
@@ -240,9 +326,19 @@ async function fetchStoreBootstrap(
     try {
       const cached = await cache.match(cacheKey);
       if (cached) {
-        const cachedData = (await cached.json()) as StoreBootstrapPayload;
-        if (cachedData && typeof cachedData === "object" && cachedData.id) {
-          return cachedData;
+        const raw = (await cached.json()) as Partial<CachedBootstrapEntry> & StoreBootstrapPayload;
+        const payload =
+          raw?.payload && typeof raw.payload === "object" && raw.payload.id
+            ? raw.payload
+            : raw?.id
+              ? raw
+              : null;
+        const fetchedAt = typeof raw?.fetchedAt === "number" ? raw.fetchedAt : 0;
+        if (payload && payload.id) {
+          if (Date.now() - fetchedAt > BOOTSTRAP_FRESH_MS) {
+            scheduleBootstrapRefresh(upstream, cache, cacheKey, fetchImpl, ctx);
+          }
+          return payload;
         }
       }
     } catch {
@@ -250,40 +346,14 @@ async function fetchStoreBootstrap(
     }
   }
 
-  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), BOOTSTRAP_TIMEOUT_MS) : null;
-  try {
-    const res = await fetchImpl(upstream, {
-      headers: { Accept: "application/json" },
-      ...(controller ? { signal: controller.signal } : {}),
-    });
-    if (res.status === 404) return "missing";
-    if (!res.ok) return null;
-    const data = (await res.json()) as StoreBootstrapPayload;
-    if (!(data && typeof data === "object" && data.id)) return null;
+  const result = await fetchBootstrapFromOrigin(upstream, fetchImpl, BOOTSTRAP_TIMEOUT_MS);
+  if (result.kind === "missing") return "missing";
+  if (result.kind === "error") return null;
 
-    if (cache && cacheKey) {
-      try {
-        await cache.put(
-          cacheKey,
-          new Response(JSON.stringify(data), {
-            status: 200,
-            headers: {
-              "Content-Type": "application/json",
-              "Cache-Control": `public, max-age=${BOOTSTRAP_CACHE_TTL_SECONDS}`,
-            },
-          }),
-        );
-      } catch {
-        // Ignore cache write failures so bootstrap still succeeds.
-      }
-    }
-    return data;
-  } catch {
-    return null;
-  } finally {
-    if (timer) clearTimeout(timer);
+  if (cache && cacheKey) {
+    await writeBootstrapCache(cache, cacheKey, result.payload);
   }
+  return result.payload;
 }
 
 function injectEdgeBootstrap(
@@ -363,6 +433,7 @@ export async function handleRequest(
   request: Request,
   env: WorkerEnv,
   fetchImpl: typeof fetch = fetch,
+  ctx?: ExecutionContextLike,
 ): Promise<Response> {
   const url = new URL(request.url);
   if (isPostHogIngestPath(url.pathname)) {
@@ -460,7 +531,7 @@ export async function handleRequest(
   if (!platform && request.method === "GET" && isStoreHtmlRoute(url.pathname)) {
     const [assetRes, bootstrap] = await Promise.all([
       env.ASSETS.fetch(request),
-      fetchStoreBootstrap(host, apiOrigin, fetchImpl),
+      fetchStoreBootstrap(host, apiOrigin, fetchImpl, ctx),
     ]);
     const to = pairRedirect(host, platform, bootstrap);
     if (to) {
@@ -489,7 +560,7 @@ export async function handleRequest(
 }
 
 export default {
-  fetch(request: Request, env: WorkerEnv): Promise<Response> {
-    return handleRequest(request, env);
+  fetch(request: Request, env: WorkerEnv, ctx?: ExecutionContextLike): Promise<Response> {
+    return handleRequest(request, env, fetch, ctx);
   },
 };
