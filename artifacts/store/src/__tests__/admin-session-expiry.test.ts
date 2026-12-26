@@ -90,9 +90,12 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
     const { hook } = memoryLocation({ path: "/admin" });
     render(h(WouterRouter, { hook, children: h(AdminLayout, null, h("div", { "data-testid": "admin-child" }, "Dashboard Body")) }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("admin-child")).toBeTruthy();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("admin-child")).toBeTruthy();
+      },
+      { timeout: 5000 },
+    );
 
     act(() => {
       mocks.authCallback?.("SIGNED_OUT", null);
@@ -108,9 +111,12 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
     const { hook } = memoryLocation({ path: "/admin" });
     render(h(WouterRouter, { hook, children: h(AdminLayout, null, h("div", { "data-testid": "admin-child" }, "Dashboard Body")) }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("admin-child")).toBeTruthy();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("admin-child")).toBeTruthy();
+      },
+      { timeout: 5000 },
+    );
 
     act(() => {
       window.dispatchEvent(new CustomEvent(ADMIN_UNAUTHORIZED_EVENT));
@@ -149,9 +155,12 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
     const { hook } = memoryLocation({ path: "/admin" });
     render(h(WouterRouter, { hook, children: h(AdminLayout, null, h("div", { "data-testid": "admin-child" }, "Dashboard Body")) }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("admin-child")).toBeTruthy();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("admin-child")).toBeTruthy();
+      },
+      { timeout: 5000 },
+    );
 
     const accountTrigger = document.querySelector("#admin-sidebar button[aria-haspopup='menu']") as HTMLButtonElement;
     expect(accountTrigger).toBeTruthy();

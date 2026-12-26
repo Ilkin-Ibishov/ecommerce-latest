@@ -134,16 +134,16 @@ afterEach(() => {
 });
 
 describe("CounterPage focus on menu toggle (#616)", () => {
-  it("9: refocuses the product search after opening or hiding from the top-bar toggle", () => {
+  it("9: refocuses the product search after opening or hiding from the top-bar toggle", async () => {
     const loc = memoryLocation({ path: "/admin/counter", record: true });
-    const { getByTestId } = render(
+    const { findByTestId } = render(
       <Router hook={loc.hook} searchHook={loc.searchHook}>
         <AdminLayout>
           <CounterPage />
         </AdminLayout>
       </Router>,
     );
-    const input = getByTestId("counter-lookup");
+    const input = await findByTestId("counter-lookup", {}, { timeout: 5000 });
     const topBarToggle = document.querySelector("header button[aria-controls='admin-sidebar']") as HTMLButtonElement;
 
     expect(mocks.lookupFocus).not.toHaveBeenCalled();
@@ -159,16 +159,16 @@ describe("CounterPage focus on menu toggle (#616)", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  it("refocuses the product search when hiding via the single top-bar toggle (no duplicate sidebar button)", () => {
+  it("refocuses the product search when hiding via the single top-bar toggle (no duplicate sidebar button)", async () => {
     const loc = memoryLocation({ path: "/admin/counter", record: true });
-    const { getByTestId } = render(
+    const { findByTestId } = render(
       <Router hook={loc.hook} searchHook={loc.searchHook}>
         <AdminLayout>
           <CounterPage />
         </AdminLayout>
       </Router>,
     );
-    const input = getByTestId("counter-lookup");
+    const input = await findByTestId("counter-lookup", {}, { timeout: 5000 });
     const topBarToggle = document.querySelector("header button[aria-controls='admin-sidebar']") as HTMLButtonElement;
     const sidebarHide = document.querySelector("#admin-sidebar button[aria-controls='admin-sidebar']");
 

@@ -7,6 +7,7 @@ type Dict = Record<string, unknown>;
 interface I18nContextValue {
   locale: string;
   t: (key: TranslationKey) => string;
+  ready: boolean;
 }
 
 function makeT(dict: Dict): (key: TranslationKey) => string {
@@ -46,6 +47,7 @@ const adminLoaders: Record<string, () => Promise<{ default: Dict }>> = {
 const I18nContext = createContext<I18nContextValue>({
   locale: "az",
   t: makeT(azStorefront),
+  ready: true,
 });
 
 export function I18nProvider({
@@ -102,7 +104,8 @@ export function I18nProvider({
     return admin ? { ...base, Admin: admin } : base;
   }, [normalized, includeAdmin, loadedStorefront[normalized], loadedAdmin[normalized]]);
 
-  const value = useMemo(() => ({ locale, t: makeT(dict) }), [locale, dict]);
+  const ready = Boolean(loadedStorefront[normalized]) && (!includeAdmin || Boolean(loadedAdmin[normalized]));
+  const value = useMemo(() => ({ locale, t: makeT(dict), ready }), [locale, dict, ready]);
 
   return (
     <I18nContext.Provider value={value}>
