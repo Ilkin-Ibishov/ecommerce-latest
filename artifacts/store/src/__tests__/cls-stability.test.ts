@@ -38,6 +38,10 @@ vi.mock("wouter");
 import { HeaderBrand } from "@/components/storefront/header/HeaderBrand";
 import StorefrontFooter from "@/components/storefront/Footer";
 import HomePage from "@/pages/storefront/HomePage";
+import { TodayTiles } from "@/pages/admin/dashboard/TodayTiles";
+import { TodayQueue } from "@/pages/admin/dashboard/TodayQueue";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 const h = React.createElement;
 
@@ -60,5 +64,34 @@ describe("CLS stability attributes and placeholders", () => {
     const view = render(h(HomePage, { locale: "az" }));
     const placeholder = view.container.querySelector('[aria-busy="true"]');
     expect(placeholder?.className).toContain("min-h-[100dvh]");
+  });
+
+  it("reserves fixed tile and queue dimensions during loading and places OnboardingChecklist below TodayQueue", () => {
+    const tiles = render(
+      h(TodayTiles, { today: null, yesterday: null, loading: true, failed: false, lowStockCount: 0 }),
+    );
+    expect(tiles.container.textContent).toBe("");
+    const tileEls = [...tiles.container.querySelectorAll('[aria-hidden="true"] > div')];
+    expect(tileEls).toHaveLength(3);
+    for (const el of tileEls) {
+      expect(el.className).toContain("min-h-[116px]");
+    }
+
+    const queue = render(h(TodayQueue, { items: [], loading: true, signalsFailed: false }));
+    const queueBox = queue.container.querySelector(".border-t.border-border");
+    expect(queueBox?.className).toContain("min-h-[216px]");
+
+    const dashboardSrc = readFileSync(
+      resolve(__dirname, "../pages/admin/DashboardPage.tsx"),
+      "utf8",
+    );
+    const tilesPos = dashboardSrc.indexOf("<TodayTiles");
+    const queuePos = dashboardSrc.indexOf("<TodayQueue");
+    const attentionPos = dashboardSrc.indexOf("<AttentionList");
+    const checklistPos = dashboardSrc.indexOf("<OnboardingChecklist");
+    expect(tilesPos).toBeGreaterThan(-1);
+    expect(queuePos).toBeGreaterThan(tilesPos);
+    expect(attentionPos).toBeGreaterThan(queuePos);
+    expect(checklistPos).toBeGreaterThan(queuePos);
   });
 });

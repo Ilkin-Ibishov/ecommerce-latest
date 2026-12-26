@@ -100,6 +100,7 @@ describe("frontend PostHog wrapper", () => {
         person_profiles: "identified_only",
         capture_pageview: false,
         capture_pageleave: true,
+        disable_surveys: true,
         disable_session_recording: false,
         session_recording: expect.objectContaining({
           maskAllInputs: true,
@@ -280,5 +281,30 @@ describe("frontend PostHog wrapper", () => {
     observer.disconnect();
 
     expect(observedMatches).toEqual([true]);
+  });
+
+  it("disables surveys everywhere and disables session recording on /admin routes", async () => {
+    vi.stubEnv("VITE_POSTHOG_KEY", "phc_admin_key");
+    const fake = makeFakePostHog();
+    const originalLocation = window.location;
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { pathname: "/admin/orders", origin: "https://shop.example" },
+    });
+    try {
+      await initPostHog(async () => ({ default: fake }));
+      expect(fake.init).toHaveBeenCalledWith(
+        "phc_admin_key",
+        expect.objectContaining({
+          disable_surveys: true,
+          disable_session_recording: true,
+        }),
+      );
+    } finally {
+      Object.defineProperty(window, "location", {
+        configurable: true,
+        value: originalLocation,
+      });
+    }
   });
 });
