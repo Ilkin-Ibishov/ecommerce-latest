@@ -36,7 +36,7 @@ export function HeroControls({
             onClick={() => onPick(i)}
             aria-label={`Slide ${i + 1}`}
             aria-current={i === current ? "true" : undefined}
-            className="group grid h-8 place-items-center px-1 focus-visible:outline-none"
+            className="group grid h-8 min-w-6 place-items-center px-1 focus-visible:outline-none"
           >
             <span
               className={cn(

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   getProxyUrl,
+  getSafeProxyUrl,
   getProxyLogoUrl,
   extractOriginalUrl,
   PRESETS,
@@ -238,6 +239,22 @@ describe("getProxyLogoUrl", () => {
     expect(getProxyLogoUrl("/assets/logo.png")).toBe("/assets/logo.png");
     const already = "https://wsrv.nl/?url=https%3A%2F%2Fcdn.example.com%2Flogo.png&w=128";
     expect(getProxyLogoUrl(already)).toBe(already);
+  });
+});
+
+describe("getSafeProxyUrl", () => {
+  it("proxies raster HTTP/HTTPS URLs with the given preset and skips non-proxyable URLs", () => {
+    const proxied = getSafeProxyUrl("https://images.unsplash.com/photo-1.jpg", "thumbnail");
+    const parsed = new URL(proxied);
+    expect(parsed.origin + "/").toBe("https://wsrv.nl/");
+    expect(parsed.searchParams.get("w")).toBe("300");
+    expect(parsed.searchParams.get("h")).toBe("300");
+    expect(parsed.searchParams.get("fit")).toBe("cover");
+
+    expect(getSafeProxyUrl("https://cdn.example.com/icon.svg", "thumbnail")).toBe("https://cdn.example.com/icon.svg");
+    expect(getSafeProxyUrl("data:image/png;base64,abc", "thumbnail")).toBe("data:image/png;base64,abc");
+    expect(getSafeProxyUrl("blob:https://example.com/123", "thumbnail")).toBe("blob:https://example.com/123");
+    expect(getSafeProxyUrl("/assets/cat.png", "thumbnail")).toBe("/assets/cat.png");
   });
 });
 

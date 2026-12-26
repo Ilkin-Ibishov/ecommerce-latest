@@ -54,20 +54,34 @@ export function getProxyWidthUrl(rawUrl: string, width: number, quality = 80): s
   return `${WSRV_BASE}?${params.toString()}`;
 }
 
+function isProxyableHttpUrl(rawUrl: string): boolean {
+  if (!rawUrl || rawUrl.startsWith("data:") || rawUrl.startsWith("blob:") || rawUrl.includes("wsrv.nl")) {
+    return false;
+  }
+  if (!/^https?:\/\//i.test(rawUrl)) return false;
+  try {
+    if (new URL(rawUrl).pathname.toLowerCase().endsWith(".svg")) return false;
+  } catch {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Proxy an image through wsrv.nl using a preset, while skipping inline data/blob URLs,
+ * SVGs, relative assets, and URLs already routed through wsrv.nl.
+ */
+export function getSafeProxyUrl(rawUrl: string, preset: ImagePreset): string {
+  if (!isProxyableHttpUrl(rawUrl)) return rawUrl;
+  return getProxyUrl(rawUrl, preset);
+}
+
 /**
  * Resize raster store logos via wsrv.nl while skipping inline data/blob URLs, SVGs,
  * relative assets, and URLs already routed through wsrv.nl.
  */
 export function getProxyLogoUrl(rawUrl: string, width = 128): string {
-  if (!rawUrl || rawUrl.startsWith("data:") || rawUrl.startsWith("blob:") || rawUrl.includes("wsrv.nl")) {
-    return rawUrl;
-  }
-  if (!/^https?:\/\//i.test(rawUrl)) return rawUrl;
-  try {
-    if (new URL(rawUrl).pathname.toLowerCase().endsWith(".svg")) return rawUrl;
-  } catch {
-    return rawUrl;
-  }
+  if (!isProxyableHttpUrl(rawUrl)) return rawUrl;
   return getProxyWidthUrl(rawUrl, width);
 }
 

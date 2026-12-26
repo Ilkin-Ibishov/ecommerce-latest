@@ -43,7 +43,7 @@ describe("Storefront homepage & header UX polish", () => {
 
   it("renders LocaleSwitcher compact variant as a toggleable dropdown that closes on Escape", () => {
     const view = render(h(LocaleSwitcher, { currentLocale: "az" }));
-    const trigger = view.getByRole("button", { name: "StoreChrome.drawer.language" });
+    const trigger = view.getByRole("button", { name: "AZ — StoreChrome.drawer.language" });
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     expect(view.queryByRole("button", { name: "Switch to RU" })).toBeNull();
 
@@ -66,7 +66,11 @@ describe("Storefront homepage & header UX polish", () => {
     const view = render(h(HeroCarousel, { locale: "az", banners }));
     expect(view.container.textContent).not.toContain("1 / 2");
     expect(view.getByRole("heading", { level: 1 }).textContent).toBe("Banner One");
-    expect(view.getByRole("button", { name: "Slide 1" })).toBeTruthy();
-    expect(view.getByRole("button", { name: "Slide 2" })).toBeTruthy();
+    const slide1 = view.getByRole("button", { name: "Slide 1" });
+    const slide2 = view.getByRole("button", { name: "Slide 2" });
+    expect(slide1).toBeTruthy();
+    expect(slide2).toBeTruthy();
+    expect(slide1.className).toContain("min-w-6");
+    expect(slide1.className).toContain("h-8");
   });
 });
