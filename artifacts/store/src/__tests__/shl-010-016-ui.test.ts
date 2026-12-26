@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import React from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, waitFor, screen, cleanup, act } from "@testing-library/react";
 import { Router as WouterRouter } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
@@ -56,6 +57,10 @@ function RoleConsumerProbe() {
   return React.createElement("div", { "data-testid": "role-probe" }, `${loading}:${isOwner}:${userId}`);
 }
 
+beforeAll(async () => {
+  await import("@/pages/admin/admin-layout/AdminAuthedShell");
+}, 30_000);
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.usersQueryCount = 0;
@@ -87,7 +92,14 @@ describe("SHL-010 & SHL-016", () => {
     });
 
     const { hook } = memoryLocation({ path: "/admin" });
-    render(React.createElement(WouterRouter, { hook, children: React.createElement(DashboardPage) }));
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      React.createElement(
+        QueryClientProvider,
+        { client: qc },
+        React.createElement(WouterRouter, { hook, children: React.createElement(DashboardPage) }),
+      ),
+    );
 
     await waitFor(() => {
       expect(document.querySelector('a[href="/admin/inventory?filter=low_stock"]')).toBeTruthy();
@@ -114,10 +126,13 @@ describe("SHL-010 & SHL-016", () => {
       React.createElement(WouterRouter, { hook: loc.hook, children: React.createElement(AdminLayout, null, React.createElement(RoleConsumerProbe)) }),
     );
 
-    await waitFor(() => {
-      expect(screen.getByTestId("role-probe").textContent).toBe("false:true:admin-42");
-      expect(inboxCalls).toBe(1);
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("role-probe").textContent).toBe("false:true:admin-42");
+        expect(inboxCalls).toBe(1);
+      },
+      { timeout: 5000 },
+    );
     expect(mocks.usersQueryCount).toBe(1);
 
     await act(async () => {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useProxiedLogo } from "@/lib/hooks/useProxiedLogo";
 import { cn } from "@/lib/utils";
 
 /**
@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
  * on the shop's accent colour. Decorative; the name is always written next to it.
  */
 export function BrandMark({ name, logoUrl, className }: { name: string; logoUrl?: string | null; className?: string }) {
-  const [broken, setBroken] = useState(false);
+  const { src: imgSrc, broken, onError } = useProxiedLogo(logoUrl);
   const initial = Array.from(name.trim())[0]?.toLocaleUpperCase("az") ?? "";
   return (
     <span
@@ -17,7 +17,12 @@ export function BrandMark({ name, logoUrl, className }: { name: string; logoUrl?
       )}
     >
       {logoUrl && !broken ? (
-        <img src={logoUrl} alt="" className="size-full bg-background object-contain" onError={() => setBroken(true)} />
+        <img
+          src={imgSrc}
+          alt=""
+          className="size-full bg-background object-contain"
+          onError={onError}
+        />
       ) : (
         initial
       )}

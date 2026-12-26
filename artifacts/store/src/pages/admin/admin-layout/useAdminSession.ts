@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { selectUserRole } from "@/lib/queries/admin-reads";
 import { apiUrl } from "@/lib/api";
@@ -29,6 +30,9 @@ export function useAdminSession() {
   const authed = authStatus === "authed";
   const checkSeqRef = useRef(0);
   const verifyInFlightRef = useRef<Promise<void> | null>(null);
+  const queryClient = useContext(QueryClientContext);
+  const queryClientRef = useRef(queryClient);
+  queryClientRef.current = queryClient;
 
   const clearSessionUser = useCallback((nextStatus: AuthStatus) => {
     setUserRole(null);
@@ -198,6 +202,7 @@ export function useAdminSession() {
       setAccess(NO_ACCESS);
       setInboxCount(0);
       clearSessionUser("unauthenticated");
+      queryClientRef.current?.removeQueries({ queryKey: ["admin"] });
     };
 
     const {
@@ -242,6 +247,7 @@ export function useAdminSession() {
       setAccess(NO_ACCESS);
       setInboxCount(0);
       clearSessionUser("unauthenticated");
+      queryClientRef.current?.removeQueries({ queryKey: ["admin"] });
       if (redirectTo) {
         window.location.href = redirectTo;
       }

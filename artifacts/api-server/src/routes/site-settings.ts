@@ -21,6 +21,7 @@ import { isAllowedSiteAssetSettingUrl } from "../lib/pwa-icon-fetch";
 import { platformStatus } from "../middlewares/platformStatus";
 import { hslContrastRatio, MIN_CONTRAST_SAVE, parseHsl } from "@workspace/color-contrast";
 import { reportRequestError } from "../lib/observability";
+import { setPublicStorefrontCache } from "../lib/public-cache";
 
 const router: IRouter = Router();
 
@@ -202,6 +203,7 @@ router.get("/site-settings", platformStatus("storefront_read"), async (req, res)
     return;
   }
 
+  setPublicStorefrontCache(res);
   res.json({ ...data, gift });
 });
 

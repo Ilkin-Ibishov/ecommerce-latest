@@ -23,8 +23,13 @@
     "run_worker_first": [
       "/",
       "/az",
+      "/az/*",
       "/ru",
+      "/ru/*",
       "/en",
+      "/en/*",
+      "/admin",
+      "/admin/*",
       "/robots.txt",
       "/sitemap.xml",
       "/manifest.json",

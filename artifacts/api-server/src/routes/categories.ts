@@ -3,6 +3,7 @@ import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
 import { param } from "../lib/param";
 import { visibleProductCounts, loadCategories, publicCategory } from "../lib/category-reads";
+import { setPublicStorefrontCache } from "../lib/public-cache";
 
 const router = Router();
 
@@ -93,6 +94,7 @@ router.get("/categories/:slug/products", platformStatus("storefront_read"), asyn
 router.get("/categories", platformStatus("storefront_read"), async (req, res) => {
   const admin = storeDb(req);
   const [{ rows, visible }, counts] = await Promise.all([loadCategories(admin), visibleProductCounts(admin)]);
+  setPublicStorefrontCache(res);
   return res.json(
     rows.filter((r) => visible.has(r.id)).map((r) => ({ ...publicCategory(r), product_count: counts.get(r.id) ?? 0 })),
   );

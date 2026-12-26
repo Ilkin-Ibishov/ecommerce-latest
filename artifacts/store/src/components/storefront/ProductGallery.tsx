@@ -125,6 +125,7 @@ export default function ProductGallery({ images, title = "", badge }: ProductGal
                     preset="gallery"
                     alt={img.alt_text || title}
                     loading={i === 0 ? "eager" : "lazy"}
+                    fetchPriority={i === 0 ? "high" : undefined}
                     onLoad={i === 0 ? onFirstLoad : undefined}
                     className="h-full w-full object-contain"
                   />

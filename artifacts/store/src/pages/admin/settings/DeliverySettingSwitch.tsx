@@ -3,6 +3,7 @@ import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/context";
 import { useStoreSetting } from "@/lib/hooks/useStoreSetting";
+import { invalidateSettingsCache } from "@/lib/settings/context";
 import { Switch } from "@/components/ui/switch";
 import { Notice } from "@/components/ui/notice";
 
@@ -39,6 +40,7 @@ export function DeliverySettingSwitch({ settingKey, labelKey, hintKey, defaultOn
         method: "PATCH",
         body: JSON.stringify({ [settingKey]: next ? "true" : "false" }),
       });
+      invalidateSettingsCache();
       setOverride(next);
     } catch {
       setError(t("Admin.Common.error"));
