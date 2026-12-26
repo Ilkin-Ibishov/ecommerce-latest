@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Toaster } from "@/components/ui/toaster";
 import { CartProvider } from "@/lib/cart/context";
+import { StorefrontAuthProvider } from "@/lib/auth/storefront-auth";
 import { I18nProvider } from "@/lib/i18n/context";
 import { SettingsProvider } from "@/lib/settings/context";
 import { ThemeApplier } from "@/lib/settings/ThemeApplier";
@@ -251,25 +252,27 @@ function AdminRoutes() {
 
 function StorefrontRoutes({ locale }: { locale: string }) {
   return (
-    <StorefrontLayout locale={locale}>
-      <Switch>
-        <Route path={`/${locale}`}>{() => <HomePage locale={locale} />}</Route>
-        <Route path={`/${locale}/products`}>{() => <ProductsPage locale={locale} />}</Route>
-        <Route path={`/${locale}/products/:slug`}>{(params) => <ProductPage locale={locale} slug={params.slug} />}</Route>
-        <Route path={`/${locale}/categories`}>{() => <CategoriesPage locale={locale} />}</Route>
-        <Route path={`/${locale}/categories/:slug`}>{(params) => <CategoryPage locale={locale} slug={params.slug} />}</Route>
-        <Route path={`/${locale}/search`}>{() => <SearchPage locale={locale} />}</Route>
-        <Route path={`/${locale}/checkout`}>{() => <CheckoutPage locale={locale} />}</Route>
-        <Route path={`/${locale}/profile`}>{() => <ProfilePage locale={locale} />}</Route>
-        <Route path={`/${locale}/orders/:shortId`}>{(params) => <OrderTrackingPage locale={locale} shortId={params.shortId} />}</Route>
-        <Route path={`/${locale}/wishlist`}>{() => <WishlistPage locale={locale} />}</Route>
-        <Route path={`/${locale}/policies/delivery`}>{() => <DeliveryPage locale={locale} />}</Route>
-        <Route path={`/${locale}/policies/returns`}>{() => <ReturnsPage locale={locale} />}</Route>
-        <Route path={`/${locale}/policies/terms`}>{() => <TermsPage locale={locale} />}</Route>
-        <Route path={`/${locale}/page/:slug`}>{(params) => <CmsPage locale={locale} slug={params.slug} />}</Route>
-        <Route>{() => <NotFound locale={locale} />}</Route>
-      </Switch>
-    </StorefrontLayout>
+    <StorefrontAuthProvider>
+      <StorefrontLayout locale={locale}>
+        <Switch>
+          <Route path={`/${locale}`}>{() => <HomePage locale={locale} />}</Route>
+          <Route path={`/${locale}/products`}>{() => <ProductsPage locale={locale} />}</Route>
+          <Route path={`/${locale}/products/:slug`}>{(params) => <ProductPage locale={locale} slug={params.slug} />}</Route>
+          <Route path={`/${locale}/categories`}>{() => <CategoriesPage locale={locale} />}</Route>
+          <Route path={`/${locale}/categories/:slug`}>{(params) => <CategoryPage locale={locale} slug={params.slug} />}</Route>
+          <Route path={`/${locale}/search`}>{() => <SearchPage locale={locale} />}</Route>
+          <Route path={`/${locale}/checkout`}>{() => <CheckoutPage locale={locale} />}</Route>
+          <Route path={`/${locale}/profile`}>{() => <ProfilePage locale={locale} />}</Route>
+          <Route path={`/${locale}/orders/:shortId`}>{(params) => <OrderTrackingPage locale={locale} shortId={params.shortId} />}</Route>
+          <Route path={`/${locale}/wishlist`}>{() => <WishlistPage locale={locale} />}</Route>
+          <Route path={`/${locale}/policies/delivery`}>{() => <DeliveryPage locale={locale} />}</Route>
+          <Route path={`/${locale}/policies/returns`}>{() => <ReturnsPage locale={locale} />}</Route>
+          <Route path={`/${locale}/policies/terms`}>{() => <TermsPage locale={locale} />}</Route>
+          <Route path={`/${locale}/page/:slug`}>{(params) => <CmsPage locale={locale} slug={params.slug} />}</Route>
+          <Route>{() => <NotFound locale={locale} />}</Route>
+        </Switch>
+      </StorefrontLayout>
+    </StorefrontAuthProvider>
   );
 }
 

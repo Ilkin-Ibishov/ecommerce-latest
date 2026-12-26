@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { BookmarkCheck, ClipboardCheck, Plus, RotateCcw } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { formatMoney } from "./format";
+import { formatAzn as formatMoney } from "@/lib/format-money";
 
 import { dButtonVariants } from "@/components/ui/button";
 interface Props {

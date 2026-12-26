@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { ChevronDown, Check, RotateCcw } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { useCart } from "@/lib/cart/context";
+import { dateLocaleFor } from "@/lib/format-date";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { OrderProgressBars } from "./OrderProgressBars";
@@ -20,8 +21,6 @@ const STATUS_LABEL_KEYS: Record<string, string> = {
   refused_at_delivery: "OrderTracking.statusRefusedAtDelivery",
   cancelled: "OrderTracking.statusCancelled",
 };
-
-const LOCALE_MAP: Record<string, string> = { az: "az-AZ", ru: "ru-RU", en: "en-US" };
 
 /**
  * One order in the account (Account + MShopAccount boards): number and date, item count and total, the
@@ -44,7 +43,7 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
   const statusText = STATUS_LABEL_KEYS[status] ? t(STATUS_LABEL_KEYS[status]) : status;
   const lines: any[] = order.order_items ?? [];
   const itemCount = lines.reduce((n, i) => n + Number(i.quantity || 0), 0);
-  const dateLocale = LOCALE_MAP[locale] ?? "en-US";
+  const dateLocale = dateLocaleFor(locale);
   const created = new Date(order.created_at).toLocaleDateString(dateLocale, { day: "numeric", month: "long" });
 
   const handleReorder = async (e: React.MouseEvent) => {

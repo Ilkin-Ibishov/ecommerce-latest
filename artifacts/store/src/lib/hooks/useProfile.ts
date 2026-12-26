@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useStorefrontAuth } from "@/lib/auth/storefront-auth";
 import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
 import { userFetch } from "@/lib/user-fetch";
@@ -13,6 +14,7 @@ export function useProfile() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const { user, authKnown } = useStorefrontAuth();
   const supabase = createClient();
 
   const fetchProfile = useCallback(async () => {
@@ -27,13 +29,10 @@ export function useProfile() {
   }, []);
 
   useEffect(() => {
-    fetchProfile();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_: any, session: any) => {
-      if (session) fetchProfile();
-      else { setProfile(null); setLoading(false); }
-    });
-    return () => subscription.unsubscribe();
-  }, [fetchProfile]);
+    if (!authKnown) return;
+    if (user) void fetchProfile();
+    else { setProfile(null); setLoading(false); }
+  }, [authKnown, user?.id, fetchProfile]);
 
   const updateProfile = useCallback(async (updates: Partial<Pick<UserProfile, "full_name" | "default_address">>) => {
     setSaving(true);

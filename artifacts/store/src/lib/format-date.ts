@@ -1,4 +1,15 @@
 /** Admin date formats: dd.MM.yyyy for every locale (AZ/RU/EN), 24-hour time. */
+export const DATE_LOCALE_MAP: Record<string, string> = {
+  az: "az-AZ",
+  ru: "ru-RU",
+  en: "en-US",
+};
+
+/** BCP 47 locale tag for storefront `toLocaleDateString` calls. */
+export function dateLocaleFor(locale: string): string {
+  return DATE_LOCALE_MAP[locale] ?? "en-US";
+}
+
 function pad(n: number): string {
   return String(n).padStart(2, "0");
 }
