@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { tryHandleChunkError } from "@/lib/sentry";
 import type { TranslationKey } from "./messages";
 import azStorefront from "./messages/az/storefront";
 
@@ -60,7 +61,9 @@ export function I18nProvider({
   children: ReactNode;
 }) {
   const normalized = locale === "ru" || locale === "en" ? locale : "az";
+  const loadKey = `${normalized}:${includeAdmin ? 1 : 0}`;
   const [, setVersion] = useState(0);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof document !== "undefined" && locale) {
@@ -88,14 +91,23 @@ export function I18nProvider({
     }
 
     if (tasks.length > 0) {
-      Promise.all(tasks).then(() => {
-        if (!cancelled) setVersion((v) => v + 1);
-      });
+      setFailedKey((cur) => (cur === loadKey ? null : cur));
+      Promise.all(tasks)
+        .then(() => {
+          if (!cancelled) {
+            setFailedKey(null);
+            setVersion((v) => v + 1);
+          }
+        })
+        .catch((err: unknown) => {
+          tryHandleChunkError(err);
+          if (!cancelled) setFailedKey(loadKey);
+        });
     }
     return () => {
       cancelled = true;
     };
-  }, [normalized, includeAdmin]);
+  }, [normalized, includeAdmin, loadKey]);
 
   const dict = useMemo(() => {
     const base = loadedStorefront[normalized] ?? azStorefront;
@@ -104,7 +116,8 @@ export function I18nProvider({
     return admin ? { ...base, Admin: admin } : base;
   }, [normalized, includeAdmin, loadedStorefront[normalized], loadedAdmin[normalized]]);
 
-  const ready = Boolean(loadedStorefront[normalized]) && (!includeAdmin || Boolean(loadedAdmin[normalized]));
+  const dictLoaded = Boolean(loadedStorefront[normalized]) && (!includeAdmin || Boolean(loadedAdmin[normalized]));
+  const ready = dictLoaded || failedKey === loadKey;
   const value = useMemo(() => ({ locale, t: makeT(dict), ready }), [locale, dict, ready]);
 
   return (

@@ -44,7 +44,17 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
     setBreadcrumbSegments([]);
 
     async function load() {
-      const { data } = await selectProductBySlug(supabase, slug);
+      let data: Awaited<ReturnType<typeof selectProductBySlug>>["data"] = null;
+      try {
+        const res = await selectProductBySlug(supabase, slug);
+        data = res.data;
+      } catch {
+        if (!cancelled) {
+          setNotFound(true);
+          setLoading(false);
+        }
+        return;
+      }
       if (cancelled) return;
       if (!data) { setNotFound(true); setLoading(false); return; }
 
@@ -72,10 +82,10 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
 
       const categoryId = (data.product_categories as any[])?.[0]?.category_id;
       const secondaryPromise = Promise.all([
-        selectApprovedComments(supabase, data.id),
+        Promise.resolve(selectApprovedComments(supabase, data.id)).catch(() => ({ data: [] })),
         apiFetch(`/products/${data.id}/specs`).then((r) => r.ok ? r.json() : []).catch(() => []),
         apiFetch(`/products/${data.id}/related`).then((r) => r.ok ? r.json() : []).catch(() => []),
-        selectProductAvailability(supabase, data.id),
+        Promise.resolve(selectProductAvailability(supabase, data.id)).catch(() => ({ data: [] })),
       ]);
 
       const breadcrumbPromise = categoryId

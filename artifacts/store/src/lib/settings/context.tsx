@@ -131,6 +131,15 @@ function writeCachedSettings(settings: SiteSettings): void {
   }
 }
 
+/** Clears the settings cache timestamp so the next storefront navigation revalidates immediately. */
+export function invalidateSettingsCache(): void {
+  try {
+    localStorage.removeItem(CACHE_TIMESTAMP_KEY);
+  } catch {
+    // localStorage may be unavailable — silently ignore
+  }
+}
+
 /** Returns the time (in ms since epoch) when the cache was last written */
 export function getCacheTimestamp(): number | null {
   try {
