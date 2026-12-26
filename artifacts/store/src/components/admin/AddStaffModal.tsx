@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Permission } from "@workspace/common";
+import { formatAzPhoneInput, validateAzPhone, type Permission } from "@workspace/common";
 import type { StoreRole } from "@workspace/api-client-react";
 import { useI18n } from "@/lib/i18n/context";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -26,16 +26,10 @@ interface Props {
 
 const OWNER_ACTOR: Actor = { isOwner: true, userId: null, permissions: [] };
 
-export function formatPhone(val: string): string {
-  let digits = val.replace(/\D/g, "");
-  if (digits.startsWith("994")) return `+${digits}`;
-  if (digits.startsWith("0")) return `+994${digits.slice(1)}`;
-  if (digits.length > 0 && !digits.startsWith("9")) return `+994${digits}`;
-  return digits ? `+${digits}` : "";
-}
+export const formatPhone = formatAzPhoneInput;
 
 export function isValidAzPhone(phone: string): boolean {
-  return /^\+994\d{9}$/.test(formatPhone(phone));
+  return validateAzPhone(formatPhone(phone));
 }
 
 /** The picker's first choice: the default role (BA-7) when the actor may give it, else nothing chosen yet. */

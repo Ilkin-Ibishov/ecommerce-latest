@@ -1,3 +1,4 @@
+import { normalizeParam as normalizeId } from "../../lib/param";
 import { Router } from "express";
 import type { z } from "zod";
 import type { Database } from "@workspace/supabase-types";
@@ -151,9 +152,6 @@ const ValidatedUpdateCouponSchema = UpdateCouponSchema.superRefine((data, ctx) =
   validateCouponDates(data, ctx);
 });
 
-function normalizeId(raw: string | string[] | undefined): string {
-  return Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");
-}
 
 /**
  * Build a partial update payload containing ONLY fields explicitly provided in

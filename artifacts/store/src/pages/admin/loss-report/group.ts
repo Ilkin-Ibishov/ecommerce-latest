@@ -1,19 +1,5 @@
 import type { LossReportRow } from "@workspace/api-client-react";
-
-const SHOP_UTC_OFFSET_MINUTES = 240; // Asia/Baku (UTC+4, no daylight saving), as the API's bakuWeek
-const DAY_MS = 86_400_000;
-
-function isoDay(ms: number): string {
-  return new Date(ms).toISOString().slice(0, 10);
-}
-
-/** This week in Baku, Monday to Sunday (G-S4-6): the report's default period, the same as the API's. */
-export function bakuWeek(nowMs: number): { from: string; to: string } {
-  const bakuMidnight = Math.floor((nowMs + SHOP_UTC_OFFSET_MINUTES * 60_000) / DAY_MS) * DAY_MS;
-  const weekday = (new Date(bakuMidnight).getUTCDay() + 6) % 7; // Monday = 0
-  const monday = bakuMidnight - weekday * DAY_MS;
-  return { from: isoDay(monday), to: isoDay(monday + 6 * DAY_MS) };
-}
+export { bakuWeek } from "@workspace/common";
 
 /** Courier items sit on one "courier" row until S10 puts a courier on the order (G-S4-6). */
 export const COURIER_GROUP = "courier";

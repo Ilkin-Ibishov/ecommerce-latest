@@ -1,3 +1,4 @@
+import { UUID_RE } from "../param";
 /**
  * Platform audit-log query shaper (R11.3, R11.4, R11.5).
  *
@@ -39,8 +40,6 @@ const MAX_ENTRIES = 100;
  * UUID v4 format regex — used to validate the optional store_id filter.
  * Accepts standard 8-4-4-4-12 hex format (case-insensitive).
  */
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Shapes and filters a raw list of audit entries.

@@ -1,3 +1,4 @@
+import { UUID_RE as UUID } from "../../lib/param";
 /**
  * Custom domains for shared-DB stores (design note multi-tenancy-t4-t5 §4b).
  * Super-admin only for now: store admins are not store-scoped until T2/T3. The ids here are
@@ -15,7 +16,6 @@ import { config } from "../../lib/config";
 import { reportRequestError } from "../../lib/observability";
 
 const router: IRouter = Router();
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const db = () => getAdminSupabase() as any;
 const str = (v: unknown) => (Array.isArray(v) ? v[0] : v) as string;
 

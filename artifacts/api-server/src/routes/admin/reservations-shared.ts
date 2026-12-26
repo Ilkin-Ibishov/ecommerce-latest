@@ -21,9 +21,7 @@ export interface RawReservationRow {
   [key: string]: unknown;
 }
 
-export function normalizeId(raw: string | string[] | undefined): string {
-  return Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");
-}
+export { normalizeParam as normalizeId } from "../../lib/param";
 
 export function mapReservationRow(r: RawReservationRow) {
   const effective_status =

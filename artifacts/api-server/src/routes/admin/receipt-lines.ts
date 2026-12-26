@@ -1,3 +1,4 @@
+import { normalizeParam as paramId } from "../../lib/param";
 import { AddGoodsReceiptLineBody, UpdateGoodsReceiptLineBody } from "@workspace/api-zod";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
@@ -30,9 +31,6 @@ interface AddedLine {
   repeated: boolean;
 }
 
-function paramId(raw: string | string[] | undefined): string {
-  return Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");
-}
 
 // ─── Add Line to Draft Receipt ───────────────────────────────────────────────
 router.post("/admin/receipts/:id/lines", requireTeam, guard("POST /admin/receipts/:id/lines"), async (req: Request, res: Response): Promise<void> => {

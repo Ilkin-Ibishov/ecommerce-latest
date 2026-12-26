@@ -1,10 +1,10 @@
+import { ADDRESS_DETAIL_KEYS, ADDRESS_DETAIL_MAX, type AddressDetailKey } from "@workspace/common";
+
 // #500 (docs/design-notes/delivery-v2-phase-2.md §3.4): building, entrance, floor, apartment and landmark on an order.
 // Each is optional and at most 100 characters; only the text address stays required.
 
-export const ADDRESS_DETAIL_KEYS = ["building", "entrance", "floor", "apartment", "landmark"] as const;
-export type AddressDetailKey = (typeof ADDRESS_DETAIL_KEYS)[number];
+export { ADDRESS_DETAIL_KEYS, ADDRESS_DETAIL_MAX, type AddressDetailKey };
 export type AddressDetails = Record<AddressDetailKey, string>;
-export const ADDRESS_DETAIL_MAX = 100;
 
 export const EMPTY_ADDRESS_DETAILS: AddressDetails = { building: "", entrance: "", floor: "", apartment: "", landmark: "" };
 

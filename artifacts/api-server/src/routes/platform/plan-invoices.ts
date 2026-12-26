@@ -12,13 +12,12 @@ import { requireServiceCredential } from "../../middlewares/requireServiceCreden
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { captureServerEvent } from "../../lib/posthog";
 import { sendInternalError } from "../../lib/db-error";
-import { param } from "../../lib/param";
+import { param, UUID_RE as UUID } from "../../lib/param";
 import { logger } from "../../lib/logger";
 import { confirmInvoice, listInvoices, rejectInvoice } from "../../lib/platform/plan-invoices";
 
 const router: IRouter = Router();
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUSES = new Set(["open", "claimed", "paid", "void", "rejected"]);
 
 /** Service token when the header is sent, otherwise a super admin session. */

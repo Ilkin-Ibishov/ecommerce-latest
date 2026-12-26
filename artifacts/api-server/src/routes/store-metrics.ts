@@ -1,3 +1,4 @@
+import { UUID_RE as UUID } from "../lib/param";
 /**
  * Store_Metrics_Endpoint — aggregate-only shaper.
  *
@@ -25,7 +26,6 @@ import { reportRequestError } from "../lib/observability";
 
 const router: IRouter = Router();
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const storeMetricsOrdersSchema = z.object({
   order_count: z.coerce.number().int().nonnegative(),

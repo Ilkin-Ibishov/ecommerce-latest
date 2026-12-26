@@ -14,7 +14,7 @@ import { sendDbError, sendInternalError } from "../../lib/db-error";
 import { shortOnHandItems } from "../../lib/order-stock-errors";
 import { escapeIlike, fetchAllPaged, parsePaginationQuery, parsePositiveIntParam, quotePostgrestValue } from "../../lib/pagination";
 import { fetchAgedOrderHolds } from "../../services/order-aged-holds";
-import { param } from "../../lib/param";
+import { param, UUID_RE as EXPORT_UUID_RE } from "../../lib/param";
 import { zodErrorText } from "../../lib/zod-error";
 
 const router = Router();
@@ -56,7 +56,6 @@ const OrdersExportQuerySchema = z.object({
   q: z.string().trim().optional(),
 });
 
-const EXPORT_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EXPORT_SHORT_HEX_RE = /^#?([0-9a-f]{8})$/i;
 
 function buildExportOrderSearchOrFilter(rawSearch: string): string {

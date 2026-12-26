@@ -1,3 +1,4 @@
+import { normalizeParam as paramId } from "../../lib/param";
 import { CreateSupplierBody, UpdateSupplierBody } from "@workspace/api-zod";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
@@ -19,9 +20,6 @@ const updateSupplierSchema = UpdateSupplierBody.extend({
   name: z.string().trim().min(1, "Supplier name cannot be empty").optional(),
 });
 
-function paramId(raw: string | string[] | undefined): string {
-  return Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");
-}
 
 // GET /admin/suppliers
 router.get("/admin/suppliers", requireTeam, guard("GET /admin/suppliers"), async (req: Request, res: Response): Promise<void> => {

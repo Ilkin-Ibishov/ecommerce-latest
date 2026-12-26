@@ -1,10 +1,10 @@
+import { ADDRESS_DETAIL_KEYS, type AddressDetailKey } from "@workspace/common";
 import type { Json } from "@workspace/supabase-types";
 
 // #500 (docs/design-notes/delivery-v2-phase-2.md §2.1, §3.4): building, entrance, floor, apartment and landmark travel
 // to the placement functions as one object, p_address. The database trims each value and stores an empty one as null.
 
-export const ADDRESS_DETAIL_KEYS = ["building", "entrance", "floor", "apartment", "landmark"] as const;
-export type AddressDetailKey = (typeof ADDRESS_DETAIL_KEYS)[number];
+export { ADDRESS_DETAIL_KEYS, type AddressDetailKey };
 export type AddressDetails = Partial<Record<AddressDetailKey, string | null>>;
 
 /** #501: how an online order uses the customer's address book. */

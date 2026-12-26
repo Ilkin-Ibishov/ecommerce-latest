@@ -1,3 +1,4 @@
+import { UUID_RE as UUID } from "../../lib/param";
 import { Router, type Request, type Response } from "express";
 import {
   CreateCounterCustomerBody, SetCounterCustomerLimitBody, RecordCounterRepaymentBody, RecordCounterWriteOffBody,
@@ -14,7 +15,6 @@ import { normalisePhone, phoneDigits } from "../../lib/till-phone";
 // store's debt lock.
 const router = Router();
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function debtsOf(req: Request, customerId: string | null) {
   return req.admin!.rpc("counter_customer_debts", { p_store_id: req.admin!.storeId, p_customer_id: customerId ?? undefined });
