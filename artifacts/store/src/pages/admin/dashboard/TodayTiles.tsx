@@ -47,8 +47,14 @@ export function TodayTiles({ today, yesterday, loading, failed, lowStockCount }:
     return (
       <div className="grid grid-cols-1 gap-px border-y border-border bg-border sm:grid-cols-3" aria-hidden="true">
         {[0, 1, 2].map((i) => (
-          <div key={i} className={cn(TILE, "flex flex-col gap-2.5 py-4")}>
-            {showSkeleton && <><Skeleton className="h-3 w-20 rounded-md" /><Skeleton className="h-7 w-28 rounded-md" /><Skeleton className="h-3 w-24 rounded-md" /></>}
+          <div key={i} className={cn(TILE, "flex min-h-[116px] flex-col gap-1.5 py-4")}>
+            {showSkeleton && (
+              <>
+                <Skeleton className="my-1 h-3 w-20 rounded-md" />
+                <Skeleton className="my-0.5 h-7 w-28 rounded-md" />
+                <Skeleton className="my-1 h-3 w-24 rounded-md" />
+              </>
+            )}
           </div>
         ))}
       </div>
@@ -57,13 +63,13 @@ export function TodayTiles({ today, yesterday, loading, failed, lowStockCount }:
 
   const ok = !failed && today != null && yesterday != null;
   const change = ok ? salesChange(today.revenue, yesterday.revenue) : null;
-  const label = "text-[13px] text-muted-foreground";
-  const value = "text-2xl font-semibold tracking-[-0.02em] text-ink tabular";
-  const sub = "text-[13px] text-muted-foreground";
+  const label = "text-[13px] leading-5 text-muted-foreground";
+  const value = "text-2xl font-semibold leading-8 tracking-[-0.02em] text-ink tabular";
+  const sub = "min-h-5 text-[13px] leading-5 text-muted-foreground";
 
   return (
     <div className="grid grid-cols-1 gap-px border-y border-border bg-border sm:grid-cols-3">
-      <div className={cn(TILE, "flex flex-col gap-1.5 py-4")}>
+      <div className={cn(TILE, "flex min-h-[116px] flex-col gap-1.5 py-4")}>
         <p className={label}>{t("Admin.Dashboard.tileSalesToday")}</p>
         <p className={value}>{ok ? <Money value={today.revenue} /> : "—"}</p>
         <p className={sub}>
@@ -77,7 +83,7 @@ export function TodayTiles({ today, yesterday, loading, failed, lowStockCount }:
         </p>
       </div>
 
-      <div className={cn(TILE, "flex flex-col gap-1.5 py-4")}>
+      <div className={cn(TILE, "flex min-h-[116px] flex-col gap-1.5 py-4")}>
         <p className={label}>{t("Admin.Dashboard.tileSalesCount")}</p>
         <p className={value}>{ok ? salesCount(today) : "—"}</p>
         <p className={sub}>
@@ -85,7 +91,7 @@ export function TodayTiles({ today, yesterday, loading, failed, lowStockCount }:
         </p>
       </div>
 
-      <Link href="/admin/inventory/reorder" className={cn(TILE, "flex flex-col gap-1.5 py-4 transition-colors hover:bg-muted")}>
+      <Link href="/admin/inventory/reorder" className={cn(TILE, "flex min-h-[116px] flex-col gap-1.5 py-4 transition-colors hover:bg-muted")}>
         <span className={label}>{t("Admin.Dashboard.tileLowStock")}</span>
         <span className={value}>{lowStockCount}</span>
       </Link>

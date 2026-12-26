@@ -39,9 +39,7 @@ export default function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-8 md:gap-10">
-      {isOwner && <OnboardingChecklist />}
       <TodayHeader waiting={queue.length} loading={loading || signalsLoading} />
-      {can("money.view") && <AttentionList places={places} />}
 
       {loadError && (
         <Notice
@@ -62,6 +60,10 @@ export default function DashboardPage() {
       />
 
       <TodayQueue items={queue} loading={loading || signalsLoading} signalsFailed={signalsFailed} />
+
+      {can("money.view") && <AttentionList places={places} />}
+
+      {isOwner && <OnboardingChecklist />}
 
       <Link href="/admin/reports" className="d-link self-start text-sm font-medium text-ink">
         {t("Admin.Dashboard.allReportsLink")}
