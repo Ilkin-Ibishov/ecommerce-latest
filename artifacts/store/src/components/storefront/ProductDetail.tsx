@@ -41,6 +41,9 @@ export default function ProductDetail({ product, images, translation, comments: 
 
   const [showLogin, setShowLogin] = useState(false);
   const [comments, setComments] = useState(initialComments);
+  useEffect(() => {
+    setComments(initialComments);
+  }, [initialComments]);
   const [user, setUser] = useState<any>(null);
   const { addItem, updateQty, getItemQty } = useCart();
   const { t } = useI18n();
