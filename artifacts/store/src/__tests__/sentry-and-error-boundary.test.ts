@@ -40,6 +40,7 @@ import {
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { apiRequestJson, ApiError } from "@/lib/api-client";
 import { initPostHog, resetPostHogForTests } from "@/lib/posthog";
+import { scheduleDeferredTelemetry, TELEMETRY_LOAD_DELAY_MS } from "@/lib/deferred-telemetry";
 
 describe("sentry client helpers & AppErrorBoundary", () => {
   const originalLocation = window.location;
@@ -288,5 +289,39 @@ describe("sentry client helpers & AppErrorBoundary", () => {
       }),
     );
     expect(JSON.stringify(phCapture.mock.calls)).not.toContain("994501112233");
+  });
+
+  it("defers telemetry until window load + 3500ms or first post-load interaction", () => {
+    vi.useFakeTimers();
+    const readySpy = vi.spyOn(document, "readyState", "get");
+    try {
+      readySpy.mockReturnValue("loading");
+      const startTimer = vi.fn();
+      const cleanupTimer = scheduleDeferredTelemetry(startTimer);
+
+      // Interaction before load completes must not trigger early telemetry
+      window.dispatchEvent(new Event("pointerdown"));
+      expect(startTimer).not.toHaveBeenCalled();
+
+      window.dispatchEvent(new Event("load"));
+      vi.advanceTimersByTime(TELEMETRY_LOAD_DELAY_MS - 1);
+      expect(startTimer).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(startTimer).toHaveBeenCalledTimes(1);
+      cleanupTimer();
+
+      // Post-load interaction triggers immediately and cancels the 3500ms timer
+      readySpy.mockReturnValue("complete");
+      const startInteract = vi.fn();
+      const cleanupInteract = scheduleDeferredTelemetry(startInteract);
+      window.dispatchEvent(new Event("keydown"));
+      expect(startInteract).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(TELEMETRY_LOAD_DELAY_MS);
+      expect(startInteract).toHaveBeenCalledTimes(1);
+      cleanupInteract();
+    } finally {
+      readySpy.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });

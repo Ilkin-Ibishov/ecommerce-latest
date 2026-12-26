@@ -105,8 +105,10 @@ export async function initPostHog(
       import.meta.env.VITE_POSTHOG_HOST as string | undefined,
       import.meta.env.VITE_POSTHOG_DIRECT as string | undefined,
     );
-    const disableReplay = (import.meta.env.VITE_POSTHOG_REPLAY as string | undefined)?.trim() === "0";
     const initialPath = typeof window !== "undefined" ? window.location.pathname : "/";
+    const isAdminRoute = resolveSurface(initialPath) === "admin";
+    const disableReplay =
+      (import.meta.env.VITE_POSTHOG_REPLAY as string | undefined)?.trim() === "0" || isAdminRoute;
     syncSurfaceDataset(resolveSurface(initialPath));
 
     ph.init(key, {
@@ -116,6 +118,7 @@ export async function initPostHog(
       person_profiles: "identified_only",
       capture_pageview: false,
       capture_pageleave: true,
+      disable_surveys: true,
       disable_session_recording: disableReplay,
       session_recording: {
         maskAllInputs: true,
