@@ -7,9 +7,14 @@ import { unitLabel } from "@/lib/unit-label";
 import { VariantMovementHistoryModal } from "./VariantMovementHistoryModal";
 import { BarcodeScannerDialog } from "./BarcodeScannerDialog";
 import { BarcodeLabelPrintDialog, type PrintableLabelItem } from "./BarcodeLabelPrintDialog";
-import { BarcodeInputButtons } from "./BarcodeInputButtons";
 import { fetchBarcodeLabels } from "@/lib/barcode-api";
 import { Plus, History, Layers, AlertCircle, Pencil, Printer } from "lucide-react";
+import {
+  EMPTY_VARIANT_DRAFT,
+  VariantFormFields,
+  parseLowStockThreshold,
+  type VariantDraft,
+} from "./product-variants/VariantFormFields";
 
 interface VariantItem {
   id: string;
@@ -23,6 +28,12 @@ interface VariantItem {
   cost_price?: number;
   is_default: boolean;
   sort_order: number;
+}
+
+async function readVariantError(res: Response, duplicateMessage: string, fallback: string): Promise<string> {
+  const json = await res.json().catch(() => ({}));
+  if (res.status === 409 && json.code === "variant_barcodes_store_barcode_key") return duplicateMessage;
+  return json.error || fallback;
 }
 
 export function ProductVariantManager({
@@ -44,32 +55,20 @@ export function ProductVariantManager({
   const [activeHistoryVariant, setActiveHistoryVariant] = useState<VariantItem | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
 
-  // New variant state
-  const [sku, setSku] = useState("");
-  const [barcode, setBarcode] = useState("");
-  const [price, setPrice] = useState(0);
-  const [initialQty, setInitialQty] = useState(0);
-  const [uom, setUom] = useState("");
-  const [costPrice, setCostPrice] = useState("");
-  const [costIsFree, setCostIsFree] = useState(false);
-  const [trackStock, setTrackStock] = useState(true);
-  const [lowThreshold, setLowThreshold] = useState("");
+  const [addDraft, setAddDraft] = useState<VariantDraft>(EMPTY_VARIANT_DRAFT);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Inline edit state (CAT-014)
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editSku, setEditSku] = useState("");
-  const [editBarcode, setEditBarcode] = useState("");
-  const [editPrice, setEditPrice] = useState(0);
-  const [editCostPrice, setEditCostPrice] = useState(0);
-  const [editCostIsFree, setEditCostIsFree] = useState(false);
-  const [editTrackStock, setEditTrackStock] = useState(true);
-  const [editLowThreshold, setEditLowThreshold] = useState("");
+  const [editDraft, setEditDraft] = useState<VariantDraft>(EMPTY_VARIANT_DRAFT);
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+
   const [scanTarget, setScanTarget] = useState<"add" | "edit" | null>(null);
   const [printItems, setPrintItems] = useState<PrintableLabelItem[] | null>(null);
+
+  const patchAdd = (patch: Partial<VariantDraft>) => setAddDraft((d) => ({ ...d, ...patch }));
+  const patchEdit = (patch: Partial<VariantDraft>) => setEditDraft((d) => ({ ...d, ...patch }));
 
   const fetchVariants = async () => {
     try {
@@ -88,13 +87,16 @@ export function ProductVariantManager({
 
   const startEdit = (v: VariantItem) => {
     setEditingId(v.id);
-    setEditSku(v.sku ?? "");
-    setEditBarcode(v.barcode ?? "");
-    setEditPrice(Number(v.price ?? 0));
-    setEditCostPrice(Number(v.cost_price ?? 0));
-    setEditCostIsFree(false);
-    setEditTrackStock(v.track_stock !== false);
-    setEditLowThreshold(v.low_stock_threshold != null ? String(v.low_stock_threshold) : "");
+    setEditDraft({
+      ...EMPTY_VARIANT_DRAFT,
+      sku: v.sku ?? "",
+      barcode: v.barcode ?? "",
+      price: Number(v.price ?? 0),
+      costPrice: String(Number(v.cost_price ?? 0)),
+      costIsFree: false,
+      trackStock: v.track_stock !== false,
+      lowThreshold: v.low_stock_threshold != null ? String(v.low_stock_threshold) : "",
+    });
     setEditError(null);
   };
 
@@ -104,35 +106,27 @@ export function ProductVariantManager({
     setEditSaving(true);
     setEditError(null);
     try {
-      const parsedThreshold = editTrackStock && editLowThreshold.trim() !== ""
-        ? Number(editLowThreshold)
-        : null;
+      const costNum = Number(editDraft.costPrice);
       const payload: Record<string, unknown> = {
-        sku: editSku.trim() || null,
-        barcode: editBarcode.trim() || null,
-        price: Number(editPrice),
-        cost_price: Number(editCostPrice),
-        ...(Number(editCostPrice) === 0 && editCostIsFree ? { cost_is_free: true } : {}),
-        low_stock_threshold: parsedThreshold !== null && Number.isFinite(parsedThreshold) && parsedThreshold >= 0 ? parsedThreshold : null,
+        sku: editDraft.sku.trim() || null,
+        barcode: editDraft.barcode.trim() || null,
+        price: Number(editDraft.price),
+        cost_price: costNum,
+        ...(costNum === 0 && editDraft.costIsFree ? { cost_is_free: true } : {}),
+        low_stock_threshold: parseLowStockThreshold(editDraft.trackStock, editDraft.lowThreshold),
       };
-      if (editTrackStock !== (variant.track_stock !== false)) {
-        payload.track_stock = editTrackStock;
+      if (editDraft.trackStock !== (variant.track_stock !== false)) {
+        payload.track_stock = editDraft.trackStock;
       }
       const res = await adminFetch(apiUrl(`/admin/variants/${variant.id}`), {
         method: "PATCH",
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        const json = await res.json().catch(() => ({}));
-        if (res.status === 409 && json.code === "variant_barcodes_store_barcode_key") {
-          throw new Error(t("Admin.Barcode.duplicateBarcode"));
-        }
-        throw new Error(json.error || t("Admin.Variants.updateFailed"));
+        throw new Error(await readVariantError(res, t("Admin.Barcode.duplicateBarcode"), t("Admin.Variants.updateFailed")));
       }
       setEditingId(null);
-      if (variant.is_default) {
-        onDefaultVariantBarcodeChange?.(editBarcode.trim());
-      }
+      if (variant.is_default) onDefaultVariantBarcodeChange?.(editDraft.barcode.trim());
       await fetchVariants();
     } catch (err: unknown) {
       setEditError(err instanceof Error ? err.message : t("Admin.Variants.updateFailed"));
@@ -147,31 +141,25 @@ export function ProductVariantManager({
     setSaving(true);
     setError(null);
     try {
-      const parsedThreshold = trackStock && lowThreshold.trim() !== "" ? Number(lowThreshold) : null;
       const res = await adminFetch(apiUrl(`/admin/products/${productId}/variants`), {
         method: "POST",
         body: JSON.stringify({
-          sku: sku.trim() || null,
-          barcode: barcode.trim() || null,
-          price: Number(price),
-          initial_quantity: Number(initialQty),
-          unit_of_measure: uom.trim() || "pcs",
-          cost_price: costPrice.trim() === "" ? undefined : Number(costPrice),
-          ...(costIsFree ? { cost_is_free: true } : {}),
-          track_stock: trackStock,
-          low_stock_threshold: parsedThreshold !== null && Number.isFinite(parsedThreshold) && parsedThreshold >= 0 ? parsedThreshold : null,
+          sku: addDraft.sku.trim() || null,
+          barcode: addDraft.barcode.trim() || null,
+          price: Number(addDraft.price),
+          initial_quantity: Number(addDraft.initialQty),
+          unit_of_measure: addDraft.uom.trim() || "pcs",
+          cost_price: addDraft.costPrice.trim() === "" ? undefined : Number(addDraft.costPrice),
+          ...(addDraft.costIsFree ? { cost_is_free: true } : {}),
+          track_stock: addDraft.trackStock,
+          low_stock_threshold: parseLowStockThreshold(addDraft.trackStock, addDraft.lowThreshold),
         }),
       });
       if (!res.ok) {
-        const json = await res.json().catch(() => ({}));
-        if (res.status === 409 && json.code === "variant_barcodes_store_barcode_key") {
-          throw new Error(t("Admin.Barcode.duplicateBarcode"));
-        }
-        throw new Error(json.error || t("Admin.Variants.createFailed"));
+        throw new Error(await readVariantError(res, t("Admin.Barcode.duplicateBarcode"), t("Admin.Variants.createFailed")));
       }
       setShowAddForm(false);
-      setSku(""); setBarcode(""); setPrice(0); setInitialQty(0); setLowThreshold(""); setTrackStock(true);
-      setCostPrice(""); setCostIsFree(false);
+      setAddDraft((prev) => ({ ...EMPTY_VARIANT_DRAFT, uom: prev.uom }));
       await fetchVariants();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t("Admin.Variants.createFailed"));
@@ -219,47 +207,7 @@ export function ProductVariantManager({
         <form onSubmit={handleCreateVariant} className="p-4 rounded-lg border border-border bg-muted/20 space-y-3">
           <h3 className="text-sm font-semibold">{t("Admin.Variants.newDetails")}</h3>
           {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <div>
-              <label htmlFor="variant-sku" className="text-xs text-muted-foreground">{t("Admin.Variants.sku")}</label>
-              <input id="variant-sku" name="sku" value={sku} onChange={(e) => setSku(e.target.value)} placeholder={t("Admin.Variants.skuPlaceholder")} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
-            </div>
-            <div className="col-span-2">
-              <label htmlFor="variant-barcode" className="text-xs text-muted-foreground">{t("Admin.Variants.barcodeScan")}</label>
-              <div className="flex gap-1">
-                <input id="variant-barcode" name="barcode" value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder={t("Admin.Variants.barcodePlaceholder")} className="min-w-0 flex-1 px-2.5 py-1.5 text-sm rounded border border-border bg-background font-mono" />
-                <BarcodeInputButtons onScanClick={() => setScanTarget("add")} onGenerated={setBarcode} />
-              </div>
-            </div>
-            <div>
-              <label htmlFor="variant-price" className="text-xs text-muted-foreground">{t("Admin.Variants.priceAzn")}</label>
-              <input id="variant-price" name="price" type="number" min={0} step="0.01" value={price} onChange={(e) => setPrice(Number(e.target.value))} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" required />
-            </div>
-            <div>
-              <label htmlFor="variant-initial-qty" className="text-xs text-muted-foreground">{t("Admin.Variants.initialStock")}</label>
-              <input id="variant-initial-qty" name="initial_quantity" type="number" min={0} value={initialQty} onChange={(e) => setInitialQty(Number(e.target.value))} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
-            </div>
-            <div>
-              <label htmlFor="variant-uom" className="text-xs text-muted-foreground">{t("Admin.Variants.uom")}</label>
-              <input id="variant-uom" name="unit_of_measure" placeholder={t("Admin.Variants.unitPcs")} value={uom} onChange={(e) => setUom(e.target.value)} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
-            </div>
-            <div>
-              <label htmlFor="variant-cost-price" className="text-xs text-muted-foreground">{t("Admin.Variants.costAdmin")}</label>
-              <input id="variant-cost-price" name="cost_price" type="number" min={0} step="0.01" value={costPrice} onChange={(e) => setCostPrice(e.target.value)} required className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
-              <label className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1 cursor-pointer">
-                <input type="checkbox" name="cost_is_free" checked={costIsFree} onChange={(e) => setCostIsFree(e.target.checked)} className="rounded" />
-                {t("Admin.Variants.costFree")}
-              </label>
-            </div>
-            <div>
-              <label htmlFor="variant-low-threshold" className="text-xs text-muted-foreground">{t("Admin.Variants.lowThreshold")}</label>
-              <input id="variant-low-threshold" name="low_stock_threshold" type="number" min={0} value={lowThreshold} onChange={(e) => setLowThreshold(e.target.value)} disabled={!trackStock} placeholder={t("Admin.Variants.thresholdDefault")} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background disabled:opacity-50" />
-            </div>
-            <label className="flex items-center gap-2 text-xs text-muted-foreground self-end pb-2 cursor-pointer">
-              <input type="checkbox" checked={trackStock} onChange={(e) => setTrackStock(e.target.checked)} className="rounded" />
-              {t("Admin.Variants.trackStock")}
-            </label>
-          </div>
+          <VariantFormFields mode="add" idPrefix="add" draft={addDraft} onChange={patchAdd} onScanClick={() => setScanTarget("add")} />
           <button type="submit" disabled={saving} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition disabled:opacity-50">
             {saving ? t("Admin.Common.saving") : t("Admin.Variants.create")}
           </button>
@@ -319,41 +267,7 @@ export function ProductVariantManager({
               {editsVariants && editingId === v.id && (
                 <form onSubmit={(e) => handleSaveEdit(e, v)} className="pt-3 border-t border-border/60 space-y-3">
                   {editError && <p role="alert" className="text-xs text-destructive">{editError}</p>}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label htmlFor={`edit-sku-${v.id}`} className="text-xs text-muted-foreground">{t("Admin.Variants.sku")}</label>
-                      <input id={`edit-sku-${v.id}`} value={editSku} onChange={(e) => setEditSku(e.target.value)} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
-                    </div>
-                    <div className="col-span-2">
-                      <label htmlFor={`edit-barcode-${v.id}`} className="text-xs text-muted-foreground">{t("Admin.Variants.barcode")}</label>
-                      <div className="flex gap-1">
-                        <input id={`edit-barcode-${v.id}`} value={editBarcode} onChange={(e) => setEditBarcode(e.target.value)} className="min-w-0 flex-1 px-2.5 py-1.5 text-sm rounded border border-border bg-background font-mono" />
-                        <BarcodeInputButtons onScanClick={() => setScanTarget("edit")} onGenerated={setEditBarcode} />
-                      </div>
-                    </div>
-                    <div>
-                      <label htmlFor={`edit-price-${v.id}`} className="text-xs text-muted-foreground">{t("Admin.Variants.priceAzn")}</label>
-                      <input id={`edit-price-${v.id}`} type="number" min={0} step="0.01" value={editPrice} onChange={(e) => setEditPrice(Number(e.target.value))} required className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
-                    </div>
-                    <div>
-                      <label htmlFor={`edit-cost-${v.id}`} className="text-xs text-muted-foreground">{t("Admin.Variants.cost")}</label>
-                      <input id={`edit-cost-${v.id}`} type="number" min={0} step="0.01" value={editCostPrice} onChange={(e) => setEditCostPrice(Number(e.target.value))} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
-                      {Number(editCostPrice) === 0 && (
-                        <label className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1 cursor-pointer">
-                          <input type="checkbox" checked={editCostIsFree} onChange={(e) => setEditCostIsFree(e.target.checked)} className="rounded" />
-                          {t("Admin.Variants.costFree")}
-                        </label>
-                      )}
-                    </div>
-                    <div>
-                      <label htmlFor={`edit-threshold-${v.id}`} className="text-xs text-muted-foreground">{t("Admin.Variants.lowThreshold")}</label>
-                      <input id={`edit-threshold-${v.id}`} type="number" min={0} value={editLowThreshold} onChange={(e) => setEditLowThreshold(e.target.value)} disabled={!editTrackStock} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background disabled:opacity-50" />
-                    </div>
-                    <label className="flex items-center gap-2 text-xs text-muted-foreground self-end pb-2 cursor-pointer">
-                      <input type="checkbox" checked={editTrackStock} onChange={(e) => setEditTrackStock(e.target.checked)} className="rounded" />
-                      {t("Admin.Variants.trackStock")}
-                    </label>
-                  </div>
+                  <VariantFormFields mode="edit" idPrefix={v.id} draft={editDraft} onChange={patchEdit} onScanClick={() => setScanTarget("edit")} />
                   <div className="flex items-center gap-2">
                     <button type="submit" disabled={editSaving} className="px-3 py-1.5 rounded bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 disabled:opacity-50">
                       {editSaving ? t("Admin.Common.saving") : t("Admin.Variants.saveVariant")}
@@ -388,8 +302,8 @@ export function ProductVariantManager({
         open={scanTarget !== null}
         onOpenChange={(open) => { if (!open) setScanTarget(null); }}
         onDetected={(code) => {
-          if (scanTarget === "add") setBarcode(code);
-          else if (scanTarget === "edit") setEditBarcode(code);
+          if (scanTarget === "add") patchAdd({ barcode: code });
+          else if (scanTarget === "edit") patchEdit({ barcode: code });
         }}
       />
 
