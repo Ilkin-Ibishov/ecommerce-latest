@@ -39,11 +39,6 @@ vi.mock("@/lib/i18n/context");
 vi.mock("@/components/auth/LoginModal", () => ({ LoginModal: () => null }));
 vi.mock("@/components/admin/LocaleSwitcher", () => ({ LocaleSwitcher: () => null }));
 vi.mock("@/hooks/use-toast", () => ({ toast: vi.fn(), toastAdminError: vi.fn() }));
-vi.mock("recharts", () => ({
-  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => React.createElement("div", null, children),
-  LineChart: () => null, Line: () => null, XAxis: () => null, YAxis: () => null, CartesianGrid: () => null,
-  Tooltip: () => null, PieChart: () => null, Pie: () => null, Cell: () => null, Legend: () => null, BarChart: () => null, Bar: () => null,
-}));
 
 import AdminLayout from "@/pages/admin/AdminLayout";
 import DashboardPage from "@/pages/admin/DashboardPage";
