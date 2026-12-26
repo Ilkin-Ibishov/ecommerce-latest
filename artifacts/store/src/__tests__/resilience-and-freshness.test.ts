@@ -90,8 +90,8 @@ describe("Resilience & cache-freshness fixes", () => {
     render(h(I18nProvider, { locale: "ru", includeAdmin: true, children: h(Probe) }));
     await waitFor(() => {
       expect(screen.getByTestId("i18n-ready").textContent).toBe("true");
+      expect(mocks.tryHandleChunkError).toHaveBeenCalledTimes(1);
     });
-    expect(mocks.tryHandleChunkError).toHaveBeenCalledTimes(1);
     vi.doUnmock("@/lib/i18n/messages/ru/admin");
   });
 

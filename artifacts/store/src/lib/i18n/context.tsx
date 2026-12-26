@@ -1,5 +1,4 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { tryHandleChunkError } from "@/lib/sentry";
 import type { TranslationKey } from "./messages";
 import azStorefront from "./messages/az/storefront";
 
@@ -100,7 +99,7 @@ export function I18nProvider({
           }
         })
         .catch((err: unknown) => {
-          tryHandleChunkError(err);
+          void import("@/lib/sentry").then((m) => m.tryHandleChunkError(err)).catch(() => undefined);
           if (!cancelled) setFailedKey(loadKey);
         });
     }
