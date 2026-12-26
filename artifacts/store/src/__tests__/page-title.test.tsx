@@ -27,4 +27,15 @@ describe("usePageTitle", () => {
     render(<Page page="Sifariş ver" noindex />);
     expect(document.querySelector('meta[name="robots"]')?.getAttribute("content")).toBe("noindex, nofollow");
   });
+
+  it("preserves existing meta description when description is undefined", () => {
+    const meta = document.createElement("meta");
+    meta.setAttribute("name", "description");
+    meta.setAttribute("content", "Existing description");
+    document.head.appendChild(meta);
+
+    render(<Page page={null} />);
+    expect(document.querySelector('meta[name="description"]')?.getAttribute("content")).toBe("Existing description");
+    meta.remove();
+  });
 });

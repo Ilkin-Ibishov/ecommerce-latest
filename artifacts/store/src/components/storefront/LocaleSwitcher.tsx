@@ -77,7 +77,7 @@ export function LocaleSwitcher({
         ref={buttonRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label={t("StoreChrome.drawer.language")}
+        aria-label={`${currentLocale.toUpperCase()} — ${t("StoreChrome.drawer.language")}`}
         aria-expanded={open}
         aria-controls={menuId}
         className={cn(

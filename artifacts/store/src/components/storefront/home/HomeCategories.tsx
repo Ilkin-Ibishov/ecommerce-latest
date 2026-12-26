@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
+import { getSafeProxyUrl } from "@/lib/image-proxy";
 import { getTranslatedField } from "@/lib/utils";
 import type { MenuCategory } from "@/lib/queries/public-categories";
 import { HomeSectionHeader } from "./HomeSectionHeader";
@@ -34,9 +35,14 @@ export function HomeCategories({ locale, categories }: { locale: string; categor
                 <span className="block aspect-square overflow-hidden rounded-xl bg-muted">
                   {cat.icon_url ? (
                     <img
-                      src={cat.icon_url}
+                      src={getSafeProxyUrl(cat.icon_url, "thumbnail")}
                       alt=""
                       loading="lazy"
+                      onError={(e) => {
+                        if (cat.icon_url && e.currentTarget.src !== cat.icon_url) {
+                          e.currentTarget.src = cat.icon_url;
+                        }
+                      }}
                       className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-[400ms] motion-safe:ease-d motion-safe:group-hover:scale-[1.03]"
                     />
                   ) : (

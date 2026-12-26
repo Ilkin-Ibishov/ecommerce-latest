@@ -1,4 +1,6 @@
 import { usePageTitle } from "@/lib/usePageTitle";
+import { useDocumentHead } from "@/lib/useDocumentHead";
+import { useSettings } from "@/lib/settings/context";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/context";
 import { cn, getTranslatedField } from "@/lib/utils";
@@ -33,7 +35,12 @@ function SetupBanner() {
  */
 export default function HomePage({ locale }: { locale: string }) {
   const { t } = useI18n();
+  const { getStoreName, getFooterText } = useSettings();
   usePageTitle(locale, null);
+  const storeName = typeof getStoreName === "function" ? getStoreName(locale).trim() : "";
+  const footerText = typeof getFooterText === "function" ? getFooterText(locale).trim() : "";
+  const subtitle = footerText || t("HomePage.hero.subtitle");
+  useDocumentHead({ description: storeName ? `${storeName} — ${subtitle}` : subtitle });
   const configured = isSupabaseConfigured();
   const { featured, onSale, dealOfDay, categories, loading } = useHomeData(configured);
   const { brands, bannerEnabled, brandsLoaded } = useBrandBanner();
