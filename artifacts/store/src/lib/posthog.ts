@@ -106,9 +106,7 @@ export async function initPostHog(
       import.meta.env.VITE_POSTHOG_DIRECT as string | undefined,
     );
     const initialPath = typeof window !== "undefined" ? window.location.pathname : "/";
-    const isAdminRoute = resolveSurface(initialPath) === "admin";
-    const disableReplay =
-      (import.meta.env.VITE_POSTHOG_REPLAY as string | undefined)?.trim() === "0" || isAdminRoute;
+    const disableReplay = (import.meta.env.VITE_POSTHOG_REPLAY as string | undefined)?.trim() === "0";
     syncSurfaceDataset(resolveSurface(initialPath));
 
     ph.init(key, {

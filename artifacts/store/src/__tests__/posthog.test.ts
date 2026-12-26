@@ -283,7 +283,7 @@ describe("frontend PostHog wrapper", () => {
     expect(observedMatches).toEqual([true]);
   });
 
-  it("disables surveys everywhere and disables session recording on /admin routes", async () => {
+  it("disables surveys everywhere, enables masked session recording on /admin routes, and respects VITE_POSTHOG_REPLAY=0", async () => {
     vi.stubEnv("VITE_POSTHOG_KEY", "phc_admin_key");
     const fake = makeFakePostHog();
     const originalLocation = window.location;
@@ -294,6 +294,21 @@ describe("frontend PostHog wrapper", () => {
     try {
       await initPostHog(async () => ({ default: fake }));
       expect(fake.init).toHaveBeenCalledWith(
+        "phc_admin_key",
+        expect.objectContaining({
+          disable_surveys: true,
+          disable_session_recording: false,
+          session_recording: expect.objectContaining({
+            maskTextSelector: '[data-ph-surface="admin"] *, [data-ph-surface="platform"] *',
+          }),
+        }),
+      );
+
+      resetPostHogForTests();
+      vi.stubEnv("VITE_POSTHOG_REPLAY", "0");
+      const fakeDisabled = makeFakePostHog();
+      await initPostHog(async () => ({ default: fakeDisabled }));
+      expect(fakeDisabled.init).toHaveBeenCalledWith(
         "phc_admin_key",
         expect.objectContaining({
           disable_surveys: true,
