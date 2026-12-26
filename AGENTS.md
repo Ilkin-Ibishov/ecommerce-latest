@@ -1,6 +1,6 @@
 # AGENTS.md
 
-House rules for every agent session. This file is always in context, so keep it short and point elsewhere. A scoped
+House rules for every session; keep this file short and point elsewhere. Scoped
 `AGENTS.md` (`artifacts/store`, `artifacts/api-server`, `supabase`) loads when you work in its folder. Skills:
 `.claude/skills/`, subagents: `.claude/agents/`. State: `docs/STATUS.md`. Owner decisions: `docs/decisions.md`.
 Business rules: `docs/business-rules.md` (index of `docs/rules/`). Process: `docs/agent-workflow.md`.
@@ -10,8 +10,8 @@ pnpm workspaces · Node 24 · TypeScript 5.9 · Express 5 API · React + wouter 
 Supabase/Postgres with RLS · Zod · Orval codegen from OpenAPI · Vitest · Playwright E2E.
 Layout: `artifacts/store` (UI), `artifacts/api-server` (API), `lib/*` (shared, generated),
 `supabase/migrations` (schema, control plane in schema `control_plane`).
-Hosting: storefront/admin on Cloudflare Workers (auto-deploy: `main` → test, `production` → prod), API on Railway
-(deployed by hand), Supabase migrated by workflow. Details: `docs/knowledgebase/test-deployment.md`.
+Hosting: UI on Cloudflare Workers (`main` → test, `production` → prod), API on Railway (manual), Supabase via
+workflow (`docs/knowledgebase/test-deployment.md`).
 
 ## Commands
 - `pnpm run verify` (typecheck, offline unit tests, invariants; one line each when green, logs in
@@ -47,8 +47,8 @@ Hosting: storefront/admin on Cloudflare Workers (auto-deploy: `main` → test, `
 - Never add a lint disable, `@ts-ignore` or `as any` to make a build pass.
 - Never raise a `docs:size` budget without the owner's yes; archive finished docs instead.
 - No new file over 200 lines unless the design note says why it must be that long.
-- **Never invent a name.** Every column, route or setting you write must be one you read in the file that defines it
-  (subagent `schema-verifier`). If you cannot find it, list it under *Blocked* in your notes and stop on that item.
+- **Never invent a name.** Read every column, route or setting from its defining file (subagent `schema-verifier`);
+  if missing, list it under *Blocked* and stop on that item.
 
 ## Conventions
 - Every new table gets RLS plus explicit store-scoped policies and a test that fails with RLS off (skill
@@ -59,6 +59,7 @@ Hosting: storefront/admin on Cloudflare Workers (auto-deploy: `main` → test, `
 - Commits: `<type>(<scope>): <what changed>`. Tasks and bugs are GitHub Issues; a PR says `Closes #n`. Open a bug
   issue per new finding, milestone `v1 pilot` (blocks the pilot), `v1.1` (soon; when unsure) or `v2` (later).
 - A UI PR carries real screenshots from localhost (skill `real-screenshot`).
+- Library docs: query Context7 (`context7-mcp`) with the pinned version before writing third-party library code.
 
 ## Notes and handoff
 Work is reviewed from git, not chat. Notes file contents: skill `builder-round-accept`. Closing a session and
