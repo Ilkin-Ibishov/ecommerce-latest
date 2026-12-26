@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getProxyLogoUrl } from "@/lib/image-proxy";
 import { cn } from "@/lib/utils";
 
 /**
@@ -7,6 +8,11 @@ import { cn } from "@/lib/utils";
  */
 export function BrandMark({ name, logoUrl, className }: { name: string; logoUrl?: string | null; className?: string }) {
   const [broken, setBroken] = useState(false);
+  const [imgSrc, setImgSrc] = useState(() => (logoUrl ? getProxyLogoUrl(logoUrl, 128) : ""));
+  useEffect(() => {
+    setBroken(false);
+    setImgSrc(logoUrl ? getProxyLogoUrl(logoUrl, 128) : "");
+  }, [logoUrl]);
   const initial = Array.from(name.trim())[0]?.toLocaleUpperCase("az") ?? "";
   return (
     <span
@@ -17,7 +23,18 @@ export function BrandMark({ name, logoUrl, className }: { name: string; logoUrl?
       )}
     >
       {logoUrl && !broken ? (
-        <img src={logoUrl} alt="" className="size-full bg-background object-contain" onError={() => setBroken(true)} />
+        <img
+          src={imgSrc}
+          alt=""
+          className="size-full bg-background object-contain"
+          onError={() => {
+            if (imgSrc !== logoUrl) {
+              setImgSrc(logoUrl);
+            } else {
+              setBroken(true);
+            }
+          }}
+        />
       ) : (
         initial
       )}

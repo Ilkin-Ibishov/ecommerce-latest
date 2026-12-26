@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
+import { getProxyLogoUrl } from "@/lib/image-proxy";
 
 /**
  * The shop's mark: its logo when it has one, otherwise a small accent dot and the shop name
@@ -23,6 +24,7 @@ export function HeaderBrand({
 }) {
   const imgRef = useRef<HTMLImageElement>(null);
   const [isCompactMark, setIsCompactMark] = useState(false);
+  const [imgSrc, setImgSrc] = useState(() => (logoUrl ? getProxyLogoUrl(logoUrl, 128) : ""));
 
   const inspectLogoRatio = (img: HTMLImageElement | null) => {
     if (!img || !img.naturalHeight) return;
@@ -31,6 +33,7 @@ export function HeaderBrand({
 
   useEffect(() => {
     setIsCompactMark(false);
+    setImgSrc(logoUrl ? getProxyLogoUrl(logoUrl, 128) : "");
     if (imgRef.current?.complete) inspectLogoRatio(imgRef.current);
   }, [logoUrl]);
 
@@ -48,11 +51,12 @@ export function HeaderBrand({
         <>
           <img
             ref={imgRef}
-            src={logoUrl}
+            src={imgSrc}
             alt={isCompactMark ? "" : storeName}
             width={160}
             height={40}
             onLoad={(e) => inspectLogoRatio(e.currentTarget)}
+            onError={() => { if (imgSrc !== logoUrl) setImgSrc(logoUrl); }}
             className="h-9 w-auto max-w-[42vw] shrink-0 rounded-lg object-contain sm:h-10 md:max-w-[200px]"
           />
           {isCompactMark && (
