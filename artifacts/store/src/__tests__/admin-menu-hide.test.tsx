@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { render, fireEvent, cleanup, act, screen } from "@testing-library/react";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
@@ -77,6 +77,10 @@ async function renderLayout(initialPath: string) {
   await screen.findByTestId("page-body", {}, { timeout: 5000 });
   return { ...utils, loc };
 }
+
+beforeAll(async () => {
+  await import("@/pages/admin/admin-layout/AdminAuthedShell");
+}, 30_000);
 
 beforeEach(() => {
   localStorage.clear();

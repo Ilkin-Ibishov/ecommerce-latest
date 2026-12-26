@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, waitFor, screen, cleanup, act } from "@testing-library/react";
@@ -56,6 +56,10 @@ function RoleConsumerProbe() {
   const { isOwner, userId, loading } = useAdminRole();
   return React.createElement("div", { "data-testid": "role-probe" }, `${loading}:${isOwner}:${userId}`);
 }
+
+beforeAll(async () => {
+  await import("@/pages/admin/admin-layout/AdminAuthedShell");
+}, 30_000);
 
 beforeEach(() => {
   vi.clearAllMocks();

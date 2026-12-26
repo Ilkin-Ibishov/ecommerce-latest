@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { render, fireEvent, cleanup } from "@testing-library/react";
 import { forwardRef, useImperativeHandle, useRef } from "react";
 import { Router } from "wouter";
@@ -121,6 +121,10 @@ function setDesktopMatchMedia() {
     }),
   });
 }
+
+beforeAll(async () => {
+  await import("@/pages/admin/admin-layout/AdminAuthedShell");
+}, 30_000);
 
 beforeEach(() => {
   localStorage.clear();

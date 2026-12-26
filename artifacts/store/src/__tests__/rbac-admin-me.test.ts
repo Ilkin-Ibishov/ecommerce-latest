@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, waitFor, screen, cleanup, act } from "@testing-library/react";
 import { Router as WouterRouter } from "wouter";
@@ -39,6 +39,10 @@ const json = (status: number, body: unknown) =>
 const session = (permissions: string[]) => ({
   role: "staff", user_id: "u-1", store_role: { id: "r-1", name: "Marketoloq" }, permissions, features: { role_editor: false },
 });
+
+beforeAll(async () => {
+  await import("@/pages/admin/admin-layout/AdminAuthedShell");
+}, 30_000);
 
 beforeEach(() => {
   localStorage.setItem("admin-locale", "en");
