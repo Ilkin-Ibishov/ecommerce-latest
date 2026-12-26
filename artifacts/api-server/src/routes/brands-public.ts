@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
 import { reportRequestError } from "../lib/observability";
+import { setPublicStorefrontCache } from "../lib/public-cache";
 
 const router: IRouter = Router();
 
@@ -35,9 +36,7 @@ router.get("/brands", platformStatus("storefront_read"), async (req, res): Promi
 
   const brandBannerEnabled: string = settingResult.data?.value ?? "true";
 
-  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
-  res.vary("Origin");
-  res.vary("X-Store-Id");
+  setPublicStorefrontCache(res);
   res.json({ data: brandsResult.data ?? [], brand_banner_enabled: brandBannerEnabled });
 });
 

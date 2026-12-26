@@ -6,6 +6,7 @@ import { useEffect, Suspense } from "react";
 import { lazyPage as lazy } from "@/lib/lazy-page";
 import NotFound from "@/pages/not-found";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { DEFAULT_QUERY_GC_MS, DEFAULT_QUERY_STALE_MS } from "@/lib/query-defaults";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Toaster } from "@/components/ui/toaster";
 import { CartProvider } from "@/lib/cart/context";
@@ -98,8 +99,8 @@ const PlatformRoutes = lazy(() => import("@/pages/platform/PlatformRoutes"));
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 30_000,
-      gcTime: 5 * 60_000,
+      staleTime: DEFAULT_QUERY_STALE_MS,
+      gcTime: DEFAULT_QUERY_GC_MS,
       refetchOnWindowFocus: false,
     },
   },

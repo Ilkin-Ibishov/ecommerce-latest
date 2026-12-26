@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { Phone, MapPin, Mail, Instagram, Facebook, Send, Clock } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
 import { useNavPages } from "@/lib/queries/useNavPages";
 import { cmsPageHref } from "@/lib/nav-pages";
-import { getProxyLogoUrl } from "@/lib/image-proxy";
+import { useProxiedLogo } from "@/lib/hooks/useProxiedLogo";
 import { cn } from "@/lib/utils";
 import { FooterColumn } from "./footer/FooterColumn";
 
@@ -40,10 +39,7 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
   const visiblePages = footerPages.filter((page) => page.title);
 
   const logoUrl = settings.logo_url;
-  const [logoSrc, setLogoSrc] = useState(() => (logoUrl ? getProxyLogoUrl(logoUrl, 128) : ""));
-  useEffect(() => {
-    setLogoSrc(logoUrl ? getProxyLogoUrl(logoUrl, 128) : "");
-  }, [logoUrl]);
+  const { src: logoSrc, onError: onLogoError } = useProxiedLogo(logoUrl);
 
   return (
     <footer className="mt-16 w-full max-w-full overflow-x-clip border-t border-border bg-background pb-[var(--store-bottom-nav-h,0px)] text-sm md:mt-24">
@@ -59,7 +55,7 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
                 width={160}
                 height={40}
                 loading="lazy"
-                onError={() => { if (logoSrc !== logoUrl) setLogoSrc(logoUrl); }}
+                onError={onLogoError}
                 className="h-10 w-auto max-w-[160px] self-start object-contain"
               />
             ) : (

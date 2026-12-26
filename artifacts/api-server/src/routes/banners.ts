@@ -3,6 +3,7 @@ import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
 import { isSafeBannerUrl, hasLocalePrefix } from "@workspace/common";
 import { sendDbError } from "../lib/db-error";
+import { setPublicStorefrontCache } from "../lib/public-cache";
 
 const router = Router();
 
@@ -35,9 +36,7 @@ router.get("/banners", platformStatus("storefront_read"), async (req, res) => {
     image_url: isSafeBannerUrl(b.image_url) ? b.image_url : null,
     cta_url: formatStorefrontCtaUrl(b.cta_url),
   }));
-  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
-  res.vary("Origin");
-  res.vary("X-Store-Id");
+  setPublicStorefrontCache(res);
   return res.json(rows);
 });
 

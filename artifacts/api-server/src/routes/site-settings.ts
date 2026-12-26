@@ -21,6 +21,7 @@ import { isAllowedSiteAssetSettingUrl } from "../lib/pwa-icon-fetch";
 import { platformStatus } from "../middlewares/platformStatus";
 import { hslContrastRatio, MIN_CONTRAST_SAVE, parseHsl } from "@workspace/color-contrast";
 import { reportRequestError } from "../lib/observability";
+import { setPublicStorefrontCache } from "../lib/public-cache";
 
 const router: IRouter = Router();
 
@@ -196,9 +197,7 @@ router.get("/site-settings", platformStatus("storefront_read"), async (req, res)
     giftModuleOf(supabase),
   ]);
 
-  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
-  res.vary("Origin");
-  res.vary("X-Store-Id");
+  setPublicStorefrontCache(res);
 
   if (error || !data) {
     req.log.info("No site_settings row found, returning defaults");

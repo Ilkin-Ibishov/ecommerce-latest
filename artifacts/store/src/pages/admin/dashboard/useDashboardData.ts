@@ -13,8 +13,7 @@ import {
   type SignalsSummary,
 } from "@/components/admin/dashboard/dashboard-summary";
 import type { LowStockSignalVariant } from "./types";
-
-const DASHBOARD_STALE_MS = 30_000;
+import { DEFAULT_QUERY_STALE_MS } from "@/lib/query-defaults";
 
 interface SignalsPayload {
   signals: SignalsSummary | null;
@@ -55,7 +54,7 @@ export function useDashboardData(
         `${apiUrl("/admin/dashboard/summary")}?${paramsString}`,
         { signal },
       ),
-    staleTime: DASHBOARD_STALE_MS,
+    staleTime: DEFAULT_QUERY_STALE_MS,
     retry: false,
   });
 
@@ -88,14 +87,14 @@ export function useDashboardData(
         return { signals: null, lowStockSignals: [], signalsFailed: true };
       }
     },
-    staleTime: DASHBOARD_STALE_MS,
+    staleTime: DEFAULT_QUERY_STALE_MS,
     retry: false,
   });
 
   const agedHoldsQuery = useQuery({
     queryKey: ["admin", "dashboard", "aged-holds", reloadNonce],
     queryFn: ({ signal }) => fetchAgedOrderHoldsCount(signal),
-    staleTime: DASHBOARD_STALE_MS,
+    staleTime: DEFAULT_QUERY_STALE_MS,
     retry: false,
   });
 

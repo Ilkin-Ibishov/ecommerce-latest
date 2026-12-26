@@ -3,6 +3,7 @@ import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
 import { param } from "../lib/param";
 import { visibleProductCounts, loadCategories, publicCategory } from "../lib/category-reads";
+import { setPublicStorefrontCache } from "../lib/public-cache";
 
 const router = Router();
 
@@ -84,9 +85,7 @@ router.get("/categories/:slug/products", platformStatus("storefront_read"), asyn
   }
 
   // product_count: the whole category (own and visible subcategories), so the "Hamısı" chip keeps it when `sub` narrows.
-  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
-  res.vary("Origin");
-  res.vary("X-Store-Id");
+  setPublicStorefrontCache(res);
   return res.json({ category: { ...publicCategory(cat), product_count: counts.get(cat.id) ?? 0 }, subcategories, products, total, page, pageSize });
 });
 
@@ -96,9 +95,7 @@ router.get("/categories/:slug/products", platformStatus("storefront_read"), asyn
 router.get("/categories", platformStatus("storefront_read"), async (req, res) => {
   const admin = storeDb(req);
   const [{ rows, visible }, counts] = await Promise.all([loadCategories(admin), visibleProductCounts(admin)]);
-  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
-  res.vary("Origin");
-  res.vary("X-Store-Id");
+  setPublicStorefrontCache(res);
   return res.json(
     rows.filter((r) => visible.has(r.id)).map((r) => ({ ...publicCategory(r), product_count: counts.get(r.id) ?? 0 })),
   );

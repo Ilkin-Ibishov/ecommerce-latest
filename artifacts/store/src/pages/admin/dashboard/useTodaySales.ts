@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { cashGet } from "@/components/admin/cash/cash-api";
 import { bakuToday, lastDays, type MoneySummary } from "@/components/admin/money/money-api";
+import { DEFAULT_QUERY_STALE_MS } from "@/lib/query-defaults";
 
 export interface TodaySales {
   today: MoneySummary | null;
@@ -8,8 +9,6 @@ export interface TodaySales {
   loading: boolean;
   failed: boolean;
 }
-
-const TODAY_SALES_STALE_MS = 30_000;
 
 /** One business day's money summary (the owner-only endpoint MoneyPage uses), for from = to = day. */
 function daySummary(day: string, signal: AbortSignal): Promise<MoneySummary> {
@@ -25,7 +24,7 @@ export function useTodaySales(reloadNonce: number): TodaySales {
   const query = useQuery({
     queryKey: ["admin", "dashboard", "today-sales", today, yesterday, reloadNonce],
     queryFn: ({ signal }) => Promise.all([daySummary(today, signal), daySummary(yesterday, signal)]),
-    staleTime: TODAY_SALES_STALE_MS,
+    staleTime: DEFAULT_QUERY_STALE_MS,
     retry: false,
   });
 
