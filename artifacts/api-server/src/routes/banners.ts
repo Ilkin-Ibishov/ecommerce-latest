@@ -35,6 +35,9 @@ router.get("/banners", platformStatus("storefront_read"), async (req, res) => {
     image_url: isSafeBannerUrl(b.image_url) ? b.image_url : null,
     cta_url: formatStorefrontCtaUrl(b.cta_url),
   }));
+  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+  res.vary("Origin");
+  res.vary("X-Store-Id");
   return res.json(rows);
 });
 

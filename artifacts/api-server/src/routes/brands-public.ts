@@ -35,6 +35,9 @@ router.get("/brands", platformStatus("storefront_read"), async (req, res): Promi
 
   const brandBannerEnabled: string = settingResult.data?.value ?? "true";
 
+  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+  res.vary("Origin");
+  res.vary("X-Store-Id");
   res.json({ data: brandsResult.data ?? [], brand_banner_enabled: brandBannerEnabled });
 });
 

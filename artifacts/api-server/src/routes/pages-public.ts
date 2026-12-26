@@ -45,6 +45,9 @@ router.get("/pages", platformStatus("storefront_read"), async (req, res): Promis
     };
   });
 
+  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+  res.vary("Origin");
+  res.vary("X-Store-Id");
   res.json(result);
 });
 
@@ -97,6 +100,9 @@ router.get("/pages/:slug", platformStatus("storefront_read"), async (req, res): 
   }
 
   // Return page metadata + resolved translation
+  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+  res.vary("Origin");
+  res.vary("X-Store-Id");
   res.json({
     id: page.id,
     slug: page.slug,

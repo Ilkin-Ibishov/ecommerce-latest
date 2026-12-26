@@ -196,6 +196,10 @@ router.get("/site-settings", platformStatus("storefront_read"), async (req, res)
     giftModuleOf(supabase),
   ]);
 
+  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+  res.vary("Origin");
+  res.vary("X-Store-Id");
+
   if (error || !data) {
     req.log.info("No site_settings row found, returning defaults");
     res.json({ ...DEFAULT_SETTINGS, gift });
