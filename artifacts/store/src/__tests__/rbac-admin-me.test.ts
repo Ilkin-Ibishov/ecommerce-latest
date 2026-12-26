@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, waitFor, screen, cleanup, act } from "@testing-library/react";
 import { Router as WouterRouter } from "wouter";
@@ -39,6 +39,10 @@ const json = (status: number, body: unknown) =>
 const session = (permissions: string[]) => ({
   role: "staff", user_id: "u-1", store_role: { id: "r-1", name: "Marketoloq" }, permissions, features: { role_editor: false },
 });
+
+beforeAll(async () => {
+  await import("@/pages/admin/admin-layout/AdminAuthedShell");
+}, 30_000);
 
 beforeEach(() => {
   localStorage.setItem("admin-locale", "en");
@@ -96,14 +100,14 @@ describe("#541 AdminLayout follows /admin/me", () => {
 
   it("a Cashier sees the till, not coupons; after a role change the menu follows on window focus", async () => {
     renderAt("/admin/counter");
-    await waitFor(() => expect(screen.getByTestId("page")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("page")).toBeTruthy(), { timeout: 5000 });
     expect(menuHas("Counter")).toBe(true);
     expect(menuHas("Customers")).toBe(false);
     expect(screen.getAllByText("Marketoloq").length).toBeGreaterThan(0);
 
     mocks.me = { status: 200, body: session(["products.view", "coupons.view", "coupons.manage", "storefront.view"]) };
     act(() => { window.dispatchEvent(new Event("focus")); });
-    await waitFor(() => expect(menuHas("Customers")).toBe(true));
+    await waitFor(() => expect(menuHas("Customers")).toBe(true), { timeout: 5000 });
     expect(menuHas("Counter")).toBe(false);
     // The till is no longer this role's: the page answers with the not-open screen.
     expect(screen.queryByTestId("page")).toBeNull();
@@ -111,29 +115,29 @@ describe("#541 AdminLayout follows /admin/me", () => {
 
   it("navigation reads /admin/me again", async () => {
     const location = renderAt("/admin/counter");
-    await waitFor(() => expect(screen.getByTestId("page")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("page")).toBeTruthy(), { timeout: 5000 });
     const before = mocks.meCalls;
     act(() => location.navigate("/admin/counter/sales"));
-    await waitFor(() => expect(mocks.meCalls).toBeGreaterThan(before));
+    await waitFor(() => expect(mocks.meCalls).toBeGreaterThan(before), { timeout: 5000 });
   });
 
   it("opens the first visible module at /admin, and the empty-role screen for a role with no keys", async () => {
     const location = renderAt("/admin");
-    await waitFor(() => expect(location.history.at(-1)).toBe("/admin/counter"));
+    await waitFor(() => expect(location.history.at(-1)).toBe("/admin/counter"), { timeout: 5000 });
     cleanup();
     mocks.me = { status: 200, body: session([]) };
     renderAt("/admin");
-    await waitFor(() => expect(screen.getByText("Your role has no permissions yet")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Your role has no permissions yet")).toBeTruthy(), { timeout: 5000 });
   });
 
   it("against an API without /admin/me (404) a seller keeps today's menu", async () => {
     mocks.me = { status: 404, body: { error: "Not found" } };
     renderAt("/admin/inventory");
-    await waitFor(() => expect(screen.getByTestId("page")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("page")).toBeTruthy(), { timeout: 5000 });
     expect(menuHas("Counter")).toBe(true);
     expect(screen.queryAllByRole("link", { name: "Goods in" })).toHaveLength(0);
     cleanup();
     renderAt("/admin/receipts");
-    await waitFor(() => expect(screen.getByText("This page is not open to your role. Your work is in the menu.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("This page is not open to your role. Your work is in the menu.")).toBeTruthy(), { timeout: 5000 });
   });
 });

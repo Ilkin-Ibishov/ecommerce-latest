@@ -12,7 +12,7 @@ export {
   bakuTodayIso,
   bakuWeek,
 } from "./baku-time";
-export { isSafeBannerUrl } from "./banner-url";
+export { isSafeBannerUrl, LOCALE_PREFIX_RE, hasLocalePrefix } from "./banner-url";
 export { CMS_ALLOWED_TAGS, CMS_ALLOWED_ATTRIBUTES, CMS_ALLOWED_SCHEMES } from "./cms-html";
 export { dateOnlyToBakuEndOfDayIso } from "./coupon-expiry";
 export { AZ_BOUNDS, isInAzerbaijan, roundCoord, type GeoPoint } from "./geo";

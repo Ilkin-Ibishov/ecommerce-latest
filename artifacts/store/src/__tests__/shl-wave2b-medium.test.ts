@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import React from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import { Router as WouterRouter } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
@@ -95,7 +96,8 @@ describe("SHL-009: dashboard date range math and stale response guard", () => {
       .mockResolvedValueOnce(makeSummary(777)); // 7d (fast)
 
     const { hook } = memoryLocation({ path: "/admin" });
-    render(h(WouterRouter, { hook, children: h(ReportsPage) }));
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(h(QueryClientProvider, { client: qc }, h(WouterRouter, { hook, children: h(ReportsPage) })));
 
     fireEvent.click(screen.getByRole("button", { name: "Admin.Dashboard.preset7d" }));
     await waitFor(() => expect(screen.getAllByText("777.00 AZN").length).toBeGreaterThanOrEqual(1));

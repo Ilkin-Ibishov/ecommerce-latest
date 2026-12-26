@@ -3,7 +3,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/context";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
-import HomeSkeleton from "@/components/storefront/HomeSkeleton";
+import { HomeBelowHeroSkeleton } from "@/components/storefront/HomeSkeleton";
 import Reveal from "@/components/ui/Reveal";
 import TrustBadges from "@/components/storefront/TrustBadges";
 import HeroCarousel, { type HeroSpotlight } from "@/components/storefront/HeroCarousel";
@@ -40,8 +40,6 @@ export default function HomePage({ locale }: { locale: string }) {
   const banners = useHomeBanners();
   const showSkeleton = useDelayedFlag(loading);
 
-  if (loading) return showSkeleton ? <HomeSkeleton /> : <div className="min-h-[100dvh]" aria-busy="true" />;
-
   const lead = featured.find((p) => p.product_images?.[0]?.url) ?? null;
   const spotlight: HeroSpotlight | null = lead
     ? {
@@ -53,37 +51,46 @@ export default function HomePage({ locale }: { locale: string }) {
     : null;
 
   return (
-    <div className={cn(D_CONTAINER, "flex flex-col gap-14 pb-4 md:gap-20 lg:gap-[88px]")}>
+    <div className={cn(D_CONTAINER, "flex flex-col gap-12 pb-4 md:gap-16 lg:gap-[72px]")}>
       <HeroCarousel locale={locale} spotlight={spotlight} banners={banners} />
 
-      {!configured && import.meta.env.DEV && <SetupBanner />}
+      {loading ? (
+        showSkeleton ? (
+          <HomeBelowHeroSkeleton />
+        ) : (
+          <div className="min-h-[100dvh]" aria-busy="true" />
+        )
+      ) : (
+        <>
+          {!configured && import.meta.env.DEV && <SetupBanner />}
 
-      {categories.length > 0 && (
-        <Reveal><HomeCategories locale={locale} categories={categories} /></Reveal>
+          {categories.length > 0 && (
+            <Reveal><HomeCategories locale={locale} categories={categories} /></Reveal>
+          )}
+
+          {(featured.length > 0 || onSale.length > 0) && (
+            <Reveal><HomeShelf locale={locale} featured={featured} onSale={onSale} /></Reveal>
+          )}
+
+          {configured && featured.length === 0 && onSale.length === 0 && (
+            <div className="py-16 text-center md:py-24">
+              <h2 className="mb-2 text-2xl font-semibold tracking-[-0.03em]">{t("HomePage.empty.title")}</h2>
+              <p className="text-muted-foreground">{t("HomePage.empty.subtitle")}</p>
+            </div>
+          )}
+
+          {dealOfDay && (
+            <Reveal><DealOfDayCard deal={dealOfDay} locale={locale} /></Reveal>
+          )}
+
+          {/* Brand logos strip — auto-scrolling marquee */}
+          {bannerEnabled && (!brandsLoaded || brands.length > 0) && (
+            <BrandStrip brands={brands} locale={locale} />
+          )}
+
+          <Reveal><TrustBadges /></Reveal>
+        </>
       )}
-
-      {(featured.length > 0 || onSale.length > 0) && (
-        <Reveal><HomeShelf locale={locale} featured={featured} onSale={onSale} /></Reveal>
-      )}
-
-      {configured && featured.length === 0 && onSale.length === 0 && (
-        <div className="py-16 text-center md:py-24">
-          <h2 className="mb-2 text-2xl font-semibold tracking-[-0.03em]">{t("HomePage.empty.title")}</h2>
-          <p className="text-muted-foreground">{t("HomePage.empty.subtitle")}</p>
-        </div>
-      )}
-
-      {dealOfDay && (
-        <Reveal><DealOfDayCard deal={dealOfDay} locale={locale} /></Reveal>
-      )}
-
-      {/* Brand logos strip — auto-scrolling marquee */}
-      {bannerEnabled && (!brandsLoaded || brands.length > 0) && (
-        <BrandStrip brands={brands} locale={locale} />
-      )}
-
-      <Reveal><TrustBadges /></Reveal>
-
     </div>
   );
 }

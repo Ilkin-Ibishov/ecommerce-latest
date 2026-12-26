@@ -86,9 +86,13 @@ describe("per-host PWA manifest & icons (#406)", () => {
     expect(opaqueUrl).toContain("cbg=ffffff");
 
     const samplePng = buildFallbackIconPng({ name: "A", themeColor: "#112233", size: 192, maskable: true, opaque: true });
+    const storeId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const storageOrigins = { r2PublicUrl: "https://cdn.example.test", supabaseUrl: null };
+    const ownedIconUrl = `https://cdn.example.test/${storeId}/logos/logo.webp`;
+
     const okFetch = vi.fn(async () => new Response(samplePng, { status: 200, headers: { "Content-Type": "image/png" } }));
     const resolved = await resolveStoreIconPng(
-      { name: "Gül", iconUrl: "https://cdn.example.test/logo.webp", themeColor: "#0F766E", size: 192, maskable: false, opaque: false },
+      { storeId, name: "Gül", iconUrl: ownedIconUrl, themeColor: "#0F766E", size: 192, maskable: false, opaque: false, storageOrigins },
       okFetch,
     );
     expect(resolved.equals(samplePng)).toBe(true);
@@ -96,7 +100,7 @@ describe("per-host PWA manifest & icons (#406)", () => {
 
     const failFetch = vi.fn(async () => new Response("error", { status: 502 }));
     const fallback = await resolveStoreIconPng(
-      { name: "Gül", iconUrl: "https://cdn.example.test/logo.webp", themeColor: "#0F766E", size: 192, maskable: false, opaque: false },
+      { storeId, name: "Gül", iconUrl: ownedIconUrl, themeColor: "#0F766E", size: 192, maskable: false, opaque: false, storageOrigins },
       failFetch,
     );
     expect(getImageDimensions(fallback, "image/png")).toEqual({ width: 192, height: 192 });

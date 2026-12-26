@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup, act } from "@testing-library/react";
 import { Router as WouterRouter } from "wouter";
@@ -53,6 +53,10 @@ function mockRoleResult(data: { role: string } | null, error: { code?: string; m
   });
 }
 
+beforeAll(async () => {
+  await import("@/pages/admin/admin-layout/AdminAuthedShell");
+}, 30_000);
+
 beforeEach(() => {
   // These assertions use English copy; the admin default locale is Azerbaijani.
   localStorage.setItem("admin-locale", "en");
@@ -90,9 +94,12 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
     const { hook } = memoryLocation({ path: "/admin" });
     render(h(WouterRouter, { hook, children: h(AdminLayout, null, h("div", { "data-testid": "admin-child" }, "Dashboard Body")) }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("admin-child")).toBeTruthy();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("admin-child")).toBeTruthy();
+      },
+      { timeout: 5000 },
+    );
 
     act(() => {
       mocks.authCallback?.("SIGNED_OUT", null);
@@ -108,9 +115,12 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
     const { hook } = memoryLocation({ path: "/admin" });
     render(h(WouterRouter, { hook, children: h(AdminLayout, null, h("div", { "data-testid": "admin-child" }, "Dashboard Body")) }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("admin-child")).toBeTruthy();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("admin-child")).toBeTruthy();
+      },
+      { timeout: 5000 },
+    );
 
     act(() => {
       window.dispatchEvent(new CustomEvent(ADMIN_UNAUTHORIZED_EVENT));
@@ -149,12 +159,19 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
     const { hook } = memoryLocation({ path: "/admin" });
     render(h(WouterRouter, { hook, children: h(AdminLayout, null, h("div", { "data-testid": "admin-child" }, "Dashboard Body")) }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("admin-child")).toBeTruthy();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("admin-child")).toBeTruthy();
+      },
+      { timeout: 5000 },
+    );
 
-    const signOutButtons = screen.getAllByRole("button", { name: /Sign Out/i });
-    fireEvent.click(signOutButtons[0]);
+    const accountTrigger = document.querySelector("#admin-sidebar button[aria-haspopup='menu']") as HTMLButtonElement;
+    expect(accountTrigger).toBeTruthy();
+    fireEvent.click(accountTrigger);
+
+    const signOutButton = screen.getByRole("menuitem", { name: /Sign Out/i });
+    fireEvent.click(signOutButton);
 
     await waitFor(() => {
       expect(mocks.signOut).toHaveBeenCalledTimes(1);

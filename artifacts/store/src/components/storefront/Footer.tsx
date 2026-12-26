@@ -3,6 +3,8 @@ import { Phone, MapPin, Mail, Instagram, Facebook, Send, Clock } from "lucide-re
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
 import { useNavPages } from "@/lib/queries/useNavPages";
+import { cmsPageHref } from "@/lib/nav-pages";
+import { useProxiedLogo } from "@/lib/hooks/useProxiedLogo";
 import { cn } from "@/lib/utils";
 import { FooterColumn } from "./footer/FooterColumn";
 
@@ -37,6 +39,7 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
   const visiblePages = footerPages.filter((page) => page.title);
 
   const logoUrl = settings.logo_url;
+  const { src: logoSrc, onError: onLogoError } = useProxiedLogo(logoUrl);
 
   return (
     <footer className="mt-16 w-full max-w-full overflow-x-clip border-t border-border bg-background pb-[var(--store-bottom-nav-h,0px)] text-sm md:mt-24">
@@ -46,7 +49,15 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
           {/* Brand column */}
           <div className="flex flex-col gap-3 pb-2 md:pb-0">
             {logoUrl ? (
-              <img src={logoUrl} alt={storeName} width={160} height={40} className="h-10 w-auto max-w-[160px] self-start object-contain" />
+              <img
+                src={logoSrc}
+                alt={storeName}
+                width={160}
+                height={40}
+                loading="lazy"
+                onError={onLogoError}
+                className="h-10 w-auto max-w-[160px] self-start object-contain"
+              />
             ) : (
               <p className="flex items-center gap-2.5 text-[22px] font-semibold tracking-[-0.03em] text-foreground">
                 <span aria-hidden="true" className="h-3 w-3 rounded-full bg-primary" />
@@ -93,7 +104,7 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
                 <ul className="flex flex-col">
                   {visiblePages.map((page) => (
                     <li key={page.id}>
-                      <Link href={`/${locale}/page/${page.slug}`} className={LINK} aria-label={page.title || page.slug}>
+                      <Link href={cmsPageHref(locale, page.slug)} className={LINK} aria-label={page.title || page.slug}>
                         {page.title || page.slug}
                       </Link>
                     </li>

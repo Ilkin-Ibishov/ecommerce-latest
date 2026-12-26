@@ -131,6 +131,15 @@ function writeCachedSettings(settings: SiteSettings): void {
   }
 }
 
+/** Clears the settings cache timestamp so the next storefront navigation revalidates immediately. */
+export function invalidateSettingsCache(): void {
+  try {
+    localStorage.removeItem(CACHE_TIMESTAMP_KEY);
+  } catch {
+    // localStorage may be unavailable — silently ignore
+  }
+}
+
 /** Returns the time (in ms since epoch) when the cache was last written */
 export function getCacheTimestamp(): number | null {
   try {
@@ -185,7 +194,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
-    apiFetch("/site-settings", { signal: controller.signal })
+    apiFetch("/site-settings", { signal: controller.signal, cache: "no-store" })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -237,8 +246,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Trigger revalidation on mount and on every route navigation
+  // Trigger revalidation on mount and route navigation only when the local cache is stale.
   useEffect(() => {
+    if (!isCacheStale()) return;
     const cleanup = revalidate();
     return cleanup;
   }, [location, revalidate]);

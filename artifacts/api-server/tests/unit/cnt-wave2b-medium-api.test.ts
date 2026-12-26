@@ -38,7 +38,12 @@ async function invoke(router: unknown, method: string, routePath: string, opts: 
   let body: unknown;
   let sent = false;
   const req = { method: method.toUpperCase(), params: opts.params ?? {}, query: {}, body: opts.body ?? {}, headers: {}, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
-  const res = { status(c: number) { status = c; return this; }, json(p: unknown) { body = p; sent = true; return this; } };
+  const res = {
+    set() { return this; },
+    vary() { return this; },
+    status(c: number) { status = c; return this; },
+    json(p: unknown) { body = p; sent = true; return this; },
+  };
   for (const h of layer.route.stack) {
     if (sent) break;
     let advanced = false;

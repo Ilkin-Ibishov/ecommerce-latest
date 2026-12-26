@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import { Router as WouterRouter } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
@@ -33,6 +34,10 @@ vi.mock("@/lib/i18n/context");
 import ReportsPage from "@/pages/admin/ReportsPage";
 
 const h = React.createElement;
+function renderWithQuery(node: React.ReactNode) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(h(QueryClientProvider, { client: qc }, node));
+}
 
 const DELIVERED_PLUS_CANCELLED_SUMMARY: DashboardSummaryResponse = {
   // 1 delivered (100 AZN) + 1 cancelled (50 AZN) → Revenue 100.00 AZN, AOV 100.00 AZN, Orders 2, Cancel rate 50%
@@ -119,7 +124,7 @@ describe("SHL-005 & SHL-006: dashboard summary helpers and SQL RPC contract", ()
 describe("SHL-005, SHL-006 & SHL-004: period numbers (NAV-1: Pul › Hesabatlar) rendering and error feedback", () => {
   it("renders Revenue 100.00 AZN, AOV 100.00 AZN, and 2 total orders from SQL-aggregated endpoint", async () => {
     const { hook } = memoryLocation({ path: "/admin" });
-    render(h(WouterRouter, { hook, children: h(ReportsPage) }));
+    renderWithQuery(h(WouterRouter, { hook, children: h(ReportsPage) }));
 
     await waitFor(() => {
       expect(screen.getAllByText("100.00 AZN").length).toBeGreaterThanOrEqual(2);
@@ -137,7 +142,7 @@ describe("SHL-005, SHL-006 & SHL-004: period numbers (NAV-1: Pul › Hesabatlar)
     mocks.adminJson.mockRejectedValueOnce(new Error("Summary RPC failed"));
 
     const { hook } = memoryLocation({ path: "/admin" });
-    render(h(WouterRouter, { hook, children: h(ReportsPage) }));
+    renderWithQuery(h(WouterRouter, { hook, children: h(ReportsPage) }));
 
     await waitFor(() => {
       expect(screen.getByRole("alert")).toBeTruthy();

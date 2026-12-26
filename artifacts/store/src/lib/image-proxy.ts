@@ -54,6 +54,23 @@ export function getProxyWidthUrl(rawUrl: string, width: number, quality = 80): s
   return `${WSRV_BASE}?${params.toString()}`;
 }
 
+/**
+ * Resize raster store logos via wsrv.nl while skipping inline data/blob URLs, SVGs,
+ * relative assets, and URLs already routed through wsrv.nl.
+ */
+export function getProxyLogoUrl(rawUrl: string, width = 128): string {
+  if (!rawUrl || rawUrl.startsWith("data:") || rawUrl.startsWith("blob:") || rawUrl.includes("wsrv.nl")) {
+    return rawUrl;
+  }
+  if (!/^https?:\/\//i.test(rawUrl)) return rawUrl;
+  try {
+    if (new URL(rawUrl).pathname.toLowerCase().endsWith(".svg")) return rawUrl;
+  } catch {
+    return rawUrl;
+  }
+  return getProxyWidthUrl(rawUrl, width);
+}
+
 /** Responsive `src`/`srcSet`/`sizes` attributes for above-the-fold hero images. */
 export function getHeroImageAttrs(rawUrl: string) {
   if (rawUrl.includes("wsrv.nl")) {

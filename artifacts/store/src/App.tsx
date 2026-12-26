@@ -6,6 +6,7 @@ import { useEffect, Suspense } from "react";
 import { lazyPage as lazy } from "@/lib/lazy-page";
 import NotFound from "@/pages/not-found";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { DEFAULT_QUERY_GC_MS, DEFAULT_QUERY_STALE_MS } from "@/lib/query-defaults";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Toaster } from "@/components/ui/toaster";
 import { CartProvider } from "@/lib/cart/context";
@@ -15,8 +16,7 @@ import { SettingsProvider } from "@/lib/settings/context";
 import { ThemeApplier } from "@/lib/settings/ThemeApplier";
 import { DesignScope } from "@/components/design/DesignScope";
 import { StorefrontThemeScope } from "@/components/design/StorefrontThemeScope";
-import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
-import { D_CONTAINER } from "@/lib/design/d-classes";
+import { PageFallback, RouteSuspense } from "@/components/RouteSuspense";
 import StorefrontHeader from "@/components/storefront/Header";
 import StorefrontFooter from "@/components/storefront/Footer";
 import { CartLoadNotice } from "@/components/storefront/CartLoadNotice";
@@ -94,38 +94,19 @@ const AdminReturnsPage = lazy(() => import("@/pages/admin/ReturnsPage"));
 const AdminNewReturnPage = lazy(() => import("@/pages/admin/NewReturnPage"));
 const AdminReturnPage = lazy(() => import("@/pages/admin/ReturnPage"));
 
-// ─── Platform pages (lazy — super-admin only) ────────────────────────────────
-const StoreDashboardPage = lazy(() => import("@/pages/platform/StoreDashboardPage"));
-const CreateStorePage = lazy(() => import("@/pages/platform/CreateStorePage"));
-const StoreDetailPage = lazy(() => import("@/pages/platform/StoreDetailPage"));
-const PlansPage = lazy(() => import("@/pages/platform/PlansPage"));
-const BillingPage = lazy(() => import("@/pages/platform/BillingPage"));
-const PlanPaymentsPage = lazy(() => import("@/pages/platform/PlanPaymentsPage"));
-const AnalyticsPage = lazy(() => import("@/pages/platform/AnalyticsPage"));
-const PlatformLoginPage = lazy(() => import("@/pages/platform/PlatformLoginPage"));
-import { PlatformAuthProvider, usePlatformAuth } from "@/lib/platform/context";
-import { PlatformShell } from "@/components/platform/PlatformShell";
+// ─── Platform console (lazy — super-admin only, excluded from main entry) ─────
+const PlatformRoutes = lazy(() => import("@/pages/platform/PlatformRoutes"));
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: DEFAULT_QUERY_STALE_MS,
+      gcTime: DEFAULT_QUERY_GC_MS,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 const LOCALES = ["az", "ru", "en"];
-
-// ─── Shared loading fallback (Design D: silent for 300 ms, then calm skeleton) ─
-function PageFallback() {
-  const show = useDelayedFlag(true, 300);
-  if (!show) return <div className="min-h-[100dvh]" aria-busy="true" />;
-  return (
-    <div className={`${D_CONTAINER} py-8 space-y-6`} aria-busy="true">
-      <div className="d-skeleton h-8 w-48 bg-muted rounded-xl" />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="d-skeleton h-28 bg-muted rounded-xl" />
-        <div className="d-skeleton h-28 bg-muted rounded-xl" />
-        <div className="d-skeleton h-28 bg-muted rounded-xl" />
-        <div className="d-skeleton h-28 bg-muted rounded-xl" />
-      </div>
-      <div className="d-skeleton h-64 w-full bg-muted rounded-xl" />
-    </div>
-  );
-}
 
 function ScrollToTop() {
   const [location] = useLocation();
@@ -141,17 +122,6 @@ function ScrollToTop() {
     window.scrollTo(0, 0);
   }, [location]);
   return null;
-}
-
-function RouteSuspense({ children }: { children: React.ReactNode }) {
-  const [location] = useLocation();
-  return (
-    <AppErrorBoundary resetKey={location}>
-      <Suspense fallback={<PageFallback />}>
-        {children}
-      </Suspense>
-    </AppErrorBoundary>
-  );
 }
 
 function StorefrontLayout({ locale, children }: { locale: string; children: React.ReactNode }) {
@@ -276,68 +246,12 @@ function StorefrontRoutes({ locale }: { locale: string }) {
   );
 }
 
-function PlatformLayout({ children }: { children: React.ReactNode }) {
-  const { signOut, user } = usePlatformAuth();
-  return (
-    <SettingsProvider>
-      <ThemeApplier />
-      <I18nProvider locale="en" includeAdmin>
-        <PlatformShell onSignOut={user ? () => void signOut() : undefined}>
-          <RouteSuspense>{children}</RouteSuspense>
-        </PlatformShell>
-      </I18nProvider>
-    </SettingsProvider>
-  );
-}
-
-function PlatformAuthGuard({ children }: { children: React.ReactNode }) {
-  const { user, loading, serverSessionReady } = usePlatformAuth();
-
-  if (loading) {
-    return <PageFallback />;
-  }
-
-  // The sign-in screen is Azerbaijani; the signed-in console (PlatformLayout) is English.
-  if (!user || !serverSessionReady) {
-    return (
-      <I18nProvider locale="az" includeAdmin>
-        <Suspense fallback={<PageFallback />}>
-          <PlatformLoginPage />
-        </Suspense>
-      </I18nProvider>
-    );
-  }
-
-  return <>{children}</>;
-}
-
-function PlatformRoutes() {
-  return (
-    <PlatformAuthProvider>
-      <PlatformAuthGuard>
-        <PlatformLayout>
-          <Switch>
-            <Route path="/platform" component={StoreDashboardPage} />
-            <Route path="/platform/stores/new" component={CreateStorePage} />
-            <Route path="/platform/stores/:id">{() => <StoreDetailPage />}</Route>
-            <Route path="/platform/plans" component={PlansPage} />
-            <Route path="/platform/billing" component={BillingPage} />
-            <Route path="/platform/plan-payments" component={PlanPaymentsPage} />
-            <Route path="/platform/analytics" component={AnalyticsPage} />
-            <Route>{() => <Redirect to="/platform" />}</Route>
-          </Switch>
-        </PlatformLayout>
-      </PlatformAuthGuard>
-    </PlatformAuthProvider>
-  );
-}
-
 function Router() {
   return (
     <Switch>
       <Route path="/">{() => <Redirect to="/az" />}</Route>
-      <Route path="/platform">{() => <PlatformRoutes />}</Route>
-      <Route path="/platform/*">{() => <PlatformRoutes />}</Route>
+      <Route path="/platform">{() => <RouteSuspense><PlatformRoutes /></RouteSuspense>}</Route>
+      <Route path="/platform/*">{() => <RouteSuspense><PlatformRoutes /></RouteSuspense>}</Route>
       <Route path="/admin/setup">{() => <Suspense fallback={<PageFallback />}><AdminSetupPage /></Suspense>}</Route>
       <Route path="/admin">{() => <AdminRoutes />}</Route>
       <Route path="/admin/*">{() => <AdminRoutes />}</Route>

@@ -22,6 +22,7 @@ import { dButtonVariants } from "@/components/ui/button";
 export default function ProductPage({ locale, slug }: { locale: string; slug: string }) {
   const [product, setProduct] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [availabilityPending, setAvailabilityPending] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [breadcrumbSegments, setBreadcrumbSegments] = useState<BreadcrumbSegment[]>([]);
   const { t } = useI18n();
@@ -35,15 +36,28 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
   });
 
   useEffect(() => {
+    let cancelled = false;
     const supabase = createClient();
     // Reset state when slug changes to show loading and prevent stale data
     setLoading(true);
+    setAvailabilityPending(false);
     setProduct(null);
     setNotFound(false);
     setBreadcrumbSegments([]);
 
     async function load() {
-      const { data } = await selectProductBySlug(supabase, slug);
+      let data: Awaited<ReturnType<typeof selectProductBySlug>>["data"] = null;
+      try {
+        const res = await selectProductBySlug(supabase, slug);
+        data = res.data;
+      } catch {
+        if (!cancelled) {
+          setNotFound(true);
+          setLoading(false);
+        }
+        return;
+      }
+      if (cancelled) return;
       if (!data) { setNotFound(true); setLoading(false); return; }
 
       const sortedImages = [...(data.product_images ?? [])].sort((a: any, b: any) => a.sort_order - b.sort_order);
@@ -54,55 +68,75 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
         description: picked?.description ?? null,
       };
 
-      const [commentsRes, specsRes, relatedRes, availRes] = await Promise.all([
-        selectApprovedComments(supabase, data.id),
-        apiFetch(`/products/${data.id}/specs`).then((r) => r.ok ? r.json() : []).catch(() => []),
-        apiFetch(`/products/${data.id}/related`).then((r) => r.ok ? r.json() : []).catch(() => []),
-        selectProductAvailability(supabase, data.id),
-      ]);
-
-      const hasUnlimited = (availRes.data ?? []).some((r: any) => r.available_quantity === null);
-      const totalAvail = hasUnlimited
-        ? null
-        : (availRes.data ?? []).reduce((acc: number, r: any) => acc + Number(r.available_quantity), 0);
-      const effectiveStock = hasUnlimited
-        ? null
-        : (availRes.data && availRes.data.length > 0 ? totalAvail : data.stock);
-
+      // Unblock above-the-fold render immediately after primary product lookup resolves.
+      setAvailabilityPending(true);
       setProduct({
         ...data,
-        stock: effectiveStock,
-        available_quantity: effectiveStock,
-        availableStock: effectiveStock,
         _sortedImages: sortedImages,
         _translation: translation,
-        _comments: commentsRes.data ?? [],
-        _specs: Array.isArray(specsRes) ? specsRes : [],
-        _related: Array.isArray(relatedRes) ? relatedRes : [],
+        _comments: [],
+        _specs: [],
+        _related: [],
       });
       setLoading(false);
 
       trackView(data.id);
       captureEvent("product_viewed", { product_id: data.id, slug, price: data.price });
 
-      // Resolve breadcrumb from category tree
       const categoryId = (data.product_categories as any[])?.[0]?.category_id;
-      if (categoryId) {
-        try {
-          const tree = await getCategoriesTree(supabase);
-          const path = resolveBreadcrumbPath(tree, categoryId, locale);
-          // Prefix segment hrefs with locale
-          const localizedPath = path.map((seg) => ({
-            ...seg,
-            href: `/${locale}${seg.href}`,
-          }));
-          setBreadcrumbSegments(localizedPath);
-        } catch {
-          // Graceful degradation: breadcrumb will show Home > Product Title only
-        }
+      const secondaryPromise = Promise.all([
+        Promise.resolve(selectApprovedComments(supabase, data.id)).catch(() => ({ data: [] })),
+        apiFetch(`/products/${data.id}/specs`).then((r) => r.ok ? r.json() : []).catch(() => []),
+        apiFetch(`/products/${data.id}/related`).then((r) => r.ok ? r.json() : []).catch(() => []),
+        Promise.resolve(selectProductAvailability(supabase, data.id)).catch(() => ({ data: [] })),
+      ]);
+
+      const breadcrumbPromise = categoryId
+        ? getCategoriesTree(supabase)
+            .then((tree) =>
+              resolveBreadcrumbPath(tree, categoryId, locale).map((seg) => ({
+                ...seg,
+                href: `/${locale}${seg.href}`,
+              })),
+            )
+            .catch(() => null)
+        : Promise.resolve(null);
+
+      const [commentsRes, specsRes, relatedRes, availRes] = await secondaryPromise;
+      if (!cancelled) {
+        const hasUnlimited = (availRes.data ?? []).some((r: any) => r.available_quantity === null);
+        const totalAvail = hasUnlimited
+          ? null
+          : (availRes.data ?? []).reduce((acc: number, r: any) => acc + Number(r.available_quantity), 0);
+        const effectiveStock = hasUnlimited
+          ? null
+          : (availRes.data && availRes.data.length > 0 ? totalAvail : data.stock);
+
+        setProduct((prev: any) =>
+          prev && prev.id === data.id
+            ? {
+                ...prev,
+                stock: effectiveStock,
+                available_quantity: effectiveStock,
+                availableStock: effectiveStock,
+                _comments: commentsRes.data ?? [],
+                _specs: Array.isArray(specsRes) ? specsRes : [],
+                _related: Array.isArray(relatedRes) ? relatedRes : [],
+              }
+            : prev,
+        );
+        setAvailabilityPending(false);
+      }
+
+      const localizedPath = await breadcrumbPromise;
+      if (!cancelled && localizedPath) {
+        setBreadcrumbSegments(localizedPath);
       }
     }
-    load();
+    void load();
+    return () => {
+      cancelled = true;
+    };
   }, [slug, locale]);
 
   if (loading) return (
@@ -156,6 +190,7 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
         comments={product._comments}
         specs={product._specs}
         related={product._related}
+        availabilityPending={availabilityPending}
         locale={locale}
       />
     </div>

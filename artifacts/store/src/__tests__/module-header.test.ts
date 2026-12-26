@@ -6,6 +6,7 @@ import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { I18nProvider } from "@/lib/i18n/context";
 import { ModuleHeader } from "@/pages/admin/admin-layout/ModuleHeader";
+import { AdminTopBar } from "@/pages/admin/admin-layout/AdminTopBar";
 import { headerRoute } from "@/pages/admin/admin-layout/module-chrome";
 import { ModuleChromeContext } from "@/components/admin/module-chrome-context";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -72,5 +73,47 @@ describe("module header", () => {
     );
     expect(screen.queryByRole("heading")).toBeNull();
     expect(within(slot).getByRole("button", { name: "Export" })).toBeTruthy();
+  });
+
+  it("AdminTopBar shows only the module title on tab routes and a breadcrumb on deeper routes", () => {
+    const { hook } = memoryLocation({ path: "/admin/money", static: true });
+    render(
+      React.createElement(I18nProvider, {
+        locale: "en",
+        includeAdmin: true,
+        children: React.createElement(Router, {
+          hook,
+          children: React.createElement(AdminTopBar, {
+            storeName: "Shop",
+            location: "/admin/money",
+            inboxCount: 0,
+            onOpenSearch: () => undefined,
+          }),
+        }),
+      }),
+    );
+    const nav = screen.getByRole("navigation", { name: "Where you are" });
+    expect(within(nav).getByText("Money")).toBeTruthy();
+    expect(within(nav).queryByText("Summary")).toBeNull();
+    cleanup();
+
+    render(
+      React.createElement(I18nProvider, {
+        locale: "en",
+        includeAdmin: true,
+        children: React.createElement(Router, {
+          hook,
+          children: React.createElement(AdminTopBar, {
+            storeName: "Shop",
+            location: "/admin/cash/courier",
+            inboxCount: 0,
+            onOpenSearch: () => undefined,
+          }),
+        }),
+      }),
+    );
+    const detailNav = screen.getByRole("navigation", { name: "Where you are" });
+    expect(within(detailNav).getByText("Money")).toBeTruthy();
+    expect(within(detailNav).getByText("To collect")).toBeTruthy();
   });
 });

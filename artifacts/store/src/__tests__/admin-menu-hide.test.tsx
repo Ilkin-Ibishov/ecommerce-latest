@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, fireEvent, cleanup, act } from "@testing-library/react";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
+import { render, fireEvent, cleanup, act, screen } from "@testing-library/react";
 import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { legacyAccess, type AdminAccess } from "@/lib/admin-access";
@@ -65,7 +65,7 @@ function setMatchMedia(isPhone: boolean) {
   });
 }
 
-function renderLayout(initialPath: string) {
+async function renderLayout(initialPath: string) {
   const loc = memoryLocation({ path: initialPath, record: true });
   const utils = render(
     <Router hook={loc.hook} searchHook={loc.searchHook}>
@@ -74,8 +74,13 @@ function renderLayout(initialPath: string) {
       </AdminLayout>
     </Router>,
   );
+  await screen.findByTestId("page-body", {}, { timeout: 5000 });
   return { ...utils, loc };
 }
+
+beforeAll(async () => {
+  await import("@/pages/admin/admin-layout/AdminAuthedShell");
+}, 30_000);
 
 beforeEach(() => {
   localStorage.clear();
@@ -89,8 +94,8 @@ afterEach(() => {
 });
 
 describe("AdminLayout hide/show sidebar (#616)", () => {
-  it("1–2: shows menu by default on desktop and hides on top-bar toggle, saving to localStorage", () => {
-    renderLayout("/admin/orders");
+  it("1–2: shows menu by default on desktop and hides on top-bar toggle, saving to localStorage", async () => {
+    await renderLayout("/admin/orders");
     const aside = document.querySelector("#admin-sidebar")!;
     const toggle = document.querySelector("header button[aria-controls='admin-sidebar']") as HTMLButtonElement;
 
@@ -106,15 +111,15 @@ describe("AdminLayout hide/show sidebar (#616)", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("3: restores hidden state from localStorage on ordinary pages", () => {
+  it("3: restores hidden state from localStorage on ordinary pages", async () => {
     localStorage.setItem(MENU_STORAGE_KEY, "hidden");
-    renderLayout("/admin/products");
+    await renderLayout("/admin/products");
     expect(document.querySelector("#admin-sidebar")!.className).toContain("md:hidden");
   });
 
-  it("4: opens /admin/counter hidden even when saved choice is shown, lifting max-w-[1296px]", () => {
+  it("4: opens /admin/counter hidden even when saved choice is shown, lifting max-w-[1296px]", async () => {
     localStorage.setItem(MENU_STORAGE_KEY, "shown");
-    renderLayout("/admin/counter");
+    await renderLayout("/admin/counter");
     const main = document.querySelector("#admin-main")!;
 
     expect(document.querySelector("#admin-sidebar")!.className).toContain("md:hidden");
@@ -122,9 +127,9 @@ describe("AdminLayout hide/show sidebar (#616)", () => {
     expect(main.className).not.toContain("max-w-[1296px]");
   });
 
-  it("5: opening the menu on the till does not write localStorage and resets when returning", () => {
+  it("5: opening the menu on the till does not write localStorage and resets when returning", async () => {
     localStorage.setItem(MENU_STORAGE_KEY, "shown");
-    const { loc } = renderLayout("/admin/counter");
+    const { loc } = await renderLayout("/admin/counter");
     const aside = document.querySelector("#admin-sidebar")!;
     const toggle = document.querySelector("header button[aria-controls='admin-sidebar']") as HTMLButtonElement;
 
@@ -140,9 +145,9 @@ describe("AdminLayout hide/show sidebar (#616)", () => {
     expect(aside.className).toContain("md:hidden");
   });
 
-  it("6: saved hidden wins after opening the menu on the till and leaving", () => {
+  it("6: saved hidden wins after opening the menu on the till and leaving", async () => {
     localStorage.setItem(MENU_STORAGE_KEY, "hidden");
-    const { loc } = renderLayout("/admin/counter");
+    const { loc } = await renderLayout("/admin/counter");
     const aside = document.querySelector("#admin-sidebar")!;
     const toggle = document.querySelector("header button[aria-controls='admin-sidebar']") as HTMLButtonElement;
 
@@ -153,42 +158,39 @@ describe("AdminLayout hide/show sidebar (#616)", () => {
     expect(aside.className).toContain("md:hidden");
   });
 
-  it("7: /admin/counter/sales follows saved choice, not the till rule", () => {
+  it("7: /admin/counter/sales follows saved choice, not the till rule", async () => {
     localStorage.setItem(MENU_STORAGE_KEY, "shown");
-    renderLayout("/admin/counter/sales");
+    await renderLayout("/admin/counter/sales");
 
     expect(document.querySelector("#admin-sidebar")!.className).not.toContain("md:hidden");
     expect(document.querySelector("#admin-main")!.className).toContain("max-w-[1296px]");
   });
 
-  it("8: hiding from the sidebar button moves focus to the top-bar toggle", () => {
-    renderLayout("/admin/orders");
-    const sidebarHide = document.querySelector("#admin-sidebar button[aria-controls='admin-sidebar']") as HTMLButtonElement;
+  it("8: keeps a single desktop sidebar toggle in the top bar (none duplicated in the sidebar)", async () => {
+    await renderLayout("/admin/orders");
+    const sidebarToggle = document.querySelector("#admin-sidebar button[aria-controls='admin-sidebar']");
     const topBarToggle = document.querySelector("header button[aria-controls='admin-sidebar']") as HTMLButtonElement;
 
-    sidebarHide.focus();
-    fireEvent.click(sidebarHide);
-
-    expect(document.querySelector("#admin-sidebar")!.className).toContain("md:hidden");
-    expect(document.activeElement).toBe(topBarToggle);
+    expect(sidebarToggle).toBeNull();
+    expect(topBarToggle).toBeTruthy();
   });
 
-  it("10: phone width keeps desktop-only controls hidden with md:flex and does not add md:hidden to aside", () => {
+  it("10: phone width keeps desktop-only controls hidden with md:flex and does not add md:hidden to aside", async () => {
     localStorage.setItem(MENU_STORAGE_KEY, "hidden");
     setMatchMedia(true);
-    renderLayout("/admin/counter");
+    await renderLayout("/admin/counter");
     const topBarToggle = document.querySelector("header button[aria-controls='admin-sidebar']") as HTMLButtonElement;
-    const sidebarHide = document.querySelector("#admin-sidebar button[aria-controls='admin-sidebar']") as HTMLButtonElement;
+    const sidebarToggle = document.querySelector("#admin-sidebar button[aria-controls='admin-sidebar']");
 
     expect(document.querySelector("#admin-sidebar")!.className).not.toContain("md:hidden");
     expect(topBarToggle.className).toContain("md:flex");
-    expect(sidebarHide.className).toContain("md:flex");
+    expect(sidebarToggle).toBeNull();
   });
 
-  it("11: falls back to shown when localStorage throws", () => {
+  it("11: falls back to shown when localStorage throws", async () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
-    renderLayout("/admin/orders");
+    await renderLayout("/admin/orders");
     const aside = document.querySelector("#admin-sidebar")!;
     const toggle = document.querySelector("header button[aria-controls='admin-sidebar']") as HTMLButtonElement;
 

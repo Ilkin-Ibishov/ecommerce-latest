@@ -60,7 +60,7 @@ export function AccountMenu({
         aria-expanded={user ? open : undefined}
       >
         <User size={22} strokeWidth={1.6} aria-hidden="true" />
-        {user && <span aria-hidden="true" className="absolute bottom-2 right-2 h-2 w-2 rounded-full bg-success ring-2 ring-background" />}
+        {user && <span aria-hidden="true" className="absolute bottom-2 right-2 h-2 w-2 rounded-full bg-primary ring-2 ring-background" />}
       </button>
       {open && user && (
         <>

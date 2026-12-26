@@ -17,9 +17,11 @@ import { auditDiff } from "../lib/audit-diff";
 import { auditRead } from "../lib/audit-label";
 import { validateAndUpload, AssetValidationError, type AssetCategory } from "../lib/asset-uploader";
 import { deleteOwnedObjectByUrl } from "../lib/object-storage";
+import { isAllowedSiteAssetSettingUrl } from "../lib/pwa-icon-fetch";
 import { platformStatus } from "../middlewares/platformStatus";
 import { hslContrastRatio, MIN_CONTRAST_SAVE, parseHsl } from "@workspace/color-contrast";
 import { reportRequestError } from "../lib/observability";
+import { setPublicStorefrontCache } from "../lib/public-cache";
 
 const router: IRouter = Router();
 
@@ -201,6 +203,7 @@ router.get("/site-settings", platformStatus("storefront_read"), async (req, res)
     return;
   }
 
+  setPublicStorefrontCache(res);
   res.json({ ...data, gift });
 });
 
@@ -299,6 +302,17 @@ router.patch("/site-settings", requireAdmin, async (req, res): Promise<void> => 
     if (val !== null) {
       if (typeof val !== "number" || isNaN(val) || val <= 0 || !/^\d+(\.\d{1,2})?$/.test(String(val))) {
         allErrors.free_delivery_threshold_azn = "free_delivery_threshold_azn must be a positive number with at most 2 decimals, or null";
+      }
+    }
+  }
+
+  // Validate logo_url and favicon_url if provided (null clears; non-null must belong to this store's storage)
+  const storeId = storeIdOf(req);
+  for (const field of ["logo_url", "favicon_url"] as const) {
+    if (field in updates && updates[field] !== null && updates[field] !== undefined) {
+      const val = updates[field];
+      if (typeof val !== "string" || !isAllowedSiteAssetSettingUrl(val, storeId)) {
+        allErrors[field] = `${field} must be a valid owned HTTPS storage URL or null`;
       }
     }
   }

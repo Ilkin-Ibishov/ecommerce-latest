@@ -97,6 +97,7 @@ async function resolveBranding(req: { query: Record<string, unknown>; headers: R
   const logoUrl = typeof settings?.logo_url === "string" ? settings.logo_url : null;
   const faviconUrl = typeof settings?.favicon_url === "string" ? settings.favicon_url : null;
   return {
+    storeId: store.storeId,
     name: pickStoreName(settings?.store_name as Record<string, string> | null | undefined, store.slug),
     logoUrl,
     faviconUrl,
@@ -133,6 +134,7 @@ router.get("/public/pwa/icon.png", async (req, res): Promise<void> => {
   const maskable = req.query.maskable === "1";
   const opaque = maskable || req.query.opaque === "1";
   const png = await resolveStoreIconPng({
+    storeId: branding.storeId,
     name: branding.name,
     iconUrl: branding.iconUrl,
     themeColor: branding.themeColor,

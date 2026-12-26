@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   getProxyUrl,
+  getProxyLogoUrl,
   extractOriginalUrl,
   PRESETS,
   type ImagePreset,
@@ -216,6 +217,27 @@ describe("extractOriginalUrl - malformed/missing params", () => {
   it("returns null for partial URL-like string", () => {
     const result = extractOriginalUrl("://wsrv.nl/?url=test");
     expect(result).toBeNull();
+  });
+});
+
+describe("getProxyLogoUrl", () => {
+  it("proxies raster HTTP/HTTPS store logo URLs at width 128 WebP", () => {
+    const result = getProxyLogoUrl("https://cdn.example.com/store-logo.png", 128);
+    const parsed = new URL(result);
+    expect(parsed.origin + "/").toBe("https://wsrv.nl/");
+    expect(parsed.searchParams.get("url")).toBe("https://cdn.example.com/store-logo.png");
+    expect(parsed.searchParams.get("w")).toBe("128");
+    expect(parsed.searchParams.get("output")).toBe("webp");
+  });
+
+  it("skips SVG, data URLs, blob URLs, relative paths, and already-proxied wsrv.nl URLs", () => {
+    expect(getProxyLogoUrl("https://cdn.example.com/logo.svg")).toBe("https://cdn.example.com/logo.svg");
+    expect(getProxyLogoUrl("https://cdn.example.com/logo.SVG?v=2")).toBe("https://cdn.example.com/logo.SVG?v=2");
+    expect(getProxyLogoUrl("data:image/png;base64,abc")).toBe("data:image/png;base64,abc");
+    expect(getProxyLogoUrl("blob:https://example.com/123")).toBe("blob:https://example.com/123");
+    expect(getProxyLogoUrl("/assets/logo.png")).toBe("/assets/logo.png");
+    const already = "https://wsrv.nl/?url=https%3A%2F%2Fcdn.example.com%2Flogo.png&w=128";
+    expect(getProxyLogoUrl(already)).toBe(already);
   });
 });
 
