@@ -194,7 +194,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
-    apiFetch("/site-settings", { signal: controller.signal })
+    apiFetch("/site-settings", { signal: controller.signal, cache: "no-store" })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();

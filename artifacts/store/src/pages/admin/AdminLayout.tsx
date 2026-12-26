@@ -51,6 +51,10 @@ function AdminLayoutInner({
   setAdminLocale: (locale: string) => void;
 }) {
   const { ready } = useI18n();
+  const hasLoadedI18nRef = useRef(false);
+  if (ready !== false) {
+    hasLoadedI18nRef.current = true;
+  }
   const [location] = useLocation();
   const {
     authStatus,
@@ -77,8 +81,9 @@ function AdminLayoutInner({
     void refreshAccess();
   }, [location, refreshAccess]);
 
-  // Wait for the admin dictionary before showing auth screens or the shell so keys never flash or shift layout.
-  if (ready === false || authStatus === "checking") return <AdminLoading />;
+  // Wait for the initial admin dictionary before showing auth screens or the shell so keys never flash or shift layout.
+  // Once loaded, switching adminLocale keeps the authenticated shell mounted to preserve unsaved form state.
+  if ((!hasLoadedI18nRef.current && ready === false) || authStatus === "checking") return <AdminLoading />;
 
   if (authStatus === "error") {
     return (

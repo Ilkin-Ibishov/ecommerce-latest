@@ -255,7 +255,7 @@ describe("Cloudflare storefront worker", () => {
       ),
     );
 
-    for (const path of ["/az/products", "/ru/categories/gifts", "/en/products/watch", "/admin", "/admin/orders"]) {
+    for (const path of ["/az/products", "/az/products/usb-c-3.1", "/ru/categories/gifts", "/en/products/watch", "/admin", "/admin/orders"]) {
       const res = await handleRequest(new Request(`https://gul.satio.website${path}`), env, upstreamFetch);
       expect(res.status).toBe(200);
       const body = await res.text();
@@ -287,7 +287,7 @@ describe("Cloudflare storefront worker", () => {
     });
     const putMock = vi.fn(async (req: RequestInfo | URL, res: Response) => {
       const key = typeof req === "string" ? req : req instanceof URL ? req.toString() : req.url;
-      expect(res.headers.get("cache-control")).toBe("public, max-age=60");
+      expect(res.headers.get("cache-control")).toBe("public, max-age=15");
       storeCache.set(key, res);
     });
     vi.stubGlobal("caches", { default: { match: matchMock, put: putMock } });

@@ -27,12 +27,13 @@ const DEFAULT_API_ORIGIN = "https://api-production-df0115cb.up.railway.app";
 const STORE_HOME_PATHS = new Set(["/", "/az", "/ru", "/en"]);
 const STORE_HTML_PREFIXES = ["/az", "/ru", "/en", "/admin"];
 const BOOTSTRAP_TIMEOUT_MS = 800;
-const BOOTSTRAP_CACHE_TTL_SECONDS = 60;
+const BOOTSTRAP_CACHE_TTL_SECONDS = 15;
+const STATIC_ASSET_EXT_RE =
+  /\.(?:js|mjs|cjs|css|map|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|eot|json|xml|txt|pdf|webmanifest)$/i;
 
 function isStoreHtmlRoute(pathname: string): boolean {
   if (pathname.startsWith("/assets/")) return false;
-  const lastSegment = pathname.slice(pathname.lastIndexOf("/") + 1);
-  if (/\.[a-z0-9]{1,10}$/i.test(lastSegment)) return false;
+  if (STATIC_ASSET_EXT_RE.test(pathname)) return false;
   if (pathname === "/") return true;
   return STORE_HTML_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),

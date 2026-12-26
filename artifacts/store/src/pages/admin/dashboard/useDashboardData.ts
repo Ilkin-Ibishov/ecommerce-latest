@@ -14,6 +14,8 @@ import {
 } from "@/components/admin/dashboard/dashboard-summary";
 import type { LowStockSignalVariant } from "./types";
 import { DASHBOARD_SWR_STALE_MS, DEFAULT_QUERY_GC_MS } from "@/lib/query-defaults";
+import { getStoreId } from "@/lib/store-context";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 
 interface SignalsPayload {
   signals: SignalsSummary | null;
@@ -29,6 +31,8 @@ export function useDashboardData(
   const tRef = useRef(t);
   tRef.current = t;
   const lastToastedErrorRef = useRef<unknown>(null);
+  const storeId = getStoreId();
+  const { userId } = useAdminRole();
 
   const { from, to, compareFrom, compareTo } = dateRange;
   const paramsString = useMemo(() => {
@@ -48,7 +52,7 @@ export function useDashboardData(
   }, [from, to, compareFrom, compareTo]);
 
   const summaryQuery = useQuery({
-    queryKey: ["admin", "dashboard", "summary", paramsString, reloadNonce],
+    queryKey: ["admin", "dashboard", "summary", storeId, userId, paramsString, reloadNonce],
     queryFn: ({ signal }) =>
       adminJson<DashboardSummaryResponse>(
         `${apiUrl("/admin/dashboard/summary")}?${paramsString}`,
@@ -67,7 +71,7 @@ export function useDashboardData(
   }, [summaryQuery.error]);
 
   const signalsQuery = useQuery<SignalsPayload>({
-    queryKey: ["admin", "dashboard", "signals", reloadNonce],
+    queryKey: ["admin", "dashboard", "signals", storeId, userId, reloadNonce],
     queryFn: async ({ signal }) => {
       try {
         const [sigRes, lowRes] = await Promise.all([
@@ -94,7 +98,7 @@ export function useDashboardData(
   });
 
   const agedHoldsQuery = useQuery({
-    queryKey: ["admin", "dashboard", "aged-holds", reloadNonce],
+    queryKey: ["admin", "dashboard", "aged-holds", storeId, userId, reloadNonce],
     queryFn: ({ signal }) => fetchAgedOrderHoldsCount(signal),
     staleTime: DASHBOARD_SWR_STALE_MS,
     gcTime: DEFAULT_QUERY_GC_MS,

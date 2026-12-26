@@ -22,6 +22,7 @@ import { dButtonVariants } from "@/components/ui/button";
 export default function ProductPage({ locale, slug }: { locale: string; slug: string }) {
   const [product, setProduct] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [availabilityPending, setAvailabilityPending] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [breadcrumbSegments, setBreadcrumbSegments] = useState<BreadcrumbSegment[]>([]);
   const { t } = useI18n();
@@ -39,6 +40,7 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
     const supabase = createClient();
     // Reset state when slug changes to show loading and prevent stale data
     setLoading(true);
+    setAvailabilityPending(false);
     setProduct(null);
     setNotFound(false);
     setBreadcrumbSegments([]);
@@ -67,6 +69,7 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
       };
 
       // Unblock above-the-fold render immediately after primary product lookup resolves.
+      setAvailabilityPending(true);
       setProduct({
         ...data,
         _sortedImages: sortedImages,
@@ -122,6 +125,7 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
               }
             : prev,
         );
+        setAvailabilityPending(false);
       }
 
       const localizedPath = await breadcrumbPromise;
@@ -186,6 +190,7 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
         comments={product._comments}
         specs={product._specs}
         related={product._related}
+        availabilityPending={availabilityPending}
         locale={locale}
       />
     </div>

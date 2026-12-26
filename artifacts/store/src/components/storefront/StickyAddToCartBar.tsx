@@ -19,6 +19,7 @@ interface StickyAddToCartBarProps {
     stock: number | null;
   };
   primaryCtaRef: React.RefObject<HTMLElement | null>;
+  disabled?: boolean;
 }
 
 /**
@@ -27,7 +28,7 @@ interface StickyAddToCartBarProps {
  *
  * It sits above MobileBottomNav on phones and is hidden from lg up.
  */
-export function StickyAddToCartBar({ product, primaryCtaRef }: StickyAddToCartBarProps) {
+export function StickyAddToCartBar({ product, primaryCtaRef, disabled = false }: StickyAddToCartBarProps) {
   const [visible, setVisible] = useState(false);
   const { addItem } = useCart();
   const { t } = useI18n();
@@ -125,6 +126,7 @@ export function StickyAddToCartBar({ product, primaryCtaRef }: StickyAddToCartBa
         ) : (
           <AnimatedCartButton
             onAdd={handleAdd}
+            disabled={disabled}
             label={t("StickyBar.addToCart")}
             successLabel={t("StoreBrowse.product.inCart")}
             size="sm"

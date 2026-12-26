@@ -32,10 +32,20 @@ interface Props {
   locale: string;
   specs?: any[];
   related?: any[];
+  availabilityPending?: boolean;
 }
 
 
-export default function ProductDetail({ product, images, translation, comments: initialComments, locale, specs, related }: Props) {
+export default function ProductDetail({
+  product,
+  images,
+  translation,
+  comments: initialComments,
+  locale,
+  specs,
+  related,
+  availabilityPending = false,
+}: Props) {
   const [qty, setQty] = useState(1);
   const primaryCtaRef = useRef<HTMLDivElement>(null);
 
@@ -181,15 +191,21 @@ export default function ProductDetail({ product, images, translation, comments: 
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <p className={cn("text-sm font-medium", !inStock ? "text-destructive" : !isUnlimited && availableStock < 10 ? "text-warning" : "text-success")}>
-              {!inStock
-                ? t("StoreBrowse.product.outOfStock")
-                : !isUnlimited && availableStock < 10
-                ? fill(t("StoreBrowse.product.lastFew"), { count: availableStock })
-                : t("StoreBrowse.product.inStock")}
-            </p>
+            {availabilityPending ? (
+              <p className="text-sm font-medium text-muted-foreground" aria-busy="true">
+                {t("Common.loading")}
+              </p>
+            ) : (
+              <p className={cn("text-sm font-medium", !inStock ? "text-destructive" : !isUnlimited && availableStock < 10 ? "text-warning" : "text-success")}>
+                {!inStock
+                  ? t("StoreBrowse.product.outOfStock")
+                  : !isUnlimited && availableStock < 10
+                  ? fill(t("StoreBrowse.product.lastFew"), { count: availableStock })
+                  : t("StoreBrowse.product.inStock")}
+              </p>
+            )}
             {/* Size Guide link — only renders if size guide data exists (Req 7.1, 7.7) */}
-            {inStock && sizeGuide && (
+            {!availabilityPending && inStock && sizeGuide && (
               <button
                 ref={sizeGuideTriggerRef}
                 type="button"
@@ -204,7 +220,7 @@ export default function ProductDetail({ product, images, translation, comments: 
 
           {/* Quantity, cart and wishlist */}
           <div className="flex flex-col gap-2.5 sm:flex-row">
-            {inStock && (
+            {!availabilityPending && inStock && (
               <QuantityStepper
                 value={qty}
                 onDecrease={() => setQty(Math.max(1, qty - 1))}
@@ -217,9 +233,13 @@ export default function ProductDetail({ product, images, translation, comments: 
               <div ref={primaryCtaRef} className="min-w-0 flex-1">
                 <AnimatedCartButton
                   onAdd={handleAddToCart}
-                  disabled={!inStock || !hasValidPrice}
+                  disabled={availabilityPending || !inStock || !hasValidPrice}
                   label={
-                    !inStock
+                    availabilityPending
+                      ? isInCart
+                        ? t("ProductDetail.updateCart")
+                        : t("ProductDetail.addToCart")
+                      : !inStock
                       ? t("ProductDetail.outOfStock")
                       : isInCart
                       ? t("ProductDetail.updateCart")
@@ -309,8 +329,9 @@ export default function ProductDetail({ product, images, translation, comments: 
           price: product.price,
           original_price: onSale ? Number(originalPrice) : null,
           image: images[0]?.url ?? null,
-          stock: isUnlimited ? null : availableStock,
+          stock: availabilityPending ? null : isUnlimited ? null : availableStock,
         }}
+        disabled={availabilityPending}
         primaryCtaRef={primaryCtaRef}
       />
     </div>

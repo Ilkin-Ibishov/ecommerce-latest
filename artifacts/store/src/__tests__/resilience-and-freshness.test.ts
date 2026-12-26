@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const mocks = vi.hoisted(() => ({
   selectProductBySlug: vi.fn(),
+  selectProductAvailability: vi.fn().mockResolvedValue({ data: [] }),
   tryHandleChunkError: vi.fn(() => false),
   apiFetch: vi.fn(),
 }));
@@ -30,7 +31,7 @@ vi.mock("@/lib/supabase/client", () => ({
 vi.mock("@/lib/queries/storefront-reads", () => ({
   selectProductBySlug: mocks.selectProductBySlug,
   selectApprovedComments: vi.fn().mockResolvedValue({ data: [] }),
-  selectProductAvailability: vi.fn().mockResolvedValue({ data: [] }),
+  selectProductAvailability: mocks.selectProductAvailability,
 }));
 
 vi.mock("@/lib/api-client", () => ({
@@ -46,10 +47,31 @@ const h = React.createElement;
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  mocks.selectProductAvailability.mockResolvedValue({ data: [] });
+  Object.defineProperty(window, "matchMedia", {
+    writable: true,
+    configurable: true,
+    value: () => ({
+      matches: false,
+      media: "",
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }),
+  });
+  vi.stubGlobal("IntersectionObserver", class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  });
 });
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe("Resilience & cache-freshness fixes", () => {
@@ -105,7 +127,60 @@ describe("Resilience & cache-freshness fixes", () => {
     const { hook } = memoryLocation({ path: "/az" });
     render(h(WouterRouter, { hook, children: h(SettingsProvider, null, h("div", null, "App")) }));
     await waitFor(() => {
-      expect(mocks.apiFetch).toHaveBeenCalledWith("/site-settings", expect.any(Object));
+      expect(mocks.apiFetch).toHaveBeenCalledWith(
+        "/site-settings",
+        expect.objectContaining({ cache: "no-store" }),
+      );
+    });
+  });
+
+  it("does not flash Out of stock or allow Add to Cart while availability is pending for stock=0 products", async () => {
+    localStorage.setItem("site_settings", JSON.stringify({ ...DEFAULT_SETTINGS, updated_at: "2026-01-01T00:00:00Z" }));
+    localStorage.setItem("site_settings_cached_at", Date.now().toString());
+    mocks.selectProductBySlug.mockResolvedValue({
+      data: {
+        id: "prod-0",
+        slug: "untracked-item",
+        price: 55,
+        original_price: null,
+        stock: 0,
+        is_on_sale: false,
+        is_deal_of_day: false,
+        brand: null,
+        sku: null,
+        product_images: [{ id: "img-1", url: "https://cdn.example.com/item.jpg", sort_order: 0 }],
+        product_translations: [{ lang_code: "az", title: "İzlənməyən Məhsul", description: "Test" }],
+        product_categories: [],
+      },
+    });
+    let resolveAvail!: (v: { data: Array<{ available_quantity: number | null }> }) => void;
+    mocks.selectProductAvailability.mockReturnValue(
+      new Promise((resolve) => {
+        resolveAvail = resolve;
+      }),
+    );
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { hook } = memoryLocation({ path: "/az/products/untracked-item" });
+    render(
+      h(QueryClientProvider, {
+        client: qc,
+        children: h(CartProvider, null, h(WouterRouter, {
+          hook,
+          children: h(SettingsProvider, null, h(ProductPage, { locale: "az", slug: "untracked-item" })),
+        })),
+      }),
+    );
+
+    expect(await screen.findByRole("heading", { name: "İzlənməyən Məhsul" })).toBeTruthy();
+    expect(screen.queryByText("Bitib")).toBeNull();
+    const cartBtn = screen.getByRole("button", { name: "Səbətə əlavə et" }) as HTMLButtonElement;
+    expect(cartBtn.disabled).toBe(true);
+
+    resolveAvail({ data: [{ available_quantity: null }] });
+    await waitFor(() => {
+      expect(screen.getByText("Stokda var")).toBeTruthy();
+      expect(cartBtn.disabled).toBe(false);
     });
   });
 });

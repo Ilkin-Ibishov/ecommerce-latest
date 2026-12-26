@@ -197,14 +197,13 @@ router.get("/site-settings", platformStatus("storefront_read"), async (req, res)
     giftModuleOf(supabase),
   ]);
 
-  setPublicStorefrontCache(res);
-
   if (error || !data) {
     req.log.info("No site_settings row found, returning defaults");
     res.json({ ...DEFAULT_SETTINGS, gift });
     return;
   }
 
+  setPublicStorefrontCache(res);
   res.json({ ...data, gift });
 });
 

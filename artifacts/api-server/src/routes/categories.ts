@@ -85,7 +85,6 @@ router.get("/categories/:slug/products", platformStatus("storefront_read"), asyn
   }
 
   // product_count: the whole category (own and visible subcategories), so the "Hamısı" chip keeps it when `sub` narrows.
-  setPublicStorefrontCache(res);
   return res.json({ category: { ...publicCategory(cat), product_count: counts.get(cat.id) ?? 0 }, subcategories, products, total, page, pageSize });
 });
 
