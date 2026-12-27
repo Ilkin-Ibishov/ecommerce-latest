@@ -30,6 +30,14 @@ import { Panel } from "@/components/ui/panel";
 import { TranslationsSection, SpecsSection, CategoriesSection } from "./product-form/FormSections";
 import { NewProductImages } from "./product-form/NewProductImages";
 import { ProductBarcodePanel } from "./product-form/ProductBarcodePanel";
+import { ProductVariantMatrixSection } from "./product-form/ProductVariantMatrixSection";
+import {
+  buildVariantMatrix,
+  toMatrixApiPayload,
+  validateVariantMatrix,
+  type MatrixOptionDraft,
+  type MatrixRowDraft,
+} from "./product-form/variant-matrix";
 import { StatusPanel } from "./product-form/StatusPanel";
 import type { ProductStatus } from "./products/product-status";
 import { useBrandSuggestions } from "./product-form/useBrandSuggestions";
@@ -38,9 +46,10 @@ import { useProductLoader } from "./product-form/useProductLoader";
 import { dButtonVariants } from "@/components/ui/button";
 export default function ProductFormPage({ productId }: { productId?: string }) {
   const { t, locale } = useI18n();
-  const { userId: adminUserId, can } = useAdminRole();
+  const { userId: adminUserId, can, allows } = useAdminRole();
   // #541: the form opens with products.view; saving, images and barcodes need products.manage.
   const canManage = can("products.manage");
+  const canCreateMatrix = !productId && allows("products.manage+money.view");
   const storeId = getStoreId();
   const [draftRestored, setDraftRestored] = useState(false);
   const restoredForRef = useRef<string | null>(null);
@@ -69,6 +78,11 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
   const [allCategories, setAllCategories] = useState<any[]>([]);
   const [specs, setSpecs] = useState<SpecRow[]>([]);
+  const [matrixEnabled, setMatrixEnabled] = useState(false);
+  const [matrixOptions, setMatrixOptions] = useState<MatrixOptionDraft[]>([{ name: "", rawValues: "" }]);
+  const [matrixRows, setMatrixRows] = useState<MatrixRowDraft[]>([]);
+  const [matrixTruncated, setMatrixTruncated] = useState(false);
+  const [matrixError, setMatrixError] = useState<string | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FormFieldErrors>({});
@@ -201,18 +215,31 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   const setSpecField = (i: number, field: "key" | "value", val: string) =>
     setSpecs((prev) => prev.map((s, idx) => idx === i ? { ...s, [field]: val } : s));
 
+  useEffect(() => {
+    if (!matrixEnabled) return;
+    const { rows, truncated } = buildVariantMatrix(matrixOptions, matrixRows, {
+      price: priceInput.trim(),
+      cost: costInput.trim(),
+      costIsFree,
+    });
+    setMatrixRows(rows);
+    setMatrixTruncated(truncated);
+  }, [matrixEnabled, matrixOptions]);
+
   const handleSave = async () => {
     // A new product with no address gets one from its name; an existing product's address is never made up.
     const typedSlug = slug.trim();
     const firstTitle = translations.find((tr) => tr.lang_code === "az" && tr.title.trim())?.title ?? translations.find((tr) => tr.title.trim())?.title ?? "";
     const trimmedSlug = typedSlug || (productId ? "" : slugFromTitle(firstTitle));
-    const trimmedPrice = priceInput.trim();
+    const useMatrix = canCreateMatrix && matrixEnabled;
+    const trimmedPrice = (useMatrix ? matrixRows[0]?.price ?? "" : priceInput).trim();
     const trimmedOrig = originalPriceInput.trim();
     const parsedPrice = Number(trimmedPrice);
     const hasOrig = trimmedOrig !== "";
     const parsedOrig = hasOrig ? Number(trimmedOrig) : null;
 
     const nextErrors: FormFieldErrors = {};
+    let nextMatrixError: string | undefined;
     const hasTitle = translations.some((tr) => tr.title.trim());
     if (!hasTitle) {
       nextErrors.title = t("Admin.ProductForm.validationError");
@@ -220,7 +247,14 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     if (!trimmedSlug && (productId || hasTitle)) nextErrors.slug = t("Admin.ProductForm.slugRequired");
     else if (trimmedSlug && !SLUG_REGEX.test(trimmedSlug)) nextErrors.slug = copy.invalidSlug;
     const maxText = `${MAX_PRICE.toLocaleString("en").replace(/,/g, " ")} AZN`;
-    if (!trimmedPrice || !Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+    if (useMatrix) {
+      nextMatrixError = validateVariantMatrix(matrixOptions, matrixRows, {
+        needOption: t("Admin.Variants.matrixNeedOption"),
+        invalidPrice: t("Admin.ProductForm.invalidPrice"),
+        costRequired: copy.costRequired,
+        costFreeTickRequired: copy.costFreeTickRequired,
+      }) ?? undefined;
+    } else if (!trimmedPrice || !Number.isFinite(parsedPrice) || parsedPrice <= 0) {
       nextErrors.price = t("Admin.ProductForm.invalidPrice");
     } else if (parsedPrice > MAX_PRICE) {
       nextErrors.price = t("Admin.ProductForm.priceTooHigh").replace("{max}", maxText);
@@ -242,15 +276,16 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     // S12b: every product, new or edited, belongs to one category.
     if (categoryIds.length === 0) nextErrors.category = t("Admin.ProductForm.categoryRequired");
     // S3: a new product needs its opening cost; 0 needs the free tick.
-    const parsedCost = Number(costInput.trim());
-    if (!productId) {
+    const parsedCost = Number((useMatrix ? matrixRows[0]?.cost ?? "" : costInput).trim());
+    if (!productId && !useMatrix) {
       if (costInput.trim() === "" || !Number.isFinite(parsedCost) || parsedCost < 0) nextErrors.cost = copy.costRequired;
       else if (parsedCost === 0 && !costIsFree) nextErrors.cost = copy.costFreeTickRequired;
     }
 
-    if (Object.keys(nextErrors).length > 0) {
+    if (Object.keys(nextErrors).length > 0 || nextMatrixError) {
       setFieldErrors(nextErrors);
-      setError(Object.values(nextErrors)[0] ?? t("Admin.ProductForm.validationError"));
+      setMatrixError(nextMatrixError);
+      setError(nextMatrixError ?? Object.values(nextErrors)[0] ?? t("Admin.ProductForm.validationError"));
       const firstKey = (["title", "slug", "price", "originalPrice", "cost", "category"] as const).find((k) => nextErrors[k]);
       if (firstKey) {
         document.getElementById(`${formIdPrefix}-${firstKey}`)?.focus();
@@ -260,21 +295,32 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
 
     if (trimmedSlug !== typedSlug) setSlug(trimmedSlug); // show the made-up address, so a "taken" answer says what to change
     setFieldErrors({});
+    setMatrixError(undefined);
     setSaving(true);
     setError("");
+    const matrixPayload = useMatrix ? toMatrixApiPayload(matrixOptions, matrixRows) : null;
+    const firstMatrixVar = matrixPayload?.variants[0] ?? null;
     const body: Record<string, unknown> = {
-      sku: sku.trim() || null,
+      sku: (firstMatrixVar ? firstMatrixVar.sku : sku.trim()) || null,
       ...(!productId || barcode !== initialBarcode
-        ? { barcode: barcode.trim() || null, barcode_source: barcodeSource }
+        ? { barcode: (firstMatrixVar ? firstMatrixVar.barcode : barcode.trim()) || null, barcode_source: barcodeSource }
         : {}),
       slug: trimmedSlug,
-      price: parsedPrice,
+      price: firstMatrixVar ? firstMatrixVar.price : parsedPrice,
       sort_order: sortOrder,
       is_featured: isFeatured, is_on_sale: isOnSale, is_deal_of_day: isDeal,
       brand: brand.trim() || null,
       original_price: parsedOrig,
       translations: translations.filter((tr) => tr.title.trim()),
-      ...(!productId ? { stock, images, cost_price: parsedCost, ...(costIsFree ? { cost_is_free: true } : {}) } : {}),
+      ...(!productId
+        ? {
+            stock: firstMatrixVar ? firstMatrixVar.stock : stock,
+            images,
+            cost_price: firstMatrixVar ? firstMatrixVar.cost_price : parsedCost,
+            ...((firstMatrixVar ? firstMatrixVar.cost_is_free : costIsFree) ? { cost_is_free: true } : {}),
+            ...(matrixPayload ? matrixPayload : {}),
+          }
+        : {}),
       category_ids: categoryIds,
       specs: specs.filter((s) => s.key.trim() && s.value.trim()).map((s, i) => ({
         spec_key: s.key.trim(), spec_value: s.value.trim(), sort_order: i,
@@ -450,7 +496,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
             clearTitleError={() => setFieldErrors((fe) => ({ ...fe, title: undefined }))}
           />
 
-          {productId && (
+          {productId ? (
             <div className="overflow-hidden rounded-2xl border border-border bg-card">
               <ProductVariantManager
                 productId={productId}
@@ -460,7 +506,21 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
                 }}
               />
             </div>
-          )}
+          ) : canCreateMatrix ? (
+            <ProductVariantMatrixSection
+              enabled={matrixEnabled}
+              onToggle={(on) => { setMatrixEnabled(on); setMatrixError(undefined); }}
+              options={matrixOptions}
+              onOptionsChange={(next) => { setMatrixOptions(next); setMatrixError(undefined); }}
+              rows={matrixRows}
+              onRowsChange={(next) => { setMatrixRows(next); setMatrixError(undefined); }}
+              truncated={matrixTruncated}
+              defaultPrice={priceInput}
+              defaultCost={costInput}
+              defaultCostIsFree={costIsFree}
+              error={matrixError}
+            />
+          ) : null}
 
           <SpecsSection specs={specs} addSpec={addSpec} removeSpec={removeSpec} setSpecField={setSpecField} />
         </div>
