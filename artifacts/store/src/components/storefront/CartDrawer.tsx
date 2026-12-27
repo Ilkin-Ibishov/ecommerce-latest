@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "wouter";
 import { X, ShoppingBag, Truck, ArrowRight } from "lucide-react";
 import { useCart } from "@/lib/cart/context";
+import { cartItemKey } from "@/lib/cart/validation";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
 import { cn } from "@/lib/utils";
@@ -173,7 +174,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
             <ul className="flex flex-col pt-1" aria-label={t("CartDrawer.cart")}>
               {items.map((item, i) => (
                 <CartLine
-                  key={item.product_id}
+                  key={cartItemKey(item)}
                   item={item}
                   locale={locale}
                   index={i}

@@ -10,6 +10,8 @@ import { ProxiedImage } from "./product-detail/ProxiedImage";
 interface StickyAddToCartBarProps {
   product: {
     product_id: string;
+    variant_id?: string | null;
+    variant_label?: string | null;
     slug: string;
     title: string;
     price: number;
@@ -76,6 +78,8 @@ export function StickyAddToCartBar({ product, primaryCtaRef, disabled = false }:
     if (addItem(
       {
         product_id: product.product_id,
+        ...(product.variant_id ? { variant_id: product.variant_id } : {}),
+        ...(product.variant_label ? { variant_label: product.variant_label } : {}),
         slug: product.slug,
         title: product.title,
         price: Number(product.price),
@@ -83,7 +87,7 @@ export function StickyAddToCartBar({ product, primaryCtaRef, disabled = false }:
       },
       1
     )) {
-      toastCartAdd(t, product.title);
+      toastCartAdd(t, product.variant_label ? `${product.title} (${product.variant_label})` : product.title);
     }
   }, [addItem, hasValidPrice, product, t]);
 
@@ -108,7 +112,10 @@ export function StickyAddToCartBar({ product, primaryCtaRef, disabled = false }:
           </div>
         )}
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-medium">{product.title}</span>
+          <span className="truncate text-sm font-medium">
+            {product.title}
+            {product.variant_label ? <span className="text-muted-foreground"> · {product.variant_label}</span> : null}
+          </span>
           <span className="flex items-baseline gap-2 tabular-nums">
             <span className={cn("text-[15px] font-semibold", onSale && "text-destructive")}>{Number(product.price).toFixed(2)} AZN</span>
             {onSale && <span className="text-xs text-muted-foreground line-through">{Number(product.original_price).toFixed(2)}</span>}

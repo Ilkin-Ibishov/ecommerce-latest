@@ -29,6 +29,8 @@ ProductDetail: {
   submitReview: "Submit Review",
   submittingReview: "Submitting…",
   anonymous: "Anonymous",
+  selectVariant: "Select option",
+  variantUnavailable: "This combination is unavailable",
 },
 ProductCard: {
   outOfStock: "Out of Stock",

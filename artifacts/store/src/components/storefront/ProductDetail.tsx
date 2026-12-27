@@ -1,9 +1,10 @@
 import { INSTALLMENTS_ENABLED, INSTALLMENT_MONTHS } from "@/lib/features";
 import { apiFetch } from "@/lib/api-client";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Ruler, Flame } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useCart } from "@/lib/cart/context";
+import { cartItemKey } from "@/lib/cart/validation";
 import { useI18n } from "@/lib/i18n/context";
 import { useStorefrontAuth } from "@/lib/auth/storefront-auth";
 import { cn, getTranslatedField } from "@/lib/utils";
@@ -19,6 +20,13 @@ import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { InfoRows } from "./product-detail/InfoRows";
 import { Disclosure } from "./product-detail/Disclosure";
 import { ProductReviews } from "./product-detail/ProductReviews";
+import { VariantSelector } from "./product-detail/VariantSelector";
+import {
+  extractStorefrontVariants,
+  findMatchingVariant,
+  formatVariantLabel,
+  initialSelectedOptions,
+} from "@/lib/storefront/variants";
 import { AnimatedCartButton } from "./AnimatedCartButton";
 import { StickyAddToCartBar } from "./StickyAddToCartBar";
 import { SizeGuideOverlay } from "./SizeGuideOverlay";
@@ -72,45 +80,81 @@ export default function ProductDetail({
     enabled: !!categoryId,
   });
 
-  const cartQty = getItemQty(product.id);
+  const { optionTypes, variants } = useMemo(
+    () => extractStorefrontVariants(product, product._availabilityRows ?? []),
+    [product],
+  );
+  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
+  const initVariantKey = `${product.id}:${availabilityPending ? "p" : "r"}`;
+  const lastInitRef = useRef<string>("");
+
+  useEffect(() => {
+    if (optionTypes.length === 0 || variants.length === 0) {
+      setSelectedOptions({});
+      return;
+    }
+    if (lastInitRef.current === initVariantKey) return;
+    if (Object.keys(selectedOptions).length > 0 && lastInitRef.current.startsWith(`${product.id}:`)) {
+      lastInitRef.current = initVariantKey;
+      return;
+    }
+    const urlVariant = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("variant") : null;
+    setSelectedOptions(initialSelectedOptions(variants, optionTypes, urlVariant));
+    lastInitRef.current = initVariantKey;
+  }, [initVariantKey, optionTypes, product.id, selectedOptions, variants]);
+
+  const hasOptions = optionTypes.length > 0;
+  const selectedVariant = useMemo(
+    () => findMatchingVariant(variants, optionTypes, selectedOptions),
+    [variants, optionTypes, selectedOptions],
+  );
+  const variantLabel = formatVariantLabel(selectedVariant);
+  const cartKey = cartItemKey({ product_id: product.id, variant_id: selectedVariant?.id ?? null });
+  const cartQty = getItemQty(cartKey);
   const isInCart = cartQty > 0;
 
-  // Initialize qty from cart if already in cart, reset when product changes
+  // Initialize qty from cart if already in cart, reset when product/variant changes
   useEffect(() => {
     setQty(cartQty > 0 ? cartQty : 1);
-  }, [product.id, cartQty]);
+  }, [cartKey, cartQty]);
 
-  const hasValidPrice = typeof product.price === "number"
-    ? Number.isFinite(product.price) && product.price > 0
-    : Number.isFinite(Number(product.price)) && Number(product.price) > 0;
+  const activePrice = selectedVariant ? Number(selectedVariant.price) : Number(product.price);
+  const activeSku = selectedVariant?.sku ?? product.sku;
+  const hasValidPrice = Number.isFinite(activePrice) && activePrice > 0;
+  const comboMissing = hasOptions && !selectedVariant;
 
   const handleAddToCart = useCallback(() => {
-    if (!hasValidPrice) return;
+    if (!hasValidPrice || comboMissing) return;
     if (isInCart) {
-      updateQty(product.id, qty);
-      toastCartAdd(t, translation.title);
+      updateQty(cartKey, qty);
+      toastCartAdd(t, variantLabel ? `${translation.title} (${variantLabel})` : translation.title);
     } else if (addItem({
       product_id: product.id,
+      ...(selectedVariant ? { variant_id: selectedVariant.id } : {}),
+      ...(variantLabel ? { variant_label: variantLabel } : {}),
       slug: product.slug,
       title: translation.title,
-      price: Number(product.price),
+      price: activePrice,
       image: images[0]?.url ?? null,
     }, qty)) {
-      toastCartAdd(t, translation.title);
+      toastCartAdd(t, variantLabel ? `${translation.title} (${variantLabel})` : translation.title);
     }
-  }, [hasValidPrice, isInCart, updateQty, addItem, product, translation, images, qty, t]);
+  }, [hasValidPrice, comboMissing, isInCart, updateQty, cartKey, addItem, product, selectedVariant, variantLabel, translation, activePrice, images, qty, t]);
 
-
-  const isUnlimited = product.available_quantity === null || product.availableStock === null;
-  const availableStock = typeof product.available_quantity === "number"
-    ? product.available_quantity
-    : (typeof product.availableStock === "number" ? product.availableStock : (product.stock ?? 0));
-  const inStock = isUnlimited || availableStock > 0;
+  const isUnlimited = selectedVariant
+    ? (!selectedVariant.track_stock || selectedVariant.available_quantity === null)
+    : (product.available_quantity === null || product.availableStock === null);
+  const availableStock = selectedVariant
+    ? (selectedVariant.available_quantity ?? 0)
+    : (typeof product.available_quantity === "number"
+        ? product.available_quantity
+        : (typeof product.availableStock === "number" ? product.availableStock : (product.stock ?? 0)));
+  const inStock = !comboMissing && (isUnlimited || availableStock > 0);
   const originalPrice = product.original_price;
-  const discount = originalPrice && originalPrice > product.price
-    ? Math.round(((originalPrice - product.price) / originalPrice) * 100)
+  const discount = originalPrice && originalPrice > activePrice
+    ? Math.round(((originalPrice - activePrice) / originalPrice) * 100)
     : null;
-  const monthlyPrice = (product.price / INSTALLMENT_MONTHS).toFixed(2);
+  const monthlyPrice = (activePrice / INSTALLMENT_MONTHS).toFixed(2);
 
   const ratingsWithVal = comments.filter((c: any) => c.rating != null);
   const avgRating = ratingsWithVal.length > 0
@@ -120,7 +164,7 @@ export default function ProductDetail({
   const getRelatedTitle = (p: any) =>
     getTranslatedField(p.product_translations, locale, "title", t("StoreBrowse.product.fallbackTitle"));
 
-  const onSale = Boolean(originalPrice && originalPrice > product.price);
+  const onSale = Boolean(originalPrice && originalPrice > activePrice);
   const relatedCards = (related ?? []).map((p: any) => ({
     id: p.id,
     slug: p.slug,
@@ -152,9 +196,9 @@ export default function ProductDetail({
         {/* Buy box (Product board): sticky beside the gallery on desktop */}
         <div className="d-rise flex min-w-0 flex-col gap-4 md:gap-5 lg:sticky lg:top-24">
           <div className="flex flex-col gap-1.5 md:gap-2">
-            {(product.brand || product.sku) && (
+            {(product.brand || activeSku) && (
               <p className="text-sm text-muted-foreground">
-                {[product.brand, product.sku].filter(Boolean).join(" · ")}
+                {[product.brand, activeSku].filter(Boolean).join(" · ")}
               </p>
             )}
             <h1 className="text-[24px] leading-[1.2] font-semibold tracking-[-0.02em] sm:text-[28px] sm:leading-[1.15] md:text-[32px] lg:text-[36px] lg:leading-[1.1] lg:tracking-[-0.03em]">
@@ -165,7 +209,7 @@ export default function ProductDetail({
 
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <PriceRoll value={Number(product.price)} className={cn("text-[28px] md:text-[32px]", onSale && "text-destructive")} />
+              <PriceRoll value={activePrice} className={cn("text-[28px] md:text-[32px]", onSale && "text-destructive")} />
               {onSale && (
                 <span className="text-lg font-medium text-muted-foreground tabular-nums line-through">{Number(originalPrice).toFixed(2)} AZN</span>
               )}
@@ -183,11 +227,23 @@ export default function ProductDetail({
             )}
           </div>
 
+          {hasOptions && (
+            <VariantSelector
+              optionTypes={optionTypes}
+              variants={variants}
+              selected={selectedOptions}
+              availabilityPending={availabilityPending}
+              onSelect={(typeId, valueId) => setSelectedOptions((prev) => ({ ...prev, [typeId]: valueId }))}
+            />
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             {availabilityPending ? (
               <p className="text-sm font-medium text-muted-foreground" aria-busy="true">
                 {t("Common.loading")}
               </p>
+            ) : comboMissing ? (
+              <p className="text-sm font-medium text-destructive">{t("ProductDetail.variantUnavailable")}</p>
             ) : (
               <p className={cn("text-sm font-medium", !inStock ? "text-destructive" : !isUnlimited && availableStock < 10 ? "text-warning" : "text-success")}>
                 {!inStock
@@ -317,14 +373,16 @@ export default function ProductDetail({
       <StickyAddToCartBar
         product={{
           product_id: product.id,
+          ...(selectedVariant ? { variant_id: selectedVariant.id } : {}),
+          ...(variantLabel ? { variant_label: variantLabel } : {}),
           slug: product.slug,
           title: translation.title,
-          price: product.price,
+          price: activePrice,
           original_price: onSale ? Number(originalPrice) : null,
           image: images[0]?.url ?? null,
-          stock: availabilityPending ? null : isUnlimited ? null : availableStock,
+          stock: availabilityPending ? null : comboMissing ? 0 : isUnlimited ? null : availableStock,
         }}
-        disabled={availabilityPending}
+        disabled={availabilityPending || comboMissing}
         primaryCtaRef={primaryCtaRef}
       />
     </div>

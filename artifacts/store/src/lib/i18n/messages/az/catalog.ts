@@ -27,6 +27,8 @@ ProductDetail: {
   submitReview: "Rəy göndər",
   submittingReview: "Göndərilir…",
   anonymous: "Anonim",
+  selectVariant: "Seçim edin",
+  variantUnavailable: "Bu kombinasiya mövcud deyil",
 },
 ProductCard: {
   outOfStock: "Stokda yoxdur",

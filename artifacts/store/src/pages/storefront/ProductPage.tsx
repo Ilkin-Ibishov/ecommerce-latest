@@ -119,6 +119,7 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
                 stock: effectiveStock,
                 available_quantity: effectiveStock,
                 availableStock: effectiveStock,
+                _availabilityRows: Array.isArray(availRes.data) ? availRes.data : [],
                 _comments: commentsRes.data ?? [],
                 _specs: Array.isArray(specsRes) ? specsRes : [],
                 _related: Array.isArray(relatedRes) ? relatedRes : [],
