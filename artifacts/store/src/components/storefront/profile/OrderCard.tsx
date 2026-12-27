@@ -77,6 +77,8 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
     for (const item of orderItems) {
       const resolved = item.product_id ? slugMap[item.product_id] as { slug?: string; price?: number; variants?: Record<string, { price?: number }> } | undefined : undefined;
       const slug = item.product_slug ?? item.slug ?? item.products?.slug ?? resolved?.slug;
+      // H3: skip archived/removed variants instead of falling back to the default variant price.
+      if (item.variant_id && resolved?.variants && resolved.variants[item.variant_id] === undefined) continue;
       const variantPrice = item.variant_id ? resolved?.variants?.[item.variant_id]?.price : undefined;
       const price = Number(variantPrice ?? resolved?.price ?? item.product_price_snapshot);
       if (typeof slug !== "string" || !slug || !item.product_id || !Number.isFinite(price) || price <= 0) continue;

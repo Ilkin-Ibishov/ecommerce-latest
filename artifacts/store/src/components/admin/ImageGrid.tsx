@@ -19,6 +19,7 @@ export interface ProductImage {
 export interface ImageVariantOption {
   id: string;
   label: string;
+  archived?: boolean;
 }
 
 export interface ImageGridProps {

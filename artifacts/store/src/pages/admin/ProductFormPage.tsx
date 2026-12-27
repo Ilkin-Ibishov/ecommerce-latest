@@ -552,14 +552,35 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
                   setInitialBarcode(nextCode);
                 }}
                 onDefaultVariantChange={(next) => {
-                  setBarcode(next.barcode);
-                  setInitialBarcode(next.barcode);
-                  setPriceInput(String(next.price));
-                  setSku(next.sku ?? "");
+                  const nextBarcode = next.barcode;
+                  const nextPrice = String(next.price);
+                  const nextSku = next.sku ?? "";
                   const orig = Number(originalPriceInput);
-                  if (isOnSale && originalPriceInput.trim() !== "" && Number.isFinite(orig) && orig <= next.price) {
-                    setIsOnSale(false);
+                  const clearSale = originalPriceInput.trim() !== "" && Number.isFinite(orig) && orig <= next.price;
+                  setBarcode(nextBarcode);
+                  setInitialBarcode(nextBarcode);
+                  setPriceInput(nextPrice);
+                  setSku(nextSku);
+                  if (clearSale) {
+                    setOriginalPriceInput("");
+                    if (isOnSale) setIsOnSale(false);
                   }
+                  // M1: keep baseline snapshot aligned with the already-committed default variant change.
+                  setInitialSnapshot((prev) => {
+                    if (!prev) return prev;
+                    try {
+                      const parsed = JSON.parse(prev) as Record<string, unknown>;
+                      return JSON.stringify({
+                        ...parsed,
+                        barcode: nextBarcode,
+                        priceInput: nextPrice,
+                        sku: nextSku,
+                        ...(clearSale ? { originalPriceInput: "", isOnSale: false } : {}),
+                      });
+                    } catch {
+                      return prev;
+                    }
+                  });
                 }}
               />
             </div>

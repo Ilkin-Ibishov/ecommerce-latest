@@ -83,16 +83,18 @@ describe("CartProvider variant operations (#754 Phase 3)", () => {
     expect(result.current.items).toHaveLength(0);
   });
 
-  it("supports legacy product_id removal when key has no colon", () => {
+  it("keeps variant lines untouched when removing a legacy variant-less product_id (M3)", () => {
     const { result } = renderHook(() => useCart(), { wrapper });
+    const LEGACY = { product_id: "teddy", slug: "teddy", title: "Teddy Bear", price: 20, image: null };
 
     act(() => {
+      result.current.addItem(LEGACY, 1);
       result.current.addItem(ITEM_30, 1);
       result.current.addItem(ITEM_50, 1);
     });
     act(() => {
       result.current.removeItem("teddy");
     });
-    expect(result.current.items).toHaveLength(0);
+    expect(result.current.items.map(cartItemKey)).toEqual([cartItemKey(ITEM_30), cartItemKey(ITEM_50)]);
   });
 });

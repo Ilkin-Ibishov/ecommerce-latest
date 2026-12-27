@@ -88,10 +88,11 @@ export function ProductImagePanel({ productId, variantsVersion = 0 }: ProductIma
           return {
             id: v.id,
             label: v.archived_at ? `${base} (${tRef.current("Admin.Variants.archived")})` : base,
+            archived: Boolean(v.archived_at),
           };
         });
         setVariantOptions(opts);
-        setUploadVariantId((cur) => (cur && !opts.some((o) => o.id === cur) ? "" : cur));
+        setUploadVariantId((cur) => (cur && !opts.some((o) => o.id === cur && !o.archived) ? "" : cur));
       } catch {
         // Leave variant selector hidden if variants fail to load.
       }
@@ -253,7 +254,7 @@ export function ProductImagePanel({ productId, variantsVersion = 0 }: ProductIma
       {/* Active tab content */}
       {!isAtMax && (
         <div className="space-y-3">
-          {variantOptions.length > 0 && (
+          {variantOptions.some((o) => !o.archived) && (
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
               <span>{t("Admin.ProductImages.variantLabel")}</span>
               <select
@@ -262,7 +263,7 @@ export function ProductImagePanel({ productId, variantsVersion = 0 }: ProductIma
                 className="rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="">{t("Admin.ProductImages.variantShared")}</option>
-                {variantOptions.map((opt) => (
+                {variantOptions.filter((opt) => !opt.archived).map((opt) => (
                   <option key={opt.id} value={opt.id}>{opt.label}</option>
                 ))}
               </select>

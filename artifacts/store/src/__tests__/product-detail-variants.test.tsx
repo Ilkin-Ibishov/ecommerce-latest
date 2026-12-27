@@ -237,4 +237,19 @@ describe("ProductDetail variant behavior (#754 Phase 3 audit)", () => {
     const cta = screen.getByRole("button", { name: "ProductDetail.variantUnavailable" }) as HTMLButtonElement;
     expect(cta.disabled).toBe(true);
   });
+
+  it("hides sale badge when product.is_on_sale is false even if original_price > activePrice (H2)", () => {
+    const product = {
+      ...BASE_TEDDY,
+      is_on_sale: false,
+      original_price: 50,
+      _availabilityRows: [
+        { variant_id: "v-30-brown", available_quantity: 2 },
+        { variant_id: "v-50-brown", available_quantity: 2 },
+      ],
+    };
+    renderDetail(product, false);
+    expect(screen.getByTestId("price").textContent).toBe("25");
+    expect(screen.getByTestId("gallery").textContent).toBe("");
+  });
 });

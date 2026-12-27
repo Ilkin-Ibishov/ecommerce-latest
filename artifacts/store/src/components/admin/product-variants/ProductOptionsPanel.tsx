@@ -3,6 +3,7 @@ import { Plus, X } from "lucide-react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
+import { ConfirmDialog } from "../ConfirmDialog";
 
 export interface ProductOptionValueDto { id: string; value: string; sort_order: number }
 export interface ProductOptionTypeDto { id: string; name: string; sort_order: number; values: ProductOptionValueDto[] }
@@ -23,6 +24,7 @@ export function ProductOptionsPanel({ productId, optionTypes, onChanged }: Props
   const [valueDrafts, setValueDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<{ url: string; message: string } | null>(null);
 
   const runAction = async (url: string, init: RequestInit, failKey: "Admin.Variants.optionCreateFailed" | "Admin.Variants.optionDeleteFailed", onOk?: () => void) => {
     if (busy) return;
@@ -62,13 +64,19 @@ export function ProductOptionsPanel({ productId, optionTypes, onChanged }: Props
   };
 
   const removeType = (ot: ProductOptionTypeDto) => {
-    if (busy || (typeof window !== "undefined" && !window.confirm(t("Admin.Variants.confirmDeleteOption").replace("{name}", ot.name)))) return;
-    void runAction(`/admin/options/${ot.id}`, { method: "DELETE" }, "Admin.Variants.optionDeleteFailed");
+    if (busy) return;
+    setConfirmDelete({
+      url: `/admin/options/${ot.id}`,
+      message: t("Admin.Variants.confirmDeleteOption").replace("{name}", ot.name),
+    });
   };
 
   const removeValue = (v: ProductOptionValueDto) => {
-    if (busy || (typeof window !== "undefined" && !window.confirm(t("Admin.Variants.confirmDeleteValue").replace("{value}", v.value)))) return;
-    void runAction(`/admin/option-values/${v.id}`, { method: "DELETE" }, "Admin.Variants.optionDeleteFailed");
+    if (busy) return;
+    setConfirmDelete({
+      url: `/admin/option-values/${v.id}`,
+      message: t("Admin.Variants.confirmDeleteValue").replace("{value}", v.value),
+    });
   };
 
   return (
@@ -159,6 +167,21 @@ export function ProductOptionsPanel({ productId, optionTypes, onChanged }: Props
           <Plus size={13} aria-hidden /> {t("Admin.Variants.addOption")}
         </button>
       </div>
+
+      <ConfirmDialog
+        open={confirmDelete !== null}
+        title={t("Admin.Common.delete")}
+        message={confirmDelete?.message ?? ""}
+        confirmLabel={t("Admin.Common.delete")}
+        cancelLabel={t("Admin.Common.cancel")}
+        destructive={true}
+        onConfirm={() => {
+          const target = confirmDelete;
+          setConfirmDelete(null);
+          if (target) void runAction(target.url, { method: "DELETE" }, "Admin.Variants.optionDeleteFailed");
+        }}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </div>
   );
 }

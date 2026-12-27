@@ -195,7 +195,17 @@ export function ProductVariantManager({
         throw new Error(await readVariantError(res, t("Admin.Barcode.duplicateBarcode"), t("Admin.Variants.optionComboExists"), t("Admin.Variants.updateFailed")));
       }
       setEditingId(null);
-      if (variant.is_default) onDefaultVariantBarcodeChange?.(editDraft.barcode.trim());
+      if (variant.is_default) {
+        onDefaultVariantBarcodeChange?.(editDraft.barcode.trim());
+        const nextPrice = Number(editDraft.price);
+        if (Number.isFinite(nextPrice)) {
+          onDefaultVariantChange?.({
+            barcode: editDraft.barcode.trim(),
+            price: nextPrice,
+            sku: editDraft.sku.trim() || null,
+          });
+        }
+      }
       await fetchVariants(undefined, true);
     } catch (err: unknown) {
       setEditError(err instanceof Error ? err.message : t("Admin.Variants.updateFailed"));
@@ -261,6 +271,8 @@ export function ProductVariantManager({
           setLifecycleError(t("Admin.Variants.archiveDefaultBlocked"));
         } else if (json.code === "ST220" || json.error === "variant_has_active_reservations") {
           setLifecycleError(t("Admin.Variants.archiveReservationsBlocked"));
+        } else if (json.code === "ST217" || json.error === "product_in_gift_box") {
+          setLifecycleError(t("Admin.Variants.archiveGiftBoxBlocked"));
         } else {
           const fallback = action === "set-default"
             ? t("Admin.Variants.setDefaultFailed")

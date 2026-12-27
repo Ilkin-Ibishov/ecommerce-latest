@@ -21,7 +21,6 @@ describe("ProductOptionsPanel (#754 audit M-8)", () => {
   it("prevents duplicate POST on rapid double-Enter and respects delete confirmation", async () => {
     let resolvePost!: (res: Response) => void;
     mocks.adminFetch.mockImplementationOnce(() => new Promise<Response>((r) => { resolvePost = r; }));
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
     const onChanged = vi.fn(async () => {});
 
     render(React.createElement(ProductOptionsPanel, {
@@ -40,8 +39,7 @@ describe("ProductOptionsPanel (#754 audit M-8)", () => {
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
 
     fireEvent.click(screen.getByRole("button", { name: "Remove value 30 cm" }));
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(mocks.adminFetch).toHaveBeenCalledTimes(1);
-    confirmSpy.mockRestore();
   });
 });

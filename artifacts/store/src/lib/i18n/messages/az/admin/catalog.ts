@@ -48,6 +48,7 @@ export default {
     restoreFailed: "Variant bərpa edilmədi",
     archiveDefaultBlocked: "Əsas variantı arxivləşdirmək olmaz. Əvvəl başqa variantı əsas edin.",
     archiveReservationsBlocked: "Aktiv bronu olan variantı arxivləşdirmək olmaz.",
+    archiveGiftBoxBlocked: "Aktiv hədiyyə qutusunda istifadə olunan variantı arxivləşdirmək olmaz.",
     ledgerTitle: "Stok hərəkət jurnalı",
     loadingTrail: "Audit izi yüklənir...",
     noMovements: "Hələ hərəkət qeyd olunmayıb.",

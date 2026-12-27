@@ -331,14 +331,26 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           if (data.prices || data.variant_prices) {
             for (const item of items) {
               const lineKey = cartItemKey(item);
-              const nextPrice = (item.variant_id && data.variant_prices?.[item.variant_id] !== undefined)
-                ? data.variant_prices[item.variant_id]
-                : data.prices?.[item.product_id];
-              if (nextPrice !== undefined) setPrice(lineKey, nextPrice);
+              if (item.variant_id && data.variant_prices) {
+                const vPrice = data.variant_prices[item.variant_id];
+                if (vPrice === undefined) {
+                  removeItem(lineKey);
+                } else {
+                  setPrice(lineKey, vPrice);
+                }
+              } else if (data.prices?.[item.product_id] !== undefined) {
+                setPrice(lineKey, data.prices[item.product_id]);
+              }
             }
           }
           await refreshSettings();
           setError(t("Checkout.totalChanged").replace("{amount}", Number(data.total).toFixed(2)));
+          return;
+        }
+        // #754 H1: a variant was archived after it went into the cart.
+        if (res.status === 409 && data.error === "variant_archived" && typeof data.product_id === "string") {
+          removeItem(cartItemKey({ product_id: data.product_id, variant_id: typeof data.variant_id === "string" ? data.variant_id : null }));
+          setError(t("Checkout.productNoLongerSold"));
           return;
         }
         // #658: the product was hidden or archived after it went into the cart.

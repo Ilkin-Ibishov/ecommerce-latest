@@ -28,7 +28,7 @@ type CartAction =
   | { type: "CLEAR" };
 
 const matchesKey = (item: CartItem, key: string) =>
-  cartItemKey(item) === key || (!key.includes(":") && item.product_id === key);
+  cartItemKey(item) === key || (!key.includes(":") && !item.variant_id && item.product_id === key);
 
 function generateSessionId(): string {
   return `sess_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;

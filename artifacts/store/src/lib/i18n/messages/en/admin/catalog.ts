@@ -50,6 +50,7 @@ const part = {
     restoreFailed: "Failed to restore variant",
     archiveDefaultBlocked: "The default variant cannot be archived. Promote another variant first.",
     archiveReservationsBlocked: "A variant with active reservations cannot be archived.",
+    archiveGiftBoxBlocked: "A variant used in an active gift box cannot be archived.",
     ledgerTitle: "Stock Movement Ledger",
     loadingTrail: "Loading audit trail...",
     noMovements: "No movements recorded yet.",
