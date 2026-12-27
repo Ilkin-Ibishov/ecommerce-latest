@@ -213,8 +213,12 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     const parsedOrig = hasOrig ? Number(trimmedOrig) : null;
 
     const nextErrors: FormFieldErrors = {};
-    if (!trimmedSlug) nextErrors.slug = t("Admin.ProductForm.slugRequired");
-    else if (!SLUG_REGEX.test(trimmedSlug)) nextErrors.slug = copy.invalidSlug;
+    const hasTitle = translations.some((tr) => tr.title.trim());
+    if (!hasTitle) {
+      nextErrors.title = t("Admin.ProductForm.validationError");
+    }
+    if (!trimmedSlug && (productId || hasTitle)) nextErrors.slug = t("Admin.ProductForm.slugRequired");
+    else if (trimmedSlug && !SLUG_REGEX.test(trimmedSlug)) nextErrors.slug = copy.invalidSlug;
     const maxText = `${MAX_PRICE.toLocaleString("en").replace(/,/g, " ")} AZN`;
     if (!trimmedPrice || !Number.isFinite(parsedPrice) || parsedPrice <= 0) {
       nextErrors.price = t("Admin.ProductForm.invalidPrice");
@@ -235,9 +239,6 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     } else if (isOnSale) {
       nextErrors.originalPrice = copy.originalPriceRequiredOnSale;
     }
-    if (!translations.some((tr) => tr.title.trim())) {
-      nextErrors.title = t("Admin.ProductForm.validationError");
-    }
     // S12b: every product, new or edited, belongs to one category.
     if (categoryIds.length === 0) nextErrors.category = t("Admin.ProductForm.categoryRequired");
     // S3: a new product needs its opening cost; 0 needs the free tick.
@@ -250,7 +251,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
       setError(Object.values(nextErrors)[0] ?? t("Admin.ProductForm.validationError"));
-      const firstKey = (["slug", "price", "originalPrice", "cost", "title", "category"] as const).find((k) => nextErrors[k]);
+      const firstKey = (["title", "slug", "price", "originalPrice", "cost", "category"] as const).find((k) => nextErrors[k]);
       if (firstKey) {
         document.getElementById(`${formIdPrefix}-${firstKey}`)?.focus();
       }
@@ -352,6 +353,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
         title={pageTitle}
         dirty={dirty}
         saving={saving}
+        isNew={!productId}
         onSave={handleSave}
         backHref="/admin/products"
         backLabel={t("Admin.ProductForm.backToProducts")}

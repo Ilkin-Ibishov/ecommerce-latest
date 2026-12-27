@@ -92,4 +92,67 @@ describe("CAT-008 UI: ProductVariantManager hides variant creation from staff an
     expect(screen.getByLabelText("Initial Stock (Opening Balance)")).toBeTruthy();
     expect(screen.getByLabelText("Cost Price (Admin Only)")).toBeTruthy();
   });
+
+  it("renders option badges, exposes option selectors & UOM on edit, and sends option_value_ids on create (#754)", async () => {
+    mocks.roleState = { role: "admin", isAdmin: true, isStaff: false, loading: false };
+    mocks.adminFetchSpy
+      .mockResolvedValueOnce(
+        jsonResponse({
+          option_types: [
+            {
+              id: "ot-size",
+              name: "Size",
+              sort_order: 0,
+              values: [
+                { id: "ov-30", value: "30 cm", sort_order: 0 },
+                { id: "ov-50", value: "50 cm", sort_order: 1 },
+              ],
+            },
+          ],
+          variants: [
+            {
+              id: "var-1",
+              sku: "TEDDY-30",
+              barcode: null,
+              price: 25,
+              on_hand: 4,
+              unit_of_measure: "pcs",
+              is_default: true,
+              sort_order: 0,
+              options: [{ option_type_id: "ot-size", option_type_name: "Size", option_value_id: "ov-30", value: "30 cm" }],
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ id: "var-2" }, 201))
+      .mockResolvedValueOnce(jsonResponse({ variants: [], option_types: [] }));
+
+    render(React.createElement(ProductVariantManager, { productId: "prod-1" }));
+
+    expect(await screen.findByText("Size: 30 cm")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Edit$/i }));
+    expect(screen.getByLabelText("Unit of Measure")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Close$/i }));
+
+    fireEvent.click(screen.getByRole("button", { name: /Add Variant/i }));
+    fireEvent.change(screen.getByLabelText("Size"), { target: { value: "ov-50" } });
+    fireEvent.change(screen.getByLabelText("Price (AZN)"), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText("Cost Price (Admin Only)"), { target: { value: "10" } });
+    fireEvent.click(screen.getByRole("button", { name: /Create Variant/i }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Price must be greater than 0");
+
+    fireEvent.change(screen.getByLabelText("Price (AZN)"), { target: { value: "40" } });
+    fireEvent.click(screen.getByRole("button", { name: /Create Variant/i }));
+
+    await waitFor(() => {
+      const postCall = mocks.adminFetchSpy.mock.calls.find((c) => c[1]?.method === "POST");
+      expect(postCall).toBeTruthy();
+      expect(JSON.parse(postCall![1].body as string)).toMatchObject({
+        price: 40,
+        cost_price: 10,
+        option_value_ids: ["ov-50"],
+      });
+    });
+  });
 });

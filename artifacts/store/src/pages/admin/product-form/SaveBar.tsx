@@ -10,6 +10,7 @@ interface Props {
   title: string;
   dirty: boolean;
   saving: boolean;
+  isNew?: boolean;
   onSave: () => void;
   backHref: string;
   backLabel: string;
@@ -20,9 +21,15 @@ interface Props {
  * Phone and tablet: sticky at the bottom so "Save" is always under the thumb. One button in the DOM
  * either way (CSS order moves it).
  */
-export function SaveBar({ title, dirty, saving, onSave, backHref, backLabel }: Props) {
+export function SaveBar({ title, dirty, saving, isNew = false, onSave, backHref, backLabel }: Props) {
   const { t } = useI18n();
-  const state = saving ? t("Admin.StockUi.common.saving") : dirty ? t("Admin.StockUi.common.unsaved") : t("Admin.StockUi.common.allSaved");
+  const state = saving
+    ? t("Admin.StockUi.common.saving")
+    : dirty
+      ? t("Admin.StockUi.common.unsaved")
+      : isNew
+        ? ""
+        : t("Admin.StockUi.common.allSaved");
   return (
     <StickyActionBar
       className={cn(

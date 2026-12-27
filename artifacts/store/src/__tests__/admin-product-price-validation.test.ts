@@ -64,4 +64,14 @@ describe("SF-02/AD-01: ProductFormPage price validation", () => {
     expect(alerts.some((el) => (el.textContent ?? "").includes("Admin.ProductForm.invalidPrice"))).toBe(true);
     expect(mocks.adminJsonSpy).not.toHaveBeenCalled();
   });
+
+  it("does not show misleading slugRequired when title is simply empty on /new (#754)", async () => {
+    render(React.createElement(ProductFormPage));
+    fireEvent.click(screen.getByRole("button", { name: "Admin.ProductForm.saveProduct" }));
+
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts.some((el) => (el.textContent ?? "").includes("Admin.ProductForm.validationError"))).toBe(true);
+    expect(alerts.some((el) => (el.textContent ?? "").includes("Admin.ProductForm.slugRequired"))).toBe(false);
+    expect(mocks.adminJsonSpy).not.toHaveBeenCalled();
+  });
 });

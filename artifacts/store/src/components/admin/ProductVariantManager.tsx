@@ -8,13 +8,21 @@ import { VariantMovementHistoryModal } from "./VariantMovementHistoryModal";
 import { BarcodeScannerDialog } from "./BarcodeScannerDialog";
 import { BarcodeLabelPrintDialog, type PrintableLabelItem } from "./BarcodeLabelPrintDialog";
 import { fetchBarcodeLabels } from "@/lib/barcode-api";
-import { Plus, History, Layers, AlertCircle, Pencil, Printer } from "lucide-react";
+import { Plus, History, Layers, AlertCircle, Pencil, Printer, X } from "lucide-react";
+import { ProductOptionsPanel, type ProductOptionTypeDto } from "./product-variants/ProductOptionsPanel";
 import {
   EMPTY_VARIANT_DRAFT,
   VariantFormFields,
   parseLowStockThreshold,
   type VariantDraft,
 } from "./product-variants/VariantFormFields";
+
+interface VariantOptionBadge {
+  option_type_id: string;
+  option_type_name: string;
+  option_value_id: string;
+  value: string;
+}
 
 interface VariantItem {
   id: string;
@@ -28,12 +36,18 @@ interface VariantItem {
   cost_price?: number;
   is_default: boolean;
   sort_order: number;
+  options?: VariantOptionBadge[];
 }
 
-async function readVariantError(res: Response, duplicateMessage: string, fallback: string): Promise<string> {
+async function readVariantError(res: Response, duplicateBarcodeMsg: string, duplicateComboMsg: string, fallback: string): Promise<string> {
   const json = await res.json().catch(() => ({}));
-  if (res.status === 409 && json.code === "variant_barcodes_store_barcode_key") return duplicateMessage;
+  if (res.status === 409 && json.code === "variant_barcodes_store_barcode_key") return duplicateBarcodeMsg;
+  if (res.status === 409 && json.code === "variant_option_combo_exists") return duplicateComboMsg;
   return json.error || fallback;
+}
+
+function selectedOptionIds(optionValues: Record<string, string>): string[] {
+  return Object.values(optionValues).filter(Boolean);
 }
 
 export function ProductVariantManager({
@@ -51,6 +65,7 @@ export function ProductVariantManager({
   const showStaffNotice = !roleLoading && !editsVariants;
 
   const [variants, setVariants] = useState<VariantItem[]>([]);
+  const [optionTypes, setOptionTypes] = useState<ProductOptionTypeDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeHistoryVariant, setActiveHistoryVariant] = useState<VariantItem | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -76,6 +91,7 @@ export function ProductVariantManager({
       if (!res?.ok) return;
       const json = await res.json();
       setVariants(json.variants || []);
+      setOptionTypes(Array.isArray(json.option_types) ? json.option_types : []);
     } finally {
       setLoading(false);
     }
@@ -87,15 +103,19 @@ export function ProductVariantManager({
 
   const startEdit = (v: VariantItem) => {
     setEditingId(v.id);
+    const optionValues: Record<string, string> = {};
+    for (const opt of v.options ?? []) optionValues[opt.option_type_id] = opt.option_value_id;
     setEditDraft({
       ...EMPTY_VARIANT_DRAFT,
       sku: v.sku ?? "",
       barcode: v.barcode ?? "",
-      price: Number(v.price ?? 0),
+      price: String(Number(v.price ?? 0)),
+      uom: v.unit_of_measure ?? "",
       costPrice: String(Number(v.cost_price ?? 0)),
       costIsFree: false,
       trackStock: v.track_stock !== false,
       lowThreshold: v.low_stock_threshold != null ? String(v.low_stock_threshold) : "",
+      optionValues,
     });
     setEditError(null);
   };
@@ -103,6 +123,11 @@ export function ProductVariantManager({
   const handleSaveEdit = async (e: React.FormEvent, variant: VariantItem) => {
     e.preventDefault();
     if (!editsVariants) return;
+    const priceNum = Number(editDraft.price);
+    if (editDraft.price.trim() === "" || !Number.isFinite(priceNum) || priceNum < 0 || (editDraft.trackStock && priceNum <= 0)) {
+      setEditError(t("Admin.Variants.pricePositiveRequired"));
+      return;
+    }
     setEditSaving(true);
     setEditError(null);
     try {
@@ -110,10 +135,12 @@ export function ProductVariantManager({
       const payload: Record<string, unknown> = {
         sku: editDraft.sku.trim() || null,
         barcode: editDraft.barcode.trim() || null,
-        price: Number(editDraft.price),
+        price: priceNum,
+        unit_of_measure: editDraft.uom.trim() || "pcs",
         cost_price: costNum,
         ...(costNum === 0 && editDraft.costIsFree ? { cost_is_free: true } : {}),
         low_stock_threshold: parseLowStockThreshold(editDraft.trackStock, editDraft.lowThreshold),
+        ...(optionTypes.length > 0 ? { option_value_ids: selectedOptionIds(editDraft.optionValues) } : {}),
       };
       if (editDraft.trackStock !== (variant.track_stock !== false)) {
         payload.track_stock = editDraft.trackStock;
@@ -123,7 +150,7 @@ export function ProductVariantManager({
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        throw new Error(await readVariantError(res, t("Admin.Barcode.duplicateBarcode"), t("Admin.Variants.updateFailed")));
+        throw new Error(await readVariantError(res, t("Admin.Barcode.duplicateBarcode"), t("Admin.Variants.optionComboExists"), t("Admin.Variants.updateFailed")));
       }
       setEditingId(null);
       if (variant.is_default) onDefaultVariantBarcodeChange?.(editDraft.barcode.trim());
@@ -138,25 +165,32 @@ export function ProductVariantManager({
   const handleCreateVariant = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editsVariants) return;
+    const priceNum = Number(addDraft.price);
+    if (addDraft.price.trim() === "" || !Number.isFinite(priceNum) || priceNum < 0 || (addDraft.trackStock && priceNum <= 0)) {
+      setError(t("Admin.Variants.pricePositiveRequired"));
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
+      const optionValueIds = selectedOptionIds(addDraft.optionValues);
       const res = await adminFetch(apiUrl(`/admin/products/${productId}/variants`), {
         method: "POST",
         body: JSON.stringify({
           sku: addDraft.sku.trim() || null,
           barcode: addDraft.barcode.trim() || null,
-          price: Number(addDraft.price),
+          price: priceNum,
           initial_quantity: Number(addDraft.initialQty),
           unit_of_measure: addDraft.uom.trim() || "pcs",
           cost_price: addDraft.costPrice.trim() === "" ? undefined : Number(addDraft.costPrice),
           ...(addDraft.costIsFree ? { cost_is_free: true } : {}),
           track_stock: addDraft.trackStock,
           low_stock_threshold: parseLowStockThreshold(addDraft.trackStock, addDraft.lowThreshold),
+          ...(optionValueIds.length > 0 ? { option_value_ids: optionValueIds } : {}),
         }),
       });
       if (!res.ok) {
-        throw new Error(await readVariantError(res, t("Admin.Barcode.duplicateBarcode"), t("Admin.Variants.createFailed")));
+        throw new Error(await readVariantError(res, t("Admin.Barcode.duplicateBarcode"), t("Admin.Variants.optionComboExists"), t("Admin.Variants.createFailed")));
       }
       setShowAddForm(false);
       setAddDraft((prev) => ({ ...EMPTY_VARIANT_DRAFT, uom: prev.uom }));
@@ -197,17 +231,22 @@ export function ProductVariantManager({
               onClick={() => setShowAddForm(!showAddForm)}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-brand text-sm hover:bg-primary/20 transition"
             >
-              <Plus size={14} /> {showAddForm ? t("Admin.Common.cancel") : t("Admin.Variants.add")}
+              {showAddForm ? <X size={14} aria-hidden /> : <Plus size={14} aria-hidden />}
+              {showAddForm ? t("Admin.Common.cancel") : t("Admin.Variants.add")}
             </button>
           </div>
         )}
       </div>
 
+      {editsVariants && (
+        <ProductOptionsPanel productId={productId} optionTypes={optionTypes} onChanged={fetchVariants} />
+      )}
+
       {editsVariants && showAddForm && (
-        <form onSubmit={handleCreateVariant} className="p-4 rounded-lg border border-border bg-muted/20 space-y-3">
+        <form onSubmit={handleCreateVariant} noValidate className="p-4 rounded-lg border border-border bg-muted/20 space-y-3">
           <h3 className="text-sm font-semibold">{t("Admin.Variants.newDetails")}</h3>
           {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-          <VariantFormFields mode="add" idPrefix="add" draft={addDraft} onChange={patchAdd} onScanClick={() => setScanTarget("add")} />
+          <VariantFormFields mode="add" idPrefix="add" draft={addDraft} optionTypes={optionTypes} onChange={patchAdd} onScanClick={() => setScanTarget("add")} />
           <button type="submit" disabled={saving} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition disabled:opacity-50">
             {saving ? t("Admin.Common.saving") : t("Admin.Variants.create")}
           </button>
@@ -228,6 +267,15 @@ export function ProductVariantManager({
                     {v.is_default ? t("Admin.Variants.default") : t("Admin.Variants.variant")}
                   </span>
                   <div className="min-w-0">
+                    {Array.isArray(v.options) && v.options.length > 0 && (
+                      <div className="mb-1 flex flex-wrap gap-1">
+                        {v.options.map((opt) => (
+                          <span key={opt.option_value_id} className="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-foreground">
+                            {opt.option_type_name ? `${opt.option_type_name}: ${opt.value}` : opt.value}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     <div className="flex flex-wrap items-center gap-x-2">
                       <span className="break-all font-mono text-sm font-medium">{v.sku || t("Admin.Variants.noSku")}</span>
                       {v.barcode && <span className="text-xs text-muted-foreground font-mono">[{v.barcode}]</span>}
@@ -265,9 +313,9 @@ export function ProductVariantManager({
               </div>
 
               {editsVariants && editingId === v.id && (
-                <form onSubmit={(e) => handleSaveEdit(e, v)} className="pt-3 border-t border-border/60 space-y-3">
+                <form onSubmit={(e) => handleSaveEdit(e, v)} noValidate className="pt-3 border-t border-border/60 space-y-3">
                   {editError && <p role="alert" className="text-xs text-destructive">{editError}</p>}
-                  <VariantFormFields mode="edit" idPrefix={v.id} draft={editDraft} onChange={patchEdit} onScanClick={() => setScanTarget("edit")} />
+                  <VariantFormFields mode="edit" idPrefix={v.id} draft={editDraft} optionTypes={optionTypes} onChange={patchEdit} onScanClick={() => setScanTarget("edit")} />
                   <div className="flex items-center gap-2">
                     <button type="submit" disabled={editSaving} className="px-3 py-1.5 rounded bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 disabled:opacity-50">
                       {editSaving ? t("Admin.Common.saving") : t("Admin.Variants.saveVariant")}
