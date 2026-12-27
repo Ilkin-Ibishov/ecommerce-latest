@@ -5,10 +5,12 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CreateProductOptionTypeRequest } from './createProductOptionTypeRequest';
 import type { ProductImageInput } from './productImageInput';
 import type { ProductSpecInput } from './productSpecInput';
 import type { ProductTranslationInput } from './productTranslationInput';
 import type { ProductWriteInputBarcodeSource } from './productWriteInputBarcodeSource';
+import type { ProductWriteInputVariantsItem } from './productWriteInputVariantsItem';
 
 export interface ProductWriteInput {
   sku?: string | null;
@@ -72,4 +74,14 @@ export interface ProductWriteInput {
   /** At most one category (S12b, one category per product); an empty list leaves the product without one */
   category_ids?: string[];
   specs?: ProductSpecInput[];
+  /**
+     * Option definitions created with a new product (#754). Ignored on update.
+     * @maxItems 3
+     */
+  option_types?: CreateProductOptionTypeRequest[];
+  /**
+     * Initial variants created with a new product (#754). Row 0 becomes the default variant.
+     * @maxItems 50
+     */
+  variants?: ProductWriteInputVariantsItem[];
 }

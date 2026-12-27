@@ -9884,6 +9884,56 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ProductSpecInput"
+        option_types:
+          type: array
+          maxItems: 3
+          description: Option definitions created with a new product (#754). Ignored on update.
+          items:
+            $ref: "#/components/schemas/CreateProductOptionTypeRequest"
+        variants:
+          type: array
+          maxItems: 50
+          description: Initial variants created with a new product (#754). Row 0 becomes the default variant.
+          items:
+            type: object
+            properties:
+              option_values:
+                type: array
+                maxItems: 3
+                items:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+              sku:
+                type: string
+                nullable: true
+                maxLength: 64
+              barcode:
+                type: string
+                nullable: true
+                maxLength: 64
+              price:
+                type: number
+                minimum: 0
+                maximum: 9999999
+              cost_price:
+                type: number
+                minimum: 0
+                maximum: 9999999
+              cost_is_free:
+                type: boolean
+              stock:
+                type: integer
+                minimum: 0
+                maximum: 999999
+              unit_of_measure:
+                type: string
+                maxLength: 20
+              track_stock:
+                type: boolean
+            required:
+              - price
+              - cost_price
       required:
         - slug
         - price

@@ -4504,6 +4504,35 @@ export const createAdminProductBodySortOrderMax = 99999;
 export const createAdminProductBodyOriginalPriceExclusiveMin = 0;
 export const createAdminProductBodyOriginalPriceMax = 9999999;
 
+export const createAdminProductBodyOptionTypesItemNameMax = 50;
+
+export const createAdminProductBodyOptionTypesItemValuesItemMax = 100;
+
+export const createAdminProductBodyOptionTypesItemValuesMax = 50;
+
+export const createAdminProductBodyOptionTypesMax = 3;
+
+export const createAdminProductBodyVariantsItemOptionValuesItemMax = 100;
+
+export const createAdminProductBodyVariantsItemOptionValuesMax = 3;
+
+export const createAdminProductBodyVariantsItemSkuMax = 64;
+
+export const createAdminProductBodyVariantsItemBarcodeMax = 64;
+
+export const createAdminProductBodyVariantsItemPriceMin = 0;
+export const createAdminProductBodyVariantsItemPriceMax = 9999999;
+
+export const createAdminProductBodyVariantsItemCostPriceMin = 0;
+export const createAdminProductBodyVariantsItemCostPriceMax = 9999999;
+
+export const createAdminProductBodyVariantsItemStockMin = 0;
+export const createAdminProductBodyVariantsItemStockMax = 999999;
+
+export const createAdminProductBodyVariantsItemUnitOfMeasureMax = 20;
+
+export const createAdminProductBodyVariantsMax = 50;
+
 
 
 export const CreateAdminProductBody = zod.object({
@@ -4540,7 +4569,22 @@ export const CreateAdminProductBody = zod.object({
   "spec_key": zod.string(),
   "spec_value": zod.string(),
   "sort_order": zod.number().optional()
-})).optional()
+})).optional(),
+  "option_types": zod.array(zod.object({
+  "name": zod.string().min(1).max(createAdminProductBodyOptionTypesItemNameMax),
+  "values": zod.array(zod.string().min(1).max(createAdminProductBodyOptionTypesItemValuesItemMax)).max(createAdminProductBodyOptionTypesItemValuesMax).optional()
+})).max(createAdminProductBodyOptionTypesMax).optional().describe('Option definitions created with a new product (#754). Ignored on update.'),
+  "variants": zod.array(zod.object({
+  "option_values": zod.array(zod.string().min(1).max(createAdminProductBodyVariantsItemOptionValuesItemMax)).max(createAdminProductBodyVariantsItemOptionValuesMax).optional(),
+  "sku": zod.string().max(createAdminProductBodyVariantsItemSkuMax).nullish(),
+  "barcode": zod.string().max(createAdminProductBodyVariantsItemBarcodeMax).nullish(),
+  "price": zod.number().min(createAdminProductBodyVariantsItemPriceMin).max(createAdminProductBodyVariantsItemPriceMax),
+  "cost_price": zod.number().min(createAdminProductBodyVariantsItemCostPriceMin).max(createAdminProductBodyVariantsItemCostPriceMax),
+  "cost_is_free": zod.boolean().optional(),
+  "stock": zod.number().min(createAdminProductBodyVariantsItemStockMin).max(createAdminProductBodyVariantsItemStockMax).optional(),
+  "unit_of_measure": zod.string().max(createAdminProductBodyVariantsItemUnitOfMeasureMax).optional(),
+  "track_stock": zod.boolean().optional()
+})).max(createAdminProductBodyVariantsMax).optional().describe('Initial variants created with a new product (#754). Row 0 becomes the default variant.')
 })
 
 
@@ -4683,6 +4727,35 @@ export const updateAdminProductBodySortOrderMax = 99999;
 export const updateAdminProductBodyOriginalPriceExclusiveMin = 0;
 export const updateAdminProductBodyOriginalPriceMax = 9999999;
 
+export const updateAdminProductBodyOptionTypesItemNameMax = 50;
+
+export const updateAdminProductBodyOptionTypesItemValuesItemMax = 100;
+
+export const updateAdminProductBodyOptionTypesItemValuesMax = 50;
+
+export const updateAdminProductBodyOptionTypesMax = 3;
+
+export const updateAdminProductBodyVariantsItemOptionValuesItemMax = 100;
+
+export const updateAdminProductBodyVariantsItemOptionValuesMax = 3;
+
+export const updateAdminProductBodyVariantsItemSkuMax = 64;
+
+export const updateAdminProductBodyVariantsItemBarcodeMax = 64;
+
+export const updateAdminProductBodyVariantsItemPriceMin = 0;
+export const updateAdminProductBodyVariantsItemPriceMax = 9999999;
+
+export const updateAdminProductBodyVariantsItemCostPriceMin = 0;
+export const updateAdminProductBodyVariantsItemCostPriceMax = 9999999;
+
+export const updateAdminProductBodyVariantsItemStockMin = 0;
+export const updateAdminProductBodyVariantsItemStockMax = 999999;
+
+export const updateAdminProductBodyVariantsItemUnitOfMeasureMax = 20;
+
+export const updateAdminProductBodyVariantsMax = 50;
+
 
 
 export const UpdateAdminProductBody = zod.object({
@@ -4719,7 +4792,22 @@ export const UpdateAdminProductBody = zod.object({
   "spec_key": zod.string(),
   "spec_value": zod.string(),
   "sort_order": zod.number().optional()
-})).optional()
+})).optional(),
+  "option_types": zod.array(zod.object({
+  "name": zod.string().min(1).max(updateAdminProductBodyOptionTypesItemNameMax),
+  "values": zod.array(zod.string().min(1).max(updateAdminProductBodyOptionTypesItemValuesItemMax)).max(updateAdminProductBodyOptionTypesItemValuesMax).optional()
+})).max(updateAdminProductBodyOptionTypesMax).optional().describe('Option definitions created with a new product (#754). Ignored on update.'),
+  "variants": zod.array(zod.object({
+  "option_values": zod.array(zod.string().min(1).max(updateAdminProductBodyVariantsItemOptionValuesItemMax)).max(updateAdminProductBodyVariantsItemOptionValuesMax).optional(),
+  "sku": zod.string().max(updateAdminProductBodyVariantsItemSkuMax).nullish(),
+  "barcode": zod.string().max(updateAdminProductBodyVariantsItemBarcodeMax).nullish(),
+  "price": zod.number().min(updateAdminProductBodyVariantsItemPriceMin).max(updateAdminProductBodyVariantsItemPriceMax),
+  "cost_price": zod.number().min(updateAdminProductBodyVariantsItemCostPriceMin).max(updateAdminProductBodyVariantsItemCostPriceMax),
+  "cost_is_free": zod.boolean().optional(),
+  "stock": zod.number().min(updateAdminProductBodyVariantsItemStockMin).max(updateAdminProductBodyVariantsItemStockMax).optional(),
+  "unit_of_measure": zod.string().max(updateAdminProductBodyVariantsItemUnitOfMeasureMax).optional(),
+  "track_stock": zod.boolean().optional()
+})).max(updateAdminProductBodyVariantsMax).optional().describe('Initial variants created with a new product (#754). Row 0 becomes the default variant.')
 })
 
 export const UpdateAdminProductResponse = zod.object({

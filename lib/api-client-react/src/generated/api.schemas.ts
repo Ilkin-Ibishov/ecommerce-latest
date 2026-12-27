@@ -587,6 +587,44 @@ export const ProductWriteInputBarcodeSource = {
   internal: 'internal',
 } as const;
 
+export type ProductWriteInputVariantsItem = {
+  /** @maxItems 3 */
+  option_values?: string[];
+  /** @maxLength 64 */
+  sku?: string | null;
+  /** @maxLength 64 */
+  barcode?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 9999999
+     */
+  price: number;
+  /**
+     * @minimum 0
+     * @maximum 9999999
+     */
+  cost_price: number;
+  cost_is_free?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  stock?: number;
+  /** @maxLength 20 */
+  unit_of_measure?: string;
+  track_stock?: boolean;
+};
+
+export interface CreateProductOptionTypeRequest {
+  /**
+     * @minLength 1
+     * @maxLength 50
+     */
+  name: string;
+  /** @maxItems 50 */
+  values?: string[];
+}
+
 export interface ProductWriteInput {
   sku?: string | null;
   /** @maxLength 64 */
@@ -649,6 +687,16 @@ export interface ProductWriteInput {
   /** At most one category (S12b, one category per product); an empty list leaves the product without one */
   category_ids?: string[];
   specs?: ProductSpecInput[];
+  /**
+     * Option definitions created with a new product (#754). Ignored on update.
+     * @maxItems 3
+     */
+  option_types?: CreateProductOptionTypeRequest[];
+  /**
+     * Initial variants created with a new product (#754). Row 0 becomes the default variant.
+     * @maxItems 50
+     */
+  variants?: ProductWriteInputVariantsItem[];
 }
 
 export interface UpdateProductPriceRequest {
@@ -4015,16 +4063,6 @@ export interface UpdateVariantRequest {
   pack_unit?: string;
   /** @maxItems 20 */
   option_value_ids?: string[];
-}
-
-export interface CreateProductOptionTypeRequest {
-  /**
-     * @minLength 1
-     * @maxLength 50
-     */
-  name: string;
-  /** @maxItems 50 */
-  values?: string[];
 }
 
 export interface CreateProductOptionValueRequest {

@@ -445,6 +445,7 @@ export * from './productTranslationInput';
 export * from './productTranslationInputLangCode';
 export * from './productWriteInput';
 export * from './productWriteInputBarcodeSource';
+export * from './productWriteInputVariantsItem';
 export * from './publicDeliveryMethod';
 export * from './publicDeliveryMethods';
 export * from './purgeStore200';
