@@ -10,6 +10,7 @@ import { sendDbError } from "../lib/db-error";
 import { detectBarcodeSource } from "../lib/barcode-lookup";
 import { sendBarcodeConflictIfDuplicate } from "./admin/products-shared";
 import { correctCostIfChanged } from "../lib/inventory/variant-cost";
+import { replaceVariantOptionValues, validateOptionValueIds } from "../lib/inventory/variant-options";
 import { zodErrorText } from "../lib/zod-error";
 
 // Update variant. Price and the default variant need products.manage; a cost correction needs products.manage and
@@ -24,9 +25,9 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
     res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
-  const { sku, barcode, price, unit_of_measure, sort_order, is_default, cost_price, cost_is_free, cost_note, track_stock, low_stock_threshold, pack_quantity, pack_unit } = parsed.data;
+  const { sku, barcode, price, unit_of_measure, sort_order, is_default, cost_price, cost_is_free, cost_note, track_stock, low_stock_threshold, pack_quantity, pack_unit, option_value_ids } = parsed.data;
 
-  if ((price !== undefined || is_default !== undefined) && !can(req, "products.manage")) {
+  if ((price !== undefined || is_default !== undefined || option_value_ids !== undefined) && !can(req, "products.manage")) {
     res.status(403).json({ error: "missing_permission" });
     return;
   }
@@ -166,6 +167,33 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
         return;
       }
       await admin.from("product_variants").update({ barcode: null }).eq("id", variantId);
+    }
+  }
+
+  // Replace option values when explicitly provided (#754).
+  if (option_value_ids !== undefined) {
+    const { data: vRow, error: vErr } = await admin.from("product_variants").select("product_id").eq("id", variantId).maybeSingle();
+    if (vErr) {
+      sendDbError(req, res, vErr);
+      return;
+    }
+    if (!vRow) {
+      res.status(404).json({ error: "Variant not found" });
+      return;
+    }
+    const checked = await validateOptionValueIds(admin, vRow.product_id, option_value_ids, variantId);
+    if (!checked.ok) {
+      if (checked.status === 500) {
+        sendDbError(req, res, checked.cause ?? new Error(checked.message));
+        return;
+      }
+      res.status(checked.status).json({ error: checked.message, code: checked.code });
+      return;
+    }
+    const replaced = await replaceVariantOptionValues(admin, variantId, checked.valueIds);
+    if (replaced.error) {
+      sendDbError(req, res, replaced.error);
+      return;
     }
   }
 

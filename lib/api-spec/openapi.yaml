@@ -7066,6 +7066,150 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/products/{id}/options:
+    post:
+      operationId: createProductOptionType
+      tags: [inventory]
+      summary: Create an option type (and optional values) for a product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProductOptionTypeRequest"
+      responses:
+        "201":
+          description: Option type created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Option type already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/options/{optionTypeId}/values:
+    post:
+      operationId: createProductOptionValue
+      tags: [inventory]
+      summary: Add a value to a product option type
+      parameters:
+        - name: optionTypeId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProductOptionValueRequest"
+      responses:
+        "201":
+          description: Option value created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Option type not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Option value already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/options/{optionTypeId}:
+    delete:
+      operationId: deleteProductOptionType
+      tags: [inventory]
+      summary: Delete an unused product option type
+      parameters:
+        - name: optionTypeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Option type deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Option type not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Option type is used by a variant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/option-values/{valueId}:
+    delete:
+      operationId: deleteProductOptionValue
+      tags: [inventory]
+      summary: Delete an unused product option value
+      parameters:
+        - name: valueId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Option value deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Option value not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Option value is used by a variant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/products/{id}/variants:
     post:
       operationId: createVariant
@@ -14335,6 +14479,39 @@ components:
           type: string
           minLength: 1
           maxLength: 20
+        option_value_ids:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+
+    CreateProductOptionTypeRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        values:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+      required:
+        - name
+
+    CreateProductOptionValueRequest:
+      type: object
+      properties:
+        value:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+        - value
 
     AdjustStockRequest:
       type: object

@@ -1,6 +1,7 @@
 import { router } from "./inventory-shared";
 // Order matters: the modules register their routes on the shared router in this order.
 import "./inventory-scan";
+import "./inventory-options";
 import "./inventory-variants";
 import "./inventory-variant-update";
 import "./inventory-stock-adjust";

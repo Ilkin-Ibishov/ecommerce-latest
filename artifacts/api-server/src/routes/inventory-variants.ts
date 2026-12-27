@@ -9,6 +9,7 @@ import { sendDbError } from "../lib/db-error";
 import { detectBarcodeSource } from "../lib/barcode-lookup";
 import { sendBarcodeConflictIfDuplicate } from "./admin/products-shared";
 import { setOpeningCost } from "../lib/inventory/variant-cost";
+import { loadProductOptionTypes, mapVariantOptions, validateOptionValueIds } from "../lib/inventory/variant-options";
 import { resolveMovementReferenceLabels, type MovementLabelClient, type MovementRef } from "../lib/inventory/movement-labels";
 import { zodErrorText } from "../lib/zod-error";
 
@@ -106,6 +107,10 @@ router.get("/admin/products/:id/variants", requireTeam, guard("GET /admin/produc
 
   if (error) return sendDbError(req, res, error);
 
+  const { optionTypes, error: optErr } = await loadProductOptionTypes(admin, productId);
+  if (optErr) return sendDbError(req, res, optErr);
+  const optionTypesById = new Map(optionTypes.map((ot) => [ot.id, { name: ot.name, sort_order: ot.sort_order }]));
+
   const mapped = (variants ?? []).map((v: any) => {
     const primary = (v.variant_barcodes ?? []).find((b: any) => b.is_primary) ?? v.variant_barcodes?.[0];
     const costPrice = seesCost
@@ -114,13 +119,14 @@ router.get("/admin/products/:id/variants", requireTeam, guard("GET /admin/produc
 
     return {
       ...v,
+      options: mapVariantOptions(v.variant_option_values, optionTypesById),
       barcode: primary?.barcode ?? null,
       barcodes: v.variant_barcodes ?? [],
       ...(seesCost ? { cost_price: costPrice } : {}),
     };
   });
 
-  return res.json({ variants: mapped });
+  return res.json({ variants: mapped, option_types: optionTypes });
 });
 
 // Create a variant. The body carries the list price and the opening cost, so it needs products.manage and money.view
@@ -154,6 +160,20 @@ router.post("/admin/products/:id/variants", requireTeam, guard("POST /admin/prod
   if (!Number.isFinite(openingQty) || openingQty < 0) {
     res.status(400).json({ error: "initial_quantity must be a non-negative number" });
     return;
+  }
+
+  let validatedOptionValueIds: string[] = [];
+  if (Array.isArray(option_value_ids) && option_value_ids.length > 0) {
+    const checked = await validateOptionValueIds(admin, productId, option_value_ids);
+    if (!checked.ok) {
+      if (checked.status === 500) {
+        sendDbError(req, res, checked.cause ?? new Error(checked.message));
+        return;
+      }
+      res.status(checked.status).json({ error: checked.message, code: checked.code });
+      return;
+    }
+    validatedOptionValueIds = checked.valueIds;
   }
 
   const { data: variant, error } = await admin
@@ -201,9 +221,9 @@ router.post("/admin/products/:id/variants", requireTeam, guard("POST /admin/prod
   }
 
   // Attach option values
-  if (Array.isArray(option_value_ids) && option_value_ids.length > 0) {
+  if (validatedOptionValueIds.length > 0) {
     const { error: optErr } = await admin.from("variant_option_values").insert(
-      option_value_ids.map((valId: string) => ({ variant_id: variant.id, option_value_id: valId }))
+      validatedOptionValueIds.map((valId: string) => ({ variant_id: variant.id, option_value_id: valId }))
     );
     if (optErr) {
       await cleanupVariant();

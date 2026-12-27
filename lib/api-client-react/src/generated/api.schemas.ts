@@ -4013,6 +4013,26 @@ export interface UpdateVariantRequest {
      * @maxLength 20
      */
   pack_unit?: string;
+  /** @maxItems 20 */
+  option_value_ids?: string[];
+}
+
+export interface CreateProductOptionTypeRequest {
+  /**
+     * @minLength 1
+     * @maxLength 50
+     */
+  name: string;
+  /** @maxItems 50 */
+  values?: string[];
+}
+
+export interface CreateProductOptionValueRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  value: string;
 }
 
 export type AdjustStockRequestReason = typeof AdjustStockRequestReason[keyof typeof AdjustStockRequestReason];
@@ -5346,6 +5366,10 @@ export type CreateProductComment201 = {
 export type AddToWishlist201 = { [key: string]: unknown };
 
 export type GetProductPrices200 = { [key: string]: unknown };
+
+export type CreateProductOptionType201 = { [key: string]: unknown };
+
+export type CreateProductOptionValue201 = { [key: string]: unknown };
 
 export type CreateVariant201 = {
   id: string;

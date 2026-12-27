@@ -4917,6 +4917,67 @@ export const GetProductPricesResponse = zod.record(zod.string(), zod.unknown())
 
 
 /**
+ * @summary Create an option type (and optional values) for a product
+ */
+export const CreateProductOptionTypeParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const createProductOptionTypeBodyNameMax = 50;
+
+export const createProductOptionTypeBodyValuesItemMax = 100;
+
+export const createProductOptionTypeBodyValuesMax = 50;
+
+
+
+export const CreateProductOptionTypeBody = zod.object({
+  "name": zod.string().min(1).max(createProductOptionTypeBodyNameMax),
+  "values": zod.array(zod.string().min(1).max(createProductOptionTypeBodyValuesItemMax)).max(createProductOptionTypeBodyValuesMax).optional()
+})
+
+
+/**
+ * @summary Add a value to a product option type
+ */
+export const CreateProductOptionValueParams = zod.object({
+  "optionTypeId": zod.coerce.string()
+})
+
+export const createProductOptionValueBodyValueMax = 100;
+
+
+
+export const CreateProductOptionValueBody = zod.object({
+  "value": zod.string().min(1).max(createProductOptionValueBodyValueMax)
+})
+
+
+/**
+ * @summary Delete an unused product option type
+ */
+export const DeleteProductOptionTypeParams = zod.object({
+  "optionTypeId": zod.coerce.string()
+})
+
+export const DeleteProductOptionTypeResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete an unused product option value
+ */
+export const DeleteProductOptionValueParams = zod.object({
+  "valueId": zod.coerce.string()
+})
+
+export const DeleteProductOptionValueResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
  * @summary Create a product variant (admin only)
  */
 export const CreateVariantParams = zod.object({
@@ -5004,6 +5065,8 @@ export const updateVariantBodyPackQuantityMax = 999999;
 
 export const updateVariantBodyPackUnitMax = 20;
 
+export const updateVariantBodyOptionValueIdsMax = 20;
+
 
 
 export const UpdateVariantBody = zod.object({
@@ -5019,7 +5082,8 @@ export const UpdateVariantBody = zod.object({
   "track_stock": zod.boolean().optional(),
   "low_stock_threshold": zod.number().min(updateVariantBodyLowStockThresholdMin).max(updateVariantBodyLowStockThresholdMax).nullish(),
   "pack_quantity": zod.number().min(updateVariantBodyPackQuantityMin).max(updateVariantBodyPackQuantityMax).optional(),
-  "pack_unit": zod.string().min(1).max(updateVariantBodyPackUnitMax).optional()
+  "pack_unit": zod.string().min(1).max(updateVariantBodyPackUnitMax).optional(),
+  "option_value_ids": zod.array(zod.string().uuid()).max(updateVariantBodyOptionValueIdsMax).optional()
 })
 
 export const UpdateVariantResponse = zod.object({

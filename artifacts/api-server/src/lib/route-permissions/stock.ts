@@ -61,6 +61,11 @@ export const STOCK_ROUTES: Record<string, string> = {
   "POST /admin/suppliers": "stock.manage",
   "PATCH /admin/suppliers/:id": "stock.manage",
   "DELETE /admin/suppliers/:id": "stock.adjust",
+  // inventory-options.ts (#754)
+  "POST /admin/products/:id/options": "products.manage",
+  "POST /admin/options/:optionTypeId/values": "products.manage",
+  "DELETE /admin/options/:optionTypeId": "products.manage",
+  "DELETE /admin/option-values/:valueId": "products.manage",
   // inventory-scan.ts
   "GET /inventory/scan/:barcode": "stock.view|counter.view",
   // inventory-stock-adjust.ts
