@@ -33,7 +33,8 @@ interface VariantItem {
   unit_of_measure: string;
   track_stock?: boolean;
   low_stock_threshold?: number | null;
-  cost_price?: number;
+  cost_price?: number | null;
+  cost_is_free?: boolean;
   is_default: boolean;
   sort_order: number;
   options?: VariantOptionBadge[];
@@ -67,6 +68,7 @@ export function ProductVariantManager({
   const [variants, setVariants] = useState<VariantItem[]>([]);
   const [optionTypes, setOptionTypes] = useState<ProductOptionTypeDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [activeHistoryVariant, setActiveHistoryVariant] = useState<VariantItem | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
 
@@ -85,20 +87,30 @@ export function ProductVariantManager({
   const patchAdd = (patch: Partial<VariantDraft>) => setAddDraft((d) => ({ ...d, ...patch }));
   const patchEdit = (patch: Partial<VariantDraft>) => setEditDraft((d) => ({ ...d, ...patch }));
 
-  const fetchVariants = async () => {
+  const fetchVariants = async (cancelled?: { current: boolean }) => {
+    setLoadError(null);
     try {
       const res = await adminFetch(apiUrl(`/admin/products/${productId}/variants`));
-      if (!res?.ok) return;
+      if (cancelled?.current) return;
+      if (!res?.ok) {
+        setLoadError(t("Admin.Variants.loadFailed"));
+        return;
+      }
       const json = await res.json();
+      if (cancelled?.current) return;
       setVariants(json.variants || []);
       setOptionTypes(Array.isArray(json.option_types) ? json.option_types : []);
+    } catch {
+      if (!cancelled?.current) setLoadError(t("Admin.Variants.loadFailed"));
     } finally {
-      setLoading(false);
+      if (!cancelled?.current) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchVariants();
+    const cancelled = { current: false };
+    void fetchVariants(cancelled);
+    return () => { cancelled.current = true; };
   }, [productId, editsVariants]);
 
   const startEdit = (v: VariantItem) => {
@@ -111,8 +123,8 @@ export function ProductVariantManager({
       barcode: v.barcode ?? "",
       price: String(Number(v.price ?? 0)),
       uom: v.unit_of_measure ?? "",
-      costPrice: String(Number(v.cost_price ?? 0)),
-      costIsFree: false,
+      costPrice: v.cost_price == null ? "" : String(Number(v.cost_price)),
+      costIsFree: Boolean(v.cost_is_free),
       trackStock: v.track_stock !== false,
       lowThreshold: v.low_stock_threshold != null ? String(v.low_stock_threshold) : "",
       optionValues,
@@ -120,25 +132,44 @@ export function ProductVariantManager({
     setEditError(null);
   };
 
+  const validatePrice = (raw: string, trackStock: boolean): { ok: true; value: number } | { ok: false; message: string } => {
+    const num = Number(raw);
+    if (raw.trim() === "" || !Number.isFinite(num) || num < 0) {
+      return { ok: false, message: trackStock ? t("Admin.Variants.pricePositiveRequired") : t("Admin.Variants.priceNonNegativeRequired") };
+    }
+    if (trackStock && num <= 0) return { ok: false, message: t("Admin.Variants.pricePositiveRequired") };
+    return { ok: true, value: num };
+  };
+
   const handleSaveEdit = async (e: React.FormEvent, variant: VariantItem) => {
     e.preventDefault();
     if (!editsVariants) return;
-    const priceNum = Number(editDraft.price);
-    if (editDraft.price.trim() === "" || !Number.isFinite(priceNum) || priceNum < 0 || (editDraft.trackStock && priceNum <= 0)) {
-      setEditError(t("Admin.Variants.pricePositiveRequired"));
+    const priceCheck = validatePrice(editDraft.price, editDraft.trackStock);
+    if (!priceCheck.ok) { setEditError(priceCheck.message); return; }
+
+    const rawCost = editDraft.costPrice.trim();
+    const initialCostStr = variant.cost_price == null ? "" : String(Number(variant.cost_price));
+    const costChanged = rawCost !== initialCostStr || editDraft.costIsFree !== Boolean(variant.cost_is_free);
+    let costPayload: Record<string, unknown> = {};
+    if (costChanged && rawCost !== "") {
+      const costNum = Number(rawCost);
+      if (!Number.isFinite(costNum) || costNum < 0) { setEditError(t("Admin.Variants.costInvalid")); return; }
+      if (costNum === 0 && editDraft.trackStock && !editDraft.costIsFree) { setEditError(t("Admin.Variants.costFreeTickRequired")); return; }
+      costPayload = { cost_price: costNum, ...(costNum === 0 && editDraft.costIsFree ? { cost_is_free: true } : {}) };
+    } else if (costChanged && rawCost === "" && variant.cost_price != null) {
+      setEditError(t("Admin.Variants.costInvalid"));
       return;
     }
+
     setEditSaving(true);
     setEditError(null);
     try {
-      const costNum = Number(editDraft.costPrice);
       const payload: Record<string, unknown> = {
         sku: editDraft.sku.trim() || null,
         barcode: editDraft.barcode.trim() || null,
-        price: priceNum,
-        unit_of_measure: editDraft.uom.trim() || "pcs",
-        cost_price: costNum,
-        ...(costNum === 0 && editDraft.costIsFree ? { cost_is_free: true } : {}),
+        price: priceCheck.value,
+        unit_of_measure: editDraft.uom.trim() || variant.unit_of_measure || "pcs",
+        ...costPayload,
         low_stock_threshold: parseLowStockThreshold(editDraft.trackStock, editDraft.lowThreshold),
         ...(optionTypes.length > 0 ? { option_value_ids: selectedOptionIds(editDraft.optionValues) } : {}),
       };
@@ -165,11 +196,17 @@ export function ProductVariantManager({
   const handleCreateVariant = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editsVariants) return;
-    const priceNum = Number(addDraft.price);
-    if (addDraft.price.trim() === "" || !Number.isFinite(priceNum) || priceNum < 0 || (addDraft.trackStock && priceNum <= 0)) {
-      setError(t("Admin.Variants.pricePositiveRequired"));
-      return;
-    }
+    const priceCheck = validatePrice(addDraft.price, addDraft.trackStock);
+    if (!priceCheck.ok) { setError(priceCheck.message); return; }
+
+    const rawCost = addDraft.costPrice.trim();
+    const costNum = Number(rawCost);
+    if (rawCost === "" || !Number.isFinite(costNum) || costNum < 0) { setError(t("Admin.Variants.costInvalid")); return; }
+    if (costNum === 0 && addDraft.trackStock && !addDraft.costIsFree) { setError(t("Admin.Variants.costFreeTickRequired")); return; }
+
+    const initQty = Number(addDraft.initialQty);
+    if (!Number.isFinite(initQty) || initQty < 0) { setError(t("Admin.Variants.initialQtyInvalid")); return; }
+
     setSaving(true);
     setError(null);
     try {
@@ -179,11 +216,11 @@ export function ProductVariantManager({
         body: JSON.stringify({
           sku: addDraft.sku.trim() || null,
           barcode: addDraft.barcode.trim() || null,
-          price: priceNum,
-          initial_quantity: Number(addDraft.initialQty),
+          price: priceCheck.value,
+          initial_quantity: addDraft.trackStock ? initQty : 0,
           unit_of_measure: addDraft.uom.trim() || "pcs",
-          cost_price: addDraft.costPrice.trim() === "" ? undefined : Number(addDraft.costPrice),
-          ...(addDraft.costIsFree ? { cost_is_free: true } : {}),
+          cost_price: costNum,
+          ...(costNum === 0 && addDraft.costIsFree ? { cost_is_free: true } : {}),
           track_stock: addDraft.trackStock,
           low_stock_threshold: parseLowStockThreshold(addDraft.trackStock, addDraft.lowThreshold),
           ...(optionValueIds.length > 0 ? { option_value_ids: optionValueIds } : {}),
@@ -252,6 +289,8 @@ export function ProductVariantManager({
           </button>
         </form>
       )}
+
+      {loadError && <p role="alert" className="text-xs text-destructive">{loadError}</p>}
 
       {loading ? (
         <p className="text-sm text-muted-foreground">{t("Admin.Variants.loading")}</p>

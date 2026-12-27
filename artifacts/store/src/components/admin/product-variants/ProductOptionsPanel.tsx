@@ -25,6 +25,7 @@ export function ProductOptionsPanel({ productId, optionTypes, onChanged }: Props
   const [error, setError] = useState<string | null>(null);
 
   const runAction = async (url: string, init: RequestInit, failKey: "Admin.Variants.optionCreateFailed" | "Admin.Variants.optionDeleteFailed", onOk?: () => void) => {
+    if (busy) return;
     setBusy(true);
     setError(null);
     try {
@@ -40,6 +41,7 @@ export function ProductOptionsPanel({ productId, optionTypes, onChanged }: Props
   };
 
   const addType = () => {
+    if (busy) return;
     const trimmedName = name.trim();
     if (!trimmedName) return;
     const values = rawValues.split(",").map((v) => v.trim()).filter(Boolean);
@@ -50,12 +52,23 @@ export function ProductOptionsPanel({ productId, optionTypes, onChanged }: Props
   };
 
   const addValue = (optionTypeId: string) => {
+    if (busy) return;
     const trimmed = (valueDrafts[optionTypeId] ?? "").trim();
     if (!trimmed) return;
     void runAction(`/admin/options/${optionTypeId}/values`, {
       method: "POST",
       body: JSON.stringify({ value: trimmed }),
     }, "Admin.Variants.optionCreateFailed", () => setValueDrafts((p) => ({ ...p, [optionTypeId]: "" })));
+  };
+
+  const removeType = (ot: ProductOptionTypeDto) => {
+    if (busy || (typeof window !== "undefined" && !window.confirm(t("Admin.Variants.confirmDeleteOption").replace("{name}", ot.name)))) return;
+    void runAction(`/admin/options/${ot.id}`, { method: "DELETE" }, "Admin.Variants.optionDeleteFailed");
+  };
+
+  const removeValue = (v: ProductOptionValueDto) => {
+    if (busy || (typeof window !== "undefined" && !window.confirm(t("Admin.Variants.confirmDeleteValue").replace("{value}", v.value)))) return;
+    void runAction(`/admin/option-values/${v.id}`, { method: "DELETE" }, "Admin.Variants.optionDeleteFailed");
   };
 
   return (
@@ -75,7 +88,7 @@ export function ProductOptionsPanel({ productId, optionTypes, onChanged }: Props
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => void runAction(`/admin/options/${ot.id}`, { method: "DELETE" }, "Admin.Variants.optionDeleteFailed")}
+                  onClick={() => removeType(ot)}
                   aria-label={t("Admin.Variants.removeOptionAria").replace("{name}", ot.name)}
                   className="text-muted-foreground hover:text-destructive disabled:opacity-50"
                 >
@@ -89,7 +102,7 @@ export function ProductOptionsPanel({ productId, optionTypes, onChanged }: Props
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => void runAction(`/admin/option-values/${v.id}`, { method: "DELETE" }, "Admin.Variants.optionDeleteFailed")}
+                      onClick={() => removeValue(v)}
                       aria-label={t("Admin.Variants.removeValueAria").replace("{value}", v.value)}
                       className="text-muted-foreground hover:text-destructive disabled:opacity-50"
                     >
@@ -103,6 +116,7 @@ export function ProductOptionsPanel({ productId, optionTypes, onChanged }: Props
                     onChange={(e) => setValueDrafts((p) => ({ ...p, [ot.id]: e.target.value }))}
                     onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addValue(ot.id); } }}
                     placeholder={t("Admin.Variants.addOptionValuePlaceholder")}
+                    aria-label={`${ot.name}: ${t("Admin.Variants.addOptionValuePlaceholder")}`}
                     className="w-28 rounded border border-border bg-background px-2 py-0.5 text-xs"
                   />
                   <button
@@ -125,6 +139,7 @@ export function ProductOptionsPanel({ productId, optionTypes, onChanged }: Props
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder={t("Admin.Variants.optionNamePlaceholder")}
+          aria-label={t("Admin.Variants.matrixOptionName")}
           className="sm:w-36 rounded border border-border bg-background px-2.5 py-1.5 text-xs"
         />
         <input
@@ -132,6 +147,7 @@ export function ProductOptionsPanel({ productId, optionTypes, onChanged }: Props
           onChange={(e) => setRawValues(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addType(); } }}
           placeholder={t("Admin.Variants.optionValuesPlaceholder")}
+          aria-label={t("Admin.Variants.matrixOptionValues")}
           className="min-w-0 flex-1 rounded border border-border bg-background px-2.5 py-1.5 text-xs"
         />
         <button

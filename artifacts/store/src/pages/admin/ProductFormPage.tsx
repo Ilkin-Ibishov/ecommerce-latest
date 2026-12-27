@@ -33,6 +33,7 @@ import { ProductBarcodePanel } from "./product-form/ProductBarcodePanel";
 import { ProductVariantMatrixSection } from "./product-form/ProductVariantMatrixSection";
 import {
   buildVariantMatrix,
+  createMatrixOption,
   toMatrixApiPayload,
   validateVariantMatrix,
   type MatrixOptionDraft,
@@ -79,7 +80,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   const [allCategories, setAllCategories] = useState<any[]>([]);
   const [specs, setSpecs] = useState<SpecRow[]>([]);
   const [matrixEnabled, setMatrixEnabled] = useState(false);
-  const [matrixOptions, setMatrixOptions] = useState<MatrixOptionDraft[]>([{ name: "", rawValues: "" }]);
+  const [matrixOptions, setMatrixOptions] = useState<MatrixOptionDraft[]>(() => [createMatrixOption()]);
   const [matrixRows, setMatrixRows] = useState<MatrixRowDraft[]>([]);
   const [matrixTruncated, setMatrixTruncated] = useState(false);
   const [matrixError, setMatrixError] = useState<string | undefined>(undefined);
@@ -111,6 +112,9 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
           images: [],
           categoryIds: [],
           specs: [],
+          matrixEnabled: false,
+          matrixOptions: [],
+          matrixRows: [],
         }),
   );
 
@@ -131,6 +135,11 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     images,
     categoryIds,
     specs,
+    ...(productId ? {} : {
+      matrixEnabled,
+      matrixOptions: matrixOptions.map(({ name, rawValues }) => ({ name, rawValues })),
+      matrixRows,
+    }),
   });
   const dirty =
     !loadingProduct &&
@@ -166,6 +175,9 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     setImages(draft.images);
     setCategoryIds(draft.categoryIds);
     setSpecs(draft.specs);
+    setMatrixEnabled(Boolean(draft.matrixEnabled));
+    setMatrixOptions(draft.matrixOptions?.length ? draft.matrixOptions : [createMatrixOption()]);
+    setMatrixRows(draft.matrixRows ?? []);
   };
 
   useEffect(() => {
@@ -189,16 +201,20 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       ...(barcode.trim() ? { barcode, barcodeSource } : {}),
       slug, priceInput, originalPriceInput, brand, stock, costInput, costIsFree,
       sortOrder, isFeatured, isOnSale, isDeal, translations, images, categoryIds, specs,
+      matrixEnabled, matrixOptions, matrixRows,
     });
   }, [
     productId, storeId, adminUserId,
     sku, barcode, barcodeSource, slug, priceInput, originalPriceInput, brand, stock, costInput, costIsFree,
     sortOrder, isFeatured, isOnSale, isDeal, translations, images, categoryIds, specs,
+    matrixEnabled, matrixOptions, matrixRows,
   ]);
 
   const handleDiscardDraft = () => {
     if (adminUserId) clearProductDraft(storeId, adminUserId);
     applyDraft(emptyProductDraft());
+    setMatrixTruncated(false);
+    setMatrixError(undefined);
     setFieldErrors({});
     setError("");
     setDraftRestored(false);
@@ -215,16 +231,28 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   const setSpecField = (i: number, field: "key" | "value", val: string) =>
     setSpecs((prev) => prev.map((s, idx) => idx === i ? { ...s, [field]: val } : s));
 
-  useEffect(() => {
-    if (!matrixEnabled) return;
-    const { rows, truncated } = buildVariantMatrix(matrixOptions, matrixRows, {
-      price: priceInput.trim(),
-      cost: costInput.trim(),
-      costIsFree,
+  // H-6: compute matrix rows directly in event handlers (no stale-closure useEffect).
+  const rebuildMatrix = (nextOptions: MatrixOptionDraft[]) => {
+    setMatrixOptions(nextOptions);
+    setMatrixError(undefined);
+    setMatrixRows((prev) => {
+      const { rows, truncated } = buildVariantMatrix(nextOptions, prev, {
+        price: priceInput.trim(),
+        cost: costInput.trim(),
+        costIsFree,
+      });
+      setMatrixTruncated(truncated);
+      return rows;
     });
-    setMatrixRows(rows);
-    setMatrixTruncated(truncated);
-  }, [matrixEnabled, matrixOptions]);
+  };
+
+  const handleMatrixToggle = (on: boolean) => {
+    setMatrixEnabled(on);
+    setMatrixError(undefined);
+    if (on) {
+      rebuildMatrix(matrixOptions);
+    }
+  };
 
   const handleSave = async () => {
     // A new product with no address gets one from its name; an existing product's address is never made up.
@@ -251,9 +279,11 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       nextMatrixError = validateVariantMatrix(matrixOptions, matrixRows, {
         needOption: t("Admin.Variants.matrixNeedOption"),
         invalidPrice: t("Admin.ProductForm.invalidPrice"),
+        priceTooHigh: t("Admin.ProductForm.priceTooHigh").replace("{max}", maxText),
         costRequired: copy.costRequired,
         costFreeTickRequired: copy.costFreeTickRequired,
-      }) ?? undefined;
+        invalidStock: t("Admin.Variants.matrixStockInvalid"),
+      }, MAX_PRICE) ?? undefined;
     } else if (!trimmedPrice || !Number.isFinite(parsedPrice) || parsedPrice <= 0) {
       nextErrors.price = t("Admin.ProductForm.invalidPrice");
     } else if (parsedPrice > MAX_PRICE) {
@@ -276,7 +306,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     // S12b: every product, new or edited, belongs to one category.
     if (categoryIds.length === 0) nextErrors.category = t("Admin.ProductForm.categoryRequired");
     // S3: a new product needs its opening cost; 0 needs the free tick.
-    const parsedCost = Number((useMatrix ? matrixRows[0]?.cost ?? "" : costInput).trim());
+    const parsedCost = useMatrix ? 0 : Number(costInput.trim());
     if (!productId && !useMatrix) {
       if (costInput.trim() === "" || !Number.isFinite(parsedCost) || parsedCost < 0) nextErrors.cost = copy.costRequired;
       else if (parsedCost === 0 && !costIsFree) nextErrors.cost = copy.costFreeTickRequired;
@@ -289,6 +319,8 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       const firstKey = (["title", "slug", "price", "originalPrice", "cost", "category"] as const).find((k) => nextErrors[k]);
       if (firstKey) {
         document.getElementById(`${formIdPrefix}-${firstKey}`)?.focus();
+      } else if (nextMatrixError) {
+        document.getElementById("variant-matrix-error")?.focus();
       }
       return;
     }
@@ -338,18 +370,31 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       if (apiCode === "products_slug_key" || /products_slug_key|slug is already in use/i.test(rawMessage)) {
         setFieldErrors({ slug: copy.duplicateSlug });
         setError(copy.duplicateSlug);
+      } else if (apiCode === "variant_option_combo_exists") {
+        setMatrixError(t("Admin.Variants.optionComboExists"));
+        setError(t("Admin.Variants.optionComboExists"));
       } else if (
         apiCode === "products_sku_key" ||
+        apiCode === "duplicate_sku" ||
         /products_sku_key|product_variants_sku_key|sku is already in use/i.test(rawMessage)
       ) {
-        setFieldErrors({ sku: copy.duplicateSku });
+        if (useMatrix) setMatrixError(copy.duplicateSku);
+        else setFieldErrors({ sku: copy.duplicateSku });
         setError(copy.duplicateSku);
       } else if (
         apiCode === "variant_barcodes_store_barcode_key" ||
+        apiCode === "duplicate_barcode" ||
         /uq_variant_barcodes_store_barcode|barcode is already assigned/i.test(rawMessage)
       ) {
-        setFieldErrors({ barcode: copy.duplicateBarcode });
+        if (useMatrix) setMatrixError(copy.duplicateBarcode);
+        else setFieldErrors({ barcode: copy.duplicateBarcode });
         setError(copy.duplicateBarcode);
+      } else if (apiCode === "cost_free_tick_required") {
+        if (useMatrix) setMatrixError(copy.costFreeTickRequired);
+        setError(copy.costFreeTickRequired);
+      } else if (apiCode === "invalid_price") {
+        if (useMatrix) setMatrixError(t("Admin.ProductForm.invalidPrice"));
+        setError(t("Admin.ProductForm.invalidPrice"));
       } else if (/duplicate key|violates|constraint|^conflict$/i.test(rawMessage)) {
         setError(copy.saveConflict);
       } else {
@@ -509,9 +554,9 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
           ) : canCreateMatrix ? (
             <ProductVariantMatrixSection
               enabled={matrixEnabled}
-              onToggle={(on) => { setMatrixEnabled(on); setMatrixError(undefined); }}
+              onToggle={handleMatrixToggle}
               options={matrixOptions}
-              onOptionsChange={(next) => { setMatrixOptions(next); setMatrixError(undefined); }}
+              onOptionsChange={rebuildMatrix}
               rows={matrixRows}
               onRowsChange={(next) => { setMatrixRows(next); setMatrixError(undefined); }}
               truncated={matrixTruncated}
@@ -536,6 +581,8 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
             costInput={costInput} setCostInput={setCostInput} costIsFree={costIsFree} setCostIsFree={setCostIsFree}
             isFeatured={isFeatured} setIsFeatured={setIsFeatured}
             isOnSale={isOnSale} setIsOnSale={setIsOnSale} isDeal={isDeal} setIsDeal={setIsDeal}
+            matrixMode={canCreateMatrix && matrixEnabled}
+            matrixFirstPrice={matrixRows[0]?.price}
           />
           <CategoriesSection allCategories={allCategories} categoryIds={categoryIds} setCategoryIds={setCategoryIds}
             formIdPrefix={formIdPrefix} error={fieldErrors.category} />

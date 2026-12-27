@@ -4,6 +4,7 @@ export const MAX_MATRIX_OPTIONS = 3;
 export const MAX_MATRIX_VARIANTS = 50;
 
 export interface MatrixOptionDraft {
+  id: string;
   name: string;
   rawValues: string;
 }
@@ -17,9 +18,17 @@ export interface MatrixRowDraft {
   cost: string;
   costIsFree: boolean;
   stock: string;
+  trackStock?: boolean;
 }
 
 const fold = (s: string) => s.trim().toLocaleLowerCase("az");
+
+let optionIdCounter = 0;
+export const createMatrixOption = (name = "", rawValues = ""): MatrixOptionDraft => ({
+  id: `opt-${++optionIdCounter}-${Date.now()}`,
+  name,
+  rawValues,
+});
 
 export function parseMatrixOptionValues(raw: string): string[] {
   const seen = new Set<string>();
@@ -35,8 +44,9 @@ export function parseMatrixOptionValues(raw: string): string[] {
   return out;
 }
 
+/** Collision-free key for an ordered option value tuple. */
 export function matrixComboKey(values: ReadonlyArray<string>): string {
-  return values.map(fold).join("|");
+  return JSON.stringify(values.map(fold));
 }
 
 export function buildVariantMatrix(
@@ -55,10 +65,7 @@ export function buildVariantMatrix(
     const next: string[][] = [];
     for (const prefix of combos) {
       for (const value of opt.values) {
-        if (next.length >= MAX_MATRIX_VARIANTS) {
-          truncated = true;
-          break;
-        }
+        if (next.length >= MAX_MATRIX_VARIANTS) { truncated = true; break; }
         next.push([...prefix, value]);
       }
       if (truncated) break;
@@ -81,6 +88,7 @@ export function buildVariantMatrix(
       cost: defaults.cost,
       costIsFree: defaults.costIsFree,
       stock: "0",
+      trackStock: true,
     };
   });
   return { rows, truncated };
@@ -93,16 +101,21 @@ export function toMatrixApiPayload(
   const option_types = options
     .map((o) => ({ name: o.name.trim(), values: parseMatrixOptionValues(o.rawValues) }))
     .filter((o) => o.name && o.values.length > 0);
-  const variants = rows.map((r) => ({
-    option_values: r.optionValues,
-    sku: r.sku.trim() || null,
-    barcode: r.barcode.trim() || null,
-    price: Number(r.price),
-    cost_price: Number(r.cost),
-    ...(r.costIsFree ? { cost_is_free: true } : {}),
-    stock: Math.max(0, Math.floor(Number(r.stock) || 0)),
-    track_stock: true,
-  }));
+  const variants = rows.map((r) => {
+    const tracked = r.trackStock !== false;
+    const costNum = Number(r.cost);
+    const stockNum = tracked && r.stock.trim() !== "" ? Number(r.stock) : 0;
+    return {
+      option_values: r.optionValues,
+      sku: r.sku.trim() || null,
+      barcode: r.barcode.trim() || null,
+      price: Number(r.price),
+      cost_price: costNum,
+      ...(costNum === 0 && r.costIsFree ? { cost_is_free: true } : {}),
+      stock: stockNum,
+      track_stock: tracked,
+    };
+  });
   return { option_types, variants };
 }
 
@@ -112,20 +125,32 @@ export function validateVariantMatrix(
   messages: {
     needOption: string;
     invalidPrice: string;
+    priceTooHigh: string;
     costRequired: string;
     costFreeTickRequired: string;
+    invalidStock: string;
   },
+  maxPrice: number,
 ): string | null {
   const active = options
     .map((o) => ({ name: o.name.trim(), values: parseMatrixOptionValues(o.rawValues) }))
     .filter((o) => o.name && o.values.length > 0);
   if (active.length === 0 || rows.length === 0) return messages.needOption;
   for (const row of rows) {
+    const tracked = row.trackStock !== false;
     const price = Number(row.price.trim());
-    if (!row.price.trim() || !Number.isFinite(price) || price <= 0) return messages.invalidPrice;
+    if (!row.price.trim() || !Number.isFinite(price) || price < 0 || (tracked && price <= 0)) return messages.invalidPrice;
+    if (price > maxPrice) return messages.priceTooHigh;
     const cost = Number(row.cost.trim());
     if (!row.cost.trim() || !Number.isFinite(cost) || cost < 0) return messages.costRequired;
-    if (cost === 0 && !row.costIsFree) return messages.costFreeTickRequired;
+    if (cost === 0 && tracked && !row.costIsFree) return messages.costFreeTickRequired;
+    if (tracked) {
+      const rawStock = row.stock.trim();
+      if (rawStock !== "") {
+        const stock = Number(rawStock);
+        if (!Number.isFinite(stock) || !Number.isInteger(stock) || stock < 0) return messages.invalidStock;
+      }
+    }
   }
   return null;
 }

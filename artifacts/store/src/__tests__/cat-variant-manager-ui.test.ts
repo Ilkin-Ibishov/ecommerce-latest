@@ -155,4 +155,42 @@ describe("CAT-008 UI: ProductVariantManager hides variant creation from staff an
       });
     });
   });
+
+  it("omits unchanged null cost_price on edit (copied product #315) and preserves UOM when cleared (H-2, M-7)", async () => {
+    mocks.roleState = { role: "admin", isAdmin: true, isStaff: false, loading: false };
+    mocks.adminFetchSpy
+      .mockResolvedValueOnce(
+        jsonResponse({
+          option_types: [],
+          variants: [{
+            id: "var-copy", sku: "COPY-1", barcode: null, price: 30, on_hand: 1,
+            unit_of_measure: "kg", cost_price: null, cost_is_free: false, is_default: true, sort_order: 0,
+          }],
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ success: true }))
+      .mockResolvedValueOnce(jsonResponse({ variants: [], option_types: [] }));
+
+    render(React.createElement(ProductVariantManager, { productId: "prod-1" }));
+    await screen.findByText("COPY-1");
+    fireEvent.click(screen.getByRole("button", { name: /^Edit$/i }));
+    fireEvent.change(screen.getByLabelText("Unit of Measure"), { target: { value: "  " } });
+    fireEvent.click(screen.getByRole("button", { name: /Save Variant/i }));
+
+    await waitFor(() => {
+      const patchCall = mocks.adminFetchSpy.mock.calls.find((c) => c[1]?.method === "PATCH");
+      expect(patchCall).toBeTruthy();
+      const sent = JSON.parse(patchCall![1].body as string);
+      expect(sent).not.toHaveProperty("cost_price");
+      expect(sent.unit_of_measure).toBe("kg");
+    });
+  });
+
+  it("shows visible error when fetching variants fails (M-9)", async () => {
+    mocks.roleState = { role: "admin", isAdmin: true, isStaff: false, loading: false };
+    mocks.adminFetchSpy.mockResolvedValueOnce(jsonResponse({ error: "boom" }, 500));
+
+    render(React.createElement(ProductVariantManager, { productId: "prod-1" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Failed to load variants");
+  });
 });
