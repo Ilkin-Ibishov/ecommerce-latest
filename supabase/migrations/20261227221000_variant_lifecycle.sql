@@ -350,13 +350,17 @@ BEGIN
 
   UPDATE public.products AS p
   SET price = v_price,
+      original_price = CASE
+        WHEN p.original_price IS NOT NULL AND p.original_price <= v_price THEN NULL
+        ELSE p.original_price
+      END,
       is_on_sale = CASE
         WHEN p.is_on_sale AND p.original_price IS NOT NULL AND p.original_price <= v_price THEN false
         ELSE p.is_on_sale
       END
   WHERE p.store_id = v_store AND p.id = v_product_id
     AND (p.price IS DISTINCT FROM v_price
-         OR (p.is_on_sale AND p.original_price IS NOT NULL AND p.original_price <= v_price));
+         OR (p.original_price IS NOT NULL AND p.original_price <= v_price));
 END;
 $function$;
 

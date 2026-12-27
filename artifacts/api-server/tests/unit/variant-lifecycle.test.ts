@@ -23,6 +23,7 @@ vi.mock("../../src/middlewares/requireTeam", () => ({
 import inventoryRouter from "../../src/routes/inventory";
 import { validateImageVariantId, MAX_IMAGES_PER_PRODUCT } from "../../src/routes/product-images-shared";
 import { extractDbErrorCode, mapDbError } from "../../src/lib/db-error";
+import { UpdateProductSchema } from "../../src/routes/admin/schemas";
 
 async function invoke(method: "post" | "patch", path: string, id: string, body: Record<string, unknown> = {}) {
   const stack = (inventoryRouter as unknown as {
@@ -183,5 +184,35 @@ describe("Phase 4 variant lifecycle routes (#754)", () => {
       expect(extractDbErrorCode({ message: `ERROR ${code}: failed` })).toBe(code);
       expect(mapDbError({ message: `ERROR ${code}: failed` })).toMatchObject({ status: 409, body: { error, code } });
     }
+  });
+
+  it("checks barcode conflict before mutating product_variants and strips images from UpdateProductSchema (C2, H4)", async () => {
+    const variantUpdates: unknown[] = [];
+    mocks.mockAdmin = {
+      from: (table: string) => {
+        if (table === "variant_barcodes") {
+          return {
+            select: () => ({
+              eq: () => ({ neq: () => ({ limit: () => ({ maybeSingle: async () => ({ data: { variant_id: "v-other" }, error: null }) }) }) }),
+            }),
+          };
+        }
+        return {
+          select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "v-1" }, error: null }) }) }),
+          update: (u: unknown) => { variantUpdates.push(u); return { eq: () => ({ select: async () => ({ data: [{ id: "v-1" }], error: null }) }) }; },
+        };
+      },
+    };
+    const conflict = await invoke("patch", "/admin/variants/:id", "v-1", { price: 99, barcode: "DUP-123" });
+    expect(conflict).toMatchObject({ status: 409, body: { code: "variant_barcodes_store_barcode_key" } });
+    expect(variantUpdates).toHaveLength(0);
+
+    const parsed = UpdateProductSchema.safeParse({
+      slug: "teddy-bear",
+      price: 25,
+      images: [{ url: "https://example.test/a.jpg" }],
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect("images" in parsed.data).toBe(false);
   });
 });

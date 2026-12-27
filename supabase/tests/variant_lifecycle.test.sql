@@ -2,7 +2,7 @@
 -- Ids use prefix 00000000-0000-4000-8000-0000000754..; every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(24);
 
 create function pg_temp.id(n int) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-0000000754' || lpad(n::text, 2, '0'))::uuid $$;
@@ -112,11 +112,12 @@ select lives_ok(
   'set_default_variant switches default atomically'
 );
 
--- 12-15. Old default demoted, new default promoted, products.price synced, is_on_sale cleared (40 >= 35)
+-- 12-16. Old default demoted, new default promoted, products.price synced, is_on_sale and original_price cleared (40 >= 35)
 select is((select is_default from public.product_variants where id = pg_temp.id(21)), false, 'old default demoted');
 select is((select is_default from public.product_variants where id = pg_temp.id(22)), true, 'new default promoted');
 select is((select price from public.products where id = pg_temp.id(11)), 40.00::numeric(10,2), 'products.price synced to new default');
 select is((select is_on_sale from public.products where id = pg_temp.id(11)), false, 'is_on_sale cleared when new default >= original_price');
+select is((select original_price from public.products where id = pg_temp.id(11)), null::numeric(10,2), 'original_price cleared when new default >= original_price');
 
 -- 16-17. Re-archive old default, verify excluded from public availability & counter_lookup
 update public.product_variants set archived_at = now() where id = pg_temp.id(21);
@@ -156,7 +157,27 @@ select throws_ok(
   'ST222', null, 'create_reservation refuses archived variant'
 );
 
--- 21. Non-existent variant returns ST002 from RPC
+-- 22. counter_sale_lines refuses archived variant (ST222)
+insert into public.counter_sales (id, seller_id, subtotal_azn, total_azn)
+values (pg_temp.id(51), pg_temp.id(2), 25, 25);
+select throws_ok(
+  $$insert into public.counter_sale_lines (sale_id, variant_id, quantity, unit_price, line_total)
+    values ('00000000-0000-4000-8000-000000075451', '00000000-0000-4000-8000-000000075421', 1, 25, 25)$$,
+  'ST222', null, 'counter_sale_lines refuses archived variant'
+);
+
+-- 23. product_variants RLS hides another store's variants
+set local role store_api;
+set local request.jwt.claims = '{"role":"store_api","store_id":"00000000-0000-4000-8000-000000000001"}';
+select is(
+  (select count(*)::int from public.product_variants where id = pg_temp.id(24)),
+  0,
+  'store_api cannot read another store variant'
+);
+reset role;
+reset request.jwt.claims;
+
+-- 24. Non-existent variant returns ST002 from RPC
 select throws_ok(
   $$select public.set_default_variant('00000000-0000-4000-8000-000000075499')$$,
   'ST002', null, 'missing variant raises ST002'

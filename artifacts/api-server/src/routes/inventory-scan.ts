@@ -43,7 +43,7 @@ router.get("/inventory/scan/:barcode", requireTeam, guard("GET /inventory/scan/:
     return res.status(404).json({ error: "Barcode not found" });
   }
 
-  const variantIds = barcodeRows.map((r: any) => r.product_variants?.id).filter(Boolean);
+  const variantIds = activeRows.map((r: any) => r.product_variants?.id).filter(Boolean);
   const { data: availRows } = await (admin as any)
     .from("product_variant_availability")
     .select("variant_id, reserved_quantity, available_quantity, deficit_quantity")
@@ -54,8 +54,7 @@ router.get("/inventory/scan/:barcode", requireTeam, guard("GET /inventory/scan/:
     availMap.set(r.variant_id, r);
   }
 
-  const results = barcodeRows
-    .filter((row: any) => row.product_variants && !row.product_variants.archived_at)
+  const results = activeRows
     .map((row: any) => {
       const variant = row.product_variants;
       const prod = variant.products;

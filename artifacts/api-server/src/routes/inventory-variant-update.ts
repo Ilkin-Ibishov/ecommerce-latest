@@ -73,9 +73,9 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
     if (defTarget.archived_at) { res.status(409).json({ error: "variant_archived", code: "ST221" }); return; }
   }
 
-  // #651: read variant before any mutation so the audit log keeps old → new.
+  // #651: read variant before any mutation so the audit log keeps old → new and default-variant sync knows product_id/is_default.
   const before = await auditRead<Record<string, unknown>>(() => admin
-    .from("product_variants").select("sku, price, unit_of_measure, track_stock, low_stock_threshold, sort_order, is_default, barcode")
+    .from("product_variants").select("product_id, sku, price, unit_of_measure, track_stock, low_stock_threshold, sort_order, is_default, barcode")
     .eq("id", variantId).maybeSingle());
   const costBefore = canCost && typeof cost_price === "number"
     ? (await auditRead<{ cost_price: unknown }>(() =>
@@ -102,6 +102,29 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
       return;
     }
     nextOptionIds = [...checked.valueIds].sort();
+  }
+
+  // C2: pre-check barcode store uniqueness BEFORE mutating product_variants so a 409 never leaves price/sku changed.
+  const trimmedBarcode = barcode !== undefined ? (barcode ? String(barcode).trim() : null) : undefined;
+  if (trimmedBarcode) {
+    const { data: conflict, error: conflictErr } = await admin
+      .from("variant_barcodes")
+      .select("variant_id")
+      .eq("barcode", trimmedBarcode)
+      .neq("variant_id", variantId)
+      .limit(1)
+      .maybeSingle();
+    if (conflictErr) {
+      sendDbError(req, res, conflictErr);
+      return;
+    }
+    if (conflict) {
+      res.status(409).json({
+        error: "This barcode is already assigned to another product in this shop.",
+        code: "variant_barcodes_store_barcode_key",
+      });
+      return;
+    }
   }
 
   if (Object.keys(updates).length > 0) {
@@ -145,35 +168,14 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
   }
 
   // Handle barcode update in variant_barcodes table (F3 / A3 / CAT-014)
-  if (barcode !== undefined) {
-    const trimmed = barcode ? String(barcode).trim() : null;
-    if (trimmed) {
-      // Check store uniqueness before demoting existing primary so a 409 never clears is_primary.
-      const { data: conflict, error: conflictErr } = await admin
-        .from("variant_barcodes")
-        .select("variant_id")
-        .eq("barcode", trimmed)
-        .neq("variant_id", variantId)
-        .limit(1)
-        .maybeSingle();
-      if (conflictErr) {
-        sendDbError(req, res, conflictErr);
-        return;
-      }
-      if (conflict) {
-        res.status(409).json({
-          error: "This barcode is already assigned to another product in this shop.",
-          code: "variant_barcodes_store_barcode_key",
-        });
-        return;
-      }
-
+  if (trimmedBarcode !== undefined) {
+    if (trimmedBarcode) {
       const { error: demoteErr } = await admin
         .from("variant_barcodes")
         .update({ is_primary: false })
         .eq("variant_id", variantId)
         .eq("is_primary", true)
-        .neq("barcode", trimmed);
+        .neq("barcode", trimmedBarcode);
       if (demoteErr) {
         sendDbError(req, res, demoteErr);
         return;
@@ -188,8 +190,8 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
         pack_unit?: string;
       } = {
         variant_id: variantId,
-        barcode: trimmed,
-        source: detectBarcodeSource(trimmed),
+        barcode: trimmedBarcode,
+        source: detectBarcodeSource(trimmedBarcode),
         is_primary: true,
       };
       if (typeof pack_quantity === "number" && pack_quantity > 0) bcRow.pack_quantity = pack_quantity;
@@ -204,7 +206,7 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
         sendDbError(req, res, bcErr);
         return;
       }
-      await admin.from("product_variants").update({ barcode: trimmed }).eq("id", variantId);
+      await admin.from("product_variants").update({ barcode: trimmedBarcode }).eq("id", variantId);
     } else {
       const { error: clearErr } = await admin
         .from("variant_barcodes")
@@ -223,6 +225,24 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
   if (nextOptionIds !== null) {
     const replaced = await replaceVariantOptionValues(admin, variantId, nextOptionIds, previousOptionIds);
     if (replaced.error) { sendDbError(req, res, replaced.error); return; }
+  }
+
+  // C2: keep products.price / sku (and sale state) synced when editing the default variant.
+  const isNowDefault = is_default === true || before?.is_default === true;
+  const productId = typeof before?.product_id === "string" ? before.product_id : null;
+  if (isNowDefault && productId && (updates.price !== undefined || updates.sku !== undefined)) {
+    const productPatch: { price?: number; sku?: string | null; original_price?: null; is_on_sale?: false } = {};
+    if (updates.price !== undefined) productPatch.price = updates.price;
+    if (updates.sku !== undefined) productPatch.sku = updates.sku;
+    if (updates.price !== undefined) {
+      const { data: prodRow } = await admin.from("products").select("original_price, is_on_sale").eq("id", productId).maybeSingle();
+      if (prodRow?.original_price != null && Number(prodRow.original_price) <= updates.price) {
+        productPatch.original_price = null;
+        if (prodRow.is_on_sale) productPatch.is_on_sale = false;
+      }
+    }
+    const { error: syncErr } = await admin.from("products").update(productPatch).eq("id", productId);
+    if (syncErr) { sendDbError(req, res, syncErr); return; }
   }
 
   // A changed cost is a correction: forward only, with a note, kept on a correction record (S3 AC7).

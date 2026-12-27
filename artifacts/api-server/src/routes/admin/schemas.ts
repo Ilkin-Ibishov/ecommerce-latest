@@ -62,8 +62,8 @@ export const CreateProductSchema = ProductWriteBase
   .refine(originalAbovePrice, { message: "Original price must be greater than price", path: ["original_price"] })
   .refine(saleNeedsOriginal, { message: "Original price is required when product is on sale", path: ["original_price"] });
 
-// Update never creates option types or matrix variants (#754 M-4).
-export const UpdateProductSchema = ProductWriteBase.omit({ option_types: true, variants: true })
+// Update never creates option types or matrix variants (#754 M-4), nor wipes product_images.variant_id (H4).
+export const UpdateProductSchema = ProductWriteBase.omit({ option_types: true, variants: true, images: true })
   .refine(originalAbovePrice, { message: "Original price must be greater than price", path: ["original_price"] })
   .refine(saleNeedsOriginal, { message: "Original price is required when product is on sale", path: ["original_price"] });
 
