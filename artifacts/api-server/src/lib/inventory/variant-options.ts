@@ -22,9 +22,12 @@ export type OptionValidationResult =
   | { ok: true; valueIds: string[] }
   | { ok: false; status: 400 | 409 | 500; code: string; message: string; cause?: unknown };
 
-/** Canonical order-insensitive key for a set of option value ids. */
+/** Locale-aware case-folding key for option names and values. */
+export const foldOptionLabel = (s: string): string => s.trim().toLocaleLowerCase("az");
+
+/** Canonical collision-free, order-insensitive key for a set of option value ids. */
 export function optionComboKey(valueIds: ReadonlyArray<string>): string {
-  return [...new Set(valueIds)].sort().join("|");
+  return JSON.stringify([...new Set(valueIds)].sort());
 }
 
 /** Deduplicates trimmed non-empty strings case-insensitively while preserving order. */
@@ -34,7 +37,7 @@ export function normalizeOptionLabels(raw: ReadonlyArray<string>): string[] {
   for (const item of raw) {
     const trimmed = item.trim();
     if (!trimmed) continue;
-    const key = trimmed.toLocaleLowerCase("az");
+    const key = foldOptionLabel(trimmed);
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(trimmed);
@@ -51,12 +54,7 @@ export function checkVariantOptionRules(
   const seenTypes = new Set<string>();
   for (const row of selectedValues) {
     if (seenTypes.has(row.option_type_id)) {
-      return {
-        ok: false,
-        status: 400,
-        code: "duplicate_option_type",
-        message: "A variant can select only one value per option type.",
-      };
+      return { ok: false, status: 400, code: "duplicate_option_type", message: "A variant can select only one value per option type." };
     }
     seenTypes.add(row.option_type_id);
   }
@@ -67,12 +65,7 @@ export function checkVariantOptionRules(
       if (excludeVariantId && sib.variant_id === excludeVariantId) continue;
       if (sib.option_value_ids.length === 0) continue;
       if (optionComboKey(sib.option_value_ids) === candidateKey) {
-        return {
-          ok: false,
-          status: 409,
-          code: "variant_option_combo_exists",
-          message: "Another variant already uses this option combination.",
-        };
+        return { ok: false, status: 409, code: "variant_option_combo_exists", message: "Another variant already uses this option combination." };
       }
     }
   }
@@ -110,20 +103,11 @@ export function mapVariantOptions(
   const mapped: Array<VariantOptionDto & { _order: number }> = [];
   for (const raw of rows) {
     if (!raw || typeof raw !== "object") continue;
-    const item = raw as {
-      option_value_id?: string;
-      product_option_values?: { id?: string; value?: string; option_type_id?: string } | null;
-    };
-    const ov = item.product_option_values;
+    const ov = (raw as { product_option_values?: { id?: string; value?: string; option_type_id?: string } | null }).product_option_values;
     if (!ov?.id || !ov.option_type_id || typeof ov.value !== "string") continue;
     const ot = optionTypesById.get(ov.option_type_id);
-    mapped.push({
-      option_type_id: ov.option_type_id,
-      option_type_name: ot?.name ?? "",
-      option_value_id: ov.id,
-      value: ov.value,
-      _order: ot?.sort_order ?? 0,
-    });
+    if (!ot) continue;
+    mapped.push({ option_type_id: ov.option_type_id, option_type_name: ot.name, option_value_id: ov.id, value: ov.value, _order: ot.sort_order });
   }
   return mapped
     .sort((a, b) => a._order - b._order || a.option_type_name.localeCompare(b.option_type_name))
@@ -176,17 +160,25 @@ export async function validateOptionValueIds(
   return checkVariantOptionRules(rows, siblingCombos, excludeVariantId);
 }
 
-/** Replaces a variant's `variant_option_values` links with `valueIds`. */
+/** Diffs and updates `variant_option_values` (insert added before removing stale so a failed write never clears all options). */
 export async function replaceVariantOptionValues(
   admin: Admin,
   variantId: string,
-  valueIds: ReadonlyArray<string>,
+  nextIds: ReadonlyArray<string>,
+  previousIds: ReadonlyArray<string>,
 ): Promise<{ error?: unknown }> {
-  const { error: delErr } = await admin.from("variant_option_values").delete().eq("variant_id", variantId);
-  if (delErr) return { error: delErr };
-  if (valueIds.length === 0) return {};
-  const { error: insErr } = await admin
-    .from("variant_option_values")
-    .insert(valueIds.map((option_value_id) => ({ variant_id: variantId, option_value_id })));
-  return insErr ? { error: insErr } : {};
+  const prevSet = new Set(previousIds);
+  const nextSet = new Set(nextIds);
+  const toAdd = [...nextSet].filter((id) => !prevSet.has(id));
+  const toRemove = [...prevSet].filter((id) => !nextSet.has(id));
+
+  if (toAdd.length > 0) {
+    const { error: insErr } = await admin.from("variant_option_values").insert(toAdd.map((option_value_id) => ({ variant_id: variantId, option_value_id })));
+    if (insErr) return { error: insErr };
+  }
+  if (toRemove.length > 0) {
+    const { error: delErr } = await admin.from("variant_option_values").delete().eq("variant_id", variantId).in("option_value_id", toRemove);
+    if (delErr) return { error: delErr };
+  }
+  return {};
 }

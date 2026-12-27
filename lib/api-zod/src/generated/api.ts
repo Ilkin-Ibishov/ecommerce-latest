@@ -5066,6 +5066,28 @@ export const DeleteProductOptionValueResponse = zod.object({
 
 
 /**
+ * @summary List variants and option types for a product
+ */
+export const ListProductVariantsParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ListProductVariantsResponse = zod.object({
+  "variants": zod.array(zod.record(zod.string(), zod.unknown())),
+  "option_types": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "sort_order": zod.number(),
+  "values": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "value": zod.string(),
+  "sort_order": zod.number()
+}))
+}))
+})
+
+
+/**
  * @summary Create a product variant (admin only)
  */
 export const CreateVariantParams = zod.object({

@@ -68,8 +68,9 @@ describe("variant option pure helpers (#754)", () => {
     expect(normalizeOptionLabels([" 30 sm ", "50 sm", "30 SM", "", "100 sm"])).toEqual(["30 sm", "50 sm", "100 sm"]);
   });
 
-  it("builds order-insensitive combo keys", () => {
+  it("builds order-insensitive collision-free combo keys", () => {
     expect(optionComboKey(["b", "a", "a"])).toBe(optionComboKey(["a", "b"]));
+    expect(optionComboKey(["a|b", "c"])).not.toBe(optionComboKey(["a", "b|c"]));
   });
 
   it("rejects duplicate option types on one variant", () => {

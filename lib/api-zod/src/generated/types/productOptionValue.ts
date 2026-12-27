@@ -6,4 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type CreateProductOptionType201 = { [key: string]: unknown };
+export interface ProductOptionValue {
+  id: string;
+  value: string;
+  sort_order: number;
+}

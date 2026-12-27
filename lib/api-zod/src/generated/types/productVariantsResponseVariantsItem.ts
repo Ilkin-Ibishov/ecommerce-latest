@@ -6,4 +6,4 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type CreateProductOptionValue201 = { [key: string]: unknown };
+export type ProductVariantsResponseVariantsItem = { [key: string]: unknown };

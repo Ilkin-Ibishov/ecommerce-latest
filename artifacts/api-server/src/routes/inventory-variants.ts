@@ -87,46 +87,51 @@ router.get("/admin/products/:id/variants", requireTeam, guard("GET /admin/produc
   const productId = param(req, "id");
 
   const selectCols = seesCost
-    ? `
-      id, product_id, sku, price, on_hand, unit_of_measure, track_stock, low_stock_threshold, is_default, sort_order,
-      variant_barcodes (id, barcode, source, is_primary, pack_quantity, pack_unit),
-      variant_option_values(option_value_id, product_option_values(id, value, option_type_id)),
-      variant_costs (cost_price)
-    `
-    : `
-      id, product_id, sku, price, on_hand, unit_of_measure, track_stock, low_stock_threshold, is_default, sort_order,
-      variant_barcodes (id, barcode, source, is_primary, pack_quantity, pack_unit),
-      variant_option_values(option_value_id, product_option_values(id, value, option_type_id))
-    `;
+    ? `id, product_id, sku, price, on_hand, unit_of_measure, track_stock, low_stock_threshold, is_default, sort_order,
+       variant_barcodes (id, barcode, source, is_primary, pack_quantity, pack_unit),
+       variant_option_values(option_value_id, product_option_values(id, value, option_type_id)),
+       variant_costs (cost_price, cost_is_free)`
+    : `id, product_id, sku, price, on_hand, unit_of_measure, track_stock, low_stock_threshold, is_default, sort_order,
+       variant_barcodes (id, barcode, source, is_primary, pack_quantity, pack_unit),
+       variant_option_values(option_value_id, product_option_values(id, value, option_type_id))`;
 
-  const { data: variants, error } = await (admin as any)
+  type VariantQueryRow = {
+    variant_barcodes?: Array<{ barcode: string; is_primary?: boolean }> | null;
+    variant_option_values?: unknown;
+    variant_costs?: { cost_price: number | null; cost_is_free?: boolean | null } | Array<{ cost_price: number | null; cost_is_free?: boolean | null }> | null;
+    [key: string]: unknown;
+  };
+  const { data: variants, error } = await admin
     .from("product_variants")
     .select(selectCols)
     .eq("product_id", productId)
     .order("sort_order", { ascending: true });
 
-  if (error) return sendDbError(req, res, error);
+  if (error) { sendDbError(req, res, error); return; }
 
   const { optionTypes, error: optErr } = await loadProductOptionTypes(admin, productId);
-  if (optErr) return sendDbError(req, res, optErr);
+  if (optErr) { sendDbError(req, res, optErr); return; }
   const optionTypesById = new Map(optionTypes.map((ot) => [ot.id, { name: ot.name, sort_order: ot.sort_order }]));
 
-  const mapped = (variants ?? []).map((v: any) => {
-    const primary = (v.variant_barcodes ?? []).find((b: any) => b.is_primary) ?? v.variant_barcodes?.[0];
-    const costPrice = seesCost
-      ? (Array.isArray(v.variant_costs) ? v.variant_costs[0]?.cost_price : v.variant_costs?.cost_price) ?? 0
-      : undefined;
+  const rows = (Array.isArray(variants) ? variants : []) as unknown as VariantQueryRow[];
+  const mapped = rows.map((v) => {
+    const barcodes = Array.isArray(v.variant_barcodes) ? v.variant_barcodes : [];
+    const primary = barcodes.find((b) => b.is_primary) ?? barcodes[0];
+    const vc = Array.isArray(v.variant_costs) ? v.variant_costs[0] : v.variant_costs;
+    const costPrice = seesCost ? (vc?.cost_price != null ? Number(vc.cost_price) : null) : undefined;
+    const costIsFree = seesCost ? Boolean(vc?.cost_is_free) : undefined;
 
     return {
       ...v,
       options: mapVariantOptions(v.variant_option_values, optionTypesById),
       barcode: primary?.barcode ?? null,
-      barcodes: v.variant_barcodes ?? [],
-      ...(seesCost ? { cost_price: costPrice } : {}),
+      barcodes,
+      ...(seesCost ? { cost_price: costPrice, cost_is_free: costIsFree } : {}),
     };
   });
 
-  return res.json({ variants: mapped, option_types: optionTypes });
+  res.json({ variants: mapped, option_types: optionTypes });
+  return;
 });
 
 // Create a variant. The body carries the list price and the opening cost, so it needs products.manage and money.view
@@ -164,6 +169,9 @@ router.post("/admin/products/:id/variants", requireTeam, guard("POST /admin/prod
 
   let validatedOptionValueIds: string[] = [];
   if (Array.isArray(option_value_ids) && option_value_ids.length > 0) {
+    const { data: prod, error: prodErr } = await admin.from("products").select("id").eq("id", productId).maybeSingle();
+    if (prodErr) { sendDbError(req, res, prodErr); return; }
+    if (!prod) { res.status(404).json({ error: "Product not found", code: "product_not_found" }); return; }
     const checked = await validateOptionValueIds(admin, productId, option_value_ids);
     if (!checked.ok) {
       if (checked.status === 500) {

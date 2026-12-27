@@ -7089,8 +7089,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: "#/components/schemas/ProductOptionType"
         "400":
           description: Invalid body
           content:
@@ -7127,8 +7126,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: "#/components/schemas/ProductOptionValue"
         "400":
           description: Invalid body
           content:
@@ -7211,6 +7209,29 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
 
   /admin/products/{id}/variants:
+    get:
+      operationId: listProductVariants
+      tags: [inventory]
+      summary: List variants and option types for a product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Product variants and option types
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductVariantsResponse"
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     post:
       operationId: createVariant
       tags: [inventory]
@@ -14535,6 +14556,63 @@ components:
           items:
             type: string
             format: uuid
+
+    ProductOptionValue:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        value:
+          type: string
+        sort_order:
+          type: integer
+      required: [id, value, sort_order]
+
+    ProductOptionType:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        sort_order:
+          type: integer
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductOptionValue"
+      required: [id, name, sort_order, values]
+
+    VariantOptionBadge:
+      type: object
+      properties:
+        option_type_id:
+          type: string
+          format: uuid
+        option_type_name:
+          type: string
+        option_value_id:
+          type: string
+          format: uuid
+        value:
+          type: string
+      required: [option_type_id, option_type_name, option_value_id, value]
+
+    ProductVariantsResponse:
+      type: object
+      properties:
+        variants:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        option_types:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductOptionType"
+      required: [variants, option_types]
 
     CreateProductOptionTypeRequest:
       type: object

@@ -38,6 +38,23 @@ describe("validateMatrixPayload (#754 Phase 2)", () => {
     expect(validateMatrixPayload(types, [
       { option_values: ["30 sm"], price: 0, cost_price: 10, track_stock: true },
     ])).toMatchObject({ ok: false, status: 400, code: "invalid_price" });
+
+    // C-1: non-tracked service variant cannot carry opening stock
+    expect(validateMatrixPayload(types, [
+      { option_values: ["30 sm"], price: 0, cost_price: 0, track_stock: false, stock: 2 },
+    ])).toMatchObject({ ok: false, status: 400, code: "non_tracked_stock" });
+
+    // Services with stock 0 and price 0 are allowed
+    expect(validateMatrixPayload(types, [
+      { option_values: ["30 sm"], price: 0, cost_price: 0, track_stock: false, stock: 0 },
+    ])).toMatchObject({ ok: true });
+
+    // M-2: delimiter collision rejected/safe with JSON combo keys
+    const pipeTypes = [{ name: "A", values: ["a|b", "a"] }, { name: "B", values: ["c", "b|c"] }];
+    expect(validateMatrixPayload(pipeTypes, [
+      { option_values: ["a|b", "c"], price: 10, cost_price: 5 },
+      { option_values: ["a", "b|c"], price: 12, cost_price: 6 },
+    ])).toMatchObject({ ok: true });
   });
 });
 

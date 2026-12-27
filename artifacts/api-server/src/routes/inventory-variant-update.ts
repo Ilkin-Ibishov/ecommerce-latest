@@ -60,7 +60,7 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
   if (sort_order !== undefined) updates.sort_order = sort_order;
   if (is_default !== undefined) updates.is_default = is_default;
 
-  // #651: the variant as it was, so the log keeps old → new for each changed field.
+  // #651: read variant before any mutation so the audit log keeps old → new.
   const before = await auditRead<Record<string, unknown>>(() => admin
     .from("product_variants").select("sku, price, unit_of_measure, track_stock, low_stock_threshold, sort_order, is_default, barcode")
     .eq("id", variantId).maybeSingle());
@@ -68,6 +68,28 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
     ? (await auditRead<{ cost_price: unknown }>(() =>
         admin.from("variant_costs").select("cost_price").eq("variant_id", variantId).maybeSingle()))?.cost_price ?? null
     : null;
+
+  // C-2: pre-validate option_value_ids BEFORE mutating product_variants or variant_barcodes.
+  let previousOptionIds: string[] = [];
+  let nextOptionIds: string[] | null = null;
+  if (option_value_ids !== undefined) {
+    const { data: vRow, error: vErr } = await admin
+      .from("product_variants")
+      .select("id, product_id, variant_option_values(option_value_id)")
+      .eq("id", variantId)
+      .maybeSingle();
+    if (vErr) { sendDbError(req, res, vErr); return; }
+    if (!vRow) { res.status(404).json({ error: "Variant not found" }); return; }
+    previousOptionIds = (Array.isArray(vRow.variant_option_values) ? vRow.variant_option_values : [])
+      .map((vo: { option_value_id: string }) => vo.option_value_id).sort();
+    const checked = await validateOptionValueIds(admin, vRow.product_id, option_value_ids, variantId);
+    if (!checked.ok) {
+      if (checked.status === 500) { sendDbError(req, res, checked.cause ?? new Error(checked.message)); return; }
+      res.status(checked.status).json({ error: checked.message, code: checked.code });
+      return;
+    }
+    nextOptionIds = [...checked.valueIds].sort();
+  }
 
   if (Object.keys(updates).length > 0) {
     const { data: updated, error } = await admin.from("product_variants").update(updates).eq("id", variantId).select("id");
@@ -170,36 +192,15 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
     }
   }
 
-  // Replace option values when explicitly provided (#754).
-  if (option_value_ids !== undefined) {
-    const { data: vRow, error: vErr } = await admin.from("product_variants").select("product_id").eq("id", variantId).maybeSingle();
-    if (vErr) {
-      sendDbError(req, res, vErr);
-      return;
-    }
-    if (!vRow) {
-      res.status(404).json({ error: "Variant not found" });
-      return;
-    }
-    const checked = await validateOptionValueIds(admin, vRow.product_id, option_value_ids, variantId);
-    if (!checked.ok) {
-      if (checked.status === 500) {
-        sendDbError(req, res, checked.cause ?? new Error(checked.message));
-        return;
-      }
-      res.status(checked.status).json({ error: checked.message, code: checked.code });
-      return;
-    }
-    const replaced = await replaceVariantOptionValues(admin, variantId, checked.valueIds);
-    if (replaced.error) {
-      sendDbError(req, res, replaced.error);
-      return;
-    }
+  // Apply validated option value diff (#754, C-2).
+  if (nextOptionIds !== null) {
+    const replaced = await replaceVariantOptionValues(admin, variantId, nextOptionIds, previousOptionIds);
+    if (replaced.error) { sendDbError(req, res, replaced.error); return; }
   }
 
   // A changed cost is a correction: forward only, with a note, kept on a correction record (S3 AC7).
   if (typeof cost_price === "number") {
-    const corrected = await correctCostIfChanged(admin, variantId, cost_price, cost_note, user.id, cost_is_free === true);
+    const corrected = await correctCostIfChanged(admin, variantId, cost_price, cost_note, user.id, cost_price === 0 && cost_is_free === true);
     if (corrected.error) {
       sendDbError(req, res, corrected.error);
       return;
@@ -209,6 +210,9 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
   const after: Record<string, unknown> = { ...updates };
   if (barcode !== undefined) after.barcode = barcode ? String(barcode).trim() : null;
   const changes = auditDiff(before, after);
+  if (nextOptionIds !== null && JSON.stringify(previousOptionIds) !== JSON.stringify(nextOptionIds)) {
+    changes.option_value_ids = [previousOptionIds, nextOptionIds];
+  }
   if (canCost && typeof cost_price === "number") Object.assign(changes, auditDiff({ cost_price: costBefore }, { cost_price }));
   writeAudit({
     admin, req, actorId: user.id, action: "update_variant", entityType: "product_variant", entityId: variantId,

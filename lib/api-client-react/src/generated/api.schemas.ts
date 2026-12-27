@@ -4065,6 +4065,33 @@ export interface UpdateVariantRequest {
   option_value_ids?: string[];
 }
 
+export interface ProductOptionValue {
+  id: string;
+  value: string;
+  sort_order: number;
+}
+
+export interface ProductOptionType {
+  id: string;
+  name: string;
+  sort_order: number;
+  values: ProductOptionValue[];
+}
+
+export interface VariantOptionBadge {
+  option_type_id: string;
+  option_type_name: string;
+  option_value_id: string;
+  value: string;
+}
+
+export type ProductVariantsResponseVariantsItem = { [key: string]: unknown };
+
+export interface ProductVariantsResponse {
+  variants: ProductVariantsResponseVariantsItem[];
+  option_types: ProductOptionType[];
+}
+
 export interface CreateProductOptionValueRequest {
   /**
      * @minLength 1
@@ -5404,10 +5431,6 @@ export type CreateProductComment201 = {
 export type AddToWishlist201 = { [key: string]: unknown };
 
 export type GetProductPrices200 = { [key: string]: unknown };
-
-export type CreateProductOptionType201 = { [key: string]: unknown };
-
-export type CreateProductOptionValue201 = { [key: string]: unknown };
 
 export type CreateVariant201 = {
   id: string;
