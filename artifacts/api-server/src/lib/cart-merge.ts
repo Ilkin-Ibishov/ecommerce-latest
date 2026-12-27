@@ -21,10 +21,11 @@ export function mergeGuestCart(
   const result = new Map<string, CartEntry>();
   for (const item of userCart) {
     const key = cartEntryKey(item);
+    const prev = result.get(key);
     result.set(key, {
       product_id: item.product_id,
       ...(item.variant_id ? { variant_id: item.variant_id } : {}),
-      quantity: Math.min(item.quantity, MAX_QUANTITY),
+      quantity: Math.min((prev?.quantity ?? 0) + item.quantity, MAX_QUANTITY),
     });
   }
 

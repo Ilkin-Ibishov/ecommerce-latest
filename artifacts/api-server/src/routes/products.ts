@@ -52,17 +52,25 @@ router.post("/products/prices", platformStatus("storefront_read"), validate(GetP
   const { product_ids } = req.validatedBody as z.infer<typeof GetProductPricesBody>;
 
   const admin = storeDb(req);
-  const { data } = await admin
+  const { data, error: prodErr } = await admin
     .from("products")
-    .select("id, price, stock, slug, product_variants(id, price, is_default)")
+    .select("id, price, stock, slug, product_variants(id, price, is_default, track_stock)")
     .in("id", product_ids)
     // #658: a hidden or archived product gets no price, so the cart treats it as no longer sold.
     .eq("status", "active");
+  if (prodErr) {
+    sendDbError(req, res, prodErr, { logMessage: "Failed to fetch product prices" });
+    return;
+  }
 
-  const { data: availRows } = await (admin as any)
+  const { data: availRows, error: availErr } = await (admin as any)
     .from("product_variant_public_availability")
     .select("variant_id, product_id, available_quantity")
     .in("product_id", product_ids);
+  if (availErr) {
+    sendDbError(req, res, availErr, { logMessage: "Failed to fetch product availability" });
+    return;
+  }
 
   const availMap = new Map<string, number | null>();
   const variantAvailMap = new Map<string, number | null>();
@@ -86,21 +94,24 @@ router.post("/products/prices", platformStatus("storefront_read"), validate(GetP
   }> = {};
   for (const p of data ?? []) {
     const available = availMap.has(p.id) ? availMap.get(p.id)! : Number(p.stock);
-    const variants = ((p as any).product_variants ?? []) as Array<{ id: string; price: number | string; is_default?: boolean }>;
-    const defaultVariant = variants.find((v) => v.is_default) ?? variants[0];
-    const chargedPrice = defaultVariant ? Number(defaultVariant.price) : Number(p.price);
-    if (!Number.isFinite(chargedPrice) || chargedPrice <= 0) continue;
+    const variants = ((p as any).product_variants ?? []) as Array<{ id: string; price: number | string; is_default?: boolean; track_stock?: boolean }>;
     const perVariant: Record<string, { price: number; available: number | null }> = {};
     for (const v of variants) {
       const vp = Number(v.price);
       if (!Number.isFinite(vp) || vp <= 0) continue;
-      perVariant[v.id] = {
-        price: vp,
-        available: variantAvailMap.has(v.id) ? variantAvailMap.get(v.id)! : null,
-      };
+      // H2: only untracked variants are unlimited (null); missing tracked availability fails closed to 0.
+      const vAvail = v.track_stock === false
+        ? null
+        : (variantAvailMap.has(v.id) ? variantAvailMap.get(v.id)! : 0);
+      perVariant[v.id] = { price: vp, available: vAvail };
     }
+    const defaultVariant = variants.find((v) => v.is_default) ?? variants[0];
+    const chargedPrice = defaultVariant ? Number(defaultVariant.price) : Number(p.price);
+    const hasValidDefault = Number.isFinite(chargedPrice) && chargedPrice > 0;
+    // H4: keep the product when non-default variants have valid prices even if default is 0.
+    if (!hasValidDefault && Object.keys(perVariant).length === 0) continue;
     priceMap[p.id] = {
-      price: chargedPrice,
+      price: hasValidDefault ? chargedPrice : 0,
       stock: available === null ? (Number(p.stock) || 0) : available,
       available,
       slug: p.slug,
