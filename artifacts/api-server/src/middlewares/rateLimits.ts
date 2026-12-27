@@ -97,6 +97,15 @@ export const evolutionWebhookRateLimit = rateLimit({
   skip: () => globalRateLimitDisabled,
 });
 
+export const sentryTunnelRateLimit = rateLimit({
+  windowMs: 60_000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: rateLimited("sentry_tunnel", TOO_MANY),
+  skip: () => globalRateLimitDisabled,
+});
+
 export const whatsappConnectRateLimit = rateLimit({
   windowMs: 60_000,
   max: 5,

@@ -270,6 +270,7 @@ export async function verifyUltraMsg(instanceId: string, token: string): Promise
   try {
     const res = await fetch(
       `https://api.ultramsg.com/${encodeURIComponent(instanceId)}/instance/status?token=${encodeURIComponent(token)}`,
+      { signal: AbortSignal.timeout(8_000) },
     );
     if (!res.ok) return false;
     const body = (await res.json()) as { status?: { accountStatus?: { status?: string } } };

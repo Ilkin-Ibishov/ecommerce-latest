@@ -137,11 +137,11 @@ router.get(
 
     const cp = getControlPlaneSupabase();
 
-    // Fetch all notifications, targets, and reads from control-plane DB
+    // Fetch notifications and this store's targets/reads from control-plane DB
     const [notificationsResult, targetsResult, readsResult] = await Promise.all([
       cp.from("platform_notifications").select("id, content, created_at"),
-      cp.from("platform_notification_targets").select("notification_id, store_id"),
-      cp.from("platform_notification_reads").select("notification_id, store_id"),
+      cp.from("platform_notification_targets").select("notification_id, store_id").eq("store_id", store.id),
+      cp.from("platform_notification_reads").select("notification_id, store_id").eq("store_id", store.id),
     ]);
 
     const notifications = notificationsResult.data ?? [];
@@ -177,10 +177,10 @@ router.post(
 
     const cp = getControlPlaneSupabase();
 
-    // Fetch notifications and targets for validation
+    // Fetch notifications and this store's targets for validation
     const [notificationsResult, targetsResult] = await Promise.all([
       cp.from("platform_notifications").select("id, content, created_at"),
-      cp.from("platform_notification_targets").select("notification_id, store_id"),
+      cp.from("platform_notification_targets").select("notification_id, store_id").eq("store_id", store.id),
     ]);
 
     const notifications = notificationsResult.data ?? [];

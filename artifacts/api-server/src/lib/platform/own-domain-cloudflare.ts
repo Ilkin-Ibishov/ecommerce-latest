@@ -55,6 +55,7 @@ async function call<T>(cfg: CloudflareSaasEnv, method: string, path: string, bod
     method,
     headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(8_000),
   });
   const json = (await res.json().catch(() => ({}))) as Envelope<T>;
   return { ok: res.ok && json.success !== false, status: res.status, json };

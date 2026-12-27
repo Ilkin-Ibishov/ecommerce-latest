@@ -9,7 +9,27 @@ import { sendDbError } from "../../lib/db-error";
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
-router.post("/admin/upload", requireTeam, guard("POST /admin/upload"), upload.single("file"), async (req: any, res) => {
+const uploadSingleFile = upload.single("file");
+
+router.post(
+  "/admin/upload",
+  requireTeam,
+  guard("POST /admin/upload"),
+  (req, res, next) => {
+    uploadSingleFile(req, res, (err: unknown) => {
+      if (!err) {
+        next();
+        return;
+      }
+      if (err instanceof multer.MulterError) {
+        const status = err.code === "LIMIT_FILE_SIZE" ? 413 : 400;
+        res.status(status).json({ error: err.code === "LIMIT_FILE_SIZE" ? "File too large (max 10 MB)" : err.message });
+        return;
+      }
+      next(err);
+    });
+  },
+  async (req: any, res) => {
   const file = req.file;
   if (!file) {
     res.status(400).json({ error: "No file provided" });

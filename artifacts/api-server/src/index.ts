@@ -88,6 +88,7 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
     server.close(() => {
       void Promise.allSettled([flushSentry(2000), flushPostHog(2000)]).finally(() => process.exit(0));
     });
+    server.closeIdleConnections();
     setTimeout(() => {
       void Promise.allSettled([flushSentry(1000), flushPostHog(1000)]).finally(() => process.exit(0));
     }, 5000).unref();

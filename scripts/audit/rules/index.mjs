@@ -39,6 +39,7 @@ import r_admin_routes_in_openapi from './admin-routes-in-openapi.mjs';
 import r_control_plane_types_match_schema from './control-plane-types-match-schema.mjs';
 import r_no_role_name_checks from './no-role-name-checks.mjs';
 import r_report_rpcs_store_filter from './report-rpcs-store-filter.mjs';
+import r_no_unbounded_fetch from './no-unbounded-fetch.mjs';
 
 export const checks = [
   r_ledger_only_stock_writes,
@@ -81,4 +82,5 @@ export const checks = [
   r_control_plane_types_match_schema,
   r_no_role_name_checks,
   r_report_rpcs_store_filter,
+  r_no_unbounded_fetch,
 ];
