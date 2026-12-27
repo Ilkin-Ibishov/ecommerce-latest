@@ -4213,6 +4213,7 @@ export type Database = {
           source: string;
           store_id: string;
           url: string;
+          variant_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -4223,6 +4224,7 @@ export type Database = {
           source?: string;
           store_id?: string;
           url: string;
+          variant_id?: string | null;
         };
         Update: {
           alt_text?: string | null;
@@ -4232,6 +4234,7 @@ export type Database = {
           source?: string;
           store_id?: string;
           url?: string;
+          variant_id?: string | null;
         };
         Relationships: [
           {
@@ -4247,6 +4250,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "stores";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "product_images_variant_id_fkey";
+            columns: ["store_id", "variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["store_id", "id"];
           },
         ];
       };
@@ -4418,6 +4428,7 @@ export type Database = {
       };
       product_variants: {
         Row: {
+          archived_at: string | null;
           barcode: string | null;
           created_at: string;
           id: string;
@@ -4435,6 +4446,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          archived_at?: string | null;
           barcode?: string | null;
           created_at?: string;
           id?: string;
@@ -4451,6 +4463,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          archived_at?: string | null;
           barcode?: string | null;
           created_at?: string;
           id?: string;
