@@ -182,4 +182,36 @@ describe("quoteOrder variant handling (#754 Phase 3)", () => {
     });
     expect(res).toMatchObject({ ok: false, status: 409, body: { error: "variant_archived", variant_id: "v-old" } });
   });
+
+  it("refuses product when all variants are archived and excludes archived variants from total_changed (H4)", async () => {
+    const allArchived = {
+      ...TEDDY_PRODUCT,
+      product_variants: [
+        { id: "v-old", price: 30, on_hand: 5, sku: "OLD", is_default: true, archived_at: "2026-12-27T00:00:00Z", variant_option_values: [] },
+      ],
+    };
+    const db1 = makeDb({ products: [allArchived], avail: [] });
+    expect(await quoteOrder(db1 as never, {
+      items: [{ product_id: "p-teddy", quantity: 1 }],
+      displayedTotal: 30,
+    })).toMatchObject({ ok: false, status: 409, body: { error: "variant_archived" } });
+
+    const mixed = {
+      ...TEDDY_PRODUCT,
+      product_variants: [
+        { id: "v-active", price: 40, on_hand: 5, sku: "ACT", is_default: true, archived_at: null, variant_option_values: [] },
+        { id: "v-arch", price: 99, on_hand: 5, sku: "OLD", is_default: false, archived_at: "2026-12-27T00:00:00Z", variant_option_values: [] },
+      ],
+    };
+    const db2 = makeDb({ products: [mixed], avail: [{ variant_id: "v-active", available_quantity: 5 }] });
+    const changed = await quoteOrder(db2 as never, {
+      items: [{ product_id: "p-teddy", variant_id: "v-active", quantity: 1 }],
+      displayedTotal: 25,
+    });
+    expect(changed).toMatchObject({
+      ok: false,
+      status: 409,
+      body: { error: "total_changed", variant_prices: { "v-active": 40 } },
+    });
+  });
 });

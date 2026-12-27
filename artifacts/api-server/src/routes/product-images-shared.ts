@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import multer from "multer";
 import type { DbHandle } from "../lib/store-db";
+import { mapDbError } from "../lib/db-error";
 
 export const router: IRouter = Router();
 
@@ -100,7 +101,10 @@ export async function validateImageVariantId(
     .select("id, product_id")
     .eq("id", variantId)
     .maybeSingle();
-  if (error) return { ok: false, status: 500, error: "Failed to validate variant" };
+  if (error) {
+    const mapped = mapDbError(error);
+    return { ok: false, status: mapped.status, error: String(mapped.body.error ?? "Failed to validate variant") };
+  }
   if (!variant) return { ok: false, status: 404, error: "Variant not found" };
   if (variant.product_id !== productId) {
     return { ok: false, status: 409, error: "image_variant_product_mismatch" };

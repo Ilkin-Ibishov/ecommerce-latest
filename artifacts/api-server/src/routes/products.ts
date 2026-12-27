@@ -94,8 +94,10 @@ router.post("/products/prices", platformStatus("storefront_read"), validate(GetP
   }> = {};
   for (const p of data ?? []) {
     const available = availMap.has(p.id) ? availMap.get(p.id)! : Number(p.stock);
-    const variants = (((p as any).product_variants ?? []) as Array<{ id: string; price: number | string; is_default?: boolean; track_stock?: boolean; archived_at?: string | null }>)
-      .filter((v) => !v.archived_at);
+    const rawVariants = ((p as any).product_variants ?? []) as Array<{ id: string; price: number | string; is_default?: boolean; track_stock?: boolean; archived_at?: string | null }>;
+    const variants = rawVariants.filter((v) => !v.archived_at);
+    // H4: if every variant is archived, omit the product instead of falling back to products.price/stock.
+    if (rawVariants.length > 0 && variants.length === 0) continue;
     const perVariant: Record<string, { price: number; available: number | null }> = {};
     for (const v of variants) {
       const vp = Number(v.price);

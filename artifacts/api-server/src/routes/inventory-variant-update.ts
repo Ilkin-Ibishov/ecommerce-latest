@@ -130,6 +130,20 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
     }
   }
 
+  // Phase 4 (#754, H3): switch default variant right after updating product_variants (before barcodes/options)
+  // so a raced ST221 never leaves barcodes or option values partially mutated.
+  if (is_default === true) {
+    const { error: defErr } = await callAdminRpc(admin, "set_default_variant", { p_variant_id: variantId });
+    if (defErr) {
+      if (isStErrorCode(defErr, "ST002")) {
+        res.status(404).json({ error: "Variant not found" });
+        return;
+      }
+      sendDbError(req, res, defErr, { logMessage: "Failed to switch default variant" });
+      return;
+    }
+  }
+
   // Handle barcode update in variant_barcodes table (F3 / A3 / CAT-014)
   if (barcode !== undefined) {
     const trimmed = barcode ? String(barcode).trim() : null;
@@ -209,19 +223,6 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
   if (nextOptionIds !== null) {
     const replaced = await replaceVariantOptionValues(admin, variantId, nextOptionIds, previousOptionIds);
     if (replaced.error) { sendDbError(req, res, replaced.error); return; }
-  }
-
-  // Phase 4 (#754): switch default variant atomically via RPC (never fails on unique default index).
-  if (is_default === true) {
-    const { error: defErr } = await callAdminRpc(admin, "set_default_variant", { p_variant_id: variantId });
-    if (defErr) {
-      if (isStErrorCode(defErr, "ST002")) {
-        res.status(404).json({ error: "Variant not found" });
-        return;
-      }
-      sendDbError(req, res, defErr, { logMessage: "Failed to switch default variant" });
-      return;
-    }
   }
 
   // A changed cost is a correction: forward only, with a note, kept on a correction record (S3 AC7).

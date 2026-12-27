@@ -278,7 +278,7 @@ export function mapDbError(err: unknown, opts?: DbErrorOptions): MappedDbError {
     code && ST_ERROR_MAP[code]
       ? code
       : message
-        ? /\b((?:ST|OR|DL|CA|RB)0\d{2})\b/.exec(message)?.[1]
+        ? /\b((?:ST|OR|DL|CA|RB)\d{3})\b/.exec(message)?.[1]
         : undefined;
 
   if (stCode && ST_ERROR_MAP[stCode]) {
@@ -311,7 +311,7 @@ export function sendInternalError(
 export function extractDbErrorCode(err: unknown): string | undefined {
   const { code, message } = extractCode(err);
   if (code) return code;
-  if (message) return /\b((?:ST|OR|DL|CA|RB)0\d{2})\b/.exec(message)?.[1];
+  if (message) return /\b((?:ST|OR|DL|CA|RB)\d{3})\b/.exec(message)?.[1];
   return undefined;
 }
 

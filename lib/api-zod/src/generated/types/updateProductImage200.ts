@@ -6,4 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type UpdateProductImage200 = { [key: string]: unknown };
+export type UpdateProductImage200 = {
+  id: string;
+  product_id: string;
+  variant_id: string | null;
+  url: string;
+  alt_text?: string | null;
+  sort_order: number;
+  source: string;
+};

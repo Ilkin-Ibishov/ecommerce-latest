@@ -7213,6 +7213,7 @@ paths:
       operationId: listProductVariants
       tags: [inventory]
       summary: List variants and option types for a product
+      description: Optional query param `include_archived=false` excludes archived variants; defaults to including archived variants so admin can restore them.
       parameters:
         - name: id
           in: path
@@ -7625,7 +7626,24 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: true
+                properties:
+                  id:
+                    type: string
+                  product_id:
+                    type: string
+                  variant_id:
+                    type: string
+                    nullable: true
+                  url:
+                    type: string
+                  alt_text:
+                    type: string
+                    nullable: true
+                  sort_order:
+                    type: integer
+                  source:
+                    type: string
+                required: [id, product_id, variant_id, url, sort_order, source]
         "400":
           description: Invalid body
           content:

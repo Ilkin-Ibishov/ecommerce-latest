@@ -100,6 +100,10 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
     if (variant?.archived_at) {
       return { ok: false, status: 409, body: { error: "variant_archived", product_id: item.product_id, variant_id: variant.id } };
     }
+    // H4: do not fall back to products.price/stock when every variant is archived.
+    if (!variant && variants.length > 0 && activeVariants.length === 0) {
+      return { ok: false, status: 409, body: { error: "variant_archived", product_id: item.product_id } };
+    }
 
     // H3: untracked variants are always unlimited; sum cumulative requested qty per variant.
     const availableStock = variant
@@ -218,7 +222,7 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
     const prices: Record<string, number> = {};
     const variant_prices: Record<string, number> = {};
     for (const p of products) {
-      const variants = ((p as any).product_variants ?? []) as any[];
+      const variants = (((p as any).product_variants ?? []) as any[]).filter((v: any) => !v.archived_at);
       const defaultVariant = variants.find((v: any) => v.is_default) ?? variants[0];
       prices[p.id] = defaultVariant ? Number(defaultVariant.price) : Number(p.price);
       for (const v of variants) {

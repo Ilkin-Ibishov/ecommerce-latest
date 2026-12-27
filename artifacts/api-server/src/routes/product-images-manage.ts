@@ -1,6 +1,8 @@
 import { ReorderProductImagesBody, UpdateProductImageBody } from "@workspace/api-zod";
 import { requireTeam, guard } from "../middlewares/requireTeam";
 import { router, paramStr, productExists, validateImageVariantId } from "./product-images-shared";
+import { sendDbError } from "../lib/db-error";
+import { writeAudit } from "../lib/audit";
 import { deleteOwnedObjectByUrl, resolveOwnedStorageUrl } from "../lib/object-storage";
 import { storeIdOf } from "../lib/store-scope";
 import { reportRequestError } from "../lib/observability";
@@ -125,9 +127,7 @@ router.patch("/admin/products/:id/images/:imageId", requireTeam, guard("PATCH /a
     .maybeSingle();
 
   if (error) {
-    req.log.error({ error, productId, imageId }, "Failed to update product image variant");
-    reportRequestError(req, error, "Failed to update product image variant");
-    res.status(500).json({ error: "Failed to update image" });
+    sendDbError(req, res, error, { logMessage: "Failed to update product image variant" });
     return;
   }
   if (!updated) {
@@ -135,6 +135,15 @@ router.patch("/admin/products/:id/images/:imageId", requireTeam, guard("PATCH /a
     return;
   }
 
+  writeAudit({
+    admin: ctx.admin,
+    req,
+    actorId: ctx.user.id,
+    action: "update_product_image",
+    entityType: "product_image",
+    entityId: imageId,
+    details: { product_id: productId, variant_id: variantCheck.value },
+  });
   res.json(updated);
 });
 

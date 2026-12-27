@@ -5066,6 +5066,7 @@ export const DeleteProductOptionValueResponse = zod.object({
 
 
 /**
+ * Optional query param `include_archived=false` excludes archived variants; defaults to including archived variants so admin can restore them.
  * @summary List variants and option types for a product
  */
 export const ListProductVariantsParams = zod.object({
@@ -5401,7 +5402,15 @@ export const UpdateProductImageBody = zod.object({
   "variant_id": zod.string().uuid().nullable()
 })
 
-export const UpdateProductImageResponse = zod.record(zod.string(), zod.unknown())
+export const UpdateProductImageResponse = zod.object({
+  "id": zod.string(),
+  "product_id": zod.string(),
+  "variant_id": zod.string().nullable(),
+  "url": zod.string(),
+  "alt_text": zod.string().nullish(),
+  "sort_order": zod.number(),
+  "source": zod.string()
+})
 
 
 /**

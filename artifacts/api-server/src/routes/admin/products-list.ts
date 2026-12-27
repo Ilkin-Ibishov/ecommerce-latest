@@ -5,7 +5,7 @@ import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagin
 import { reportRequestError } from "../../lib/observability";
 
 const PRODUCT_LIST_SELECT =
-  "id, slug, kind, status, sku, price, original_price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories(category_id), product_variants(id, on_hand, is_default)" as const;
+  "id, slug, kind, status, sku, price, original_price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories(category_id), product_variants(id, on_hand, is_default, archived_at)" as const;
 
 async function fetchLowStockProductIds(
   admin: NonNullable<Express.Request["admin"]>,
@@ -50,7 +50,7 @@ interface RawAdminProductRow {
   product_images?: Array<{ url: string; sort_order: number }>;
   product_translations?: Array<{ lang_code: string; title: string }>;
   product_categories?: Array<{ category_id: string }>;
-  product_variants?: Array<{ id: string; on_hand: number | string | null; is_default?: boolean }>;
+  product_variants?: Array<{ id: string; on_hand: number | string | null; is_default?: boolean; archived_at?: string | null }>;
 }
 
 export interface AdminProductListItem {
@@ -76,7 +76,7 @@ export interface AdminProductListItem {
 }
 
 export function mapAdminProductRow(row: RawAdminProductRow): AdminProductListItem {
-  const variants = row.product_variants ?? [];
+  const variants = (row.product_variants ?? []).filter((v) => !v.archived_at);
   const onHand = variants.reduce((sum, v) => sum + Number(v.on_hand ?? 0), 0);
   return {
     id: row.id,

@@ -22,6 +22,7 @@ vi.mock("../../src/middlewares/requireTeam", () => ({
 
 import inventoryRouter from "../../src/routes/inventory";
 import { validateImageVariantId, MAX_IMAGES_PER_PRODUCT } from "../../src/routes/product-images-shared";
+import { extractDbErrorCode, mapDbError } from "../../src/lib/db-error";
 
 async function invoke(method: "post" | "patch", path: string, id: string, body: Record<string, unknown> = {}) {
   const stack = (inventoryRouter as unknown as {
@@ -63,7 +64,12 @@ beforeEach(() => {
     },
     from: () => ({
       select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "v-1", sku: "TB-1", archived_at: null }, error: null }) }) }),
-      update: () => ({ eq: async () => ({ error: null }) }),
+      update: () => ({
+        eq: () => ({
+          is: () => ({ select: () => ({ maybeSingle: async () => ({ data: { id: "v-1" }, error: null }) }) }),
+          not: () => ({ select: () => ({ maybeSingle: async () => ({ data: { id: "v-1" }, error: null }) }) }),
+        }),
+      }),
     }),
   };
 });
@@ -85,12 +91,18 @@ describe("Phase 4 variant lifecycle routes (#754)", () => {
   });
 
   it("maps ST219 and ST220 on archive and succeeds on valid archive/restore", async () => {
+    mocks.mockAdmin = {
+      from: () => ({
+        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "v-1", sku: "TB-1", archived_at: null }, error: null }) }) }),
+        update: () => ({ eq: () => ({ is: () => ({ select: () => ({ maybeSingle: async () => ({ data: { id: "v-1" }, error: null }) }) }) }) }),
+      }),
+    };
     expect(await invoke("post", "/admin/variants/:id/archive", "v-1")).toEqual({ status: 200, body: { success: true } });
 
     mocks.mockAdmin = {
       from: () => ({
         select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "v-1", sku: "TB-1", archived_at: null }, error: null }) }) }),
-        update: () => ({ eq: async () => ({ error: { code: "ST219", message: "default" } }) }),
+        update: () => ({ eq: () => ({ is: () => ({ select: () => ({ maybeSingle: async () => ({ data: null, error: { code: "ST219", message: "default" } }) }) }) }) }),
       }),
     };
     expect(await invoke("post", "/admin/variants/:id/archive", "v-1")).toMatchObject({
@@ -98,13 +110,26 @@ describe("Phase 4 variant lifecycle routes (#754)", () => {
       body: { error: "variant_is_default", code: "ST219" },
     });
 
+    mocks.writes = [];
     mocks.mockAdmin = {
       from: () => ({
         select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "v-1", sku: "TB-1", archived_at: "2026-12-27T00:00:00Z" }, error: null }) }) }),
-        update: () => ({ eq: async () => ({ error: null }) }),
+        update: () => ({ eq: () => ({ not: () => ({ select: () => ({ maybeSingle: async () => ({ data: { id: "v-1" }, error: null }) }) }) }) }),
       }),
     };
     expect(await invoke("post", "/admin/variants/:id/restore", "v-1")).toEqual({ status: 200, body: { success: true } });
+    expect(mocks.writes).toHaveLength(1);
+
+    // M6: concurrent row deletion / state flip skips phantom audit log
+    mocks.writes = [];
+    mocks.mockAdmin = {
+      from: () => ({
+        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "v-1", sku: "TB-1", archived_at: null }, error: null }) }) }),
+        update: () => ({ eq: () => ({ is: () => ({ select: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }) }),
+      }),
+    };
+    expect(await invoke("post", "/admin/variants/:id/archive", "v-1")).toEqual({ status: 200, body: { success: true } });
+    expect(mocks.writes).toHaveLength(0);
   });
 
   it("PATCH /admin/variants/:id refuses is_default: false and archived is_default: true", async () => {
@@ -145,5 +170,18 @@ describe("Phase 4 variant lifecycle routes (#754)", () => {
       ok: true,
       value: "v-ok",
     });
+  });
+
+  it("extracts and maps ST219..ST223 codes from error message fallback (H5)", () => {
+    for (const [code, error] of [
+      ["ST219", "variant_is_default"],
+      ["ST220", "variant_has_active_reservations"],
+      ["ST221", "variant_archived"],
+      ["ST222", "variant_archived"],
+      ["ST223", "image_variant_product_mismatch"],
+    ] as const) {
+      expect(extractDbErrorCode({ message: `ERROR ${code}: failed` })).toBe(code);
+      expect(mapDbError({ message: `ERROR ${code}: failed` })).toMatchObject({ status: 409, body: { error, code } });
+    }
   });
 });

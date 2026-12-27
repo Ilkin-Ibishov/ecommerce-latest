@@ -199,4 +199,34 @@ describe("SF-02 API: POST /api/products/prices", () => {
       "v-active": { price: 25, available: 5 },
     });
   });
+
+  it("omits product when all variants are archived (H4)", async () => {
+    const pid = "00000000-0000-4000-8000-000000000007";
+    mocks.mockAdmin = {
+      from: (table: string) => {
+        if (table === "products") {
+          return {
+            select: () => withStoreEq({
+              in: () => ({ eq: async () => ({
+                data: [{
+                  id: pid,
+                  price: 25,
+                  stock: 5,
+                  slug: "all-arch",
+                  product_variants: [
+                    { id: "v-arch", price: 25, is_default: true, track_stock: true, archived_at: "2026-12-27T00:00:00Z" },
+                  ],
+                }],
+                error: null,
+              }) }),
+            }),
+          };
+        }
+        return { select: () => withStoreEq({ in: async () => ({ data: [], error: null }) }) };
+      },
+    };
+    const { status, body } = await invokePrices([pid]);
+    expect(status).toBe(200);
+    expect(body).not.toHaveProperty(pid);
+  });
 });

@@ -5454,7 +5454,15 @@ export type UpsertPageTranslation200 = { [key: string]: unknown };
 
 export type AddProductImage201 = { [key: string]: unknown };
 
-export type UpdateProductImage200 = { [key: string]: unknown };
+export type UpdateProductImage200 = {
+  id: string;
+  product_id: string;
+  variant_id: string | null;
+  url: string;
+  alt_text?: string | null;
+  sort_order: number;
+  source: string;
+};
 
 export type ReorderProductImages200 = { [key: string]: unknown };
 
