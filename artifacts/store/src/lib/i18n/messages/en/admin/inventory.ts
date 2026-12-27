@@ -163,6 +163,8 @@ const part = {
     onOrderFootnote: "* Items already on the way are not counted here.",
     formulaFootnote: "The amount follows sales speed and is rounded up to whole items.",
     emptyState: "Nothing needs reordering right now.",
+    unlistedLowNotice: "{count} out-of-stock or low-stock item(s) had no sales in the last 28 days and are not listed here.",
+    viewLowStock: "View low stock",
     ownerOnlyNotice: "Only the shop owner can see this list.",
   },
   StockCell: {

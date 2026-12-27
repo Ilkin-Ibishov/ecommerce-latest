@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { Link } from "wouter";
 import { Building2, RefreshCw, ShieldAlert } from "lucide-react";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
@@ -33,6 +34,7 @@ export default function ReorderPage() {
   // #541: GET /admin/inventory/signals/reorder needs stock.adjust.
   const allowed = can("stock.adjust");
   const [items, setItems] = useState<ReorderItem[]>([]);
+  const [unlistedLowCount, setUnlistedLowCount] = useState(0);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +46,19 @@ export default function ReorderPage() {
       const data = await adminJson<{ suggestions: ReorderItem[]; count: number }>(
         apiUrl("/admin/inventory/signals/reorder"),
       );
-      setItems(data.suggestions ?? []);
+      const suggestions = data?.suggestions ?? [];
+      setItems(suggestions);
+
+      try {
+        const lowData = await adminJson<{ variants?: Array<{ variant_id: string }> }>(
+          apiUrl("/admin/inventory/signals/low-stock"),
+        );
+        const listedIds = new Set(suggestions.map((s) => s.variant_id));
+        const unlisted = (lowData?.variants ?? []).filter((v) => !listedIds.has(v.variant_id));
+        setUnlistedLowCount(unlisted.length);
+      } catch {
+        setUnlistedLowCount(0);
+      }
     } catch (err: any) {
       setError(err?.message || "Failed to load");
     } finally {
@@ -106,15 +120,18 @@ export default function ReorderPage() {
         title={t("Admin.Reorder.title")}
         subtitle={t("Admin.Reorder.subtitle")}
         actions={
-          <>
-            <SearchInput value={search} onChange={setSearch} />
-            <button type="button" onClick={loadData} disabled={loading} className={dButtonVariants({ variant: "outline" })}>
-              <RefreshCw className={loading ? "motion-safe:animate-spin" : ""} aria-hidden="true" />
-              {t("Common.retry")}
-            </button>
-          </>
+          <button type="button" onClick={loadData} disabled={loading} className={dButtonVariants({ variant: "outline" })}>
+            <RefreshCw className={loading ? "motion-safe:animate-spin" : ""} aria-hidden="true" />
+            {t("Common.retry")}
+          </button>
         }
       />
+
+      {!loading && !error && items.length > 0 && (
+        <div className="max-w-sm">
+          <SearchInput value={search} onChange={setSearch} />
+        </div>
+      )}
 
       {loading ? (
         <div className="space-y-4">
@@ -133,8 +150,22 @@ export default function ReorderPage() {
           {error}
         </Notice>
       ) : groups.length === 0 ? (
-        <div className="d-fade rounded-2xl bg-secondary p-8 text-center text-sm text-muted-foreground">
-          {t("Admin.Reorder.emptyState")}
+        <div className="space-y-4">
+          <div className="d-fade rounded-2xl bg-secondary p-8 text-center text-sm text-muted-foreground">
+            {t("Admin.Reorder.emptyState")}
+          </div>
+          {unlistedLowCount > 0 && (
+            <Notice
+              tone="info"
+              action={
+                <Link href="/admin/inventory?filter=low_stock" className={dButtonVariants({ variant: "outline", size: "sm" })}>
+                  {t("Admin.Reorder.viewLowStock")}
+                </Link>
+              }
+            >
+              {t("Admin.Reorder.unlistedLowNotice").replace("{count}", String(unlistedLowCount))}
+            </Notice>
+          )}
         </div>
       ) : (
         <div className="space-y-6">
@@ -196,6 +227,19 @@ export default function ReorderPage() {
               </div>
             </section>
           ))}
+
+          {unlistedLowCount > 0 && (
+            <Notice
+              tone="info"
+              action={
+                <Link href="/admin/inventory?filter=low_stock" className={dButtonVariants({ variant: "outline", size: "sm" })}>
+                  {t("Admin.Reorder.viewLowStock")}
+                </Link>
+              }
+            >
+              {t("Admin.Reorder.unlistedLowNotice").replace("{count}", String(unlistedLowCount))}
+            </Notice>
+          )}
 
           <div className="space-y-1 px-1 text-xs text-muted-foreground">
             <p>{t("Admin.Reorder.onOrderFootnote")}</p>

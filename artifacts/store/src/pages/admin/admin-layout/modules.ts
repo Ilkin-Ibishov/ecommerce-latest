@@ -74,10 +74,10 @@ export const MODULES: readonly NavModule[] = [
     ] },
   { key: "stock", labelKey: "Admin.Nav.inventory", icon: Boxes,
     action: { labelKey: "Admin.Receipts.newReceipt", href: NEW_RECEIPT_HREF, perm: "stock.manage" }, tabs: [
-      { href: "/admin/inventory", labelKey: "Admin.Nav.tabStock", perm: "stock.view" },
+      { href: "/admin/inventory", labelKey: "Admin.Nav.tabStock", perm: "stock.view", badge: "low_stock" },
       { href: "/admin/receipts", labelKey: "Admin.Nav.receipts", perm: "stock.view" },
       { href: "/admin/stocktakes", labelKey: "Admin.Nav.stocktakes", perm: "stock.view" },
-      { href: "/admin/inventory/reorder", labelKey: "Admin.Nav.reorder", perm: "stock.adjust", badge: "low_stock" },
+      { href: "/admin/inventory/reorder", labelKey: "Admin.Nav.reorder", perm: "stock.adjust" },
       { href: "/admin/suppliers", labelKey: "Admin.Nav.suppliers", perm: "stock.view" },
       { href: "/admin/reports/losses", labelKey: "Admin.Nav.lossReport", perm: "money.view" },
     ] },

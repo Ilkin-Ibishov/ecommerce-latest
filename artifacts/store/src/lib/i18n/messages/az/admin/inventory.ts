@@ -161,6 +161,8 @@ export default {
     onOrderFootnote: "* Yolda olan mallar burada hesablanmır.",
     formulaFootnote: "Miqdar satış sürətinə görə hesablanır və tam ədədə yuxarı yuvarlaqlaşdırılır.",
     emptyState: "İndi heç nə sifariş etmək lazım deyil.",
+    unlistedLowNotice: "Son 28 gündə satışı olmayan {count} bitmiş və ya az qalmış məhsul bu siyahıda göstərilmir.",
+    viewLowStock: "Az qalanlara bax",
     ownerOnlyNotice: "Bu siyahını yalnız mağaza sahibi görür.",
   },
   StockCell: {

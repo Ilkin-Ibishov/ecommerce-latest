@@ -109,4 +109,10 @@ describe("NAV-1 module map", () => {
     expect(PALETTE_EXTRAS.filter((p) => canSee(SELLER, p)).map((p) => p.href)).toEqual(["/admin/notifications"]);
     expect(PALETTE_EXTRAS.filter((p) => canSee(OWNER, p))).toHaveLength(2);
   });
+
+  it("places the low_stock badge on the stock list tab rather than reorder (#753)", () => {
+    const stockTabs = MODULES.find((m) => m.key === "stock")!.tabs;
+    expect(stockTabs.find((t) => t.href === "/admin/inventory")?.badge).toBe("low_stock");
+    expect(stockTabs.find((t) => t.href === "/admin/inventory/reorder")?.badge).toBeUndefined();
+  });
 });

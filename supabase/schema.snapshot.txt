@@ -7399,6 +7399,7 @@ BEGIN
       COALESCE(pv.low_stock_threshold, v_global_threshold) AS v_thresh
     FROM public.product_variants pv
     JOIN public.products p ON p.id = pv.product_id
+      AND p.store_id = public.current_store_id()
     LEFT JOIN (
       SELECT res.variant_id, SUM(res.quantity) AS reserved
       FROM public.reservations res
@@ -7407,6 +7408,7 @@ BEGIN
     ) r ON r.variant_id = pv.id
     WHERE pv.track_stock = true
       AND pv.store_id = public.current_store_id()
+      AND p.status = 'active'
   )
   SELECT
     va.v_id,

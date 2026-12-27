@@ -24,10 +24,10 @@ export function ModuleHeader({ route, setActionsSlot, setSubtitleSlot }: {
   const action = module.action && routePath(module.action.href) !== tab.href ? module.action : undefined;
   return (
     <header className="d-rise mb-4 space-y-2">
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-4 md:border-b md:border-border">
-        <div className="flex items-end justify-between gap-3 md:contents">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between xl:gap-4 xl:border-b xl:border-border">
+        <div className="flex items-end justify-between gap-3 xl:contents">
           <h1 className={cn(PAGE_TITLE_CLASS, "md:sr-only")}>{t(module.labelKey)}</h1>
-          <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end md:order-2 md:pb-1.5">
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end xl:order-2 xl:pb-1.5">
             <div ref={setActionsSlot} className="contents" />
             {action && (
               <Link href={action.href} className={dButtonVariants({ size: "sm" })}>
@@ -36,7 +36,7 @@ export function ModuleHeader({ route, setActionsSlot, setSubtitleSlot }: {
             )}
           </div>
         </div>
-        <div className="min-w-0 md:order-1 md:-mb-px md:flex-1">
+        <div className="min-w-0 border-b border-border xl:order-1 xl:-mb-px xl:flex-1 xl:border-b-0">
           <ModuleTabs module={module} active={tab} borderless />
         </div>
       </div>

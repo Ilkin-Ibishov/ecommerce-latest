@@ -100,8 +100,10 @@ describe("SHL-010 & SHL-016", () => {
       expect(document.querySelector('a[href="/admin/inventory?filter=low_stock"]')).toBeTruthy();
     });
     expect(screen.queryByText("Legacy Under10 Item")).toBeNull();
-    const tile = document.querySelector('a[href="/admin/inventory/reorder"]');
-    expect(tile?.textContent).toContain("1");
+    const links = Array.from(document.querySelectorAll('a[href="/admin/inventory?filter=low_stock"]'));
+    expect(links.length).toBe(2);
+    expect(links.some((a) => a.textContent?.includes("1"))).toBe(true);
+    expect(document.querySelector('a[href="/admin/inventory/reorder"]')).toBeNull();
   });
 
   it("SHL-016: AdminLayout shares role/userId via context and only refetches inbox count on auth or admin-inbox-changed", async () => {
