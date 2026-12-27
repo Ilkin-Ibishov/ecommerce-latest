@@ -4,6 +4,7 @@ import "./inventory-scan";
 import "./inventory-options";
 import "./inventory-variants";
 import "./inventory-variant-update";
+import "./inventory-variant-lifecycle";
 import "./inventory-stock-adjust";
 
 export default router;

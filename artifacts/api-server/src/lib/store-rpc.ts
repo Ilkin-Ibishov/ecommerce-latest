@@ -200,6 +200,8 @@ const STORE_AWARE: Record<string, boolean> = {
   search_products: true,
   // The till's search: reads only default_store_id().
   counter_lookup: true,
+  // #754 Phase 4: atomic default variant switch (store-scoped via assert_row_in_store).
+  set_default_variant: true,
 };
 
 export class RpcNotStoreAwareError extends Error {

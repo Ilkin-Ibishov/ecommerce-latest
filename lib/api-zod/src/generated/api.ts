@@ -5143,6 +5143,42 @@ export const CreateVariantBody = zod.object({
 
 
 /**
+ * @summary Atomically mark an active variant as the product's default and sync products.price
+ */
+export const SetDefaultVariantParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const SetDefaultVariantResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Archive a non-default variant with no active reservations
+ */
+export const ArchiveVariantParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const ArchiveVariantResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Restore an archived variant back to active
+ */
+export const RestoreVariantParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const RestoreVariantResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
  * @summary Update a variant (staff may not change price or the default flag)
  */
 export const UpdateVariantParams = zod.object({
@@ -5330,7 +5366,7 @@ export const UpsertPageTranslationResponse = zod.record(zod.string(), zod.unknow
 
 
 /**
- * @summary Attach an HTTPS image URL to a product (max 5 images)
+ * @summary Attach an HTTPS image URL to a product (max 20 images)
  */
 export const AddProductImageParams = zod.object({
   "id": zod.coerce.string()
@@ -5348,8 +5384,24 @@ export const addProductImageBodyAltTextMax = 300;
 export const AddProductImageBody = zod.object({
   "url": zod.string().min(addProductImageBodyUrlMin).max(addProductImageBodyUrlMax).regex(addProductImageBodyUrlRegExp),
   "alt_text": zod.string().max(addProductImageBodyAltTextMax).nullish(),
-  "source": zod.enum(['search', 'barcode', 'paste', 'upload']).optional()
+  "source": zod.enum(['search', 'barcode', 'paste', 'upload']).optional(),
+  "variant_id": zod.string().uuid().nullish()
 })
+
+
+/**
+ * @summary Assign or clear the variant link of a product image
+ */
+export const UpdateProductImageParams = zod.object({
+  "id": zod.coerce.string().uuid(),
+  "imageId": zod.coerce.string().uuid()
+})
+
+export const UpdateProductImageBody = zod.object({
+  "variant_id": zod.string().uuid().nullable()
+})
+
+export const UpdateProductImageResponse = zod.record(zod.string(), zod.unknown())
 
 
 /**
@@ -5359,7 +5411,7 @@ export const ReorderProductImagesParams = zod.object({
   "id": zod.coerce.string()
 })
 
-export const reorderProductImagesBodyImageIdsMax = 5;
+export const reorderProductImagesBodyImageIdsMax = 20;
 
 
 

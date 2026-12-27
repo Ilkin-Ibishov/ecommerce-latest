@@ -9,7 +9,7 @@
 export interface ReorderProductImagesRequest {
   /**
      * @minItems 1
-     * @maxItems 5
+     * @maxItems 20
      */
   image_ids: string[];
 }

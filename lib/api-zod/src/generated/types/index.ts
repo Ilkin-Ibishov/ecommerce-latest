@@ -561,6 +561,8 @@ export * from './updateOrderStatusRequest';
 export * from './updateOrderStatusRequestPickupPaymentMethod';
 export * from './updatePage200';
 export * from './updatePageRequest';
+export * from './updateProductImage200';
+export * from './updateProductImageRequest';
 export * from './updateProductPrice200';
 export * from './updateProductPriceRequest';
 export * from './updateProductStockRequest';

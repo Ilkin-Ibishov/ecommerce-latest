@@ -17,4 +17,5 @@ export interface AddProductImageRequest {
   /** @maxLength 300 */
   alt_text?: string | null;
   source?: AddProductImageRequestSource;
+  variant_id?: string | null;
 }

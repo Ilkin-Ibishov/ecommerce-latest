@@ -4242,12 +4242,17 @@ export interface AddProductImageRequest {
   /** @maxLength 300 */
   alt_text?: string | null;
   source?: AddProductImageRequestSource;
+  variant_id?: string | null;
+}
+
+export interface UpdateProductImageRequest {
+  variant_id: string | null;
 }
 
 export interface ReorderProductImagesRequest {
   /**
      * @minItems 1
-     * @maxItems 5
+     * @maxItems 20
      */
   image_ids: string[];
 }
@@ -5448,6 +5453,8 @@ export type UpdatePage200 = { [key: string]: unknown };
 export type UpsertPageTranslation200 = { [key: string]: unknown };
 
 export type AddProductImage201 = { [key: string]: unknown };
+
+export type UpdateProductImage200 = { [key: string]: unknown };
 
 export type ReorderProductImages200 = { [key: string]: unknown };
 

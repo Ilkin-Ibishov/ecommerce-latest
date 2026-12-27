@@ -72,6 +72,10 @@ export const STOCK_ROUTES: Record<string, string> = {
   "POST /admin/stock/adjust": "stock.adjust",
   // inventory-variant-update.ts
   "PATCH /admin/variants/:id": "products.manage|stock.manage",
+  // inventory-variant-lifecycle.ts (#754 Phase 4)
+  "POST /admin/variants/:id/set-default": "products.manage",
+  "POST /admin/variants/:id/archive": "products.manage",
+  "POST /admin/variants/:id/restore": "products.manage",
   // inventory-variants.ts
   "GET /admin/variants/:id/movements": "stock.view",
   "GET /admin/products/:id/variants": "stock.view|products.view",

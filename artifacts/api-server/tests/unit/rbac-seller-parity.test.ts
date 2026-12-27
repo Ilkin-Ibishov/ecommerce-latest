@@ -78,6 +78,11 @@ const NEW_ROUTES: Record<string, string> = {
   "POST /admin/options/:optionTypeId/values": "products.manage",
   "DELETE /admin/options/:optionTypeId": "products.manage",
   "DELETE /admin/option-values/:valueId": "products.manage",
+  // #754 Phase 4: variant lifecycle and image-variant assignment belong to catalog management.
+  "POST /admin/variants/:id/set-default": "products.manage",
+  "POST /admin/variants/:id/archive": "products.manage",
+  "POST /admin/variants/:id/restore": "products.manage",
+  "PATCH /admin/products/:id/images/:imageId": "products.manage",
 };
 
 describe("Seller = pre-F2 staff on every route (#538 T2)", () => {

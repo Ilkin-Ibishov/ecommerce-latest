@@ -166,4 +166,20 @@ describe("quoteOrder variant handling (#754 Phase 3)", () => {
       : "Qəhvəyi · 50 sm";
     expect(res.quote.items[0].variant_title_snapshot).toBe(expected);
   });
+
+  it("refuses an archived variant explicitly chosen in quoteOrder (Phase 4)", async () => {
+    const product = {
+      ...TEDDY_PRODUCT,
+      product_variants: [
+        { id: "v-30", price: 25, on_hand: 4, sku: "TB-30", is_default: true, archived_at: null, variant_option_values: [] },
+        { id: "v-old", price: 30, on_hand: 2, sku: "TB-OLD", is_default: false, archived_at: "2026-12-27T00:00:00Z", variant_option_values: [] },
+      ],
+    };
+    const db = makeDb({ products: [product], avail: [{ variant_id: "v-30", available_quantity: 4 }] });
+    const res = await quoteOrder(db as never, {
+      items: [{ product_id: "p-teddy", variant_id: "v-old", quantity: 1 }],
+      displayedTotal: 30,
+    });
+    expect(res).toMatchObject({ ok: false, status: 409, body: { error: "variant_archived", variant_id: "v-old" } });
+  });
 });

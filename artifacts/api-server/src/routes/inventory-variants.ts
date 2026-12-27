@@ -87,11 +87,11 @@ router.get("/admin/products/:id/variants", requireTeam, guard("GET /admin/produc
   const productId = param(req, "id");
 
   const selectCols = seesCost
-    ? `id, product_id, sku, price, on_hand, unit_of_measure, track_stock, low_stock_threshold, is_default, sort_order,
+    ? `id, product_id, sku, price, on_hand, unit_of_measure, track_stock, low_stock_threshold, is_default, sort_order, archived_at,
        variant_barcodes (id, barcode, source, is_primary, pack_quantity, pack_unit),
        variant_option_values(option_value_id, product_option_values(id, value, option_type_id)),
        variant_costs (cost_price, cost_is_free)`
-    : `id, product_id, sku, price, on_hand, unit_of_measure, track_stock, low_stock_threshold, is_default, sort_order,
+    : `id, product_id, sku, price, on_hand, unit_of_measure, track_stock, low_stock_threshold, is_default, sort_order, archived_at,
        variant_barcodes (id, barcode, source, is_primary, pack_quantity, pack_unit),
        variant_option_values(option_value_id, product_option_values(id, value, option_type_id))`;
 
@@ -101,11 +101,14 @@ router.get("/admin/products/:id/variants", requireTeam, guard("GET /admin/produc
     variant_costs?: { cost_price: number | null; cost_is_free?: boolean | null } | Array<{ cost_price: number | null; cost_is_free?: boolean | null }> | null;
     [key: string]: unknown;
   };
-  const { data: variants, error } = await admin
+  let query = admin
     .from("product_variants")
     .select(selectCols)
-    .eq("product_id", productId)
-    .order("sort_order", { ascending: true });
+    .eq("product_id", productId);
+  if (req.query.include_archived === "false") {
+    query = query.is("archived_at", null);
+  }
+  const { data: variants, error } = await query.order("sort_order", { ascending: true });
 
   if (error) { sendDbError(req, res, error); return; }
 

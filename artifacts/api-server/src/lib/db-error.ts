@@ -127,6 +127,12 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST216: { status: 409, error: "product_not_sold_online" },
   ST217: { status: 409, error: "product_in_gift_box" },
   ST218: { status: 409, error: "gift_box_batch_open" },
+  // #754 Phase 4: variant lifecycle and image-variant ownership guards.
+  ST219: { status: 409, error: "variant_is_default" },
+  ST220: { status: 409, error: "variant_has_active_reservations" },
+  ST221: { status: 409, error: "variant_archived" },
+  ST222: { status: 409, error: "variant_archived" },
+  ST223: { status: 409, error: "image_variant_product_mismatch" },
   // S11 customer returns.
   ST160: { status: 400, error: "invalid_input" },
   ST161: { status: 409, error: "immutable_record" },

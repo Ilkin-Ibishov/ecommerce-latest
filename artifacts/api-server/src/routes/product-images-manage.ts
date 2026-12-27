@@ -1,6 +1,6 @@
-import { ReorderProductImagesBody } from "@workspace/api-zod";
+import { ReorderProductImagesBody, UpdateProductImageBody } from "@workspace/api-zod";
 import { requireTeam, guard } from "../middlewares/requireTeam";
-import { router, paramStr, productExists } from "./product-images-shared";
+import { router, paramStr, productExists, validateImageVariantId } from "./product-images-shared";
 import { deleteOwnedObjectByUrl, resolveOwnedStorageUrl } from "../lib/object-storage";
 import { storeIdOf } from "../lib/store-scope";
 import { reportRequestError } from "../lib/observability";
@@ -81,12 +81,61 @@ router.patch("/admin/products/:id/images/reorder", requireTeam, guard("PATCH /ad
   // Return the updated images
   const { data: updatedImages } = await ctx.admin
     .from("product_images")
-    .select("id, product_id, url, alt_text, sort_order, source")
+    .select("id, product_id, variant_id, url, alt_text, sort_order, source")
     .eq("product_id", productId)
     .order("sort_order", { ascending: true });
 
   req.log.info({ productId, order: image_ids }, "Product images reordered");
   res.json({ images: updatedImages ?? [] });
+});
+
+/**
+ * PATCH /api/admin/products/:id/images/:imageId
+ * Assign or clear the variant link of an existing product image (#754 Phase 4).
+ */
+router.patch("/admin/products/:id/images/:imageId", requireTeam, guard("PATCH /admin/products/:id/images/:imageId"), async (req, res): Promise<void> => {
+  const ctx = { admin: req.admin!, user: req.user! };
+  const productId = paramStr(req.params.id);
+  const imageId = paramStr(req.params.imageId);
+
+  const exists = await productExists(ctx.admin, productId);
+  if (!exists) {
+    res.status(404).json({ error: "Product not found" });
+    return;
+  }
+
+  const parsed = UpdateProductImageBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: zodErrorText(parsed.error) });
+    return;
+  }
+
+  const variantCheck = await validateImageVariantId(ctx.admin, productId, parsed.data.variant_id);
+  if (!variantCheck.ok) {
+    res.status(variantCheck.status).json({ error: variantCheck.error });
+    return;
+  }
+
+  const { data: updated, error } = await ctx.admin
+    .from("product_images")
+    .update({ variant_id: variantCheck.value })
+    .eq("id", imageId)
+    .eq("product_id", productId)
+    .select("id, product_id, variant_id, url, alt_text, sort_order, source")
+    .maybeSingle();
+
+  if (error) {
+    req.log.error({ error, productId, imageId }, "Failed to update product image variant");
+    reportRequestError(req, error, "Failed to update product image variant");
+    res.status(500).json({ error: "Failed to update image" });
+    return;
+  }
+  if (!updated) {
+    res.status(404).json({ error: "Image not found" });
+    return;
+  }
+
+  res.json(updated);
 });
 
 /**

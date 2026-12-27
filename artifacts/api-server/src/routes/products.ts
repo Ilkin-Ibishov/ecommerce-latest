@@ -54,7 +54,7 @@ router.post("/products/prices", platformStatus("storefront_read"), validate(GetP
   const admin = storeDb(req);
   const { data, error: prodErr } = await admin
     .from("products")
-    .select("id, price, stock, slug, product_variants(id, price, is_default, track_stock)")
+    .select("id, price, stock, slug, product_variants(id, price, is_default, track_stock, archived_at)")
     .in("id", product_ids)
     // #658: a hidden or archived product gets no price, so the cart treats it as no longer sold.
     .eq("status", "active");
@@ -94,7 +94,8 @@ router.post("/products/prices", platformStatus("storefront_read"), validate(GetP
   }> = {};
   for (const p of data ?? []) {
     const available = availMap.has(p.id) ? availMap.get(p.id)! : Number(p.stock);
-    const variants = ((p as any).product_variants ?? []) as Array<{ id: string; price: number | string; is_default?: boolean; track_stock?: boolean }>;
+    const variants = (((p as any).product_variants ?? []) as Array<{ id: string; price: number | string; is_default?: boolean; track_stock?: boolean; archived_at?: string | null }>)
+      .filter((v) => !v.archived_at);
     const perVariant: Record<string, { price: number; available: number | null }> = {};
     for (const v of variants) {
       const vp = Number(v.price);

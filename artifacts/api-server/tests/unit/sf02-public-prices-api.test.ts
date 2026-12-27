@@ -162,4 +162,41 @@ describe("SF-02 API: POST /api/products/prices", () => {
       variants: { "v-paid": { price: 35, available: 4 } },
     });
   });
+
+  it("excludes archived variants from POST /api/products/prices (Phase 4)", async () => {
+    const pid = "00000000-0000-4000-8000-000000000006";
+    mocks.mockAdmin = {
+      from: (table: string) => {
+        if (table === "products") {
+          return {
+            select: () => withStoreEq({
+              in: () => ({ eq: async () => ({
+                data: [{
+                  id: pid,
+                  price: 25,
+                  stock: 5,
+                  slug: "teddy",
+                  product_variants: [
+                    { id: "v-active", price: 25, is_default: true, track_stock: true, archived_at: null },
+                    { id: "v-arch", price: 99, is_default: false, track_stock: true, archived_at: "2026-12-27T00:00:00Z" },
+                  ],
+                }],
+                error: null,
+              }) }),
+            }),
+          };
+        }
+        return {
+          select: () => withStoreEq({
+            in: async () => ({ data: [{ variant_id: "v-active", product_id: pid, available_quantity: 5 }], error: null }),
+          }),
+        };
+      },
+    };
+    const { status, body } = await invokePrices([pid]);
+    expect(status).toBe(200);
+    expect((body[pid] as { variants: Record<string, unknown> }).variants).toEqual({
+      "v-active": { price: 25, available: 5 },
+    });
+  });
 });

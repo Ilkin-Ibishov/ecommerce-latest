@@ -58,7 +58,7 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
 
   const { data: products, error: prodErr } = await db
     .from("products")
-    .select("id, price, stock, kind, status, product_translations(lang_code, title), product_variants(id, price, on_hand, sku, is_default, track_stock, variant_option_values(product_option_values(value, product_option_types(name, sort_order))))")
+    .select("id, price, stock, kind, status, product_translations(lang_code, title), product_variants(id, price, on_hand, sku, is_default, track_stock, archived_at, variant_option_values(product_option_values(value, product_option_types(name, sort_order))))")
     .in("id", productIds);
 
   if (prodErr || !products) return { ok: false, status: 500, body: { error: "Failed to fetch products" } };
@@ -89,12 +89,16 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
     }
 
     const variants = ((product as any).product_variants ?? []) as any[];
+    const activeVariants = variants.filter((v: any) => !v.archived_at);
     const variant = item.variant_id
       ? variants.find((v: any) => v.id === item.variant_id)
-      : (variants.find((v: any) => v.is_default) ?? variants[0]);
+      : (activeVariants.find((v: any) => v.is_default) ?? activeVariants[0]);
 
     if (item.variant_id && !variant) {
       return { ok: false, status: 400, body: { error: "Variant not found", product_id: item.product_id, variant_id: item.variant_id } };
+    }
+    if (variant?.archived_at) {
+      return { ok: false, status: 409, body: { error: "variant_archived", product_id: item.product_id, variant_id: variant.id } };
     }
 
     // H3: untracked variants are always unlimited; sum cumulative requested qty per variant.

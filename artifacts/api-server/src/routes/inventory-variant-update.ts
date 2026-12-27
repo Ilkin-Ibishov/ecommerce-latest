@@ -6,7 +6,7 @@ import { auditRead } from "../lib/audit-label";
 import { router, requireTeam, guard } from "./inventory-shared";
 import { can } from "../middlewares/requireTeam";
 import { param } from "../lib/param";
-import { sendDbError } from "../lib/db-error";
+import { callAdminRpc, isStErrorCode, sendDbError } from "../lib/db-error";
 import { detectBarcodeSource } from "../lib/barcode-lookup";
 import { sendBarcodeConflictIfDuplicate } from "./admin/products-shared";
 import { correctCostIfChanged } from "../lib/inventory/variant-cost";
@@ -58,7 +58,20 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
     updates.low_stock_threshold = typeof low_stock_threshold === "number" && low_stock_threshold >= 0 ? low_stock_threshold : null;
   }
   if (sort_order !== undefined) updates.sort_order = sort_order;
-  if (is_default !== undefined) updates.is_default = is_default;
+  if (is_default === false) {
+    res.status(400).json({ error: "cannot_unset_default_variant" });
+    return;
+  }
+  if (is_default === true) {
+    const { data: defTarget, error: defReadErr } = await admin
+      .from("product_variants")
+      .select("id, archived_at")
+      .eq("id", variantId)
+      .maybeSingle();
+    if (defReadErr) { sendDbError(req, res, defReadErr); return; }
+    if (!defTarget) { res.status(404).json({ error: "Variant not found" }); return; }
+    if (defTarget.archived_at) { res.status(409).json({ error: "variant_archived", code: "ST221" }); return; }
+  }
 
   // #651: read variant before any mutation so the audit log keeps old → new.
   const before = await auditRead<Record<string, unknown>>(() => admin
@@ -198,6 +211,19 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
     if (replaced.error) { sendDbError(req, res, replaced.error); return; }
   }
 
+  // Phase 4 (#754): switch default variant atomically via RPC (never fails on unique default index).
+  if (is_default === true) {
+    const { error: defErr } = await callAdminRpc(admin, "set_default_variant", { p_variant_id: variantId });
+    if (defErr) {
+      if (isStErrorCode(defErr, "ST002")) {
+        res.status(404).json({ error: "Variant not found" });
+        return;
+      }
+      sendDbError(req, res, defErr, { logMessage: "Failed to switch default variant" });
+      return;
+    }
+  }
+
   // A changed cost is a correction: forward only, with a note, kept on a correction record (S3 AC7).
   if (typeof cost_price === "number") {
     const corrected = await correctCostIfChanged(admin, variantId, cost_price, cost_note, user.id, cost_price === 0 && cost_is_free === true);
@@ -208,6 +234,7 @@ router.patch("/admin/variants/:id", requireTeam, guard("PATCH /admin/variants/:i
   }
 
   const after: Record<string, unknown> = { ...updates };
+  if (is_default === true) after.is_default = true;
   if (barcode !== undefined) after.barcode = barcode ? String(barcode).trim() : null;
   const changes = auditDiff(before, after);
   if (nextOptionIds !== null && JSON.stringify(previousOptionIds) !== JSON.stringify(nextOptionIds)) {
