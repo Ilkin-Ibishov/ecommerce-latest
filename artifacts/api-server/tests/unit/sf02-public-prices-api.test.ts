@@ -49,5 +49,8 @@ describe("SF-02 API: POST /api/products/prices", () => {
     expect(status).toBe(200);
     expect(body).not.toHaveProperty("00000000-0000-4000-8000-000000000001");
     expect(body).toHaveProperty("00000000-0000-4000-8000-000000000002");
+    expect((body["00000000-0000-4000-8000-000000000002"] as { variants: Record<string, { price: number }> }).variants).toMatchObject({
+      v1: { price: 19.99 },
+    });
   });
 });

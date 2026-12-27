@@ -61,27 +61,51 @@ router.post("/products/prices", platformStatus("storefront_read"), validate(GetP
 
   const { data: availRows } = await (admin as any)
     .from("product_variant_public_availability")
-    .select("product_id, available_quantity")
+    .select("variant_id, product_id, available_quantity")
     .in("product_id", product_ids);
 
   const availMap = new Map<string, number | null>();
+  const variantAvailMap = new Map<string, number | null>();
   for (const row of availRows ?? []) {
+    const val = row.available_quantity === null ? null : Number(row.available_quantity);
+    if (row.variant_id) variantAvailMap.set(row.variant_id, val);
     const cur = availMap.get(row.product_id);
-    if (row.available_quantity === null || cur === null) {
+    if (val === null || cur === null) {
       availMap.set(row.product_id, null);
     } else {
-      availMap.set(row.product_id, (cur ?? 0) + Number(row.available_quantity));
+      availMap.set(row.product_id, (cur ?? 0) + val);
     }
   }
 
-  const priceMap: Record<string, { price: number; stock: number; available: number | null; slug: string }> = {};
+  const priceMap: Record<string, {
+    price: number;
+    stock: number;
+    available: number | null;
+    slug: string;
+    variants: Record<string, { price: number; available: number | null }>;
+  }> = {};
   for (const p of data ?? []) {
     const available = availMap.has(p.id) ? availMap.get(p.id)! : Number(p.stock);
-    const variants = ((p as any).product_variants ?? []) as any[];
-    const defaultVariant = variants.find((v: any) => v.is_default) ?? variants[0];
+    const variants = ((p as any).product_variants ?? []) as Array<{ id: string; price: number | string; is_default?: boolean }>;
+    const defaultVariant = variants.find((v) => v.is_default) ?? variants[0];
     const chargedPrice = defaultVariant ? Number(defaultVariant.price) : Number(p.price);
     if (!Number.isFinite(chargedPrice) || chargedPrice <= 0) continue;
-    priceMap[p.id] = { price: chargedPrice, stock: available === null ? (Number(p.stock) || 0) : available, available, slug: p.slug };
+    const perVariant: Record<string, { price: number; available: number | null }> = {};
+    for (const v of variants) {
+      const vp = Number(v.price);
+      if (!Number.isFinite(vp) || vp <= 0) continue;
+      perVariant[v.id] = {
+        price: vp,
+        available: variantAvailMap.has(v.id) ? variantAvailMap.get(v.id)! : null,
+      };
+    }
+    priceMap[p.id] = {
+      price: chargedPrice,
+      stock: available === null ? (Number(p.stock) || 0) : available,
+      available,
+      slug: p.slug,
+      variants: perVariant,
+    };
   }
 
   res.json(priceMap);

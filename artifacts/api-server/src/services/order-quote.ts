@@ -58,7 +58,7 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
 
   const { data: products } = await db
     .from("products")
-    .select("id, price, stock, kind, status, product_translations(lang_code, title), product_variants(id, price, on_hand, sku, is_default)")
+    .select("id, price, stock, kind, status, product_translations(lang_code, title), product_variants(id, price, on_hand, sku, is_default, variant_option_values(product_option_values(value, product_option_types(sort_order))))")
     .in("id", productIds);
 
   if (!products) return { ok: false, status: 500, body: { error: "Failed to fetch products" } };
@@ -91,6 +91,10 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
       ? variants.find((v: any) => v.id === item.variant_id)
       : (variants.find((v: any) => v.is_default) ?? variants[0]);
 
+    if (item.variant_id && !variant) {
+      return { ok: false, status: 400, body: { error: "Variant not found", product_id: item.product_id, variant_id: item.variant_id } };
+    }
+
     const availableStock = variant
       ? (availMap.has(variant.id) ? availMap.get(variant.id)! : Number(variant.on_hand))
       : (product.stock ?? 0);
@@ -100,6 +104,14 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
 
     const title = product.product_translations.find((t) => t.lang_code === "az")?.title
       ?? product.product_translations[0]?.title ?? "Product";
+    const optLabels = Array.isArray(variant?.variant_option_values)
+      ? (variant.variant_option_values as Array<{ product_option_values?: { value?: string; product_option_types?: { sort_order?: number } | null } | null }>)
+          .map((vo) => ({ value: vo.product_option_values?.value ?? "", order: vo.product_option_values?.product_option_types?.sort_order ?? 0 }))
+          .filter((x) => Boolean(x.value))
+          .sort((a, b) => a.order - b.order)
+          .map((x) => x.value)
+      : [];
+    const variantTitle = optLabels.length > 0 ? `${title} (${optLabels.join(" · ")})` : title;
     const itemPrice = variant ? Number(variant.price) : Number(product.price);
     if (!Number.isFinite(itemPrice) || itemPrice <= 0) {
       return { ok: false, status: 400, body: { error: "Product is unavailable for purchase", product_id: item.product_id } };
@@ -113,7 +125,7 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
       quantity: item.quantity,
       product_price_snapshot: itemPrice,
       product_title_snapshot: title,
-      variant_title_snapshot: title,
+      variant_title_snapshot: variantTitle,
       sku_snapshot: variant?.sku ?? null,
       line_total: lineTotal,
     });
@@ -188,15 +200,19 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
 
   if (isTotalMismatch || isDeliveryFeeMismatch) {
     const prices: Record<string, number> = {};
+    const variant_prices: Record<string, number> = {};
     for (const p of products) {
       const variants = ((p as any).product_variants ?? []) as any[];
       const defaultVariant = variants.find((v: any) => v.is_default) ?? variants[0];
       prices[p.id] = defaultVariant ? Number(defaultVariant.price) : Number(p.price);
+      for (const v of variants) {
+        if (v.id) variant_prices[v.id] = Number(v.price);
+      }
     }
     return {
       ok: false,
       status: 409,
-      body: { error: "total_changed", subtotal, discount: discountAmount, delivery_fee: deliveryFee, total: totalAzn, prices },
+      body: { error: "total_changed", subtotal, discount: discountAmount, delivery_fee: deliveryFee, total: totalAzn, prices, variant_prices },
     };
   }
 
