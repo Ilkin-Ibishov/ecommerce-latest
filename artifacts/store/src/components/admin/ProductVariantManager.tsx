@@ -57,10 +57,12 @@ function selectedOptionIds(optionValues: Record<string, string>): string[] {
 export function ProductVariantManager({
   productId,
   onDefaultVariantBarcodeChange,
+  onDefaultVariantChange,
   onVariantsChanged,
 }: {
   productId: string;
   onDefaultVariantBarcodeChange?: (barcode: string) => void;
+  onDefaultVariantChange?: (v: { barcode: string; price: number; sku: string | null }) => void;
   onVariantsChanged?: () => void;
 }) {
   const { t } = useI18n();
@@ -95,7 +97,7 @@ export function ProductVariantManager({
   const patchAdd = (patch: Partial<VariantDraft>) => setAddDraft((d) => ({ ...d, ...patch }));
   const patchEdit = (patch: Partial<VariantDraft>) => setEditDraft((d) => ({ ...d, ...patch }));
 
-  const fetchVariants = async (cancelled?: { current: boolean }) => {
+  const fetchVariants = async (cancelled?: { current: boolean }, notify = false) => {
     setLoadError(null);
     try {
       const res = await adminFetch(apiUrl(`/admin/products/${productId}/variants`));
@@ -108,7 +110,7 @@ export function ProductVariantManager({
       if (cancelled?.current) return;
       setVariants(json.variants || []);
       setOptionTypes(Array.isArray(json.option_types) ? json.option_types : []);
-      onVariantsChanged?.();
+      if (notify) onVariantsChanged?.();
     } catch {
       if (!cancelled?.current) setLoadError(t("Admin.Variants.loadFailed"));
     } finally {
@@ -194,7 +196,7 @@ export function ProductVariantManager({
       }
       setEditingId(null);
       if (variant.is_default) onDefaultVariantBarcodeChange?.(editDraft.barcode.trim());
-      await fetchVariants();
+      await fetchVariants(undefined, true);
     } catch (err: unknown) {
       setEditError(err instanceof Error ? err.message : t("Admin.Variants.updateFailed"));
     } finally {
@@ -240,7 +242,7 @@ export function ProductVariantManager({
       }
       setShowAddForm(false);
       setAddDraft((prev) => ({ ...EMPTY_VARIANT_DRAFT, uom: prev.uom }));
-      await fetchVariants();
+      await fetchVariants(undefined, true);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t("Admin.Variants.createFailed"));
     } finally {
@@ -269,9 +271,12 @@ export function ProductVariantManager({
         }
         return;
       }
-      if (action === "set-default") onDefaultVariantBarcodeChange?.(v.barcode ?? "");
+      if (action === "set-default") {
+        onDefaultVariantBarcodeChange?.(v.barcode ?? "");
+        onDefaultVariantChange?.({ barcode: v.barcode ?? "", price: Number(v.price), sku: v.sku ?? null });
+      }
       if (action === "archive" && editingId === v.id) setEditingId(null);
-      await fetchVariants();
+      await fetchVariants(undefined, true);
     } catch {
       setLifecycleError(
         action === "set-default"
@@ -315,8 +320,8 @@ export function ProductVariantManager({
                 {v.barcode && <span className="text-xs text-muted-foreground font-mono">[{v.barcode}]</span>}
               </div>
               <span className="text-xs text-muted-foreground">
-                {Number(v.price).toFixed(2)} AZN â€¢ {unitLabel(t, v.unit_of_measure)}
-                {v.track_stock === false ? ` â€¢ ${t("Admin.Variants.untracked")}` : v.low_stock_threshold != null ? ` â€¢ ${t("Admin.Variants.threshold").replace("{value}", String(v.low_stock_threshold))}` : ""}
+                {Number(v.price).toFixed(2)} AZN • {unitLabel(t, v.unit_of_measure)}
+                {v.track_stock === false ? ` • ${t("Admin.Variants.untracked")}` : v.low_stock_threshold != null ? ` • ${t("Admin.Variants.threshold").replace("{value}", String(v.low_stock_threshold))}` : ""}
               </span>
             </div>
           </div>

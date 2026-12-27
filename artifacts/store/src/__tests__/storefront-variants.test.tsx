@@ -11,6 +11,7 @@ import {
   isOptionValueInStock,
 } from "@/lib/storefront/variants";
 import { VariantSelector } from "@/components/storefront/product-detail/VariantSelector";
+import ProductGallery from "@/components/storefront/ProductGallery";
 
 vi.mock("@/lib/i18n/context", () => ({
   useI18n: () => ({ t: (k: string) => (k === "ProductDetail.outOfStock" ? "Stokda yoxdur" : k), locale: "az" }),
@@ -178,5 +179,16 @@ describe("storefront variants (#754 Phase 3)", () => {
     expect(filterVariantImages(images, "v-50").map((i) => i.id)).toEqual(["v50-1", "shared-1"]);
     expect(filterVariantImages(images, "v-100").map((i) => i.id)).toEqual(["shared-1"]);
     expect(filterVariantImages(images, null).map((i) => i.id)).toEqual(["shared-1", "v50-1", "v30-1"]);
+  });
+
+  it("preserves caller-supplied variant image order in ProductGallery (C1)", () => {
+    const ordered = [
+      { id: "v50", url: "https://example.test/v50.jpg", sort_order: 2 },
+      { id: "shared", url: "https://example.test/shared.jpg", sort_order: 0 },
+    ];
+    const { container } = render(React.createElement(ProductGallery, { images: ordered, title: "Teddy" }));
+    const imgs = Array.from(container.querySelectorAll("button[aria-label*='openImage'] img"));
+    expect(imgs[0]?.getAttribute("src")).toContain("v50.jpg");
+    expect(imgs[1]?.getAttribute("src")).toContain("shared.jpg");
   });
 });

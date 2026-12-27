@@ -28,10 +28,10 @@ const TABS: { id: TabId; labelKey: string; icon: typeof Barcode }[] = [
  * Main orchestrator panel for managing product images.
  *
  * - Fetches current images on mount
- * - Displays image count and remaining slots (e.g., "3/5 images")
+ * - Displays image count and remaining slots (e.g., "3/20 images")
  * - Renders ImageGrid for existing images with reorder/delete
  * - Tab navigation: Barcode, Paste, Upload
- * - Disables all image-adding controls when product has 5 images
+ * - Disables all image-adding controls when product has 20 images
  * - Wires tab results to POST endpoint, then refreshes
  */
 export function ProductImagePanel({ productId, variantsVersion = 0 }: ProductImagePanelProps) {
@@ -77,16 +77,17 @@ export function ProductImagePanel({ productId, variantsVersion = 0 }: ProductIma
     let cancelled = false;
     void (async () => {
       try {
-        const res = await adminFetch(apiUrl(`/admin/products/${productId}/variants?include_archived=false`));
+        const res = await adminFetch(apiUrl(`/admin/products/${productId}/variants`));
         if (!res.ok || cancelled) return;
         const json = await res.json();
         if (cancelled) return;
         const rows = Array.isArray(json.variants) ? json.variants : [];
-        const opts: ImageVariantOption[] = rows.map((v: { id: string; sku?: string | null; options?: Array<{ value: string }> }) => {
+        const opts: ImageVariantOption[] = rows.map((v: { id: string; sku?: string | null; archived_at?: string | null; options?: Array<{ value: string }> }) => {
           const labels = Array.isArray(v.options) ? v.options.map((o) => o.value).filter(Boolean) : [];
+          const base = labels.length > 0 ? labels.join(" · ") : (v.sku || v.id.slice(0, 8));
           return {
             id: v.id,
-            label: labels.length > 0 ? labels.join(" · ") : (v.sku || v.id.slice(0, 8)),
+            label: v.archived_at ? `${base} (${tRef.current("Admin.Variants.archived")})` : base,
           };
         });
         setVariantOptions(opts);

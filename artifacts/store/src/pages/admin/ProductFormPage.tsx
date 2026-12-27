@@ -551,6 +551,16 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
                   setBarcode(nextCode);
                   setInitialBarcode(nextCode);
                 }}
+                onDefaultVariantChange={(next) => {
+                  setBarcode(next.barcode);
+                  setInitialBarcode(next.barcode);
+                  setPriceInput(String(next.price));
+                  setSku(next.sku ?? "");
+                  const orig = Number(originalPriceInput);
+                  if (isOnSale && originalPriceInput.trim() !== "" && Number.isFinite(orig) && orig <= next.price) {
+                    setIsOnSale(false);
+                  }
+                }}
               />
             </div>
           ) : canCreateMatrix ? (

@@ -317,6 +317,9 @@ export function ImageGrid({ productId, images, variantOptions = [], onReorder, o
                     className="w-full rounded border border-border bg-background px-1.5 py-1 text-[11px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                   >
                     <option value="">{t("Admin.ProductImages.variantShared")}</option>
+                    {image.variant_id && !variantOptions.some((o) => o.id === image.variant_id) && (
+                      <option value={image.variant_id}>{t("Admin.Variants.archived")}</option>
+                    )}
                     {variantOptions.map((opt) => (
                       <option key={opt.id} value={opt.id}>{opt.label}</option>
                     ))}
