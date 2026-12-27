@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-74 files. The subject column is the file's own first sentence, so a
+76 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -53,6 +53,8 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`posthog.md`](posthog.md) | Design note: PostHog product analytics, session replay, and feature flags | Adds PostHog across all Satio surfaces — static platform landing (`satio.website`), buyer storefronts (`*.satio.website` and custom domains), store admin (`/adm | 12 KB |
 | [`product-import.md`](product-import.md) | Design note: product import from CSV/Excel (#257) | A new seller types 200-500 SKUs by hand. | 4 KB |
 | [`product-specs.md`](product-specs.md) | Design note: product specifications get a real table | (2026-12-04, answer "Saxla"). | 4 KB |
+| [`product-variants-phase4.md`](product-variants-phase4.md) | Design note: product variants — Phase 4 (lifecycle & media) | Epic #754. Prior phases on `feat/product-variants-754`: [product-variants.md](product-variants.md). | 5 KB |
+| [`product-variants.md`](product-variants.md) | Product Variants (Issue #754) | Full PO/BA specification and acceptance criteria: GitHub Issue #754. | 4 KB |
 | [`rbac-v1-full.md`](rbac-v1-full.md) | Roles and permissions v1: full specification (epic #544) | The full technical specification behind `docs/design-notes/rbac-v1.md`, which carries its summary and links here. | 134 KB |
 | [`rbac-v1.md`](rbac-v1.md) | Design note: roles and permissions v1 (epic #544, issues #536 to #543) | Store roles for employees: the owner gives each employee a store role with exact permissions instead of today's single fixed `staff` role. | 30 KB |
 | [`refactor-i18n-split.md`](refactor-i18n-split.md) | Design note: split i18n message files | `lib/i18n/messages/{az,en,ru}.ts` (~1900 lines each) become folders `az/`, `en/`, `ru/`. | 1 KB |
