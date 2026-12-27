@@ -13,7 +13,7 @@ export function selectProductBySlug(supabase: Client, slug: string) {
   return supabase
     .from("products")
     .select(
-      "*, product_images(id, url, alt_text, sort_order), product_translations(id, lang_code, title, description), product_categories(category_id), product_option_types(id, name, sort_order, product_option_values(id, value, sort_order)), product_variants(id, sku, price, is_default, sort_order, track_stock, variant_option_values(option_value_id))",
+      "*, product_images(id, url, alt_text, sort_order, variant_id), product_translations(id, lang_code, title, description), product_categories(category_id), product_option_types(id, name, sort_order, product_option_values(id, value, sort_order)), product_variants(id, sku, price, is_default, sort_order, track_stock, archived_at, variant_option_values(option_value_id))",
     )
     .eq("slug", slug)
     .eq("status", "active")

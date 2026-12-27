@@ -22,6 +22,7 @@ import { Disclosure } from "./product-detail/Disclosure";
 import { ProductReviews } from "./product-detail/ProductReviews";
 import { VariantSelector } from "./product-detail/VariantSelector";
 import { useProductVariant } from "./product-detail/useProductVariant";
+import { filterVariantImages } from "@/lib/storefront/variants";
 import { AnimatedCartButton } from "./AnimatedCartButton";
 import { StickyAddToCartBar } from "./StickyAddToCartBar";
 import { SizeGuideOverlay } from "./SizeGuideOverlay";
@@ -97,6 +98,8 @@ export default function ProductDetail({
   const activeSku = selectedVariant?.sku ?? product.sku;
   const hasValidPrice = Number.isFinite(activePrice) && activePrice > 0;
   const comboMissing = hasOptions && !selectedVariant;
+  const galleryImages = filterVariantImages(images, selectedVariant?.id);
+  const primaryImageUrl = galleryImages[0]?.url ?? images[0]?.url ?? null;
 
   const handleAddToCart = useCallback(() => {
     if (!hasValidPrice || comboMissing) return;
@@ -110,11 +113,11 @@ export default function ProductDetail({
       slug: product.slug,
       title: translation.title,
       price: activePrice,
-      image: images[0]?.url ?? null,
+      image: primaryImageUrl,
     }, qty)) {
       toastCartAdd(t, variantLabel ? `${translation.title} (${variantLabel})` : translation.title);
     }
-  }, [hasValidPrice, comboMissing, isInCart, updateQty, cartKey, addItem, product, selectedVariant, variantLabel, translation, activePrice, images, qty, t]);
+  }, [hasValidPrice, comboMissing, isInCart, updateQty, cartKey, addItem, product, selectedVariant, variantLabel, translation, activePrice, primaryImageUrl, qty, t]);
 
   const isUnlimited = selectedVariant
     ? (!selectedVariant.track_stock || selectedVariant.available_quantity === null)
@@ -159,7 +162,7 @@ export default function ProductDetail({
     <div className="pt-1 pb-16 md:pt-2 md:pb-20">
       <div className="grid gap-5 md:gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-14">
         <ProductGallery
-          images={images}
+          images={galleryImages}
           title={translation.title}
           badge={onSale ? (
             <span className="rounded-md bg-destructive px-2.5 py-1 text-sm font-semibold tabular-nums text-destructive-foreground">
@@ -356,7 +359,7 @@ export default function ProductDetail({
           title: translation.title,
           price: activePrice,
           original_price: onSale ? Number(originalPrice) : null,
-          image: images[0]?.url ?? null,
+          image: primaryImageUrl,
           stock: availabilityPending ? null : comboMissing ? 0 : isUnlimited ? null : availableStock,
         }}
         disabled={availabilityPending || comboMissing}

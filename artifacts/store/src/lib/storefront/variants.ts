@@ -64,6 +64,7 @@ export function extractStorefrontVariants(
 
   const rawVariants = Array.isArray(product.product_variants) ? product.product_variants : [];
   const variants: StorefrontVariant[] = rawVariants
+    .filter((raw) => !(raw as { archived_at?: string | null }).archived_at)
     .map((raw) => {
       const v = raw as {
         id: string;
@@ -152,4 +153,23 @@ export function isOptionValueInStock(
     const matchesOthers = optionTypes.every((ot) => ot.id === typeId || !candidate[ot.id] || v.option_map[ot.id] === candidate[ot.id]);
     return matchesOthers && (v.available_quantity === null || v.available_quantity > 0);
   });
+}
+
+/**
+ * Shows the selected variant's dedicated images first, followed by shared (`variant_id == null`) images.
+ * Falls back to all product images if the selected variant matches nothing.
+ */
+export function filterVariantImages<T extends { variant_id?: string | null; sort_order?: number }>(
+  images: ReadonlyArray<T>,
+  selectedVariantId: string | null | undefined,
+): T[] {
+  const sorted = [...images].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+  if (!selectedVariantId) return sorted;
+  const dedicated = sorted.filter((img) => img.variant_id === selectedVariantId);
+  if (dedicated.length === 0) {
+    const shared = sorted.filter((img) => !img.variant_id);
+    return shared.length > 0 ? shared : sorted;
+  }
+  const shared = sorted.filter((img) => !img.variant_id);
+  return [...dedicated, ...shared];
 }

@@ -4,6 +4,7 @@ import React from "react";
 import { render, fireEvent, screen, cleanup } from "@testing-library/react";
 import {
   extractStorefrontVariants,
+  filterVariantImages,
   findMatchingVariant,
   formatVariantLabel,
   initialSelectedOptions,
@@ -156,5 +157,26 @@ describe("storefront variants (#754 Phase 3)", () => {
 
     fireEvent.keyDown(r30, { key: "ArrowLeft" });
     expect(onSelect).toHaveBeenLastCalledWith("ot-size", "ov-100");
+  });
+
+  it("filters out archived variants and orders dedicated variant images before shared ones (Phase 4)", () => {
+    const product = {
+      ...TEDDY,
+      product_variants: [
+        ...TEDDY.product_variants,
+        { id: "v-old", sku: "OLD", price: 15, is_default: false, sort_order: 3, track_stock: true, archived_at: "2026-12-27T00:00:00Z", variant_option_values: [] },
+      ],
+    };
+    const { variants } = extractStorefrontVariants(product, []);
+    expect(variants.map((v) => v.id)).not.toContain("v-old");
+
+    const images = [
+      { id: "shared-1", url: "https://example.test/s1.jpg", sort_order: 0, variant_id: null },
+      { id: "v50-1", url: "https://example.test/v50.jpg", sort_order: 1, variant_id: "v-50" },
+      { id: "v30-1", url: "https://example.test/v30.jpg", sort_order: 2, variant_id: "v-30" },
+    ];
+    expect(filterVariantImages(images, "v-50").map((i) => i.id)).toEqual(["v50-1", "shared-1"]);
+    expect(filterVariantImages(images, "v-100").map((i) => i.id)).toEqual(["shared-1"]);
+    expect(filterVariantImages(images, null).map((i) => i.id)).toEqual(["shared-1", "v50-1", "v30-1"]);
   });
 });

@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n/context";
 export interface ImageUploadTabProps {
   productId: string;
   remainingSlots: number;
+  selectedVariantId?: string | null;
   onImageAdded: () => void;
 }
 
@@ -28,6 +29,7 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 export function ImageUploadTab({
   productId,
   remainingSlots,
+  selectedVariantId = null,
   onImageAdded,
 }: ImageUploadTabProps) {
   const { t } = useI18n();
@@ -128,6 +130,7 @@ export function ImageUploadTab({
     try {
       const formData = new FormData();
       formData.append("file", selectedFile);
+      if (selectedVariantId) formData.append("variant_id", selectedVariantId);
 
       const response = await adminFetch(
         apiUrl(`/admin/products/${productId}/images/upload`),

@@ -13,11 +13,18 @@ export interface ProductImage {
   alt_text?: string | null;
   sort_order: number;
   source: string;
+  variant_id?: string | null;
+}
+
+export interface ImageVariantOption {
+  id: string;
+  label: string;
 }
 
 export interface ImageGridProps {
   productId: string;
   images: ProductImage[];
+  variantOptions?: ImageVariantOption[];
   onReorder: () => void;
   onDelete: () => void;
 }
@@ -40,12 +47,13 @@ const SOURCE_BADGE_STYLES: Record<string, string> = {
  * Reorderable grid of current product images with drag-and-drop,
  * delete confirmation, source badges, and primary indicator.
  */
-export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridProps) {
+export function ImageGrid({ productId, images, variantOptions = [], onReorder, onDelete }: ImageGridProps) {
   const { t } = useI18n();
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [isReordering, setIsReordering] = useState(false);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
+  const [updatingVariantId, setUpdatingVariantId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmState, setConfirmState] = useState<{ open: boolean; title: string; message: string; onConfirm: () => void }>({ open: false, title: "", message: "", onConfirm: () => {} });
   const dragCounter = useRef(0);
@@ -70,6 +78,27 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
       setError(err instanceof Error ? err.message : t("Admin.ProductImages.reorderFailed"));
     } finally {
       setIsReordering(false);
+    }
+  }
+
+  async function handleAssignVariant(imageId: string, variantId: string) {
+    setUpdatingVariantId(imageId);
+    setError(null);
+    try {
+      const res = await adminFetch(apiUrl(`/admin/products/${productId}/images/${imageId}`), {
+        method: "PATCH",
+        body: JSON.stringify({ variant_id: variantId || null }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error ?? `${t("Admin.ProductImages.variantAssignFailed")} (${res.status})`);
+        return;
+      }
+      onReorder();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Admin.ProductImages.variantAssignFailed"));
+    } finally {
+      setUpdatingVariantId(null);
     }
   }
 
@@ -216,6 +245,7 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
               )}
             >
               {/* Image preview */}
+              <div className="relative">
               <div className="aspect-square">
                 <img
                   src={getProxyUrl(image.url, "thumbnail")}
@@ -274,6 +304,23 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
               {isPrimary && (
                 <div className="absolute bottom-1 right-1 bg-amber-100 text-amber-800 text-[10px] font-medium px-1.5 py-0.5 rounded-full">
                   {t("Admin.ProductImages.primary")}
+                </div>
+              )}
+              </div>
+              {variantOptions.length > 0 && (
+                <div className="border-t border-border bg-background p-1.5">
+                  <select
+                    aria-label={t("Admin.ProductImages.variantLabel")}
+                    value={image.variant_id ?? ""}
+                    disabled={updatingVariantId === image.id}
+                    onChange={(e) => void handleAssignVariant(image.id, e.target.value)}
+                    className="w-full rounded border border-border bg-background px-1.5 py-1 text-[11px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                  >
+                    <option value="">{t("Admin.ProductImages.variantShared")}</option>
+                    {variantOptions.map((opt) => (
+                      <option key={opt.id} value={opt.id}>{opt.label}</option>
+                    ))}
+                  </select>
                 </div>
               )}
             </div>

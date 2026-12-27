@@ -70,6 +70,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   const [costInput, setCostInput] = useState("");
   const [costIsFree, setCostIsFree] = useState(false);
   const [sortOrder, setSortOrder] = useState(0);
+  const [variantsVersion, setVariantsVersion] = useState(0);
   const [isFeatured, setIsFeatured] = useState(false);
   const [status, setStatus] = useState<ProductStatus>("active");
   const [isOnSale, setIsOnSale] = useState(false);
@@ -529,7 +530,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
           />
           {productId ? (
             <Panel title={t("Admin.ProductForm.images")}>
-              <ProductImagePanel productId={productId} />
+              <ProductImagePanel productId={productId} variantsVersion={variantsVersion} />
             </Panel>
           ) : (
             <NewProductImages images={images} setImages={setImages} setError={setError} />
@@ -545,6 +546,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
             <div className="overflow-hidden rounded-2xl border border-border bg-card">
               <ProductVariantManager
                 productId={productId}
+                onVariantsChanged={() => setVariantsVersion((n) => n + 1)}
                 onDefaultVariantBarcodeChange={(nextCode) => {
                   setBarcode(nextCode);
                   setInitialBarcode(nextCode);

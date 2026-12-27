@@ -9,7 +9,9 @@ import { BarcodeScannerDialog } from "./BarcodeScannerDialog";
 import { BarcodeLabelPrintDialog, type PrintableLabelItem } from "./BarcodeLabelPrintDialog";
 import { fetchBarcodeLabels } from "@/lib/barcode-api";
 import { Plus, History, Layers, AlertCircle, Pencil, Printer, X } from "lucide-react";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { ProductOptionsPanel, type ProductOptionTypeDto } from "./product-variants/ProductOptionsPanel";
+import { VariantLifecycleButtons } from "./product-variants/VariantLifecycleButtons";
 import {
   EMPTY_VARIANT_DRAFT,
   VariantFormFields,
@@ -37,6 +39,7 @@ interface VariantItem {
   cost_is_free?: boolean;
   is_default: boolean;
   sort_order: number;
+  archived_at?: string | null;
   options?: VariantOptionBadge[];
 }
 
@@ -54,9 +57,11 @@ function selectedOptionIds(optionValues: Record<string, string>): string[] {
 export function ProductVariantManager({
   productId,
   onDefaultVariantBarcodeChange,
+  onVariantsChanged,
 }: {
   productId: string;
   onDefaultVariantBarcodeChange?: (barcode: string) => void;
+  onVariantsChanged?: () => void;
 }) {
   const { t } = useI18n();
   const { allows, loading: roleLoading } = useAdminRole();
@@ -83,6 +88,9 @@ export function ProductVariantManager({
 
   const [scanTarget, setScanTarget] = useState<"add" | "edit" | null>(null);
   const [printItems, setPrintItems] = useState<PrintableLabelItem[] | null>(null);
+  const [lifecycleBusyId, setLifecycleBusyId] = useState<string | null>(null);
+  const [lifecycleError, setLifecycleError] = useState<string | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<VariantItem | null>(null);
 
   const patchAdd = (patch: Partial<VariantDraft>) => setAddDraft((d) => ({ ...d, ...patch }));
   const patchEdit = (patch: Partial<VariantDraft>) => setEditDraft((d) => ({ ...d, ...patch }));
@@ -100,6 +108,7 @@ export function ProductVariantManager({
       if (cancelled?.current) return;
       setVariants(json.variants || []);
       setOptionTypes(Array.isArray(json.option_types) ? json.option_types : []);
+      onVariantsChanged?.();
     } catch {
       if (!cancelled?.current) setLoadError(t("Admin.Variants.loadFailed"));
     } finally {
@@ -239,6 +248,132 @@ export function ProductVariantManager({
     }
   };
 
+  const runLifecycleAction = async (v: VariantItem, action: "set-default" | "archive" | "restore") => {
+    setLifecycleBusyId(v.id);
+    setLifecycleError(null);
+    try {
+      const res = await adminFetch(apiUrl(`/admin/variants/${v.id}/${action}`), { method: "POST" });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        if (json.code === "ST219" || json.error === "variant_is_default") {
+          setLifecycleError(t("Admin.Variants.archiveDefaultBlocked"));
+        } else if (json.code === "ST220" || json.error === "variant_has_active_reservations") {
+          setLifecycleError(t("Admin.Variants.archiveReservationsBlocked"));
+        } else {
+          const fallback = action === "set-default"
+            ? t("Admin.Variants.setDefaultFailed")
+            : action === "archive"
+              ? t("Admin.Variants.archiveFailed")
+              : t("Admin.Variants.restoreFailed");
+          setLifecycleError(json.error || fallback);
+        }
+        return;
+      }
+      if (action === "set-default") onDefaultVariantBarcodeChange?.(v.barcode ?? "");
+      if (action === "archive" && editingId === v.id) setEditingId(null);
+      await fetchVariants();
+    } catch {
+      setLifecycleError(
+        action === "set-default"
+          ? t("Admin.Variants.setDefaultFailed")
+          : action === "archive"
+            ? t("Admin.Variants.archiveFailed")
+            : t("Admin.Variants.restoreFailed"),
+      );
+    } finally {
+      setLifecycleBusyId(null);
+    }
+  };
+
+  const activeVariants = variants.filter((v) => !v.archived_at);
+  const archivedVariants = variants.filter((v) => Boolean(v.archived_at));
+
+  const renderVariantRow = (v: VariantItem) => {
+    const isArchived = Boolean(v.archived_at);
+    return (
+      <div
+        key={v.id}
+        className={`p-3 rounded-lg border border-border transition space-y-3 ${isArchived ? "bg-muted/20 opacity-75" : "bg-background/50 hover:bg-muted/20"}`}
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3 sm:items-center">
+            <span className={`shrink-0 px-2 py-0.5 rounded text-xs font-semibold ${isArchived ? "bg-muted text-muted-foreground" : v.is_default ? "bg-primary/10 text-brand" : "bg-muted text-muted-foreground"}`}>
+              {isArchived ? t("Admin.Variants.archived") : v.is_default ? t("Admin.Variants.default") : t("Admin.Variants.variant")}
+            </span>
+            <div className="min-w-0">
+              {Array.isArray(v.options) && v.options.length > 0 && (
+                <div className="mb-1 flex flex-wrap gap-1">
+                  {v.options.map((opt) => (
+                    <span key={opt.option_value_id} className="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-foreground">
+                      {opt.option_type_name ? `${opt.option_type_name}: ${opt.value}` : opt.value}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-x-2">
+                <span className="break-all font-mono text-sm font-medium">{v.sku || t("Admin.Variants.noSku")}</span>
+                {v.barcode && <span className="text-xs text-muted-foreground font-mono">[{v.barcode}]</span>}
+              </div>
+              <span className="text-xs text-muted-foreground">
+                {Number(v.price).toFixed(2)} AZN â€¢ {unitLabel(t, v.unit_of_measure)}
+                {v.track_stock === false ? ` â€¢ ${t("Admin.Variants.untracked")}` : v.low_stock_threshold != null ? ` â€¢ ${t("Admin.Variants.threshold").replace("{value}", String(v.low_stock_threshold))}` : ""}
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">
+            <div className="mr-auto sm:mr-2 sm:text-right">
+              <span className={`font-mono text-sm font-bold ${v.track_stock === false ? "text-muted-foreground" : v.on_hand <= 0 ? "text-destructive" : v.low_stock_threshold != null && v.on_hand <= v.low_stock_threshold ? "text-orange-400" : "text-emerald-500"}`}>
+                {t("Admin.Variants.onHand").replace("{count}", String(v.on_hand))}
+              </span>
+            </div>
+            {editsVariants && (
+              <VariantLifecycleButtons
+                isDefault={v.is_default}
+                isArchived={isArchived}
+                busy={lifecycleBusyId === v.id}
+                onSetDefault={() => void runLifecycleAction(v, "set-default")}
+                onArchive={() => setArchiveTarget(v)}
+                onRestore={() => void runLifecycleAction(v, "restore")}
+              />
+            )}
+            {editsVariants && !isArchived && (
+              <button
+                type="button"
+                onClick={() => editingId === v.id ? setEditingId(null) : startEdit(v)}
+                className="flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition"
+              >
+                <Pencil size={12} /> {editingId === v.id ? t("Admin.Variants.close") : t("Admin.Common.edit")}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setActiveHistoryVariant(v)}
+              className="flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition"
+              title={t("Admin.Variants.auditTitle")}
+            >
+              <History size={13} /> {t("Admin.Variants.audit")}
+            </button>
+          </div>
+        </div>
+
+        {editsVariants && !isArchived && editingId === v.id && (
+          <form onSubmit={(e) => handleSaveEdit(e, v)} noValidate className="pt-3 border-t border-border/60 space-y-3">
+            {editError && <p role="alert" className="text-xs text-destructive">{editError}</p>}
+            <VariantFormFields mode="edit" idPrefix={v.id} draft={editDraft} optionTypes={optionTypes} onChange={patchEdit} onScanClick={() => setScanTarget("edit")} />
+            <div className="flex items-center gap-2">
+              <button type="submit" disabled={editSaving} className="px-3 py-1.5 rounded bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 disabled:opacity-50">
+                {editSaving ? t("Admin.Common.saving") : t("Admin.Variants.saveVariant")}
+              </button>
+              <button type="button" onClick={() => setEditingId(null)} className="px-3 py-1.5 rounded bg-muted text-muted-foreground text-xs hover:bg-muted/80">
+                {t("Admin.Common.cancel")}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="bg-card border border-border rounded-xl p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -291,82 +426,23 @@ export function ProductVariantManager({
       )}
 
       {loadError && <p role="alert" className="text-xs text-destructive">{loadError}</p>}
+      {lifecycleError && <p role="alert" className="text-xs text-destructive">{lifecycleError}</p>}
 
       {loading ? (
         <p className="text-sm text-muted-foreground">{t("Admin.Variants.loading")}</p>
       ) : variants.length === 0 ? (
         <p className="text-sm text-muted-foreground italic">{t("Admin.Variants.none")}</p>
       ) : (
-        <div className="space-y-2">
-          {variants.map((v) => (
-            <div key={v.id} className="p-3 rounded-lg border border-border bg-background/50 hover:bg-muted/20 transition space-y-3">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 items-start gap-3 sm:items-center">
-                  <span className={`shrink-0 px-2 py-0.5 rounded text-xs font-semibold ${v.is_default ? "bg-primary/10 text-brand" : "bg-muted text-muted-foreground"}`}>
-                    {v.is_default ? t("Admin.Variants.default") : t("Admin.Variants.variant")}
-                  </span>
-                  <div className="min-w-0">
-                    {Array.isArray(v.options) && v.options.length > 0 && (
-                      <div className="mb-1 flex flex-wrap gap-1">
-                        {v.options.map((opt) => (
-                          <span key={opt.option_value_id} className="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-foreground">
-                            {opt.option_type_name ? `${opt.option_type_name}: ${opt.value}` : opt.value}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    <div className="flex flex-wrap items-center gap-x-2">
-                      <span className="break-all font-mono text-sm font-medium">{v.sku || t("Admin.Variants.noSku")}</span>
-                      {v.barcode && <span className="text-xs text-muted-foreground font-mono">[{v.barcode}]</span>}
-                    </div>
-                    <span className="text-xs text-muted-foreground">
-                      {Number(v.price).toFixed(2)} AZN • {unitLabel(t, v.unit_of_measure)}
-                      {v.track_stock === false ? ` • ${t("Admin.Variants.untracked")}` : v.low_stock_threshold != null ? ` • ${t("Admin.Variants.threshold").replace("{value}", String(v.low_stock_threshold))}` : ""}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">
-                  <div className="mr-auto sm:mr-2 sm:text-right">
-                    <span className={`font-mono text-sm font-bold ${v.track_stock === false ? "text-muted-foreground" : v.on_hand <= 0 ? "text-destructive" : v.low_stock_threshold != null && v.on_hand <= v.low_stock_threshold ? "text-orange-400" : "text-emerald-500"}`}>
-                      {t("Admin.Variants.onHand").replace("{count}", String(v.on_hand))}
-                    </span>
-                  </div>
-                  {editsVariants && (
-                    <button
-                      type="button"
-                      onClick={() => editingId === v.id ? setEditingId(null) : startEdit(v)}
-                      className="flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition"
-                    >
-                      <Pencil size={12} /> {editingId === v.id ? t("Admin.Variants.close") : t("Admin.Common.edit")}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setActiveHistoryVariant(v)}
-                    className="flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition"
-                    title={t("Admin.Variants.auditTitle")}
-                  >
-                    <History size={13} /> {t("Admin.Variants.audit")}
-                  </button>
-                </div>
-              </div>
-
-              {editsVariants && editingId === v.id && (
-                <form onSubmit={(e) => handleSaveEdit(e, v)} noValidate className="pt-3 border-t border-border/60 space-y-3">
-                  {editError && <p role="alert" className="text-xs text-destructive">{editError}</p>}
-                  <VariantFormFields mode="edit" idPrefix={v.id} draft={editDraft} optionTypes={optionTypes} onChange={patchEdit} onScanClick={() => setScanTarget("edit")} />
-                  <div className="flex items-center gap-2">
-                    <button type="submit" disabled={editSaving} className="px-3 py-1.5 rounded bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 disabled:opacity-50">
-                      {editSaving ? t("Admin.Common.saving") : t("Admin.Variants.saveVariant")}
-                    </button>
-                    <button type="button" onClick={() => setEditingId(null)} className="px-3 py-1.5 rounded bg-muted text-muted-foreground text-xs hover:bg-muted/80">
-                      {t("Admin.Common.cancel")}
-                    </button>
-                  </div>
-                </form>
-              )}
-            </div>
-          ))}
+        <div className="space-y-3">
+          <div className="space-y-2">{activeVariants.map(renderVariantRow)}</div>
+          {archivedVariants.length > 0 && (
+            <details className="rounded-lg border border-dashed border-border p-3">
+              <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
+                {t("Admin.Variants.archivedSection").replace("{count}", String(archivedVariants.length))}
+              </summary>
+              <div className="mt-2 space-y-2">{archivedVariants.map(renderVariantRow)}</div>
+            </details>
+          )}
         </div>
       )}
 
@@ -404,6 +480,24 @@ export function ProductVariantManager({
           }
           void fetchVariants();
         }}
+      />
+      <ConfirmDialog
+        open={archiveTarget !== null}
+        title={t("Admin.Variants.archiveTitle")}
+        message={
+          archiveTarget && archiveTarget.track_stock !== false && archiveTarget.on_hand > 0
+            ? t("Admin.Variants.archiveStockWarning").replace("{count}", String(archiveTarget.on_hand))
+            : t("Admin.Variants.archiveConfirm")
+        }
+        confirmLabel={t("Admin.Variants.archive")}
+        cancelLabel={t("Admin.Common.cancel")}
+        destructive={true}
+        onConfirm={() => {
+          const target = archiveTarget;
+          setArchiveTarget(null);
+          if (target) void runLifecycleAction(target, "archive");
+        }}
+        onCancel={() => setArchiveTarget(null)}
       />
     </div>
   );
