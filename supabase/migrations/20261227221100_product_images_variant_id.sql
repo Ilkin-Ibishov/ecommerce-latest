@@ -36,6 +36,8 @@ BEGIN
 END;
 $function$;
 
+REVOKE ALL ON FUNCTION public.trg_guard_image_variant_product() FROM PUBLIC, anon, authenticated;
+
 CREATE TRIGGER trg_guard_image_variant_product
   BEFORE INSERT OR UPDATE OF variant_id, product_id ON public.product_images
   FOR EACH ROW EXECUTE FUNCTION public.trg_guard_image_variant_product();

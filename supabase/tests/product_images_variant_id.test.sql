@@ -2,7 +2,7 @@
 -- Ids use prefix 00000000-0000-4000-8000-0000000755..; every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(6);
+select plan(7);
 
 create function pg_temp.id(n int) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-0000000755' || lpad(n::text, 2, '0'))::uuid $$;
@@ -62,6 +62,12 @@ select is(
   (select store_id from public.product_images where id = pg_temp.id(32)),
   '00000000-0000-4000-8000-000000000001'::uuid,
   'deleting variant keeps product_images.store_id NOT NULL'
+);
+
+-- 7. Updating image variant_id to another product variant is rejected (ST223)
+select throws_ok(
+  $$update public.product_images set variant_id = '00000000-0000-4000-8000-000000075523' where id = '00000000-0000-4000-8000-000000075531'$$,
+  'ST223', null, 'image cannot be updated to point to another product variant'
 );
 
 select * from finish();

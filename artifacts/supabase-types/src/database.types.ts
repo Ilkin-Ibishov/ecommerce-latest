@@ -7555,6 +7555,10 @@ export type Database = {
         Args: { p_id: string; p_user: string };
         Returns: undefined;
       };
+      set_default_variant: {
+        Args: { p_variant_id: string };
+        Returns: undefined;
+      };
       set_opening_cost: {
         Args: { p_cost: number; p_is_free?: boolean; p_variant_id: string };
         Returns: undefined;
