@@ -108,10 +108,13 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     if (!placed) saveCheckoutDraft({ form, ...deliveryForm.draft, details, pin });
   }, [placed, form, deliveryForm.draft.way, city, methodId, time, details, pin]);
 
-  // Refresh cart prices from the server to detect stale/changed prices
+  // Refresh cart prices from the server to detect stale/changed prices (M5: read latest items via ref).
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
   const [priceRefreshed, setPriceRefreshed] = useState(false);
   useEffect(() => {
     if (items.length === 0 || priceRefreshed) return;
+    let cancelled = false;
     const productIds = [...new Set(items.map((i) => i.product_id))];
     apiFetch("/products/prices", {
       method: "POST",
@@ -120,8 +123,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     })
       .then((r) => r.ok ? r.json() : null)
       .then((priceMap) => {
-        if (!priceMap) return;
-        for (const item of items) {
+        if (cancelled || !priceMap) return;
+        for (const item of itemsRef.current) {
           const lineKey = cartItemKey(item);
           const server = priceMap[item.product_id];
           const vServer = item.variant_id && server?.variants ? server.variants[item.variant_id] : null;
@@ -148,7 +151,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
         setPriceRefreshed(true);
       })
       .catch(() => { /* non-blocking — checkout still works with local prices */ });
-  }, [items.length]);
+    return () => { cancelled = true; };
+  }, [items.length, priceRefreshed]);
 
   // #501: saved addresses; picking one fills the city, the address and the details.
   const addressBook = useCheckoutAddressBook(Boolean(user), (a) => {

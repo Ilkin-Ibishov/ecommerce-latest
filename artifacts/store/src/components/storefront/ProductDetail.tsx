@@ -1,6 +1,6 @@
 import { INSTALLMENTS_ENABLED, INSTALLMENT_MONTHS } from "@/lib/features";
 import { apiFetch } from "@/lib/api-client";
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Ruler, Flame } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useCart } from "@/lib/cart/context";
@@ -21,12 +21,7 @@ import { InfoRows } from "./product-detail/InfoRows";
 import { Disclosure } from "./product-detail/Disclosure";
 import { ProductReviews } from "./product-detail/ProductReviews";
 import { VariantSelector } from "./product-detail/VariantSelector";
-import {
-  extractStorefrontVariants,
-  findMatchingVariant,
-  formatVariantLabel,
-  initialSelectedOptions,
-} from "@/lib/storefront/variants";
+import { useProductVariant } from "./product-detail/useProductVariant";
 import { AnimatedCartButton } from "./AnimatedCartButton";
 import { StickyAddToCartBar } from "./StickyAddToCartBar";
 import { SizeGuideOverlay } from "./SizeGuideOverlay";
@@ -80,35 +75,15 @@ export default function ProductDetail({
     enabled: !!categoryId,
   });
 
-  const { optionTypes, variants } = useMemo(
-    () => extractStorefrontVariants(product, product._availabilityRows ?? []),
-    [product],
-  );
-  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
-  const initVariantKey = `${product.id}:${availabilityPending ? "p" : "r"}`;
-  const lastInitRef = useRef<string>("");
-
-  useEffect(() => {
-    if (optionTypes.length === 0 || variants.length === 0) {
-      setSelectedOptions({});
-      return;
-    }
-    if (lastInitRef.current === initVariantKey) return;
-    if (Object.keys(selectedOptions).length > 0 && lastInitRef.current.startsWith(`${product.id}:`)) {
-      lastInitRef.current = initVariantKey;
-      return;
-    }
-    const urlVariant = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("variant") : null;
-    setSelectedOptions(initialSelectedOptions(variants, optionTypes, urlVariant));
-    lastInitRef.current = initVariantKey;
-  }, [initVariantKey, optionTypes, product.id, selectedOptions, variants]);
-
-  const hasOptions = optionTypes.length > 0;
-  const selectedVariant = useMemo(
-    () => findMatchingVariant(variants, optionTypes, selectedOptions),
-    [variants, optionTypes, selectedOptions],
-  );
-  const variantLabel = formatVariantLabel(selectedVariant);
+  const {
+    optionTypes,
+    variants,
+    hasOptions,
+    selectedOptions,
+    selectedVariant,
+    variantLabel,
+    selectOption,
+  } = useProductVariant(product, availabilityPending);
   const cartKey = cartItemKey({ product_id: product.id, variant_id: selectedVariant?.id ?? null });
   const cartQty = getItemQty(cartKey);
   const isInCart = cartQty > 0;
@@ -186,7 +161,7 @@ export default function ProductDetail({
         <ProductGallery
           images={images}
           title={translation.title}
-          badge={product.is_on_sale ? (
+          badge={onSale ? (
             <span className="rounded-md bg-destructive px-2.5 py-1 text-sm font-semibold tabular-nums text-destructive-foreground">
               {discount ? fill(t("StoreBrowse.product.discount"), { percent: discount }) : t("ProductCard.sale")}
             </span>
@@ -233,7 +208,7 @@ export default function ProductDetail({
               variants={variants}
               selected={selectedOptions}
               availabilityPending={availabilityPending}
-              onSelect={(typeId, valueId) => setSelectedOptions((prev) => ({ ...prev, [typeId]: valueId }))}
+              onSelect={selectOption}
             />
           )}
 
@@ -288,6 +263,8 @@ export default function ProductDetail({
                       ? isInCart
                         ? t("ProductDetail.updateCart")
                         : t("ProductDetail.addToCart")
+                      : comboMissing
+                      ? t("ProductDetail.variantUnavailable")
                       : !inStock
                       ? t("ProductDetail.outOfStock")
                       : isInCart

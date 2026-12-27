@@ -75,12 +75,18 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
 
     let addedAny = false;
     for (const item of orderItems) {
-      const resolved = item.product_id ? slugMap[item.product_id] : undefined;
+      const resolved = item.product_id ? slugMap[item.product_id] as { slug?: string; price?: number; variants?: Record<string, { price?: number }> } | undefined : undefined;
       const slug = item.product_slug ?? item.slug ?? item.products?.slug ?? resolved?.slug;
-      const price = Number(resolved?.price ?? item.product_price_snapshot);
+      const variantPrice = item.variant_id ? resolved?.variants?.[item.variant_id]?.price : undefined;
+      const price = Number(variantPrice ?? resolved?.price ?? item.product_price_snapshot);
       if (typeof slug !== "string" || !slug || !item.product_id || !Number.isFinite(price) || price <= 0) continue;
+      const variantLabel = item.variant_title_snapshot && item.variant_title_snapshot !== item.product_title_snapshot
+        ? item.variant_title_snapshot
+        : null;
       if (addItem({
         product_id: item.product_id,
+        ...(item.variant_id ? { variant_id: item.variant_id } : {}),
+        ...(variantLabel ? { variant_label: variantLabel } : {}),
         slug,
         title: item.product_title_snapshot,
         price,

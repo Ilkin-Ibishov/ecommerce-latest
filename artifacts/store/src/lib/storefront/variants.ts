@@ -3,18 +3,8 @@
  * Never reads `on_hand`; availability comes strictly from `product_variant_public_availability`.
  */
 
-export interface StorefrontOptionValue {
-  id: string;
-  value: string;
-  sort_order: number;
-}
-
-export interface StorefrontOptionType {
-  id: string;
-  name: string;
-  sort_order: number;
-  values: StorefrontOptionValue[];
-}
+export interface StorefrontOptionValue { id: string; value: string; sort_order: number }
+export interface StorefrontOptionType { id: string; name: string; sort_order: number; values: StorefrontOptionValue[] }
 
 export interface StorefrontVariant {
   id: string;
@@ -38,11 +28,15 @@ export interface RawAvailabilityRow {
 export function extractStorefrontVariants(
   product: Record<string, unknown>,
   availRows: ReadonlyArray<RawAvailabilityRow> = [],
+  opts: { availabilityPending?: boolean } = {},
 ): { optionTypes: StorefrontOptionType[]; variants: StorefrontVariant[] } {
   const availByVariant = new Map<string, number | null>();
   for (const row of availRows) {
     if (!row.variant_id) continue;
-    availByVariant.set(row.variant_id, row.available_quantity === null || row.available_quantity === undefined ? null : Number(row.available_quantity));
+    availByVariant.set(
+      row.variant_id,
+      row.available_quantity === null || row.available_quantity === undefined ? null : Number(row.available_quantity),
+    );
   }
 
   const rawTypes = Array.isArray(product.product_option_types) ? product.product_option_types : [];
@@ -61,10 +55,10 @@ export function extractStorefrontVariants(
     })
     .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
 
-  const valueToType = new Map<string, { typeId: string; typeOrder: number; value: string }>();
+  const valueToType = new Map<string, { typeId: string; typeOrder: number; typeName: string; value: string }>();
   for (const ot of optionTypes) {
     for (const v of ot.values) {
-      valueToType.set(v.id, { typeId: ot.id, typeOrder: ot.sort_order, value: v.value });
+      valueToType.set(v.id, { typeId: ot.id, typeOrder: ot.sort_order, typeName: ot.name, value: v.value });
     }
   }
 
@@ -81,18 +75,22 @@ export function extractStorefrontVariants(
         variant_option_values?: Array<{ option_value_id: string }>;
       };
       const option_map: Record<string, string> = {};
-      const ordered: Array<{ order: number; value: string }> = [];
+      const ordered: Array<{ order: number; name: string; value: string }> = [];
       for (const vo of Array.isArray(v.variant_option_values) ? v.variant_option_values : []) {
         const meta = valueToType.get(vo.option_value_id);
         if (!meta) continue;
         option_map[meta.typeId] = vo.option_value_id;
-        ordered.push({ order: meta.typeOrder, value: meta.value });
+        ordered.push({ order: meta.typeOrder, name: meta.typeName, value: meta.value });
       }
-      ordered.sort((a, b) => a.order - b.order);
+      // M8: deterministic tie-break by option type name when sort_order collides.
+      ordered.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
       const trackStock = v.track_stock !== false;
+      // H2: only untracked services are unlimited (null). After loading, missing tracked availability fails closed to 0.
       const avail = !trackStock
         ? null
-        : (availByVariant.has(v.id) ? availByVariant.get(v.id)! : null);
+        : availByVariant.has(v.id)
+          ? availByVariant.get(v.id)!
+          : (opts.availabilityPending ? null : 0);
       return {
         id: v.id,
         sku: v.sku ?? null,

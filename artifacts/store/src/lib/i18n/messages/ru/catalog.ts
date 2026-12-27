@@ -29,7 +29,6 @@ ProductDetail: {
   submitReview: "Отправить отзыв",
   submittingReview: "Отправляется…",
   anonymous: "Аноним",
-  selectVariant: "Выберите вариант",
   variantUnavailable: "Эта комбинация недоступна",
 },
 ProductCard: {

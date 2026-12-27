@@ -11,6 +11,10 @@ import {
 } from "@/lib/storefront/variants";
 import { VariantSelector } from "@/components/storefront/product-detail/VariantSelector";
 
+vi.mock("@/lib/i18n/context", () => ({
+  useI18n: () => ({ t: (k: string) => (k === "ProductDetail.outOfStock" ? "Stokda yoxdur" : k), locale: "az" }),
+}));
+
 afterEach(() => cleanup());
 
 const TEDDY = {
@@ -76,9 +80,81 @@ describe("storefront variants (#754 Phase 3)", () => {
 
     expect(screen.getByRole("radiogroup", { name: "Ölçü" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "30 sm" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("radio", { name: "100 sm" }).className).toContain("line-through");
+    expect(screen.getByRole("radio", { name: /100 sm/ }).className).toContain("line-through");
 
     fireEvent.click(screen.getByRole("radio", { name: "50 sm" }));
     expect(onSelect).toHaveBeenCalledWith("ot-size", "ov-50");
+  });
+
+  it("fails closed to 0 after loading when tracked availability is missing, and null when pending or untracked (H2)", () => {
+    const product = {
+      ...TEDDY,
+      product_variants: [
+        { id: "v-tracked", price: 25, is_default: true, sort_order: 0, track_stock: true, variant_option_values: [{ option_value_id: "ov-30" }] },
+        { id: "v-service", price: 10, is_default: false, sort_order: 1, track_stock: false, variant_option_values: [{ option_value_id: "ov-50" }] },
+      ],
+    };
+    const pending = extractStorefrontVariants(product, [], { availabilityPending: true });
+    expect(pending.variants.find((v) => v.id === "v-tracked")?.available_quantity).toBeNull();
+    expect(pending.variants.find((v) => v.id === "v-service")?.available_quantity).toBeNull();
+
+    const loaded = extractStorefrontVariants(product, [], { availabilityPending: false });
+    expect(loaded.variants.find((v) => v.id === "v-tracked")?.available_quantity).toBe(0);
+    expect(loaded.variants.find((v) => v.id === "v-service")?.available_quantity).toBeNull();
+  });
+
+  it("tie-breaks option labels deterministically by option type name when sort_order collides (M8)", () => {
+    const product = {
+      id: "p-tie",
+      price: 30,
+      product_option_types: [
+        { id: "ot-size", name: "Ölçü", sort_order: 0, product_option_values: [{ id: "ov-50", value: "50 sm", sort_order: 0 }] },
+        { id: "ot-color", name: "Rəng", sort_order: 0, product_option_values: [{ id: "ov-brown", value: "Qəhvəyi", sort_order: 0 }] },
+      ],
+      product_variants: [
+        {
+          id: "v-1",
+          price: 30,
+          is_default: true,
+          sort_order: 0,
+          track_stock: true,
+          variant_option_values: [{ option_value_id: "ov-50" }, { option_value_id: "ov-brown" }],
+        },
+      ],
+    };
+    const { variants } = extractStorefrontVariants(product, [{ variant_id: "v-1", available_quantity: 2 }]);
+    const expected = ["Ölçü", "Rəng"].sort((a, b) => a.localeCompare(b))[0] === "Ölçü"
+      ? "50 sm · Qəhvəyi"
+      : "Qəhvəyi · 50 sm";
+    expect(formatVariantLabel(variants[0])).toBe(expected);
+  });
+
+  it("supports roving tabindex, arrow-key navigation, and sr-only out-of-stock label (M4)", () => {
+    const { optionTypes, variants } = extractStorefrontVariants(TEDDY, [
+      { variant_id: "v-30", available_quantity: 2 },
+      { variant_id: "v-50", available_quantity: 3 },
+      { variant_id: "v-100", available_quantity: 0 },
+    ]);
+    const onSelect = vi.fn();
+    render(React.createElement(VariantSelector, {
+      optionTypes,
+      variants,
+      selected: { "ot-size": "ov-30" },
+      onSelect,
+    }));
+
+    const r30 = screen.getByRole("radio", { name: "30 sm" });
+    const r50 = screen.getByRole("radio", { name: "50 sm" });
+    const r100 = screen.getByRole("radio", { name: /100 sm/ });
+
+    expect(r30.getAttribute("tabindex")).toBe("0");
+    expect(r50.getAttribute("tabindex")).toBe("-1");
+    expect(r100.textContent).toContain("Stokda yoxdur");
+
+    fireEvent.keyDown(r30, { key: "ArrowRight" });
+    expect(onSelect).toHaveBeenLastCalledWith("ot-size", "ov-50");
+
+    fireEvent.keyDown(r30, { key: "ArrowLeft" });
+    expect(onSelect).toHaveBeenLastCalledWith("ot-size", "ov-100");
   });
 });

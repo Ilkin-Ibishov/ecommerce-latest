@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import {
   isOptionValueInStock,
@@ -13,7 +14,7 @@ interface Props {
   availabilityPending?: boolean;
 }
 
-/** Accessible radio-chip option picker for storefront product detail (#754 Phase 3). */
+/** Accessible radio-chip option picker with roving tabindex & arrow-key nav (#754 Phase 3). */
 export function VariantSelector({
   optionTypes,
   variants,
@@ -21,12 +22,22 @@ export function VariantSelector({
   onSelect,
   availabilityPending = false,
 }: Props) {
+  const { t } = useI18n();
   if (optionTypes.length === 0) return null;
 
   return (
     <div className="flex flex-col gap-3.5">
       {optionTypes.map((ot) => {
         const currentValue = ot.values.find((v) => v.id === selected[ot.id])?.value;
+        const activeIdx = Math.max(0, ot.values.findIndex((v) => v.id === selected[ot.id]));
+        const moveFocus = (group: HTMLElement | null, nextIdx: number) => {
+          const val = ot.values[nextIdx];
+          if (!val) return;
+          onSelect(ot.id, val.id);
+          const radios = group?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+          radios?.[nextIdx]?.focus();
+        };
+
         return (
           <div key={ot.id} className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between gap-2 text-sm">
@@ -34,7 +45,7 @@ export function VariantSelector({
               {currentValue && <span className="text-muted-foreground">{currentValue}</span>}
             </div>
             <div role="radiogroup" aria-label={ot.name} className="flex flex-wrap gap-2">
-              {ot.values.map((val) => {
+              {ot.values.map((val, idx) => {
                 const isSelected = selected[ot.id] === val.id;
                 const inStock = availabilityPending || isOptionValueInStock(variants, optionTypes, selected, ot.id, val.id);
                 return (
@@ -43,7 +54,19 @@ export function VariantSelector({
                     type="button"
                     role="radio"
                     aria-checked={isSelected}
+                    tabIndex={idx === activeIdx ? 0 : -1}
                     onClick={() => onSelect(ot.id, val.id)}
+                    onKeyDown={(e) => {
+                      const len = ot.values.length;
+                      if (len <= 1) return;
+                      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+                        e.preventDefault();
+                        moveFocus(e.currentTarget.parentElement, (idx + 1) % len);
+                      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+                        e.preventDefault();
+                        moveFocus(e.currentTarget.parentElement, (idx - 1 + len) % len);
+                      }
+                    }}
                     className={cn(
                       "min-h-10 rounded-[10px] border px-3.5 py-2 text-sm font-medium transition-colors",
                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -55,6 +78,7 @@ export function VariantSelector({
                     )}
                   >
                     {val.value}
+                    {!inStock && <span className="sr-only"> — {t("ProductDetail.outOfStock")}</span>}
                   </button>
                 );
               })}
