@@ -65,7 +65,7 @@ TC-57,POS-NEG-004,05,"Coupon stale-discount recalculation, expired, max-use & mi
 TC-67,POS-NEG-005,05,AZ diacritic-free search across counter & storefront (#764),High,To Be Automated,,seller customer,764,rule-05 negative search v1-pilot
 TC-140,POS-007,05,Counter receipt shows the non-fiscal notice (waits on owner decision),Low,Not Automated,,seller,773,rule-05 counter owner-decision
 TC-141,POS-008,05,"Seller can't sell a gift box below its own price; owner may, with a reason shown",High,To Be Automated,,seller owner,781,rule-05 rule-11 counter bundles money regression
-TC-142,POS-009,05,Written-off debt shows as a loss; return of a written-off sale follows the owner's rule,High,To Be Automated,,owner,782 806 807,rule-05 rule-06 debt money reports regression owner-decision
+TC-142,POS-009,05,Written-off debt shows as a loss; a return from that sale pays no cash for the written-off part,High,To Be Automated,,owner seller,782 806 807,rule-05 rule-06 debt money reports returns regression
 TC-28,MON-001,06,"Blind cash close by denomination, >5 AZN approval & immutable close",High,To Be Automated,,seller owner,,rule-06 money cash-close v1-pilot gap
 TC-29,MON-002,06,"Courier cash settlement, debt limit (200 AZN) & seller hand-over review",High,To Be Automated,,courier seller owner,,rule-06 money courier v1-pilot gap
 TC-30,MON-003,06,"Expenses: 10 categories, till cash entry, seller scope & closed-day rule",High,To Be Automated,,owner seller,279 613,rule-06 money expenses v1-pilot gap
@@ -92,7 +92,7 @@ TC-40,BND-002,11,"Break box into parts (assembly loss), coupon skip & ST097 guar
 TC-41,BND-003,11,Bundle returns (unopened vs opened/perishable) & door partial refusal,High,To Be Automated,,customer seller owner,,rule-11 bundles returns v1-pilot gap
 TC-60,BND-NEG-001,11,"Bundle recipe lock, nesting ban, ST097 discount block & coupon skip",High,To Be Automated,,seller customer,,rule-11 negative bundles v1-pilot
 TC-70,BND-NEG-002,11,Opened bundle return excludes service refund & writes off perishables,High,To Be Automated,,customer owner,,rule-11 negative bundles returns v1-pilot
-TC-143,BND-004,11,Sale-wide discount and gift box lines follow §11 (waits on owner decision),Medium,To Be Automated,,seller owner,808,rule-11 bundles money owner-decision
+TC-143,BND-004,11,Sale-wide discount skips gift box lines and spreads over the other lines,Medium,To Be Automated,,seller owner,808 809 781,rule-11 rule-05 bundles money regression
 TC-117,JRN-001,12,Customer buys a variant product online and tracks it to delivery,High,To Be Automated,,customer,754 703 704,journey storefront checkout v1-pilot
 TC-118,JRN-002,12,"Customer sends a gift to someone else (gift mode, prepaid)",High,To Be Automated,,customer,763,journey gift checkout v1-pilot
 TC-119,JRN-003,12,"Owner runs a day: receive goods, change a price, review sales, close the till",High,To Be Automated,,owner,,journey admin stock money v1-pilot
