@@ -25,6 +25,12 @@ export interface RawAvailabilityRow {
   available_quantity?: number | string | null;
 }
 
+/**
+ * #765: the id of the one option a product gets when it has two or more active variants but none of them has option
+ * values (allowed in admin, and older data). Its name is empty; VariantSelector shows "Variant" in its place.
+ */
+export const VARIANT_PICK_TYPE = "__variant";
+
 export function extractStorefrontVariants(
   product: Record<string, unknown>,
   availRows: ReadonlyArray<RawAvailabilityRow> = [],
@@ -118,6 +124,13 @@ export function extractStorefrontVariants(
       };
     })
     .sort((a, b) => (a.is_default === b.is_default ? a.sort_order - b.sort_order : a.is_default ? -1 : 1));
+
+  // #765: two or more active variants without options would show no choice at all; offer them by SKU and price.
+  if (shownOptionTypes.length === 0 && variants.length >= 2) {
+    const values = variants.map((v, i) => ({ id: v.id, value: v.sku?.trim() || String(i + 1), sort_order: i }));
+    const picked = variants.map((v, i) => ({ ...v, option_map: { [VARIANT_PICK_TYPE]: v.id }, option_labels: [values[i].value] }));
+    return { optionTypes: [{ id: VARIANT_PICK_TYPE, name: "", sort_order: 0, values }], variants: picked };
+  }
 
   return { optionTypes: shownOptionTypes, variants };
 }

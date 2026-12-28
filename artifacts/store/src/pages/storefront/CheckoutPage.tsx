@@ -1,5 +1,6 @@
 import { usePageTitle } from "@/lib/usePageTitle";
-import { couponItems } from "@/lib/cart/coupon-items";
+import { couponItems, PROMO_STORAGE_KEY } from "@/lib/cart/coupon-items";
+import { useCouponRecheck } from "@/lib/cart/use-coupon-recheck";
 import { apiFetch } from "@/lib/api-client";
 import { couponErrorText, orderErrorText } from "@/lib/checkout-errors";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -27,7 +28,7 @@ import { Input, Textarea } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { CheckoutSection } from "@/components/storefront/checkout/CheckoutSection";
 import { CheckoutGiftBlock } from "@/components/storefront/checkout/CheckoutGiftBlock";
-import { EMPTY_GIFT, giftBody, giftErrors, type GiftForm } from "@/lib/checkout-gift";
+import { EMPTY_GIFT, giftBody, giftErrors, giftPrepaid, type GiftForm } from "@/lib/checkout-gift";
 import { CheckoutSummary } from "@/components/storefront/checkout/CheckoutSummary";
 import { CheckoutCoupon } from "@/components/storefront/checkout/CheckoutCoupon";
 import { CheckoutSubmit } from "@/components/storefront/checkout/CheckoutSubmit";
@@ -50,7 +51,6 @@ import { deliveryLocationBody, type DeliveryPin } from "@/lib/maps/location";
 import { captureEvent } from "@/lib/posthog";
 
 import { dButtonVariants } from "@/components/ui/button";
-const PROMO_STORAGE_KEY = "ilk_promo";
 const FORM_ID = "checkout-form";
 
 export default function CheckoutPage({ locale }: { locale: string }) {
@@ -99,6 +99,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const [gift, setGift] = useState<GiftForm>(EMPTY_GIFT);
   const giftOffered = Boolean(settings.gift?.enabled) && !isPickup;
   const asGift = giftOffered && gift.on;
+  const prepaid = giftPrepaid(asGift, gift, settings.gift);
   // #588: a customer who is not signed in confirms the number with a WhatsApp code, and that places the order.
   const refusePhone = useCallback(() => setFieldErrors((e) => ({ ...e, customer_phone: t("PasswordLogin.invalidPhone") })), [t]);
   const code = useCheckoutCode(refusePhone);
@@ -157,7 +158,17 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     } catch { /* ignore */ }
   }, []);
 
-  const discountAmount = coupon?.discount_amount ?? 0;
+  const dropCoupon = () => { setCoupon(null); localStorage.removeItem(PROMO_STORAGE_KEY); };
+  // #776: the discount shows only once it was checked for this exact cart; a change re-checks it, a refusal clears it.
+  const couponCheck = useCouponRecheck({
+    code: couponCode, applied: Boolean(coupon), subtotal, items,
+    onFresh: (data) => {
+      setCoupon(data);
+      localStorage.setItem(PROMO_STORAGE_KEY, JSON.stringify({ code: couponCode.trim(), ...data }));
+    },
+    onRefused: (data) => { dropCoupon(); setCouponError(couponErrorText(t, data, "Checkout.invalidCoupon")); },
+  });
+  const discountAmount = couponCheck.fresh ? (coupon?.discount_amount ?? 0) : 0;
   const goodsAmt = goodsTotal(subtotal, discountAmount);
   const deliveryQuote = delivery.hasMethods
     ? (chosenMethod ? feeOf(chosenMethod, goodsAmt) : null)
@@ -181,6 +192,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       else {
         setCoupon(data);
         setCouponCode(codeToApply);
+        couponCheck.markChecked();
         localStorage.setItem(PROMO_STORAGE_KEY, JSON.stringify({ code: codeToApply, ...data }));
         toastCouponApplied(t, data.description ?? codeToApply);
       }
@@ -526,10 +538,10 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                 <span aria-hidden="true" className="size-5 shrink-0 rounded-full border-[6px] border-primary" />
                 <span className="flex flex-col gap-0.5">
                   <span className="text-[15px] font-medium text-ink">
-                    {t(asGift && gift.payer === "sender" ? "StoreBuy.gift.paySenderTitle" : "StoreBuy.checkout.payOnDelivery")}
+                    {t(prepaid ? "StoreBuy.gift.paySenderTitle" : "StoreBuy.checkout.payOnDelivery")}
                   </span>
                   <span className="text-[13px] text-muted-foreground">
-                    {t(!asGift ? "Checkout.cashPayment" : gift.payer === "sender" ? "StoreBuy.gift.paySenderHint" : "StoreBuy.gift.payRecipientHint")}
+                    {t(!asGift ? "Checkout.cashPayment" : prepaid ? "StoreBuy.gift.paySenderHint" : "StoreBuy.gift.payRecipientHint")}
                   </span>
                 </span>
               </div>
@@ -551,7 +563,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
               onRemove={removeItem}
               onUpdateQty={updateQty}
               subtotal={subtotal}
-              discount={coupon ? discountAmount : null}
+              discount={coupon && couponCheck.fresh ? discountAmount : null}
               deliveryValue={
                 deliveryQuote === null ? (
                   <span className="text-muted-foreground">{t(delivery.hasMethods ? "Delivery.chooseMethod" : "Checkout.deliveryToldAtConfirmation")}</span>
@@ -598,7 +610,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
         label={t("Checkout.placeOrder")}
         totalLabel={totalLabel}
         totalAmount={shownTotal}
-        note={t("StoreBuy.checkout.payOnDeliveryShort")}
+        note={t(prepaid ? "StoreBuy.gift.paySenderTitle" : "StoreBuy.checkout.payOnDeliveryShort")}
       />
 
       <CheckoutCodeStep

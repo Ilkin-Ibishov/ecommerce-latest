@@ -1,6 +1,6 @@
 ---
 name: slice-cycle
-description: Gates, hand-off files per role, gap log and definition of done for v1 slices (S0–S16, docs/planning/v1-slices.md). Use when starting, building or closing a slice, when a business gap appears mid-build, or to see who does what.
+description: Gates, hand-off files per role, gap log and definition of done for v1 slices (S0–S16, docs/planning/v1-slices.md) and for every L-tier change (skill dev-cycle). Use when starting, building or closing a slice or an L change, when a business gap appears mid-build, or to see who does what.
 ---
 
 # The slice cycle

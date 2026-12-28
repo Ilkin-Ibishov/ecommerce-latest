@@ -29,6 +29,7 @@ ProductDetail: {
   anonymous: "Anonim",
   variantUnavailable: "Bu kombinasiya mövcud deyil",
   variantOutOfStock: "Bu seçim bitib. Başqa ölçü və ya rəng seçin.",
+  variantPick: "Variant",
 },
 ProductCard: {
   outOfStock: "Stokda yoxdur",
