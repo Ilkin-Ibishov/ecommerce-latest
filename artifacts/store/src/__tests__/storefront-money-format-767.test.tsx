@@ -25,6 +25,8 @@ function wrap(locale: Locale, ui: React.ReactNode) {
   );
 }
 
+const exact = { normalizer: (s: string) => s };
+
 describe("Storefront money formatting >= 1 000 AZN (#767)", () => {
   it.each<[Locale, string]>([
     ["az", "1\u00a0250.00 AZN-dən"],
@@ -32,7 +34,7 @@ describe("Storefront money formatting >= 1 000 AZN (#767)", () => {
     ["en", "From 1\u00a0250.00 AZN"],
   ])("PriceText formats >= 1000 with no-break space in %s", (locale, expectedFrom) => {
     const { rerender } = wrap(locale, <PriceText price={1020} />);
-    expect(screen.getByText("1\u00a0020.00 AZN")).toBeTruthy();
+    expect(screen.getByText("1\u00a0020.00 AZN", exact)).toBeTruthy();
 
     const { hook } = memoryLocation({ path: `/${locale}/` });
     rerender(
@@ -42,7 +44,7 @@ describe("Storefront money formatting >= 1 000 AZN (#767)", () => {
         </I18nProvider>
       </WouterRouter>,
     );
-    expect(screen.getByText(expectedFrom)).toBeTruthy();
+    expect(screen.getByText(expectedFrom, exact)).toBeTruthy();
   });
 
   it("CartLine formats unit price and line total >= 1000 with no-break space", () => {
@@ -59,8 +61,8 @@ describe("Storefront money formatting >= 1 000 AZN (#767)", () => {
         />
       </ul>,
     );
-    expect(screen.getByText("1\u00a0020.00 AZN")).toBeTruthy();
-    expect(screen.getByText("2\u00a0040.00 AZN")).toBeTruthy();
+    expect(screen.getByText("1\u00a0020.00 AZN", exact)).toBeTruthy();
+    expect(screen.getByText("2\u00a0040.00 AZN", exact)).toBeTruthy();
   });
 
   it("CheckoutSummary formats subtotal, discount, line total, and grand total >= 1000 with no-break space", () => {
@@ -78,14 +80,14 @@ describe("Storefront money formatting >= 1 000 AZN (#767)", () => {
         submit={<button type="submit">Place order</button>}
       />,
     );
-    expect(screen.getAllByText("1\u00a0020.00 AZN").length).toBeGreaterThanOrEqual(3);
-    expect(screen.getByText("-1\u00a0000.00 AZN")).toBeTruthy();
+    expect(screen.getAllByText("1\u00a0020.00 AZN", exact).length).toBeGreaterThanOrEqual(3);
+    expect(screen.getByText("-1\u00a0000.00 AZN", exact)).toBeTruthy();
   });
 
   it("DealOfDayCard formats >= 1000 sale and original price with no-break space", () => {
     wrap("en", <DealOfDayCard deal={{ slug: "laptop", price: 1020, original_price: 1500 }} locale="en" />);
-    expect(screen.getByText("1\u00a0020.00 AZN")).toBeTruthy();
-    expect(screen.getByText("1\u00a0500.00 AZN")).toBeTruthy();
+    expect(screen.getByText("1\u00a0020.00 AZN", exact)).toBeTruthy();
+    expect(screen.getByText("1\u00a0500.00 AZN", exact)).toBeTruthy();
   });
 
   it("OrderDetailsCard formats >= 1000 line total and order total with no-break space", () => {
@@ -105,6 +107,6 @@ describe("Storefront money formatting >= 1 000 AZN (#767)", () => {
         }}
       />,
     );
-    expect(screen.getAllByText("2\u00a0040.00 AZN").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("2\u00a0040.00 AZN", exact).length).toBeGreaterThanOrEqual(2);
   });
 });

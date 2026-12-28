@@ -57,4 +57,58 @@ describe("CourierUnitsPage", () => {
     fireEvent.submit(screen.getByLabelText("Admin.CourierUnits.quantityLabel").closest("form")!);
     expect((await screen.findByRole("alert")).textContent).toBe("Admin.CourierUnits.err_courier_units_exceeded");
   });
+
+  it("refetches with no-store and updates the table immediately after receive (#783)", async () => {
+    let items = [{ ...ROW, outstanding_quantity: 3, owed_amount: 0 }];
+    mocks.adminFetchSpy.mockImplementation(async (_url: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        items = [{ ...ROW, outstanding_quantity: 2, owed_amount: 0 }];
+        return json({ order_id: "order-0001", item_id: "item-1", outstanding_quantity: 2, owed_amount: 0 });
+      }
+      return json({ items });
+    });
+
+    render(React.createElement(CourierUnitsPage));
+    expect(await screen.findByText("3")).toBeTruthy();
+
+    fireEvent.click((await screen.findAllByRole("button", { name: "Admin.CourierUnits.receive" }))[0]);
+    fireEvent.change(screen.getByLabelText("Admin.CourierUnits.quantityLabel"), { target: { value: "1" } });
+    fireEvent.submit(screen.getByLabelText("Admin.CourierUnits.quantityLabel").closest("form")!);
+
+    await waitFor(() => {
+      expect(screen.getByText("2")).toBeTruthy();
+      expect(screen.queryByText("3")).toBeNull();
+    });
+    const getCalls = mocks.adminFetchSpy.mock.calls.filter(([, init]) => !init?.method || init.method === "GET");
+    expect(getCalls.length).toBeGreaterThanOrEqual(2);
+    expect(getCalls[getCalls.length - 1]?.[1]).toEqual(expect.objectContaining({ cache: "no-store" }));
+  });
+
+  it("refetches with no-store and updates the table immediately after marking not returned (#783)", async () => {
+    let items = [{ ...ROW, outstanding_quantity: 2, owed_amount: 0 }];
+    mocks.adminFetchSpy.mockImplementation(async (_url: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        items = [{ ...ROW, outstanding_quantity: 1, owed_amount: 5.5 }];
+        return json({ order_id: "order-0001", item_id: "item-1", outstanding_quantity: 1, owed_amount: 5.5 });
+      }
+      return json({ items });
+    });
+
+    render(React.createElement(CourierUnitsPage));
+    expect(await screen.findByText("2")).toBeTruthy();
+
+    fireEvent.click((await screen.findAllByRole("button", { name: "Admin.CourierUnits.notReturned" }))[0]);
+    fireEvent.change(screen.getByLabelText("Admin.CourierUnits.quantityLabel"), { target: { value: "1" } });
+    fireEvent.submit(screen.getByLabelText("Admin.CourierUnits.quantityLabel").closest("form")!);
+
+    await waitFor(() => {
+      const post = mocks.adminFetchSpy.mock.calls.find(([, init]) => init?.method === "POST");
+      expect(post?.[0]).toBe("/api/admin/orders/order-0001/courier-units/not-returned");
+      expect(screen.getByText("1")).toBeTruthy();
+      expect(screen.queryByText("2")).toBeNull();
+    });
+    const getCalls = mocks.adminFetchSpy.mock.calls.filter(([, init]) => !init?.method || init.method === "GET");
+    expect(getCalls.length).toBeGreaterThanOrEqual(2);
+    expect(getCalls[getCalls.length - 1]?.[1]).toEqual(expect.objectContaining({ cache: "no-store" }));
+  });
 });

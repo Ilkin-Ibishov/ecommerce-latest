@@ -18,7 +18,7 @@ export function selectProductBySlug(supabase: Client, slug: string) {
     )
     .eq("slug", slug)
     .eq("status", "active")
-    .single();
+    .maybeSingle();
 }
 
 export function selectApprovedComments(supabase: Client, productId: string) {

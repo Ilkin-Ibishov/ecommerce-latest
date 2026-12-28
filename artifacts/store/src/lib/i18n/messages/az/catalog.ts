@@ -30,6 +30,9 @@ ProductDetail: {
   variantUnavailable: "Bu kombinasiya mövcud deyil",
   variantOutOfStock: "Bu seçim bitib. Başqa ölçü və ya rəng seçin.",
   variantPick: "Variant",
+  soldOutBadge: "Bitib",
+  whatsappContact: "WhatsApp ilə yazın",
+  whatsappPrefill: "Salam! «{product}» məhsulu haqqında məlumat almaq istəyirəm.",
 },
 ProductCard: {
   outOfStock: "Stokda yoxdur",

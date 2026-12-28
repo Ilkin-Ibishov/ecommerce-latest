@@ -119,4 +119,42 @@ describe("AdminSignInPage (boards 69 & M25)", () => {
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
   });
+
+  it("renders AZ/RU language switcher on admin login, switches to RU, and persists preference", () => {
+    localStorage.setItem("admin-locale", "az");
+    const onChangeLocale = vi.fn((next: string) => {
+      localStorage.setItem("admin-locale", next);
+    });
+
+    function Harness() {
+      const [loc, setLoc] = React.useState("az");
+      return React.createElement(I18nProvider, {
+        locale: loc,
+        children: React.createElement(AdminSignInPage, {
+          bootstrapAvailable: false,
+          adminLocale: loc,
+          onChangeLocale: (next: string) => {
+            onChangeLocale(next);
+            setLoc(next);
+          },
+          onLoginSuccess: vi.fn(),
+        }),
+      });
+    }
+
+    render(React.createElement(Harness));
+
+    const azBtn = screen.getByRole("button", { name: /Azərbaycan/ });
+    const ruBtn = screen.getByRole("button", { name: /Rus/ });
+    expect(azBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(ruBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByText("EN")).toBeNull();
+
+    fireEvent.click(ruBtn);
+
+    expect(onChangeLocale).toHaveBeenCalledWith("ru");
+    expect(localStorage.getItem("admin-locale")).toBe("ru");
+    expect(screen.getByRole("button", { name: /Русский/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("Касса, склад и витрина в одном месте.")).toBeTruthy();
+  });
 });

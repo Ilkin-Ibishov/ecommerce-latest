@@ -111,6 +111,13 @@ function AdminLayoutInner({
         storeName={storeName}
         logoUrl={logoUrl}
         expired={sessionExpired}
+        adminLocale={adminLocale}
+        onChangeLocale={(locale) => {
+          try {
+            localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+          } catch { /* localStorage unavailable */ }
+          setAdminLocale(locale);
+        }}
         onLoginSuccess={() => {
           setAuthStatus("checking");
           void verifySession();

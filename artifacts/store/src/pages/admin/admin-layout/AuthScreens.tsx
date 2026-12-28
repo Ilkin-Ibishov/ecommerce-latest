@@ -110,6 +110,8 @@ export function AdminSignInScreen(props: {
   storeName?: string;
   logoUrl?: string | null;
   expired?: boolean;
+  adminLocale?: string;
+  onChangeLocale?: (locale: string) => void;
 }) {
   return <AdminSignInPage {...props} />;
 }
