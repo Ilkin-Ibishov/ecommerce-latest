@@ -1,6 +1,6 @@
 ---
 name: openapi-codegen
-description: Regenerates the frontend API hooks and Zod schemas with Orval from lib/api-spec/openapi.yaml. Use when changing the OpenAPI spec or a backend endpoint contract.
+description: Regenerates the API TypeScript types and Zod schemas with Orval from lib/api-spec/openapi.yaml. Use when changing the OpenAPI spec or a backend endpoint contract.
 ---
 
 # OpenAPI Codegen Workflow
@@ -24,7 +24,8 @@ pnpm --filter @workspace/api-spec run codegen
 ## Generated Outputs
 
 The codegen command updates files in:
-- `lib/api-client-react/` — React Query hooks and fetchers used by `artifacts/store`
+- `lib/api-client-react/src/generated/api.schemas.ts` — TypeScript types only (schemas-only since #746; the
+  hooks file is deleted after generation). The store calls the API through `lib/api-client.ts`.
 - `lib/api-zod/` — Zod schemas used by `artifacts/api-server` for request validation
 
 ## Verification Steps

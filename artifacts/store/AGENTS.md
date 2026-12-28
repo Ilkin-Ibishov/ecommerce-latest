@@ -20,7 +20,13 @@ React + TypeScript + Vite, Tailwind, shadcn/ui (Radix + CVA), wouter routing, Ta
 - **Admin lists** use `useAdminList` + `<DataTable>`, `<Pagination>`, `<SearchInput>`,
   `<TableEmptyState>`. The hook owns the 350 ms debounce, so pass `debounceMs={0}` to `<SearchInput>`.
   Destructive actions confirm with `useConfirm()` + `<ConfirmDialog>`.
-- **API**: generated hooks from `@workspace/api-client-react`, or `apiUrl()` from `lib/api.ts`.
+- **API**: `@workspace/api-client-react` holds types only (no hooks). Call through `lib/api-client.ts`:
+  `adminFetch`/`adminJson` (`lib/admin-fetch.ts`) in admin, `userFetch` (`lib/user-fetch.ts`) for a shopper,
+  `apiUrl()` for public reads. TanStack Query defaults: `lib/query-defaults.ts`.
+- **Shared helpers, never re-implemented:** shopper session `useStorefrontAuth()` (`lib/auth/storefront-auth.tsx`,
+  no own `supabase.auth` listener), `formatDate`/`dateLocaleFor` (`lib/format-date.ts`), `formatAzn`
+  (`lib/format-money.ts`), domain rules from `@workspace/common`. Sentry and PostHog start late via
+  `lib/deferred-telemetry.ts`; never init them on the critical path.
 - **New screens use the base parts** in `src/components/ui/` (slice P): `Field` + `Input`/`Textarea`/`NativeSelect`
   (sizes default, `sm`, `touch` for the till and phone), `Checkbox`, `Switch`, `SegmentedControl` (pick one of a
   few), `Notice` (info/success/warning/danger), `Money` / `formatAzn` for every amount, `Badge` success/warning.
