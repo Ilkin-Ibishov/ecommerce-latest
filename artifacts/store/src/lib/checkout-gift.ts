@@ -59,3 +59,11 @@ export function giftBody(gift: GiftForm, module: GiftModule | undefined, buyerNa
     call_first: gift.callFirst,
   };
 }
+
+/**
+ * #763: a gift the sender pays for is paid in advance; the payment section and the sticky total bar both read this,
+ * so they never disagree. The recipient pays only when the shop allows it (same rule as giftBody).
+ */
+export function giftPrepaid(asGift: boolean, gift: GiftForm, module: GiftModule | undefined): boolean {
+  return asGift && (module?.recipient_can_pay ? gift.payer : "sender") === "sender";
+}
