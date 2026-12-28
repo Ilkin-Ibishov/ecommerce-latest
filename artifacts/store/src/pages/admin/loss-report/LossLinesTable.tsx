@@ -1,7 +1,7 @@
 import { useI18n } from "@/lib/i18n/context";
 import { Money } from "@/components/ui/money";
 import { WRITE_OFF_REASONS } from "@/lib/stock-items-error";
-import type { LossLine } from "./group";
+import { countsUnits, type LossLine } from "./group";
 
 /** The label of a write-off reason code; a code outside the six (notes written before S4) reads as "other". */
 export function reasonLabel(t: (key: string) => string, reason: string | null): string {
@@ -31,7 +31,7 @@ export function LossLinesTable({ caption, lines }: { caption: string; lines: Los
             <tr key={`${line.kind}|${line.reason ?? ""}`} className="border-b border-border last:border-0">
               <td className="px-4 py-2">{t(`Admin.StockLoss.kind_${line.kind}`)}</td>
               <td className="px-4 py-2 text-muted-foreground">{reasonLabel(t, line.reason)}</td>
-              <td className="px-4 py-2 text-right tabular-nums">{line.units}</td>
+              <td className="px-4 py-2 text-right tabular-nums">{countsUnits(line.kind) ? line.units : "—"}</td>
               <td className="px-4 py-2 text-right">
                 <Money value={line.value} />
               </td>

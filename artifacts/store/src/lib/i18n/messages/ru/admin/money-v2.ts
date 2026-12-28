@@ -64,6 +64,7 @@ export default {
     rcCogs: "Закупочная стоимость товаров",
     rcExpenses: "Расходы",
     rcCommission: "Комиссия банка",
+    rcDebtWrittenOff: "Списанный долг",
     rcLeft: "Осталось прибыли",
     cmpTitle: "Сравнение с прошлым периодом",
     cmpWith: "С периодом {range}",

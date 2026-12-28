@@ -3,10 +3,12 @@ import { useI18n } from "@/lib/i18n/context";
 import { EXPENSE_CATEGORIES, type ExpenseCategory, type MoneySummary } from "./money-api";
 
 // "Pul hara getdi" (canvas P4/P6): the period as a receipt, no chart. Sales, then what came off them, then what was
-// left. The lines add up: net_profit = revenue − cogs − expenses − bank commission (received and estimated).
+// left. The lines add up: net_profit = revenue − cogs − expenses − written-off debt (#782) − bank commission (received
+// and estimated).
 export function ProfitReceipt({ summary, onAddExpense }: { summary: MoneySummary; onAddExpense?: () => void }) {
   const { t } = useI18n();
   const commission = Number(summary.commission_actual) + Number(summary.commission_estimated);
+  const debtWrittenOff = Number(summary.debt_written_off ?? 0);
   const categories = (Object.keys(summary.expenses) as ExpenseCategory[])
     .filter((c) => Number(summary.expenses[c] ?? 0) !== 0)
     .sort((a, b) => Number(summary.expenses[b]) - Number(summary.expenses[a]));
@@ -30,6 +32,9 @@ export function ProfitReceipt({ summary, onAddExpense }: { summary: MoneySummary
             </ul>
           )}
         </div>
+        {debtWrittenOff !== 0 && (
+          <div className={line}><dt className="text-ink">{t("Admin.MoneyV2.rcDebtWrittenOff")}</dt><dd><Money value={-debtWrittenOff} className="text-ink" /></dd></div>
+        )}
         {commission !== 0 && (
           <div className={line}><dt className="text-ink">{t("Admin.MoneyV2.rcCommission")}</dt><dd><Money value={-commission} className="text-ink" /></dd></div>
         )}

@@ -3660,6 +3660,7 @@ export const LossReportRowKind = {
   void: 'void',
   courier_not_returned: 'courier_not_returned',
   courier_waived: 'courier_waived',
+  debt_write_off: 'debt_write_off',
 } as const;
 
 export interface LossReportRow {

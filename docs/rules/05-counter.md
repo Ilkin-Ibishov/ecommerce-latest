@@ -80,8 +80,9 @@ Status letters and sources: `docs/business-rules.md`.
 - D A debt sale is revenue and profit on the day of the sale, and its stock leaves then. Its unpaid part is not in
   expected cash or the bank balance until it is paid. Repayment is recorded on the customer card: amount, method
   (cash, card terminal or kartdan karta), who took it. Part payments are allowed and pay the oldest debt first. Only
-  the owner can write a debt off, with a reason; the write-off shows as a loss in reports and the sale stays as it
-  was. No reminders are sent (§1, no automation) [Claude, on Ilkin's yes to the persona's proposal].
+  the owner can write a debt off, with a reason; the write-off shows as a loss in reports (a loss report row on the
+  owner, and a line taken off net profit on the money page; a reversed write-off counts in neither, #782) and the sale
+  stays as it was. No reminders are sent (§1, no automation) [Claude, on Ilkin's yes to the persona's proposal].
 - D Returns within 14 days, found by receipt or order number. Per line: quantity and reason. A broken item's reason is "faulty"
   (a defect it came with) or "damaged" (broken after the sale); neither goes back to stock (written off at cost),
   and the loss report shows the two apart so a product that keeps coming back faulty is visible [delegated 2026-12-13, stock audit follow-up]. Refund in cash from the box, on the card terminal or by kartdan karta; for an online

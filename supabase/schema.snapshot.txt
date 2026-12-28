@@ -7659,10 +7659,20 @@ AS $function$
     CROSS JOIN bounds b
     WHERE e.store_id = b.store_id
       AND e.kind IN ('not_returned', 'waived') AND e.created_at >= b.t0 AND e.created_at < b.t1
+  ), debts AS (
+    -- #782 (§5): a customer's debt the owner wrote off, on the owner's row; a reversed write-off is not a loss.
+    SELECT e.actor_id, 'debt_write_off'::text AS kind, NULL::text AS reason, 0::numeric AS units, e.amount AS value
+    FROM public.counter_debt_entries e
+    CROSS JOIN bounds b
+    WHERE e.store_id = b.store_id
+      AND e.kind = 'write_off' AND e.created_at >= b.t0 AND e.created_at < b.t1
+      AND NOT EXISTS (SELECT 1 FROM public.counter_debt_entries r
+                      WHERE r.store_id = b.store_id AND r.reverses_entry_id = e.id)
   ), all_rows AS (
     SELECT m.actor_id, m.kind, m.reason, m.units, m.value FROM moves m
     UNION ALL SELECT v.actor_id, v.kind, v.reason, v.units, v.value FROM voids v
     UNION ALL SELECT c.actor_id, c.kind, c.reason, c.units, c.value FROM courier c
+    UNION ALL SELECT d.actor_id, d.kind, d.reason, d.units, d.value FROM debts d
   )
   SELECT a.actor_id, a.kind, a.reason, sum(a.units), sum(a.value)
   FROM all_rows a
@@ -8811,6 +8821,7 @@ DECLARE
   v_refunds jsonb;
   v_expenses jsonb;
   v_exp_total numeric;
+  v_debt_wo numeric;
   v_comm_actual numeric;
   v_comm_est numeric;
   v_in jsonb;
@@ -8899,6 +8910,12 @@ BEGIN
     GROUP BY x.category
   ) t;
 
+  -- #782 (§5): a debt the owner wrote off is a loss of its day; the sale stays as it was, so revenue does not change.
+  SELECT COALESCE(sum(e.amount), 0) INTO v_debt_wo
+  FROM public.counter_debt_entries e
+  WHERE e.store_id = v_store AND e.kind = 'write_off' AND public.money_day(e.created_at) BETWEEN p_from AND p_to
+    AND NOT EXISTS (SELECT 1 FROM public.counter_debt_entries r WHERE r.store_id = v_store AND r.reverses_entry_id = e.id);
+
   -- Commission is a cost of the day the card money was taken: a payout's commission is split over the days it covers;
   -- card money not received yet (or from before the bank was started) is estimated at the rate, day by day.
   SELECT COALESCE(sum(pd.commission), 0) INTO v_comm_actual FROM public.bank_payout_days(v_store) pd
@@ -8968,7 +8985,8 @@ BEGIN
     'commission_actual', v_comm_actual,
     'commission_estimated', v_comm_est,
     'commission_pct', v_rate,
-    'net_profit', v_gross - v_exp_total - v_comm_actual - v_comm_est,
+    'debt_written_off', v_debt_wo,
+    'net_profit', v_gross - v_exp_total - v_debt_wo - v_comm_actual - v_comm_est,
     'lines_without_cost', (v_till ->> 'lines_without_cost')::integer + (v_online ->> 'lines_without_cost')::integer,
     'money_in', v_in,
     'money_in_by_day', v_days);

@@ -60,6 +60,8 @@ export interface MoneySummary {
   expenses_total: number;
   commission_actual: number;
   commission_estimated: number;
+  /** #782 (§5): customer debt the owner wrote off in the period; already taken off net_profit. */
+  debt_written_off?: number;
   net_profit: number;
   lines_without_cost: number;
   money_in: Record<string, number>;
