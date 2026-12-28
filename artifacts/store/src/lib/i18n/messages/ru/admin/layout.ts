@@ -68,7 +68,7 @@ const part = {
     brandWordmark: "satio",
     asideTitle: "Касса, склад и витрина в одном месте.",
     asideSubtitle: "Вы входите по телефону и паролю. Код в WhatsApp приходит только при первом входе и если забыли пароль.",
-    asideHelp: "Нужна помощь: WhatsApp +994 55 000 00 00",
+    asideHelp: "Нужна помощь: WhatsApp {phone}",
     storeBadgeSuffix: "админ",
     sessionExpired: "Сессия завершена. Войдите снова в целях безопасности.",
     title: "Войдите",

@@ -66,7 +66,7 @@ export default {
     brandWordmark: "satio",
     asideTitle: "Kassa, anbar və vitrin bir yerdə.",
     asideSubtitle: "Telefon və parolla daxil olursunuz. WhatsApp kodu yalnız ilk girişdə və parolu unutduqda gəlir.",
-    asideHelp: "Kömək lazımdırsa: WhatsApp +994 55 000 00 00",
+    asideHelp: "Kömək lazımdırsa: WhatsApp {phone}",
     storeBadgeSuffix: "admin",
     sessionExpired: "Sessiya bitdi. Təhlükəsizlik üçün yenidən daxil olun.",
     title: "Daxil olun",
