@@ -1,4 +1,5 @@
 import type { createClient } from "@/lib/supabase/client";
+import { summarizeAvailability } from "@/lib/storefront/option-choice";
 
 /**
  * Storefront Supabase reads (audit D6, issue #153): the table, select string and filters used by the
@@ -39,6 +40,21 @@ export function selectAvailabilityForProducts(supabase: Client, productIds: stri
     .from("product_variant_public_availability")
     .select("product_id, available_quantity")
     .in("product_id", productIds);
+}
+
+/** Prices of the active (not archived) variants of the listed products. */
+export function selectActivePricesForProducts(supabase: Client, productIds: string[]) {
+  return supabase.from("product_variants").select("product_id, price").in("product_id", productIds).is("archived_at", null);
+}
+
+/** What a product card needs beyond the product row: stock, variant count and the "from" price. */
+export async function fetchListingSummary(supabase: Client, productIds: string[]) {
+  if (productIds.length === 0) return summarizeAvailability([]);
+  const [availability, prices] = await Promise.all([
+    selectAvailabilityForProducts(supabase, productIds),
+    selectActivePricesForProducts(supabase, productIds),
+  ]);
+  return summarizeAvailability(availability.data ?? [], prices.data ?? []);
 }
 
 export function selectInStockProductIds(supabase: Client) {

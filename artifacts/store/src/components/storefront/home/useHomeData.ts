@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api-client";
 import { createClient } from "@/lib/supabase/client";
 import { fetchPublicCategories, buildMenu } from "@/lib/queries/public-categories";
-import { selectHomeShelf, selectDealOfTheDay, selectAvailabilityForProducts } from "@/lib/queries/storefront-reads";
-import { summarizeAvailability } from "@/lib/storefront/option-choice";
+import { selectHomeShelf, selectDealOfTheDay, fetchListingSummary } from "@/lib/queries/storefront-reads";
 import type { BrandEntry } from "./BrandStrip";
 
 /**
@@ -47,10 +46,8 @@ export function useHomeData(configured: boolean) {
       ];
 
       if (allProductIds.length > 0) {
-        const { data: availRows } = await selectAvailabilityForProducts(supabase, allProductIds);
+        const summary = await fetchListingSummary(supabase, allProductIds);
         if (cancelled) return;
-
-        const summary = summarizeAvailability(availRows ?? []);
 
         const enrich = (list: any[]) =>
           list.map((p) => {
@@ -61,6 +58,7 @@ export function useHomeData(configured: boolean) {
               stock: avail,
               availableStock: avail,
               variantCount: sum?.variantCount ?? 0,
+              fromPrice: sum?.fromPrice,
             };
           });
 

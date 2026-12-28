@@ -34,6 +34,7 @@ ProductCard: {
   outOfStock: "Stokda yoxdur",
   addToCart: "Səbətə əlavə et",
   chooseOptions: "Seçim et",
+  priceFrom: "{amount} AZN-dən",
   installment: "Ayda {amount} AZN — {months} aya",
   onlyLeft: "Yalnız {count} ədəd qalıb",
   sale: "ENDİRİM",
