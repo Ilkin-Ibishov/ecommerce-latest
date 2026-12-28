@@ -73,6 +73,7 @@ export default {
     commissionRate: "Комиссия: {pct}%",
     cardDaysTitle: "Дни по картам",
     refundDebt: "Списано с долга покупателя",
+    refundWriteOff: "Снято со списанного долга",
     returnedGoods: "Возвращённые товары",
     returnedFees: "Возвращённая плата за доставку",
     moneyBackTitle: "Деньги, возвращённые по возвратам",

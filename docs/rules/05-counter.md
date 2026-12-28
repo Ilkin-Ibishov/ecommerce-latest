@@ -93,9 +93,14 @@ Status letters and sources: `docs/business-rules.md`.
   repaired or exchanged under the consumer law with no 14-day limit. Engraved or personalised items and services
   are not returned for change of mind [delegated 2026-12-13].
 - D A refund goes back the way the customer paid: card to card, cash to cash, kartdan karta to kartdan karta. A
-  return of a debt sale first lowers the debt; only the part already paid goes back as money. A line bought with a
-  coupon refunds what was actually paid for it [delegated 2026-12-13; kartdan karta and debt Ilkin 2026-12-13, persona
-  review].
+  return of a debt sale first lowers the debt; only the part already paid goes back as money. A written-off debt was
+  never paid: the part of the sale the owner wrote off comes off the write-off first (no money), then the debt still
+  owed is lowered, then the rest goes back as money. Repayments and write-offs are matched to the customer's sales
+  oldest first, a sale's own returns taken off it first. The loss drops by the written-off part on the return's day,
+  each write-off is used once, and a write-off or repayment can no longer be reversed once a later return of the
+  customer's debt sale posted or when that would move a write-off a return already used [#807, Claude at Ilkin's
+  ask 2026-12-28]. A line bought with a coupon refunds what was actually paid for it [delegated 2026-12-13; kartdan
+  karta and debt Ilkin 2026-12-13, persona review].
 - B Built in S11 (returns list, new return, return page; links on the till receipt, the sales list and the order
   page): the rules above, a seller's return waiting for the owner, the debt leg first, cash refunds out of the till
   box, the fee with a whole-order return, a transfer back on a cancelled or refused prepaid order, a voided sale

@@ -4,7 +4,7 @@ import { orderNo } from "@workspace/common";
 
 export type ReturnReason = "change_of_mind" | "faulty" | "damaged";
 export type ReturnStatus = "posted" | "needs_owner" | "rejected";
-export type RefundMethod = "cash" | "card" | "card_to_card" | "debt";
+export type RefundMethod = "cash" | "card" | "card_to_card" | "debt" | "write_off";
 
 export const RETURN_REASONS: readonly ReturnReason[] = ["change_of_mind", "faulty", "damaged"];
 
@@ -138,6 +138,7 @@ export const REFUND_LABEL: Record<RefundMethod, string> = {
   card: "Admin.Returns.refundCard",
   card_to_card: "Admin.Returns.refundCardToCard",
   debt: "Admin.Returns.refundDebt",
+  write_off: "Admin.Returns.refundWriteOff", // #807: no money, off a written-off debt
 };
 
 export const STATUS_LABEL: Record<ReturnStatus, string> = {

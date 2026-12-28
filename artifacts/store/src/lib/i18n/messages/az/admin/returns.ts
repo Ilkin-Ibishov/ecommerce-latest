@@ -41,6 +41,7 @@ const part = {
     refundCard: "Kart",
     refundCardToCard: "Kartdan karta",
     refundDebt: "Müştərinin borcunu azaldır",
+    refundWriteOff: "Silinmiş borcdan çıxılır, pul verilmir",
     feeIncluded: "Çatdırılma haqqı {n} AZN daxildir: bütün sifariş qaytarılıb.",
     waitsForOwner: "Bu qaytarma təsdiq gözləyəcək. Stok və pul yalnız təsdiqdən sonra hərəkət edir.",
     movesAtApproval: "Stok və pul təsdiqlənəndə hərəkət edir.",

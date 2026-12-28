@@ -32,12 +32,14 @@ export const MONEY_IN_KEYS = {
   bank_transfer: "Admin.Money.inBankTransfer",
 } as const satisfies Record<string, TranslationKey>;
 
-/** Money given back on returns, by method; a debt refund is taken off the customer's debt, not paid out. */
+/** Money given back on returns, by method; a debt refund is taken off the customer's debt and a write_off one off a
+ * written-off debt (#807): neither is paid out. */
 export const REFUND_KEYS = {
   cash: "Admin.Money.inCash",
   card: "Admin.Money.inCard",
   card_to_card: "Admin.Money.inCardToCard",
   debt: "Admin.Money.refundDebt",
+  write_off: "Admin.Money.refundWriteOff",
 } as const satisfies Record<string, TranslationKey>;
 
 export const CHECK_REASONS = {
