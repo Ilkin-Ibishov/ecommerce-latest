@@ -64,6 +64,7 @@ export default {
     rcCogs: "Cost of goods",
     rcExpenses: "Expenses",
     rcCommission: "Bank commission",
+    rcDebtWrittenOff: "Debt written off",
     rcLeft: "Profit left",
     cmpTitle: "Compared with the period before",
     cmpWith: "With {range}",

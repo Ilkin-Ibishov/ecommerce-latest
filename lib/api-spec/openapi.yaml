@@ -14268,7 +14268,7 @@ components:
           nullable: true
         kind:
           type: string
-          enum: [till_correction, stocktake_down, stocktake_up, write_off, void, courier_not_returned, courier_waived]
+          enum: [till_correction, stocktake_down, stocktake_up, write_off, void, courier_not_returned, courier_waived, debt_write_off]
         reason:
           type: string
           nullable: true

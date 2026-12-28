@@ -56,7 +56,7 @@ const part = {
     grandTotal: "Period totals by kind",
     courierRow: "Courier",
     unknownStaff: "Unknown staff member",
-    valueNote: "Value is the cost kept on each movement; for voids and courier items it is the amount.",
+    valueNote: "Value is the cost kept on each movement; for voids, courier items and written-off debt it is the amount.",
     voidNote: "A voided sale sits on the row of the seller who made it; whoever holds the “Approve returns” permission voids it.",
     kind_till_correction: "Till correction",
     kind_stocktake_down: "Count: short",
@@ -65,6 +65,7 @@ const part = {
     kind_void: "Voided till sale",
     kind_courier_not_returned: "Courier did not return",
     kind_courier_waived: "Courier debt waived",
+    kind_debt_write_off: "Customer debt written off",
   },
 } satisfies Partial<MessageSchema["Admin"]>;
 

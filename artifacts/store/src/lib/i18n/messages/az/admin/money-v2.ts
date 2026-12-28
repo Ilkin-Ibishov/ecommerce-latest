@@ -64,6 +64,7 @@ export default {
     rcCogs: "Malların alış qiyməti",
     rcExpenses: "Xərclər",
     rcCommission: "Bank komissiyası",
+    rcDebtWrittenOff: "Silinmiş borc",
     rcLeft: "Qazanc qaldı",
     cmpTitle: "Əvvəlki dövrlə müqayisə",
     cmpWith: "{range} ilə",

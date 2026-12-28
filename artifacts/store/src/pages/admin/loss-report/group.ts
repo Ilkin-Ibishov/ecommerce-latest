@@ -28,7 +28,11 @@ const KIND_ORDER: ReadonlyArray<LossReportRow["kind"]> = [
   "void",
   "courier_not_returned",
   "courier_waived",
+  "debt_write_off",
 ];
+
+/** #782: a written-off customer debt is money, not goods, so its row has no unit count. */
+export const countsUnits = (kind: LossReportRow["kind"]): boolean => kind !== "debt_write_off";
 
 function byKindThenReason(a: LossLine, b: LossLine): number {
   const k = KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind);

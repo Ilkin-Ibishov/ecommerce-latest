@@ -835,7 +835,7 @@ export const GetLossReportResponse = zod.object({
   "rows": zod.array(zod.object({
   "actor_id": zod.string().nullable().describe('The staff member; null on the courier row'),
   "actor_name": zod.string().nullish(),
-  "kind": zod.enum(['till_correction', 'stocktake_down', 'stocktake_up', 'write_off', 'void', 'courier_not_returned', 'courier_waived']),
+  "kind": zod.enum(['till_correction', 'stocktake_down', 'stocktake_up', 'write_off', 'void', 'courier_not_returned', 'courier_waived', 'debt_write_off']),
   "reason": zod.string().nullish().describe('Write-off reason code (other for notes written before S4)'),
   "units": zod.number(),
   "value": zod.number()
