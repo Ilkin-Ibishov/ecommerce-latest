@@ -378,6 +378,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       items={placedItems}
       isPickup={isPickup}
       when={orderTimeText(placedSchedule, locale, t)}
+      giftPayer={asGift ? (prepaid ? "sender" : "recipient") : null}
     />
   );
 
