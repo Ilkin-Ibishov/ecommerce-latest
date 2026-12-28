@@ -11589,6 +11589,14 @@ components:
           type: string
           pattern: "^(0|[1-9][0-9]?|[1-6][0-9]{2}|7[01][0-9]|720)$"
           description: "#617. Minutes from now before a window may start, 0 to 720. 120 when unset."
+        recipient_orders_enabled:
+          type: string
+          enum: ["true", "false"]
+          description: "#287. Shoppers can send an order as a gift. Off when unset."
+        recipient_pays_enabled:
+          type: string
+          enum: ["true", "false"]
+          description: "#287. The recipient of a gift may pay at the door. Off when unset."
     WhatsappCredentialsInput:
       type: object
       properties:

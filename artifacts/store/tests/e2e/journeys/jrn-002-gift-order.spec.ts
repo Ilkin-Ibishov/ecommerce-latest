@@ -31,7 +31,7 @@ test.describe("JRN-002 Customer sends a gift to someone else (gift mode, prepaid
     const store = await createJourneyStore("002", "Jrn Gül");
     const [owner, customer] = await Promise.all([createStoreUser(store, "admin"), createStoreUser(store, "customer")]);
     await addBakuDelivery(store, owner);
-    // Precondition through the service client: the owner's switch in Settings > Gift does not save (#819, last test).
+    // Precondition through the service client; Settings > Gift has its own test below (#819).
     const on = await store.db.from("store_settings").insert({ store_id: store.id, key: "recipient_orders_enabled", value: "true" });
     expect(on.error).toBeNull();
     const own = await apiAs<{ id: string }[]>(store, customer, "POST", "/profile/addresses",
@@ -140,15 +140,10 @@ test.describe("JRN-002 Customer sends a gift to someone else (gift mode, prepaid
     await toggle.click();
     const res = await saved;
     const body = await res.text();
-    await knownBug("#819", async () => expect(res.status(), `PATCH /admin/settings ${res.request().postData()} → ${body}`).toBe(200));
-    // Today the API refuses the key; once it saves, the switch and the shop window must agree with it.
-    if (res.status() === 200) {
-      await expect(toggle).toBeChecked();
-      const site = await apiAs<{ gift: { enabled: boolean } }>(store, null, "GET", "/site-settings");
-      expect(site.body.gift.enabled).toBe(true);
-    } else {
-      expect(body, "the refusal is the one #819 describes").toContain("recipient_orders_enabled");
-    }
+    expect(res.status(), `PATCH /admin/settings ${res.request().postData()} → ${body}`).toBe(200);
+    await expect(toggle).toBeChecked();
+    const site = await apiAs<{ gift: { enabled: boolean } }>(store, null, "GET", "/site-settings");
+    expect(site.body.gift.enabled).toBe(true);
     await desk.context.close();
   });
 });

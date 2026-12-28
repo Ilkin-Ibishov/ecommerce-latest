@@ -3044,7 +3044,9 @@ export const UpdateStoreSettingsBody = zod.object({
   "delivery_working_days": zod.string().regex(updateStoreSettingsBodyDeliveryWorkingDaysRegExp).optional().describe('#506. The weekdays the store delivers and hands over orders, Monday is 1, such as 1,2,3,4,5. All seven when unset.'),
   "delivery_failed_owner_whatsapp": zod.enum(['true', 'false']).optional().describe('#496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset.'),
   "delivery_slots_enabled": zod.enum(['true', 'false']).optional().describe('#617. The customer picks one of the store\'s delivery or pickup hours after the day. Off when unset.'),
-  "delivery_slot_lead_minutes": zod.string().regex(updateStoreSettingsBodyDeliverySlotLeadMinutesRegExp).optional().describe('#617. Minutes from now before a window may start, 0 to 720. 120 when unset.')
+  "delivery_slot_lead_minutes": zod.string().regex(updateStoreSettingsBodyDeliverySlotLeadMinutesRegExp).optional().describe('#617. Minutes from now before a window may start, 0 to 720. 120 when unset.'),
+  "recipient_orders_enabled": zod.enum(['true', 'false']).optional().describe('#287. Shoppers can send an order as a gift. Off when unset.'),
+  "recipient_pays_enabled": zod.enum(['true', 'false']).optional().describe('#287. The recipient of a gift may pay at the door. Off when unset.')
 })
 
 export const UpdateStoreSettingsResponse = zod.object({

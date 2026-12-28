@@ -1696,6 +1696,28 @@ export const UpdateStoreSettingsRequestDeliverySlotsEnabled = {
   false: 'false',
 } as const;
 
+/**
+ * #287. Shoppers can send an order as a gift. Off when unset.
+ */
+export type UpdateStoreSettingsRequestRecipientOrdersEnabled = typeof UpdateStoreSettingsRequestRecipientOrdersEnabled[keyof typeof UpdateStoreSettingsRequestRecipientOrdersEnabled];
+
+
+export const UpdateStoreSettingsRequestRecipientOrdersEnabled = {
+  true: 'true',
+  false: 'false',
+} as const;
+
+/**
+ * #287. The recipient of a gift may pay at the door. Off when unset.
+ */
+export type UpdateStoreSettingsRequestRecipientPaysEnabled = typeof UpdateStoreSettingsRequestRecipientPaysEnabled[keyof typeof UpdateStoreSettingsRequestRecipientPaysEnabled];
+
+
+export const UpdateStoreSettingsRequestRecipientPaysEnabled = {
+  true: 'true',
+  false: 'false',
+} as const;
+
 export interface UpdateStoreSettingsRequest {
   brand_banner_enabled?: UpdateStoreSettingsRequestBrandBannerEnabled;
   /** @pattern ^[1-9][0-9]*$ */
@@ -1736,6 +1758,10 @@ export interface UpdateStoreSettingsRequest {
      * @pattern ^(0|[1-9][0-9]?|[1-6][0-9]{2}|7[01][0-9]|720)$
      */
   delivery_slot_lead_minutes?: string;
+  /** #287. Shoppers can send an order as a gift. Off when unset. */
+  recipient_orders_enabled?: UpdateStoreSettingsRequestRecipientOrdersEnabled;
+  /** #287. The recipient of a gift may pay at the door. Off when unset. */
+  recipient_pays_enabled?: UpdateStoreSettingsRequestRecipientPaysEnabled;
 }
 
 export interface WhatsappCredentialsInput {
