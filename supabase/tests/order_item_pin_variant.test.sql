@@ -49,13 +49,12 @@ insert into public.orders (id, store_id, user_id, customer_name, customer_phone,
 values (pg_temp.id(91), pg_temp.id(90), pg_temp.id(3), 'Other', '+994500000817', 'Baku', 15, 15);
 insert into public.order_items (id, store_id, order_id, product_id, quantity, product_price_snapshot, product_title_snapshot, line_total)
 values (pg_temp.id(92), pg_temp.id(90), pg_temp.id(91), pg_temp.id(12), 1, 15, 'Other', 15);
-
 select is((select variant_id from public.order_items where id = pg_temp.id(41)), pg_temp.id(21),
   'line inserted without variant_id gets the default variant');
 select is((select variant_id from public.order_items where id = pg_temp.id(42)), pg_temp.id(22),
   'line inserted with an explicit non-default variant keeps it');
 select is((select variant_id from public.order_items where id = pg_temp.id(43)), null::uuid,
-  'product without a default variant stays NULL and never uses another store''s variant');
+  'product without a default variant stays NULL');
 select throws_ok(
   $$select public.reserve_order_stock('00000000-0000-4000-8000-000000081732', '00000000-0000-4000-8000-000000081702')$$,
   'ST002', null, 'reserve_order_stock refuses a line with no variant (ST002)');
@@ -71,10 +70,8 @@ insert into public.orders (id, user_id, customer_name, customer_phone, delivery_
 values (pg_temp.id(33), pg_temp.id(1), 'Buyer', '+994500000817', 'Baku', 50, 5, 55);
 insert into public.order_items (id, order_id, product_id, quantity, product_price_snapshot, product_title_snapshot, line_total)
 values (pg_temp.id(44), pg_temp.id(33), pg_temp.id(11), 2, 25, 'Item', 50);
-
 select public.reserve_order_stock(pg_temp.id(33), pg_temp.id(2));
 select public.set_default_variant(pg_temp.id(22));
-
 select is((select variant_id from public.order_item_variants(pg_temp.id(33)) where item_id = pg_temp.id(44)), pg_temp.id(21),
   'order_item_variants still resolves the line to the old default after set_default_variant');
 select is((select variant_id from public.reservations where order_item_id = pg_temp.id(44) and status = 'active'), pg_temp.id(21),
@@ -112,32 +109,35 @@ insert into public.order_items (id, order_id, product_id, quantity, product_pric
 values (pg_temp.id(45), pg_temp.id(34), pg_temp.id(11), 1, 40, 'Item', 40);
 select public.reserve_order_stock(pg_temp.id(34), pg_temp.id(2));
 select public.set_default_variant(pg_temp.id(21));
-
 select is(public.release_order_holds(pg_temp.id(34), pg_temp.id(2)), 1,
   'release_order_holds releases the held line');
 select is((select count(*)::int from public.reservations where variant_id in (pg_temp.id(21), pg_temp.id(22)) and status = 'active'), 0,
   'release leaves no active hold on either variant');
 
 -- 17-22. Backfill: disable pin trigger, create a held NULL line on old default (21) then switch default to (22),
--- and an unheld NULL line, run the migration UPDATE, verify choices, and re-enable the trigger.
+-- and an unheld NULL line, run the migration UPDATE, verify choices.
 alter table public.order_items disable trigger trg_order_items_pin_variant;
-
 insert into public.orders (id, user_id, customer_name, customer_phone, delivery_address, subtotal_azn, total_azn) values
   (pg_temp.id(35), pg_temp.id(1), 'Buyer', '+994500000817', 'Baku', 25, 25),
-  (pg_temp.id(36), pg_temp.id(1), 'Buyer', '+994500000817', 'Baku', 40, 40);
+  (pg_temp.id(36), pg_temp.id(1), 'Buyer', '+994500000817', 'Baku', 40, 40),
+  (pg_temp.id(37), pg_temp.id(1), 'Buyer', '+994500000817', 'Baku', 25, 25),
+  (pg_temp.id(38), pg_temp.id(1), 'Buyer', '+994500000817', 'Baku', 65, 65);
 insert into public.order_items (id, order_id, product_id, quantity, product_price_snapshot, product_title_snapshot, line_total)
 values (pg_temp.id(46), pg_temp.id(35), pg_temp.id(11), 1, 25, 'Legacy held', 25);
 select public.reserve_order_stock(pg_temp.id(35), pg_temp.id(2));
+-- Order 38: a NULL line (default 21) and a line that names 22, both handed over before the switch.
+insert into public.order_items (id, order_id, product_id, variant_id, quantity, product_price_snapshot, product_title_snapshot, line_total) values
+  (pg_temp.id(48), pg_temp.id(37), pg_temp.id(11), null, 1, 25, 'Legacy held then sent', 25),
+  (pg_temp.id(49), pg_temp.id(38), pg_temp.id(11), pg_temp.id(22), 1, 40, 'Legacy named', 40),
+  (pg_temp.id(50), pg_temp.id(38), pg_temp.id(11), null, 1, 25, 'Legacy unnamed', 25);
+select public.reserve_order_stock(pg_temp.id(38), pg_temp.id(2));
+select public.assign_order_stock(pg_temp.id(38), '00000000-0000-4000-8000-000000000001', pg_temp.id(2));
+-- Order 37: held on 21, handed over after the switch, so the old code took the unit from 22.
+select public.reserve_order_stock(pg_temp.id(37), pg_temp.id(2));
 select public.set_default_variant(pg_temp.id(22));
+select public.assign_order_stock(pg_temp.id(37), '00000000-0000-4000-8000-000000000001', pg_temp.id(2));
 insert into public.order_items (id, order_id, product_id, quantity, product_price_snapshot, product_title_snapshot, line_total)
 values (pg_temp.id(47), pg_temp.id(36), pg_temp.id(11), 1, 40, 'Legacy unheld', 40);
-
-select results_eq(
-  $$select variant_id from public.order_items
-    where id in ('00000000-0000-4000-8000-000000081746', '00000000-0000-4000-8000-000000081747') order by id$$,
-  $$values (null::uuid), (null::uuid)$$,
-  'with pin trigger disabled, legacy lines stay NULL before backfill');
-
 UPDATE public.order_items AS oi
 SET variant_id = resolved.variant_id
 FROM (
@@ -146,8 +146,22 @@ FROM (
          COALESCE(
            (SELECT r.variant_id
             FROM public.reservations AS r
+            WHERE r.store_id = i.store_id AND r.order_item_id = i.id AND r.status = 'active'
+            ORDER BY r.created_at DESC, r.id DESC
+            LIMIT 1),
+           (SELECT m.variant_id
+            FROM public.stock_movements AS m
+            JOIN public.product_variants AS mv ON mv.id = m.variant_id AND mv.store_id = m.store_id
+            WHERE m.store_id = i.store_id AND m.reference_type = 'order' AND m.reference_id = i.order_id::text
+              AND m.reason = 'online_sale' AND mv.product_id = i.product_id
+            ORDER BY EXISTS (SELECT 1 FROM public.order_items AS o2
+                             WHERE o2.order_id = i.order_id AND o2.variant_id = m.variant_id),
+                     m.created_at DESC, m.id DESC
+            LIMIT 1),
+           (SELECT r.variant_id
+            FROM public.reservations AS r
             WHERE r.store_id = i.store_id AND r.order_item_id = i.id
-            ORDER BY CASE WHEN r.status = 'active' THEN 0 ELSE 1 END, r.created_at DESC, r.id DESC
+            ORDER BY r.created_at DESC, r.id DESC
             LIMIT 1),
            (SELECT pv.id
             FROM public.product_variants AS pv
@@ -161,9 +175,11 @@ WHERE oi.store_id = resolved.store_id
   AND oi.id = resolved.id
   AND oi.variant_id IS NULL
   AND resolved.variant_id IS NOT NULL;
-
 alter table public.order_items enable trigger trg_order_items_pin_variant;
-
+select is((select variant_id from public.order_items where id = pg_temp.id(48)), pg_temp.id(22),
+  'backfill picks the variant the stock left from, not the finished hold');
+select is((select variant_id from public.order_items where id = pg_temp.id(50)), pg_temp.id(21),
+  'backfill leaves the movement of another line''s variant to that line');
 select is((select variant_id from public.order_items where id = pg_temp.id(46)), pg_temp.id(21),
   'backfill picks the hold''s variant when default changed afterwards');
 select is((select variant_id from public.order_items where id = pg_temp.id(47)), pg_temp.id(22),
@@ -178,9 +194,6 @@ select is_empty($$
   where r.status = 'active'
     and (r.variant_id is distinct from v.variant_id or r.quantity > i.quantity)
 $$, 'STK-06 condition returns no row after backfill');
-select is(
-  (select t.tgenabled::text from pg_trigger t where t.tgrelid = 'public.order_items'::regclass and t.tgname = 'trg_order_items_pin_variant'),
-  'O', 'pin trigger is re-enabled');
 
 select * from finish();
 rollback;

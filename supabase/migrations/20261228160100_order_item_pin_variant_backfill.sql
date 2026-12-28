@@ -1,8 +1,12 @@
 -- #817: backfill order_items.variant_id on existing lines where variant_id IS NULL.
--- Store with rows: each NULL-variant line takes the variant of its own reservation in the same store (active first,
--- then newest by created_at, then id) because that is the variant stock was held on; if the line has no reservation,
--- it takes its product's present default variant in the same store (matching what order_item_variants read before).
--- Lines that already have variant_id, or that have neither a reservation nor a default variant, are left unchanged.
+-- Store with rows: each NULL-variant line takes, in the same store, the first of:
+--   1. the variant of its active hold: the stock is still on the shelf, kept for it;
+--   2. the variant the order's online_sale movement took: after a default switch it can differ from the finished hold
+--      (the bug itself), and a return must go back to what really left. A variant another line of the order names
+--      comes last, because that movement is most likely the other line's;
+--   3. the variant of its newest finished hold;
+--   4. its product's present default variant (what order_item_variants read before).
+-- Lines that already have variant_id, or that have none of the four, are left unchanged.
 -- Store with no rows (or no NULL-variant lines): no row changes.
 
 UPDATE public.order_items AS oi
@@ -13,8 +17,22 @@ FROM (
          COALESCE(
            (SELECT r.variant_id
             FROM public.reservations AS r
+            WHERE r.store_id = i.store_id AND r.order_item_id = i.id AND r.status = 'active'
+            ORDER BY r.created_at DESC, r.id DESC
+            LIMIT 1),
+           (SELECT m.variant_id
+            FROM public.stock_movements AS m
+            JOIN public.product_variants AS mv ON mv.id = m.variant_id AND mv.store_id = m.store_id
+            WHERE m.store_id = i.store_id AND m.reference_type = 'order' AND m.reference_id = i.order_id::text
+              AND m.reason = 'online_sale' AND mv.product_id = i.product_id
+            ORDER BY EXISTS (SELECT 1 FROM public.order_items AS o2
+                             WHERE o2.order_id = i.order_id AND o2.variant_id = m.variant_id),
+                     m.created_at DESC, m.id DESC
+            LIMIT 1),
+           (SELECT r.variant_id
+            FROM public.reservations AS r
             WHERE r.store_id = i.store_id AND r.order_item_id = i.id
-            ORDER BY CASE WHEN r.status = 'active' THEN 0 ELSE 1 END, r.created_at DESC, r.id DESC
+            ORDER BY r.created_at DESC, r.id DESC
             LIMIT 1),
            (SELECT pv.id
             FROM public.product_variants AS pv
