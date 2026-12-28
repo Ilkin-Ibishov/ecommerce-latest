@@ -107,6 +107,7 @@ router.post("/admin/orders/manual", requireTeam, guard("POST /admin/orders/manua
   const quoted = await quoteOrder(db, {
     items: body.items as OrderItemInput[],
     couponCode: null,
+    channel: "manual",
     displayedTotal: body.displayed_total,
     displayedDeliveryFee: body.displayed_delivery_fee ?? undefined,
     city: body.city,

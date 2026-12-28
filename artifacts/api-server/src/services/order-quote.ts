@@ -20,6 +20,11 @@ export interface OrderQuoteInput {
   /** S10: the city and method chosen; required once the store has delivery methods (pickup needs no city, #508). */
   city?: string | null;
   deliveryMethodId?: string | null;
+  /**
+   * #772 (§2): "online" (default) sells only active products; "manual" (phone orders) also sells hidden ones, as at
+   * the till, and refuses only archived ones. The database checks the same (ST215 archived, ST216 hidden online).
+   */
+  channel?: "online" | "manual";
 }
 
 export type QuotedOrderItem = {
@@ -84,9 +89,11 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
   for (const item of items) {
     const product = productMap.get(item.product_id);
     if (!product) return { ok: false, status: 400, body: { error: `Product not found: ${item.product_id}` } };
-    // #658: only active products are sold online; the database refuses the rest too (ST215 / ST216).
-    if (((product as { status?: string }).status ?? "active") !== "active") {
-      return { ok: false, status: 409, body: { error: "product_not_for_sale", product_id: item.product_id } };
+    // #658, #772: only active products are sold online, hidden ones also by phone; the database refuses the rest
+    // too (ST215 / ST216).
+    const productStatus = (product as { status?: string }).status ?? "active";
+    if (input.channel === "manual" ? productStatus === "archived" : productStatus !== "active") {
+      return { ok: false, status: 409, body: { error: input.channel === "manual" ? "product_archived" : "product_not_for_sale", product_id: item.product_id } };
     }
 
     const variants = ((product as any).product_variants ?? []) as any[];

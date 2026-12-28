@@ -179,6 +179,7 @@ export default {
     err_idempotency_conflict: "Bu sifariş artıq başqa məlumatla saxlanılıb. Səhifəni yeniləyin.",
     err_void_reason_required: "Ləğv səbəbini yazın.",
     err_product_unavailable: "Bu məhsul satışda deyil.",
+    err_product_archived: "Bu məhsul arxivdədir və satılmır.",
     err_variant_not_found: "Məhsulun bu variantı tapılmadı.",
     err_not_found: "Tapılmadı.",
   },
