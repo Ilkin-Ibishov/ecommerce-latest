@@ -15,7 +15,7 @@ describe("verify_stock_integrity in CI (S4 AC 25)", () => {
   const workflow = read(".github/workflows/schema-replay.yml");
 
   it("rebuild.mjs runs the check after the pgTAP tests and after the API tests", () => {
-    const tests = rebuild.indexOf("runCli(STORE_TEST)");
+    const tests = rebuild.indexOf('runPgTap("supabase/tests")');
     const afterTests = rebuild.indexOf('verifyIntegrity("ecommerce-latest", "the pgTAP tests")');
     const api = rebuild.indexOf("await runApiTests(storeEnv)");
     const afterApi = rebuild.indexOf('verifyIntegrity("ecommerce-latest", "the API tests")');
@@ -24,14 +24,16 @@ describe("verify_stock_integrity in CI (S4 AC 25)", () => {
     expect(api).toBeGreaterThan(-1);
     expect(afterApi).toBeGreaterThan(api);
     expect(rebuild.indexOf('runDataInvariants("the API tests")')).toBeGreaterThan(afterApi);
-    expect(rebuild).toContain('import { verifyIntegrity, runDataInvariants } from "./data-invariants.mjs"');
+    expect(rebuild).toContain('import { verifyIntegrity, runPgTap, runDataInvariants } from "./data-invariants.mjs"');
     expect(runner).toContain('fs.readFileSync("scripts/db/verify-integrity.sql")');
     expect(runner).toMatch(/if \(r\.status !== 0\) throw new Error\(`verify_stock_integrity failed/);
   });
 
   it("#812: the data invariants fail on a failed rule, and the PR test job runs both checks after the E2E tests", () => {
-    expect(runner).toContain('"pnpm exec supabase test db --workdir . supabase/invariants"');
+    expect(runner).toContain("pnpm exec supabase test db --workdir . ${dir}");
+    expect(runner).toContain('runPgTap("supabase/invariants")');
     expect(runner).toMatch(/if \(r\.status !== 0 \|\| !out\.includes\("Result: PASS"\)\) throw new Error/);
+    expect(runner).toMatch(/if \(Number\(files\) !== count\) throw new Error/);
     const testYml = read(".github/workflows/test.yml");
     expect(testYml.indexOf("run: pnpm run db:invariants")).toBeGreaterThan(testYml.indexOf("run: pnpm --filter @workspace/store run test:e2e"));
     expect(read("package.json")).toContain('"db:invariants": "node scripts/db/data-invariants.mjs"');

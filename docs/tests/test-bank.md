@@ -49,6 +49,6 @@ title, priority, automation status, Playwright specs, personas, issues and other
 ## Data invariants
 
 Rules that span rows (`STK-`, `MON-`, `ACC-`, `PRC-` IDs) are automated, not bank cases: the queries in
-`supabase/invariants/data_invariants.test.sql` run on every row the CI suites leave behind (`pnpm db:invariants`),
+`supabase/invariants/` run on every row the CI suites leave behind (`pnpm db:invariants`),
 `ACC-01` is `supabase/tests/tenant_fk_has_store_id.test.sql` and `PRC-01` is in `counter-pricing.test.ts`. A case
 that checks one of them names its ID in the Automated column (#812).

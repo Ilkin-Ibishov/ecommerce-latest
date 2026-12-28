@@ -7,7 +7,6 @@ import { pathToFileURL } from "node:url";
 import { redactText } from "./redact.mjs";
 
 const PROJECT_ID = "ecommerce-latest";
-const SWEEP = "pnpm exec supabase test db --workdir . supabase/invariants";
 
 // S4 AC 25: verify_stock_integrity under each store's claims; psql exits non-zero when any store reports a row.
 export function verifyIntegrity(projectId, when) {
@@ -19,22 +18,31 @@ export function verifyIntegrity(projectId, when) {
   if (out) console.log(out);
 }
 
-// The money, stock and access rules that span rows (supabase/invariants/*.test.sql). Throws with the failing rules.
+// Runs every *.test.sql in `dir` with pgTAP and proves each one ran (Files=), so a path the CLI ignored cannot pass.
+export function runPgTap(dir) {
+  const r = spawnSync(`pnpm exec supabase test db --workdir . ${dir}`, { shell: true, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
+  const out = redactText((r.stdout || "") + (r.stderr || ""));
+  if (r.status !== 0 || !out.includes("Result: PASS")) throw new Error(`pgTAP failed in ${dir} (${r.status}):\n${out}`);
+  const count = fs.readdirSync(dir).filter((f) => f.endsWith(".test.sql")).length;
+  const files = out.match(/Files=(\d+)/)?.[1];
+  if (Number(files) !== count) throw new Error(`pgTAP in ${dir}: expected Files=${count}, got ${files ?? "none"}`);
+  return out.split("\n").find((l) => l.includes("Files=") && l.includes("Tests="))?.trim() ?? "";
+}
+
+// The money, stock and access rules that span rows (supabase/invariants/*.test.sql).
 export function runDataInvariants(when) {
   console.log(`Store: data invariants after ${when}...`);
-  const r = spawnSync(SWEEP, { shell: true, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
-  const out = redactText((r.stdout || "") + (r.stderr || ""));
-  if (r.status !== 0 || !out.includes("Result: PASS")) throw new Error(`Data invariants failed after ${when} (${r.status}):\n${out}`);
-  const line = out.split("\n").find((l) => l.includes("Files=") && l.includes("Tests="));
-  if (line) console.log(line.trim());
+  console.log(runPgTap("supabase/invariants"));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  try {
-    verifyIntegrity(PROJECT_ID, "the test suites");
-    runDataInvariants("the test suites");
-  } catch (err) {
-    console.error(err.message || err);
+  // Both checks run, so one CI failure shows both reports.
+  const failures = [];
+  for (const check of [() => verifyIntegrity(PROJECT_ID, "the test suites"), () => runDataInvariants("the test suites")]) {
+    try { check(); } catch (err) { failures.push(err.message || String(err)); }
+  }
+  if (failures.length) {
+    console.error(failures.join("\n\n"));
     process.exitCode = 1;
   }
 }
