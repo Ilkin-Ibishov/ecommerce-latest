@@ -181,6 +181,7 @@ const part = {
     err_idempotency_conflict: "Этот заказ уже сохранён с другими данными. Обновите страницу.",
     err_void_reason_required: "Укажите причину отмены.",
     err_product_unavailable: "Этот товар не продаётся.",
+    err_product_archived: "Этот товар в архиве и не продаётся.",
     err_variant_not_found: "Этот вариант товара не найден.",
     err_not_found: "Не найдено.",
   },

@@ -86,4 +86,17 @@ describe("quoteOrder", () => {
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.quote).toMatchObject({ discount: 5, couponId: "c1", netGoods: 15 });
   });
+
+  it("#772 (§2): sells a hidden product by phone, never online, and refuses an archived one everywhere", async () => {
+    const tables = (status: string) => fakeDb({
+      products: [{ ...product, status }],
+      product_variant_availability: [{ variant_id: "v1", available_quantity: 5 }],
+      site_settings: null,
+    });
+    expect((await quoteOrder(tables("hidden"), { ...base, channel: "manual" })).ok).toBe(true);
+    expect(await quoteOrder(tables("hidden"), base)).toMatchObject({ ok: false, status: 409, body: { error: "product_not_for_sale" } });
+    expect(await quoteOrder(tables("archived"), { ...base, channel: "manual" }))
+      .toMatchObject({ ok: false, status: 409, body: { error: "product_archived" } });
+    expect(await quoteOrder(tables("archived"), base)).toMatchObject({ ok: false, status: 409, body: { error: "product_not_for_sale" } });
+  });
 });

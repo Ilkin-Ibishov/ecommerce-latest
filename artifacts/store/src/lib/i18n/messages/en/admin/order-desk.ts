@@ -181,6 +181,7 @@ const part = {
     err_idempotency_conflict: "This order was already saved with other details. Reload the page.",
     err_void_reason_required: "Write the reason for voiding.",
     err_product_unavailable: "This product is not for sale.",
+    err_product_archived: "This product is archived and not for sale.",
     err_variant_not_found: "This product option was not found.",
     err_not_found: "Not found.",
   },
