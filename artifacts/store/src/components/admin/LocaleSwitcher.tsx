@@ -1,14 +1,17 @@
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 
+type LocaleCode = "az" | "ru" | "en";
+
 interface LocaleSwitcherProps {
   current: string;
   onChange: (locale: string) => void;
+  locales?: readonly LocaleCode[];
 }
 
-const locales = ["az", "ru", "en"] as const;
+const DEFAULT_LOCALES: readonly LocaleCode[] = ["az", "ru", "en"];
 
-export function LocaleSwitcher({ current, onChange }: LocaleSwitcherProps) {
+export function LocaleSwitcher({ current, onChange, locales = DEFAULT_LOCALES }: LocaleSwitcherProps) {
   const { t } = useI18n();
   return (
     <div className="flex gap-0.5 rounded-[10px] bg-secondary p-0.5" role="group" aria-label={t("Admin.Common.languageSelection")}>
