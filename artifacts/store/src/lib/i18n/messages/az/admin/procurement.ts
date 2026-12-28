@@ -115,6 +115,7 @@ export default {
     productNotCreated: "Məhsul yaradılmadı. Yenidən cəhd edin.",
     notDraft: "Bu qəbz artıq qaralama deyil, dəyişmək olmaz. Səhifəni yeniləyin.",
     reverseShort: "Qəbzdəki malın bir hissəsi anbarda yoxdur və ya sifariş üçün saxlanılıb, ona görə qəbz ləğv olunmur.",
+    reverseShortLine: "{title}: lazımdır {needed}, boşdadır {available}",
     notPosted: "Yalnız təsdiqlənmiş qəbz ləğv olunur. Səhifəni yeniləyin.",
     noLinesToPost: "Qəbzdə məhsul yoxdur, təsdiqləmək olmaz.",
     costMissingToPost: "Bəzi sətirlərdə vahid qiymət yoxdur. Onları yazın, sonra təsdiqləyin.",

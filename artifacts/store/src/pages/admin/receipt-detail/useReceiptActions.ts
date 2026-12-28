@@ -4,7 +4,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { useConfirm } from "@/lib/hooks/useConfirm";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
-import { receiptErrorKey } from "@/lib/receipt-error";
+import { receiptErrorKey, receiptErrorText } from "@/lib/receipt-error";
 import { toast } from "@/hooks/use-toast";
 import type { ReceiptLineItem } from "@/components/admin/ReceiptLinesTable";
 import type { SavedLine } from "@/components/admin/receipt-entry/types";
@@ -184,7 +184,7 @@ export function useReceiptActions({
       setReverseReason("");
       await fetchReceipt();
     } catch (err: unknown) {
-      setReverseError(t(receiptErrorKey(err)));
+      setReverseError(receiptErrorText(t, err));
     } finally {
       setActionLoading(false);
     }

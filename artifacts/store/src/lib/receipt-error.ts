@@ -20,3 +20,30 @@ export function receiptErrorKey(err: unknown, otherwise: TranslationKey = "Admin
   if (status === 404) return "Admin.Receipts.notFound";
   return otherwise;
 }
+
+export interface ReceiptShortItem {
+  variant_id?: string;
+  title?: string;
+  needed?: number;
+  available?: number;
+}
+
+/** Formats a receipt error for display, listing short items when ST008 includes them (§3). */
+export function receiptErrorText(
+  t: (key: string) => string,
+  err: unknown,
+  otherwise: TranslationKey = "Admin.Receipts.actionFailed",
+): string {
+  const base = t(receiptErrorKey(err, otherwise));
+  const { code, body } = (err ?? {}) as { code?: unknown; body?: unknown };
+  if (code !== "ST008" || !body || typeof body !== "object") return base;
+  const items = (body as { items?: unknown }).items;
+  if (!Array.isArray(items) || items.length === 0) return base;
+  const lines = (items as ReceiptShortItem[]).map((i) =>
+    t("Admin.Receipts.reverseShortLine")
+      .replace("{title}", String(i.title ?? ""))
+      .replace("{needed}", String(i.needed ?? ""))
+      .replace("{available}", String(i.available ?? "")),
+  );
+  return `${base} ${lines.join("; ")}.`;
+}

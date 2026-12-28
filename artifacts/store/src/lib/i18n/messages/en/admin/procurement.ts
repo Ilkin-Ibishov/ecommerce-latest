@@ -117,6 +117,7 @@ const part = {
     productNotCreated: "The product was not created. Try again.",
     notDraft: "This receipt is no longer a draft and cannot be changed. Refresh the page.",
     reverseShort: "Some goods from this receipt are not in stock or are held for an order, so it cannot be reversed.",
+    reverseShortLine: "{title}: needs {needed}, {available} free",
     notPosted: "Only a posted receipt can be reversed. Refresh the page.",
     noLinesToPost: "The receipt has no products, so it cannot be posted.",
     costMissingToPost: "Some lines have no unit cost. Enter it, then post.",
