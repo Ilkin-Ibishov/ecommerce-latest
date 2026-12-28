@@ -53,7 +53,20 @@ describe("S6 till panel", () => {
     const { result } = renderHook(() => useTillPayment(30));
     const onWithdraw = vi.fn();
     render(panel(result.current, { kind: "needs_owner", text: "held", saleId: "s1", withdrawable: true }, onWithdraw));
+    expect(screen.queryByText("Admin.Counter.viewReceipt")).toBeNull(); // #821: a held sale has no receipt yet
     fireEvent.click(screen.getByText("Admin.Counter.withdrawSale"));
     expect(onWithdraw).toHaveBeenCalledWith("s1");
+  });
+
+  it("#821: brings the warning of a held sale into view, not the line of a completed one", () => {
+    const { result } = renderHook(() => useTillPayment(30));
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    const { rerender } = render(panel(result.current, { kind: "posted", text: "done", saleId: "s1" }));
+    expect(screen.getByText("Admin.Counter.viewReceipt")).toBeTruthy();
+    expect(scroll).not.toHaveBeenCalled();
+    rerender(panel(result.current, { kind: "needs_owner", text: "held", saleId: "s2" }));
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll.mock.contexts[0]).toBe(screen.getByRole("status"));
   });
 });

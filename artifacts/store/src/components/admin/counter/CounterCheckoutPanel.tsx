@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import type { Outcome } from "./types";
 import type { ReservedTake } from "./till-checks";
@@ -59,6 +60,12 @@ export function CounterCheckoutPanel({
   lineDiscountTooLarge?: boolean;
 }) {
   const { t } = useI18n();
+  const outcomeLine = useRef<HTMLParagraphElement>(null);
+  // #821: a held sale opens no receipt, so on a phone its warning would stay below the fold once the lookup box takes
+  // the page back to the top. This effect runs after the box's own.
+  useEffect(() => {
+    if (outcome?.kind === "needs_owner") outcomeLine.current?.scrollIntoView?.({ block: "center" });
+  }, [outcome]);
   // Taking reserved units waits for the seller's confirm (S4 AC 13).
   const reservedBlocked = reservedTakes.length > 0 && !reservedConfirmed;
   // The message under the line covers a too large discount; the total it brings to 0.00 is not a 0.00 sale.
@@ -151,13 +158,14 @@ export function CounterCheckoutPanel({
 
       {outcome && (
         <p
+          ref={outcomeLine}
           role="status"
           className={`d-fade rounded-[10px] px-3 py-2.5 text-sm ${
             outcome.kind === "posted" ? "bg-success/10 text-success" : outcome.kind === "needs_owner" ? "bg-warning/10 text-warning" : "bg-destructive/10 text-destructive"
           }`}
         >
           {outcome.text}{" "}
-          {outcome.saleId && (
+          {outcome.kind === "posted" && outcome.saleId && (
             <button
               type="button"
               onClick={() => onViewReceipt(outcome.saleId!)}
