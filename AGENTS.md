@@ -31,8 +31,8 @@ workflow (`docs/knowledgebase/test-deployment.md`).
   only the finished branch merges to `main`. Checks: local typecheck, unit and invariants on every PR into the
   branch; one manual CI run (`workflow_dispatch`) on a PR that changes the database or money code; full CI on the
   final PR to `main` (owner, #407).
-- **v1 slices** (`docs/planning/v1-slices.md`): skill `slice-cycle`. **Simple tasks** (a bug, a test, a docs fix):
-  skill `fix-fast`, then the reviewers `docs/agent-workflow.md` § Roles on a PR names for the diff.
+- **Every change** starts with skill `dev-cycle`: size it S, M or L, then run that tier's gates and persona reviews.
+  CI `pr-tier` checks the PR's tier line. S: skill `fix-fast`. L: the gates of skill `slice-cycle`.
 - Suggest a better approach than the spec in the design note, with its trade-off. Never deviate silently.
 - When work merges, archive its spec, note and audits in the same PR (skill `docs-archive`). After a merge to
   `main`: skill `after-merge`.
