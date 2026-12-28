@@ -170,13 +170,13 @@ describe("ProductPage approved reviews across az/ru/en (#768)", () => {
 
     rerender(wrap("ru"));
     await waitFor(() => {
-      expect(screen.getByText("Золотая Премиум Подарочная Коробка")).toBeTruthy();
+      expect(screen.getByRole("heading", { level: 1, name: "Золотая Премиум Подарочная Коробка" })).toBeTruthy();
       expect(screen.getByText(APPROVED_REVIEW.content)).toBeTruthy();
     });
 
     rerender(wrap("en"));
     await waitFor(() => {
-      expect(screen.getByText("Golden Premium Gift Box")).toBeTruthy();
+      expect(screen.getByRole("heading", { level: 1, name: "Golden Premium Gift Box" })).toBeTruthy();
       expect(screen.getByText(APPROVED_REVIEW.content)).toBeTruthy();
     });
   });
