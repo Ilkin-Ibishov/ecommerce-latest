@@ -433,6 +433,9 @@ BEGIN
 END;
 $function$;
 
+DROP FUNCTION public.counter_sale_write_off_left(uuid, uuid);
+DROP FUNCTION public.counter_sale_write_off_shares(uuid, uuid, uuid);
+
 ALTER TABLE public.customer_return_refunds DROP CONSTRAINT customer_return_refunds_method_check;
 ALTER TABLE public.customer_return_refunds ADD CONSTRAINT customer_return_refunds_method_check
   CHECK (method IN ('cash', 'card', 'card_to_card', 'debt'));
