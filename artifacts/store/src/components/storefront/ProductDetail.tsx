@@ -23,6 +23,7 @@ import { ProductReviews } from "./product-detail/ProductReviews";
 import { VariantSelector } from "./product-detail/VariantSelector";
 import { useProductVariant } from "./product-detail/useProductVariant";
 import { filterVariantImages, isBasePriceSelection } from "@/lib/storefront/variants";
+import { needsOptionChoice } from "@/lib/storefront/option-choice";
 import { AnimatedCartButton } from "./AnimatedCartButton";
 import { StickyAddToCartBar } from "./StickyAddToCartBar";
 import { SizeGuideOverlay } from "./SizeGuideOverlay";
@@ -227,7 +228,9 @@ export default function ProductDetail({
             ) : (
               <p className={cn("text-sm font-medium", !inStock ? "text-destructive" : !isUnlimited && availableStock < 10 ? "text-warning" : "text-success")}>
                 {!inStock
-                  ? t("StoreBrowse.product.outOfStock")
+                  ? needsOptionChoice(variants.length)
+                    ? t("ProductDetail.variantOutOfStock")
+                    : t("StoreBrowse.product.outOfStock")
                   : !isUnlimited && availableStock < 10
                   ? fill(t("StoreBrowse.product.lastFew"), { count: availableStock })
                   : t("StoreBrowse.product.inStock")}

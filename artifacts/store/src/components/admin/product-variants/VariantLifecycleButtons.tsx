@@ -27,7 +27,7 @@ export function VariantLifecycleButtons({
         type="button"
         disabled={busy}
         onClick={onRestore}
-        className="flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition disabled:opacity-50"
+        className="flex min-h-9 items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition disabled:opacity-50"
       >
         <RotateCcw size={12} aria-hidden /> {t("Admin.Variants.restore")}
       </button>
@@ -41,7 +41,7 @@ export function VariantLifecycleButtons({
           type="button"
           disabled={busy}
           onClick={onSetDefault}
-          className="flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition disabled:opacity-50"
+          className="flex min-h-9 items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition disabled:opacity-50"
         >
           <Star size={12} aria-hidden /> {t("Admin.Variants.setDefault")}
         </button>
@@ -51,7 +51,7 @@ export function VariantLifecycleButtons({
           type="button"
           disabled={busy}
           onClick={onArchive}
-          className="flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-destructive hover:border-destructive/50 hover:bg-destructive/5 transition disabled:opacity-50"
+          className="flex min-h-9 items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-destructive hover:border-destructive/50 hover:bg-destructive/5 transition disabled:opacity-50"
         >
           <Archive size={12} aria-hidden /> {t("Admin.Variants.archive")}
         </button>

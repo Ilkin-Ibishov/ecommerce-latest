@@ -252,4 +252,25 @@ describe("ProductDetail variant behavior (#754 Phase 3 audit)", () => {
     expect(screen.getByTestId("price").textContent).toBe("25");
     expect(screen.getByTestId("gallery").textContent).toBe("");
   });
+
+  it("shows variantOutOfStock (not the whole-product text) when a chosen option of a multi-variant product has no stock", () => {
+    const product = {
+      ...BASE_TEDDY,
+      _availabilityRows: [
+        { variant_id: "v-30-brown", available_quantity: 0 },
+        { variant_id: "v-50-brown", available_quantity: 4 },
+      ],
+    };
+    renderDetail(product, false);
+    fireEvent.click(screen.getByRole("radio", { name: /30 sm/ }));
+    expect(screen.getAllByText("ProductDetail.variantOutOfStock").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText("StoreBrowse.product.outOfStock")).toBeNull();
+  });
+
+  it("keeps StoreBrowse.product.outOfStock for a single-variant product with no stock", () => {
+    const single = { id: "p-solo", slug: "solo", price: 12, stock: 0, available_quantity: 0 };
+    renderDetail(single, false);
+    expect(screen.getByText("StoreBrowse.product.outOfStock")).toBeTruthy();
+    expect(screen.queryByText("ProductDetail.variantOutOfStock")).toBeNull();
+  });
 });

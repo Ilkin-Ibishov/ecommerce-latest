@@ -14,11 +14,14 @@ export const ProductCardActions = forwardRef<
   {
     canAdd: boolean;
     added: boolean;
+    /** Multi-variant product: the button opens the product page to choose an option. */
+    chooseOptions?: boolean;
     onAdd: (e: React.MouseEvent) => void;
     onQuickView: (e: React.MouseEvent) => void;
   }
->(function ProductCardActions({ canAdd, added, onAdd, onQuickView }, quickViewRef) {
+>(function ProductCardActions({ canAdd, added, chooseOptions = false, onAdd, onQuickView }, quickViewRef) {
   const { t } = useI18n();
+  const addLabel = chooseOptions ? t("ProductCard.chooseOptions") : t("ProductCard.addToCart");
   return (
     <div
       className={cn(
@@ -35,7 +38,7 @@ export const ProductCardActions = forwardRef<
         <button
           type="button"
           onClick={onAdd}
-          aria-label={t("ProductCard.addToCart")}
+          aria-label={addLabel}
           className={cn(
             "d-press grid h-11 w-11 place-items-center rounded-[10px] text-sm font-semibold",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
@@ -52,7 +55,7 @@ export const ProductCardActions = forwardRef<
             </>
           )}
           <span aria-hidden="true" className="hidden truncate can-hover:inline">
-            {added ? t("Aria.added") : t("ProductCard.addToCart")}
+            {added ? t("Aria.added") : addLabel}
           </span>
         </button>
       )}

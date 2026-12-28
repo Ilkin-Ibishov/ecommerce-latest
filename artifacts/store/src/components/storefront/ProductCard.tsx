@@ -130,6 +130,7 @@ export default function ProductCard({
           ref={quickViewTriggerRef}
           canAdd={Boolean(productId) && !outOfStock && hasValidPrice}
           added={added}
+          chooseOptions={needsOptionChoice(variantCount)}
           onAdd={handleAddToCart}
           onQuickView={handleQuickView}
         />

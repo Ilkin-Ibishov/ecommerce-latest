@@ -312,7 +312,7 @@ export function ProductVariantManager({
         key={v.id}
         className={`p-3 rounded-lg border border-border transition space-y-3 ${isArchived ? "bg-muted/20 opacity-75" : "bg-background/50 hover:bg-muted/20"}`}
       >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3">
           <div className="flex min-w-0 items-start gap-3 sm:items-center">
             <span className={`shrink-0 px-2 py-0.5 rounded text-xs font-semibold ${isArchived ? "bg-muted text-muted-foreground" : v.is_default ? "bg-primary/10 text-brand" : "bg-muted text-muted-foreground"}`}>
               {isArchived ? t("Admin.Variants.archived") : v.is_default ? t("Admin.Variants.default") : t("Admin.Variants.variant")}
@@ -337,7 +337,7 @@ export function ProductVariantManager({
               </span>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="mr-auto sm:mr-2 sm:text-right">
               <span className={`font-mono text-sm font-bold ${v.track_stock === false ? "text-muted-foreground" : v.on_hand <= 0 ? "text-destructive" : v.low_stock_threshold != null && v.on_hand <= v.low_stock_threshold ? "text-orange-400" : "text-emerald-500"}`}>
                 {t("Admin.Variants.onHand").replace("{count}", String(v.on_hand))}
@@ -357,7 +357,7 @@ export function ProductVariantManager({
               <button
                 type="button"
                 onClick={() => editingId === v.id ? setEditingId(null) : startEdit(v)}
-                className="flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition"
+                className="flex min-h-9 items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition"
               >
                 <Pencil size={12} /> {editingId === v.id ? t("Admin.Variants.close") : t("Admin.Common.edit")}
               </button>
@@ -365,7 +365,7 @@ export function ProductVariantManager({
             <button
               type="button"
               onClick={() => setActiveHistoryVariant(v)}
-              className="flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition"
+              className="flex min-h-9 items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition"
               title={t("Admin.Variants.auditTitle")}
             >
               <History size={13} /> {t("Admin.Variants.audit")}

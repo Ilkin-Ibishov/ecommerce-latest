@@ -30,10 +30,12 @@ ProductDetail: {
   submittingReview: "Submitting…",
   anonymous: "Anonymous",
   variantUnavailable: "This combination is unavailable",
+  variantOutOfStock: "This option is sold out. Choose another size or colour.",
 },
 ProductCard: {
   outOfStock: "Out of Stock",
   addToCart: "Add to Cart",
+  chooseOptions: "Choose options",
   installment: "{amount} AZN/month — {months} months",
   onlyLeft: "Only {count} left",
   sale: "SALE",
