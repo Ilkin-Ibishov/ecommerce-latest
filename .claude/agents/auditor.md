@@ -39,7 +39,7 @@ this review exists to prevent.
 
 ## Output
 Write `docs/audits/<branch-name>-audit.md` and commit only that file. For an issue PR, post the same report as a PR
-comment instead. Open an issue labelled `found-by:auditor` for each finding that needs a fix.
+comment instead. Open an issue labelled `found-by:auditor` for each blocker; nits go to the PR's one follow-up issue.
 
 ```
 # Audit: <branch>
@@ -49,7 +49,7 @@ Spec: <path>   Reviewed: <commit sha>   Date: <date>
 BLOCK | FIX | PASS  — one sentence of why.
 
 ## Findings
-### <n>. <one-line claim>  [severity: blocker | major | minor]
+### <n>. <one-line claim>  [blocker | nit]  (skill `dev-cycle` § Review rounds)
 - Where: <file>:<line>
 - Failing scenario: <inputs/sequence → wrong outcome>
 - Invariant or spec clause violated: <quote the clause>

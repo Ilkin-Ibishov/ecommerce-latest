@@ -36,8 +36,17 @@ A PR below that minimum fails unless it carries `Tier override: <why>`.
 Every tier: a fixed bug gets a regression case tagged `gh-<issue>`; in M and L each journey and case from the
 criteria becomes a case. Cases live in the TestMu test bank, indexed in `docs/tests/test-bank.md`.
 
-A finding that needs a fix is fixed and rechecked by the same persona before merge. A business question nobody has
-answered stops that point only: write it as a gap (`slice-cycle` § Gap log) and ask the owner through the PM.
+A business question nobody has answered stops that point only: write it as a gap (`slice-cycle` § Gap log) and ask
+the owner through the PM.
+
+### Review rounds (owner, 2026-12-28)
+A round is every independent reviewer of the tier running once on one commit. At most **2 rounds** per PR.
+- Each finding is labelled **blocker** (wrong money or stock, data loss, security or tenant isolation) or **nit**
+  (everything else, the auditor's major and minor included). A verdict with only nits counts as PASS.
+- Fix a round's blockers, and the nits that are quick, in one push. Only a fixed blocker starts round 2; a nit never does.
+- After round 2 only blockers are fixed, and only the persona that found one rechecks that point. No round 3: a
+  blocker that still cannot be fixed goes to the owner.
+- Every nit left open goes into **one** follow-up issue per PR, linked in the PR. Then merge.
 
 ## 3. Personas
 
@@ -61,10 +70,13 @@ and says "act as `.claude/agents/<name>.md`". Give a reviewer the issue or spec,
 User personas (shop owner, staff, customer) walk the journeys in the criteria as that person, on the changed screens
 and API, and report where the journey breaks, confuses or contradicts a rule. Batching several lenses in one session
 is fine for M; adversarial reviewers (`auditor`, `security-reviewer`, `money-reviewer`) each get their own session.
+Start a round's sessions together on the same commit, never one after another.
 
 ## 4. Keep it light
 
 - S must not cost more than the fix. No issue rewrite, no reviewer session.
+- Locally, run only the tests the change touches; the full database and integration suites run in CI
+  (`docs/agent-workflow.md` § targeted tests), never again per review round.
 - Do not spawn a persona the diff does not touch: a storefront-only change needs no `staff` pass.
 - Every 5 merged PRs, count `found-by:<persona>` labels (`docs/agent-workflow.md` § Does a role earn its place?).
   A persona with no real finding in its last 5 runs is dropped from M.

@@ -61,7 +61,7 @@ Rules from 2026-12-06, when five parallel `High` builders plus five full-diff au
   table/function and read only the matching line range.
 - **Run targeted tests during iteration; run the full suite once.** While coding, run only the
   touched test files (`pnpm exec vitest run --project store-unit <file>`). Run `pnpm run verify` once at
-  final verification (or once on the integrated branch).
+  final verification (or once on the integrated branch); the database and integration suites run only in CI.
 - **Audit selectively.** Which reviewer runs on which diff: § Roles on a PR.
 - **Claude sub-agents as builders** (owner, 2026-12-18): Sonnet for normal rounds (~150k tokens each), Haiku for
   mechanical work. Put "no new `as any`" and "never show server text" in the prompt.
