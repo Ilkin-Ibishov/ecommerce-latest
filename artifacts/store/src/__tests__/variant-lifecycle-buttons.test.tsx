@@ -23,6 +23,7 @@ describe("VariantLifecycleButtons (#754 Phase 4)", () => {
         onSetDefault={onSetDefault}
         onArchive={onArchive}
         onRestore={vi.fn()}
+        onDelete={vi.fn()}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Admin.Variants.setDefault" }));
@@ -40,6 +41,7 @@ describe("VariantLifecycleButtons (#754 Phase 4)", () => {
         onSetDefault={vi.fn()}
         onArchive={vi.fn()}
         onRestore={vi.fn()}
+        onDelete={vi.fn()}
       />,
     );
     expect(screen.queryByRole("button")).toBeNull();
@@ -55,6 +57,7 @@ describe("VariantLifecycleButtons (#754 Phase 4)", () => {
         onSetDefault={vi.fn()}
         onArchive={vi.fn()}
         onRestore={onRestore}
+        onDelete={vi.fn()}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Admin.Variants.restore" }));
