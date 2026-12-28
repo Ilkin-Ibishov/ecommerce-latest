@@ -4,7 +4,7 @@
 
 Reviews and agent notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-99 files. The subject column is the file's own first sentence, so a
+100 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -82,6 +82,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`s11-returns-notes.md`](s11-returns-notes.md) | Slice S11 returns: builder notes | Spec `docs/archive/tasks/s11-returns.md`, design note `docs/archive/design-notes/s11-returns.md`. | 4 KB |
 | [`s12-catalog-backend-notes.md`](s12-catalog-backend-notes.md) | S12a catalog backend: builder notes | Spec `docs/archive/tasks/s12-catalog-backend.md`, design note `docs/archive/design-notes/s12-catalog-backend.md`, QA plan `docs/archive/audits/s12-catalog-backend-qa.md`. | 2 KB |
 | [`s12-catalog-backend-qa.md`](s12-catalog-backend-qa.md) | S12a catalog backend: QA plan | Spec: `docs/archive/tasks/s12-catalog-backend.md`. | 1 KB |
+| [`s12-open-items.md`](s12-open-items.md) | S12 open items | What is left of slice S12 after S12a (catalog backend, `docs/archive/tasks/s12-catalog-backend.md`). | 2 KB |
 | [`s13-gift-boxes-notes.md`](s13-gift-boxes-notes.md) | Slice S13 gift boxes: audit and open items | bundles route and the `Admin.Nav.bundles` key. | 2 KB |
 | [`s13-gift-boxes-qa.md`](s13-gift-boxes-qa.md) | Slice S13 gift boxes: QA plan | Spec `docs/archive/tasks/s13-gift-boxes.md`. | 2 KB |
 | [`s15-plans-and-trial-notes.md`](s15-plans-and-trial-notes.md) | Slice S15 plans and trial: builder notes | Spec `docs/archive/tasks/s15-plans-and-trial.md`, design note `docs/design-notes/s15-plans-and-trial.md`, QA plan `docs/archive/audits/s15-plans-and-trial-qa.md`. | 4 KB |

@@ -1,0 +1,67 @@
+import { test as base, expect, _android, webkit, type BrowserContext, type Page } from "@playwright/test";
+
+/**
+ * The `test` of the journey specs. In CI and locally it is Playwright's own. In the weekly real-device run
+ * (.github/workflows/journeys-real-devices.yml) `LT_PLATFORM` is set and the journey's own persona (the `page` and
+ * `context` fixtures) walks on a real phone in the LambdaTest cloud; the other people in the journey (the owner's desk
+ * through `openAs`) stay in the runner's local Chromium. The phone reaches the runner's local stack through the
+ * LambdaTest tunnel, so the run never touches the hosted test or production data.
+ */
+const platform = process.env.LT_PLATFORM as "android" | "ios" | undefined;
+
+function capabilities(name: string) {
+  return {
+    "LT:Options": {
+      platformName: platform,
+      deviceName: process.env.LT_DEVICE,
+      platformVersion: process.env.LT_OS_VERSION,
+      isRealMobile: true,
+      build: process.env.LT_BUILD ?? "Satio journeys",
+      name,
+      user: process.env.LT_USERNAME,
+      accessKey: process.env.LT_ACCESS_KEY,
+      tunnel: true,
+      tunnelName: process.env.LT_TUNNEL_NAME,
+      network: true,
+      video: true,
+      console: true,
+    },
+  };
+}
+
+async function openRealDevice(name: string): Promise<{ context: BrowserContext; close: () => Promise<void> }> {
+  const endpoint = `wss://cdp.lambdatest.com/playwright?capabilities=${encodeURIComponent(JSON.stringify(capabilities(name)))}`;
+  if (platform === "android") {
+    const device = await _android.connect(endpoint);
+    await device.shell("am force-stop com.android.chrome");
+    const context = await device.launchBrowser();
+    return { context, close: async () => { await context.close(); await device.close(); } };
+  }
+  const browser = await webkit.connect(endpoint);
+  const context = await browser.newContext();
+  return { context, close: () => browser.close() };
+}
+
+/** Tells LambdaTest whether the test passed, so the session list shows it. */
+async function reportStatus(page: Page, passed: boolean, remark: string): Promise<void> {
+  const action = { action: "setTestStatus", arguments: { status: passed ? "passed" : "failed", remark } };
+  await page.evaluate(() => undefined, `lambdatest_action: ${JSON.stringify(action)}`).catch(() => undefined);
+}
+
+export const test = platform
+  ? base.extend<{ remote: { context: BrowserContext; close: () => Promise<void> } }>({
+      remote: async ({}, use, testInfo) => {
+        const remote = await openRealDevice(testInfo.titlePath.slice(1).join(" › "));
+        await use(remote);
+        await remote.close();
+      },
+      context: async ({ remote }, use) => use(remote.context),
+      page: async ({ remote }, use, testInfo) => {
+        const page = await remote.context.newPage();
+        await use(page);
+        await reportStatus(page, testInfo.status === testInfo.expectedStatus, testInfo.error?.message?.split("\n")[0] ?? "");
+      },
+    }) as unknown as typeof base
+  : base;
+
+export { expect };

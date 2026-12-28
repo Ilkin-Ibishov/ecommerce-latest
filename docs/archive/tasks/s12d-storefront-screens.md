@@ -1,7 +1,7 @@
 # Slice S12d: storefront category and review screens
 
 Status: done (merged with this PR). Plan row: `docs/planning/v1-slices.md` S12. Depends on: S12a (#324), S12c
-(#329). What is left of S12: `docs/audits/s12-open-items.md`. The shop keeps its current look (owner's rule:
+(#329). What is left of S12: `docs/archive/audits/s12-open-items.md`. The shop keeps its current look (owner's rule:
 Satio only on the main landing pages; the redesign #283/#284 waits until after v1).
 
 ## Purpose
