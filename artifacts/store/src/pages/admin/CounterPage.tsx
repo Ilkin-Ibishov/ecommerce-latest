@@ -158,7 +158,7 @@ export default function CounterPage() {
           </div>
           <CartLines lines={lines} nets={priced.lines.map((l) => l.net_line_total)}
             discounts={priced.lines.map((l) => l.line_discount)} locked={pending}
-            allowZeroPrice={allowZeroPrice}
+            allowZeroPrice={allowZeroPrice} overridesLimits={overridesLimits}
             onQuantity={(key, q) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, quantity: q } : l)))}
             onPrice={(key, p) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, unit_price: p } : l)))}
             onDiscount={(key, d) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, discount: d } : l)))}

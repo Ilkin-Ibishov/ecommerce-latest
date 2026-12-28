@@ -67,14 +67,16 @@ function QuantityCell({
 
 // The seller may sell at a price other than the list price (a little more for a customer who
 // can pay it, a little less to close a sale). The list price stays visible beside it.
-function PriceCell({ line, disabled, allowZeroPrice, invalid, onChange, invalidMessageId, onInvalid }: {
+function PriceCell({ line, disabled, allowZeroPrice, invalid, onChange, invalidMessageId, onInvalid, minPrice }: {
   line: CartLine;
   disabled: boolean;
   allowZeroPrice: boolean;
   invalid: boolean;
   onChange: (p: number) => void;
   invalidMessageId?: string;
-  onInvalid: (invalid: boolean) => void;
+  /** false when the typed price is fine; "belowMin" when it is under `minPrice` (a gift box, #781). */
+  onInvalid: (invalid: boolean | "belowMin") => void;
+  minPrice?: number;
 }) {
   const { t } = useI18n();
   const [val, setVal] = useState<string>(line.unit_price.toFixed(2));
@@ -83,8 +85,10 @@ function PriceCell({ line, disabled, allowZeroPrice, invalid, onChange, invalidM
   }, [line.unit_price]);
 
   const commit = () => {
-    const p = parseUnitPrice(val, allowZeroPrice);
-    onInvalid(p === null);
+    const parsed = parseUnitPrice(val, allowZeroPrice);
+    const belowMin = parsed !== null && minPrice !== undefined && parsed < minPrice;
+    const p = belowMin ? null : parsed;
+    onInvalid(belowMin ? "belowMin" : p === null);
     if (p === null) {
       setVal(line.unit_price.toFixed(2));
       return;
@@ -119,12 +123,14 @@ function PriceCell({ line, disabled, allowZeroPrice, invalid, onChange, invalidM
 
 // The cart with the two warnings the cashier needs before payment (M3 spec §7, §8):
 // more than the system's on-hand (the sale will need the owner), and selling reserved stock.
-export function CartLines({ lines, nets, discounts, locked, allowZeroPrice = true, onQuantity, onPrice, onDiscount, onRemove, onCounted }: {
+export function CartLines({ lines, nets, discounts, locked, allowZeroPrice = true, overridesLimits = false, onQuantity, onPrice, onDiscount, onRemove, onCounted }: {
   lines: CartLine[];
   nets: number[];
   discounts: number[]; // AZN off each line by its own discount
   locked: boolean;
   allowZeroPrice?: boolean;
+  /** discounts.override (#541): lifts the seller's limits, including the gift box price floor (#781). */
+  overridesLimits?: boolean;
   onQuantity: (key: string, quantity: number) => void;
   onPrice: (key: string, price: number) => void;
   onDiscount: (key: string, discount: LineDiscount | null) => void;
@@ -135,6 +141,7 @@ export function CartLines({ lines, nets, discounts, locked, allowZeroPrice = tru
   // One quantity is edited at a time, so one line at most shows the invalid-quantity message.
   const [invalidKey, setInvalidKey] = useState<string | null>(null);
   const [invalidPriceKey, setInvalidPriceKey] = useState<string | null>(null);
+  const [belowBoxKey, setBelowBoxKey] = useState<string | null>(null);
   if (lines.length === 0) {
     return (
       <EmptyState variant="compact" as="p" title={t("Admin.Counter.cartEmpty")} message={t("Admin.SellUi.cartEmptyHint")} className="py-10" />
@@ -155,6 +162,9 @@ export function CartLines({ lines, nets, discounts, locked, allowZeroPrice = tru
         const priceInvalid = invalidPriceKey === line.key;
         const priceInvalidId = `price-invalid-${line.key}`;
         const diff = Math.round((line.unit_price - line.list_price) * 100) / 100;
+        // Rules §11 (#781): a gift box takes no line discount, and only someone with discounts.override sells it below
+        // its own price (the database refuses the rest, ST137); the till says so before the sale is sent.
+        const isBox = Boolean(line.box_parts);
         return (
           <li key={line.key} className="d-rise py-3.5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-nowrap">
@@ -165,9 +175,13 @@ export function CartLines({ lines, nets, discounts, locked, allowZeroPrice = tru
                   {line.options}{line.options && " · "}
                   <span className="inline-flex flex-wrap items-center gap-1">
                     <PriceCell line={line} disabled={locked} allowZeroPrice={allowZeroPrice} invalid={priceInvalid}
+                      minPrice={isBox && !overridesLimits ? line.list_price : undefined}
                       onChange={(p) => onPrice(line.key, p)}
                       invalidMessageId={priceInvalid ? priceInvalidId : undefined}
-                      onInvalid={(bad) => setInvalidPriceKey((k) => (bad ? line.key : k === line.key ? null : k))} />
+                      onInvalid={(bad) => {
+                        setInvalidPriceKey((k) => (bad ? line.key : k === line.key ? null : k));
+                        setBelowBoxKey((k) => (bad === "belowMin" ? line.key : k === line.key ? null : k));
+                      }} />
                     AZN
                     {diff !== 0 && (
                       <Badge variant={diff > 0 ? "success" : "warning"} className="px-1.5 py-0">
@@ -203,10 +217,12 @@ export function CartLines({ lines, nets, discounts, locked, allowZeroPrice = tru
               {invalid && t("Admin.Counter.quantityInvalid").replace("{max}", String(MAX_QUANTITY))}
             </p>
             <p id={priceInvalidId} role="status" className={priceInvalid ? "mt-1 text-sm text-destructive" : undefined}>
-              {priceInvalid && t(allowZeroPrice ? "Admin.Counter.priceInvalid" : "Admin.Counter.priceInvalidPositive").replace("{max}", String(MAX_UNIT_PRICE))}
+              {priceInvalid && (belowBoxKey === line.key
+                ? t("Admin.Counter.boxBelowPrice")
+                : t(allowZeroPrice ? "Admin.Counter.priceInvalid" : "Admin.Counter.priceInvalidPositive").replace("{max}", String(MAX_UNIT_PRICE)))}
             </p>
             {/* Rules §5: a gift box takes no discount on top. */}
-            {!line.box_parts && (
+            {!isBox && (
               <LineDiscountControl line={line} amount={discounts[i] ?? 0} disabled={locked} onChange={(d) => onDiscount(line.key, d)} />
             )}
             {overOnHand && (

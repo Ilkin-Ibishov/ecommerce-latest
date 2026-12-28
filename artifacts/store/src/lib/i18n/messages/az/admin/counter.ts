@@ -58,6 +58,7 @@ export default {
     lineDiscountTooLarge: "Endirim sətrin məbləğindən ({max} AZN) çoxdur. Azaldın və ya silin.",
     lineDiscountRefused: "Məhsul endirimi qəbul olunmadı. Endirimi yoxlayın.",
     lineDiscountBox: "Hədiyyə qutusuna əlavə endirim olmur.",
+    boxBelowPrice: "Hədiyyə qutusunu öz qiymətindən ucuz yalnız sahibkar sata bilər.",
     decrease: "Azalt",
     increase: "Artır",
     remove: "Sil",
