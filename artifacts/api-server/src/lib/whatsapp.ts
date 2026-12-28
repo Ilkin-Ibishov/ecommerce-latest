@@ -9,6 +9,7 @@ import { getAdminSupabase } from "./supabase";
 import { platformCredentials, resolveCredentials, type Credentials } from "./messaging-credentials";
 import { sendEvolutionText } from "./evolution-client";
 import { config } from "./config";
+import { logger } from "./logger";
 import { buildShippedMessage, loadShippedOrder, type ShippedOrder } from "./shipped-message";
 import { storePrimaryOrigin } from "./store-origins";
 import { createStoreDb } from "./store-db";
@@ -40,7 +41,7 @@ export async function sendWithCredentials(
     if (isProductionRuntime()) {
       return { ok: false, error: "messaging_unavailable" };
     }
-    console.log(`[WhatsApp MOCK] To ${phone}:\n${message}`);
+    logger.info({ provider: "mock" }, "WhatsApp mock send skipped");
     return { ok: true };
   }
 
@@ -62,6 +63,7 @@ export async function sendWithCredentials(
           to: `+${to}`,
           body: message,
         }),
+        signal: AbortSignal.timeout(8_000),
       },
     );
 
@@ -69,13 +71,13 @@ export async function sendWithCredentials(
 
     if (!response.ok || data?.sent === "false" || data?.error) {
       const errMsg = data?.error ?? `HTTP ${response.status}`;
-      console.error(`[WhatsApp] Send failed: ${errMsg}`);
+      logger.warn({ status: response.status, error: errMsg }, "WhatsApp send failed");
       return { ok: false, error: errMsg };
     }
 
     return { ok: true };
   } catch (err: any) {
-    console.error("[WhatsApp] Error:", err);
+    logger.error({ err }, "WhatsApp send error");
     return { ok: false, error: err?.message ?? "Unknown error" };
   }
 }

@@ -20,6 +20,7 @@ import {
   TILL_LOOKUP_PATH,
   apiRateLimits,
   evolutionWebhookRateLimit,
+  sentryTunnelRateLimit,
   tillLookupRateLimit,
 } from "./middlewares/rateLimits";
 
@@ -100,7 +101,7 @@ app.use(nameRequestSpan);
 
 // Proxy browser Sentry envelopes before JSON parsing and storeContext so ad-blockers cannot drop them.
 // 2mb accommodates error-triggered Session Replay segment envelopes without opening a large DoS surface.
-app.post("/api/sentry-tunnel", express.raw({ type: "*/*", limit: "2mb" }), sentryTunnelHandler);
+app.post("/api/sentry-tunnel", sentryTunnelRateLimit, express.raw({ type: "*/*", limit: "2mb" }), sentryTunnelHandler);
 
 // Inbound Evolution API v2 webhooks arrive from the private service without a store Host header.
 // Rate-limited, header-gated before body parsing, and capped at 16 KB to resist unauthenticated floods.
@@ -114,7 +115,7 @@ app.post(
 
 // SEC-012 / CNT-021: Explicit JSON body size limit
 app.use(jsonBodyLimit);
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 
 app.use("/api", storeContext, router);
 

@@ -1,12 +1,6 @@
-import type {
-  IRouter,
-  NextFunction,
-  Request,
-  RequestHandler,
-  Response,
-} from "express";
-import multer from "multer";
+import type { IRouter, Request, Response } from "express";
 import type { Database } from "@workspace/supabase-types";
+import { createSingleFileUpload } from "../lib/single-file-upload";
 import { storeIdOf } from "../lib/store-scope";
 import { storeDb } from "../lib/store-db";
 import { requireAdmin } from "../middlewares/requireAdmin";
@@ -17,31 +11,6 @@ import { reportRequestError } from "../lib/observability";
 /** Category upload size caps — match asset-uploader.ts limits so oversized bodies are rejected before full buffering */
 const MAX_LOGO_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB
 const MAX_FAVICON_UPLOAD_BYTES = 512 * 1024; // 512 KB
-
-function createSingleFileUpload(maxBytes: number, maxLabel: string): RequestHandler {
-  const uploader = multer({
-    storage: multer.memoryStorage(),
-    limits: { fileSize: maxBytes, files: 1 },
-  }).single("file");
-
-  return (req: Request, res: Response, next: NextFunction): void => {
-    uploader(req, res, (err: unknown) => {
-      if (!err) {
-        next();
-        return;
-      }
-      if (err instanceof multer.MulterError) {
-        if (err.code === "LIMIT_FILE_SIZE") {
-          res.status(413).json({ error: `File exceeds the maximum allowed size of ${maxLabel}` });
-          return;
-        }
-        res.status(400).json({ error: err.message });
-        return;
-      }
-      next(err);
-    });
-  };
-}
 
 const uploadLogo = createSingleFileUpload(MAX_LOGO_UPLOAD_BYTES, "2 MB");
 const uploadFavicon = createSingleFileUpload(MAX_FAVICON_UPLOAD_BYTES, "512 KB");

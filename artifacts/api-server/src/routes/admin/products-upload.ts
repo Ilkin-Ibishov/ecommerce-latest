@@ -1,15 +1,18 @@
 import { randomBytes } from "crypto";
 import { productsRouter as router } from "./products-router";
-import multer from "multer";
 import { storeIdOf } from "../../lib/store-scope";
 import { detectMimeType } from "../../lib/asset-uploader";
 import { uploadObject } from "../../lib/object-storage";
 import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
+import { createSingleFileUpload } from "../../lib/single-file-upload";
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
-
-router.post("/admin/upload", requireTeam, guard("POST /admin/upload"), upload.single("file"), async (req: any, res) => {
+router.post(
+  "/admin/upload",
+  requireTeam,
+  guard("POST /admin/upload"),
+  createSingleFileUpload(10 * 1024 * 1024, "10 MB"),
+  async (req: any, res) => {
   const file = req.file;
   if (!file) {
     res.status(400).json({ error: "No file provided" });

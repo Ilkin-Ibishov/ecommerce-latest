@@ -104,7 +104,12 @@ router.put("/admin/settings/whatsapp", requireAdmin, async (req, res): Promise<v
     return;
   }
   const { instance_id, token, sender_phone } = parsed.data;
-  if (!(await verifyUltraMsg(instance_id, token))) {
+  const verdict = await verifyUltraMsg(instance_id, token);
+  if (verdict === "unreachable") {
+    res.status(503).json({ error: "messaging_provider_unreachable" });
+    return;
+  }
+  if (verdict === "invalid") {
     res.status(422).json({ error: "whatsapp_credentials_invalid" });
     return;
   }

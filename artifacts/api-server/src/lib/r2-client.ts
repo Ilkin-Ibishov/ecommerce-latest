@@ -89,7 +89,7 @@ export function createR2Client(
 
   async function signedFetch(url: string, init: RequestInit): Promise<Response> {
     const req = await aws.sign(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
-    return fetchImpl(req);
+    return fetchImpl(req, { signal: req.signal });
   }
 
   return {

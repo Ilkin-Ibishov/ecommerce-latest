@@ -4415,7 +4415,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "503":
-          description: messaging_key_not_configured (server cannot encrypt the token)
+          description: messaging_key_not_configured (server cannot encrypt the token) or messaging_provider_unreachable (UltraMsg did not answer)
           content:
             application/json:
               schema:

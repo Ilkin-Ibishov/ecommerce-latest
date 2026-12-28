@@ -55,6 +55,7 @@ async function call<T>(cfg: CloudflareSaasEnv, method: string, path: string, bod
     method,
     headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(8_000),
   });
   const json = (await res.json().catch(() => ({}))) as Envelope<T>;
   return { ok: res.ok && json.success !== false, status: res.status, json };
@@ -83,8 +84,8 @@ export async function findCustomHostname(cfg: CloudflareSaasEnv, host: string, f
 export async function ensureCustomHostname(cfg: CloudflareSaasEnv, host: string, f: Fetch = fetch): Promise<CustomHostname | null> {
   const existing = await findCustomHostname(cfg, host, f).catch(() => null);
   if (existing) return existing;
-  const r = await call<unknown>(cfg, "POST", "/custom_hostnames", { hostname: host, ssl: SSL }, f);
-  if (r.ok) return toHostname(r.json.result);
+  const r = await call<unknown>(cfg, "POST", "/custom_hostnames", { hostname: host, ssl: SSL }, f).catch(() => null);
+  if (r?.ok) return toHostname(r.json.result);
   return null;
 }
 
