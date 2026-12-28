@@ -1,7 +1,7 @@
 import { describe, it, expect, afterAll, beforeAll } from "vitest";
 import { loginTestUser } from "./helpers/auth.js";
 import { cleanupTestUser } from "./helpers/cleanup.js";
-import { serviceClient } from "./helpers/store.js";
+import { DEFAULT_STORE_ID, serviceClient } from "./helpers/store.js";
 
 const BASE_URL = process.env.API_URL || "http://localhost:5000";
 const TEST_PHONE = "+994501234002";
@@ -21,6 +21,8 @@ describe("Cart Integration Tests", () => {
     const { data: products, error: prodErr } = await admin
       .from("products")
       .select("id")
+      // Only the first store: cart_items default to it, and parallel tests create stores with products of their own.
+      .eq("store_id", DEFAULT_STORE_ID)
       .limit(1)
       .single();
 
