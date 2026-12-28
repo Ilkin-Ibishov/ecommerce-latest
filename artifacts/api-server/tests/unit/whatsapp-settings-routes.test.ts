@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   hasEvo: vi.fn(async () => false),
   deleteCreds: vi.fn(),
   writeAudit: vi.fn(),
+  verifyUltra: vi.fn(),
 }));
 
 vi.mock("../../src/middlewares/requireAdmin", () => ({
@@ -48,6 +49,7 @@ vi.mock("../../src/lib/messaging-credentials", async (importOriginal) => {
     hasEvolutionCredentials: state.hasEvo,
     saveEvolutionCredentials: state.saveEvo,
     deleteCredentials: state.deleteCreds,
+    verifyUltraMsg: state.verifyUltra,
   };
 });
 
@@ -138,6 +140,22 @@ describe("admin whatsapp-settings Evolution routes", () => {
     state.createOrConnect.mockRejectedValueOnce(new Error("connect ECONNREFUSED"));
     const errRes = await callRoute("POST", "/admin/settings/whatsapp/connect");
     expect(errRes).toEqual({ status: 502, json: { error: "evolution_unavailable" } });
+  });
+
+  it("PUT /admin/settings/whatsapp returns 503 messaging_provider_unreachable when UltraMsg does not answer, and 422 when credentials are invalid", async () => {
+    const body = { instance_id: "inst-1", token: "tok-12345678" };
+    state.verifyUltra.mockResolvedValueOnce("unreachable");
+    expect(await callRoute("PUT", "/admin/settings/whatsapp", body)).toEqual({
+      status: 503,
+      json: { error: "messaging_provider_unreachable" },
+    });
+    expect(state.saveEvo).not.toHaveBeenCalled();
+
+    state.verifyUltra.mockResolvedValueOnce("invalid");
+    expect(await callRoute("PUT", "/admin/settings/whatsapp", body)).toEqual({
+      status: 422,
+      json: { error: "whatsapp_credentials_invalid" },
+    });
   });
 
   it("DELETE /admin/settings/whatsapp logs out and deletes Evolution instance only when provider is evolution, and fails closed on upstream error", async () => {

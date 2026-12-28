@@ -5,6 +5,7 @@ import { dButtonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
+import { ApiError } from "@/lib/api-client";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +39,11 @@ export function BannerImageField({ imageUrl, onImageUrlChange, onError }: Banner
       const data = await adminJson<{ url: string }>(apiUrl("/admin/upload"), { method: "POST", body: fd });
       onImageUrlChange(data.url);
     } catch (err: unknown) {
-      onError(err instanceof Error ? err.message : t("Admin.Common.error"));
+      if (err instanceof ApiError && err.status === 413) {
+        onError(t("Admin.Categories.imageTooLarge"));
+      } else {
+        onError(err instanceof Error ? err.message : t("Admin.Common.error"));
+      }
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";

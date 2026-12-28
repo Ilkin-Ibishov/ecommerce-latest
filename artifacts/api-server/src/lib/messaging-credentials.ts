@@ -265,17 +265,24 @@ export async function deleteCredentials(storeId: string, provider?: Provider): P
   if (error) throw new Error(error.message);
 }
 
-/** Asks UltraMsg whether the instance is authenticated (GET /{instance}/instance/status?token=…). */
-export async function verifyUltraMsg(instanceId: string, token: string): Promise<boolean> {
+export type UltraMsgVerdict = "ok" | "invalid" | "unreachable";
+
+/**
+ * Asks UltraMsg whether the instance is authenticated (GET /{instance}/instance/status?token=…).
+ * "unreachable" = no answer (timeout, network) or a 5xx; "invalid" = answered but not authenticated.
+ */
+export async function verifyUltraMsg(instanceId: string, token: string): Promise<UltraMsgVerdict> {
+  let res: Response;
   try {
-    const res = await fetch(
+    res = await fetch(
       `https://api.ultramsg.com/${encodeURIComponent(instanceId)}/instance/status?token=${encodeURIComponent(token)}`,
       { signal: AbortSignal.timeout(8_000) },
     );
-    if (!res.ok) return false;
-    const body = (await res.json()) as { status?: { accountStatus?: { status?: string } } };
-    return body?.status?.accountStatus?.status === "authenticated";
   } catch {
-    return false;
+    return "unreachable";
   }
+  if (res.status >= 500) return "unreachable";
+  if (!res.ok) return "invalid";
+  const body = (await res.json().catch(() => null)) as { status?: { accountStatus?: { status?: string } } } | null;
+  return body?.status?.accountStatus?.status === "authenticated" ? "ok" : "invalid";
 }

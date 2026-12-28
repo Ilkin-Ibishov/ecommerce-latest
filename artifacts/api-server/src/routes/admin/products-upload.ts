@@ -1,34 +1,17 @@
 import { randomBytes } from "crypto";
 import { productsRouter as router } from "./products-router";
-import multer from "multer";
 import { storeIdOf } from "../../lib/store-scope";
 import { detectMimeType } from "../../lib/asset-uploader";
 import { uploadObject } from "../../lib/object-storage";
 import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
-
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
-
-const uploadSingleFile = upload.single("file");
+import { createSingleFileUpload } from "../../lib/single-file-upload";
 
 router.post(
   "/admin/upload",
   requireTeam,
   guard("POST /admin/upload"),
-  (req, res, next) => {
-    uploadSingleFile(req, res, (err: unknown) => {
-      if (!err) {
-        next();
-        return;
-      }
-      if (err instanceof multer.MulterError) {
-        const status = err.code === "LIMIT_FILE_SIZE" ? 413 : 400;
-        res.status(status).json({ error: err.code === "LIMIT_FILE_SIZE" ? "File too large (max 10 MB)" : err.message });
-        return;
-      }
-      next(err);
-    });
-  },
+  createSingleFileUpload(10 * 1024 * 1024, "10 MB"),
   async (req: any, res) => {
   const file = req.file;
   if (!file) {

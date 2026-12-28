@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import multer from "multer";
+import { createSingleFileUpload } from "../lib/single-file-upload";
 import type { DbHandle } from "../lib/store-db";
 
 export const router: IRouter = Router();
@@ -12,33 +12,7 @@ export const MAX_IMAGES_PER_PRODUCT = 5;
 export const BARCODE_DAILY_LIMIT = 100;
 export const BARCODE_SERVICE_KEY = "barcode-lookup";
 
-/** Multer configured for in-memory storage, 5 MB limit */
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
-}).single("file");
-
-export function uploadProductImageMiddleware(
-  req: import("express").Request,
-  res: import("express").Response,
-  next: import("express").NextFunction,
-): void {
-  upload(req, res, (err: unknown) => {
-    if (!err) {
-      next();
-      return;
-    }
-    if (err instanceof multer.MulterError) {
-      if (err.code === "LIMIT_FILE_SIZE") {
-        res.status(413).json({ error: "File exceeds the maximum allowed size of 5 MB" });
-        return;
-      }
-      res.status(400).json({ error: err.message });
-      return;
-    }
-    next(err);
-  });
-}
+export const uploadProductImageMiddleware = createSingleFileUpload(5 * 1024 * 1024, "5 MB");
 
 // ---------------------------------------------------------------------------
 // Helpers

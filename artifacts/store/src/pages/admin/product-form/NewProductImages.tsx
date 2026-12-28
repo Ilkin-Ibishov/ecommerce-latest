@@ -3,6 +3,7 @@ import { ImagePlus, Loader2, X } from "lucide-react";
 import imageCompression from "browser-image-compression";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
+import { ApiError } from "@/lib/api-client";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { Panel } from "@/components/ui/panel";
@@ -33,7 +34,10 @@ export function NewProductImages({ images, setImages, setError }: Props) {
       fd.append("file", webpFile);
       const data = await adminJson<{ url: string }>(apiUrl("/admin/upload"), { method: "POST", body: fd });
       setImages((prev) => [...prev, { url: data.url, alt_text: "" }]);
-    } catch (e: any) { setError(e.message); }
+    } catch (e: unknown) {
+      if (e instanceof ApiError && e.status === 413) setError(t("Admin.Categories.imageTooLarge"));
+      else setError(e instanceof Error ? e.message : t("Admin.Common.error"));
+    }
     finally { setUploading(false); if (fileRef.current) fileRef.current.value = ""; }
   };
 

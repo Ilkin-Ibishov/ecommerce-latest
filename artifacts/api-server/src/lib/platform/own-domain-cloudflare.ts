@@ -84,8 +84,8 @@ export async function findCustomHostname(cfg: CloudflareSaasEnv, host: string, f
 export async function ensureCustomHostname(cfg: CloudflareSaasEnv, host: string, f: Fetch = fetch): Promise<CustomHostname | null> {
   const existing = await findCustomHostname(cfg, host, f).catch(() => null);
   if (existing) return existing;
-  const r = await call<unknown>(cfg, "POST", "/custom_hostnames", { hostname: host, ssl: SSL }, f);
-  if (r.ok) return toHostname(r.json.result);
+  const r = await call<unknown>(cfg, "POST", "/custom_hostnames", { hostname: host, ssl: SSL }, f).catch(() => null);
+  if (r?.ok) return toHostname(r.json.result);
   return null;
 }
 

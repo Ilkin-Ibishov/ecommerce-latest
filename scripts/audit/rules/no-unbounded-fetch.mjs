@@ -40,16 +40,30 @@ function callSlice(text, openParenIdx) {
   return text.slice(openParenIdx, i);
 }
 
+/**
+ * Names in this file that hold a fetch function: a parameter or const typed `typeof fetch` / `Fetch` /
+ * `FetchLike`, or defaulted / initialised to `fetch` / `globalThis.fetch`. Per-file, so an unrelated `f` is ignored.
+ */
+function injectedFetchNames(text) {
+  const names = new Set();
+  const typedRe = /(\w+)\s*\??\s*:\s*(?:typeof\s+fetch|Fetch|FetchLike)\b/g;
+  const defaultRe = /(?:\b(?:const|let)\s+)?(\w+)\s*(?::[^=;\n,()]*)?=\s*(?:globalThis\.)?fetch\b(?!\s*\()/g;
+  for (const m of text.matchAll(typedRe)) names.add(m[1]);
+  for (const m of text.matchAll(defaultRe)) names.add(m[1]);
+  return names;
+}
+
 export default {
   id: 'no-unbounded-fetch',
-  why: 'Every outbound fetch() in artifacts/api-server/src must pass a signal (e.g. AbortSignal.timeout(8_000)) so a hung upstream cannot tie up request workers forever (#738 REL-01).',
+  why: 'Every outbound fetch() in artifacts/api-server/src must pass a signal (e.g. AbortSignal.timeout(8_000)) so a hung upstream cannot tie up request workers forever (#738 REL-01). Injected fetch functions (f, fetchFn, fetchImpl) count too.',
   run: (files) => {
     const hits = [];
-    const fetchRe = /(?<![.\w$])fetch\s*\(/g;
     for (const { file, text } of files) {
       const r = rel(file);
       if (!r.startsWith(TARGET_PREFIX) || !isCode(file)) continue;
-      for (const m of text.matchAll(fetchRe)) {
+      const names = ['fetch', ...injectedFetchNames(text)];
+      const callRe = new RegExp(`(?<![.\\w$])(${names.join('|')})\\s*\\(`, 'g');
+      for (const m of text.matchAll(callRe)) {
         const before = text.slice(Math.max(0, m.index - 20), m.index);
         if (/\b(?:typeof|function)\s+$/.test(before)) continue;
         const lineStart = text.lastIndexOf('\n', m.index) + 1;
@@ -59,7 +73,7 @@ export default {
         const args = callSlice(text, openIdx);
         if (!/\bsignal\s*:/.test(args)) {
           const line = text.slice(0, m.index).split('\n').length;
-          hits.push({ file: r, line, text: text.split('\n')[line - 1]?.trim().slice(0, 140) ?? 'fetch()' });
+          hits.push({ file: r, line, text: text.split('\n')[line - 1]?.trim().slice(0, 140) ?? `${m[1]}()` });
         }
       }
     }
