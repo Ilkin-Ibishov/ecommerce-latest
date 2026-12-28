@@ -95,18 +95,13 @@ describe("POST /admin/products matrix guards (#754 audit)", () => {
     expect(res.body).toMatchObject({ code: "invalid_original_price" });
   });
 
-  it("logs cleanup failure when partial product delete fails (C-1)", async () => {
+  // #785: the matrix create is one database transaction, so a failure leaves nothing to clean up (C-1 is gone):
+  // the route makes one call and deletes nothing.
+  it("a failed matrix create makes one transactional call and no cleanup write (C-1, #785)", async () => {
+    const calls: string[] = [];
     mocks.mockAdmin = {
-      rpc: async () => ({ data: "prod-1", error: null }),
-      from: (table: string) => {
-        if (table === "product_variants") {
-          return { select: () => ({ eq: () => ({ eq: () => ({ single: async () => ({ data: null, error: { code: "PGRST116", message: "missing" } }) }) }) }) };
-        }
-        if (table === "products") {
-          return { delete: () => ({ eq: async () => ({ error: { message: "delete failed" } }) }) };
-        }
-        throw new Error(`Unexpected table: ${table}`);
-      },
+      rpc: async (fn: string) => { calls.push(fn); return { data: null, error: { code: "PGRST116", message: "missing" } }; },
+      from: (table: string) => { throw new Error(`Unexpected table: ${table}`); },
     };
     const res = await postProduct({
       slug: "teddy",
@@ -115,6 +110,7 @@ describe("POST /admin/products matrix guards (#754 audit)", () => {
       variants: [{ option_values: ["30 sm"], price: 25, cost_price: 10 }],
     });
     expect(res.status).toBe(404);
-    expect(res.log.error).toHaveBeenCalledWith(expect.objectContaining({ product_id: "prod-1" }), "failed_to_cleanup_partial_product");
+    expect(calls).toEqual(["admin_create_product_with_variants"]);
+    expect(res.log.error).not.toHaveBeenCalledWith(expect.anything(), "failed_to_cleanup_partial_product");
   });
 });

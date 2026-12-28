@@ -2179,6 +2179,95 @@ begin
 end;
 $function$
 
+function | admin_create_product_with_variants(p_actor_id uuid, p_payload jsonb, p_option_types jsonb, p_variants jsonb) | CREATE OR REPLACE FUNCTION public.admin_create_product_with_variants(p_actor_id uuid, p_payload jsonb, p_option_types jsonb, p_variants jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_id uuid;
+  v_store uuid;
+  v_var_id uuid;
+  v_type_id uuid;
+  v_ot record;
+  v_row record;
+  v_v jsonb;
+  v_uom text;
+  v_stock numeric;
+  v_linked integer;
+BEGIN
+  v_id := public.admin_save_product(NULL, p_actor_id, p_payload);
+
+  SELECT pv.id, pv.store_id INTO v_var_id, v_store
+  FROM public.product_variants AS pv
+  WHERE pv.product_id = v_id AND pv.is_default;
+
+  FOR v_ot IN
+    SELECT t.value AS ot, t.ordinality AS ord
+    FROM jsonb_array_elements(p_option_types) WITH ORDINALITY AS t
+  LOOP
+    INSERT INTO public.product_option_types (store_id, product_id, name, sort_order)
+    VALUES (v_store, v_id, v_ot.ot->>'name', v_ot.ord - 1)
+    RETURNING id INTO v_type_id;
+
+    INSERT INTO public.product_option_values (store_id, option_type_id, value, sort_order)
+    SELECT v_store, v_type_id, x.value, x.ordinality - 1
+    FROM jsonb_array_elements_text(v_ot.ot->'values') WITH ORDINALITY AS x;
+  END LOOP;
+
+  FOR v_row IN
+    SELECT r.value AS v, r.ordinality AS ord
+    FROM jsonb_array_elements(p_variants) WITH ORDINALITY AS r
+  LOOP
+    v_v := v_row.v;
+    v_uom := COALESCE(NULLIF(trim(v_v->>'unit_of_measure'), ''), 'pcs');
+    IF v_row.ord > 1 THEN
+      INSERT INTO public.product_variants (
+        store_id, product_id, sku, price, on_hand, unit_of_measure, track_stock, is_default, sort_order
+      ) VALUES (
+        v_store, v_id, NULLIF(trim(v_v->>'sku'), ''), (v_v->>'price')::numeric, 0, v_uom,
+        COALESCE((v_v->>'track_stock')::boolean, true), false, v_row.ord - 1
+      )
+      RETURNING id INTO v_var_id;
+
+      IF NULLIF(trim(v_v->>'barcode'), '') IS NOT NULL THEN
+        INSERT INTO public.variant_barcodes (store_id, variant_id, barcode, source, is_primary, pack_quantity, pack_unit)
+        VALUES (v_store, v_var_id, trim(v_v->>'barcode'), COALESCE(v_v->>'barcode_source', 'manufacturer'), true, 1, v_uom);
+      END IF;
+
+      PERFORM public.set_opening_cost(v_var_id, (v_v->>'cost_price')::numeric, COALESCE((v_v->>'cost_is_free')::boolean, false));
+    ELSE
+      SELECT pv.id INTO v_var_id
+      FROM public.product_variants AS pv
+      WHERE pv.product_id = v_id AND pv.is_default;
+    END IF;
+
+    INSERT INTO public.variant_option_values (store_id, variant_id, option_value_id)
+    SELECT v_store, v_var_id, pov.id
+    FROM jsonb_array_elements_text(v_v->'option_value_indexes') WITH ORDINALITY AS i(idx, type_ord)
+    JOIN public.product_option_types AS pot
+      ON pot.store_id = v_store AND pot.product_id = v_id AND pot.sort_order = i.type_ord - 1
+    JOIN public.product_option_values AS pov
+      ON pov.store_id = v_store AND pov.option_type_id = pot.id AND pov.sort_order = i.idx::integer;
+    GET DIAGNOSTICS v_linked = ROW_COUNT;
+    IF v_linked <> jsonb_array_length(p_option_types) THEN
+      RAISE EXCEPTION 'Variant row % does not select one value per option', v_row.ord USING ERRCODE = '22023';
+    END IF;
+
+    -- Opening stock after the variant's cost exists (the cost engine refuses stock in without one).
+    v_stock := COALESCE((v_v->>'stock')::numeric, 0);
+    IF COALESCE((v_v->>'track_stock')::boolean, true) AND v_stock > 0 THEN
+      INSERT INTO public.stock_movements (store_id, variant_id, quantity_delta, reason, reference_type, actor_id, note)
+      VALUES (v_store, v_var_id, v_stock, 'opening_balance'::public.stock_movement_reason, 'manual', p_actor_id,
+              'Initial product creation opening balance');
+    END IF;
+  END LOOP;
+
+  RETURN v_id;
+END;
+$function$
+
 function | admin_delete_category(p_category_id uuid, p_target_category_id uuid) | CREATE OR REPLACE FUNCTION public.admin_delete_category(p_category_id uuid, p_target_category_id uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2791,6 +2880,115 @@ BEGIN
   END IF;
 
   RETURN v_id;
+END;
+$function$
+
+function | admin_update_variant(p_variant_id uuid, p_actor_id uuid, p_patch jsonb) | CREATE OR REPLACE FUNCTION public.admin_update_variant(p_variant_id uuid, p_actor_id uuid, p_patch jsonb)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+  v_barcode text;
+  v_pack_qty numeric;
+  v_pack_unit text;
+  v_ids uuid[];
+  v_cost numeric;
+  v_is_free boolean;
+  v_cur_cost numeric;
+  v_opening numeric;
+  v_has_cost boolean;
+  v_cost_set boolean := false;
+BEGIN
+  PERFORM public.assert_row_in_store('product_variants', p_variant_id);
+
+  SELECT pv.store_id INTO v_store
+  FROM public.product_variants AS pv
+  WHERE pv.id = p_variant_id
+  FOR UPDATE;
+  IF v_store IS NULL THEN
+    RAISE EXCEPTION 'Variant % not found', p_variant_id USING ERRCODE = 'ST002';
+  END IF;
+
+  IF p_patch ?| ARRAY['sku', 'price', 'unit_of_measure', 'track_stock', 'low_stock_threshold', 'sort_order'] THEN
+    UPDATE public.product_variants AS pv
+    SET sku = CASE WHEN p_patch ? 'sku' THEN NULLIF(trim(p_patch->>'sku'), '') ELSE pv.sku END,
+        price = CASE WHEN p_patch ? 'price' THEN (p_patch->>'price')::numeric ELSE pv.price END,
+        unit_of_measure = CASE WHEN p_patch ? 'unit_of_measure' THEN p_patch->>'unit_of_measure' ELSE pv.unit_of_measure END,
+        track_stock = CASE WHEN p_patch ? 'track_stock' THEN (p_patch->>'track_stock')::boolean ELSE pv.track_stock END,
+        low_stock_threshold = CASE WHEN p_patch ? 'low_stock_threshold' THEN (p_patch->>'low_stock_threshold')::numeric
+                                   ELSE pv.low_stock_threshold END,
+        sort_order = CASE WHEN p_patch ? 'sort_order' THEN (p_patch->>'sort_order')::integer ELSE pv.sort_order END,
+        updated_at = now()
+    WHERE pv.store_id = v_store AND pv.id = p_variant_id;
+  END IF;
+
+  IF (p_patch->>'is_default')::boolean IS TRUE THEN
+    PERFORM public.set_default_variant(p_variant_id);
+  END IF;
+
+  -- The primary barcode lives in variant_barcodes; trg_variant_barcodes_sync_mirror copies it to the variant row.
+  IF p_patch ? 'barcode' THEN
+    v_barcode := NULLIF(trim(p_patch->>'barcode'), '');
+    IF v_barcode IS NULL THEN
+      DELETE FROM public.variant_barcodes AS vb
+      WHERE vb.store_id = v_store AND vb.variant_id = p_variant_id AND vb.is_primary;
+    ELSE
+      v_pack_qty := CASE WHEN (p_patch->>'pack_quantity')::numeric > 0 THEN (p_patch->>'pack_quantity')::numeric END;
+      v_pack_unit := NULLIF(trim(p_patch->>'pack_unit'), '');
+      UPDATE public.variant_barcodes AS vb
+      SET is_primary = false
+      WHERE vb.store_id = v_store AND vb.variant_id = p_variant_id AND vb.is_primary AND vb.barcode <> v_barcode;
+      INSERT INTO public.variant_barcodes AS vb (store_id, variant_id, barcode, source, is_primary, pack_quantity, pack_unit)
+      VALUES (v_store, p_variant_id, v_barcode,
+              CASE WHEN p_patch->>'barcode_source' IN ('manufacturer', 'internal') THEN p_patch->>'barcode_source'
+                   WHEN v_barcode ~ '^2[0-9]{12}$' THEN 'internal' ELSE 'manufacturer' END,
+              true, COALESCE(v_pack_qty, 1), COALESCE(v_pack_unit, 'pcs'))
+      ON CONFLICT (variant_id, barcode) DO UPDATE
+        SET source = EXCLUDED.source,
+            is_primary = true,
+            pack_quantity = COALESCE(v_pack_qty, vb.pack_quantity),
+            pack_unit = COALESCE(v_pack_unit, vb.pack_unit);
+    END IF;
+  END IF;
+
+  IF jsonb_typeof(p_patch->'option_value_ids') = 'array' THEN
+    SELECT COALESCE(array_agg(DISTINCT x.id::uuid), ARRAY[]::uuid[]) INTO v_ids
+    FROM jsonb_array_elements_text(p_patch->'option_value_ids') AS x(id);
+    INSERT INTO public.variant_option_values (store_id, variant_id, option_value_id)
+    SELECT v_store, p_variant_id, i.id
+    FROM unnest(v_ids) AS i(id)
+    ON CONFLICT (variant_id, option_value_id) DO NOTHING;
+    DELETE FROM public.variant_option_values AS vov
+    WHERE vov.store_id = v_store AND vov.variant_id = p_variant_id AND vov.option_value_id <> ALL (v_ids);
+  END IF;
+
+  -- A changed cost is a correction (S3 AC7); a variant with no opening cost yet takes it as its opening cost (#315),
+  -- unless stock already moved (ST062). An unchanged 2-decimal figure writes nothing.
+  IF jsonb_typeof(p_patch->'cost_price') = 'number' THEN
+    v_cost := (p_patch->>'cost_price')::numeric;
+    v_is_free := v_cost = 0 AND (p_patch->>'cost_is_free')::boolean IS TRUE;
+    SELECT vc.cost_price, vc.opening_cost, true INTO v_cur_cost, v_opening, v_has_cost
+    FROM public.variant_costs AS vc
+    WHERE vc.store_id = v_store AND vc.variant_id = p_variant_id;
+    IF v_has_cost IS NOT TRUE OR v_opening IS NULL THEN
+      BEGIN
+        PERFORM public.set_opening_cost(p_variant_id, v_cost, v_is_free);
+        v_cost_set := true;
+      EXCEPTION WHEN SQLSTATE 'ST062' THEN
+        v_cost_set := false;
+      END;
+    END IF;
+    IF NOT v_cost_set AND NOT (v_has_cost IS TRUE AND v_cur_cost = round(v_cost, 2)) THEN
+      PERFORM public.correct_variant_cost(
+        p_variant_id, v_cost,
+        COALESCE(NULLIF(trim(p_patch->>'cost_note'), ''), 'Cost edited in the product form'),
+        p_actor_id, v_is_free
+      );
+    END IF;
+  END IF;
 END;
 $function$
 
@@ -12809,20 +13007,6 @@ BEGIN
     WHERE pv.store_id = v_store AND pv.id = p_variant_id AND NOT pv.is_default;
     PERFORM pg_catalog.set_config('app.switching_default_variant', 'off', true);
   END IF;
-
-  UPDATE public.products AS p
-  SET price = v_price,
-      original_price = CASE
-        WHEN p.original_price IS NOT NULL AND p.original_price <= v_price THEN NULL
-        ELSE p.original_price
-      END,
-      is_on_sale = CASE
-        WHEN p.is_on_sale AND p.original_price IS NOT NULL AND p.original_price <= v_price THEN false
-        ELSE p.is_on_sale
-      END
-  WHERE p.store_id = v_store AND p.id = v_product_id
-    AND (p.price IS DISTINCT FROM v_price
-         OR (p.original_price IS NOT NULL AND p.original_price <= v_price));
 END;
 $function$
 
@@ -15241,6 +15425,69 @@ BEGIN
 END;
 $function$
 
+function | trg_sync_product_from_default_variant() | CREATE OR REPLACE FUNCTION public.trg_sync_product_from_default_variant()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  -- A price at or above the old "was" price ends the sale, as set_default_variant did before (#754).
+  UPDATE public.products AS p
+  SET price = NEW.price,
+      sku = NEW.sku,
+      original_price = CASE
+        WHEN p.original_price IS NOT NULL AND p.original_price <= NEW.price THEN NULL
+        ELSE p.original_price
+      END,
+      is_on_sale = CASE
+        WHEN p.is_on_sale AND p.original_price IS NOT NULL AND p.original_price <= NEW.price THEN false
+        ELSE p.is_on_sale
+      END
+  WHERE p.store_id = NEW.store_id AND p.id = NEW.product_id
+    AND (p.price IS DISTINCT FROM NEW.price
+         OR p.sku IS DISTINCT FROM NEW.sku
+         OR (p.original_price IS NOT NULL AND p.original_price <= NEW.price));
+  RETURN NULL;
+END;
+$function$
+
+function | trg_sync_variant_barcode_mirror() | CREATE OR REPLACE FUNCTION public.trg_sync_variant_barcode_mirror()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+  v_variant uuid;
+  v_old_variant uuid;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    v_store := OLD.store_id;
+    v_variant := OLD.variant_id;
+  ELSE
+    v_store := NEW.store_id;
+    v_variant := NEW.variant_id;
+    IF TG_OP = 'UPDATE' THEN
+      v_old_variant := OLD.variant_id;
+    END IF;
+  END IF;
+
+  UPDATE public.product_variants AS pv
+  SET barcode = m.barcode, updated_at = now()
+  FROM (
+    SELECT v.id,
+           (SELECT vb.barcode FROM public.variant_barcodes AS vb
+            WHERE vb.store_id = v.store_id AND vb.variant_id = v.id AND vb.is_primary) AS barcode
+    FROM public.product_variants AS v
+    WHERE v.store_id = v_store AND v.id IN (v_variant, v_old_variant)
+  ) AS m
+  WHERE pv.store_id = v_store AND pv.id = m.id AND pv.barcode IS DISTINCT FROM m.barcode;
+  RETURN NULL;
+END;
+$function$
+
 function | trg_users_courier_left() | CREATE OR REPLACE FUNCTION public.trg_users_courier_left()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -15812,12 +16059,14 @@ grant column | users.full_name | authenticated:UPDATE
 grant function | add_delivery_preset() | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | add_goods_receipt_line(p_receipt_id uuid, p_variant_id uuid, p_quantity integer, p_unit_cost numeric, p_sort_order integer, p_entry_id uuid, p_match_cost boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | add_store_isolation(p_table regclass, p_append_only boolean) | postgres:EXECUTE
+grant function | admin_create_product_with_variants(p_actor_id uuid, p_payload jsonb, p_option_types jsonb, p_variants jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_delete_category(p_category_id uuid, p_target_category_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_duplicate_product(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_reorder_brands(p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_reorder_categories(p_parent_id uuid, p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb, p_is_active boolean, p_position integer) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_save_product(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | admin_update_variant(p_variant_id uuid, p_actor_id uuid, p_patch jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | apply_order_address(p_order uuid, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE
 grant function | apply_order_delivery(p_order uuid, p_city text, p_method uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | apply_order_schedule(p_order uuid, p_schedule jsonb) | postgres:EXECUTE, service_role:EXECUTE
@@ -16123,6 +16372,8 @@ grant function | trg_sale_line_keep_cost() | postgres:EXECUTE, service_role:EXEC
 grant function | trg_stock_movement_costs_append_only() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_stock_movements_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_stocktakes_no_typed_posting_date() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_sync_product_from_default_variant() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_sync_variant_barcode_mirror() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_users_courier_left() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_users_store_role_sync() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_variant_costs_fill() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -17482,6 +17733,7 @@ trigger | public.product_variants.trg_guard_variant_track_stock | CREATE TRIGGER
 trigger | public.product_variants.trg_product_variants_box_single | CREATE TRIGGER trg_product_variants_box_single BEFORE INSERT OR UPDATE OF product_id ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_box_single_variant() enabled=O
 trigger | public.product_variants.trg_product_variants_guard_store_id | CREATE TRIGGER trg_product_variants_guard_store_id BEFORE UPDATE ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.product_variants.trg_product_variants_store_api_guard | CREATE TRIGGER trg_product_variants_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.product_variants.trg_product_variants_sync_product | CREATE TRIGGER trg_product_variants_sync_product AFTER INSERT OR UPDATE OF price, sku, is_default ON public.product_variants FOR EACH ROW WHEN (new.is_default) EXECUTE FUNCTION public.trg_sync_product_from_default_variant() enabled=O
 trigger | public.products.trg_products_guard_store_id | CREATE TRIGGER trg_products_guard_store_id BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.products.trg_products_kind_immutable | CREATE TRIGGER trg_products_kind_immutable BEFORE UPDATE OF kind ON public.products FOR EACH ROW EXECUTE FUNCTION public.trg_product_kind_immutable() enabled=O
 trigger | public.products.trg_products_search_text | CREATE TRIGGER trg_products_search_text AFTER INSERT OR UPDATE OF slug, brand ON public.products FOR EACH ROW EXECUTE FUNCTION public.fn_update_search_text() enabled=O
@@ -17560,6 +17812,7 @@ trigger | public.users.trg_users_updated_at | CREATE TRIGGER trg_users_updated_a
 trigger | public.users.trg_users_zz_staff_plan_limit | CREATE TRIGGER trg_users_zz_staff_plan_limit BEFORE INSERT OR UPDATE OF role ON public.users FOR EACH ROW EXECUTE FUNCTION public.trg_enforce_staff_plan_limit() enabled=O
 trigger | public.variant_barcodes.trg_variant_barcodes_guard_store_id | CREATE TRIGGER trg_variant_barcodes_guard_store_id BEFORE UPDATE ON public.variant_barcodes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.variant_barcodes.trg_variant_barcodes_store_api_guard | CREATE TRIGGER trg_variant_barcodes_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.variant_barcodes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.variant_barcodes.trg_variant_barcodes_sync_mirror | CREATE TRIGGER trg_variant_barcodes_sync_mirror AFTER INSERT OR DELETE OR UPDATE OF barcode, is_primary, variant_id ON public.variant_barcodes FOR EACH ROW EXECUTE FUNCTION public.trg_sync_variant_barcode_mirror() enabled=O
 trigger | public.variant_cost_corrections.trg_variant_cost_corrections_guard_store_id | CREATE TRIGGER trg_variant_cost_corrections_guard_store_id BEFORE UPDATE ON public.variant_cost_corrections FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.variant_cost_corrections.trg_variant_cost_corrections_store_api_guard | CREATE TRIGGER trg_variant_cost_corrections_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.variant_cost_corrections FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.variant_costs.trg_variant_costs_fill | CREATE TRIGGER trg_variant_costs_fill BEFORE INSERT ON public.variant_costs FOR EACH ROW EXECUTE FUNCTION public.trg_variant_costs_fill() enabled=O

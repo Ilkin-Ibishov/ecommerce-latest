@@ -100,8 +100,8 @@ export async function assignInternalBarcodeToVariant(
       pack_quantity: 1,
       pack_unit: variant.unit_of_measure || "pcs",
     });
+    // product_variants.barcode follows through trg_variant_barcodes_sync_mirror (#785).
     if (!insErr) {
-      await admin.from("product_variants").update({ barcode }).eq("id", variantId);
       return { status: "ok", barcode };
     }
     if (isDuplicateBarcodeError(insErr)) continue;

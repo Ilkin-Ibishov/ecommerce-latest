@@ -202,6 +202,10 @@ const STORE_AWARE: Record<string, boolean> = {
   counter_lookup: true,
   // #754 Phase 4: atomic default variant switch (store-scoped via assert_row_in_store).
   set_default_variant: true,
+  // #785: one-transaction variant edit (assert_row_in_store on the variant) and matrix create (admin_save_product,
+  // then rows in that product's store only).
+  admin_update_variant: true,
+  admin_create_product_with_variants: true,
 };
 
 export class RpcNotStoreAwareError extends Error {

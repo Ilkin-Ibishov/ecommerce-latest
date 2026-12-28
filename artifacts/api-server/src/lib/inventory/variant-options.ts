@@ -159,26 +159,3 @@ export async function validateOptionValueIds(
   }));
   return checkVariantOptionRules(rows, siblingCombos, excludeVariantId);
 }
-
-/** Diffs and updates `variant_option_values` (insert added before removing stale so a failed write never clears all options). */
-export async function replaceVariantOptionValues(
-  admin: Admin,
-  variantId: string,
-  nextIds: ReadonlyArray<string>,
-  previousIds: ReadonlyArray<string>,
-): Promise<{ error?: unknown }> {
-  const prevSet = new Set(previousIds);
-  const nextSet = new Set(nextIds);
-  const toAdd = [...nextSet].filter((id) => !prevSet.has(id));
-  const toRemove = [...prevSet].filter((id) => !nextSet.has(id));
-
-  if (toAdd.length > 0) {
-    const { error: insErr } = await admin.from("variant_option_values").insert(toAdd.map((option_value_id) => ({ variant_id: variantId, option_value_id })));
-    if (insErr) return { error: insErr };
-  }
-  if (toRemove.length > 0) {
-    const { error: delErr } = await admin.from("variant_option_values").delete().eq("variant_id", variantId).in("option_value_id", toRemove);
-    if (delErr) return { error: delErr };
-  }
-  return {};
-}

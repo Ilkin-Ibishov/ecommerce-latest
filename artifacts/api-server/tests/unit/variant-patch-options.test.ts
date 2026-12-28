@@ -14,7 +14,7 @@ vi.mock("../../src/lib/supabase", async () => {
   return {
     getSupabase: () => ({ auth: { getUser: async () => ({ data: { user: { id: "user-1" } } }) } }),
     getAdminSupabase: () => ({
-      rpc: (fn: string) => (fn === "get_team_access" ? { maybeSingle: async () => teamAccess(mocks.role, mocks.permissions as never) } : undefined),
+      rpc: (fn: string, args?: unknown) => (fn === "get_team_access" ? { maybeSingle: async () => teamAccess(mocks.role, mocks.permissions as never) } : (mocks.mockAdmin as { rpc?: (f: string, a: unknown) => unknown }).rpc?.(fn, args)),
       from: (table: string) => {
         if (table === "users") {
           const q: Record<string, unknown> = { single: async () => ({ data: { role: mocks.role }, error: null }), maybeSingle: async () => ({ data: { role: mocks.role }, error: null }) };
@@ -98,9 +98,13 @@ describe("variant options PATCH & GET (#754 audit)", () => {
   it("audits option_value_ids changes via diff (H-3)", async () => {
     const oldId = "11111111-1111-1111-1111-111111111111";
     const newId = "22222222-2222-2222-2222-222222222222";
-    const inserted: unknown[] = [];
-    const deleted: unknown[] = [];
+    const sent: unknown[] = [];
     mocks.mockAdmin = {
+      // #785: the option value diff is applied inside admin_update_variant (supabase/tests/variant_write_sync.test.sql).
+      rpc: async (fn: string, args: { p_patch: { option_value_ids?: unknown } }) => {
+        if (fn === "admin_update_variant") sent.push(args.p_patch.option_value_ids);
+        return { data: null, error: null };
+      },
       from: (table: string) => {
         if (table === "product_variants") {
           return {
@@ -117,20 +121,13 @@ describe("variant options PATCH & GET (#754 audit)", () => {
         if (table === "product_option_values") {
           return { select: () => ({ in: async () => ({ data: [{ id: newId, option_type_id: "ot-1", product_option_types: { id: "ot-1", product_id: "prod-1" } }], error: null }) }) };
         }
-        if (table === "variant_option_values") {
-          return {
-            insert: async (rows: unknown[]) => { inserted.push(...rows); return { error: null }; },
-            delete: () => ({ eq: () => ({ in: async (_c: string, ids: string[]) => { deleted.push(...ids); return { error: null }; } }) }),
-          };
-        }
         throw new Error(`Unexpected table: ${table}`);
       },
     };
 
     const res = await invoke("patch", "/admin/variants/:id", { id: "var-1" }, { option_value_ids: [newId] });
     expect(res.status).toBe(200);
-    expect(inserted).toEqual([expect.objectContaining({ variant_id: "var-1", option_value_id: newId })]);
-    expect(deleted).toEqual([oldId]);
+    expect(sent).toEqual([[newId]]);
     expect(mocks.writeAuditSpy).toHaveBeenCalledWith(expect.objectContaining({
       action: "update_variant",
       details: expect.objectContaining({ changes: { option_value_ids: [[oldId], [newId]] } }),
