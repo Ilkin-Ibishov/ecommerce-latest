@@ -589,6 +589,8 @@ export * from './updateStoreSettingsRequestDeliveryFailedOwnerWhatsapp';
 export * from './updateStoreSettingsRequestDeliveryPreparingStep';
 export * from './updateStoreSettingsRequestDeliverySelfDelivery';
 export * from './updateStoreSettingsRequestDeliverySlotsEnabled';
+export * from './updateStoreSettingsRequestRecipientOrdersEnabled';
+export * from './updateStoreSettingsRequestRecipientPaysEnabled';
 export * from './updateUserRoleRequest';
 export * from './updateUserRoleRequestRole';
 export * from './updateVariantRequest';

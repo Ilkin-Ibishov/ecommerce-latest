@@ -23,6 +23,8 @@ interface CheckoutSuccessProps {
   isPickup?: boolean;
   /** #506, #508: the day or the dates the order was saved with. */
   when?: string | null;
+  /** #820: who pays for a gift order; null for an ordinary order. */
+  giftPayer?: "sender" | "recipient" | null;
 }
 
 const NEXT_STEPS = ["received", "confirm", "courier", "delivered"] as const;
@@ -31,7 +33,7 @@ const NEXT_STEPS = ["received", "confirm", "courier", "delivered"] as const;
  * "Order received" screen (MShopSuccess board): a check that draws itself, the order chips, what happens
  * next as a short timeline, and two ways on. With reduced motion the check is simply there.
  */
-export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = null, total, fee, items = [], isPickup = false, when = null }: CheckoutSuccessProps) {
+export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = null, total, fee, items = [], isPickup = false, when = null, giftPayer = null }: CheckoutSuccessProps) {
   const { t } = useI18n();
   const [drawn, setDrawn] = useState(false);
 
@@ -44,6 +46,18 @@ export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = nu
   const trackHref = orderId ? `/${locale}/orders/${orderId.slice(0, 8)}` : `/${locale}/profile`;
   const steps = isPickup ? NEXT_STEPS.slice(0, 2) : NEXT_STEPS;
   const totalQty = items.reduce((sum, item) => sum + item.quantity, 0);
+  const paymentParagraph = giftPayer === "sender"
+    ? t("StoreBuy.gift.paySenderHint")
+    : giftPayer === "recipient"
+      ? t("StoreBuy.gift.payRecipientHint")
+      : t(isPickup ? "DeliveryTime.payAtPickup" : fee === null ? "Checkout.courierWillCallGoods" : "Checkout.courierWillCall")
+          .replace("{phone}", phone)
+          .replace("{amount}", total.toFixed(2));
+  // A gift whose delivery fee is not known yet: the total is only the goods, and the page says the fee comes later.
+  const giftFeeLater = giftPayer !== null && fee === null;
+  const amountChip = giftFeeLater || giftPayer === "sender"
+    ? `${t(giftFeeLater ? "Checkout.goodsTotal" : "StoreBuy.gift.paySenderTitle")}: ${total.toFixed(2)} AZN`
+    : t("StoreBuy.checkout.payOnDeliveryChip").replace("{amount}", total.toFixed(2));
 
   return (
     <div className="bg-muted">
@@ -71,7 +85,7 @@ export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = nu
             {t("Checkout.thankYou").replace("{name}", name)}
           </p>
           <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">
-            {t(isPickup ? "DeliveryTime.payAtPickup" : fee === null ? "Checkout.courierWillCallGoods" : "Checkout.courierWillCall").replace("{phone}", phone).replace("{amount}", total.toFixed(2))}
+            {paymentParagraph}{giftFeeLater && ` ${t("Checkout.deliveryExplanation")}`}
           </p>
           <div className="mt-4 flex flex-wrap gap-1.5 text-[13px] text-ink">
             <span className="rounded-full bg-secondary px-3 py-1.5">
@@ -80,7 +94,7 @@ export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = nu
             {when && <span className="rounded-full bg-secondary px-3 py-1.5">{t("DeliveryTime.when")}: <span className="font-semibold">{when}</span></span>}
             {!isPickup && (
               <span className="tabular rounded-full bg-secondary px-3 py-1.5">
-                {t("StoreBuy.checkout.payOnDeliveryChip").replace("{amount}", total.toFixed(2))}
+                {amountChip}
               </span>
             )}
           </div>
@@ -92,6 +106,11 @@ export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = nu
             {steps.map((key, i) => {
               const done = i === 0;
               const current = i === 1;
+              const stepHint = key === "delivered" && giftPayer === "sender"
+                ? t("StoreBuy.checkout.next.deliveredPrepaidHint")
+                : key === "delivered" && giftPayer === "recipient"
+                  ? t("StoreBuy.gift.payRecipientHint")
+                  : t(`StoreBuy.checkout.next.${key}Hint`);
               return (
                 <li key={key} className="grid min-h-[58px] grid-cols-[24px_1fr] gap-3" aria-current={current ? "step" : undefined}>
                   <span className="flex flex-col items-center" aria-hidden="true">
@@ -102,7 +121,7 @@ export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = nu
                     <span className={cn("text-[15px]", current ? "font-bold text-ink" : done ? "font-medium text-ink" : "font-medium text-muted-foreground")}>
                       {t(`StoreBuy.checkout.next.${key}`)}
                     </span>
-                    <span className="text-[13px] text-muted-foreground">{t(`StoreBuy.checkout.next.${key}Hint`)}</span>
+                    <span className="text-[13px] text-muted-foreground">{stepHint}</span>
                   </span>
                 </li>
               );

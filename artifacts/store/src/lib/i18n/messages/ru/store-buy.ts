@@ -28,6 +28,7 @@ StoreBuy: {
       courierHint: "Позвонит перед приездом",
       delivered: "Доставлено",
       deliveredHint: "Оплата курьеру",
+      deliveredPrepaidHint: "Подарок у получателя",
     },
   },
   gift: {

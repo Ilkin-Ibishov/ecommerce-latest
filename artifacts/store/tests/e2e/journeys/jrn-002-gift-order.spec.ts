@@ -1,21 +1,19 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "../../helpers/journey-test";
-import { apiAs, bindStore, createJourneyStore, createStoreUser, knownBug, openAs, useSession } from "../../helpers/journey-store";
+import { apiAs, bindStore, createJourneyStore, createStoreUser, openAs, useSession } from "../../helpers/journey-store";
 import { createProduct } from "../../helpers/journey-catalog";
 import { orderHolds } from "../../helpers/journey-delivery";
 import { addBakuDelivery, readOrder } from "../../helpers/journey-online";
 
 /**
  * TestMu TC-118 / JRN-002: a signed-in customer sends an order as a gift; the sender pays in advance. Guards #763 (the
- * phone's sticky bar named cash on delivery in gift mode) and #287 (gift orders). Runs at phone width, where the
- * sticky bar is shown. Checks of open issues run through knownBug,
- * so one open issue does not hide the steps after it.
+ * phone's sticky bar named cash on delivery in gift mode), #287 (gift orders), #819 (Settings > Gift switch) and #820
+ * (gift payment copy on the success page). Runs at phone width, where the sticky bar is shown.
  */
 test.use({ viewport: { width: 390, height: 844 } });
 
 const OWN_ADDRESS = "Yasamal r., Şərifzadə küç. 5";
 const GIFT = { name: "Leyla Həsənova", phone: "+994551234567", address: "Xətai r., Babək pr. 20", card: "Ad günün mübarək!" };
-const finding = expect.configure({ timeout: 1_000 });
 /** The phone's sticky total bar: "<total label> · <how it is paid>". */
 const payBar = (page: Page) => page.getByText(/^(Məhsulların məbləği|Cəmi) · /);
 
@@ -31,7 +29,7 @@ test.describe("JRN-002 Customer sends a gift to someone else (gift mode, prepaid
     const store = await createJourneyStore("002", "Jrn Gül");
     const [owner, customer] = await Promise.all([createStoreUser(store, "admin"), createStoreUser(store, "customer")]);
     await addBakuDelivery(store, owner);
-    // Precondition through the service client: the owner's switch in Settings > Gift does not save (#819, last test).
+    // Precondition through the service client; Settings > Gift has its own test below (#819).
     const on = await store.db.from("store_settings").insert({ store_id: store.id, key: "recipient_orders_enabled", value: "true" });
     expect(on.error).toBeNull();
     const own = await apiAs<{ id: string }[]>(store, customer, "POST", "/profile/addresses",
@@ -79,10 +77,10 @@ test.describe("JRN-002 Customer sends a gift to someone else (gift mode, prepaid
         card_text: GIFT.card, card_from: "Rauf Əliyev", payer: "sender", hide_prices: true, call_first: "sender" })]);
       expect(await orderHolds(store, orderId)).toEqual([{ variantId: product.variantIds[0], quantity: 1, status: "active", holdType: "order_hold" }]);
 
-      // The success page's payment words follow the gift: paid in advance, not cash to the courier.
+      // The success page's payment words follow the gift: paid in advance, not cash to the courier (#820).
       const main = page.locator("main");
-      await knownBug("#820", () => finding(main, "prepaid instructions on the success page").toContainText("Qabaqcadan"));
-      await knownBug("#820", () => finding(main, "no cash words on the success page").not.toContainText(/nağd|Çatdırılmada \d|kuryerə edirsiniz/));
+      await expect(main, "prepaid instructions on the success page").toContainText("Qabaqcadan");
+      await expect(main, "no cash words on the success page").not.toContainText(/nağd|Çatdırılmada \d|kuryerə edirsiniz/);
 
       // Failure branch at the API: a gift paid by the recipient at the door is refused in this store.
       const refused = await apiAs<{ error: string }>(store, customer, "POST", "/orders", {
@@ -140,15 +138,10 @@ test.describe("JRN-002 Customer sends a gift to someone else (gift mode, prepaid
     await toggle.click();
     const res = await saved;
     const body = await res.text();
-    await knownBug("#819", async () => expect(res.status(), `PATCH /admin/settings ${res.request().postData()} → ${body}`).toBe(200));
-    // Today the API refuses the key; once it saves, the switch and the shop window must agree with it.
-    if (res.status() === 200) {
-      await expect(toggle).toBeChecked();
-      const site = await apiAs<{ gift: { enabled: boolean } }>(store, null, "GET", "/site-settings");
-      expect(site.body.gift.enabled).toBe(true);
-    } else {
-      expect(body, "the refusal is the one #819 describes").toContain("recipient_orders_enabled");
-    }
+    expect(res.status(), `PATCH /admin/settings ${res.request().postData()} → ${body}`).toBe(200);
+    await expect(toggle).toBeChecked();
+    const site = await apiAs<{ gift: { enabled: boolean } }>(store, null, "GET", "/site-settings");
+    expect(site.body.gift.enabled).toBe(true);
     await desk.context.close();
   });
 });
