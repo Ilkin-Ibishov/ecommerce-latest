@@ -1,4 +1,5 @@
-import { couponItems } from "@/lib/cart/coupon-items";
+import { couponItems, PROMO_STORAGE_KEY } from "@/lib/cart/coupon-items";
+import { useCouponRecheck } from "@/lib/cart/use-coupon-recheck";
 import { apiFetch } from "@/lib/api-client";
 import { couponErrorText } from "@/lib/checkout-errors";
 import { useEffect, useId, useRef, useState } from "react";
@@ -16,7 +17,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-const PROMO_STORAGE_KEY = "ilk_promo";
 
 interface CartDrawerProps {
   open: boolean;
@@ -75,7 +75,22 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
       : null;
   const hasThreshold = threshold !== null && threshold > 0;
   const freeDelivery = hasThreshold ? subtotal >= threshold : false;
-  const discountAmount = promo?.discount_amount ?? 0;
+  // #776: the discount shows only once it was checked for this exact cart; a change re-checks it, a refusal clears it.
+  const promoCheck = useCouponRecheck({
+    code: promo?.code ?? "", applied: Boolean(promo), subtotal, items,
+    onFresh: (data) => {
+      if (!promo) return;
+      const applied = { code: promo.code, discount_amount: data.discount_amount, description: data.description };
+      setPromo(applied);
+      localStorage.setItem(PROMO_STORAGE_KEY, JSON.stringify(applied));
+    },
+    onRefused: (data) => {
+      setPromo(null);
+      localStorage.removeItem(PROMO_STORAGE_KEY);
+      setPromoError(couponErrorText(t, data, "CartDrawer.invalidPromo"));
+    },
+  });
+  const discountAmount = promoCheck.fresh ? (promo?.discount_amount ?? 0) : 0;
   const total = Math.max(0, subtotal - discountAmount);
 
   const applyPromo = async () => {
@@ -94,6 +109,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
       } else {
         const applied = { code: promoCode.trim(), discount_amount: data.discount_amount, description: data.description };
         setPromo(applied);
+        promoCheck.markChecked();
         localStorage.setItem(PROMO_STORAGE_KEY, JSON.stringify(applied));
         setPromoError("");
       }
@@ -202,7 +218,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
             />
 
             <div className="space-y-3 px-5 pt-2">
-              {promo && (
+              {promo && promoCheck.fresh && (
                 <div className="space-y-1.5 text-sm tabular">
                   <div className="flex justify-between text-muted-foreground">
                     <span>{t("CartDrawer.subtotal")}</span>
