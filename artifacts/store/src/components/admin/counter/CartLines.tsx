@@ -123,12 +123,14 @@ function PriceCell({ line, disabled, allowZeroPrice, invalid, onChange, invalidM
 
 // The cart with the two warnings the cashier needs before payment (M3 spec §7, §8):
 // more than the system's on-hand (the sale will need the owner), and selling reserved stock.
-export function CartLines({ lines, nets, discounts, locked, allowZeroPrice = true, onQuantity, onPrice, onDiscount, onRemove, onCounted }: {
+export function CartLines({ lines, nets, discounts, locked, allowZeroPrice = true, overridesLimits = false, onQuantity, onPrice, onDiscount, onRemove, onCounted }: {
   lines: CartLine[];
   nets: number[];
   discounts: number[]; // AZN off each line by its own discount
   locked: boolean;
   allowZeroPrice?: boolean;
+  /** discounts.override (#541): lifts the seller's limits, including the gift box price floor (#781). */
+  overridesLimits?: boolean;
   onQuantity: (key: string, quantity: number) => void;
   onPrice: (key: string, price: number) => void;
   onDiscount: (key: string, discount: LineDiscount | null) => void;
@@ -160,7 +162,8 @@ export function CartLines({ lines, nets, discounts, locked, allowZeroPrice = tru
         const priceInvalid = invalidPriceKey === line.key;
         const priceInvalidId = `price-invalid-${line.key}`;
         const diff = Math.round((line.unit_price - line.list_price) * 100) / 100;
-        // Rules §11 (#781): a gift box takes no line discount and is never sold below its own price.
+        // Rules §11 (#781): a gift box takes no line discount, and only someone with discounts.override sells it below
+        // its own price (the database refuses the rest, ST137); the till says so before the sale is sent.
         const isBox = Boolean(line.box_parts);
         return (
           <li key={line.key} className="d-rise py-3.5">
@@ -172,7 +175,7 @@ export function CartLines({ lines, nets, discounts, locked, allowZeroPrice = tru
                   {line.options}{line.options && " · "}
                   <span className="inline-flex flex-wrap items-center gap-1">
                     <PriceCell line={line} disabled={locked} allowZeroPrice={allowZeroPrice} invalid={priceInvalid}
-                      minPrice={isBox ? line.list_price : undefined}
+                      minPrice={isBox && !overridesLimits ? line.list_price : undefined}
                       onChange={(p) => onPrice(line.key, p)}
                       invalidMessageId={priceInvalid ? priceInvalidId : undefined}
                       onInvalid={(bad) => {
@@ -215,7 +218,7 @@ export function CartLines({ lines, nets, discounts, locked, allowZeroPrice = tru
             </p>
             <p id={priceInvalidId} role="status" className={priceInvalid ? "mt-1 text-sm text-destructive" : undefined}>
               {priceInvalid && (belowBoxKey === line.key
-                ? t("Admin.Counter.boxBelowPrice").replace("{price}", line.list_price.toFixed(2))
+                ? t("Admin.Counter.boxBelowPrice")
                 : t(allowZeroPrice ? "Admin.Counter.priceInvalid" : "Admin.Counter.priceInvalidPositive").replace("{max}", String(MAX_UNIT_PRICE)))}
             </p>
             {/* Rules §5: a gift box takes no discount on top. */}

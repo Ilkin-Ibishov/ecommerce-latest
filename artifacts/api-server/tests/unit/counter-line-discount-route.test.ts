@@ -27,7 +27,7 @@ let queries: { table: string; columns: string; or?: string }[] = [];
 const query = (table: string) => {
   const q = { table, columns: "", or: undefined as string | undefined };
   queries.push(q);
-  const rows = () => (table === "product_variants" ? [{ id: BOX, price: "65.00" }] : []);
+  const rows = () => (table === "product_variants" ? [{ id: BOX }] : []);
   const chain: Record<string, unknown> = {
     select: (columns: string) => { q.columns = columns; return chain; },
     or: (filter: string) => { q.or = filter; return chain; },

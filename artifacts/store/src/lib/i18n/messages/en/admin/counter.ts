@@ -60,7 +60,7 @@ const part = {
     lineDiscountTooLarge: "The discount is more than the line ({max} AZN). Lower or remove it.",
     lineDiscountRefused: "The product discount was not accepted. Check it.",
     lineDiscountBox: "A gift box takes no extra discount.",
-    boxBelowPrice: "A gift box is not sold below its price ({price} AZN). Use the sale discount to give money off.",
+    boxBelowPrice: "Only the owner can sell a gift box below its own price.",
     decrease: "Decrease",
     increase: "Increase",
     remove: "Remove",
