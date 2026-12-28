@@ -11,7 +11,7 @@ import { LoginModal } from "@/components/auth/LoginModal";
 import { useI18n } from "@/lib/i18n/context";
 import { getProxyUrl } from "@/lib/image-proxy";
 import { resolveProductStock } from "@/lib/stock-decision";
-import { selectAvailabilityForProducts, selectProductsMetaByIds } from "@/lib/queries/storefront-reads";
+import { fetchListingSummary, selectProductsMetaByIds } from "@/lib/queries/storefront-reads";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -21,7 +21,7 @@ import { ProductSkeletonGrid } from "@/components/storefront/ProductSkeleton";
 import { dButtonVariants } from "@/components/ui/button";
 import { D_CONTAINER } from "@/lib/design/d-classes";
 import { fill } from "@/lib/i18n/fill";
-import { needsOptionChoice, summarizeAvailability } from "@/lib/storefront/option-choice";
+import { needsOptionChoice, type ListingSummary } from "@/lib/storefront/option-choice";
 
 export default function WishlistPage({ locale }: { locale: string }) {
   const { user, authKnown } = useStorefrontAuth();
@@ -52,17 +52,17 @@ export default function WishlistPage({ locale }: { locale: string }) {
         const raw: any[] = await res.json();
         const productIds = raw.map((i) => i.product_id).filter(Boolean);
         const metaMap = new Map<string, { original_price?: number | null; is_on_sale?: boolean; stock?: number | null }>();
-        let availSummary: ReturnType<typeof summarizeAvailability> = new Map();
+        let availSummary = new Map<string, ListingSummary>();
         if (productIds.length > 0) {
           try {
-            const [metaRes, availRes] = await Promise.all([
+            const [metaRes, summary] = await Promise.all([
               selectProductsMetaByIds(supabase, productIds),
-              selectAvailabilityForProducts(supabase, productIds),
+              fetchListingSummary(supabase, productIds),
             ]);
             for (const row of metaRes.data ?? []) {
               metaMap.set(row.id, row);
             }
-            availSummary = summarizeAvailability(availRes.data ?? []);
+            availSummary = summary;
           } catch {
             // Non-blocking: fall back to wishlist payload fields
           }
@@ -84,6 +84,7 @@ export default function WishlistPage({ locale }: { locale: string }) {
                 availableStock: avail,
                 available_quantity: avail,
                 variantCount: sum?.variantCount ?? 0,
+                fromPrice: sum?.fromPrice,
               },
             };
           }),
@@ -213,7 +214,7 @@ export default function WishlistPage({ locale }: { locale: string }) {
                   </Link>
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
                     <p className={cn("text-base font-semibold", onSale ? "text-destructive" : "text-foreground")}>
-                      {price.toFixed(2)} AZN
+                      {product.fromPrice != null ? fill(t("ProductCard.priceFrom"), { amount: product.fromPrice.toFixed(2) }) : `${price.toFixed(2)} AZN`}
                     </p>
                     {onSale && (
                       <p className="text-[13px] text-muted-foreground line-through">

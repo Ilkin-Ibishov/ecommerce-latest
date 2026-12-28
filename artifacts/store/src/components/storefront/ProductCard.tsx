@@ -6,6 +6,7 @@ import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
 import { getProxyUrl } from "@/lib/image-proxy";
 import { cn } from "@/lib/utils";
+import { fill } from "@/lib/i18n/fill";
 import { toastCartAdd } from "@/hooks/use-toast";
 import { resolveProductStock } from "@/lib/stock-decision";
 import { needsOptionChoice } from "@/lib/storefront/option-choice";
@@ -32,12 +33,14 @@ interface Props {
   headingLevel?: 2 | 3;
   /** Active variant count from the availability rows; more than one means the size must be chosen on the page. */
   variantCount?: number | null;
+  /** Lowest variant price when the variants' prices differ; shown as "From X AZN" instead of the price. */
+  fromPrice?: number | null;
 }
 
 
 export default function ProductCard({
   slug, title, price, originalPrice, image, isOnSale, isDealOfDay,
-  stock, availableStock, available_quantity, locale, rating, ratingCount, brand, productId, headingLevel = 3, variantCount,
+  stock, availableStock, available_quantity, locale, rating, ratingCount, brand, productId, headingLevel = 3, variantCount, fromPrice,
 }: Props) {
   const [added, setAdded] = useState(false);
   const [quickViewOpen, setQuickViewOpen] = useState(false);
@@ -154,7 +157,7 @@ export default function ProductCard({
 
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular">
           <p className={cn("text-[15px] font-semibold md:text-base", onSale ? "text-destructive" : "text-foreground")}>
-            {Number(price).toFixed(2)} AZN
+            {fromPrice != null ? fill(t("ProductCard.priceFrom"), { amount: fromPrice.toFixed(2) }) : `${Number(price).toFixed(2)} AZN`}
           </p>
           {onSale && (
             <p className="text-[13px] text-subtle line-through">{Number(originalPrice).toFixed(2)} AZN</p>

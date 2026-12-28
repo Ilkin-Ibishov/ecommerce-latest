@@ -65,3 +65,18 @@ describe("ProductCard add button for multi-variant products", () => {
     expect(screen.queryByRole("button", { name: "ProductCard.chooseOptions" })).toBeNull();
   });
 });
+
+describe("ProductCard from price", () => {
+  it("shows the translated from-price instead of the plain price when fromPrice is set", () => {
+    render(<ProductCard {...baseProps} variantCount={2} fromPrice={12.5} />);
+    expect(screen.getByText("ProductCard.priceFrom")).toBeTruthy();
+    expect(screen.queryByText("25.00 AZN")).toBeNull();
+  });
+
+  it("shows the plain price without fromPrice", () => {
+    render(<ProductCard {...baseProps} variantCount={2} />);
+    expect(screen.getByText("25.00 AZN")).toBeTruthy();
+    expect(screen.queryByText("ProductCard.priceFrom")).toBeNull();
+  });
+});
+

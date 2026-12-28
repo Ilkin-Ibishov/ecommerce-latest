@@ -36,6 +36,7 @@ ProductCard: {
   outOfStock: "Out of Stock",
   addToCart: "Add to Cart",
   chooseOptions: "Choose options",
+  priceFrom: "From {amount} AZN",
   installment: "{amount} AZN/month — {months} months",
   onlyLeft: "Only {count} left",
   sale: "SALE",

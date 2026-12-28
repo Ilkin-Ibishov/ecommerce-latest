@@ -36,6 +36,7 @@ ProductCard: {
   outOfStock: "Нет в наличии",
   addToCart: "В корзину",
   chooseOptions: "Выбрать вариант",
+  priceFrom: "от {amount} AZN",
   installment: "{amount} AZN/мес — {months} мес",
   onlyLeft: "Осталось только {count} шт.",
   sale: "СКИДКА",
