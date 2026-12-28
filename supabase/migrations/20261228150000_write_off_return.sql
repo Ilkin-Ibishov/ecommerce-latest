@@ -11,7 +11,7 @@
 -- 3. get_loss_report and money_summary: a write_off refund takes its amount off the debt write-off loss on the
 --    return's day (the goods came back). Source: 20261228130000_debt_write_off_loss.sql.
 -- 4. reverse_counter_debt_entry refuses (ST092) a write-off or repayment reversal that would leave any of the customer's
---    sales with less written off than its returns already took off it, or once a return of theirs posted after it. Source: 20261221110300_rbac_counter_sale_functions.sql.
+--    sales with less written off than its returns already took off it, or once a return of one of their debt sales posted after it. Source: 20261221110300_rbac_counter_sale_functions.sql.
 -- 5. exchange_needs and post_return_by_exchange skip the 'write_off' row: no money goes out for it; the exchange takes
 --    the debt lock before reading the split.
 --    Sources: 20261216130200_exchange_without_approval.sql, 20261221110400_rbac_return_functions.sql.
@@ -457,7 +457,7 @@ BEGIN
   -- #807: a write-off that returns already took off (goods back) cannot be reversed past that, or the loss would go
   -- below zero and the customer would owe for goods they gave back.
   -- Reversing a repayment moves later write-offs onto older sales, so it is checked the same way. And once a return
-  -- of the customer's sales posted after the entry, that return may already have given its money back or used its
+  -- of the customer's debt sales posted after the entry, that return may already have given its money back or used its
   -- write-off, so the entry stays (a reversal is for a mistake, found before the goods come back).
   IF v_entry.kind IN ('repayment', 'write_off') AND (
        EXISTS (SELECT 1 FROM public.counter_sales cs
@@ -466,7 +466,9 @@ BEGIN
        OR EXISTS (SELECT 1 FROM public.customer_returns r
                   JOIN public.counter_sales cs ON cs.id = r.sale_id
                   WHERE cs.store_id = v_store AND cs.customer_id = v_entry.customer_id AND r.status = 'posted'
-                    AND r.posted_at > v_entry.created_at)) THEN
+                    AND r.posted_at > v_entry.created_at
+                    AND EXISTS (SELECT 1 FROM public.counter_sale_payments p
+                                WHERE p.sale_id = cs.id AND p.method = 'debt'))) THEN
     RAISE EXCEPTION 'Debt entry % cannot be reversed', p_entry_id USING ERRCODE = 'ST092';
   END IF;
   INSERT INTO public.counter_debt_entries (store_id, customer_id, kind, amount, reason, reverses_entry_id, actor_id)
