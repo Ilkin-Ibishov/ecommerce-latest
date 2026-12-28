@@ -4,7 +4,8 @@
 -- 1. customer_return_refunds takes a fifth method, 'write_off': the part of the refund that comes off a written-off
 --    debt. It is no money (no till, bank or debt entry); existing rows keep their methods.
 -- 2. counter_sale_write_off_shares / counter_sale_write_off_left (new, internal): how much of each debt sale the owner
---    wrote off, settled oldest first as counter_customer_debts does, and what of it returns have not taken yet.
+--    wrote off, settled oldest first as counter_customer_debts does, and what of it returns have not taken yet (never
+--    more than the customer's write-offs less every write_off refund, so no write-off is used twice).
 --    counter_return_split takes the sale's written-off part first, then the debt still owed, then money as before.
 --    Source: 20261216110200_s11_return_plan.sql.
 -- 3. get_loss_report and money_summary: a write_off refund takes its amount off the debt write-off loss on the
@@ -58,18 +59,30 @@ AS $function$
 $function$;
 REVOKE ALL ON FUNCTION public.counter_sale_write_off_shares(uuid, uuid, uuid) FROM PUBLIC, anon, authenticated, store_api;
 
--- What a sale's write-off share still holds: its share less the write_off refunds its posted returns already took.
+-- What a sale's write-off share still holds: its share less the write_off refunds its posted returns already took,
+-- and never more than the customer's write-offs less every write_off refund they had, so a share that moves to
+-- another sale after a later return (a return entry changes the oldest-first matching) can never be used twice.
 CREATE FUNCTION public.counter_sale_write_off_left(p_sale uuid, p_skip uuid DEFAULT NULL)
 RETURNS numeric
 LANGUAGE sql
 STABLE
 SET search_path TO ''
 AS $function$
-  SELECT (COALESCE((SELECT sh.share FROM public.counter_sale_write_off_shares(cs.store_id, cs.customer_id, p_skip) sh
-                    WHERE sh.sale_id = cs.id), 0)
-    - (SELECT COALESCE(sum(rf.amount), 0) FROM public.customer_return_refunds rf
-       JOIN public.customer_returns r ON r.id = rf.return_id
-       WHERE r.sale_id = cs.id AND r.status = 'posted' AND rf.method = 'write_off'))::numeric(12,2)
+  SELECT LEAST(
+    COALESCE((SELECT sh.share FROM public.counter_sale_write_off_shares(cs.store_id, cs.customer_id, p_skip) sh
+              WHERE sh.sale_id = cs.id), 0)
+      - (SELECT COALESCE(sum(rf.amount), 0) FROM public.customer_return_refunds rf
+         JOIN public.customer_returns r ON r.id = rf.return_id
+         WHERE r.sale_id = cs.id AND r.status = 'posted' AND rf.method = 'write_off'),
+    (SELECT COALESCE(sum(e.amount), 0) FROM public.counter_debt_entries e
+     WHERE e.store_id = cs.store_id AND e.customer_id = cs.customer_id AND e.kind = 'write_off'
+       AND e.id IS DISTINCT FROM p_skip
+       AND NOT EXISTS (SELECT 1 FROM public.counter_debt_entries x WHERE x.reverses_entry_id = e.id))
+      - (SELECT COALESCE(sum(rf.amount), 0) FROM public.customer_return_refunds rf
+         JOIN public.customer_returns r ON r.id = rf.return_id
+         JOIN public.counter_sales s2 ON s2.id = r.sale_id
+         WHERE s2.store_id = cs.store_id AND s2.customer_id = cs.customer_id AND r.status = 'posted'
+           AND rf.method = 'write_off'))::numeric(12,2)
   FROM public.counter_sales cs WHERE cs.id = p_sale AND cs.customer_id IS NOT NULL
 $function$;
 REVOKE ALL ON FUNCTION public.counter_sale_write_off_left(uuid, uuid) FROM PUBLIC, anon, authenticated, store_api;

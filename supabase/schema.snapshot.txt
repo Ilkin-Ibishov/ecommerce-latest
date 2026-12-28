@@ -5340,11 +5340,21 @@ function | counter_sale_write_off_left(p_sale uuid, p_skip uuid) | CREATE OR REP
  STABLE
  SET search_path TO ''
 AS $function$
-  SELECT (COALESCE((SELECT sh.share FROM public.counter_sale_write_off_shares(cs.store_id, cs.customer_id, p_skip) sh
-                    WHERE sh.sale_id = cs.id), 0)
-    - (SELECT COALESCE(sum(rf.amount), 0) FROM public.customer_return_refunds rf
-       JOIN public.customer_returns r ON r.id = rf.return_id
-       WHERE r.sale_id = cs.id AND r.status = 'posted' AND rf.method = 'write_off'))::numeric(12,2)
+  SELECT LEAST(
+    COALESCE((SELECT sh.share FROM public.counter_sale_write_off_shares(cs.store_id, cs.customer_id, p_skip) sh
+              WHERE sh.sale_id = cs.id), 0)
+      - (SELECT COALESCE(sum(rf.amount), 0) FROM public.customer_return_refunds rf
+         JOIN public.customer_returns r ON r.id = rf.return_id
+         WHERE r.sale_id = cs.id AND r.status = 'posted' AND rf.method = 'write_off'),
+    (SELECT COALESCE(sum(e.amount), 0) FROM public.counter_debt_entries e
+     WHERE e.store_id = cs.store_id AND e.customer_id = cs.customer_id AND e.kind = 'write_off'
+       AND e.id IS DISTINCT FROM p_skip
+       AND NOT EXISTS (SELECT 1 FROM public.counter_debt_entries x WHERE x.reverses_entry_id = e.id))
+      - (SELECT COALESCE(sum(rf.amount), 0) FROM public.customer_return_refunds rf
+         JOIN public.customer_returns r ON r.id = rf.return_id
+         JOIN public.counter_sales s2 ON s2.id = r.sale_id
+         WHERE s2.store_id = cs.store_id AND s2.customer_id = cs.customer_id AND r.status = 'posted'
+           AND rf.method = 'write_off'))::numeric(12,2)
   FROM public.counter_sales cs WHERE cs.id = p_sale AND cs.customer_id IS NOT NULL
 $function$
 

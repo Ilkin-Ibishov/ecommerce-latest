@@ -4,7 +4,7 @@
 -- acceptance criteria. Ids use the prefix 00000000-0000-4000-8000-000000807...; every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(48);
+select plan(54);
 
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-000000807a01', 'wo-return-owner@example.invalid');
 set local session_replication_role = replica;
@@ -20,7 +20,7 @@ insert into public.stock_movements (variant_id, quantity_delta, reason) values
 insert into public.counter_customers (id, name, phone, debt_limit, created_by)
 select ('00000000-0000-4000-8000-000000807c0' || n)::uuid, 'WO customer ' || n, '+99450807000' || n, 1000,
   '00000000-0000-4000-8000-000000807a01'
-from generate_series(1, 8) n;
+from generate_series(1, 9) n;
 
 create function pg_temp.owner() returns uuid language sql as $$ select '00000000-0000-4000-8000-000000807a01'::uuid $$;
 create function pg_temp.c(n int) returns uuid language sql as $$ select ('00000000-0000-4000-8000-000000807c0' || n)::uuid $$;
@@ -152,8 +152,12 @@ select is(pg_temp.sell(10, 8, 5, 300), 'posted', 'customer 8: sale A of 50');
 select is(pg_temp.sell(11, 8, 5, 290), 'posted', 'customer 8: sale B of 50');
 insert into k values ('r10', pg_temp.ret(11, 5));
 select is(pg_temp.refunds((select id from k where name = 'r10')), 'debt 50.00', 'all of B back lowers the debt');
+set local session_replication_role = replica;
+update public.counter_debt_entries set created_at = now() - interval '280 minutes'
+where return_id = (select id from k where name = 'r10');
+set local session_replication_role = origin;
 insert into base values ('loss10', pg_temp.loss(0));
-select lives_ok($$select pg_temp.entry(8, 'write_off', 50, 0)$$, 'the owner writes the last 50 off');
+select lives_ok($$select pg_temp.entry(8, 'write_off', 50, 270)$$, 'later, the owner writes the last 50 off');
 insert into k values ('r11', pg_temp.ret(10, 5));
 select is(pg_temp.refunds((select id from k where name = 'r11')), 'write_off 50.00',
   'all of A back comes off the write-off, not the till');
@@ -184,6 +188,26 @@ select is(pg_temp.refunds((select id from k where name = 'r9')) || ' / owes ' ||
   'the written-off part comes off first; the customer still owes the 60 for the goods they kept');
 select is(pg_temp.d('loss8', pg_temp.loss(0)) || ' today, ' || pg_temp.d('loss2', pg_temp.loss(2)) || ' then',
   '-40.00 today, 40.00 then', 'case 8: the loss drops on the return''s day; the write-off''s day stays as it was');
+
+-- A later return can move the oldest-first matching (a return entry on the older sale), yet no write-off is used twice
+-- and what was repaid comes back: sales A and B (50 each), 30 repaid, 40 written off, 20 of B back, all of A back,
+-- the rest of B back. The write-off is used once (40) and the 30 repaid comes back (as cash or as debt lowered).
+select is(pg_temp.sell(12, 9, 5, 300), 'posted', 'customer 9: sale A of 50');
+select is(pg_temp.sell(13, 9, 5, 290), 'posted', 'customer 9: sale B of 50');
+select lives_ok($$select pg_temp.entry(9, 'repayment', 30, 280); select pg_temp.entry(9, 'write_off', 40, 270)$$,
+  'customer 9 repays 30 and the owner writes 40 off');
+insert into base values ('loss12', pg_temp.loss(0));
+insert into k values ('r12', pg_temp.ret(13, 2));
+insert into k values ('r13', pg_temp.ret(12, 5));
+insert into k values ('r14', pg_temp.ret(13, 3));
+select is((select sum(amount) from public.customer_return_refunds rf join k on k.id = rf.return_id
+           where k.name in ('r12', 'r13', 'r14') and rf.method = 'write_off'), 40.00::numeric,
+  'the 40 written off is used once over the three returns');
+select is((select sum(amount) from public.customer_return_refunds rf join k on k.id = rf.return_id
+           where k.name in ('r12', 'r13', 'r14') and rf.method = 'cash'), 30.00::numeric,
+  'the 30 repaid comes back in cash');
+select is(pg_temp.d('loss12', pg_temp.loss(0)) || ' / owes ' || pg_temp.balance(9), '-40.00 / owes 0.00',
+  'the loss drops by the whole write-off and nothing is owed');
 
 select * from finish();
 rollback;
