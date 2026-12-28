@@ -9,6 +9,7 @@ Long rows marked "Full text archived" are shortened; the whole row is in `docs/a
 
 | Date | Decision | Where it applies |
 |---|---|---|
+| 2026-12-28 | One test bank: the TestMu AI Test Manager project "Satio — Storefront, Admin & POS" holds every journey, scenario and case; Claude writes to it through the TestMu connector, Antigravity through its own MCP; the repo keeps an index (Ilkin, in chat). | `docs/tests/test-bank.md`, skill `dev-cycle` |
 | 2026-12-28 | Every change is sized S, M or L before code and runs that tier's gates and persona reviews (Ilkin, in chat, #799). The `pr-tier` CI check is not a required check yet; revisit about 2027-01-04. | skill `dev-cycle`, `.github/workflows/pr-tier.yml` |
 | 2026-12-25 | Vercel is retired: nobody uses the legacy site, so its projects are closed and its files and code are out of the repo (#599). `.vercel.app` stays only in the list of provider hosts a shop can't add as its own domain. Owner, in chat. | `artifacts/api-server/src/lib/custom-domain.ts` |
 | 2026-12-25 | Pilot audit decisions (Ilkin): (1) Golden Gifts pilot runs with delivery hours on, three windows 10:00–14:00, 14:00–18:00, 18:00–21:00, no limit (#617 setting, on in test). (2) Before New Year the owner can close single days for orders (#714); weekends stay open; the rest of #509 waits. Replaces "no screen changes that" in the 2026-12-22 rule. (3) Orders show a per-store running number from #1001 instead of the 8-character id (#715); old links keep working. | `docs/rules/04-orders.md`, #714, #715 |

@@ -10,6 +10,7 @@ House rules and scoped files: `AGENTS.md`. Business rules: `docs/business-rules.
 
 1. `docs/tasks/`: specs, owned by the architect. `docs/design-notes/`: proposals written before code.
    `docs/audits/`: reviews and agent notes for open work. `docs/tests/admin-panel/`: open admin findings.
+   `docs/tests/test-bank.md`: the test bank index.
 2. `docs/decisions.md`: the owner's decisions. `docs/knowledgebase/`: operational facts (index in its `README.md`).
    Tool and environment gotchas for agents: `docs/knowledgebase/agent-ops-gotchas.md`.
 3. `docs/archive/`: merged phases and fixed findings. `.rgignore` hides it from search, so search it by path. When a
