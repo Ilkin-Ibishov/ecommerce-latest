@@ -40,27 +40,31 @@ function parseSt008ShortItems(err: unknown): Array<{ variant_id: string; sku: st
 }
 
 async function resolveReversalShortItems(admin: NonNullable<Request["admin"]>, err: unknown): Promise<ReversalShortItem[]> {
-  const parsed = parseSt008ShortItems(err);
-  if (parsed.length === 0) return [];
-  const { data: variants } = await admin
-    .from("product_variants")
-    .select("id, sku, products (product_translations (lang_code, title)), variant_option_values (product_option_values (value, product_option_types (id, sort_order)))")
-    .in("id", parsed.map((p) => p.variant_id));
+  try {
+    const parsed = parseSt008ShortItems(err);
+    if (parsed.length === 0) return [];
+    const { data: variants } = await admin
+      .from("product_variants")
+      .select("id, sku, products (product_translations (lang_code, title)), variant_option_values (product_option_values (value, product_option_types (id, sort_order)))")
+      .in("id", parsed.map((p) => p.variant_id));
 
-  const byId = new Map<string, NonNullable<typeof variants>[number]>();
-  for (const v of variants ?? []) byId.set(v.id, v);
+    const byId = new Map<string, NonNullable<typeof variants>[number]>();
+    for (const v of variants ?? []) byId.set(v.id, v);
 
-  return parsed.map((item) => {
-    const pv = byId.get(item.variant_id);
-    const sku = pv?.sku ?? item.sku;
-    const baseTitle = pv
-      ? pickProductTitle(pv.products?.product_translations, sku)
-      : (sku ?? item.variant_id);
-    const opts = pv ? variantOptionValues(pv.variant_option_values) : [];
-    const fullName = opts.length > 0 ? `${baseTitle} · ${opts.join(" · ")}` : baseTitle;
-    const title = sku && fullName !== sku ? `${fullName} (${sku})` : fullName;
-    return { variant_id: item.variant_id, title, needed: item.needed, available: item.available };
-  });
+    return parsed.map((item) => {
+      const pv = byId.get(item.variant_id);
+      const sku = pv?.sku ?? item.sku;
+      const baseTitle = pv
+        ? pickProductTitle(pv.products?.product_translations, sku)
+        : (sku ?? item.variant_id);
+      const opts = pv ? variantOptionValues(pv.variant_option_values) : [];
+      const fullName = opts.length > 0 ? `${baseTitle} · ${opts.join(" · ")}` : baseTitle;
+      const title = sku && fullName !== sku ? `${fullName} (${sku})` : fullName;
+      return { variant_id: item.variant_id, title, needed: item.needed, available: item.available };
+    });
+  } catch {
+    return [];
+  }
 }
 
 // ─── 6. Post Goods Receipt (Owner or seller) ──────────────────────────────────
@@ -80,15 +84,6 @@ router.post("/admin/receipts/:id/post", requireTeam, guard("POST /admin/receipts
   });
 
   if (error) {
-    if (isStErrorCode(error, "ST008")) {
-      const items = await resolveReversalShortItems(admin, error);
-      res.status(409).json({
-        error: "insufficient_stock",
-        code: "ST008",
-        ...(items.length > 0 ? { items } : {}),
-      });
-      return;
-    }
     sendDbError(req, res, error);
     return;
   }

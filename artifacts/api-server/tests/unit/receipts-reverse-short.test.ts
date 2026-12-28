@@ -53,7 +53,7 @@ beforeAll(async () => {
   const express = (await import("express")).default;
   const app = express();
   app.use(express.json());
-  app.use((await import("../../src/routes/admin/receipts-post.ts")).default);
+  app.use((await import("../../src/routes/admin/receipts.ts")).default);
   await new Promise<void>((resolve) => { server = app.listen(0, () => resolve()); });
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
