@@ -5042,6 +5042,26 @@ export const CreateProductOptionValueBody = zod.object({
 
 
 /**
+ * @summary Rename a product option type
+ */
+export const RenameProductOptionTypeParams = zod.object({
+  "optionTypeId": zod.coerce.string()
+})
+
+export const renameProductOptionTypeBodyNameMax = 50;
+
+
+
+export const RenameProductOptionTypeBody = zod.object({
+  "name": zod.string().min(1).max(renameProductOptionTypeBodyNameMax)
+})
+
+export const RenameProductOptionTypeResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
  * @summary Delete an unused product option type
  */
 export const DeleteProductOptionTypeParams = zod.object({
@@ -5049,6 +5069,26 @@ export const DeleteProductOptionTypeParams = zod.object({
 })
 
 export const DeleteProductOptionTypeResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Rename a product option value
+ */
+export const RenameProductOptionValueParams = zod.object({
+  "valueId": zod.coerce.string()
+})
+
+export const renameProductOptionValueBodyValueMax = 100;
+
+
+
+export const RenameProductOptionValueBody = zod.object({
+  "value": zod.string().min(1).max(renameProductOptionValueBodyValueMax)
+})
+
+export const RenameProductOptionValueResponse = zod.object({
   "success": zod.boolean()
 })
 
@@ -5175,6 +5215,18 @@ export const RestoreVariantParams = zod.object({
 })
 
 export const RestoreVariantResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete a non-default variant that has no history
+ */
+export const DeleteVariantParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const DeleteVariantResponse = zod.object({
   "success": zod.boolean()
 })
 

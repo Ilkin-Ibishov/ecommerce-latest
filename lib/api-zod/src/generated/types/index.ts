@@ -475,6 +475,8 @@ export * from './rejectCustomerReturnRequest';
 export * from './releaseReservationRequest';
 export * from './removeOwnDomain200';
 export * from './removeOwnDomain200Data';
+export * from './renameProductOptionTypeRequest';
+export * from './renameProductOptionValueRequest';
 export * from './renameTeamMemberRequest';
 export * from './reopenCourierHandover200';
 export * from './reorderBrandsRequest';
