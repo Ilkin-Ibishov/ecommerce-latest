@@ -162,7 +162,11 @@ export default function CounterPage() {
             onQuantity={(key, q) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, quantity: q } : l)))}
             onPrice={(key, p) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, unit_price: p } : l)))}
             onDiscount={(key, d) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, discount: d } : l)))}
-            onRemove={(key) => setLines((cur) => cur.filter((l) => l.key !== key))}
+            onRemove={(key) => {
+              setLines((cur) => cur.filter((l) => l.key !== key));
+              // gh-830: the last line takes the sale discount and the cash with it, or the next customer gets them.
+              if (lines.length === 1) { setDiscount(""); setTenderedAmount(""); }
+            }}
             onCounted={(key, n) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, counted_quantity: n } : l)))} />
         </section>
         {/* Phone: the total stays in reach at the bottom and jumps to the payment block below the cart. */}
