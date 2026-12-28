@@ -32,6 +32,9 @@ vi.mock("@/lib/auth/storefront-auth", () => ({
 vi.mock("@/lib/i18n/context", () => ({
   useI18n: () => ({ t: (k: string) => k, locale: "az" }),
 }));
+vi.mock("@/lib/settings/context", () => ({
+  useSettings: () => ({ settings: { contact: { phone: "" } } }),
+}));
 vi.mock("@/hooks/use-toast", () => ({
   toastCartAdd: vi.fn(),
 }));

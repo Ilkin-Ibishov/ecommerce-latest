@@ -32,6 +32,9 @@ ProductDetail: {
   variantUnavailable: "Эта комбинация недоступна",
   variantOutOfStock: "Этот вариант закончился. Выберите другой размер или цвет.",
   variantPick: "Вариант",
+  soldOutBadge: "Нет в наличии",
+  whatsappContact: "Написать в WhatsApp",
+  whatsappPrefill: "Здравствуйте! Хотел(а) бы уточнить наличие товара «{product}».",
 },
 ProductCard: {
   outOfStock: "Нет в наличии",
