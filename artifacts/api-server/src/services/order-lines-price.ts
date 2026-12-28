@@ -2,6 +2,7 @@ import type { OrderDb, OrderItemInput, QuotedOrderItem } from "./order-quote";
 import { quoteDelivery } from "@workspace/order-pricing";
 import { calculateDiscount } from "../lib/coupon-calc";
 import { variantTitle, type VariantOptionEmbedRow } from "../lib/variant-title";
+import { productSaleRefusal } from "./product-sale-status";
 
 // S9 (design note s9-manual-orders §3): prices lines staff add to an order at the current list price, as checkout
 // does (services/order-quote.ts), without its stock check: the order's own holds would count against it, and the
@@ -37,9 +38,8 @@ export async function priceLines(db: OrderDb, items: OrderItemInput[]): Promise<
   for (const item of items) {
     const product = products.get(item.product_id);
     if (!product) return { ok: false, status: 400, body: { error: "product_not_found", product_id: item.product_id } };
-    if (product.status === "archived") {
-      return { ok: false, status: 409, body: { error: "product_archived", product_id: item.product_id } };
-    }
+    const refusal = productSaleRefusal(product.status, "manual");
+    if (refusal) return { ok: false, status: 409, body: { error: refusal, product_id: item.product_id } };
     const variants = product.product_variants ?? [];
     const variant = item.variant_id
       ? variants.find((v) => v.id === item.variant_id)

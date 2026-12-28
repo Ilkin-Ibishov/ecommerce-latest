@@ -1,6 +1,6 @@
 import { useI18n } from "@/lib/i18n/context";
 import { SatioWordmark } from "@/components/design/SatioWordmark";
-import platformConfig from "../../../../landing/platform-config.json";
+import { platformSupportWhatsapp } from "@/lib/host-store";
 import { BrandMark } from "./BrandMark";
 import { useAdminSignIn } from "./useAdminSignIn";
 import { LoginView, NewPasswordView, PhoneView, WaitView } from "./AdminSignInViews";
@@ -21,8 +21,8 @@ export function AdminSignInPage({
   const { t } = useI18n();
   const s = useAdminSignIn(onLoginSuccess);
   const wordmark = t("Admin.Login.brandWordmark");
-  // Platform support WhatsApp lives in landing/platform-config.json (one fact, one file); empty hides the line (#757).
-  const supportPhone = platformConfig.contactWhatsapp.trim();
+  // #757: empty hides the help line rather than showing a made-up number.
+  const supportPhone = platformSupportWhatsapp();
   return (
     <div className="admin-theme grid min-h-dvh bg-background text-foreground lg:grid-cols-[560px_minmax(0,1fr)]">
       <aside className="admin-signin-aside hidden min-h-dvh flex-col justify-between px-14 py-12 lg:flex">

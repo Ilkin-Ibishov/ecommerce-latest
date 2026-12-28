@@ -3,6 +3,7 @@ import { quoteDelivery, goodsTotal, orderTotal } from "@workspace/order-pricing"
 import type { storeDb } from "../lib/store-db";
 import { chooseDelivery, loadDeliveryMethods } from "./delivery-methods";
 import { variantTitle as variantTitleFor } from "../lib/variant-title";
+import { productSaleRefusal, type SaleChannel } from "./product-sale-status";
 
 export type OrderDb = ReturnType<typeof storeDb>;
 
@@ -24,7 +25,7 @@ export interface OrderQuoteInput {
    * #772 (§2): "online" (default) sells only active products; "manual" (phone orders) also sells hidden ones, as at
    * the till, and refuses only archived ones. The database checks the same (ST215 archived, ST216 hidden online).
    */
-  channel?: "online" | "manual";
+  channel?: SaleChannel;
 }
 
 export type QuotedOrderItem = {
@@ -89,12 +90,8 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
   for (const item of items) {
     const product = productMap.get(item.product_id);
     if (!product) return { ok: false, status: 400, body: { error: `Product not found: ${item.product_id}` } };
-    // #658, #772: only active products are sold online, hidden ones also by phone; the database refuses the rest
-    // too (ST215 / ST216).
-    const productStatus = (product as { status?: string }).status ?? "active";
-    if (input.channel === "manual" ? productStatus === "archived" : productStatus !== "active") {
-      return { ok: false, status: 409, body: { error: input.channel === "manual" ? "product_archived" : "product_not_for_sale", product_id: item.product_id } };
-    }
+    const refusal = productSaleRefusal((product as { status?: string }).status, input.channel ?? "online");
+    if (refusal) return { ok: false, status: 409, body: { error: refusal, product_id: item.product_id } };
 
     const variants = ((product as any).product_variants ?? []) as any[];
     const activeVariants = variants.filter((v: any) => !v.archived_at);
