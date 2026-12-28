@@ -4,7 +4,7 @@ import React from "react";
 import { render, screen, cleanup } from "@testing-library/react";
 import { Router as WouterRouter } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
-import { I18nProvider, type Locale } from "@/lib/i18n/context";
+import { I18nProvider } from "@/lib/i18n/context";
 import { PriceText } from "@/components/storefront/product-card/PriceText";
 import { CartLine } from "@/components/storefront/cart/CartLine";
 import { CheckoutSummary } from "@/components/storefront/checkout/CheckoutSummary";
@@ -12,6 +12,8 @@ import { DealOfDayCard } from "@/components/storefront/home/DealOfDayCard";
 import { OrderDetailsCard } from "@/components/storefront/order/OrderDetailsCard";
 
 afterEach(cleanup);
+
+type Locale = "az" | "ru" | "en";
 
 function wrap(locale: Locale, ui: React.ReactNode) {
   const { hook } = memoryLocation({ path: `/${locale}/` });
@@ -97,7 +99,6 @@ describe("Storefront money formatting >= 1 000 AZN (#767)", () => {
           total_azn: 2040,
           discount_azn: 0,
           delivery_fee_azn: 0,
-          created_at: "2026-12-28T10:00:00Z",
           order_items: [
             { id: "i1", quantity: 2, product_title_snapshot: "Laptop", line_total: 2040 },
           ],
