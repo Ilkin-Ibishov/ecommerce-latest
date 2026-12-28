@@ -191,9 +191,8 @@ test.describe("JRN-003 owner runs a day", () => {
     // Today the void goes through and the next period carries the shortfall; the owner decides which way it should be.
     const voided = await apiAs(store, owner, "POST", `/admin/counter/sales/${sale.id}/void`, { reason: "after close" });
     const after = (await store.db.from("counter_sales").select("status").eq("id", sale.id).single()).data?.status;
-    await knownBug("#825", async () => {
-      expect(voided.status, "voiding a sale of a closed till day is refused").toBe(409);
-      expect(after, "the closed day's sale stays posted").toBe("posted");
-    });
+    // Whatever the owner decides, the answer and the saved sale agree: refused and still posted, or voided.
+    expect(after, `void answered ${voided.status}`).toBe(voided.status === 200 ? "voided" : "posted");
+    await knownBug("#825", async () => expect(voided.status, "voiding a sale of a closed till day is refused").toBe(409));
   });
 });

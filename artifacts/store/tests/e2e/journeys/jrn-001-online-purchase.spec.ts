@@ -111,16 +111,14 @@ test.describe("JRN-001 Customer buys a variant product online and tracks it to d
       await expect(items).toContainText(new RegExp(`${title}\\s*·\\s*L\\s*×1\\s*45\\.50 AZN`));
       await expect(main).toContainText("50.50 AZN");
       // #703: opens at the top, lists the delivery fee under the items, and uses the tracking page's stage names.
-      await knownBug("#703", async () => {
-        await finding.poll(() => page.evaluate(() => window.scrollY), { message: "success page opens at the top" }).toBe(0);
-        await finding(items, "delivery line under the items").toContainText(/Çatdırılma\D*5\.00 AZN/);
-      });
+      await knownBug("#703", () => finding.poll(() => page.evaluate(() => window.scrollY), { message: "opens at the top" }).toBe(0));
+      await knownBug("#703", () => finding(items, "delivery line under the items").toContainText(/Çatdırılma\D*5\.00 AZN/));
       successStages = (await main.getByRole("region", { name: "Bundan sonra nə olur?" }).getByRole("listitem").locator(":scope > span:nth-child(2) > span:first-child").allTextContents()).map((s) => s.trim());
       expect(successStages.length).toBeGreaterThan(0);
       await main.getByRole("link", { name: "Sifarişi izlə" }).click();
       const stepper = page.getByRole("region", { name: "Sifarişin gedişi" });
       await expect(stepper).toBeVisible();
-      await knownBug("#703", async () => { for (const st of successStages) await finding(stepper, `stage "${st}"`).toContainText(st); });
+      for (const st of successStages) await knownBug("#703", () => finding(stepper, `stage "${st}"`).toContainText(st));
     });
 
     await test.step("5. As owner: accept, assign a courier, mark shipped, then delivered", async () => {
@@ -172,19 +170,16 @@ test.describe("JRN-001 Customer buys a variant product online and tracks it to d
       const card = page.getByRole("tabpanel", { name: /Sifarişlərim/ }).getByRole("article");
       await expect(card).toHaveCount(1);
       await expect(card).toContainText(/#10\d\d[\s\S]*Çatdırılıb/);
-      await knownBug("#704", async () => {
-        await finding(card, "card date reads like 24 dekabr").toContainText(AZ_DATE);
-        await finding(card, "card date has no M12").not.toContainText(/\bM\d{1,2}\b/);
-        await finding(card, "card shows the delivery day").toContainText(dayText);
-      });
+      await knownBug("#704", () => finding(card, "card date reads like 24 dekabr").toContainText(AZ_DATE));
+      await knownBug("#704", () => finding(card, "card date has no M12").not.toContainText(/\bM\d{1,2}\b/));
+      await knownBug("#704", () => finding(card, "card shows the delivery day").toContainText(dayText));
 
       await page.goto(`/az/orders/${orderId.slice(0, 8)}`);
       const main = page.locator("main");
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sifarişiniz çatdırıldı");
       await expect(main).toContainText(dayText);
-      await knownBug("#704", async () => {
-        await finding(main, "tracking shows the customer note").toContainText(NOTE);
-        await finding(main, "tracking dates have no M12").not.toContainText(/\bM\d{1,2}\b/); });
+      await knownBug("#704", () => finding(main, "tracking shows the customer note").toContainText(NOTE));
+      await knownBug("#704", () => finding(main, "tracking dates have no M12").not.toContainText(/\bM\d{1,2}\b/));
 
       await page.goto(`/az/products/${product.slug}`);
       const reviews = page.getByRole("region", { name: /Rəylər/ });

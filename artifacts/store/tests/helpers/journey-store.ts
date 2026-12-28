@@ -69,7 +69,7 @@ export async function createStoreUser(store: TestStore, role: JourneyRole, phone
  * Puts `session` into the browser the way the storefront's Supabase client keeps it (@supabase/ssr auth cookies), so
  * a journey opens signed in without typing a code. Sign-in itself is proven by the journeys that walk it.
  */
-export async function useSession(context: BrowserContext, session: AuthSession, baseURL = "http://localhost:3000"): Promise<void> {
+export async function useSession(context: BrowserContext, session: AuthSession, baseURL = process.env.BASE_URL || "http://localhost:3000"): Promise<void> {
   const cookies: { name: string; value: string }[] = [];
   const client = createServerClient(supabaseUrl(), process.env.SUPABASE_ANON_KEY!, {
     cookies: { getAll: () => [], setAll: (set) => set.forEach(({ name, value }) => cookies.push({ name, value })) },
@@ -130,7 +130,7 @@ export async function onHand(store: TestStore, variantIds: string[]): Promise<nu
 }
 
 /**
- * A check the case expects that fails today because of an open issue. The journey goes on and the test report gets a
+ * One check (one expectation) the case expects that fails today because of an open issue. The journey goes on and the test report gets a
  * `known-bug` note, so CI stays green on the steps that work. The day the check passes, the test fails and asks for a
  * plain assertion: a fixed bug is guarded from then on, and a known bug never hides silently. Each call names its issue.
  */
@@ -140,6 +140,7 @@ export async function knownBug(issue: `#${number}`, check: () => Promise<unknown
   } catch (err) {
     const why = (err instanceof Error ? err.message : String(err)).split("\n")[0];
     test.info().annotations.push({ type: "known-bug", description: `${issue}: ${why}` });
+    console.warn(`known bug ${issue} still fails: ${why}`); // the github reporter shows no annotations
     return;
   }
   throw new Error(`${issue} passes now: make this check a plain assertion (and close ${issue} if it is fixed)`);

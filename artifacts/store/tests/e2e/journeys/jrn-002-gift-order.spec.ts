@@ -81,10 +81,8 @@ test.describe("JRN-002 Customer sends a gift to someone else (gift mode, prepaid
 
       // The success page's payment words follow the gift: paid in advance, not cash to the courier.
       const main = page.locator("main");
-      await knownBug("#820", async () => {
-        await finding(main, "prepaid instructions on the success page").toContainText("Qabaqcadan");
-        await finding(main, "no cash-on-delivery words on the success page").not.toContainText(/nağd|Çatdırılmada \d|kuryerə edirsiniz/);
-      });
+      await knownBug("#820", () => finding(main, "prepaid instructions on the success page").toContainText("Qabaqcadan"));
+      await knownBug("#820", () => finding(main, "no cash words on the success page").not.toContainText(/nağd|Çatdırılmada \d|kuryerə edirsiniz/));
 
       // Failure branch at the API: a gift paid by the recipient at the door is refused in this store.
       const refused = await apiAs<{ error: string }>(store, customer, "POST", "/orders", {
@@ -141,12 +139,16 @@ test.describe("JRN-002 Customer sends a gift to someone else (gift mode, prepaid
     const saved = desk.page.waitForResponse((r) => r.url().endsWith("/api/admin/settings") && r.request().method() === "PATCH");
     await toggle.click();
     const res = await saved;
-    await knownBug("#819", async () => {
-      expect(res.status(), `PATCH /admin/settings ${res.request().postData()} → ${await res.text()}`).toBe(200);
-      await expect(toggle).toBeChecked({ timeout: 1_000 });
+    const body = await res.text();
+    await knownBug("#819", async () => expect(res.status(), `PATCH /admin/settings ${res.request().postData()} → ${body}`).toBe(200));
+    // Today the API refuses the key; once it saves, the switch and the shop window must agree with it.
+    if (res.status() === 200) {
+      await expect(toggle).toBeChecked();
       const site = await apiAs<{ gift: { enabled: boolean } }>(store, null, "GET", "/site-settings");
       expect(site.body.gift.enabled).toBe(true);
-    });
+    } else {
+      expect(body, "the refusal is the one #819 describes").toContain("recipient_orders_enabled");
+    }
     await desk.context.close();
   });
 });

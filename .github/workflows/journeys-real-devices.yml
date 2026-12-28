@@ -36,12 +36,13 @@ jobs:
           - platform: ios
             device: iPhone 14
             os: "18"
-    env:
-      LT_USERNAME: ${{ secrets.LT_USERNAME }}
-      LT_ACCESS_KEY: ${{ secrets.LT_ACCESS_KEY }}
     steps:
+      # The two secrets reach only the steps that use them, never pnpm install, the API or the dev server.
       - name: Check LambdaTest secrets
         id: secrets
+        env:
+          LT_USERNAME: ${{ secrets.LT_USERNAME }}
+          LT_ACCESS_KEY: ${{ secrets.LT_ACCESS_KEY }}
         run: |
           if [ -n "$LT_USERNAME" ] && [ -n "$LT_ACCESS_KEY" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
           else echo "::notice::LT_USERNAME / LT_ACCESS_KEY are not set; the real-device run is skipped."; fi
@@ -70,18 +71,24 @@ jobs:
 
       - name: Start the LambdaTest tunnel
         if: steps.secrets.outputs.ready == 'true'
+        env:
+          LT_USERNAME: ${{ secrets.LT_USERNAME }}
+          LT_ACCESS_KEY: ${{ secrets.LT_ACCESS_KEY }}
         run: |
           curl -sSfL -o /tmp/lt.zip https://downloads.lambdatest.com/tunnel/v3/linux/64bit/LT_Linux.zip
           unzip -q /tmp/lt.zip -d /tmp/lt
           echo "LT_TUNNEL_NAME=satio-${{ github.run_id }}-${{ matrix.platform }}" >> "$GITHUB_ENV"
           nohup /tmp/lt/LT --user "$LT_USERNAME" --key "$LT_ACCESS_KEY" \
             --tunnelName "satio-${{ github.run_id }}-${{ matrix.platform }}" > /tmp/lt.log 2>&1 &
-          timeout 90 bash -c 'until grep -qi "start testing" /tmp/lt.log; do sleep 2; done' || { cat /tmp/lt.log; exit 1; }
+          timeout 90 bash -c 'until grep -qi "start testing" /tmp/lt.log; do sleep 2; done' || { echo "::error::LambdaTest tunnel did not start"; exit 1; }
 
       - name: Journeys on ${{ matrix.device }} (${{ matrix.platform }} ${{ matrix.os }})
         if: steps.secrets.outputs.ready == 'true'
-        run: pnpm --filter @workspace/store exec playwright test --config playwright.real-devices.config.ts --grep "${{ inputs.grep || 'JRN-00[124567]' }}"
+        run: pnpm --filter @workspace/store exec playwright test --config playwright.real-devices.config.ts --grep "$JOURNEYS"
         env:
+          JOURNEYS: ${{ inputs.grep || 'JRN-00[124567]' }}
+          LT_USERNAME: ${{ secrets.LT_USERNAME }}
+          LT_ACCESS_KEY: ${{ secrets.LT_ACCESS_KEY }}
           LT_PLATFORM: ${{ matrix.platform }}
           LT_DEVICE: ${{ matrix.device }}
           LT_OS_VERSION: ${{ matrix.os }}
@@ -89,12 +96,6 @@ jobs:
 
       - name: Logs on failure
         if: failure() && steps.secrets.outputs.ready == 'true'
-        run: tail -n 100 /tmp/api-server.log /tmp/store-dev.log /tmp/lt.log || true
-
-      - name: Upload the report on failure
-        if: failure() && steps.secrets.outputs.ready == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: real-device-${{ matrix.platform }}
-          path: artifacts/store/test-results/
-          retention-days: 7
+        run: tail -n 100 /tmp/api-server.log /tmp/store-dev.log || true
+      # No test-results upload and no tunnel log here: both can hold the LambdaTest endpoint with its key.
+      # Videos, logs and screenshots of each device session are in the LambdaTest dashboard (build "Satio journeys N").

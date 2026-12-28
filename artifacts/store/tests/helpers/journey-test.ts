@@ -1,4 +1,4 @@
-import { test as base, expect, _android, webkit, type BrowserContext, type Page } from "@playwright/test";
+import { test as base, expect, _android, webkit, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
 
 /**
  * The `test` of the journey specs. In CI and locally it is Playwright's own. In the weekly real-device run
@@ -29,17 +29,23 @@ function capabilities(name: string) {
   };
 }
 
-async function openRealDevice(name: string): Promise<{ context: BrowserContext; close: () => Promise<void> }> {
+async function openRealDevice(name: string, options: BrowserContextOptions): Promise<{ context: BrowserContext; close: () => Promise<void> }> {
   const endpoint = `wss://cdp.lambdatest.com/playwright?capabilities=${encodeURIComponent(JSON.stringify(capabilities(name)))}`;
-  if (platform === "android") {
-    const device = await _android.connect(endpoint);
-    await device.shell("am force-stop com.android.chrome");
-    const context = await device.launchBrowser();
-    return { context, close: async () => { await context.close(); await device.close(); } };
+  try {
+    if (platform === "android") {
+      const device = await _android.connect(endpoint);
+      await device.shell("am force-stop com.android.chrome");
+      const context = await device.launchBrowser(options);
+      return { context, close: async () => { await context.close(); await device.close(); } };
+    }
+    const browser = await webkit.connect(endpoint);
+    const context = await browser.newContext(options);
+    return { context, close: () => browser.close() };
+  } catch (err) {
+    // The endpoint holds the access key; Playwright's error repeats it, so it never leaves this function.
+    const why = (err instanceof Error ? err.message : String(err)).replaceAll(endpoint, "<lambdatest endpoint>");
+    throw new Error(`LambdaTest ${platform} ${process.env.LT_DEVICE ?? ""}: ${why.split("\n")[0]}`);
   }
-  const browser = await webkit.connect(endpoint);
-  const context = await browser.newContext();
-  return { context, close: () => browser.close() };
 }
 
 /** Tells LambdaTest whether the test passed, so the session list shows it. */
@@ -48,10 +54,17 @@ async function reportStatus(page: Page, passed: boolean, remark: string): Promis
   await page.evaluate(() => undefined, `lambdatest_action: ${JSON.stringify(action)}`).catch(() => undefined);
 }
 
-export const test = platform
-  ? base.extend<{ remote: { context: BrowserContext; close: () => Promise<void> } }>({
-      remote: async ({}, use, testInfo) => {
-        const remote = await openRealDevice(testInfo.titlePath.slice(1).join(" › "));
+/** Journeys walk several people through many screens: they get two minutes, not the suite's default one. */
+const journey = base.extend<{ journeyTimeout: void }>({
+  journeyTimeout: [async ({}, use, testInfo) => { testInfo.setTimeout(120_000); await use(); }, { auto: true }],
+});
+
+type Remote = { context: BrowserContext; close: () => Promise<void> };
+
+export const test: typeof journey = platform
+  ? journey.extend<{ remote: Remote }>({
+      remote: async ({ baseURL, contextOptions }, use, testInfo) => {
+        const remote = await openRealDevice(testInfo.titlePath.slice(1).join(" › "), { ...contextOptions, baseURL });
         await use(remote);
         await remote.close();
       },
@@ -61,7 +74,7 @@ export const test = platform
         await use(page);
         await reportStatus(page, testInfo.status === testInfo.expectedStatus, testInfo.error?.message?.split("\n")[0] ?? "");
       },
-    }) as unknown as typeof base
-  : base;
+    })
+  : journey;
 
 export { expect };

@@ -115,7 +115,7 @@ test.describe("JRN-006 seller takes a phone order and sends it out", () => {
         await accept.click();
         await expect(page.getByText(/delivery fee is not set/i), "accept warns about the missing fee").toBeVisible();
       });
-      // Accepting works: a phone order is accepted (phone_verified) without a confirmation call (rules §4).
+      // A phone order needs no separate accept: it starts as phone_verified, with no confirmation call (rules §4).
       const { data } = await db.from("orders").select("status").eq("id", orderId).single();
       expect(data?.status).toBe("phone_verified");
     });

@@ -2,9 +2,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "../../helpers/journey-test";
 import { randomUUID } from "node:crypto";
 import { apiAs, bindStore, createJourneyStore, createStoreUser, knownBug, onHand, useSession } from "../../helpers/journey-store";
-import {
-  createGiftBox, createTillCustomer, createTillItem, movedBy, openCashBox, tillSale,
-} from "../../helpers/journey-counter";
+import { createGiftBox, createTillCustomer, createTillItem, movedBy, openCashBox, tillSale } from "../../helpers/journey-counter";
 
 /**
  * TestMu TC-120 / JRN-004: a seller (role "staff", default Satıcı role) works a counter shift: sale, discount, debt,
@@ -93,6 +91,8 @@ test.describe("JRN-004 seller counter shift", () => {
       await page.getByLabel("Discount (AZN)", { exact: true }).fill("6"); // 12% of 50.00
       await page.getByRole("radio", { name: "Cash" }).click();
       await complete(page, "44");
+      await expect(page.getByRole("dialog").getByText(/^Sale #\d+$/)).toBeVisible({ timeout: 15_000 }); // #821: the held sale's receipt says "Sale Completed"
+      await knownBug("#821", () => expect(page.getByRole("dialog", { name: "Sale Completed" })).toBeHidden({ timeout: 1_000 }));
       const held = await tillSale(store, await receiptNumber(page, (n) => `Sale #${n} is awaiting approval: discount over the limit.`));
       expect(held).toMatchObject({ status: "needs_owner", approval_reasons: ["discount_limit"], total_amount: 44 });
       expect(await movedBy(store, held.id)).toEqual({});
