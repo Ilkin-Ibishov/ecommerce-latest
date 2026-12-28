@@ -74,7 +74,7 @@ router.post("/admin/products", requireTeam, guard("POST /admin/products"), enfor
         cost_price: first.cost_price,
         cost_is_free: first.cost_is_free,
         track_stock: first.track_stock,
-        unit_of_measure: variants[0]!.unit_of_measure?.trim() || body.unit_of_measure || "pcs",
+        unit_of_measure: variants?.[0]?.unit_of_measure?.trim() || body.unit_of_measure || "pcs",
         stock: 0,
         initial_quantity: 0,
       }

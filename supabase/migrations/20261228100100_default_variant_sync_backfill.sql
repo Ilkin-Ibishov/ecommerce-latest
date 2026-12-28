@@ -4,11 +4,15 @@
 -- Store with none, or with no drift: no row changes. Products without a default variant are left alone.
 -- SKUs are cleared first and then set, so two drifted products that swap SKUs cannot hit products_store_sku_key.
 
+-- A stale products.sku that another product's default variant now owns is cleared too (that product keeps no claim).
 UPDATE public.products AS p
 SET sku = NULL
-FROM public.product_variants AS v
-WHERE v.store_id = p.store_id AND v.product_id = p.id AND v.is_default
-  AND p.sku IS DISTINCT FROM v.sku;
+WHERE EXISTS (
+        SELECT 1 FROM public.product_variants AS v
+        WHERE v.store_id = p.store_id AND v.product_id = p.id AND v.is_default AND p.sku IS DISTINCT FROM v.sku)
+   OR EXISTS (
+        SELECT 1 FROM public.product_variants AS o
+        WHERE o.store_id = p.store_id AND o.product_id <> p.id AND o.is_default AND o.sku = p.sku);
 
 UPDATE public.products AS p
 SET price = v.price,

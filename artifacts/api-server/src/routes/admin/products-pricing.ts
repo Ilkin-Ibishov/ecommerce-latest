@@ -46,6 +46,9 @@ router.patch("/admin/products/:id/price", requireTeam, guard("PATCH /admin/produ
   const productPatch: { price: number; original_price?: number | null; is_on_sale?: boolean } = { price };
   if (original_price !== undefined) productPatch.original_price = original_price;
   if (is_on_sale !== undefined) productPatch.is_on_sale = is_on_sale;
+  // #785: the variant write above lets the database end a sale whose old "was" price is now too low; a new
+  // original_price sent without is_on_sale keeps the sale state the product had.
+  else if (original_price != null && typeof before?.is_on_sale === "boolean") productPatch.is_on_sale = before.is_on_sale;
 
   const { data: updated, error: prodErr } = await ctx.admin
     .from("products")

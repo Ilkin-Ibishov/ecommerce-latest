@@ -3,7 +3,7 @@
 -- Ids use prefix 00000000-0000-4000-8000-0000000785..; every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(29);
 
 create function pg_temp.id(n int) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-0000000785' || lpad(n::text, 2, '0'))::uuid $$;
@@ -72,7 +72,7 @@ select public.set_default_variant(pg_temp.var('T785-M'));
 select results_eq($$select price, sku from public.products where id = pg_temp.prod()$$,
                   $$values (12::numeric(10,2), 'T785-M'::text)$$, 'switching the default copies price and SKU');
 
--- 15–20. admin_update_variant applies every part of an edit.
+-- 15–21. admin_update_variant applies every part of an edit.
 insert into public.product_option_values (option_type_id, value, sort_order)
 select pot.id, 'XL', 3 from public.product_option_types pot where pot.product_id = pg_temp.prod();
 select set_config('t785.xl', (select pov.id::text from public.product_option_values pov where pov.value = 'XL'
@@ -87,8 +87,11 @@ select is((select count(*)::int from public.variant_barcodes where variant_id = 
 select is((select string_agg(option_value_id::text, ',') from public.variant_option_values where variant_id = pg_temp.var('T785-M2')),
           current_setting('t785.xl'), 'option values replaced');
 select is((select cost_price from public.variant_costs where variant_id = pg_temp.var('T785-M2')), 6::numeric(10,2), 'cost corrected');
+select results_eq(format($$select old_cost, new_cost, note, actor_id from public.variant_cost_corrections where variant_id = %L$$, pg_temp.var('T785-M2')),
+                  $$values (5::numeric(12,4), 6::numeric(12,4), 't785 correction'::text, '00000000-0000-4000-8000-000000078501'::uuid)$$,
+                  'one correction row with old and new cost, note and actor');
 
--- 21–23. A failing edit rolls back its earlier steps.
+-- 22–24. A failing edit rolls back its earlier steps.
 insert into public.variant_barcodes (variant_id, barcode, source, is_primary)
 values (pg_temp.var('T785-L'), '4780000000031', 'manufacturer', true);
 select throws_ok(format($$select public.admin_update_variant(%L, %L, %L)$$, pg_temp.var('T785-M2'), pg_temp.id(1),
@@ -99,16 +102,22 @@ select results_eq($$select v.price, v.sku, p.price from public.product_variants 
 select throws_ok(format($$select public.admin_update_variant(%L, %L, '{"price": 1}')$$, pg_temp.id(99), pg_temp.id(1)),
                  'ST002', null, 'unknown variant is ST002');
 
--- 24–25. Clearing the barcode clears the mirror; an unchanged cost writes no correction.
+-- 25–28. Clearing the barcode clears the mirror; an unchanged cost writes no correction.
 select public.admin_update_variant(pg_temp.var('T785-M2'), pg_temp.id(1), '{"barcode": null}');
 select is((select barcode from public.product_variants where id = pg_temp.var('T785-M2')), null, 'mirror cleared with the primary');
 select is((select count(*)::int from public.variant_barcodes where variant_id = pg_temp.var('T785-M2') and is_primary), 0, 'no primary left');
-select set_config('t785.cost_at', (select updated_at::text from public.variant_costs where variant_id = pg_temp.var('T785-M2')), true);
 select public.admin_update_variant(pg_temp.var('T785-M2'), pg_temp.id(1), '{"cost_price": 6}');
-select is((select updated_at::text from public.variant_costs where variant_id = pg_temp.var('T785-M2')), current_setting('t785.cost_at'),
-          'unchanged cost writes nothing');
+select is((select count(*)::int from public.variant_cost_corrections where variant_id = pg_temp.var('T785-M2')), 1,
+          'unchanged cost writes no correction');
 
--- 27. Another store's variant is refused.
+-- A variant with no opening cost yet takes the entered cost as its opening cost, not a correction (#315).
+insert into public.product_variants (product_id, sku, price, is_default, sort_order) values (pg_temp.prod(), 'T785-N', 9, false, 5);
+select public.admin_update_variant(pg_temp.var('T785-N'), pg_temp.id(1), '{"cost_price": 7}');
+select results_eq(format($$select vc.opening_cost, (select count(*)::int from public.variant_cost_corrections c where c.variant_id = vc.variant_id)
+                    from public.variant_costs vc where vc.variant_id = %L$$, pg_temp.var('T785-N')),
+                  $$values (7::numeric(10,2), 0)$$, 'first cost becomes the opening cost');
+
+-- 29. Another store's variant is refused.
 reset role;
 reset request.jwt.claims;
 insert into public.stores (id, slug) values (pg_temp.id(90), 't785-other');

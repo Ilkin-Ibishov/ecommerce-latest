@@ -95,6 +95,23 @@ describe("CAT-002 API: PATCH /admin/products/:id/price", () => {
     expect(mocks.writeAuditSpy).toHaveBeenCalledWith(expect.objectContaining({ action: "update_product_price", entityId: "p-1" }));
   });
 
+  it("keeps the sale on when a new original_price comes without is_on_sale (#785)", async () => {
+    const prodUpdates: unknown[] = [];
+    mocks.mockAdmin = {
+      from: (table: string) => {
+        if (table === "product_variants") {
+          return { update: () => ({ eq: () => ({ eq: () => ({ select: async () => ({ data: [{ id: "v-1" }], error: null }) }) }) }) };
+        }
+        return {
+          select: () => { const q: Record<string, unknown> = { maybeSingle: async () => ({ data: { price: 15, original_price: 20, is_on_sale: true }, error: null }) }; q.eq = () => q; return q; },
+          update: (p: unknown) => { prodUpdates.push(p); return { eq: () => ({ select: async () => ({ data: [{ id: "p-1" }], error: null }) }) }; },
+        };
+      },
+    };
+    expect((await invokeRoute(productsRouter, { method: "PATCH", path: "/admin/products/:id/price", params: { id: "p-1" }, body: { price: 22, original_price: 30 } })).status).toBe(200);
+    expect(prodUpdates).toEqual([{ price: 22, original_price: 30, is_on_sale: true }]);
+  });
+
   it("returns 404 when default variant is missing without updating products or writing audit", async () => {
     mocks.mockAdmin = {
       from: (table: string) => {
