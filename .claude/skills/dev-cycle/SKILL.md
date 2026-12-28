@@ -33,6 +33,9 @@ A PR below that minimum fails unless it carries `Tier override: <why>`.
 | Proof | `pnpm run preflight`, then `pnpm run verify` | + each criterion has a passing test or sits under **Not verified** | + owner saw the demo and said yes |
 | PR | tier line, S gates | + review verdicts linked, deploy note | + spec, design note, all verdicts, archive (`docs-archive`) |
 
+Every tier: a fixed bug gets a regression case tagged `gh-<issue>`; in M and L each journey and case from the
+criteria becomes a case. Cases live in the TestMu test bank, indexed in `docs/tests/test-bank.md`.
+
 A finding that needs a fix is fixed and rechecked by the same persona before merge. A business question nobody has
 answered stops that point only: write it as a gap (`slice-cycle` § Gap log) and ask the owner through the PM.
 

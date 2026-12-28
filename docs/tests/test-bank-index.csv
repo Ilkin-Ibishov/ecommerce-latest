@@ -1,0 +1,102 @@
+tc,code,folder,title,priority,automation,specs,personas,issues,tags
+TC-1,SMK-001,00,"Storefront browse, search, 404 & cart persistence",High,Automated,storefront-browsing.spec.ts search-and-navigation.spec.ts cart-flow.spec.ts,customer,,smoke storefront v1-pilot e2e-existing
+TC-2,SMK-002,00,Admin shell navigation & role-based header (desktop & phone),High,Automated,admin-modules-nav.spec.ts admin-module-header.spec.ts staff-access.spec.ts,owner seller,,smoke admin v1-pilot e2e-existing
+TC-3,SMK-003,00,"Admin Today, Reports & core module pages smoke",High,Automated,admin-today-reports.spec.ts admin-panel.spec.ts,owner,,smoke admin v1-pilot e2e-existing
+TC-128,SMK-004,00,Unknown product page and missing size guide make no failing requests,Medium,To Be Automated,,customer,756 769,smoke storefront regression
+TC-129,SMK-005,00,"Storefront search tolerates small typos (""hediye"", ""hədiye"", ""qizl"")",Medium,To Be Automated,,customer,707,storefront search
+TC-130,SMK-006,00,"Storefront small defects: sticky bar double add, account address, screen reader names",Low,To Be Automated,,customer,706 762,storefront ui a11y regression
+TC-4,ISO-001,01,Multi-tenant isolation: Store A cannot access Store B data,High,To Be Automated,,attacker owner customer,,rule-01 security isolation v1-pilot gap
+TC-5,AUTH-001,01,"Checkout WhatsApp OTP: no enumeration, 60s cooldown, 5/day limit & persistent session",High,To Be Automated,,customer,588 615,rule-01 auth otp v1-pilot gap
+TC-6,RBAC-001,01,"Seller role boundaries: owner-only pages, actions & write-only cost",High,To Be Automated,,seller owner,,rule-01 rbac security v1-pilot gap
+TC-7,RBAC-002,01,Staff removal revokes sessions immediately & courier 24h phone privacy,High,To Be Automated,,owner courier,,rule-01 rbac privacy v1-pilot gap
+TC-42,AUTH-NEG-002,01,Password login enumeration guard & brute-force throttle (429),High,To Be Automated,,attacker customer,,rule-01 negative security auth v1-pilot
+TC-43,ISO-NEG-001,01,Cross-tenant Bearer token replay rejected (403/404),High,To Be Automated,,attacker,,rule-01 negative security isolation v1-pilot
+TC-44,RBAC-NEG-001,01,Cross-courier IDOR attack blocked (403),High,To Be Automated,,attacker courier,,rule-01 negative security rbac v1-pilot
+TC-45,AUTH-NEG-001,01,OTP resend cooldown (60s) & 5-codes/day hard limit,High,To Be Automated,,customer,,rule-01 negative auth otp v1-pilot
+TC-131,AUTH-003,01,"Shared Wi-Fi / mobile IP rate limit shows a friendly retry, not a blank error",High,To Be Automated,,customer seller,702,rule-01 security performance
+TC-8,CAT-001,02,"Product creation: required cost, pulsuz tick, single category & below-cost allowed",High,To Be Automated,,owner,,rule-02 catalog v1-pilot gap
+TC-9,CAT-002,02,Product statuses: hidden vs archived channel & bundle guards,High,To Be Automated,,owner seller customer,658,rule-02 catalog v1-pilot gap
+TC-10,CAT-003,02,Historical price/cost immutability & counter above-standard pricing,High,To Be Automated,,owner seller,,rule-02 money v1-pilot gap
+TC-46,CAT-NEG-001,02,"Product creation rejects missing category, missing cost, un-ticked 0 cost & negatives",High,To Be Automated,,owner,,rule-02 negative catalog v1-pilot
+TC-47,CAT-NEG-002,02,Hidden/archived channel matrix & active-bundle archive block,High,To Be Automated,,owner seller customer,772,rule-02 negative catalog v1-pilot
+TC-63,CAT-NEG-003,02,Post-sale price/cost immutability & pulsuz copy preservation,High,To Be Automated,,owner seller,,rule-02 negative regression v1-pilot
+TC-124,CAT-004,02,"Product variants: matrix, PDP picker, From price, per-variant stock and cart",High,To Be Automated,,owner customer,754 785 765,rule-02 catalog variants storefront v1-pilot
+TC-125,CAT-005,02,"Variant rename and delete keep old orders readable, on every store",High,To Be Automated,,owner customer,785 804,rule-02 catalog variants regression
+TC-126,CAT-006,02,"Quick view on a variant product says ""Seçim et"", not ""Səbətə əlavə et""",Medium,To Be Automated,,customer,800,rule-02 storefront variants regression found-by-kaneai
+TC-127,CAT-007,02,"Admin products list: price save confirmation, on-shelf vs reserved, select all",Medium,To Be Automated,,owner,713,rule-02 catalog admin
+TC-11,STK-001,03,"Reservations vs on-hand, reservation_override & Stok çatmır priority",High,To Be Automated,,customer seller owner,,rule-03 stock invariant v1-pilot gap
+TC-12,STK-002,03,"Goods receipts: numbering, cost privacy, cancel guards & reversal draft",High,To Be Automated,,owner seller,,rule-03 stock receipts v1-pilot gap
+TC-13,STK-003,03,"Blind stocktake: partial/full, AZ zone rules & 0-count stale-tick guard",High,To Be Automated,,owner seller,,rule-03 stock stocktake v1-pilot gap
+TC-14,STK-004,03,"Write-off reasons, counter short-stock correction & loss report separation",Medium,To Be Automated,,owner seller,,rule-03 stock reports gap
+TC-15,STK-005,03,Goods with courier: receive-to-restock & unreturned courier debt,Medium,To Be Automated,,courier owner,,rule-03 stock courier gap
+TC-48,STK-NEG-001,03,Goods receipt reversal blocked after stock leaves or drops below holds,High,To Be Automated,,owner,,rule-03 negative receipts v1-pilot
+TC-49,STK-NEG-002,03,"Seller blocked from minus stock adjust, write-off, receipt cancel & hold release",High,To Be Automated,,seller,,rule-03 negative rbac security v1-pilot
+TC-50,STK-NEG-003,03,Whole-unit guard & AZ case/space zone conflict on stocktake,Medium,To Be Automated,,owner seller,,rule-03 negative stocktake
+TC-64,STK-NEG-004,03,Confirmed receipt immutability & cost-above-price non-blocking warning,Medium,To Be Automated,,owner,,rule-03 negative receipts
+TC-132,STK-006,03,"Goods receipt line and stock journal are readable: typed values, line lock, no raw codes",Medium,To Be Automated,,owner,712 774,rule-03 stock receipts regression
+TC-133,STK-007,03,Receipt reversal refusal names the item; courier units refresh without reload,Medium,To Be Automated,,owner,784 783,rule-03 stock receipts courier regression
+TC-16,ORD-001,04,"Order lifecycle, #1001 numbering, pickup shortcut & single WA on shipped",High,To Be Automated,,customer owner seller,493 715,rule-04 orders v1-pilot gap
+TC-17,ORD-002,04,"Delivery methods, 73 cities, scheduled cutoff, closed days & time windows",High,To Be Automated,,customer owner,506 508 617 714,rule-04 delivery v1-pilot gap
+TC-18,ORD-003,04,3 pending-order hold cap (429) & phone order Google Maps link parsing,High,To Be Automated,,customer seller,440 505,rule-04 orders security v1-pilot gap
+TC-19,ORD-004,04,"Address book (10 max, gift rule), AZ map pin & courier pin fix",Medium,To Be Automated,,customer courier,501 502 504,rule-04 delivery gap
+TC-20,ORD-005,04,"External service (Bolt/Wolt/Post): prepaid-only, tracking & trip cost privacy",High,To Be Automated,,owner customer,495,rule-04 delivery money v1-pilot gap
+TC-21,ORD-006,04,"Failed attempts (max 3), fault refund, shipped cancel & overdue filters",High,To Be Automated,,courier owner customer,496 497 499,rule-04 orders money v1-pilot gap
+TC-51,ORD-NEG-001,04,4th pending online order refused (HTTP 429 hold cap),High,To Be Automated,,customer,,rule-04 negative orders v1-pilot
+TC-52,ORD-NEG-002,04,"Invalid map links, out-of-AZ pins, closed days, >30d & lead-time guards",High,To Be Automated,,customer seller,,rule-04 negative delivery v1-pilot
+TC-53,ORD-NEG-003,04,Seller cancel/post-ship/4th-attempt blocks & unpaid pickup error,High,To Be Automated,,seller,775,rule-04 negative rbac v1-pilot
+TC-65,ORD-NEG-004,04,Order edit re-confirm on raised total & post-dispatch lock,High,To Be Automated,,customer seller,499,rule-04 negative orders v1-pilot
+TC-66,ORD-NEG-005,04,Gift checkout prepaid sticky bar & non-default gift address,High,To Be Automated,,customer,763,rule-04 negative gift checkout v1-pilot
+TC-134,ORD-007,04,"Delivery terms page matches checkout price, free threshold and time",High,To Be Automated,,customer,700,rule-04 delivery storefront regression
+TC-135,ORD-008,04,Errors show in view: checkout fields and the admin order status box,High,To Be Automated,,customer owner,701,rule-04 checkout admin ui regression
+TC-136,ORD-009,04,"Success page, My orders and tracking: delivery line, same stage names, AZ dates",Medium,To Be Automated,,customer,703 704,rule-04 orders storefront i18n
+TC-137,ORD-010,04,Checkout form keeps the saved address on back and doesn't shift on open,Medium,To Be Automated,,customer,705,rule-04 checkout storefront
+TC-138,ORD-011,04,"Admin order accept and courier assign: one accept button, fee warning, clear status change",High,To Be Automated,,owner seller,710 711 708,rule-04 orders admin courier
+TC-139,ORD-012,04,Status box says truthfully whether the customer gets a WhatsApp message,Medium,To Be Automated,,owner,709 615,rule-04 orders messages regression
+TC-22,POS-001,05,"Counter scan, 5-favourites limit, AZ search & mixed payment",High,Automated,counter-sale.spec.ts,seller,,rule-05 counter v1-pilot e2e-existing
+TC-23,POS-002,05,"Seller 10% combined discount cap, below-cost hold & zero-price guard",High,To Be Automated,,seller owner,,rule-05 counter money v1-pilot gap
+TC-24,POS-003,05,Same-day owner-only void & deposit hold pick-up accounting,High,To Be Automated,,owner seller,,rule-05 counter money v1-pilot gap
+TC-25,POS-004,05,"Borc (debt) limits, overdue block, store cap & FIFO repayment",High,To Be Automated,,seller owner customer,,rule-05 debt money v1-pilot gap
+TC-26,POS-005,05,"14-day returns, debt-first refund, delivery fee rule & seller exchange",High,To Be Automated,,seller owner customer,349,rule-05 returns money v1-pilot gap
+TC-27,POS-006,05,"Coupon rules, qəpik rounding remainder & usage restore on cancel",Medium,To Be Automated,,customer seller,,rule-05 coupons money gap
+TC-54,POS-NEG-001,05,Counter 0.00 AZN guards (ST093-ST095) & seller 10% discount hold,High,To Be Automated,,seller,,rule-05 negative counter money v1-pilot
+TC-55,POS-NEG-002,05,"Void sale blocked for seller, past Baku day, returned & exchange sales",High,To Be Automated,,seller owner,,rule-05 negative counter v1-pilot
+TC-56,POS-NEG-003,05,"Borc negative guards: missing contact, customer/store cap & overdue block",High,To Be Automated,,seller,,rule-05 negative debt money v1-pilot
+TC-57,POS-NEG-004,05,"Coupon stale-discount recalculation, expired, max-use & min-order guards",High,To Be Automated,,customer seller,776,rule-05 negative coupons v1-pilot
+TC-67,POS-NEG-005,05,AZ diacritic-free search across counter & storefront (#764),High,To Be Automated,,seller customer,764,rule-05 negative search v1-pilot
+TC-140,POS-007,05,Counter receipt shows the non-fiscal notice (waits on owner decision),Low,Not Automated,,seller,773,rule-05 counter owner-decision
+TC-141,POS-008,05,"Seller can't sell a gift box below its own price; owner may, with a reason shown",High,To Be Automated,,seller owner,781,rule-05 rule-11 counter bundles money regression
+TC-142,POS-009,05,Written-off debt shows as a loss; a return from that sale pays no cash for the written-off part,High,To Be Automated,,owner seller,782 806 807,rule-05 rule-06 debt money reports returns regression
+TC-28,MON-001,06,"Blind cash close by denomination, >5 AZN approval & immutable close",High,To Be Automated,,seller owner,,rule-06 money cash-close v1-pilot gap
+TC-29,MON-002,06,"Courier cash settlement, debt limit (200 AZN) & seller hand-over review",High,To Be Automated,,courier seller owner,,rule-06 money courier v1-pilot gap
+TC-30,MON-003,06,"Expenses: 10 categories, till cash entry, seller scope & closed-day rule",High,To Be Automated,,owner seller,279 613,rule-06 money expenses v1-pilot gap
+TC-31,MON-004,06,"Bank balance: card-in-transit payout, kartdan karta instant & bank check baseline",High,To Be Automated,,owner,778,rule-06 money bank v1-pilot gap
+TC-32,MON-005,06,Pickup unpaid hand-over guard & Today/Money sales day alignment,Medium,To Be Automated,,seller owner,,rule-06 money pickup gap
+TC-58,MON-NEG-001,06,Expense RBAC & person_id guards (ST170/ST171) + immutable close,High,To Be Automated,,seller owner,,rule-06 negative money rbac v1-pilot
+TC-59,MON-NEG-002,06,Over-limit courier (>200 AZN debt) blocked from new COD orders,High,To Be Automated,,courier owner,,rule-06 negative courier money v1-pilot
+TC-68,MON-NEG-003,06,"Seller >5 AZN close approval, immutable day & closed-day expense rule",High,To Be Automated,,seller owner,,rule-06 negative cash-close money
+TC-33,PLN-001,07,"Paused store: 200 closed page, 503 online orders & till/hold block",High,To Be Automated,,owner customer seller,,rule-07 plans v1-pilot gap
+TC-34,PLN-002,07,"Manual billing, ""I paid"" 3-day grace once & platform reject/confirm",High,To Be Automated,,owner platform-admin,,rule-07 plans billing v1-pilot gap
+TC-35,PLN-003,07,Product/seat limits & Pro-only own domain gate,Medium,To Be Automated,,owner,,rule-07 plans domains gap
+TC-62,PLN-NEG-001,07,"Non-Pro domain block, locked waiting invoice & single-grace rule",Medium,To Be Automated,,owner,,rule-07 negative plans domains
+TC-36,LNG-001,08,Storefront AZ/RU/EN & Admin AZ/RU copy completeness (no raw keys),Medium,To Be Automated,,customer owner seller,,rule-08 i18n v1-pilot gap
+TC-69,LNG-NEG-001,08,"No raw keys, no placeholder phone, /admin login toggle & /ru review parity",Medium,To Be Automated,,customer owner,757 761 768,rule-08 negative i18n
+TC-144,LNG-002,08,Sign-in copy matches §1: landing page and storefront sign-in modal,Medium,To Be Automated,,customer owner,758 759,rule-08 rule-01 i18n regression
+TC-145,LNG-003,08,Plurals and grammar in EN and RU; no English fallbacks in admin,Low,To Be Automated,,customer owner,771 779,rule-08 i18n regression
+TC-37,DSG-001,09,"Design D tokens, AZN formatting, Gift module gate & Bayram theme",Medium,To Be Automated,,customer owner,767,rule-09 design ui gap
+TC-146,DSG-002,09,"Layout fits at 1280×800, 935 px and 390 px: no clipped buttons, tabs, columns or labels",Medium,To Be Automated,,owner customer,770 777 784 771 779,rule-09 design ui regression
+TC-147,DSG-003,09,"Colour contrast meets AA on Default and Bayram themes (warning chips, sale chips)",Medium,To Be Automated,,customer,801,rule-09 design a11y regression found-by-kaneai
+TC-38,CST-001,10,Sold-out Bitib + WhatsApp & verified-delivered review moderation,Medium,To Be Automated,,customer owner,766,rule-10 reviews customers gap
+TC-61,CST-NEG-001,10,"Review eligibility, duplicate-review & seller-delete guards",Medium,To Be Automated,,customer seller,,rule-10 negative reviews
+TC-39,BND-001,11,"Bundle recipe validation, batch reserve/confirm/close & edit lock",High,To Be Automated,,owner seller,,rule-11 bundles stock v1-pilot gap
+TC-40,BND-002,11,"Break box into parts (assembly loss), coupon skip & ST097 guard",High,To Be Automated,,owner seller customer,,rule-11 bundles money v1-pilot gap
+TC-41,BND-003,11,Bundle returns (unopened vs opened/perishable) & door partial refusal,High,To Be Automated,,customer seller owner,,rule-11 bundles returns v1-pilot gap
+TC-60,BND-NEG-001,11,"Bundle recipe lock, nesting ban, ST097 discount block & coupon skip",High,To Be Automated,,seller customer,,rule-11 negative bundles v1-pilot
+TC-70,BND-NEG-002,11,Opened bundle return excludes service refund & writes off perishables,High,To Be Automated,,customer owner,,rule-11 negative bundles returns v1-pilot
+TC-143,BND-004,11,Sale-wide discount skips gift box lines and spreads over the other lines,Medium,To Be Automated,,seller owner,808 809 781,rule-11 rule-05 bundles money regression
+TC-117,JRN-001,12,Customer buys a variant product online and tracks it to delivery,High,To Be Automated,,customer,754 703 704,journey storefront checkout v1-pilot
+TC-118,JRN-002,12,"Customer sends a gift to someone else (gift mode, prepaid)",High,To Be Automated,,customer,763,journey gift checkout v1-pilot
+TC-119,JRN-003,12,"Owner runs a day: receive goods, change a price, review sales, close the till",High,To Be Automated,,owner,,journey admin stock money v1-pilot
+TC-120,JRN-004,12,"Seller works a counter shift: sale, discount, debt, return, close",High,To Be Automated,,seller,781,journey counter money debt v1-pilot
+TC-121,JRN-005,12,"Courier delivers cash orders, fails one, returns goods and settles cash",High,To Be Automated,,courier,783,journey courier delivery money v1-pilot
+TC-122,JRN-006,12,Seller takes a phone/WhatsApp order and sends it out,High,To Be Automated,,seller,772 710 711,journey orders delivery v1-pilot
+TC-123,JRN-007,12,"New shop owner starts a trial, sets up the shop and pays for a plan",High,To Be Automated,,owner platform-admin,758,journey plans v1-pilot
