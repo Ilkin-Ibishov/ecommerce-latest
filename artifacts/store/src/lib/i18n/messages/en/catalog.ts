@@ -31,6 +31,7 @@ ProductDetail: {
   anonymous: "Anonymous",
   variantUnavailable: "This combination is unavailable",
   variantOutOfStock: "This option is sold out. Choose another size or colour.",
+  variantPick: "Option",
 },
 ProductCard: {
   outOfStock: "Out of Stock",

@@ -31,6 +31,7 @@ ProductDetail: {
   anonymous: "Аноним",
   variantUnavailable: "Эта комбинация недоступна",
   variantOutOfStock: "Этот вариант закончился. Выберите другой размер или цвет.",
+  variantPick: "Вариант",
 },
 ProductCard: {
   outOfStock: "Нет в наличии",
