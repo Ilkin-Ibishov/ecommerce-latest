@@ -1,4 +1,4 @@
--- #504 (docs/design-notes/delivery-v2-phase-2.md §2, spec 12.2 FR-21, FR-22): changing the delivery address after
+-- #504 (docs/archive/design-notes/delivery-v2-phase-2.md §2, spec 12.2 FR-21, FR-22): changing the delivery address after
 -- ordering, the courier's pin fix, and the history of both. Ids use the prefix 00000000-0000-4000-8000-000005040.
 -- Statuses are set directly (with triggers off) to reach each stage. Every row is rolled back.
 begin;

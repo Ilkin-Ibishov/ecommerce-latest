@@ -1,4 +1,4 @@
--- #500 (docs/design-notes/delivery-v2-phase-2.md §3): building, entrance, floor, apartment and landmark reach the
+-- #500 (docs/archive/design-notes/delivery-v2-phase-2.md §3): building, entrance, floor, apartment and landmark reach the
 -- order through every placement function's p_address object. Ids use the prefix 00000000-0000-4000-8000-000005000.
 -- A buyer holds at most 3 pending orders (OR014), so the online orders are spread over three buyers.
 -- Every row is rolled back.

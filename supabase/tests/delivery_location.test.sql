@@ -1,4 +1,4 @@
--- #502 (docs/design-notes/delivery-v2-phase-2.md §2.3, spec FR-17, 9.3, BR-18): the delivery pin on an order and on a
+-- #502 (docs/archive/design-notes/delivery-v2-phase-2.md §2.3, spec FR-17, 9.3, BR-18): the delivery pin on an order and on a
 -- saved address, the 50 m rule for saving the same address twice, and the pin cleared with a changed address. Ids use
 -- the prefix 00000000-0000-4000-8000-000005020. A buyer holds at most 3 pending orders (OR014), so orders use several
 -- buyers. Every row is rolled back.

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vites
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
-// #501 (docs/design-notes/delivery-v2-phase-2.md §2): the customer's address book routes. The user always comes from
+// #501 (docs/archive/design-notes/delivery-v2-phase-2.md §2): the customer's address book routes. The user always comes from
 // the token, writes go through the database functions, and their refusals become 4xx answers.
 const h = vi.hoisted(() => ({
   rpcCalls: [] as Array<{ fn: string; params: Record<string, unknown> }>,

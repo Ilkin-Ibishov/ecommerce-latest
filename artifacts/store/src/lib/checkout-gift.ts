@@ -1,6 +1,6 @@
 import { formatPhone, isValidPhone } from "@/components/auth/login-flow";
 
-/** #287: what the buyer fills in when the order is a gift (docs/design-notes/gift-flow-287.md). */
+/** #287: what the buyer fills in when the order is a gift (docs/archive/design-notes/gift-flow-287.md). */
 export interface GiftForm {
   on: boolean;
   recipientName: string;

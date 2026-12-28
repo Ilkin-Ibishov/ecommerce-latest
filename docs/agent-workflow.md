@@ -48,13 +48,14 @@ with no real finding in its last 5 runs. If `found-by:owner-test` does not fall,
 
 ## Sub-agent model tiering & token discipline
 
-`flash` and `pro` are AGY's Gemini tiers (the builder). Claude sub-agents use Haiku for lookups and
+Claude sub-agents are the builders; `flash` and `pro` are AGY's Gemini tiers, for when the owner asks for AGY. Claude
+sub-agents use Haiku for lookups and
 mechanical work (`doc-finder`, `schema-verifier`, `ci-triage` pin it) and Sonnet or the main model
 for judgement and adversarial audits (`auditor`, `architect` inherit the main model).
 
 Rules from 2026-12-06, when five parallel `High` builders plus five full-diff auditors exhausted quota mid-wave:
 
-- **Default builder model is `flash`, never `inherit` (`High`).** Use `flash` for routine UI,
+- **AGY's default model is `flash`, never `inherit` (`High`).** Use `flash` for routine UI,
   CRUD, validation, test, docs, and finisher rounds. Reserve `pro` (or heavier models) strictly
   for SQL migrations, stock-ledger/money logic, auth/security changes, and adversarial audits.
 - **Keep rounds small and concurrency bounded.** At most **2–3 focused sub-agents** in parallel
@@ -67,10 +68,10 @@ Rules from 2026-12-06, when five parallel `High` builders plus five full-diff au
   touched test files (`pnpm exec vitest run --project store-unit <file>`). Run `pnpm run verify` once at
   final verification (or once on the integrated branch).
 - **Audit selectively.** Which reviewer runs on which diff: § Roles on a PR.
-- **Claude sub-agents as builders** (owner, 2026-11-28): Sonnet for normal rounds (~150k tokens each), Haiku for
+- **Claude sub-agents as builders** (owner, 2026-12-18): Sonnet for normal rounds (~150k tokens each), Haiku for
   mechanical work. Put "no new `as any`" and "never show server text" in the prompt.
 
-## The builder (AGY CLI)
+## AGY CLI (only when the owner asks for it)
 
 How to launch it, its quirks and its open security items: `docs/knowledgebase/agy-builder.md`.
 
