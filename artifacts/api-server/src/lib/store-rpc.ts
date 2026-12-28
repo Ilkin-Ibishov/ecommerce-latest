@@ -208,6 +208,8 @@ const STORE_AWARE: Record<string, boolean> = {
   admin_create_product_with_variants: true,
   // #785: asserts the user's store, then works only on current_store_id() cart rows.
   merge_guest_cart: true,
+  // #785 US-5: assert_row_in_store on the variant, then history checks and the delete in that store only.
+  admin_delete_variant: true,
 };
 
 export class RpcNotStoreAwareError extends Error {
