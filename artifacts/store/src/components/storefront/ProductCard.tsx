@@ -4,6 +4,7 @@ import { Link, useLocation } from "wouter";
 import { Star } from "lucide-react";
 import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAmount, formatAzn } from "@/lib/format-money";
 import { getProxyUrl } from "@/lib/image-proxy";
 import { cn } from "@/lib/utils";
 import { PriceText } from "./product-card/PriceText";
@@ -55,7 +56,7 @@ export default function ProductCard({
     available_quantity,
   });
   const hasValidPrice = typeof price === "number" && Number.isFinite(price) && price > 0;
-  const monthlyPrice = (price / INSTALLMENT_MONTHS).toFixed(2);
+  const monthlyPrice = formatAmount(price / INSTALLMENT_MONTHS);
   // A "from" price is another variant's: the sale figures belong to the default one, so they are not shown (#785).
   const discount = fromPrice == null && originalPrice && originalPrice > price
     ? Math.round(((originalPrice - price) / originalPrice) * 100)
@@ -161,7 +162,7 @@ export default function ProductCard({
             <PriceText price={price} fromPrice={fromPrice} />
           </p>
           {onSale && (
-            <p className="text-[13px] text-subtle line-through">{Number(originalPrice).toFixed(2)} AZN</p>
+            <p className="text-[13px] text-subtle line-through">{formatAzn(originalPrice)}</p>
           )}
         </div>
 

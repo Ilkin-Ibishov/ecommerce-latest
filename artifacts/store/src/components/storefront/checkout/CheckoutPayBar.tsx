@@ -1,4 +1,5 @@
 import { StickyActionBar } from "@/components/ui/sticky-action-bar";
+import { formatAzn } from "@/lib/format-money";
 import { CheckoutSubmit, type CheckoutSubmitProps } from "./CheckoutSubmit";
 
 export interface CheckoutPayBarProps extends CheckoutSubmitProps {
@@ -17,7 +18,7 @@ export function CheckoutPayBar({ totalLabel, totalAmount, note, ...submit }: Che
       <div className="mx-auto flex max-w-2xl flex-col gap-2">
         <div className="flex items-baseline justify-between gap-3">
           <span className="truncate text-[13px] text-muted-foreground">{totalLabel} · {note}</span>
-          <strong className="tabular shrink-0 text-xl font-bold text-ink">{totalAmount.toFixed(2)} AZN</strong>
+          <strong className="tabular shrink-0 text-xl font-bold text-ink">{formatAzn(totalAmount)}</strong>
         </div>
         <CheckoutSubmit {...submit} />
       </div>

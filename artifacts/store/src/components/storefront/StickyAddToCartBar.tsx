@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAmount, formatAzn } from "@/lib/format-money";
 import { toastCartAdd } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { StickyActionBar } from "@/components/ui/sticky-action-bar";
@@ -117,8 +118,8 @@ export function StickyAddToCartBar({ product, primaryCtaRef, disabled = false }:
             {product.variant_label ? <span className="text-muted-foreground"> · {product.variant_label}</span> : null}
           </span>
           <span className="flex items-baseline gap-2 tabular-nums">
-            <span className={cn("text-[15px] font-semibold", onSale && "text-destructive")}>{Number(product.price).toFixed(2)} AZN</span>
-            {onSale && <span className="text-xs text-muted-foreground line-through">{Number(product.original_price).toFixed(2)}</span>}
+            <span className={cn("text-[15px] font-semibold", onSale && "text-destructive")}>{formatAzn(product.price)}</span>
+            {onSale && <span className="text-xs text-muted-foreground line-through">{formatAmount(product.original_price)}</span>}
           </span>
         </div>
 

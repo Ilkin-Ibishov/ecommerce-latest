@@ -5,6 +5,7 @@ import { fetchQuickViewProduct } from "@/lib/queries/quick-view";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAmount } from "@/lib/format-money";
 import { useOptionalSettings } from "@/lib/settings/context";
 import { useCart } from "@/lib/cart/context";
 import { toastCartAdd } from "@/hooks/use-toast";
@@ -175,7 +176,7 @@ export function QuickViewModal({
                 </span>
                 {onSale && product.original_price != null && (
                   <span className="text-[15px] font-medium text-muted-foreground line-through">
-                    {product.original_price.toFixed(2)}
+                    {formatAmount(product.original_price)}
                   </span>
                 )}
               </p>

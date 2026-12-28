@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { Tag, ChevronDown, CheckCircle } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAmount } from "@/lib/format-money";
 import { cn } from "@/lib/utils";
 
 export interface AppliedPromo {
@@ -92,7 +93,7 @@ export function CartPromo({ open, onToggle, code, onCodeChange, promo, error, lo
             {error && <p className="text-xs text-destructive" role="alert">{error}</p>}
             {promo && (
               <p className="text-xs font-medium text-success">
-                {t("StoreBuy.cart.promoSaved").replace("{amount}", promo.discount_amount.toFixed(2))}
+                {t("StoreBuy.cart.promoSaved").replace("{amount}", formatAmount(promo.discount_amount))}
                 {promo.description ? ` — ${promo.description}` : ""}
               </p>
             )}

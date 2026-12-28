@@ -3,6 +3,7 @@ import { orderNo } from "@workspace/common";
 import { Link } from "wouter";
 import { cartItemKey, type CartItem } from "@/lib/cart/validation";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAmount, formatAzn } from "@/lib/format-money";
 import { cn } from "@/lib/utils";
 import CheckoutSteps from "@/components/storefront/CheckoutSteps";
 
@@ -52,12 +53,12 @@ export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = nu
       ? t("StoreBuy.gift.payRecipientHint")
       : t(isPickup ? "DeliveryTime.payAtPickup" : fee === null ? "Checkout.courierWillCallGoods" : "Checkout.courierWillCall")
           .replace("{phone}", phone)
-          .replace("{amount}", total.toFixed(2));
+          .replace("{amount}", formatAmount(total));
   // A gift whose delivery fee is not known yet: the total is only the goods, and the page says the fee comes later.
   const giftFeeLater = giftPayer !== null && fee === null;
   const amountChip = giftFeeLater || giftPayer === "sender"
-    ? `${t(giftFeeLater ? "Checkout.goodsTotal" : "StoreBuy.gift.paySenderTitle")}: ${total.toFixed(2)} AZN`
-    : t("StoreBuy.checkout.payOnDeliveryChip").replace("{amount}", total.toFixed(2));
+    ? `${t(giftFeeLater ? "Checkout.goodsTotal" : "StoreBuy.gift.paySenderTitle")}: ${formatAzn(total)}`
+    : t("StoreBuy.checkout.payOnDeliveryChip").replace("{amount}", formatAmount(total));
 
   return (
     <div className="bg-muted">
@@ -146,7 +147,7 @@ export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = nu
                     <span className="tabular text-muted-foreground">×{item.quantity}</span>
                   </span>
                   <span className="tabular shrink-0 font-medium text-ink">
-                    {(item.price * item.quantity).toFixed(2)} AZN
+                    {formatAzn(item.price * item.quantity)}
                   </span>
                 </li>
               ))}

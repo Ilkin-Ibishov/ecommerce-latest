@@ -3,6 +3,7 @@ import { ChevronDown, Package, X } from "lucide-react";
 import type { CartItem } from "@/lib/cart/context";
 import { cartItemKey } from "@/lib/cart/validation";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAzn } from "@/lib/format-money";
 import { cn } from "@/lib/utils";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 
@@ -52,7 +53,7 @@ export function CheckoutSummary({
       >
         <span className="text-[15px] font-semibold text-ink">{countLabel}</span>
         <span className="flex items-center gap-2">
-          <span className="tabular text-[15px] font-semibold text-ink">{totalAmount.toFixed(2)} AZN</span>
+          <span className="tabular text-[15px] font-semibold text-ink">{formatAzn(totalAmount)}</span>
           <ChevronDown
             size={18}
             aria-hidden="true"
@@ -104,7 +105,7 @@ export function CheckoutSummary({
                     )}
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="tabular text-sm font-semibold text-ink">{(item.price * item.quantity).toFixed(2)} AZN</span>
+                    <span className="tabular text-sm font-semibold text-ink">{formatAzn(item.price * item.quantity)}</span>
                     <button
                       type="button"
                       onClick={() => onRemove(lineKey)}
@@ -123,14 +124,14 @@ export function CheckoutSummary({
             {coupon}
 
             <div className="tabular flex flex-col gap-2 border-t border-border pt-4 text-[15px]">
-              <div className="flex justify-between"><span className="text-muted-foreground">{t("Checkout.subtotal")}</span><span className="text-ink">{subtotal.toFixed(2)} AZN</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">{t("Checkout.subtotal")}</span><span className="text-ink">{formatAzn(subtotal)}</span></div>
               {discount !== null && (
-                <div className="flex justify-between text-success"><span>{t("Checkout.discount")}</span><span>-{discount.toFixed(2)} AZN</span></div>
+                <div className="flex justify-between text-success"><span>{t("Checkout.discount")}</span><span>-{formatAzn(discount)}</span></div>
               )}
               <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t("Checkout.delivery")}</span><span className="text-right">{deliveryValue}</span></div>
               <div className="flex items-baseline justify-between pt-2 text-xl font-semibold text-ink">
                 <span>{totalLabel}</span>
-                <span key={totalAmount.toFixed(2)} className="d-fade">{totalAmount.toFixed(2)} AZN</span>
+                <span key={totalAmount.toFixed(2)} className="d-fade">{formatAzn(totalAmount)}</span>
               </div>
             </div>
 

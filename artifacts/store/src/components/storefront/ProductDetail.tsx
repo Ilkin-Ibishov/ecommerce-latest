@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCart } from "@/lib/cart/context";
 import { cartItemKey } from "@/lib/cart/validation";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAmount, formatAzn } from "@/lib/format-money";
 import { useStorefrontAuth } from "@/lib/auth/storefront-auth";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { toastCartAdd } from "@/hooks/use-toast";
@@ -135,7 +136,7 @@ export default function ProductDetail({
   const discount = isBasePrice && originalPrice && originalPrice > activePrice
     ? Math.round(((originalPrice - activePrice) / originalPrice) * 100)
     : null;
-  const monthlyPrice = (activePrice / INSTALLMENT_MONTHS).toFixed(2);
+  const monthlyPrice = formatAmount(activePrice / INSTALLMENT_MONTHS);
 
   const ratingsWithVal = comments.filter((c: any) => c.rating != null);
   const avgRating = ratingsWithVal.length > 0
@@ -194,7 +195,7 @@ export default function ProductDetail({
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <PriceRoll value={activePrice} className={cn("text-[28px] md:text-[32px]", onSale && "text-destructive")} />
               {onSale && (
-                <span className="text-lg font-medium text-muted-foreground tabular-nums line-through">{Number(originalPrice).toFixed(2)} AZN</span>
+                <span className="text-lg font-medium text-muted-foreground tabular-nums line-through">{formatAzn(originalPrice)}</span>
               )}
               {product.is_deal_of_day && (
                 <span className="inline-flex items-center gap-1 self-center rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">

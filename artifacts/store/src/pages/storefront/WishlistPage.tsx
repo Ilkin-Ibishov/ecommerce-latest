@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
 import { userFetch } from "@/lib/user-fetch";
 import { useCart } from "@/lib/cart/context";
+import { formatAzn } from "@/lib/format-money";
 import { LoginModal } from "@/components/auth/LoginModal";
 import { useI18n } from "@/lib/i18n/context";
 import { getProxyUrl } from "@/lib/image-proxy";
@@ -219,7 +220,7 @@ export default function WishlistPage({ locale }: { locale: string }) {
                     </p>
                     {onSale && (
                       <p className="text-[13px] text-muted-foreground line-through">
-                        {originalPrice.toFixed(2)} AZN
+                        {formatAzn(originalPrice)}
                       </p>
                     )}
                   </div>

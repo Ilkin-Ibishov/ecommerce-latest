@@ -8,6 +8,7 @@ import { X, ShoppingBag, Truck, ArrowRight } from "lucide-react";
 import { useCart } from "@/lib/cart/context";
 import { cartItemKey } from "@/lib/cart/validation";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAzn } from "@/lib/format-money";
 import { useSettings } from "@/lib/settings/context";
 import { cn } from "@/lib/utils";
 import { CartLine } from "./cart/CartLine";
@@ -222,24 +223,24 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
                 <div className="space-y-1.5 text-sm tabular">
                   <div className="flex justify-between text-muted-foreground">
                     <span>{t("CartDrawer.subtotal")}</span>
-                    <span>{subtotal.toFixed(2)} AZN</span>
+                    <span>{formatAzn(subtotal)}</span>
                   </div>
                   <div className="flex justify-between font-medium text-success">
                     <span>{t("CartDrawer.discount")} ({promo.code})</span>
-                    <span>-{discountAmount.toFixed(2)} AZN</span>
+                    <span>-{formatAzn(discountAmount)}</span>
                   </div>
                 </div>
               )}
               <div className="flex items-baseline justify-between">
                 <span className="text-[15px] font-semibold text-ink">{t("CartDrawer.total")}</span>
-                <span className="tabular text-[22px] font-bold text-ink">{(promo ? total : subtotal).toFixed(2)} AZN</span>
+                <span className="tabular text-[22px] font-bold text-ink">{formatAzn(promo ? total : subtotal)}</span>
               </div>
               <Link
                 href={checkoutHref}
                 onClick={onClose}
                 className={dButtonVariants({ size: "xl", className: "w-full px-4" })}
               >
-                {t("CartDrawer.placeOrder")}{promo ? ` · ${total.toFixed(2)} AZN` : ""}
+                {t("CartDrawer.placeOrder")}{promo ? ` · ${formatAzn(total)}` : ""}
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
               <p className="flex items-center justify-center gap-1.5 text-center text-[13px] text-muted-foreground">

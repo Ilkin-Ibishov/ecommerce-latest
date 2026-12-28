@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAmount, formatAzn } from "@/lib/format-money";
 import { cn } from "@/lib/utils";
 import { feeOf, type DeliveryOptions } from "@/lib/delivery";
 import { RadioCard } from "./RadioCard";
@@ -134,11 +135,11 @@ export function DeliveryPicker({ options, city, methodId, goods, onCityChange, o
               title={m.name}
               aside={
                 <span className={cn("tabular shrink-0 text-[15px] font-semibold", fee === 0 ? "text-success" : "text-ink")}>
-                  {fee === 0 ? t("Delivery.free") : `${fee.toFixed(2)} AZN`}
+                  {fee === 0 ? t("Delivery.free") : formatAzn(fee)}
                 </span>
               }
               description={[m.is_pickup ? t("Delivery.pickup") : null, when,
-                remaining !== null ? t("Delivery.freeRemaining").replace("{amount}", remaining.toFixed(2)) : null]
+                remaining !== null ? t("Delivery.freeRemaining").replace("{amount}", formatAmount(remaining)) : null]
                 .filter(Boolean).join(" · ")}
             />
           );

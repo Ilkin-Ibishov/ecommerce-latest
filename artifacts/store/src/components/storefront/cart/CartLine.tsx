@@ -4,6 +4,7 @@ import { X, Package } from "lucide-react";
 import type { CartItem } from "@/lib/cart/context";
 import { cartItemKey } from "@/lib/cart/validation";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAzn } from "@/lib/format-money";
 import { cn } from "@/lib/utils";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 
@@ -89,7 +90,7 @@ export function CartLine({ item, locale, index, onNavigate, onQty, onRemove }: C
             {item.variant_label && (
               <span className="text-xs text-muted-foreground">{item.variant_label}</span>
             )}
-            <span className="tabular text-[13px] text-muted-foreground">{item.price.toFixed(2)} AZN</span>
+            <span className="tabular text-[13px] text-muted-foreground">{formatAzn(item.price)}</span>
             <div className="mt-auto flex items-center justify-between gap-2">
               <QuantityStepper
                 size="sm"
@@ -100,7 +101,7 @@ export function CartLine({ item, locale, index, onNavigate, onQty, onRemove }: C
                 onIncrease={() => onQty(lineKey, item.quantity + 1)}
               />
               <span className="tabular text-[15px] font-semibold text-ink">
-                {(item.price * item.quantity).toFixed(2)} AZN
+                {formatAzn(item.price * item.quantity)}
               </span>
             </div>
           </div>

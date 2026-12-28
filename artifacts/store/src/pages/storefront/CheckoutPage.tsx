@@ -3,6 +3,7 @@ import { couponItems, PROMO_STORAGE_KEY } from "@/lib/cart/coupon-items";
 import { useCouponRecheck } from "@/lib/cart/use-coupon-recheck";
 import { apiFetch } from "@/lib/api-client";
 import { couponErrorText, orderErrorText } from "@/lib/checkout-errors";
+import { formatAmount, formatAzn } from "@/lib/format-money";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "wouter";
 import { ShoppingBag } from "lucide-react";
@@ -315,7 +316,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
             }
           }
           await refreshSettings();
-          setError(t("Checkout.totalChanged").replace("{amount}", Number(data.total).toFixed(2)));
+          setError(t("Checkout.totalChanged").replace("{amount}", formatAmount(data.total)));
           return;
         }
         // #754 H1: a variant was archived after it went into the cart.
@@ -397,7 +398,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
 
   const shownTotal = deliveryQuote === null ? goodsAmt : total;
   const totalLabel = deliveryQuote === null ? t("Checkout.goodsTotal") : t("Checkout.total");
-  const submitLabel = `${t("Checkout.placeOrder")} · ${shownTotal.toFixed(2)} AZN`;
+  const submitLabel = `${t("Checkout.placeOrder")} · ${formatAzn(shownTotal)}`;
   const clearError = (key: string) => setFieldErrors((e) => ({ ...e, [key]: "" }));
   const legacyThreshold = settings.delivery_fee_azn !== null && settings.free_delivery_threshold_azn !== null
     ? Number(settings.free_delivery_threshold_azn) : null;
@@ -573,7 +574,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                 ) : deliveryQuote.fee === 0 ? (
                   <span key="free" className="d-pop inline-block font-medium text-success">{t("Checkout.free")}</span>
                 ) : (
-                  <span key={deliveryQuote.fee} className="d-pop inline-block text-ink">{deliveryQuote.fee.toFixed(2)} AZN</span>
+                  <span key={deliveryQuote.fee} className="d-pop inline-block text-ink">{formatAzn(deliveryQuote.fee)}</span>
                 )
               }
               totalLabel={totalLabel}
