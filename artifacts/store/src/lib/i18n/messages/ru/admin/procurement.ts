@@ -24,7 +24,7 @@ const part = {
   },
   Receipts: {
     view: "Открыть",
-    missingCost: "Нет себестоимости",
+    missingCost: "Цена закупки не указана",
     missingCostThisReceipt: "Нет цены в этой накладной",
     useLastPurchase: "Подставить",
     qtyPositive: "Количество должно быть целым числом больше 0",
