@@ -1,7 +1,8 @@
 -- #785 US-5: delete a variant that has no history. Refuses the default variant (ST219) and a variant with history
 -- (ST224). order_items.variant_id is ON DELETE SET NULL, so the database would not stop that delete: it is checked
 -- here. stock_movements is checked too, because its cost rows cascade and are append-only, which would answer first
--- with their own code. Every other history table is ON DELETE RESTRICT and is caught from the DELETE itself; rows
+-- with their own code. variant_cost_corrections is checked too: it cascades, but it records who changed the cost
+-- and why, so it is history. Every other history table is ON DELETE RESTRICT and is caught from the DELETE itself; rows
 -- that only describe the variant (option values, barcodes, costs, cart lines) cascade.
 -- Adds a function only: applies to an empty database and to one with rows.
 
@@ -29,7 +30,8 @@ BEGIN
   END IF;
 
   IF EXISTS (SELECT 1 FROM public.order_items AS oi WHERE oi.store_id = v_store AND oi.variant_id = p_variant_id)
-     OR EXISTS (SELECT 1 FROM public.stock_movements AS sm WHERE sm.store_id = v_store AND sm.variant_id = p_variant_id) THEN
+     OR EXISTS (SELECT 1 FROM public.stock_movements AS sm WHERE sm.store_id = v_store AND sm.variant_id = p_variant_id)
+     OR EXISTS (SELECT 1 FROM public.variant_cost_corrections AS cc WHERE cc.store_id = v_store AND cc.variant_id = p_variant_id) THEN
     RAISE EXCEPTION 'Variant % has history', p_variant_id USING ERRCODE = 'ST224';
   END IF;
 

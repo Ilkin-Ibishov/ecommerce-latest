@@ -2,7 +2,7 @@
 -- Ids use prefix 00000000-0000-4000-8000-0000000785..; every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(15);
 
 create function pg_temp.id(n int) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-0000000785' || lpad(n::text, 2, '0'))::uuid $$;
@@ -16,7 +16,8 @@ insert into public.product_variants (id, product_id, sku, price, is_default, sor
   (pg_temp.id(21), pg_temp.id(11), 'S785-30', 25, true, 0),
   (pg_temp.id(22), pg_temp.id(11), 'S785-50', 40, false, 1),
   (pg_temp.id(23), pg_temp.id(11), 'S785-70', 55, false, 2),
-  (pg_temp.id(24), pg_temp.id(11), 'S785-90', 70, false, 3);
+  (pg_temp.id(24), pg_temp.id(11), 'S785-90', 70, false, 3),
+  (pg_temp.id(25), pg_temp.id(11), 'S785-95', 75, false, 4);
 
 insert into public.variant_barcodes (variant_id, barcode, source, is_primary)
 values (pg_temp.id(22), '7850000000022', 'internal', true);
@@ -30,6 +31,18 @@ select public.set_opening_cost(pg_temp.id(22), 5);
 select public.set_opening_cost(pg_temp.id(24), 5);
 insert into public.stock_movements (variant_id, quantity_delta, reason)
 values (pg_temp.id(24), 1, 'manual_adjustment');
+
+insert into public.variant_cost_corrections (variant_id, actor_id, old_cost, new_cost, note)
+values (pg_temp.id(25), pg_temp.id(1), 5, 8, 'invoice was wrong');
+select throws_ok(
+  $$select public.admin_delete_variant('00000000-0000-4000-8000-000000078525', '00000000-0000-4000-8000-000000078501')$$,
+  'ST224', null, 'refuses a variant with a cost correction'
+);
+select is(
+  (select count(*)::int from public.variant_cost_corrections where variant_id = pg_temp.id(25)),
+  1,
+  'the cost correction stays'
+);
 
 select throws_ok(
   $$select public.admin_delete_variant('00000000-0000-4000-8000-000000078521', '00000000-0000-4000-8000-000000078501')$$,
@@ -45,7 +58,7 @@ select throws_ok(
 );
 select is(
   (select count(*)::int from public.product_variants where product_id = pg_temp.id(11)),
-  4,
+  5,
   'refusals delete no variant'
 );
 select is(

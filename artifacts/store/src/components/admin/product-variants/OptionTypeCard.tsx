@@ -21,7 +21,7 @@ export function OptionTypeCard({ optionType: ot, busy, valueDraft, onDraftChange
     <div className="rounded-md border border-border bg-background px-3 py-2 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold">
-          <InlineRename label={ot.name} busy={busy} editAria={t("Admin.Variants.renameOptionAria").replace("{name}", ot.name)} onSave={onRenameType} />
+          <InlineRename label={ot.name} maxLength={50} busy={busy} editAria={t("Admin.Variants.renameOptionAria").replace("{name}", ot.name)} onSave={onRenameType} />
         </span>
         <button
           type="button"
@@ -37,6 +37,7 @@ export function OptionTypeCard({ optionType: ot, busy, valueDraft, onDraftChange
         {ot.values.map((v) => (
           <span key={v.id} className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs">
             <InlineRename
+              maxLength={100}
               label={v.value}
               busy={busy}
               editAria={t("Admin.Variants.renameValueAria").replace("{value}", v.value)}

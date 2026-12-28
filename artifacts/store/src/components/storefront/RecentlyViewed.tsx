@@ -2,6 +2,8 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { Link } from "wouter";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { withFromPrice } from "@/lib/queries/storefront-reads";
+import { PriceText } from "@/components/storefront/product-card/PriceText";
 import { useI18n } from "@/lib/i18n/context";
 import { getProxyUrl } from "@/lib/image-proxy";
 import { getTranslatedField } from "@/lib/utils";
@@ -48,7 +50,7 @@ export default function RecentlyViewed({ locale, excludeId }: { locale: string; 
       .then(({ data }: any) => {
         if (!data) return;
         const ordered = ids.map((id) => data.find((p: any) => p.id === id)).filter(Boolean);
-        setProducts(ordered);
+        return withFromPrice(supabase, ordered).then(setProducts);
       });
   }, [excludeId]);
 
@@ -145,7 +147,7 @@ export default function RecentlyViewed({ locale, excludeId }: { locale: string; 
                     {getTitle(p)}
                   </p>
                   <p className="tabular text-[15px] font-semibold text-foreground">
-                    {Number(p.price).toFixed(2)} AZN
+                    <PriceText price={p.price} fromPrice={p.fromPrice} />
                   </p>
                 </div>
               </Link>

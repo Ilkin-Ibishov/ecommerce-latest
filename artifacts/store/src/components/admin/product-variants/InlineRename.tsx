@@ -7,10 +7,12 @@ interface Props {
   editAria: string;
   busy: boolean;
   onSave: (next: string, done: () => void) => void;
+  /** The spec's limit: 50 for an option name, 100 for a value. */
+  maxLength: number;
 }
 
 /** A label with a pencil; Enter or the check saves, Escape cancels. A refused save keeps the field open. */
-export function InlineRename({ label, editAria, busy, onSave }: Props) {
+export function InlineRename({ label, editAria, busy, onSave, maxLength }: Props) {
   const { t } = useI18n();
   const [draft, setDraft] = useState<string | null>(null);
 
@@ -37,7 +39,7 @@ export function InlineRename({ label, editAria, busy, onSave }: Props) {
       <input
         autoFocus
         value={draft}
-        maxLength={100}
+        maxLength={maxLength}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") { e.preventDefault(); save(); }

@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 
 import { fill } from "@/lib/i18n/fill";
+import { PriceText } from "./product-card/PriceText";
 import { needsOptionChoice } from "@/lib/storefront/option-choice";
 
 export interface QuickViewModalProps {
@@ -28,6 +29,8 @@ export interface QuickViewModalProps {
   triggerRef: React.RefObject<HTMLButtonElement | null>;
   locale: string;
   variantCount?: number | null;
+  /** Lowest variant price when the variants' prices differ (#785 US-4). */
+  fromPrice?: number | null;
 }
 
 function QuickViewSkeleton() {
@@ -50,6 +53,7 @@ export function QuickViewModal({
   triggerRef,
   locale,
   variantCount,
+  fromPrice,
 }: QuickViewModalProps) {
   const { t } = useI18n();
   const [, setLocation] = useLocation();
@@ -114,7 +118,7 @@ export function QuickViewModal({
     threshold !== null &&
     Number(threshold) > 0;
 
-  const onSale = Boolean(product && product.original_price != null && product.original_price > product.price);
+  const onSale = Boolean(fromPrice == null && product && product.original_price != null && product.original_price > product.price);
   const percent = product && onSale && product.original_price
     ? Math.round(((product.original_price - product.price) / product.original_price) * 100)
     : null;
@@ -167,7 +171,7 @@ export function QuickViewModal({
 
               <p className="flex items-baseline gap-2 tabular-nums">
                 <span className={cn("text-[22px] font-semibold", onSale && "text-destructive")}>
-                  {product.price.toFixed(2)} AZN
+                  <PriceText price={product.price} fromPrice={fromPrice} />
                 </span>
                 {onSale && product.original_price != null && (
                   <span className="text-[15px] font-medium text-muted-foreground line-through">

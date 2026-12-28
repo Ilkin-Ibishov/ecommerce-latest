@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { INSTALLMENTS_ENABLED, INSTALLMENT_MONTHS } from "@/lib/features";
+import { PriceText } from "@/components/storefront/product-card/PriceText";
 
 function useCountdown(targetHour = 0) {
   const getSecondsLeft = useCallback(() => {
@@ -42,6 +43,8 @@ export interface DealProduct {
   slug: string;
   price: number;
   original_price?: number | null;
+  /** Lowest variant price when the variants' prices differ (#785 US-4). */
+  fromPrice?: number | null;
   product_translations?: Array<Record<string, unknown>> | null;
   product_images?: Array<{ url: string }> | null;
 }
@@ -56,7 +59,7 @@ export function DealOfDayCard({ deal, locale }: { deal: DealProduct; locale: str
   const countdown = useCountdown(0);
   const title = getTranslatedField(deal.product_translations, locale, "title", "Product");
   const image = deal.product_images?.[0]?.url;
-  const onSale = deal.original_price != null && deal.original_price > deal.price;
+  const onSale = deal.fromPrice == null && deal.original_price != null && deal.original_price > deal.price;
 
   return (
     <section aria-labelledby="home-deal">
@@ -71,7 +74,7 @@ export function DealOfDayCard({ deal, locale }: { deal: DealProduct; locale: str
           </h2>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
             <p className={cn("text-2xl font-semibold md:text-[28px]", onSale ? "text-destructive" : "text-foreground")}>
-              {Number(deal.price).toFixed(2)} AZN
+              <PriceText price={deal.price} fromPrice={deal.fromPrice} />
             </p>
             {onSale && (
               <p className="text-base text-subtle line-through">{Number(deal.original_price).toFixed(2)} AZN</p>

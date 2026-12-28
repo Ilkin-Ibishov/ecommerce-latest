@@ -6,7 +6,7 @@ import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
 import { getProxyUrl } from "@/lib/image-proxy";
 import { cn } from "@/lib/utils";
-import { fill } from "@/lib/i18n/fill";
+import { PriceText } from "./product-card/PriceText";
 import { toastCartAdd } from "@/hooks/use-toast";
 import { resolveProductStock } from "@/lib/stock-decision";
 import { needsOptionChoice } from "@/lib/storefront/option-choice";
@@ -56,7 +56,8 @@ export default function ProductCard({
   });
   const hasValidPrice = typeof price === "number" && Number.isFinite(price) && price > 0;
   const monthlyPrice = (price / INSTALLMENT_MONTHS).toFixed(2);
-  const discount = originalPrice && originalPrice > price
+  // A "from" price is another variant's: the sale figures belong to the default one, so they are not shown (#785).
+  const discount = fromPrice == null && originalPrice && originalPrice > price
     ? Math.round(((originalPrice - price) / originalPrice) * 100)
     : null;
 
@@ -83,7 +84,7 @@ export default function ProductCard({
 
   const Heading = headingLevel === 2 ? 'h2' : 'h3' as const;
 
-  const onSale = originalPrice != null && originalPrice > price;
+  const onSale = fromPrice == null && originalPrice != null && originalPrice > price;
 
   return (
     <>
@@ -157,7 +158,7 @@ export default function ProductCard({
 
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular">
           <p className={cn("text-[15px] font-semibold md:text-base", onSale ? "text-destructive" : "text-foreground")}>
-            {fromPrice != null ? fill(t("ProductCard.priceFrom"), { amount: fromPrice.toFixed(2) }) : `${Number(price).toFixed(2)} AZN`}
+            <PriceText price={price} fromPrice={fromPrice} />
           </p>
           {onSale && (
             <p className="text-[13px] text-subtle line-through">{Number(originalPrice).toFixed(2)} AZN</p>
@@ -179,6 +180,7 @@ export default function ProductCard({
       triggerRef={quickViewTriggerRef}
       locale={locale}
       variantCount={variantCount}
+      fromPrice={fromPrice}
     />
     </>
   );

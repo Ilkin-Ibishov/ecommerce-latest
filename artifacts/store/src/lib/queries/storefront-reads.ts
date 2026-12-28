@@ -57,6 +57,16 @@ export async function fetchListingSummary(supabase: Client, productIds: string[]
   return summarizeAvailability(availability.data ?? [], prices.data ?? []);
 }
 
+/** Products from an API list with their variant count and "from" price added; on a failed read they come back unchanged. */
+export async function withFromPrice<T extends { id: string }>(supabase: Client, products: T[]): Promise<Array<T & { fromPrice?: number; variantCount?: number }>> {
+  try {
+    const summary = await fetchListingSummary(supabase, products.map((p) => p.id));
+    return products.map((p) => ({ ...p, fromPrice: summary.get(p.id)?.fromPrice, variantCount: summary.get(p.id)?.variantCount }));
+  } catch {
+    return products;
+  }
+}
+
 export function selectInStockProductIds(supabase: Client) {
   return (supabase as any)
     .from("product_variant_public_availability")

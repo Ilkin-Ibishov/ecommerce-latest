@@ -21,6 +21,7 @@ import { ProductSkeletonGrid } from "@/components/storefront/ProductSkeleton";
 import { dButtonVariants } from "@/components/ui/button";
 import { D_CONTAINER } from "@/lib/design/d-classes";
 import { fill } from "@/lib/i18n/fill";
+import { PriceText } from "@/components/storefront/product-card/PriceText";
 import { needsOptionChoice, type ListingSummary } from "@/lib/storefront/option-choice";
 
 export default function WishlistPage({ locale }: { locale: string }) {
@@ -171,7 +172,7 @@ export default function WishlistPage({ locale }: { locale: string }) {
             const price = Number(product.price);
             const hasValidPrice = Number.isFinite(price) && price > 0;
             const originalPrice = product.original_price != null ? Number(product.original_price) : null;
-            const onSale = originalPrice != null && originalPrice > price;
+            const onSale = product.fromPrice == null && originalPrice != null && originalPrice > price;
             const hasStockInfo =
               product.stock !== undefined ||
               product.availableStock !== undefined ||
@@ -214,7 +215,7 @@ export default function WishlistPage({ locale }: { locale: string }) {
                   </Link>
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
                     <p className={cn("text-base font-semibold", onSale ? "text-destructive" : "text-foreground")}>
-                      {product.fromPrice != null ? fill(t("ProductCard.priceFrom"), { amount: product.fromPrice.toFixed(2) }) : `${price.toFixed(2)} AZN`}
+                      <PriceText price={price} fromPrice={product.fromPrice} />
                     </p>
                     {onSale && (
                       <p className="text-[13px] text-muted-foreground line-through">

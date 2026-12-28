@@ -78,5 +78,17 @@ describe("ProductCard from price", () => {
     expect(screen.getByText("25.00 AZN")).toBeTruthy();
     expect(screen.queryByText("ProductCard.priceFrom")).toBeNull();
   });
+
+  it("hides the default variant's sale figures next to a from-price (money review #785)", () => {
+    render(<ProductCard {...baseProps} price={40} originalPrice={50} isOnSale variantCount={2} fromPrice={25} />);
+    expect(screen.getByText("ProductCard.priceFrom")).toBeTruthy();
+    expect(screen.queryByText("50.00 AZN")).toBeNull();
+    expect(screen.queryByText(/−20%/)).toBeNull();
+  });
+
+  it("keeps the sale figures for a single-price product", () => {
+    render(<ProductCard {...baseProps} price={40} originalPrice={50} isOnSale variantCount={1} />);
+    expect(screen.getByText("50.00 AZN")).toBeTruthy();
+  });
 });
 

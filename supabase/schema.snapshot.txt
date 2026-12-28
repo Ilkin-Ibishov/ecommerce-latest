@@ -2376,7 +2376,8 @@ BEGIN
   END IF;
 
   IF EXISTS (SELECT 1 FROM public.order_items AS oi WHERE oi.store_id = v_store AND oi.variant_id = p_variant_id)
-     OR EXISTS (SELECT 1 FROM public.stock_movements AS sm WHERE sm.store_id = v_store AND sm.variant_id = p_variant_id) THEN
+     OR EXISTS (SELECT 1 FROM public.stock_movements AS sm WHERE sm.store_id = v_store AND sm.variant_id = p_variant_id)
+     OR EXISTS (SELECT 1 FROM public.variant_cost_corrections AS cc WHERE cc.store_id = v_store AND cc.variant_id = p_variant_id) THEN
     RAISE EXCEPTION 'Variant % has history', p_variant_id USING ERRCODE = 'ST224';
   END IF;
 
