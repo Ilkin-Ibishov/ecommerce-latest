@@ -5,6 +5,7 @@ import { apiFetch } from "@/lib/api-client";
 import { useCart } from "@/lib/cart/context";
 import { dateLocaleFor } from "@/lib/format-date";
 import { useI18n } from "@/lib/i18n/context";
+import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { OrderProgressBars } from "./OrderProgressBars";
 import { orderNo } from "@workspace/common";
@@ -60,6 +61,8 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
     ];
 
     let slugMap: Record<string, { slug?: string; price?: number }> = {};
+    // A failed lookup skips lines too, but must not claim they are no longer sold.
+    let lookedUp = missingIds.length === 0;
     if (missingIds.length > 0) {
       setReordering(true);
       try {
@@ -68,20 +71,21 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ product_ids: missingIds }),
         });
-        if (res.ok) slugMap = await res.json();
+        if (res.ok) { slugMap = await res.json(); lookedUp = true; }
       } catch { /* non-blocking: items without a resolved slug are skipped safely */ }
       finally { setReordering(false); }
     }
 
     let addedAny = false;
+    let skipped = 0;
     for (const item of orderItems) {
       const resolved = item.product_id ? slugMap[item.product_id] as { slug?: string; price?: number; variants?: Record<string, { price?: number }> } | undefined : undefined;
       const slug = item.product_slug ?? item.slug ?? item.products?.slug ?? resolved?.slug;
       // H3: skip archived/removed variants instead of falling back to the default variant price.
-      if (item.variant_id && resolved?.variants && resolved.variants[item.variant_id] === undefined) continue;
+      if (item.variant_id && resolved?.variants && resolved.variants[item.variant_id] === undefined) { skipped++; continue; }
       const variantPrice = item.variant_id ? resolved?.variants?.[item.variant_id]?.price : undefined;
       const price = Number(variantPrice ?? resolved?.price ?? item.product_price_snapshot);
-      if (typeof slug !== "string" || !slug || !item.product_id || !Number.isFinite(price) || price <= 0) continue;
+      if (typeof slug !== "string" || !slug || !item.product_id || !Number.isFinite(price) || price <= 0) { skipped++; continue; }
       const variantLabel = item.variant_title_snapshot && item.variant_title_snapshot !== item.product_title_snapshot
         ? item.variant_title_snapshot
         : null;
@@ -98,6 +102,7 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
       }
     }
 
+    if (skipped > 0 && lookedUp) toast({ description: t("Toast.cartItemsRemoved"), variant: "destructive" });
     if (addedAny) {
       setAdded(true);
       if (addedTimer.current !== null) window.clearTimeout(addedTimer.current);

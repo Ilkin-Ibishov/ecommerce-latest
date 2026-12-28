@@ -41,6 +41,7 @@ import { addressDetailsBody, applyPickedPlace, ADDRESS_DETAIL_KEYS, isVagueAddre
 import { SavedAddressPicker } from "@/components/delivery/SavedAddressPicker";
 import { useCheckoutAddressBook } from "@/components/storefront/checkout/useCheckoutAddressBook";
 import { useCheckoutCode } from "@/components/storefront/checkout/useCheckoutCode";
+import { useCartPriceRefresh } from "@/components/storefront/checkout/useCartPriceRefresh";
 import { CheckoutCodeStep } from "@/components/storefront/checkout/CheckoutCodeStep";
 import { clearCheckoutDraft, loadCheckoutDraft, saveCheckoutDraft } from "@/components/storefront/checkout/checkout-draft";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -108,51 +109,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     if (!placed) saveCheckoutDraft({ form, ...deliveryForm.draft, details, pin });
   }, [placed, form, deliveryForm.draft.way, city, methodId, time, details, pin]);
 
-  // Refresh cart prices from the server to detect stale/changed prices (M5: read latest items via ref).
-  const itemsRef = useRef(items);
-  itemsRef.current = items;
-  const [priceRefreshed, setPriceRefreshed] = useState(false);
-  useEffect(() => {
-    if (items.length === 0 || priceRefreshed) return;
-    let cancelled = false;
-    const productIds = [...new Set(items.map((i) => i.product_id))];
-    apiFetch("/products/prices", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ product_ids: productIds }),
-    })
-      .then((r) => r.ok ? r.json() : null)
-      .then((priceMap) => {
-        if (cancelled || !priceMap) return;
-        for (const item of itemsRef.current) {
-          const lineKey = cartItemKey(item);
-          const server = priceMap[item.product_id];
-          const vServer = item.variant_id && server?.variants ? server.variants[item.variant_id] : null;
-          if (item.variant_id && (!server || !vServer)) {
-            removeItem(lineKey);
-            continue;
-          }
-          const serverPrice = Number(vServer ? vServer.price : server?.price);
-          const serverAvail = vServer ? vServer.available : server?.available;
-          if (!server || !Number.isFinite(serverPrice) || serverPrice <= 0) {
-            removeItem(lineKey);
-          } else if (serverAvail === null) {
-            if (serverPrice !== item.price) setPrice(lineKey, serverPrice);
-          } else {
-            const serverStock = typeof serverAvail === "number" ? serverAvail : server.stock;
-            if (serverStock <= 0) {
-              removeItem(lineKey);
-            } else {
-              if (serverPrice !== item.price) setPrice(lineKey, serverPrice);
-              if (item.quantity > serverStock) updateQty(lineKey, serverStock);
-            }
-          }
-        }
-        setPriceRefreshed(true);
-      })
-      .catch(() => { /* non-blocking — checkout still works with local prices */ });
-    return () => { cancelled = true; };
-  }, [items.length, priceRefreshed]);
+  // Refresh cart prices from the server; a line it drops is reported, not lost silently (#785).
+  useCartPriceRefresh(() => setError(t("Checkout.productNoLongerSold")));
 
   // #501: saved addresses; picking one fills the city, the address and the details.
   const addressBook = useCheckoutAddressBook(Boolean(user), (a) => {
@@ -416,7 +374,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       as="h1"
       icon={ShoppingBag}
       title={t("Checkout.emptyCart")}
-      message={t("StoreBuy.cart.emptyHint")}
+      message={error || t("StoreBuy.cart.emptyHint")}
     >
       <Link href={`/${locale}/products`} className={dButtonVariants({ size: "touch", className: "w-full px-6 sm:w-auto" })}>{t("Checkout.viewProducts")}</Link>
     </EmptyState>

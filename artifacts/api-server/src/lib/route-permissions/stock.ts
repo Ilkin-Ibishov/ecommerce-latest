@@ -66,6 +66,9 @@ export const STOCK_ROUTES: Record<string, string> = {
   "POST /admin/options/:optionTypeId/values": "products.manage",
   "DELETE /admin/options/:optionTypeId": "products.manage",
   "DELETE /admin/option-values/:valueId": "products.manage",
+  // inventory-options-rename.ts (#785)
+  "PATCH /admin/options/:optionTypeId": "products.manage",
+  "PATCH /admin/option-values/:valueId": "products.manage",
   // inventory-scan.ts
   "GET /inventory/scan/:barcode": "stock.view|counter.view",
   // inventory-stock-adjust.ts
@@ -76,6 +79,8 @@ export const STOCK_ROUTES: Record<string, string> = {
   "POST /admin/variants/:id/set-default": "products.manage",
   "POST /admin/variants/:id/archive": "products.manage",
   "POST /admin/variants/:id/restore": "products.manage",
+  // inventory-variant-delete.ts (#785)
+  "DELETE /admin/variants/:id": "products.manage",
   // inventory-variants.ts
   "GET /admin/variants/:id/movements": "stock.view",
   "GET /admin/products/:id/variants": "stock.view|products.view",

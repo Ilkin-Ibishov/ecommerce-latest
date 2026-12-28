@@ -2,6 +2,7 @@ import { calculateDiscount } from "../lib/coupon-calc";
 import { quoteDelivery, goodsTotal, orderTotal } from "@workspace/order-pricing";
 import type { storeDb } from "../lib/store-db";
 import { chooseDelivery, loadDeliveryMethods } from "./delivery-methods";
+import { variantTitle as variantTitleFor } from "../lib/variant-title";
 
 export type OrderDb = ReturnType<typeof storeDb>;
 
@@ -120,18 +121,7 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
     const title = product.product_translations.find((t) => t.lang_code === "az")?.title
       ?? product.product_translations[0]?.title ?? "Product";
     // M8: deterministic tie-break by option type name; C2: store option label only to avoid double titles.
-    const optLabels = Array.isArray(variant?.variant_option_values)
-      ? (variant.variant_option_values as Array<{ product_option_values?: { value?: string; product_option_types?: { name?: string; sort_order?: number } | null } | null }>)
-          .map((vo) => ({
-            value: vo.product_option_values?.value ?? "",
-            name: vo.product_option_values?.product_option_types?.name ?? "",
-            order: vo.product_option_values?.product_option_types?.sort_order ?? 0,
-          }))
-          .filter((x) => Boolean(x.value))
-          .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
-          .map((x) => x.value)
-      : [];
-    const variantTitle = optLabels.length > 0 ? optLabels.join(" · ") : title;
+    const variantTitle = variantTitleFor(variant?.variant_option_values, title);
     const itemPrice = variant ? Number(variant.price) : Number(product.price);
     if (!Number.isFinite(itemPrice) || itemPrice <= 0) {
       return { ok: false, status: 400, body: { error: "Product is unavailable for purchase", product_id: item.product_id } };

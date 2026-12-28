@@ -1,4 +1,4 @@
-import { Archive, RotateCcw, Star } from "lucide-react";
+import { Archive, RotateCcw, Star, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 
 interface Props {
@@ -8,9 +8,10 @@ interface Props {
   onSetDefault: () => void;
   onArchive: () => void;
   onRestore: () => void;
+  onDelete: () => void;
 }
 
-/** Set-default, archive, and restore action buttons for an admin variant row (#754 Phase 4). */
+/** Set-default, archive, restore and delete buttons for an admin variant row (#754 Phase 4, #785). */
 export function VariantLifecycleButtons({
   isDefault,
   isArchived,
@@ -18,11 +19,25 @@ export function VariantLifecycleButtons({
   onSetDefault,
   onArchive,
   onRestore,
+  onDelete,
 }: Props) {
   const { t } = useI18n();
 
+  // The default variant can never be deleted; one with history is refused by the server.
+  const deleteButton = !isDefault && (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={onDelete}
+      className="flex min-h-9 items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-destructive hover:border-destructive/50 hover:bg-destructive/5 transition disabled:opacity-50"
+    >
+      <Trash2 size={12} aria-hidden /> {t("Admin.Common.delete")}
+    </button>
+  );
+
   if (isArchived) {
     return (
+      <>
       <button
         type="button"
         disabled={busy}
@@ -31,6 +46,8 @@ export function VariantLifecycleButtons({
       >
         <RotateCcw size={12} aria-hidden /> {t("Admin.Variants.restore")}
       </button>
+      {deleteButton}
+      </>
     );
   }
 
@@ -56,6 +73,7 @@ export function VariantLifecycleButtons({
           <Archive size={12} aria-hidden /> {t("Admin.Variants.archive")}
         </button>
       )}
+      {deleteButton}
     </>
   );
 }

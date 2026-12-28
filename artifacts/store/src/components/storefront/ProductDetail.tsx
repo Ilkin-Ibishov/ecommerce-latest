@@ -159,6 +159,8 @@ export default function ProductDetail({
     availableStock: p.available_quantity,
     available_quantity: p.available_quantity,
     brand: p.brand,
+    fromPrice: p.fromPrice,
+    variantCount: p.variantCount,
   }));
 
   return (

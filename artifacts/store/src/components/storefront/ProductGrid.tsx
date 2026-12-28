@@ -20,6 +20,7 @@ export interface ProductCardData {
   rating?: number | null;
   ratingCount?: number;
   variantCount?: number | null;
+  fromPrice?: number | null;
 }
 
 export interface ProductGridProps {
@@ -68,6 +69,7 @@ export function ProductGrid({ products, loading, locale, headingLevel, columns =
             rating={product.rating}
             ratingCount={product.ratingCount}
             variantCount={product.variantCount}
+            fromPrice={product.fromPrice}
             locale={locale}
             headingLevel={headingLevel}
           />

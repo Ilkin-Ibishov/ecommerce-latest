@@ -21,7 +21,7 @@ export function VariantRow({ variant: v, context }: { variant: VariantItem; cont
   const { t } = useI18n();
   const { editsVariants, optionTypes, edit, lifecycle, onHistory, onScanClick } = context;
   const { editingId, setEditingId, startEdit } = edit;
-  const { lifecycleBusyId, setArchiveTarget, runLifecycleAction } = lifecycle;
+  const { lifecycleBusyId, setArchiveTarget, setDeleteTarget, runLifecycleAction } = lifecycle;
   const isArchived = Boolean(v.archived_at);
   return (
     <div className={`p-3 rounded-lg border border-border transition space-y-3 ${isArchived ? "bg-muted/20 opacity-75" : "bg-background/50 hover:bg-muted/20"}`}>
@@ -41,6 +41,7 @@ export function VariantRow({ variant: v, context }: { variant: VariantItem; cont
               onSetDefault={() => void runLifecycleAction(v, "set-default")}
               onArchive={() => setArchiveTarget(v)}
               onRestore={() => void runLifecycleAction(v, "restore")}
+              onDelete={() => setDeleteTarget(v)}
             />
           )}
           {editsVariants && !isArchived && (

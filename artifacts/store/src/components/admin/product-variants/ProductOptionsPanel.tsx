@@ -1,21 +1,25 @@
 import { useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { ConfirmDialog } from "../ConfirmDialog";
+import { OptionTypeCard } from "./OptionTypeCard";
 
 export interface ProductOptionValueDto { id: string; value: string; sort_order: number }
 export interface ProductOptionTypeDto { id: string; name: string; sort_order: number; values: ProductOptionValueDto[] }
 
 interface Props { productId: string; optionTypes: ProductOptionTypeDto[]; onChanged: () => Promise<void> }
 
+// Server error text is never shown: a known code gets its message, anything else the fallback.
 async function readOptionError(res: Response, existsMsg: string, inUseMsg: string, fallback: string): Promise<string> {
   const json = await res.json().catch(() => ({}));
   if (res.status === 409 && (json.code === "option_type_exists" || json.code === "option_value_exists")) return existsMsg;
   if (res.status === 409 && (json.code === "option_in_use" || json.code === "option_value_in_use")) return inUseMsg;
-  return json.error || fallback;
+  return fallback;
 }
+
+class OptionError extends Error {}
 
 export function ProductOptionsPanel({ productId, optionTypes, onChanged }: Props) {
   const { t } = useI18n();
@@ -26,17 +30,17 @@ export function ProductOptionsPanel({ productId, optionTypes, onChanged }: Props
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ url: string; message: string } | null>(null);
 
-  const runAction = async (url: string, init: RequestInit, failKey: "Admin.Variants.optionCreateFailed" | "Admin.Variants.optionDeleteFailed", onOk?: () => void) => {
+  const runAction = async (url: string, init: RequestInit, failKey: "Admin.Variants.optionCreateFailed" | "Admin.Variants.optionDeleteFailed" | "Admin.Variants.optionRenameFailed", onOk?: () => void) => {
     if (busy) return;
     setBusy(true);
     setError(null);
     try {
       const res = await adminFetch(apiUrl(url), init);
-      if (!res.ok) throw new Error(await readOptionError(res, t("Admin.Variants.optionExists"), t("Admin.Variants.optionInUse"), t(failKey)));
+      if (!res.ok) throw new OptionError(await readOptionError(res, t("Admin.Variants.optionExists"), t("Admin.Variants.optionInUse"), t(failKey)));
       onOk?.();
       await onChanged();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t(failKey));
+      setError(err instanceof OptionError ? err.message : t(failKey));
     } finally {
       setBusy(false);
     }
@@ -62,6 +66,9 @@ export function ProductOptionsPanel({ productId, optionTypes, onChanged }: Props
       body: JSON.stringify({ value: trimmed }),
     }, "Admin.Variants.optionCreateFailed", () => setValueDrafts((p) => ({ ...p, [optionTypeId]: "" })));
   };
+
+  const rename = (url: string, body: { name: string } | { value: string }, done: () => void) =>
+    void runAction(url, { method: "PATCH", body: JSON.stringify(body) }, "Admin.Variants.optionRenameFailed", done);
 
   const removeType = (ot: ProductOptionTypeDto) => {
     if (busy) return;
@@ -90,54 +97,18 @@ export function ProductOptionsPanel({ productId, optionTypes, onChanged }: Props
       {optionTypes.length > 0 && (
         <div className="space-y-2">
           {optionTypes.map((ot) => (
-            <div key={ot.id} className="rounded-md border border-border bg-background px-3 py-2 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold">{ot.name}</span>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => removeType(ot)}
-                  aria-label={t("Admin.Variants.removeOptionAria").replace("{name}", ot.name)}
-                  className="text-muted-foreground hover:text-destructive disabled:opacity-50"
-                >
-                  <X size={14} aria-hidden />
-                </button>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {ot.values.map((v) => (
-                  <span key={v.id} className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs">
-                    {v.value}
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => removeValue(v)}
-                      aria-label={t("Admin.Variants.removeValueAria").replace("{value}", v.value)}
-                      className="text-muted-foreground hover:text-destructive disabled:opacity-50"
-                    >
-                      <X size={12} aria-hidden />
-                    </button>
-                  </span>
-                ))}
-                <div className="flex items-center gap-1">
-                  <input
-                    value={valueDrafts[ot.id] ?? ""}
-                    onChange={(e) => setValueDrafts((p) => ({ ...p, [ot.id]: e.target.value }))}
-                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addValue(ot.id); } }}
-                    placeholder={t("Admin.Variants.addOptionValuePlaceholder")}
-                    aria-label={`${ot.name}: ${t("Admin.Variants.addOptionValuePlaceholder")}`}
-                    className="w-28 rounded border border-border bg-background px-2 py-0.5 text-xs"
-                  />
-                  <button
-                    type="button"
-                    disabled={busy || !(valueDrafts[ot.id] ?? "").trim()}
-                    onClick={() => addValue(ot.id)}
-                    className="rounded border border-border px-2 py-0.5 text-xs hover:bg-muted disabled:opacity-50"
-                  >
-                    {t("Admin.Variants.addValue")}
-                  </button>
-                </div>
-              </div>
-            </div>
+            <OptionTypeCard
+              key={ot.id}
+              optionType={ot}
+              busy={busy}
+              valueDraft={valueDrafts[ot.id] ?? ""}
+              onDraftChange={(text) => setValueDrafts((p) => ({ ...p, [ot.id]: text }))}
+              onAddValue={() => addValue(ot.id)}
+              onRemoveType={() => removeType(ot)}
+              onRemoveValue={removeValue}
+              onRenameType={(next, done) => rename(`/admin/options/${ot.id}`, { name: next }, done)}
+              onRenameValue={(v, next, done) => rename(`/admin/option-values/${v.id}`, { value: next }, done)}
+            />
           ))}
         </div>
       )}
