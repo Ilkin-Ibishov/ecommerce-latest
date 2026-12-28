@@ -86,15 +86,20 @@ export default function CounterPage() {
     discount, tenderedAmount, note: requiresZeroReason ? zeroReason : undefined,
     onPosted: () => {
       setLines([]);
-      setConfirmedTakes(null);
-      setDiscount("");
-      setTenderedAmount("");
-      setZeroReason("");
-      till.reset();
+      resetSale();
     },
     // S6 audit m4: a cart the seller has started since is kept; the withdrawn lines come back only to an empty cart.
     onWithdrawn: (sent) => setLines((cur) => (cur.length === 0 ? sent : cur)),
   });
+
+  // What belongs to one customer's sale; a posted sale and an emptied receipt both forget it (gh-830, gh-834).
+  function resetSale() {
+    setConfirmedTakes(null);
+    setDiscount("");
+    setTenderedAmount("");
+    setZeroReason("");
+    till.reset();
+  }
 
   const addItem = (item: LookupItem) => {
     if (pending || showConfirm) return;
@@ -164,8 +169,7 @@ export default function CounterPage() {
             onDiscount={(key, d) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, discount: d } : l)))}
             onRemove={(key) => {
               setLines((cur) => cur.filter((l) => l.key !== key));
-              // gh-830: the last line takes the sale discount and the cash with it, or the next customer gets them.
-              if (lines.length === 1) { setDiscount(""); setTenderedAmount(""); }
+              if (lines.length === 1) resetSale();
             }}
             onCounted={(key, n) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, counted_quantity: n } : l)))} />
         </section>

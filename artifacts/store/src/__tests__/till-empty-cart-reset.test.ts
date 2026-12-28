@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-// gh-830: a sale discount and the cash given must not pass to the next customer when the receipt is emptied.
+// gh-830, gh-834: nothing typed or confirmed for one sale passes to the next customer when the receipt is emptied.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
-import { render, fireEvent, screen, cleanup, within } from "@testing-library/react";
+import { render, fireEvent, screen, waitFor, cleanup, within } from "@testing-library/react";
 
-const mocks = vi.hoisted(() => ({ adminFetch: vi.fn() }));
+const mocks = vi.hoisted(() => ({ adminFetch: vi.fn(), role: "staff" as "staff" | "admin" }));
 vi.mock("@/lib/admin-fetch", async () => {
   const { adminJsonOver } = await import("./helpers/http");
   return { adminFetch: mocks.adminFetch, adminJson: adminJsonOver(mocks.adminFetch), AdminApiError: class extends Error {} };
@@ -16,7 +16,7 @@ vi.mock("wouter", () => ({
   useLocation: () => ["/admin/counter", vi.fn()],
   useSearch: () => "",
 }));
-vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor("staff") }; });
+vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor(mocks.role) }; });
 vi.mock("@/lib/i18n/context", async () => {
   const az = (await import("@/lib/i18n/messages/az")).default as unknown as Record<string, unknown>;
   const t = (key: string) =>
@@ -24,10 +24,17 @@ vi.mock("@/lib/i18n/context", async () => {
   return { useI18n: () => ({ t, locale: "az" }) };
 });
 import CounterPage from "@/pages/admin/CounterPage";
-import { json, lineOf, scan, tillApi } from "./helpers/till-cart";
+import { complete, discount, json, lineOf, scan, stock, tillApi } from "./helpers/till-cart";
+
+const customer = { customer_id: "c1", name: "Aygün", phone: "+994500000000", balance: 0, effective_limit: 100, overdue: false };
+stock.rezerv = { ...stock.vaza, variant_id: "v9", sku: "rezerv", title: "Güldan", on_hand: 1, available: 0, reserved_quantity: 1,
+  reservations: [{ variant_id: "v9", reservation_number: "R1", customer_name: "Rəna", quantity: 1 }] };
 
 beforeEach(() => {
-  mocks.adminFetch.mockImplementation(tillApi(() => false, () => json({}, 500)));
+  mocks.role = "staff";
+  const api = tillApi(() => true, () => json({}, 500));
+  mocks.adminFetch.mockImplementation(async (url: string, init?: { method?: string; body?: string }) =>
+    url.includes("/counter/customers") ? json({ items: [customer] }) : api(url, init));
 });
 afterEach(cleanup);
 
@@ -48,5 +55,47 @@ describe("removing lines from the receipt", () => {
     remove("Vaza");
     expect(sale().value).toBe("");
     expect(cash().value).toBe("");
+  });
+
+  it("forgets the payment method and the debt customer", async () => {
+    render(React.createElement(CounterPage));
+    await scan("sam");
+    fireEvent.click(screen.getByRole("radio", { name: "Borc" }));
+    fireEvent.change(screen.getByLabelText("Ad və ya telefon"), { target: { value: "Ay" } });
+    fireEvent.click(await screen.findByRole("button", { name: /Aygün/ }));
+    remove("Şam");
+    await scan("sam");
+    expect(screen.getByRole("radio", { name: "Nağd" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("radio", { name: "Borc" }));
+    expect(screen.queryByText(/Aygün/)).toBeNull();
+  });
+
+  it("asks again before taking reserved units", async () => {
+    render(React.createElement(CounterPage));
+    await scan("rezerv");
+    const confirm = () => screen.getByRole<HTMLInputElement>("checkbox", { name: "Rezervdəki malın satışını təsdiqləyirəm" });
+    fireEvent.click(confirm());
+    expect(confirm().checked).toBe(true);
+    remove("Güldan");
+    await scan("rezerv");
+    expect(confirm().checked).toBe(false);
+  });
+
+  it("forgets the reason of a free sale", async () => {
+    mocks.role = "admin";
+    render(React.createElement(CounterPage));
+    const openConfirm = async () => {
+      await scan("sam");
+      discount("Şam", "100");
+      await waitFor(() => expect(complete().disabled).toBe(false));
+      fireEvent.click(complete());
+      return (await screen.findByRole("dialog")).querySelector("textarea")!;
+    };
+    const first = await openConfirm();
+    fireEvent.change(first, { target: { value: "hədiyyə" } });
+    fireEvent.keyDown(first, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    remove("Şam");
+    expect((await openConfirm()).value).toBe("");
   });
 });
