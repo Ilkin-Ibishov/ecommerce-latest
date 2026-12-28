@@ -12409,11 +12409,17 @@ BEGIN
   END IF;
   -- #807: a write-off that returns already took off (goods back) cannot be reversed past that, or the loss would go
   -- below zero and the customer would owe for goods they gave back.
-  -- Reversing a repayment moves later write-offs onto older sales, so it is checked the same way.
-  IF v_entry.kind IN ('repayment', 'write_off') AND EXISTS (
-       SELECT 1 FROM public.counter_sales cs
-       WHERE cs.store_id = v_store AND cs.customer_id = v_entry.customer_id
-         AND public.counter_sale_write_off_left(cs.id, p_entry_id) < 0) THEN
+  -- Reversing a repayment moves later write-offs onto older sales, so it is checked the same way. And once a return
+  -- of the customer's sales posted after the entry, that return may already have given its money back or used its
+  -- write-off, so the entry stays (a reversal is for a mistake, found before the goods come back).
+  IF v_entry.kind IN ('repayment', 'write_off') AND (
+       EXISTS (SELECT 1 FROM public.counter_sales cs
+               WHERE cs.store_id = v_store AND cs.customer_id = v_entry.customer_id
+                 AND public.counter_sale_write_off_left(cs.id, p_entry_id) < 0)
+       OR EXISTS (SELECT 1 FROM public.customer_returns r
+                  JOIN public.counter_sales cs ON cs.id = r.sale_id
+                  WHERE cs.store_id = v_store AND cs.customer_id = v_entry.customer_id AND r.status = 'posted'
+                    AND r.posted_at > v_entry.created_at)) THEN
     RAISE EXCEPTION 'Debt entry % cannot be reversed', p_entry_id USING ERRCODE = 'ST092';
   END IF;
   INSERT INTO public.counter_debt_entries (store_id, customer_id, kind, amount, reason, reverses_entry_id, actor_id)

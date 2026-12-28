@@ -4,7 +4,7 @@
 -- acceptance criteria. Ids use the prefix 00000000-0000-4000-8000-000000807...; every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(54);
+select plan(55);
 
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-000000807a01', 'wo-return-owner@example.invalid');
 set local session_replication_role = replica;
@@ -131,6 +131,9 @@ select is(pg_temp.refunds((select id from k where name = 'r4')), 'cash 50.00',
   'a repaid sale comes back in cash, whatever an older sale had written off');
 insert into k values ('r5', pg_temp.ret(3, 2));
 select is(pg_temp.refunds((select id from k where name = 'r5')), 'write_off 20.00', 'the written-off sale comes off its write-off');
+select throws_ok($$select public.reverse_counter_debt_entry((select id from public.counter_debt_entries
+    where customer_id = pg_temp.c(3) and kind = 'repayment'), 'oops', pg_temp.owner())$$, 'ST092', null,
+  'a repayment whose sale already came back in cash is not reversed');
 
 -- Several sales, same customer, repaid then written off: the repayment settled the older sale (oldest first).
 select is(pg_temp.sell(5, 4, 10, 300), 'posted', 'customer 4: an older debt sale of 100');
