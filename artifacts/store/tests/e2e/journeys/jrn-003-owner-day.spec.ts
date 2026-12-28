@@ -173,7 +173,7 @@ test.describe("JRN-003 owner runs a day", () => {
     });
   });
 
-  test("failure branch: a difference over 5 AZN waits for the owner; a closed day is not edited", async () => {
+  test("failure branch: a difference over 5 AZN waits for the owner; a closed day is not edited, a later void lands today", async () => {
     const { store, owner, seller, mug } = await openDay("003-closed-day");
     const sale = await counterSale(store, seller, [{ variant_id: mug.variantIds[0]!, quantity: 2, price: 12.35 }], "cash");
     // Expected 74.70: a count 5.00 short stands at once; the next period (69.70 kept) counted 5.01 short waits.
@@ -187,12 +187,14 @@ test.describe("JRN-003 owner runs a day", () => {
     expect(edit.error?.message).toMatch(/never changed/);
     const reclose = await apiAs(store, seller, "POST", "/admin/cash/closes", { period_close_id: atLimit.period_close_id, kept_amount: 74.7 });
     expect(reclose).toMatchObject({ status: 409, body: { error: "cash_period_closed" } });
-    // The first close counted this sale's 24.70; voiding it now would change a closed day (rules §6).
-    // Today the void goes through and the next period carries the shortfall; the owner decides which way it should be.
+    // #825, owner Dec 28: a void after the close is allowed, lands in the open till; closed periods keep their figures.
+    const closes = () => store.db.from("cash_closes").select("id, expected_amount, counted_amount, difference").in("id", [atLimit.id, over.id]).order("id");
+    const before = (await closes()).data;
     const voided = await apiAs(store, owner, "POST", `/admin/counter/sales/${sale.id}/void`, { reason: "after close" });
-    const after = (await store.db.from("counter_sales").select("status").eq("id", sale.id).single()).data?.status;
-    // Whatever the owner decides, the answer and the saved sale agree: refused and still posted, or voided.
-    expect(after, `void answered ${voided.status}`).toBe(voided.status === 200 ? "voided" : "posted");
-    await knownBug("#825", async () => expect(voided.status, "voiding a sale of a closed till day is refused").toBe(409));
+    expect(voided.status, JSON.stringify(voided.body)).toBe(200);
+    expect((await store.db.from("counter_sales").select("status").eq("id", sale.id).single()).data?.status).toBe("voided");
+    expect((await closes()).data).toEqual(before);
+    const box = await apiAs<{ period: { sales_cash: number } }>(store, owner, "GET", "/admin/cash/box");
+    expect(box.body.period.sales_cash).toBe(-24.7);
   });
 });
