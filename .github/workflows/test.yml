@@ -229,6 +229,11 @@ jobs:
         env:
           BASE_URL: http://localhost:3000
 
+      # #812: rules on money, stock and access that span rows (verify_stock_integrity, then supabase/invariants),
+      # checked on every row the suites above left behind. Read-only, a few seconds.
+      - name: Check data invariants
+        run: pnpm run db:invariants
+
       - name: Server logs on failure
         if: failure()
         run: tail -n 100 /tmp/api-server.log /tmp/store-dev.log || true

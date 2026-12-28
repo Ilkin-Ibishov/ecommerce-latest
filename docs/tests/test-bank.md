@@ -45,3 +45,10 @@ type, automation status. Tags:
 [`test-bank-index.csv`](test-bank-index.csv): one row per case (101 on 2026-12-28) with TestMu id, code, folder,
 title, priority, automation status, Playwright specs, personas, issues and other tags. Find a case with
 `rg 'gh-781|781' docs/tests/test-bank-index.csv` or by folder number.
+
+## Data invariants
+
+Rules that span rows (`STK-`, `MON-`, `ACC-`, `PRC-` IDs) are automated, not bank cases: the queries in
+`supabase/invariants/` run on every row the CI suites leave behind (`pnpm db:invariants`),
+`ACC-01` is `supabase/tests/tenant_fk_has_store_id.test.sql` and `PRC-01` is in `counter-pricing.test.ts`. A case
+that checks one of them names its ID in the Automated column (#812).
