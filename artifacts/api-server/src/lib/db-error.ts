@@ -264,6 +264,14 @@ export function mapDbError(err: unknown, opts?: DbErrorOptions): MappedDbError {
   if (code === "PGRST116") {
     return { status: 404, body: { error: "not_found" }, isInternal: false };
   }
+  // The schema's only exclusion constraint: product_variants_option_signature_excl (#785).
+  if (code === "23P01") {
+    return {
+      status: 409,
+      body: { error: "Another variant already uses this option combination.", code: "variant_option_combo_exists" },
+      isInternal: false,
+    };
+  }
   if (code === "23505") {
     return { status: 409, body: { error: "conflict" }, isInternal: false };
   }

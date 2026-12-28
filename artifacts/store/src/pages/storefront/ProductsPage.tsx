@@ -4,10 +4,9 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { SlidersHorizontal } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { selectInStockProductIds, buildProductsPageQuery, selectAvailabilityForProducts } from "@/lib/queries/storefront-reads";
+import { selectInStockProductIds, buildProductsPageQuery, fetchListingSummary } from "@/lib/queries/storefront-reads";
 import { fetchPublicCategories, buildMenu } from "@/lib/queries/public-categories";
 import { ProductGrid } from "@/components/storefront/ProductGrid";
-import { summarizeAvailability } from "@/lib/storefront/option-choice";
 import { useI18n } from "@/lib/i18n/context";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
@@ -108,10 +107,8 @@ export default function ProductsPage({ locale }: { locale: string }) {
       if (cancelled) return;
       if (data && data.length > 0) {
         const productIds = data.map((p: any) => p.id);
-        const { data: availRows } = await selectAvailabilityForProducts(supabase, productIds);
+        const summary = await fetchListingSummary(supabase, productIds);
         if (cancelled) return;
-
-        const summary = summarizeAvailability(availRows ?? []);
 
         const enriched = data.map((p: any) => {
           const sum = summary.get(p.id);
@@ -122,6 +119,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
             availableStock: avail,
             available_quantity: avail,
             variantCount: sum?.variantCount ?? 0,
+            fromPrice: sum?.fromPrice,
           };
         });
         setProducts(enriched);

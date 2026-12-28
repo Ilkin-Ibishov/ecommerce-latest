@@ -1,7 +1,7 @@
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { selectProductBySlug, selectApprovedComments, selectProductAvailability } from "@/lib/queries/storefront-reads";
+import { selectProductBySlug, selectApprovedComments, selectProductAvailability, withFromPrice } from "@/lib/queries/storefront-reads";
 import ProductDetail from "@/components/storefront/ProductDetail";
 import { trackView } from "@/components/storefront/RecentlyViewed";
 import { captureEvent } from "@/lib/posthog";
@@ -87,7 +87,8 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
       const secondaryPromise = Promise.all([
         Promise.resolve(selectApprovedComments(supabase, data.id)).catch(() => ({ data: [] })),
         apiFetch(`/products/${data.id}/specs`).then((r) => r.ok ? r.json() : []).catch(() => []),
-        apiFetch(`/products/${data.id}/related`).then((r) => r.ok ? r.json() : []).catch(() => []),
+        apiFetch(`/products/${data.id}/related`).then((r) => r.ok ? r.json() : [])
+          .then((list) => withFromPrice(supabase, Array.isArray(list) ? list : [])).catch(() => []),
         Promise.resolve(selectProductAvailability(supabase, data.id)).catch(() => ({ data: [] })),
       ]);
 

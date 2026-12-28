@@ -16,26 +16,37 @@ export function useVariantLifecycle({
   const [lifecycleError, setLifecycleError] = useState<string | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<VariantItem | null>(null);
 
-  const runLifecycleAction = async (v: VariantItem, action: "set-default" | "archive" | "restore") => {
+  const [deleteTarget, setDeleteTarget] = useState<VariantItem | null>(null);
+
+  const failedKey = {
+    "set-default": "Admin.Variants.setDefaultFailed",
+    archive: "Admin.Variants.archiveFailed",
+    restore: "Admin.Variants.restoreFailed",
+    delete: "Admin.Variants.deleteFailed",
+  } as const;
+
+  // Server error text is never shown: a known code gets its message, anything else the action's own failure.
+  const runLifecycleAction = async (v: VariantItem, action: "set-default" | "archive" | "restore" | "delete") => {
     setLifecycleBusyId(v.id);
     setLifecycleError(null);
     try {
-      const res = await adminFetch(apiUrl(`/admin/variants/${v.id}/${action}`), { method: "POST" });
+      const res = action === "delete"
+        ? await adminFetch(apiUrl(`/admin/variants/${v.id}`), { method: "DELETE" })
+        : await adminFetch(apiUrl(`/admin/variants/${v.id}/${action}`), { method: "POST" });
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
-        if (json.code === "ST219" || json.error === "variant_is_default") {
+        if (json.code === "variant_has_history") {
+          setLifecycleError(t("Admin.Variants.deleteHistoryBlocked"));
+        } else if (action === "delete" && json.code === "variant_is_default") {
+          setLifecycleError(t("Admin.Variants.deleteDefaultBlocked"));
+        } else if (json.code === "ST219" || json.error === "variant_is_default") {
           setLifecycleError(t("Admin.Variants.archiveDefaultBlocked"));
         } else if (json.code === "ST220" || json.error === "variant_has_active_reservations") {
           setLifecycleError(t("Admin.Variants.archiveReservationsBlocked"));
         } else if (json.code === "ST217" || json.error === "product_in_gift_box") {
           setLifecycleError(t("Admin.Variants.archiveGiftBoxBlocked"));
         } else {
-          const fallback = action === "set-default"
-            ? t("Admin.Variants.setDefaultFailed")
-            : action === "archive"
-              ? t("Admin.Variants.archiveFailed")
-              : t("Admin.Variants.restoreFailed");
-          setLifecycleError(json.error || fallback);
+          setLifecycleError(t(failedKey[action]));
         }
         return;
       }
@@ -43,22 +54,16 @@ export function useVariantLifecycle({
         onDefaultVariantBarcodeChange?.(v.barcode ?? "");
         onDefaultVariantChange?.({ barcode: v.barcode ?? "", price: Number(v.price), sku: v.sku ?? null });
       }
-      if (action === "archive" && editingId === v.id) setEditingId(null);
+      if ((action === "archive" || action === "delete") && editingId === v.id) setEditingId(null);
       await fetchVariants(undefined, true);
     } catch {
-      setLifecycleError(
-        action === "set-default"
-          ? t("Admin.Variants.setDefaultFailed")
-          : action === "archive"
-            ? t("Admin.Variants.archiveFailed")
-            : t("Admin.Variants.restoreFailed"),
-      );
+      setLifecycleError(t(failedKey[action]));
     } finally {
       setLifecycleBusyId(null);
     }
   };
 
-  return { lifecycleBusyId, lifecycleError, archiveTarget, setArchiveTarget, runLifecycleAction };
+  return { lifecycleBusyId, lifecycleError, archiveTarget, setArchiveTarget, deleteTarget, setDeleteTarget, runLifecycleAction };
 }
 
 export type VariantLifecycleState = ReturnType<typeof useVariantLifecycle>;

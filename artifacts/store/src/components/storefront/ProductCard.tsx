@@ -6,6 +6,7 @@ import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
 import { getProxyUrl } from "@/lib/image-proxy";
 import { cn } from "@/lib/utils";
+import { PriceText } from "./product-card/PriceText";
 import { toastCartAdd } from "@/hooks/use-toast";
 import { resolveProductStock } from "@/lib/stock-decision";
 import { needsOptionChoice } from "@/lib/storefront/option-choice";
@@ -32,12 +33,14 @@ interface Props {
   headingLevel?: 2 | 3;
   /** Active variant count from the availability rows; more than one means the size must be chosen on the page. */
   variantCount?: number | null;
+  /** Lowest variant price when the variants' prices differ; shown as "From X AZN" instead of the price. */
+  fromPrice?: number | null;
 }
 
 
 export default function ProductCard({
   slug, title, price, originalPrice, image, isOnSale, isDealOfDay,
-  stock, availableStock, available_quantity, locale, rating, ratingCount, brand, productId, headingLevel = 3, variantCount,
+  stock, availableStock, available_quantity, locale, rating, ratingCount, brand, productId, headingLevel = 3, variantCount, fromPrice,
 }: Props) {
   const [added, setAdded] = useState(false);
   const [quickViewOpen, setQuickViewOpen] = useState(false);
@@ -53,7 +56,8 @@ export default function ProductCard({
   });
   const hasValidPrice = typeof price === "number" && Number.isFinite(price) && price > 0;
   const monthlyPrice = (price / INSTALLMENT_MONTHS).toFixed(2);
-  const discount = originalPrice && originalPrice > price
+  // A "from" price is another variant's: the sale figures belong to the default one, so they are not shown (#785).
+  const discount = fromPrice == null && originalPrice && originalPrice > price
     ? Math.round(((originalPrice - price) / originalPrice) * 100)
     : null;
 
@@ -80,7 +84,7 @@ export default function ProductCard({
 
   const Heading = headingLevel === 2 ? 'h2' : 'h3' as const;
 
-  const onSale = originalPrice != null && originalPrice > price;
+  const onSale = fromPrice == null && originalPrice != null && originalPrice > price;
 
   return (
     <>
@@ -154,7 +158,7 @@ export default function ProductCard({
 
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular">
           <p className={cn("text-[15px] font-semibold md:text-base", onSale ? "text-destructive" : "text-foreground")}>
-            {Number(price).toFixed(2)} AZN
+            <PriceText price={price} fromPrice={fromPrice} />
           </p>
           {onSale && (
             <p className="text-[13px] text-subtle line-through">{Number(originalPrice).toFixed(2)} AZN</p>
@@ -176,6 +180,7 @@ export default function ProductCard({
       triggerRef={quickViewTriggerRef}
       locale={locale}
       variantCount={variantCount}
+      fromPrice={fromPrice}
     />
     </>
   );

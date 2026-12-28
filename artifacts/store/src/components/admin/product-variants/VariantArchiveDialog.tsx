@@ -4,8 +4,9 @@ import type { VariantLifecycleState } from "./useVariantLifecycle";
 
 export function VariantArchiveDialog({ lifecycle }: { lifecycle: VariantLifecycleState }) {
   const { t } = useI18n();
-  const { archiveTarget, setArchiveTarget, runLifecycleAction } = lifecycle;
+  const { archiveTarget, setArchiveTarget, deleteTarget, setDeleteTarget, runLifecycleAction } = lifecycle;
   return (
+    <>
     <ConfirmDialog
       open={archiveTarget !== null}
       title={t("Admin.Variants.archiveTitle")}
@@ -24,5 +25,20 @@ export function VariantArchiveDialog({ lifecycle }: { lifecycle: VariantLifecycl
       }}
       onCancel={() => setArchiveTarget(null)}
     />
+    <ConfirmDialog
+      open={deleteTarget !== null}
+      title={t("Admin.Variants.deleteTitle")}
+      message={t("Admin.Variants.deleteConfirm")}
+      confirmLabel={t("Admin.Common.delete")}
+      cancelLabel={t("Admin.Common.cancel")}
+      destructive={true}
+      onConfirm={() => {
+        const target = deleteTarget;
+        setDeleteTarget(null);
+        if (target) void runLifecycleAction(target, "delete");
+      }}
+      onCancel={() => setDeleteTarget(null)}
+    />
+    </>
   );
 }

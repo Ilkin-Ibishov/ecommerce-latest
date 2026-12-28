@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-80 files. The subject column is the file's own first sentence, so a
+81 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -89,3 +89,4 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`store-deletion-retention.md`](store-deletion-retention.md) | Design note: per-store deletion with 30-day retention | Closes "per-store hard delete" left open in `docs/archive/design-notes/multi-tenancy-t4-t5.md` §4 (4.4). | 4 KB |
 | [`storefront-redesign.md`](storefront-redesign.md) | Storefront redesign | Goal: a polished, dynamic storefront that keeps per-store theming (site_settings colors), i18n az/ru/en and x-store-id. | 1 KB |
 | [`t3-api-store-scoping.md`](t3-api-store-scoping.md) | Design note: T3 API store scoping | Checklist: `/mnt/project-files/multi-tenancy/gap-checklist.md` §3. | 8 KB |
+| [`variants-followups-785.md`](variants-followups-785.md) | Design note: product-variant follow-ups (#785) | The seven unchecked items of #785, done in one feature branch `feat/variants-followups-785`. | 6 KB |

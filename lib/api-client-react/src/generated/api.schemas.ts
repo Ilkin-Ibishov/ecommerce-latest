@@ -4092,6 +4092,22 @@ export interface ProductVariantsResponse {
   option_types: ProductOptionType[];
 }
 
+export interface RenameProductOptionTypeRequest {
+  /**
+     * @minLength 1
+     * @maxLength 50
+     */
+  name: string;
+}
+
+export interface RenameProductOptionValueRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  value: string;
+}
+
 export interface CreateProductOptionValueRequest {
   /**
      * @minLength 1

@@ -76,6 +76,14 @@ async function invoke(
 beforeEach(() => vi.clearAllMocks());
 
 describe("API-013: mapDbError & sendDbError", () => {
+  it("maps the duplicate option combination exclusion (23P01) to the app check's code", () => {
+    expect(mapDbError({ code: "23P01", message: 'conflicting key value violates exclusion constraint "product_variants_option_signature_excl"' })).toEqual({
+      status: 409,
+      body: { error: "Another variant already uses this option combination.", code: "variant_option_combo_exists" },
+      isInternal: false,
+    });
+  });
+
   it("maps standard SQLSTATEs and PostgREST codes without leaking constraint names", () => {
     expect(mapDbError({ code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned" })).toEqual({
       status: 404, body: { error: "not_found" }, isInternal: false,

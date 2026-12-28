@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   selectTitleSearchFallback,
   selectProductImagesBySlugs,
-  selectAvailabilityForProducts,
+  fetchListingSummary,
   selectHomeShelf,
 } from "@/lib/queries/storefront-reads";
 import { useI18n } from "@/lib/i18n/context";
@@ -18,7 +18,6 @@ import { RecentSearches } from "@/components/storefront/browse/RecentSearches";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterChip, chipClass } from "@/components/storefront/browse/FilterChip";
 import { clearRecentSearches, readRecentSearches, rememberSearch } from "@/components/storefront/browse/recent-searches";
-import { summarizeAvailability } from "@/lib/storefront/option-choice";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { D_CONTAINER } from "@/lib/design/d-classes";
@@ -38,6 +37,7 @@ interface SearchResult {
   availableStock?: number | null;
   brand?: string | null;
   variantCount?: number | null;
+  fromPrice?: number | null;
   rank?: number;
 }
 
@@ -50,15 +50,6 @@ interface CategoryMatch {
 function firstSortedImageUrl(images?: Array<{ url?: string; sort_order?: number }> | null): string | null {
   if (!images || images.length === 0) return null;
   return [...images].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0]?.url ?? null;
-}
-
-async function buildAvailabilitySummary(
-  supabase: ReturnType<typeof createClient>,
-  productIds: string[],
-): Promise<ReturnType<typeof summarizeAvailability>> {
-  if (productIds.length === 0) return new Map();
-  const { data: availRows } = await selectAvailabilityForProducts(supabase, productIds);
-  return summarizeAvailability(availRows ?? []);
 }
 
 export default function SearchPage({ locale }: { locale: string }) {
@@ -112,12 +103,12 @@ export default function SearchPage({ locale }: { locale: string }) {
               brand: pt.products?.brand ?? null,
             }))
             .filter((p: SearchResult) => p.id && Number.isFinite(Number(p.price)) && Number(p.price) > 0);
-          const summary = await buildAvailabilitySummary(supabase, mapped.map((p) => p.id));
+          const summary = await fetchListingSummary(supabase, mapped.map((p) => p.id));
           if (cancelled) return;
           setResults(mapped.map((p) => {
             const sum = summary.get(p.id);
             const avail = sum ? sum.available : p.stock;
-            return { ...p, stock: avail, availableStock: avail, available_quantity: avail, variantCount: sum?.variantCount ?? 0 };
+            return { ...p, stock: avail, availableStock: avail, available_quantity: avail, variantCount: sum?.variantCount ?? 0, fromPrice: sum?.fromPrice };
           }));
           setLoading(false);
           return;
@@ -130,7 +121,7 @@ export default function SearchPage({ locale }: { locale: string }) {
         if (cancelled) return;
         const detailsMap = new Map<string, any>((detailsData ?? []).map((p: any) => [p.slug, p]));
         const productIds = validRows.map((r: any) => r.id ?? detailsMap.get(r.slug)?.id).filter(Boolean);
-        const summary = await buildAvailabilitySummary(supabase, productIds);
+        const summary = await fetchListingSummary(supabase, productIds);
         if (cancelled) return;
         const enriched = validRows.map((r: any) => {
           const detail = detailsMap.get(r.slug);
@@ -148,6 +139,7 @@ export default function SearchPage({ locale }: { locale: string }) {
             availableStock: avail,
             available_quantity: avail,
             variantCount: sum?.variantCount ?? 0,
+            fromPrice: sum?.fromPrice,
             image: firstSortedImageUrl(detail?.product_images),
           };
         });
@@ -169,7 +161,7 @@ export default function SearchPage({ locale }: { locale: string }) {
         if (cancelled) return;
         const top4 = (data ?? []).slice(0, 4);
         if (top4.length === 0) return;
-        const summary = await buildAvailabilitySummary(supabase, top4.map((p: any) => p.id));
+        const summary = await fetchListingSummary(supabase, top4.map((p: any) => p.id));
         if (cancelled) return;
         setPopular(
           top4.map((p: any) => {
@@ -189,6 +181,7 @@ export default function SearchPage({ locale }: { locale: string }) {
               available_quantity: avail,
               brand: p.brand,
               variantCount: sum?.variantCount ?? 0,
+              fromPrice: sum?.fromPrice,
             };
           }),
         );
@@ -284,6 +277,7 @@ export default function SearchPage({ locale }: { locale: string }) {
               available_quantity: product.available_quantity,
               brand: product.brand,
               variantCount: product.variantCount,
+              fromPrice: product.fromPrice,
             }))}
             loading={false}
             locale={locale}

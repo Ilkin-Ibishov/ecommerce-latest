@@ -1,5 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { needsOptionChoice, summarizeAvailability } from "@/lib/storefront/option-choice";
+import { fetchListingSummary } from "@/lib/queries/storefront-reads";
 
 describe("needsOptionChoice", () => {
   it("is false for 0, 1, null and undefined variant counts (quick-add unchanged)", () => {
@@ -42,5 +43,47 @@ describe("summarizeAvailability", () => {
     const summary = summarizeAvailability([]);
     expect(summary.size).toBe(0);
     expect(summary.has("missing")).toBe(false);
+  });
+});
+
+describe("summarizeAvailability fromPrice", () => {
+  const rows = (id: string, n: number) => Array.from({ length: n }, () => ({ product_id: id, available_quantity: 1 }));
+
+  it("is the lowest price only when the active variants' prices differ", () => {
+    const summary = summarizeAvailability([...rows("same", 2), ...rows("diff", 3)], [
+      { product_id: "same", price: 10 },
+      { product_id: "same", price: "10.00" },
+      { product_id: "diff", price: 30 },
+      { product_id: "diff", price: "12.50" },
+      { product_id: "diff", price: 20 },
+    ]);
+    expect(summary.get("same")?.fromPrice).toBeUndefined();
+    expect(summary.get("diff")?.fromPrice).toBe(12.5);
+  });
+
+  it("ignores zero, negative and non-finite prices", () => {
+    const summary = summarizeAvailability(rows("a", 4), [
+      { product_id: "a", price: 0 },
+      { product_id: "a", price: -1 },
+      { product_id: "a", price: "x" },
+      { product_id: "a", price: null },
+      { product_id: "a", price: 9 },
+    ]);
+    expect(summary.get("a")?.fromPrice).toBeUndefined();
+  });
+});
+
+describe("fetchListingSummary", () => {
+  it("reads only non-archived variant prices and folds them with availability", async () => {
+    const is = vi.fn().mockResolvedValue({ data: [{ product_id: "a", price: 5 }, { product_id: "a", price: 8 }] });
+    const availability = { data: [{ product_id: "a", available_quantity: 1 }] };
+    const supabase = {
+      from: (table: string) => ({
+        select: () => ({ in: () => (table === "product_variants" ? { is } : Promise.resolve(availability)) }),
+      }),
+    } as unknown as Parameters<typeof fetchListingSummary>[0];
+    const summary = await fetchListingSummary(supabase, ["a"]);
+    expect(is).toHaveBeenCalledWith("archived_at", null);
+    expect(summary.get("a")).toEqual({ available: 1, variantCount: 1, fromPrice: 5 });
   });
 });

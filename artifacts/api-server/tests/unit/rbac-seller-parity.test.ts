@@ -83,6 +83,10 @@ const NEW_ROUTES: Record<string, string> = {
   "POST /admin/variants/:id/archive": "products.manage",
   "POST /admin/variants/:id/restore": "products.manage",
   "PATCH /admin/products/:id/images/:imageId": "products.manage",
+  // #785: renaming options and deleting a variant without history are catalog changes.
+  "PATCH /admin/options/:optionTypeId": "products.manage",
+  "PATCH /admin/option-values/:valueId": "products.manage",
+  "DELETE /admin/variants/:id": "products.manage",
 };
 
 describe("Seller = pre-F2 staff on every route (#538 T2)", () => {

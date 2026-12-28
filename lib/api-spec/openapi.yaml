@@ -7147,6 +7147,47 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
 
   /admin/options/{optionTypeId}:
+    patch:
+      operationId: renameProductOptionType
+      tags: [inventory]
+      summary: Rename a product option type
+      parameters:
+        - name: optionTypeId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenameProductOptionTypeRequest"
+      responses:
+        "200":
+          description: Option type renamed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Option type not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Option type already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     delete:
       operationId: deleteProductOptionType
       tags: [inventory]
@@ -7178,6 +7219,47 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
 
   /admin/option-values/{valueId}:
+    patch:
+      operationId: renameProductOptionValue
+      tags: [inventory]
+      summary: Rename a product option value
+      parameters:
+        - name: valueId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenameProductOptionValueRequest"
+      responses:
+        "200":
+          description: Option value renamed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Option value not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Option value already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     delete:
       operationId: deleteProductOptionValue
       tags: [inventory]
@@ -7364,6 +7446,36 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
 
   /admin/variants/{id}:
+    delete:
+      operationId: deleteVariant
+      tags: [inventory]
+      summary: Delete a non-default variant that has no history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Variant deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Variant not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Variant is the default (variant_is_default) or has history (variant_has_history)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     patch:
       operationId: updateVariant
       tags: [inventory]
@@ -14789,6 +14901,26 @@ components:
             maxLength: 100
       required:
         - name
+
+    RenameProductOptionTypeRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+      required:
+        - name
+
+    RenameProductOptionValueRequest:
+      type: object
+      properties:
+        value:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+        - value
 
     CreateProductOptionValueRequest:
       type: object
