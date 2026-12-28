@@ -1,12 +1,9 @@
 /**
- * Pre-validation and creation of option types + matrix variants during `POST /admin/products` (#754).
- * Uses `setOpeningCost` and `stock_movements` so every inventory invariant holds.
+ * Pre-validation of option types + matrix variants for `POST /admin/products` (#754). The writes happen in one
+ * transaction in the database function admin_create_product_with_variants (#785).
  */
 import { detectBarcodeSource } from "../barcode-lookup";
-import { setOpeningCost } from "./variant-cost";
 import { foldOptionLabel, normalizeOptionLabels } from "./variant-options";
-
-type Admin = NonNullable<Express.Request["admin"]>;
 
 export interface MatrixOptionInput { name: string; values?: string[] }
 export interface MatrixVariantInput {
@@ -100,84 +97,32 @@ export function validateMatrixPayload(
   return { ok: true, optionTypes: normalizedTypes };
 }
 
-/** Inserts option types, values, extra variants, opening costs, then opening stock movements last. */
-export async function applyProductMatrixVariants(
-  admin: Admin,
-  productId: string,
+/** One matrix row as admin_create_product_with_variants takes it (#785): trimmed, defaulted, option values as indexes. */
+export interface MatrixRpcVariant {
+  sku: string | null; barcode: string | null; barcode_source: "internal" | "manufacturer" | null;
+  price: number; cost_price: number; cost_is_free: boolean; stock: number;
+  unit_of_measure: string; track_stock: boolean; option_value_indexes: number[];
+}
+
+/** Maps validated rows to the RPC's shape; each option value becomes its index in the validated option type. */
+export function toMatrixRpcVariants(
   optionTypes: ReadonlyArray<{ name: string; values: string[] }>,
   variants: ReadonlyArray<MatrixVariantInput>,
-  actorId: string,
-): Promise<{ ok: true } | { ok: false; error: unknown; canCleanupProduct: boolean }> {
-  const { data: defaultVar, error: defErr } = await admin
-    .from("product_variants").select("id").eq("product_id", productId).eq("is_default", true).single();
-  if (defErr || !defaultVar) return { ok: false, error: defErr ?? new Error("Default variant missing"), canCleanupProduct: true };
-
-  const valueIdMaps: Array<Map<string, string>> = [];
-  for (const [idx, ot] of optionTypes.entries()) {
-    const { data: typeRow, error: tErr } = await admin
-      .from("product_option_types").insert({ product_id: productId, name: ot.name, sort_order: idx })
-      .select("id").single();
-    if (tErr || !typeRow) return { ok: false, error: tErr, canCleanupProduct: true };
-
-    const { data: valRows, error: vErr } = await admin
-      .from("product_option_values")
-      .insert(ot.values.map((value, vIdx) => ({ option_type_id: typeRow.id, value, sort_order: vIdx })))
-      .select("id, value");
-    if (vErr || !valRows) return { ok: false, error: vErr, canCleanupProduct: true };
-
-    valueIdMaps.push(new Map(valRows.map((r) => [foldOptionLabel(r.value), r.id])));
-  }
-
-  const createdVariantIds: Array<{ id: string; stock: number; tracked: boolean }> = [];
-  const attachIds = (v: MatrixVariantInput) =>
-    (v.option_values ?? []).map((val, i) => valueIdMaps[i]!.get(foldOptionLabel(val))!).filter(Boolean);
-
-  const firstIds = attachIds(variants[0]!);
-  if (firstIds.length > 0) {
-    const { error: firstOptErr } = await admin
-      .from("variant_option_values").insert(firstIds.map((option_value_id) => ({ variant_id: defaultVar.id, option_value_id })));
-    if (firstOptErr) return { ok: false, error: firstOptErr, canCleanupProduct: true };
-  }
-  createdVariantIds.push({ id: defaultVar.id, stock: Number(variants[0]!.stock ?? 0), tracked: variants[0]!.track_stock !== false });
-
-  for (let i = 1; i < variants.length; i++) {
-    const v = variants[i]!;
-    const sku = v.sku?.trim() || null;
+): MatrixRpcVariant[] {
+  const folded = optionTypes.map((ot) => ot.values.map(foldOptionLabel));
+  return variants.map((v) => {
     const barcode = v.barcode?.trim() || null;
-    const uom = v.unit_of_measure?.trim() || "pcs";
-    const tracked = v.track_stock !== false;
-    const { data: inserted, error: varErr } = await admin
-      .from("product_variants")
-      .insert({ product_id: productId, sku, price: v.price, on_hand: 0, unit_of_measure: uom, track_stock: tracked, is_default: false, sort_order: i })
-      .select("id").single();
-    if (varErr || !inserted) return { ok: false, error: varErr, canCleanupProduct: true };
-
-    if (barcode) {
-      const { error: bcErr } = await admin.from("variant_barcodes").insert({
-        variant_id: inserted.id, barcode, source: detectBarcodeSource(barcode), is_primary: true, pack_quantity: 1, pack_unit: uom,
-      });
-      if (bcErr) return { ok: false, error: bcErr, canCleanupProduct: true };
-    }
-    const optIds = attachIds(v);
-    if (optIds.length > 0) {
-      const { error: optErr } = await admin
-        .from("variant_option_values").insert(optIds.map((option_value_id) => ({ variant_id: inserted.id, option_value_id })));
-      if (optErr) return { ok: false, error: optErr, canCleanupProduct: true };
-    }
-    const { error: costErr } = await setOpeningCost(admin, inserted.id, v.cost_price, v.cost_price === 0 && v.cost_is_free === true);
-    if (costErr) return { ok: false, error: costErr, canCleanupProduct: true };
-
-    createdVariantIds.push({ id: inserted.id, stock: Number(v.stock ?? 0), tracked });
-  }
-
-  for (const row of createdVariantIds) {
-    if (row.tracked && row.stock > 0) {
-      const { error: moveErr } = await admin.from("stock_movements").insert({
-        variant_id: row.id, quantity_delta: row.stock, reason: "opening_balance",
-        reference_type: "manual", actor_id: actorId, note: "Initial product creation opening balance",
-      });
-      if (moveErr) return { ok: false, error: moveErr, canCleanupProduct: false };
-    }
-  }
-  return { ok: true };
+    return {
+      sku: v.sku?.trim() || null,
+      barcode,
+      barcode_source: barcode ? detectBarcodeSource(barcode) : null,
+      price: v.price,
+      cost_price: v.cost_price,
+      cost_is_free: v.cost_price === 0 && v.cost_is_free === true,
+      stock: Number(v.stock ?? 0),
+      unit_of_measure: v.unit_of_measure?.trim() || "pcs",
+      track_stock: v.track_stock !== false,
+      option_value_indexes: (v.option_values ?? []).map((val, i) => folded[i]!.indexOf(foldOptionLabel(val))),
+    };
+  });
 }

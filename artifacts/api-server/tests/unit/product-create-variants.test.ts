@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from "vitest";
-import { applyProductMatrixVariants, validateMatrixPayload } from "../../src/lib/inventory/product-create-variants";
+import { describe, it, expect } from "vitest";
+import { toMatrixRpcVariants, validateMatrixPayload } from "../../src/lib/inventory/product-create-variants";
 
 describe("validateMatrixPayload (#754 Phase 2)", () => {
   it("accepts a valid Teddy Bear size matrix", () => {
@@ -58,106 +58,32 @@ describe("validateMatrixPayload (#754 Phase 2)", () => {
   });
 });
 
-describe("applyProductMatrixVariants (#754 Phase 2)", () => {
-  it("writes options, extra variants, opening costs, and opening stock movements LAST", async () => {
-    const ops: string[] = [];
-    const movements: Array<{ variant_id: string; quantity_delta: number }> = [];
-    const admin = {
-      rpc: async (fn: string) => { ops.push(`rpc:${fn}`); return { data: null, error: null }; },
-      from: (table: string) => {
-        if (table === "product_variants") {
-          return {
-            select: () => ({ eq: () => ({ eq: () => ({ single: async () => ({ data: { id: "var-0" }, error: null }) }) }) }),
-            insert: () => ({ select: () => ({ single: async () => { ops.push("insert:variant"); return { data: { id: "var-1" }, error: null }; } }) }),
-          };
-        }
-        if (table === "product_option_types") {
-          return { insert: () => ({ select: () => ({ single: async () => { ops.push("insert:opt_type"); return { data: { id: "ot-1" }, error: null }; } }) }) };
-        }
-        if (table === "product_option_values") {
-          return {
-            insert: (rows: Array<{ value: string }>) => ({
-              select: async () => {
-                ops.push("insert:opt_values");
-                return { data: rows.map((r, i) => ({ id: `ov-${i}`, value: r.value })), error: null };
-              },
-            }),
-          };
-        }
-        if (table === "variant_option_values") {
-          return { insert: async () => { ops.push("insert:var_opt"); return { error: null }; } };
-        }
-        if (table === "stock_movements") {
-          return {
-            insert: async (m: { variant_id: string; quantity_delta: number }) => {
-              ops.push("insert:movement");
-              movements.push(m);
-              return { error: null };
-            },
-          };
-        }
-        throw new Error(`Unexpected table: ${table}`);
-      },
-    };
-
-    const res = await applyProductMatrixVariants(
-      admin as never,
-      "prod-1",
+// #785: the writes moved into one database function, admin_create_product_with_variants. Its order (costs before
+// opening stock) and its rollback are proved in supabase/tests/variant_write_sync.test.sql; these cases check the
+// rows the API sends it.
+describe("toMatrixRpcVariants (#785)", () => {
+  it("sends option values as indexes, costs and opening stock for every row, the default row first", () => {
+    const rows = toMatrixRpcVariants(
       [{ name: "Ölçü", values: ["30 sm", "50 sm"] }],
       [
         { option_values: ["30 sm"], price: 25, cost_price: 10, stock: 5 },
         { option_values: ["50 sm"], price: 40, cost_price: 18, stock: 3 },
       ],
-      "admin-1",
     );
-    expect(res).toEqual({ ok: true });
-    expect(ops).toEqual([
-      "insert:opt_type",
-      "insert:opt_values",
-      "insert:var_opt",
-      "insert:variant",
-      "insert:var_opt",
-      "rpc:set_opening_cost",
-      "insert:movement",
-      "insert:movement",
-    ]);
-    expect(movements).toEqual([
-      expect.objectContaining({ variant_id: "var-0", quantity_delta: 5 }),
-      expect.objectContaining({ variant_id: "var-1", quantity_delta: 3 }),
+    expect(rows).toEqual([
+      expect.objectContaining({ option_value_indexes: [0], price: 25, cost_price: 10, stock: 5, track_stock: true, unit_of_measure: "pcs" }),
+      expect.objectContaining({ option_value_indexes: [1], price: 40, cost_price: 18, stock: 3, track_stock: true, unit_of_measure: "pcs" }),
     ]);
   });
 
-  it("stops cleanly and allows product cleanup when a variant insert fails before movements", async () => {
-    const admin = {
-      rpc: vi.fn(),
-      from: (table: string) => {
-        if (table === "product_variants") {
-          return {
-            select: () => ({ eq: () => ({ eq: () => ({ single: async () => ({ data: { id: "var-0" }, error: null }) }) }) }),
-            insert: () => ({ select: () => ({ single: async () => ({ data: null, error: { code: "23505" } }) }) }),
-          };
-        }
-        if (table === "product_option_types") {
-          return { insert: () => ({ select: () => ({ single: async () => ({ data: { id: "ot-1" }, error: null }) }) }) };
-        }
-        if (table === "product_option_values") {
-          return { insert: (rows: Array<{ value: string }>) => ({ select: async () => ({ data: rows.map((r, i) => ({ id: `ov-${i}`, value: r.value })), error: null }) }) };
-        }
-        if (table === "variant_option_values") return { insert: async () => ({ error: null }) };
-        throw new Error(`Unexpected table: ${table}`);
-      },
-    };
-    const res = await applyProductMatrixVariants(
-      admin as never,
-      "prod-1",
-      [{ name: "Ölçü", values: ["30 sm", "50 sm"] }],
-      [
-        { option_values: ["30 sm"], price: 25, cost_price: 10, stock: 5 },
-        { option_values: ["50 sm"], price: 40, cost_price: 18, stock: 3 },
-      ],
-      "admin-1",
+  it("trims SKU and barcode, folds option labels, and ticks free only for a zero cost", () => {
+    const [row] = toMatrixRpcVariants(
+      [{ name: "Rəng", values: ["Qırmızı", "İsti"] }],
+      [{ option_values: [" isti "], sku: "  T-1 ", barcode: " 2000000000015 ", price: 5, cost_price: 0, cost_is_free: true, stock: 0 }],
     );
-    expect(res).toMatchObject({ ok: false, canCleanupProduct: true });
-    expect(admin.rpc).not.toHaveBeenCalled();
+    expect(row).toMatchObject({ sku: "T-1", barcode: "2000000000015", option_value_indexes: [1], cost_is_free: true });
+    expect(row!.barcode_source).toMatch(/^(internal|manufacturer)$/);
+    const [paid] = toMatrixRpcVariants([{ name: "Rəng", values: ["Qırmızı"] }], [{ option_values: ["Qırmızı"], price: 5, cost_price: 2, cost_is_free: true }]);
+    expect(paid).toMatchObject({ sku: null, barcode: null, barcode_source: null, cost_is_free: false });
   });
 });

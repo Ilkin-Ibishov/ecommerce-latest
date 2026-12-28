@@ -7,8 +7,7 @@ import { CreateProductSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
 import { captureServerEvent } from "../../lib/posthog";
 import { callAdminRpc } from "../../lib/db-error";
-import { detectBarcodeSource } from "../../lib/barcode-lookup";
-import { applyProductMatrixVariants, validateMatrixPayload } from "../../lib/inventory/product-create-variants";
+import { toMatrixRpcVariants, validateMatrixPayload } from "../../lib/inventory/product-create-variants";
 import { sendProductDbError, validateCategoryIds, validateDuplicateImageUrls } from "./products-shared";
 
 router.post("/admin/products", requireTeam, guard("POST /admin/products"), enforceQuota("products"), validate(CreateProductSchema), async (req, res): Promise<void> => {
@@ -61,50 +60,38 @@ router.post("/admin/products", requireTeam, guard("POST /admin/products"), enfor
     return;
   }
 
-  const first = hasMatrix ? variants[0]! : null;
-  const firstBarcode = first?.barcode?.trim() || null;
+  const matrixRows = hasMatrix ? toMatrixRpcVariants(validatedOptionTypes, variants) : [];
+  const first = matrixRows[0];
   const rpcPayload = first
     ? {
         ...baseBody,
         images,
         category_ids,
-        sku: first.sku?.trim() || null,
-        barcode: firstBarcode,
-        barcode_source: firstBarcode ? detectBarcodeSource(firstBarcode) : null,
+        sku: first.sku,
+        barcode: first.barcode,
+        barcode_source: first.barcode_source,
         price: first.price,
         cost_price: first.cost_price,
-        cost_is_free: first.cost_price === 0 && first.cost_is_free === true,
-        track_stock: first.track_stock !== false,
-        unit_of_measure: first.unit_of_measure?.trim() || body.unit_of_measure || "pcs",
+        cost_is_free: first.cost_is_free,
+        track_stock: first.track_stock,
+        unit_of_measure: variants[0]!.unit_of_measure?.trim() || body.unit_of_measure || "pcs",
         stock: 0,
         initial_quantity: 0,
       }
     : { ...baseBody, images, category_ids };
 
-  const { data: productId, error } = await callAdminRpc(admin, "admin_save_product", {
-    p_product_id: null,
-    p_actor_id: ctx.user.id,
-    p_payload: rpcPayload,
-  });
+  // #785: a matrix product is written in one transaction, so a failure leaves no half-built product.
+  const { data: productId, error } = hasMatrix
+    ? await callAdminRpc(admin, "admin_create_product_with_variants", {
+        p_actor_id: ctx.user.id,
+        p_payload: rpcPayload,
+        p_option_types: validatedOptionTypes,
+        p_variants: matrixRows,
+      })
+    : await callAdminRpc(admin, "admin_save_product", { p_product_id: null, p_actor_id: ctx.user.id, p_payload: rpcPayload });
   if (error || typeof productId !== "string") {
     sendProductDbError(req, res, error ?? new Error("Failed to create product"));
     return;
-  }
-
-  if (hasMatrix) {
-    const matrixRes = await applyProductMatrixVariants(admin, productId, validatedOptionTypes, variants, ctx.user.id);
-    if (!matrixRes.ok) {
-      if (matrixRes.canCleanupProduct) {
-        const { error: cleanupErr } = await admin.from("products").delete().eq("id", productId);
-        if (cleanupErr) {
-          req.log.error({ err: cleanupErr, product_id: productId }, "failed_to_cleanup_partial_product");
-        }
-      } else {
-        req.log.error({ err: matrixRes.error, product_id: productId }, "partial_matrix_product_requires_review");
-      }
-      sendProductDbError(req, res, matrixRes.error);
-      return;
-    }
   }
 
   const effectiveDetails = hasMatrix ? { ...rpcPayload, option_types: validatedOptionTypes, variants } : body;
