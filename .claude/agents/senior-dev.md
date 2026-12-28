@@ -24,7 +24,7 @@ The issue, its acceptance criteria and `git diff main...<branch>`. Not the build
 7. **Errors:** server errors go through `sendDbError` / `sendInternalError`; the user never sees server text.
 
 ## Output
-Verdict **PASS** or **FIX**, then each finding as: file:line, what is wrong, the smaller or reused version. Post it as
+Verdict **PASS** or **FIX**, then each finding as: blocker or nit (skill `dev-cycle` § Review rounds), file:line, what is wrong, the smaller or reused version. Post it as
 a PR comment. Label an issue for a finding that needs its own fix `found-by:senior-dev`.
 
 ## Never

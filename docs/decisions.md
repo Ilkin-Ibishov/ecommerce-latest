@@ -9,6 +9,7 @@ Long rows marked "Full text archived" are shortened; the whole row is in `docs/a
 
 | Date | Decision | Where it applies |
 |---|---|---|
+| 2026-12-28 | Reviews stop: at most 2 rounds per PR; findings are blocker (money, stock, data loss, security) or nit; nits never start a round and go to one follow-up issue; a round's reviewers run in parallel; full suites run only in CI (Ilkin, in chat, after #807 looped 4 rounds). | skill `dev-cycle` § Review rounds |
 | 2026-12-28 | One test bank: the TestMu AI Test Manager project "Satio — Storefront, Admin & POS" holds every journey, scenario and case; Claude writes to it through the TestMu connector, Antigravity through its own MCP; the repo keeps an index (Ilkin, in chat). | `docs/tests/test-bank.md`, skill `dev-cycle` |
 | 2026-12-28 | Every change is sized S, M or L before code and runs that tier's gates and persona reviews (Ilkin, in chat, #799). The `pr-tier` CI check is not a required check yet; revisit about 2027-01-04. | skill `dev-cycle`, `.github/workflows/pr-tier.yml` |
 | 2026-12-25 | Vercel is retired: nobody uses the legacy site, so its projects are closed and its files and code are out of the repo (#599). `.vercel.app` stays only in the list of provider hosts a shop can't add as its own domain. Owner, in chat. | `artifacts/api-server/src/lib/custom-domain.ts` |
