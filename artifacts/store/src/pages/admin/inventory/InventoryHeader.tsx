@@ -44,23 +44,23 @@ export function InventoryHeader({ seesValue, canReorder, canSeeHolds, canHold, s
       actions={
         <>
           {canReorder && (
-            <Link href="/admin/inventory/reorder" className={dButtonVariants({ variant: "outline" })}>
+            <Link href="/admin/inventory/reorder" className={dButtonVariants({ variant: "outline", size: "sm" })}>
               <RotateCcw aria-hidden="true" />
               {t("Admin.Inventory.viewReorder")}
             </Link>
           )}
           {canSeeHolds && (
-            <Link href="/admin/reservations" className={dButtonVariants({ variant: "outline" })}>
+            <Link href="/admin/reservations" className={dButtonVariants({ variant: "outline", size: "sm" })}>
               <BookmarkCheck aria-hidden="true" />
               {t("Admin.Inventory.depositsHolds")}
             </Link>
           )}
-          <Link href="/admin/stocktakes" className={dButtonVariants({ variant: "outline" })}>
+          <Link href="/admin/stocktakes" className={dButtonVariants({ variant: "outline", size: "sm" })}>
             <ClipboardCheck aria-hidden="true" />
             {t("Admin.Inventory.physicalStocktake")}
           </Link>
           {canHold && (
-            <button type="button" onClick={onNewDeposit} className={dButtonVariants()}>
+            <button type="button" onClick={onNewDeposit} className={dButtonVariants({ size: "sm" })}>
               <Plus aria-hidden="true" />
               {t("Admin.Inventory.newDeposit")}
             </button>
