@@ -22,7 +22,7 @@ import { Disclosure } from "./product-detail/Disclosure";
 import { ProductReviews } from "./product-detail/ProductReviews";
 import { VariantSelector } from "./product-detail/VariantSelector";
 import { useProductVariant } from "./product-detail/useProductVariant";
-import { filterVariantImages } from "@/lib/storefront/variants";
+import { filterVariantImages, isBasePriceSelection } from "@/lib/storefront/variants";
 import { AnimatedCartButton } from "./AnimatedCartButton";
 import { StickyAddToCartBar } from "./StickyAddToCartBar";
 import { SizeGuideOverlay } from "./SizeGuideOverlay";
@@ -129,7 +129,9 @@ export default function ProductDetail({
         : (typeof product.availableStock === "number" ? product.availableStock : (product.stock ?? 0)));
   const inStock = !comboMissing && (isUnlimited || availableStock > 0);
   const originalPrice = product.original_price;
-  const discount = originalPrice && originalPrice > activePrice
+  // Discounts apply only to the product's own price; a cheaper variant is not a sale.
+  const isBasePrice = isBasePriceSelection(selectedVariant, product.price);
+  const discount = isBasePrice && originalPrice && originalPrice > activePrice
     ? Math.round(((originalPrice - activePrice) / originalPrice) * 100)
     : null;
   const monthlyPrice = (activePrice / INSTALLMENT_MONTHS).toFixed(2);
@@ -142,7 +144,7 @@ export default function ProductDetail({
   const getRelatedTitle = (p: any) =>
     getTranslatedField(p.product_translations, locale, "title", t("StoreBrowse.product.fallbackTitle"));
 
-  const onSale = Boolean(product.is_on_sale && originalPrice && originalPrice > activePrice);
+  const onSale = Boolean(isBasePrice && product.is_on_sale && originalPrice && originalPrice > activePrice);
   const relatedCards = (related ?? []).map((p: any) => ({
     id: p.id,
     slug: p.slug,

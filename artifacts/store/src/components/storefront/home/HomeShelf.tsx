@@ -20,6 +20,7 @@ interface ShelfProduct {
   availableStock?: number | null;
   available_quantity?: number | null;
   brand?: string | null;
+  variantCount?: number | null;
 }
 
 /**
@@ -79,6 +80,7 @@ export function HomeShelf({
             availableStock={product.availableStock}
             available_quantity={product.available_quantity}
             brand={product.brand}
+            variantCount={product.variantCount}
             locale={locale}
           />
         ))}

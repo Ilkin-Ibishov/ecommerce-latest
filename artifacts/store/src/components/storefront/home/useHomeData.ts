@@ -3,6 +3,7 @@ import { apiFetch } from "@/lib/api-client";
 import { createClient } from "@/lib/supabase/client";
 import { fetchPublicCategories, buildMenu } from "@/lib/queries/public-categories";
 import { selectHomeShelf, selectDealOfTheDay, selectAvailabilityForProducts } from "@/lib/queries/storefront-reads";
+import { summarizeAvailability } from "@/lib/storefront/option-choice";
 import type { BrandEntry } from "./BrandStrip";
 
 /**
@@ -49,23 +50,17 @@ export function useHomeData(configured: boolean) {
         const { data: availRows } = await selectAvailabilityForProducts(supabase, allProductIds);
         if (cancelled) return;
 
-        const availMap = new Map<string, number | null>();
-        for (const row of availRows ?? []) {
-          const cur = availMap.get(row.product_id);
-          if (row.available_quantity === null || cur === null) {
-            availMap.set(row.product_id, null);
-          } else {
-            availMap.set(row.product_id, (cur ?? 0) + Number(row.available_quantity));
-          }
-        }
+        const summary = summarizeAvailability(availRows ?? []);
 
         const enrich = (list: any[]) =>
           list.map((p) => {
-            const avail = availMap.has(p.id) ? availMap.get(p.id)! : p.stock;
+            const sum = summary.get(p.id);
+            const avail = sum ? sum.available : p.stock;
             return {
               ...p,
               stock: avail,
               availableStock: avail,
+              variantCount: sum?.variantCount ?? 0,
             };
           });
 

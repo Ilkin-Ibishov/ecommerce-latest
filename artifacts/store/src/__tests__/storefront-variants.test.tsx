@@ -8,6 +8,7 @@ import {
   findMatchingVariant,
   formatVariantLabel,
   initialSelectedOptions,
+  isBasePriceSelection,
   isOptionValueInStock,
 } from "@/lib/storefront/variants";
 import { VariantSelector } from "@/components/storefront/product-detail/VariantSelector";
@@ -179,6 +180,32 @@ describe("storefront variants (#754 Phase 3)", () => {
     expect(filterVariantImages(images, "v-50").map((i) => i.id)).toEqual(["v50-1", "shared-1"]);
     expect(filterVariantImages(images, "v-100").map((i) => i.id)).toEqual(["shared-1"]);
     expect(filterVariantImages(images, null).map((i) => i.id)).toEqual(["shared-1", "v50-1", "v30-1"]);
+  });
+
+  it("ignores option types with no values or no active variant usage, so the variant still matches", () => {
+    const product = {
+      ...TEDDY,
+      product_option_types: [
+        ...TEDDY.product_option_types,
+        { id: "ot-empty", name: "Rəng", sort_order: 1, product_option_values: [] },
+        { id: "ot-unused", name: "Material", sort_order: 2, product_option_values: [{ id: "ov-cotton", value: "Pambıq", sort_order: 0 }] },
+      ],
+    };
+    const { optionTypes, variants } = extractStorefrontVariants(product, [{ variant_id: "v-30", available_quantity: 2 }]);
+    expect(optionTypes.map((ot) => ot.id)).toEqual(["ot-size"]);
+
+    const matched = findMatchingVariant(variants, optionTypes, { "ot-size": "ov-30" });
+    expect(matched?.id).toBe("v-30");
+  });
+
+  it("only the product's own price qualifies for a sale/discount (no fake discount on a cheaper variant)", () => {
+    const { variants } = extractStorefrontVariants(TEDDY, [{ variant_id: "v-30", available_quantity: 2 }]);
+    const cheaper = variants.find((v) => v.id === "v-30")!;
+    // TEDDY: product price 25, v-30 = 25 (base), v-50 = 40 (not base)
+    const priced40 = variants.find((v) => v.id === "v-50")!;
+    expect(isBasePriceSelection(null, TEDDY.price)).toBe(true);
+    expect(isBasePriceSelection(cheaper, TEDDY.price)).toBe(true);
+    expect(isBasePriceSelection(priced40, TEDDY.price)).toBe(false);
   });
 
   it("preserves caller-supplied variant image order in ProductGallery (C1)", () => {

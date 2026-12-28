@@ -112,3 +112,9 @@ Status letters and sources: `docs/business-rules.md`.
   printer delegated 2026-12-13, stock audit follow-up]
 - D No suppliers in v1: a goods receipt names no supplier and there are no returns to a supplier. Suppliers come
   after v1 [Ilkin 2026-12-13].
+
+## Variants
+
+- B A variant can be archived. Archiving is refused when it is the default, is in an active gift box, or has active reservations.
+- B An archived variant cannot be sold or added to orders or till lines (codes ST217–ST222).
+- B A variant can be restored [#754].

@@ -1,6 +1,6 @@
 import { usePageTitle } from "@/lib/usePageTitle";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { X, Check } from "lucide-react";
 import { useStorefrontAuth } from "@/lib/auth/storefront-auth";
 import { createClient } from "@/lib/supabase/client";
@@ -21,12 +21,15 @@ import { ProductSkeletonGrid } from "@/components/storefront/ProductSkeleton";
 import { dButtonVariants } from "@/components/ui/button";
 import { D_CONTAINER } from "@/lib/design/d-classes";
 import { fill } from "@/lib/i18n/fill";
+import { needsOptionChoice, summarizeAvailability } from "@/lib/storefront/option-choice";
+
 export default function WishlistPage({ locale }: { locale: string }) {
   const { user, authKnown } = useStorefrontAuth();
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showLogin, setShowLogin] = useState(false);
   const { addItem } = useCart();
+  const [, setLocation] = useLocation();
   const supabase = createClient();
   const { t } = useI18n();
   usePageTitle(locale, t("Wishlist.title"), true);
@@ -49,7 +52,7 @@ export default function WishlistPage({ locale }: { locale: string }) {
         const raw: any[] = await res.json();
         const productIds = raw.map((i) => i.product_id).filter(Boolean);
         const metaMap = new Map<string, { original_price?: number | null; is_on_sale?: boolean; stock?: number | null }>();
-        const availMap = new Map<string, number | null>();
+        let availSummary: ReturnType<typeof summarizeAvailability> = new Map();
         if (productIds.length > 0) {
           try {
             const [metaRes, availRes] = await Promise.all([
@@ -59,14 +62,7 @@ export default function WishlistPage({ locale }: { locale: string }) {
             for (const row of metaRes.data ?? []) {
               metaMap.set(row.id, row);
             }
-            for (const row of availRes.data ?? []) {
-              const cur = availMap.get(row.product_id);
-              if (row.available_quantity === null || cur === null) {
-                availMap.set(row.product_id, null);
-              } else {
-                availMap.set(row.product_id, (cur ?? 0) + Number(row.available_quantity));
-              }
-            }
+            availSummary = summarizeAvailability(availRes.data ?? []);
           } catch {
             // Non-blocking: fall back to wishlist payload fields
           }
@@ -76,7 +72,8 @@ export default function WishlistPage({ locale }: { locale: string }) {
             if (!item.products) return item;
             const meta = metaMap.get(item.product_id);
             const stock = item.products.stock !== undefined ? item.products.stock : meta?.stock;
-            const avail = availMap.has(item.product_id) ? availMap.get(item.product_id)! : stock;
+            const sum = availSummary.get(item.product_id);
+            const avail = sum ? sum.available : stock;
             return {
               ...item,
               products: {
@@ -86,6 +83,7 @@ export default function WishlistPage({ locale }: { locale: string }) {
                 stock: avail,
                 availableStock: avail,
                 available_quantity: avail,
+                variantCount: sum?.variantCount ?? 0,
               },
             };
           }),
@@ -103,6 +101,10 @@ export default function WishlistPage({ locale }: { locale: string }) {
   const addToCart = (item: any) => {
     const product = item.products;
     if (!product || (product.status ?? "active") !== "active") return;
+    if (needsOptionChoice(product.variantCount)) {
+      setLocation(`/${locale}/products/${product.slug}`);
+      return;
+    }
     const hasStockInfo =
       product.stock !== undefined ||
       product.availableStock !== undefined ||

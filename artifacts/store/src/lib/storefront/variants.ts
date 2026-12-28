@@ -63,8 +63,21 @@ export function extractStorefrontVariants(
   }
 
   const rawVariants = Array.isArray(product.product_variants) ? product.product_variants : [];
-  const variants: StorefrontVariant[] = rawVariants
-    .filter((raw) => !(raw as { archived_at?: string | null }).archived_at)
+  const activeRawVariants = rawVariants.filter((raw) => !(raw as { archived_at?: string | null }).archived_at);
+
+  // Only option types that at least one active variant has a value for take part in selection and matching.
+  // An orphan type (no values, or unused by active variants) would otherwise make every combination unmatchable.
+  const usedTypeIds = new Set<string>();
+  for (const raw of activeRawVariants) {
+    const vos = (raw as { variant_option_values?: Array<{ option_value_id: string }> }).variant_option_values;
+    for (const vo of Array.isArray(vos) ? vos : []) {
+      const typeId = valueToType.get(vo.option_value_id)?.typeId;
+      if (typeId) usedTypeIds.add(typeId);
+    }
+  }
+  const shownOptionTypes = optionTypes.filter((ot) => usedTypeIds.has(ot.id));
+
+  const variants: StorefrontVariant[] = activeRawVariants
     .map((raw) => {
       const v = raw as {
         id: string;
@@ -106,7 +119,15 @@ export function extractStorefrontVariants(
     })
     .sort((a, b) => (a.is_default === b.is_default ? a.sort_order - b.sort_order : a.is_default ? -1 : 1));
 
-  return { optionTypes, variants };
+  return { optionTypes: shownOptionTypes, variants };
+}
+
+/** True when the active price is the product's own price (no variant chosen, or the variant priced at product.price). Discounts apply only then. */
+export function isBasePriceSelection(
+  selectedVariant: Pick<StorefrontVariant, "price"> | null | undefined,
+  productPrice: number | string,
+): boolean {
+  return !selectedVariant || selectedVariant.price === Number(productPrice);
 }
 
 export function formatVariantLabel(variant: Pick<StorefrontVariant, "option_labels"> | null | undefined): string {

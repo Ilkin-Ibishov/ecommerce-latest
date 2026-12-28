@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { selectInStockProductIds, buildProductsPageQuery, selectAvailabilityForProducts } from "@/lib/queries/storefront-reads";
 import { fetchPublicCategories, buildMenu } from "@/lib/queries/public-categories";
 import { ProductGrid } from "@/components/storefront/ProductGrid";
+import { summarizeAvailability } from "@/lib/storefront/option-choice";
 import { useI18n } from "@/lib/i18n/context";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
@@ -110,23 +111,17 @@ export default function ProductsPage({ locale }: { locale: string }) {
         const { data: availRows } = await selectAvailabilityForProducts(supabase, productIds);
         if (cancelled) return;
 
-        const availMap = new Map<string, number | null>();
-        for (const row of availRows ?? []) {
-          const cur = availMap.get(row.product_id);
-          if (row.available_quantity === null || cur === null) {
-            availMap.set(row.product_id, null);
-          } else {
-            availMap.set(row.product_id, (cur ?? 0) + Number(row.available_quantity));
-          }
-        }
+        const summary = summarizeAvailability(availRows ?? []);
 
         const enriched = data.map((p: any) => {
-          const avail = availMap.has(p.id) ? availMap.get(p.id)! : p.stock;
+          const sum = summary.get(p.id);
+          const avail = sum ? sum.available : p.stock;
           return {
             ...p,
             stock: avail,
             availableStock: avail,
             available_quantity: avail,
+            variantCount: sum?.variantCount ?? 0,
           };
         });
         setProducts(enriched);
@@ -275,6 +270,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
                   availableStock: product.available_quantity,
                   available_quantity: product.available_quantity,
                   brand: product.brand,
+                  variantCount: product.variantCount,
                 }))}
                 loading={false}
                 locale={locale}

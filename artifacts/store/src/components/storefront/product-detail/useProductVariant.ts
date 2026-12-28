@@ -73,6 +73,14 @@ export function useProductVariant(product: Record<string, unknown>, availability
     [variants, optionTypes, selectedOptions],
   );
 
+  // Share-ability: reflect a customer's own pick in `?variant=` without adding a history entry.
+  useEffect(() => {
+    if (!userPickedRef.current || !selectedVariant || selectedVariant.id === urlVariant) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("variant", selectedVariant.id);
+    window.history.replaceState(window.history.state, "", url.toString());
+  }, [selectedVariant, urlVariant]);
+
   return {
     optionTypes,
     variants,
