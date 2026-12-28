@@ -10,6 +10,11 @@ export function platformDomain(): string {
   return (import.meta.env.VITE_PLATFORM_DOMAIN ?? platformConfig.domain).toLowerCase();
 }
 
+/** #757: the platform's support WhatsApp (the landing's quote number); empty when the owner has not set one. */
+export function platformSupportWhatsapp(): string {
+  return platformConfig.contactWhatsapp.trim();
+}
+
 /**
  * Decides whether a hostname is the platform itself (current single-store behaviour)
  * or a store subdomain `<slug>.<platformDomain>` that must be resolved via the API.
