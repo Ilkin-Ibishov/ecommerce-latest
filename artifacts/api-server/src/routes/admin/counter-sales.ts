@@ -54,12 +54,23 @@ router.post("/admin/counter/sales", requireTeam, guard("POST /admin/counter/sale
 
   // S13: gift box lines take no share of the sale discount.
   const { data: boxRows, error: boxErr } = await admin.from("product_variants")
-    .select("id, products!inner ( kind )").in("id", [...new Set(body.lines.map((l) => l.variant_id))]).eq("products.kind", "bundle");
+    .select("id, price, products!inner ( kind )").in("id", [...new Set(body.lines.map((l) => l.variant_id))]).eq("products.kind", "bundle");
   if (boxErr) {
     sendDbError(req, res, boxErr);
     return;
   }
   const boxVariants = new Set((boxRows ?? []).map((r) => r.id as string));
+  // #781 (§11): nobody sells a gift box below its price (the owner's sale discount is the way to give one off);
+  // above it is allowed, as one line.
+  const boxPrice = new Map((boxRows ?? []).map((r) => [r.id as string, Math.round(Number(r.price) * 100)]));
+  const cheapBox = body.lines.find((l) => {
+    const list = boxPrice.get(l.variant_id);
+    return list !== undefined && Math.round(l.charged_unit_price * 100) < list;
+  });
+  if (cheapBox) {
+    res.status(400).json({ error: "box_below_price", variant_id: cheapBox.variant_id });
+    return;
+  }
   const lines: PricingLine[] = body.lines.map((l, i) => ({
     line_no: i + 1, variant_id: l.variant_id, quantity: l.quantity,
     charged_unit_price: l.charged_unit_price, bundle_id: l.bundle_id ?? null, no_sale_discount: boxVariants.has(l.variant_id),

@@ -51,4 +51,19 @@ describe("POST /admin/counter/sales and old bundles (#335, #341)", () => {
     expect((r.json as { error: string }).error).toBe("old_bundle");
     expect(mocks.adminFromSpy).not.toHaveBeenCalled();
   });
+
+  it("#781: refuses a gift box line priced below the box price, before posting", async () => {
+    const box = "00000000-0000-4000-8000-000000000781";
+    const chain: Record<string, unknown> = {};
+    for (const m of ["select", "in"]) chain[m] = () => chain;
+    chain.eq = async () => ({ data: [{ id: box, price: "101.00", products: { kind: "bundle" } }], error: null });
+    mocks.adminFromSpy.mockReset().mockReturnValue(chain);
+    const r = await post({
+      id: "00000000-0000-4000-8000-000000000047", sold_at: new Date().toISOString(), payment_method: "cash",
+      displayed_total: 90, lines: [{ variant_id: box, quantity: 1, charged_unit_price: 90 }],
+    });
+    expect(r).toMatchObject({ status: 400, json: { error: "box_below_price", variant_id: box } });
+    expect(mocks.adminFromSpy).toHaveBeenCalledTimes(1);
+  });
 });
+
