@@ -206,6 +206,8 @@ const STORE_AWARE: Record<string, boolean> = {
   // then rows in that product's store only).
   admin_update_variant: true,
   admin_create_product_with_variants: true,
+  // #785: asserts the user's store, then works only on current_store_id() cart rows.
+  merge_guest_cart: true,
 };
 
 export class RpcNotStoreAwareError extends Error {
