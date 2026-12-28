@@ -32,6 +32,9 @@ ProductDetail: {
   variantUnavailable: "This combination is unavailable",
   variantOutOfStock: "This option is sold out. Choose another size or colour.",
   variantPick: "Option",
+  soldOutBadge: "Sold out",
+  whatsappContact: "Message on WhatsApp",
+  whatsappPrefill: "Hello! I'd like to ask about \"{product}\".",
 },
 ProductCard: {
   outOfStock: "Out of Stock",

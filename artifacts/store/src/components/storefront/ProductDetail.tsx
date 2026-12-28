@@ -1,13 +1,16 @@
 import { INSTALLMENTS_ENABLED, INSTALLMENT_MONTHS } from "@/lib/features";
 import { apiFetch } from "@/lib/api-client";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Ruler, Flame } from "lucide-react";
+import { Ruler, Flame, MessageCircle } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useCart } from "@/lib/cart/context";
 import { cartItemKey } from "@/lib/cart/validation";
 import { useI18n } from "@/lib/i18n/context";
+import { useSettings } from "@/lib/settings/context";
 import { useStorefrontAuth } from "@/lib/auth/storefront-auth";
 import { cn, getTranslatedField } from "@/lib/utils";
+import { whatsappLink } from "@/lib/whatsapp-link";
+import { dButtonVariants } from "@/components/ui/button";
 import { toastCartAdd } from "@/hooks/use-toast";
 import { WishlistButton } from "./WishlistButton";
 import { LoginModal } from "@/components/auth/LoginModal";
@@ -62,6 +65,7 @@ export default function ProductDetail({
   const { user } = useStorefrontAuth();
   const { addItem, updateQty, getItemQty } = useCart();
   const { t } = useI18n();
+  const { settings } = useSettings();
 
   // Size Guide state
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
@@ -129,6 +133,11 @@ export default function ProductDetail({
         ? product.available_quantity
         : (typeof product.availableStock === "number" ? product.availableStock : (product.stock ?? 0)));
   const inStock = !comboMissing && (isUnlimited || availableStock > 0);
+  const isSoldOut = !availabilityPending && !comboMissing && !inStock;
+  const productContext = variantLabel ? `${translation.title} (${variantLabel})` : translation.title;
+  const whatsappHref = isSoldOut
+    ? whatsappLink(settings.contact?.phone, fill(t("ProductDetail.whatsappPrefill"), { product: productContext }))
+    : null;
   const originalPrice = product.original_price;
   // Discounts apply only to the product's own price; a cheaper variant is not a sale.
   const isBasePrice = isBasePriceSelection(selectedVariant, product.price);
@@ -228,15 +237,22 @@ export default function ProductDetail({
             ) : comboMissing ? (
               <p className="text-sm font-medium text-destructive">{t("ProductDetail.variantUnavailable")}</p>
             ) : (
-              <p className={cn("text-sm font-medium", !inStock ? "text-destructive" : !isUnlimited && availableStock < 10 ? "text-warning" : "text-success")}>
-                {!inStock
-                  ? needsOptionChoice(variants.length)
-                    ? t("ProductDetail.variantOutOfStock")
-                    : t("StoreBrowse.product.outOfStock")
-                  : !isUnlimited && availableStock < 10
-                  ? fill(t("StoreBrowse.product.lastFew"), { count: availableStock })
-                  : t("StoreBrowse.product.inStock")}
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {!inStock && (
+                  <span className="inline-flex items-center rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive">
+                    {t("ProductDetail.soldOutBadge")}
+                  </span>
+                )}
+                <p className={cn("text-sm font-medium", !inStock ? "text-destructive" : !isUnlimited && availableStock < 10 ? "text-warning" : "text-success")}>
+                  {!inStock
+                    ? needsOptionChoice(variants.length)
+                      ? t("ProductDetail.variantOutOfStock")
+                      : t("StoreBrowse.product.outOfStock")
+                    : !isUnlimited && availableStock < 10
+                    ? fill(t("StoreBrowse.product.lastFew"), { count: availableStock })
+                    : t("StoreBrowse.product.inStock")}
+                </p>
+              </div>
             )}
             {/* Size Guide link — only renders if size guide data exists (Req 7.1, 7.7) */}
             {!availabilityPending && inStock && sizeGuide && (
@@ -294,6 +310,18 @@ export default function ProductDetail({
               />
             </div>
           </div>
+
+          {whatsappHref && (
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(dButtonVariants({ variant: "outline", size: "lg" }), "w-full")}
+            >
+              <MessageCircle aria-hidden />
+              {t("ProductDetail.whatsappContact")}
+            </a>
+          )}
 
           <InfoRows locale={locale} />
         </div>
