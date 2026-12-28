@@ -4,9 +4,9 @@
 
 Reviews, verdicts and every agent's own notes for work still open. Move them to docs/archive/audits/ when the phase merges.
 
-1 file. The subject column is the file's own first sentence, so a
+0 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
-| [`s12-open-items.md`](s12-open-items.md) | S12 open items | What is left of slice S12 after S12a (catalog backend, `docs/archive/tasks/s12-catalog-backend.md`). | 2 KB |
+

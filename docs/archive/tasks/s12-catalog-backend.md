@@ -2,7 +2,7 @@
 
 Status: done (merged with this PR). Plan row: `docs/planning/v1-slices.md` S12. Depends on: S2 (roles). The
 rest of S12 (screens, product import, one category per product, storefront redesign) is listed in
-`docs/audits/s12-open-items.md`.
+`docs/archive/audits/s12-open-items.md`.
 
 ## Purpose
 Owners and sellers keep categories in a manual order, hide and show them, rename their links without breaking old

@@ -93,10 +93,10 @@ TC-41,BND-003,11,Bundle returns (unopened vs opened/perishable) & door partial r
 TC-60,BND-NEG-001,11,"Bundle recipe lock, nesting ban, ST097 discount block & coupon skip",High,To Be Automated,,seller customer,,rule-11 negative bundles v1-pilot
 TC-70,BND-NEG-002,11,Opened bundle return excludes service refund & writes off perishables,High,To Be Automated,,customer owner,,rule-11 negative bundles returns v1-pilot
 TC-143,BND-004,11,Sale-wide discount skips gift box lines and spreads over the other lines,Medium,To Be Automated,,seller owner,808 809 781,rule-11 rule-05 bundles money regression
-TC-117,JRN-001,12,Customer buys a variant product online and tracks it to delivery,High,To Be Automated,,customer,754 703 704,journey storefront checkout v1-pilot
-TC-118,JRN-002,12,"Customer sends a gift to someone else (gift mode, prepaid)",High,To Be Automated,,customer,763,journey gift checkout v1-pilot
-TC-119,JRN-003,12,"Owner runs a day: receive goods, change a price, review sales, close the till",High,To Be Automated,,owner,,journey admin stock money v1-pilot
-TC-120,JRN-004,12,"Seller works a counter shift: sale, discount, debt, return, close",High,To Be Automated,,seller,781,journey counter money debt v1-pilot
-TC-121,JRN-005,12,"Courier delivers cash orders, fails one, returns goods and settles cash",High,To Be Automated,,courier,783,journey courier delivery money v1-pilot
-TC-122,JRN-006,12,Seller takes a phone/WhatsApp order and sends it out,High,To Be Automated,,seller,772 710 711,journey orders delivery v1-pilot
-TC-123,JRN-007,12,"New shop owner starts a trial, sets up the shop and pays for a plan",High,To Be Automated,,owner platform-admin,758,journey plans v1-pilot
+TC-117,JRN-001,12,Customer buys a variant product online and tracks it to delivery,High,Automated,journeys/jrn-001-online-purchase.spec.ts,customer,754 703 704,journey storefront checkout v1-pilot e2e-existing
+TC-118,JRN-002,12,"Customer sends a gift to someone else (gift mode, prepaid)",High,Automated,journeys/jrn-002-gift-order.spec.ts,customer,763 819 820,journey gift checkout v1-pilot e2e-existing
+TC-119,JRN-003,12,"Owner runs a day: receive goods, change a price, review sales, close the till",High,Automated,journeys/jrn-003-owner-day.spec.ts,owner,824 825,journey admin stock money v1-pilot e2e-existing
+TC-120,JRN-004,12,"Seller works a counter shift: sale, discount, debt, return, close",High,Automated,journeys/jrn-004-seller-shift.spec.ts,seller,781 821 823,journey counter money debt v1-pilot e2e-existing
+TC-121,JRN-005,12,"Courier delivers cash orders, fails one, returns goods and settles cash",High,Automated,journeys/jrn-005-courier-day.spec.ts,courier,783,journey courier delivery money v1-pilot e2e-existing
+TC-122,JRN-006,12,Seller takes a phone/WhatsApp order and sends it out,High,Automated,journeys/jrn-006-phone-order.spec.ts,seller,772 710 711,journey orders delivery v1-pilot e2e-existing
+TC-123,JRN-007,12,"New shop owner starts a trial, sets up the shop and pays for a plan",High,Automated,journeys/jrn-007-new-shop.spec.ts,owner platform-admin,758 822 826,journey plans v1-pilot e2e-existing

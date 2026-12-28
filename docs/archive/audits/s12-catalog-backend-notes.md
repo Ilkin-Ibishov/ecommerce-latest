@@ -1,7 +1,7 @@
 # S12a catalog backend: builder notes
 
 Spec `docs/archive/tasks/s12-catalog-backend.md`, design note `docs/archive/design-notes/s12-catalog-backend.md`,
-QA plan `docs/archive/audits/s12-catalog-backend-qa.md`. What is left: `docs/audits/s12-open-items.md`.
+QA plan `docs/archive/audits/s12-catalog-backend-qa.md`. What is left: `docs/archive/audits/s12-open-items.md`.
 
 ## Gaps
 None open. Business questions met in the build were decided under the owner's delegation and recorded in
@@ -34,7 +34,7 @@ No blockers. Fixed in this PR:
   one query (`category_product_counts`) counts each product once.
 - The menu comment said the API leaves out empty categories; it lists them with 0 and the menu screen hides them
   (open item 4).
-Screen notes moved to `docs/audits/s12-open-items.md` items 3 and 4.
+Screen notes moved to `docs/archive/audits/s12-open-items.md` items 3 and 4.
 
 ## Findings for later (not this slice)
 - Coupon category scopes (`coupons.scope_ids`) are rewritten on delete, but no code evaluates a category scope yet.

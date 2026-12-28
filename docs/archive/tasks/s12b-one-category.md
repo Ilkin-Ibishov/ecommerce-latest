@@ -1,7 +1,7 @@
 # Slice S12b: one category per product, import categories
 
 Status: done (merged with this PR). Plan row: `docs/planning/v1-slices.md` S12. Depends on: S12a (#324), S3
-(#312, product import cost rule). What is left of S12: `docs/audits/s12-open-items.md`.
+(#312, product import cost rule). What is left of S12: `docs/archive/audits/s12-open-items.md`.
 
 ## Purpose
 Every product sits in one place in the catalog, so category pages, counts and the dashboard agree, and an import

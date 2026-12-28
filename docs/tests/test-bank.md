@@ -52,3 +52,10 @@ Rules that span rows (`STK-`, `MON-`, `ACC-`, `PRC-` IDs) are automated, not ban
 `supabase/invariants/` run on every row the CI suites leave behind (`pnpm db:invariants`),
 `ACC-01` is `supabase/tests/tenant_fk_has_store_id.test.sql` and `PRC-01` is in `counter-pricing.test.ts`. A case
 that checks one of them names its ID in the Automated column (#812).
+
+## Journeys
+
+Folder 12 runs as Playwright specs in `artifacts/store/tests/e2e/journeys/` on every PR: each journey makes its own
+store (`tests/helpers/journey-store.ts`) and checks the saved rows, not only the screen. A step that fails because
+of an open issue runs through `knownBug("#n", …)`: CI stays green and the test fails once the issue is fixed, so the
+check then becomes a plain assertion. Weekly on a real Android and iPhone: `.github/workflows/journeys-real-devices.yml`.
