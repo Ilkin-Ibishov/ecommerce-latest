@@ -31,17 +31,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     } catch { /* localStorage unavailable */ }
   }, []);
 
-  const handleChangeLocale = (locale: string) => {
-    try {
-      localStorage.setItem(LOCALE_STORAGE_KEY, locale);
-    } catch { /* localStorage unavailable */ }
-    setAdminLocale(locale);
-  };
-
   return (
     <I18nProvider locale={adminLocale} includeAdmin>
       <DesignScope />
-      <AdminLayoutInner adminLocale={adminLocale} setAdminLocale={handleChangeLocale}>
+      <AdminLayoutInner adminLocale={adminLocale} setAdminLocale={setAdminLocale}>
         {children}
       </AdminLayoutInner>
     </I18nProvider>
@@ -119,7 +112,12 @@ function AdminLayoutInner({
         logoUrl={logoUrl}
         expired={sessionExpired}
         adminLocale={adminLocale}
-        onChangeLocale={setAdminLocale}
+        onChangeLocale={(locale) => {
+          try {
+            localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+          } catch { /* localStorage unavailable */ }
+          setAdminLocale(locale);
+        }}
         onLoginSuccess={() => {
           setAuthStatus("checking");
           void verifySession();
