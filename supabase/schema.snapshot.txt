@@ -15301,6 +15301,24 @@ BEGIN
 END;
 $function$
 
+function | trg_order_item_pin_variant() | CREATE OR REPLACE FUNCTION public.trg_order_item_pin_variant()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.variant_id IS NULL AND NEW.product_id IS NOT NULL THEN
+    SELECT pv.id INTO NEW.variant_id
+    FROM public.product_variants AS pv
+    WHERE pv.store_id = NEW.store_id
+      AND pv.product_id = NEW.product_id
+      AND pv.is_default;
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | trg_order_item_product_on_sale() | CREATE OR REPLACE FUNCTION public.trg_order_item_product_on_sale()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -16608,6 +16626,7 @@ grant function | trg_order_courier_events_append_only() | postgres:EXECUTE, serv
 grant function | trg_order_delivery_attempts_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_failed_cancels_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_item_parts() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_order_item_pin_variant() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_item_product_on_sale() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_recipients_guard() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_transfers_guard() | postgres:EXECUTE, service_role:EXECUTE
@@ -17920,6 +17939,7 @@ trigger | public.order_item_costs.trg_order_item_costs_parts | CREATE TRIGGER tr
 trigger | public.order_item_costs.trg_order_item_costs_store_api_guard | CREATE TRIGGER trg_order_item_costs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_item_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_items.trg_order_items_cost_keep | CREATE TRIGGER trg_order_items_cost_keep AFTER INSERT ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_sale_line_keep_cost() enabled=O
 trigger | public.order_items.trg_order_items_guard_store_id | CREATE TRIGGER trg_order_items_guard_store_id BEFORE UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.order_items.trg_order_items_pin_variant | CREATE TRIGGER trg_order_items_pin_variant BEFORE INSERT ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_order_item_pin_variant() enabled=O
 trigger | public.order_items.trg_order_items_store_api_guard | CREATE TRIGGER trg_order_items_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_items.trg_order_items_zz_product_on_sale | CREATE TRIGGER trg_order_items_zz_product_on_sale BEFORE INSERT ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_order_item_product_on_sale() enabled=O
 trigger | public.order_recipients.trg_order_recipients_guard | CREATE TRIGGER trg_order_recipients_guard BEFORE UPDATE ON public.order_recipients FOR EACH ROW EXECUTE FUNCTION public.trg_order_recipients_guard() enabled=O
