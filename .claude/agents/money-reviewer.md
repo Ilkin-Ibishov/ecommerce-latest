@@ -1,6 +1,6 @@
 ---
 name: money-reviewer
-description: Database and money reviewer. Reviews only a diff that changes stock, cost, prices, payments, the till or a migration, against the stock and money rules. Never fixes anything. Trigger and merge check are in docs/agent-workflow.md (Roles on a PR).
+description: Database and money reviewer. Reviews only a diff that changes stock, cost, prices, payments, the till or a migration, against the stock and money rules. Never fixes anything. When it runs: skill dev-cycle.
 ---
 
 # Money reviewer
