@@ -29,10 +29,13 @@ ProductDetail: {
   submitReview: "Отправить отзыв",
   submittingReview: "Отправляется…",
   anonymous: "Аноним",
+  variantUnavailable: "Эта комбинация недоступна",
+  variantOutOfStock: "Этот вариант закончился. Выберите другой размер или цвет.",
 },
 ProductCard: {
   outOfStock: "Нет в наличии",
   addToCart: "В корзину",
+  chooseOptions: "Выбрать вариант",
   installment: "{amount} AZN/мес — {months} мес",
   onlyLeft: "Осталось только {count} шт.",
   sale: "СКИДКА",

@@ -120,7 +120,7 @@ describe("CAT-004 API: PATCH /admin/products/:id/stock refuses multi-variant pro
   it("returns 409 and posts no movement when product has >1 variant", async () => {
     mocks.mockAdmin = {
       from: (t: string) => {
-        if (t === "product_variants") return { select: () => ({ eq: async () => ({ data: [{ id: "v-1" }, { id: "v-2" }], error: null }) }) };
+        if (t === "product_variants") return { select: () => ({ eq: () => ({ is: async () => ({ data: [{ id: "v-1" }, { id: "v-2" }], error: null }) }) }) };
         throw new Error(`Unexpected table: ${t}`);
       },
     };
@@ -133,7 +133,7 @@ describe("CAT-004 API: PATCH /admin/products/:id/stock refuses multi-variant pro
   it("allows stock adjustment on a single-variant product", async () => {
     mocks.mockAdmin = {
       from: (t: string) => {
-        if (t === "product_variants") return { select: () => ({ eq: async () => ({ data: [{ id: "v-only", sku: null, on_hand: 0 }], error: null }) }) };
+        if (t === "product_variants") return { select: () => ({ eq: () => ({ is: async () => ({ data: [{ id: "v-only", sku: null, on_hand: 0 }], error: null }) }) }) };
         // #321: stock going up needs a known cost (intended change, S4 WP3).
         if (t === "variant_costs") return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { cost_is_free: false, opening_cost: null, avg_cost: 2, cost_price: null }, error: null }) }) }) };
         throw new Error(`Unexpected table: ${t}`);
@@ -149,7 +149,7 @@ describe("CAT-004 API: PATCH /admin/products/:id/stock refuses multi-variant pro
 describe("S4 API: PATCH /admin/products/:id/stock write-off reasons and cost check (rules §3, #321)", () => {
   const single = (cost: unknown) => ({
     from: (t: string) => {
-      if (t === "product_variants") return { select: () => ({ eq: async () => ({ data: [{ id: "v-1", sku: "S-1", on_hand: 5 }], error: null }) }) };
+      if (t === "product_variants") return { select: () => ({ eq: () => ({ is: async () => ({ data: [{ id: "v-1", sku: "S-1", on_hand: 5 }], error: null }) }) }) };
       if (t === "variant_costs") return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: cost, error: null }) }) }) };
       throw new Error(`Unexpected table: ${t}`);
     },

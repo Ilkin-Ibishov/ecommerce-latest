@@ -1,4 +1,5 @@
 import { useEffect, useCallback, useRef } from "react";
+import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { fetchQuickViewProduct } from "@/lib/queries/quick-view";
 import { Link } from "wouter";
@@ -18,12 +19,15 @@ import {
 } from "@/components/ui/dialog";
 
 import { fill } from "@/lib/i18n/fill";
+import { needsOptionChoice } from "@/lib/storefront/option-choice";
+
 export interface QuickViewModalProps {
   productSlug: string;
   open: boolean;
   onClose: () => void;
   triggerRef: React.RefObject<HTMLButtonElement | null>;
   locale: string;
+  variantCount?: number | null;
 }
 
 function QuickViewSkeleton() {
@@ -45,8 +49,10 @@ export function QuickViewModal({
   onClose,
   triggerRef,
   locale,
+  variantCount,
 }: QuickViewModalProps) {
   const { t } = useI18n();
+  const [, setLocation] = useLocation();
   const settings = useOptionalSettings();
   const { addItem } = useCart();
 
@@ -80,7 +86,13 @@ export function QuickViewModal({
   const hasValidPrice = Boolean(product && Number.isFinite(Number(product.price)) && Number(product.price) > 0);
 
   const handleAddToCart = useCallback(async () => {
-    if (!product || !hasValidPrice) return;
+    if (!product) return;
+    if (needsOptionChoice(variantCount)) {
+      onClose();
+      setLocation(`/${locale}/products/${product.slug}`);
+      return;
+    }
+    if (!hasValidPrice) return;
     if (addItem(
       {
         product_id: product.product_id,
@@ -93,7 +105,7 @@ export function QuickViewModal({
     )) {
       toastCartAdd(t, product.title);
     }
-  }, [product, hasValidPrice, addItem, t]);
+  }, [product, hasValidPrice, addItem, t, variantCount, onClose, setLocation, locale]);
 
   const threshold = settings?.free_delivery_threshold_azn ?? null;
   const hasFreeDelivery =

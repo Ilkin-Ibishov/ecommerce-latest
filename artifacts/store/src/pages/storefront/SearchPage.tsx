@@ -18,6 +18,7 @@ import { RecentSearches } from "@/components/storefront/browse/RecentSearches";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterChip, chipClass } from "@/components/storefront/browse/FilterChip";
 import { clearRecentSearches, readRecentSearches, rememberSearch } from "@/components/storefront/browse/recent-searches";
+import { summarizeAvailability } from "@/lib/storefront/option-choice";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { D_CONTAINER } from "@/lib/design/d-classes";
@@ -36,6 +37,7 @@ interface SearchResult {
   available_quantity?: number | null;
   availableStock?: number | null;
   brand?: string | null;
+  variantCount?: number | null;
   rank?: number;
 }
 
@@ -50,22 +52,13 @@ function firstSortedImageUrl(images?: Array<{ url?: string; sort_order?: number 
   return [...images].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0]?.url ?? null;
 }
 
-async function buildAvailabilityMap(
+async function buildAvailabilitySummary(
   supabase: ReturnType<typeof createClient>,
   productIds: string[],
-): Promise<Map<string, number | null>> {
-  const availMap = new Map<string, number | null>();
-  if (productIds.length === 0) return availMap;
+): Promise<ReturnType<typeof summarizeAvailability>> {
+  if (productIds.length === 0) return new Map();
   const { data: availRows } = await selectAvailabilityForProducts(supabase, productIds);
-  for (const row of availRows ?? []) {
-    const cur = availMap.get(row.product_id);
-    if (row.available_quantity === null || cur === null) {
-      availMap.set(row.product_id, null);
-    } else {
-      availMap.set(row.product_id, (cur ?? 0) + Number(row.available_quantity));
-    }
-  }
-  return availMap;
+  return summarizeAvailability(availRows ?? []);
 }
 
 export default function SearchPage({ locale }: { locale: string }) {
@@ -119,11 +112,12 @@ export default function SearchPage({ locale }: { locale: string }) {
               brand: pt.products?.brand ?? null,
             }))
             .filter((p: SearchResult) => p.id && Number.isFinite(Number(p.price)) && Number(p.price) > 0);
-          const availMap = await buildAvailabilityMap(supabase, mapped.map((p) => p.id));
+          const summary = await buildAvailabilitySummary(supabase, mapped.map((p) => p.id));
           if (cancelled) return;
           setResults(mapped.map((p) => {
-            const avail = availMap.has(p.id) ? availMap.get(p.id)! : p.stock;
-            return { ...p, stock: avail, availableStock: avail, available_quantity: avail };
+            const sum = summary.get(p.id);
+            const avail = sum ? sum.available : p.stock;
+            return { ...p, stock: avail, availableStock: avail, available_quantity: avail, variantCount: sum?.variantCount ?? 0 };
           }));
           setLoading(false);
           return;
@@ -136,12 +130,13 @@ export default function SearchPage({ locale }: { locale: string }) {
         if (cancelled) return;
         const detailsMap = new Map<string, any>((detailsData ?? []).map((p: any) => [p.slug, p]));
         const productIds = validRows.map((r: any) => r.id ?? detailsMap.get(r.slug)?.id).filter(Boolean);
-        const availMap = await buildAvailabilityMap(supabase, productIds);
+        const summary = await buildAvailabilitySummary(supabase, productIds);
         if (cancelled) return;
         const enriched = validRows.map((r: any) => {
           const detail = detailsMap.get(r.slug);
           const pid = r.id ?? detail?.id;
-          const avail = availMap.has(pid) ? availMap.get(pid)! : detail?.stock;
+          const sum = summary.get(pid);
+          const avail = sum ? sum.available : detail?.stock;
           return {
             ...r,
             id: pid,
@@ -152,6 +147,7 @@ export default function SearchPage({ locale }: { locale: string }) {
             stock: avail,
             availableStock: avail,
             available_quantity: avail,
+            variantCount: sum?.variantCount ?? 0,
             image: firstSortedImageUrl(detail?.product_images),
           };
         });
@@ -173,11 +169,12 @@ export default function SearchPage({ locale }: { locale: string }) {
         if (cancelled) return;
         const top4 = (data ?? []).slice(0, 4);
         if (top4.length === 0) return;
-        const availMap = await buildAvailabilityMap(supabase, top4.map((p: any) => p.id));
+        const summary = await buildAvailabilitySummary(supabase, top4.map((p: any) => p.id));
         if (cancelled) return;
         setPopular(
           top4.map((p: any) => {
-            const avail = availMap.has(p.id) ? availMap.get(p.id)! : p.stock;
+            const sum = summary.get(p.id);
+            const avail = sum ? sum.available : p.stock;
             return {
               id: p.id,
               slug: p.slug,
@@ -191,6 +188,7 @@ export default function SearchPage({ locale }: { locale: string }) {
               availableStock: avail,
               available_quantity: avail,
               brand: p.brand,
+              variantCount: sum?.variantCount ?? 0,
             };
           }),
         );
@@ -285,6 +283,7 @@ export default function SearchPage({ locale }: { locale: string }) {
               availableStock: product.availableStock,
               available_quantity: product.available_quantity,
               brand: product.brand,
+              variantCount: product.variantCount,
             }))}
             loading={false}
             locale={locale}

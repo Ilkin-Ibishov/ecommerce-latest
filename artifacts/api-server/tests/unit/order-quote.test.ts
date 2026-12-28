@@ -35,7 +35,11 @@ const base = {
 
 describe("quoteOrder", () => {
   it("prices a cart and snapshots the line", async () => {
-    const db = fakeDb({ products: [product], product_variant_availability: [], site_settings: null });
+    const db = fakeDb({
+      products: [product],
+      product_variant_availability: [{ variant_id: "v1", available_quantity: 5 }],
+      site_settings: null,
+    });
     const r = await quoteOrder(db, base);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
@@ -61,14 +65,23 @@ describe("quoteOrder", () => {
   });
 
   it("returns 409 total_changed when the displayed total is stale", async () => {
-    const db = fakeDb({ products: [product], product_variant_availability: [], site_settings: null });
+    const db = fakeDb({
+      products: [product],
+      product_variant_availability: [{ variant_id: "v1", available_quantity: 5 }],
+      site_settings: null,
+    });
     const r = await quoteOrder(db, { ...base, displayedTotal: 15 });
     expect(r).toMatchObject({ ok: false, status: 409, body: { error: "total_changed", subtotal: 20 } });
   });
 
   it("applies an active coupon", async () => {
     const coupon = { id: "c1", discount_type: "fixed", discount_value: 5, min_order_amount: null, expires_at: null, max_uses: null, used_count: 0 };
-    const db = fakeDb({ products: [product], product_variant_availability: [], site_settings: null, coupons: coupon });
+    const db = fakeDb({
+      products: [product],
+      product_variant_availability: [{ variant_id: "v1", available_quantity: 5 }],
+      site_settings: null,
+      coupons: coupon,
+    });
     const r = await quoteOrder(db, { ...base, couponCode: " save5 ", displayedTotal: 15 });
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.quote).toMatchObject({ discount: 5, couponId: "c1", netGoods: 15 });

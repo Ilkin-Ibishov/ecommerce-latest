@@ -1,7 +1,7 @@
 import { AddProductImageBody } from "@workspace/api-zod";
 import { requireTeam, guard } from "../middlewares/requireTeam";
 import { reportRequestError } from "../lib/observability";
-import { router, MAX_IMAGES_PER_PRODUCT, paramStr, productExists, getImageCount, getNextSortOrder } from "./product-images-shared";
+import { router, MAX_IMAGES_PER_PRODUCT, paramStr, productExists, getImageCount, getNextSortOrder, validateImageVariantId } from "./product-images-shared";
 import { zodErrorText } from "../lib/zod-error";
 
 // ---------------------------------------------------------------------------
@@ -25,7 +25,7 @@ router.get("/admin/products/:id/images", requireTeam, guard("GET /admin/products
 
   const { data, error } = await ctx.admin
     .from("product_images")
-    .select("id, product_id, url, alt_text, sort_order, source")
+    .select("id, product_id, variant_id, url, alt_text, sort_order, source")
     .eq("product_id", productId)
     .order("sort_order", { ascending: true });
 
@@ -61,13 +61,19 @@ router.post("/admin/products/:id/images", requireTeam, guard("POST /admin/produc
     res.status(400).json({ error: zodErrorText(parsed.error) });
     return;
   }
-  const { url, alt_text, source } = parsed.data;
+  const { url, alt_text, source, variant_id } = parsed.data;
   const resolvedSource = source ?? "paste";
+
+  const variantCheck = await validateImageVariantId(ctx.admin, productId, variant_id);
+  if (!variantCheck.ok) {
+    res.status(variantCheck.status).json({ error: variantCheck.error });
+    return;
+  }
 
   // Max images constraint
   const currentCount = await getImageCount(ctx.admin, productId);
   if (currentCount >= MAX_IMAGES_PER_PRODUCT) {
-    res.status(400).json({ error: "Maximum 5 images per product" });
+    res.status(400).json({ error: `Maximum ${MAX_IMAGES_PER_PRODUCT} images per product` });
     return;
   }
 
@@ -90,6 +96,7 @@ router.post("/admin/products/:id/images", requireTeam, guard("POST /admin/produc
     .from("product_images")
     .insert({
       product_id: productId,
+      variant_id: variantCheck.value,
       url,
       alt_text: alt_text ?? null,
       sort_order: sortOrder,

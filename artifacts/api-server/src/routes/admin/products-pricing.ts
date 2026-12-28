@@ -91,7 +91,8 @@ router.patch("/admin/products/:id/stock", requireTeam, guard("PATCH /admin/produ
   const { data: variants, error: varErr } = await ctx.admin
     .from("product_variants")
     .select("id, sku, on_hand")
-    .eq("product_id", rawId);
+    .eq("product_id", rawId)
+    .is("archived_at", null);
 
   if (varErr) {
     sendDbError(req, res, varErr);

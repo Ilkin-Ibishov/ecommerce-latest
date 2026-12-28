@@ -67,6 +67,7 @@ export const CATALOG_ROUTES: Record<string, string> = {
   "POST /admin/products/:id/images": "products.manage",
   // product-images-manage.ts
   "PATCH /admin/products/:id/images/reorder": "products.manage",
+  "PATCH /admin/products/:id/images/:imageId": "products.manage",
   "DELETE /admin/products/:id/images/:imageId": "products.manage",
   // product-images-barcode.ts
   "POST /admin/products/:id/images/barcode": "products.manage",

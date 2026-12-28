@@ -27,10 +27,13 @@ ProductDetail: {
   submitReview: "Rəy göndər",
   submittingReview: "Göndərilir…",
   anonymous: "Anonim",
+  variantUnavailable: "Bu kombinasiya mövcud deyil",
+  variantOutOfStock: "Bu seçim bitib. Başqa ölçü və ya rəng seçin.",
 },
 ProductCard: {
   outOfStock: "Stokda yoxdur",
   addToCart: "Səbətə əlavə et",
+  chooseOptions: "Seçim et",
   installment: "Ayda {amount} AZN — {months} aya",
   onlyLeft: "Yalnız {count} ədəd qalıb",
   sale: "ENDİRİM",

@@ -1,9 +1,14 @@
+import { z } from "zod";
 import { storeIdOf } from "../lib/store-scope";
 import { reportRequestError } from "../lib/observability";
 import { requireTeam, guard } from "../middlewares/requireTeam";
 import { validateAndUpload, AssetValidationError } from "../lib/asset-uploader";
 import { deleteOwnedObjectByUrl } from "../lib/object-storage";
-import { router, MAX_IMAGES_PER_PRODUCT, uploadProductImageMiddleware, paramStr, productExists, getImageCount, getNextSortOrder } from "./product-images-shared";
+import { router, MAX_IMAGES_PER_PRODUCT, uploadProductImageMiddleware, paramStr, productExists, getImageCount, getNextSortOrder, validateImageVariantId } from "./product-images-shared";
+
+const UploadVariantSchema = z.object({
+  variant_id: z.string().trim().min(1).pipe(z.string().uuid()).optional().nullable().or(z.literal("")),
+});
 
 // ---------------------------------------------------------------------------
 // 5.3 — Upload Route
@@ -30,10 +35,21 @@ router.post(
       return;
     }
 
+    const rawVariant = UploadVariantSchema.safeParse(req.body ?? {});
+    if (!rawVariant.success) {
+      res.status(400).json({ error: "Invalid variant_id" });
+      return;
+    }
+    const variantCheck = await validateImageVariantId(ctx.admin, productId, rawVariant.data.variant_id || null);
+    if (!variantCheck.ok) {
+      res.status(variantCheck.status).json({ error: variantCheck.error });
+      return;
+    }
+
     // Max images constraint (check before upload to avoid unnecessary upload)
     const currentCount = await getImageCount(ctx.admin, productId);
     if (currentCount >= MAX_IMAGES_PER_PRODUCT) {
-      res.status(400).json({ error: "Maximum 5 images per product" });
+      res.status(400).json({ error: `Maximum ${MAX_IMAGES_PER_PRODUCT} images per product` });
       return;
     }
 
@@ -58,6 +74,7 @@ router.post(
         .from("product_images")
         .insert({
           product_id: productId,
+          variant_id: variantCheck.value,
           url: result.url,
           alt_text: null,
           sort_order: sortOrder,

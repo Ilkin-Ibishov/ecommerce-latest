@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, act, waitFor, screen, cleanup } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Router } from "wouter";
+import { memoryLocation } from "wouter/memory-location";
 
 const toastCalls: Array<{ description?: unknown; variant?: unknown }> = [];
 vi.mock("@/hooks/use-toast", async (importOriginal) => {
@@ -89,5 +91,25 @@ describe("SF-02: Public cart validation, reload notice, and price<=0 filtering",
       </QueryClientProvider>,
     );
     expect(screen.queryByRole("button", { name: "ProductCard.addToCart" })).toBeNull();
+  });
+
+  it("ProductCard quick-add with several variants navigates to the product page and does not add to cart", () => {
+    toastCalls.length = 0;
+    const loc = memoryLocation({ path: "/en", record: true });
+    const qc = new QueryClient();
+    render(
+      <Router hook={loc.hook} searchHook={loc.searchHook}>
+        <QueryClientProvider client={qc}>
+          <CartProvider>
+            <ProductCard productId="p-multi" slug="multi-item" title="Multi" price={20} image={null} stock={5} locale="en" variantCount={3} />
+          </CartProvider>
+        </QueryClientProvider>
+      </Router>,
+    );
+    act(() => {
+      screen.getAllByRole("button")[0].click(); // first button in the card is quick-add
+    });
+    expect(loc.history).toContain("/en/products/multi-item");
+    expect(toastCalls.length).toBe(0);
   });
 });

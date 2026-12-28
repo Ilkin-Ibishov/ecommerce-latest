@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { ChevronDown, Package, X } from "lucide-react";
 import type { CartItem } from "@/lib/cart/context";
+import { cartItemKey } from "@/lib/cart/validation";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
@@ -71,8 +72,10 @@ export function CheckoutSummary({
         <div className="min-h-0 overflow-hidden">
           <div className="flex flex-col gap-5 pt-4">
             <ul className="flex flex-col gap-3.5">
-              {items.map((item) => (
-                <li key={item.product_id} className="grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3">
+              {items.map((item) => {
+                const lineKey = cartItemKey(item);
+                return (
+                <li key={lineKey} className="grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3">
                   <span className="size-14 overflow-hidden rounded-[10px] bg-secondary">
                     {item.image ? (
                       <img src={item.image} alt={item.title} loading="lazy" className="h-full w-full object-cover" />
@@ -84,13 +87,16 @@ export function CheckoutSummary({
                   </span>
                   <span className="flex min-w-0 flex-col gap-1">
                     <span className="line-clamp-2 text-sm leading-snug text-ink">{item.title}</span>
+                    {item.variant_label && (
+                      <span className="text-xs text-muted-foreground">{item.variant_label}</span>
+                    )}
                     {onUpdateQty ? (
                       <QuantityStepper
                         size="sm"
                         value={item.quantity}
                         canIncrease={item.quantity < 99}
-                        onDecrease={() => onUpdateQty(item.product_id, item.quantity - 1)}
-                        onIncrease={() => onUpdateQty(item.product_id, item.quantity + 1)}
+                        onDecrease={() => onUpdateQty(lineKey, item.quantity - 1)}
+                        onIncrease={() => onUpdateQty(lineKey, item.quantity + 1)}
                         className="w-fit"
                       />
                     ) : (
@@ -101,7 +107,7 @@ export function CheckoutSummary({
                     <span className="tabular text-sm font-semibold text-ink">{(item.price * item.quantity).toFixed(2)} AZN</span>
                     <button
                       type="button"
-                      onClick={() => onRemove(item.product_id)}
+                      onClick={() => onRemove(lineKey)}
                       aria-label={t("Aria.removeItem")}
                       className="-mr-2 flex size-11 items-center justify-center rounded-[10px] text-subtle transition-colors duration-[120ms] hover:bg-background hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-9"
                     >
@@ -109,7 +115,8 @@ export function CheckoutSummary({
                     </button>
                   </span>
                 </li>
-              ))}
+                );
+              })}
             </ul>
 
             {progress}

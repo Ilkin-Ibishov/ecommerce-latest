@@ -1,6 +1,6 @@
 import { INSTALLMENTS_ENABLED, INSTALLMENT_MONTHS } from "@/lib/features";
 import { useState, useRef } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Star } from "lucide-react";
 import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
@@ -8,6 +8,7 @@ import { getProxyUrl } from "@/lib/image-proxy";
 import { cn } from "@/lib/utils";
 import { toastCartAdd } from "@/hooks/use-toast";
 import { resolveProductStock } from "@/lib/stock-decision";
+import { needsOptionChoice } from "@/lib/storefront/option-choice";
 import { QuickViewModal } from "./QuickViewModal";
 import { ProductCardBadges } from "./product-card/ProductCardBadges";
 import { ProductCardActions } from "./product-card/ProductCardActions";
@@ -29,18 +30,22 @@ interface Props {
   brand?: string | null;
   productId?: string;
   headingLevel?: 2 | 3;
+  /** Active variant count from the availability rows; more than one means the size must be chosen on the page. */
+  variantCount?: number | null;
 }
 
 
 export default function ProductCard({
   slug, title, price, originalPrice, image, isOnSale, isDealOfDay,
-  stock, availableStock, available_quantity, locale, rating, ratingCount, brand, productId, headingLevel = 3,
+  stock, availableStock, available_quantity, locale, rating, ratingCount, brand, productId, headingLevel = 3, variantCount,
 }: Props) {
   const [added, setAdded] = useState(false);
   const [quickViewOpen, setQuickViewOpen] = useState(false);
   const quickViewTriggerRef = useRef<HTMLButtonElement>(null);
   const { addItem } = useCart();
+  const [, setLocation] = useLocation();
   const { t } = useI18n();
+  const productHref = `/${locale}/products/${slug}`;
   const { outOfStock, lowStock, effectiveStock } = resolveProductStock({
     stock,
     availableStock,
@@ -55,6 +60,10 @@ export default function ProductCard({
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (needsOptionChoice(variantCount)) {
+      setLocation(productHref);
+      return;
+    }
     if (!productId || outOfStock || !hasValidPrice) return;
     if (addItem({ product_id: productId, slug, title, price, image }, 1)) {
       toastCartAdd(t, title);
@@ -76,7 +85,7 @@ export default function ProductCard({
   return (
     <>
       <Link
-        href={`/${locale}/products/${slug}`}
+        href={productHref}
         className={cn(
           "product-card d-rise group relative flex flex-col gap-3 rounded-xl text-foreground",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4",
@@ -121,6 +130,7 @@ export default function ProductCard({
           ref={quickViewTriggerRef}
           canAdd={Boolean(productId) && !outOfStock && hasValidPrice}
           added={added}
+          chooseOptions={needsOptionChoice(variantCount)}
           onAdd={handleAddToCart}
           onQuickView={handleQuickView}
         />
@@ -165,6 +175,7 @@ export default function ProductCard({
       onClose={() => setQuickViewOpen(false)}
       triggerRef={quickViewTriggerRef}
       locale={locale}
+      variantCount={variantCount}
     />
     </>
   );

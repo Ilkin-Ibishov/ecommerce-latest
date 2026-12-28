@@ -127,6 +127,12 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST216: { status: 409, error: "product_not_sold_online" },
   ST217: { status: 409, error: "product_in_gift_box" },
   ST218: { status: 409, error: "gift_box_batch_open" },
+  // #754 Phase 4: variant lifecycle and image-variant ownership guards.
+  ST219: { status: 409, error: "variant_is_default" },
+  ST220: { status: 409, error: "variant_has_active_reservations" },
+  ST221: { status: 409, error: "variant_archived" },
+  ST222: { status: 409, error: "variant_archived" },
+  ST223: { status: 409, error: "image_variant_product_mismatch" },
   // S11 customer returns.
   ST160: { status: 400, error: "invalid_input" },
   ST161: { status: 409, error: "immutable_record" },
@@ -272,7 +278,7 @@ export function mapDbError(err: unknown, opts?: DbErrorOptions): MappedDbError {
     code && ST_ERROR_MAP[code]
       ? code
       : message
-        ? /\b((?:ST|OR|DL|CA|RB)0\d{2})\b/.exec(message)?.[1]
+        ? /\b((?:ST|OR|DL|CA|RB)\d{3})\b/.exec(message)?.[1]
         : undefined;
 
   if (stCode && ST_ERROR_MAP[stCode]) {
@@ -305,7 +311,7 @@ export function sendInternalError(
 export function extractDbErrorCode(err: unknown): string | undefined {
   const { code, message } = extractCode(err);
   if (code) return code;
-  if (message) return /\b((?:ST|OR|DL|CA|RB)0\d{2})\b/.exec(message)?.[1];
+  if (message) return /\b((?:ST|OR|DL|CA|RB)\d{3})\b/.exec(message)?.[1];
   return undefined;
 }
 

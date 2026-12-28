@@ -6,6 +6,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Link } from "wouter";
 import { ShoppingBag } from "lucide-react";
 import { useCart, type CartItem } from "@/lib/cart/context";
+import { cartItemKey } from "@/lib/cart/validation";
 import { useSettings } from "@/lib/settings/context";
 import { quoteDelivery, goodsTotal, orderTotal } from "@workspace/order-pricing";
 import { useStorefrontAuth } from "@/lib/auth/storefront-auth";
@@ -107,11 +108,14 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     if (!placed) saveCheckoutDraft({ form, ...deliveryForm.draft, details, pin });
   }, [placed, form, deliveryForm.draft.way, city, methodId, time, details, pin]);
 
-  // Refresh cart prices from the server to detect stale/changed prices
+  // Refresh cart prices from the server to detect stale/changed prices (M5: read latest items via ref).
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
   const [priceRefreshed, setPriceRefreshed] = useState(false);
   useEffect(() => {
     if (items.length === 0 || priceRefreshed) return;
-    const productIds = items.map((i) => i.product_id);
+    let cancelled = false;
+    const productIds = [...new Set(items.map((i) => i.product_id))];
     apiFetch("/products/prices", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -119,35 +123,36 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     })
       .then((r) => r.ok ? r.json() : null)
       .then((priceMap) => {
-        if (!priceMap) return;
-        for (const item of items) {
+        if (cancelled || !priceMap) return;
+        for (const item of itemsRef.current) {
+          const lineKey = cartItemKey(item);
           const server = priceMap[item.product_id];
-          if (!server || !Number.isFinite(Number(server.price)) || Number(server.price) <= 0) {
-            // Product no longer exists or has invalid price — remove from cart
-            removeItem(item.product_id);
-          } else if (server.available === null) {
-            // Non-tracked item is unlimited — do not remove and do not clamp its quantity; still apply a price change
-            if (server.price !== item.price) {
-              setPrice(item.product_id, server.price);
-            }
+          const vServer = item.variant_id && server?.variants ? server.variants[item.variant_id] : null;
+          if (item.variant_id && (!server || !vServer)) {
+            removeItem(lineKey);
+            continue;
+          }
+          const serverPrice = Number(vServer ? vServer.price : server?.price);
+          const serverAvail = vServer ? vServer.available : server?.available;
+          if (!server || !Number.isFinite(serverPrice) || serverPrice <= 0) {
+            removeItem(lineKey);
+          } else if (serverAvail === null) {
+            if (serverPrice !== item.price) setPrice(lineKey, serverPrice);
           } else {
-            const serverStock = typeof server.available === "number" ? server.available : server.stock;
+            const serverStock = typeof serverAvail === "number" ? serverAvail : server.stock;
             if (serverStock <= 0) {
-              removeItem(item.product_id);
+              removeItem(lineKey);
             } else {
-              if (server.price !== item.price) {
-                setPrice(item.product_id, server.price);
-              }
-              if (item.quantity > serverStock) {
-                updateQty(item.product_id, serverStock);
-              }
+              if (serverPrice !== item.price) setPrice(lineKey, serverPrice);
+              if (item.quantity > serverStock) updateQty(lineKey, serverStock);
             }
           }
         }
         setPriceRefreshed(true);
       })
       .catch(() => { /* non-blocking — checkout still works with local prices */ });
-  }, [items.length]);
+    return () => { cancelled = true; };
+  }, [items.length, priceRefreshed]);
 
   // #501: saved addresses; picking one fills the city, the address and the details.
   const addressBook = useCheckoutAddressBook(Boolean(user), (a) => {
@@ -300,7 +305,11 @@ export default function CheckoutPage({ locale }: { locale: string }) {
         },
         auth: "user",
         body: JSON.stringify({
-          items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity })),
+          items: items.map((i) => ({
+            product_id: i.product_id,
+            ...(i.variant_id ? { variant_id: i.variant_id } : {}),
+            quantity: i.quantity,
+          })),
           ...formWithoutPhone,
           ...(phoneLocked || justConfirmed ? {} : { customer_phone: effectivePhone }),
           delivery_address: orderAddress,
@@ -319,15 +328,29 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       const data = await res.json();
       if (!res.ok) {
         if (res.status === 409 && data.error === "total_changed") {
-          if (data.prices) {
+          if (data.prices || data.variant_prices) {
             for (const item of items) {
-              if (data.prices[item.product_id] !== undefined) {
-                setPrice(item.product_id, data.prices[item.product_id]);
+              const lineKey = cartItemKey(item);
+              if (item.variant_id && data.variant_prices) {
+                const vPrice = data.variant_prices[item.variant_id];
+                if (vPrice === undefined) {
+                  removeItem(lineKey);
+                } else {
+                  setPrice(lineKey, vPrice);
+                }
+              } else if (data.prices?.[item.product_id] !== undefined) {
+                setPrice(lineKey, data.prices[item.product_id]);
               }
             }
           }
           await refreshSettings();
           setError(t("Checkout.totalChanged").replace("{amount}", Number(data.total).toFixed(2)));
+          return;
+        }
+        // #754 H1: a variant was archived after it went into the cart.
+        if (res.status === 409 && data.error === "variant_archived" && typeof data.product_id === "string") {
+          removeItem(cartItemKey({ product_id: data.product_id, variant_id: typeof data.variant_id === "string" ? data.variant_id : null }));
+          setError(t("Checkout.productNoLongerSold"));
           return;
         }
         // #658: the product was hidden or archived after it went into the cart.

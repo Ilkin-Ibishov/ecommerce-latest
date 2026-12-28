@@ -587,6 +587,44 @@ export const ProductWriteInputBarcodeSource = {
   internal: 'internal',
 } as const;
 
+export type ProductWriteInputVariantsItem = {
+  /** @maxItems 3 */
+  option_values?: string[];
+  /** @maxLength 64 */
+  sku?: string | null;
+  /** @maxLength 64 */
+  barcode?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 9999999
+     */
+  price: number;
+  /**
+     * @minimum 0
+     * @maximum 9999999
+     */
+  cost_price: number;
+  cost_is_free?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  stock?: number;
+  /** @maxLength 20 */
+  unit_of_measure?: string;
+  track_stock?: boolean;
+};
+
+export interface CreateProductOptionTypeRequest {
+  /**
+     * @minLength 1
+     * @maxLength 50
+     */
+  name: string;
+  /** @maxItems 50 */
+  values?: string[];
+}
+
 export interface ProductWriteInput {
   sku?: string | null;
   /** @maxLength 64 */
@@ -649,6 +687,16 @@ export interface ProductWriteInput {
   /** At most one category (S12b, one category per product); an empty list leaves the product without one */
   category_ids?: string[];
   specs?: ProductSpecInput[];
+  /**
+     * Option definitions created with a new product (#754). Ignored on update.
+     * @maxItems 3
+     */
+  option_types?: CreateProductOptionTypeRequest[];
+  /**
+     * Initial variants created with a new product (#754). Row 0 becomes the default variant.
+     * @maxItems 50
+     */
+  variants?: ProductWriteInputVariantsItem[];
 }
 
 export interface UpdateProductPriceRequest {
@@ -4013,6 +4061,43 @@ export interface UpdateVariantRequest {
      * @maxLength 20
      */
   pack_unit?: string;
+  /** @maxItems 20 */
+  option_value_ids?: string[];
+}
+
+export interface ProductOptionValue {
+  id: string;
+  value: string;
+  sort_order: number;
+}
+
+export interface ProductOptionType {
+  id: string;
+  name: string;
+  sort_order: number;
+  values: ProductOptionValue[];
+}
+
+export interface VariantOptionBadge {
+  option_type_id: string;
+  option_type_name: string;
+  option_value_id: string;
+  value: string;
+}
+
+export type ProductVariantsResponseVariantsItem = { [key: string]: unknown };
+
+export interface ProductVariantsResponse {
+  variants: ProductVariantsResponseVariantsItem[];
+  option_types: ProductOptionType[];
+}
+
+export interface CreateProductOptionValueRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  value: string;
 }
 
 export type AdjustStockRequestReason = typeof AdjustStockRequestReason[keyof typeof AdjustStockRequestReason];
@@ -4157,12 +4242,17 @@ export interface AddProductImageRequest {
   /** @maxLength 300 */
   alt_text?: string | null;
   source?: AddProductImageRequestSource;
+  variant_id?: string | null;
+}
+
+export interface UpdateProductImageRequest {
+  variant_id: string | null;
 }
 
 export interface ReorderProductImagesRequest {
   /**
      * @minItems 1
-     * @maxItems 5
+     * @maxItems 20
      */
   image_ids: string[];
 }
@@ -5363,6 +5453,16 @@ export type UpdatePage200 = { [key: string]: unknown };
 export type UpsertPageTranslation200 = { [key: string]: unknown };
 
 export type AddProductImage201 = { [key: string]: unknown };
+
+export type UpdateProductImage200 = {
+  id: string;
+  product_id: string;
+  variant_id: string | null;
+  url: string;
+  alt_text?: string | null;
+  sort_order: number;
+  source: string;
+};
 
 export type ReorderProductImages200 = { [key: string]: unknown };
 

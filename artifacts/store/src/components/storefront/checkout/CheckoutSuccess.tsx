@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { orderNo } from "@workspace/common";
 import { Link } from "wouter";
-import type { CartItem } from "@/lib/cart/context";
+import { cartItemKey, type CartItem } from "@/lib/cart/validation";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import CheckoutSteps from "@/components/storefront/CheckoutSteps";
@@ -120,9 +120,10 @@ export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = nu
             </h2>
             <ul className="divide-y divide-border">
               {items.map((item) => (
-                <li key={item.product_id} className="flex items-baseline justify-between gap-3 py-2.5 text-sm">
+                <li key={cartItemKey(item)} className="flex items-baseline justify-between gap-3 py-2.5 text-sm">
                   <span className="min-w-0 text-ink">
-                    {item.title}{" "}
+                    {item.title}
+                    {item.variant_label ? <span className="text-muted-foreground"> · {item.variant_label}</span> : null}{" "}
                     <span className="tabular text-muted-foreground">×{item.quantity}</span>
                   </span>
                   <span className="tabular shrink-0 font-medium text-ink">

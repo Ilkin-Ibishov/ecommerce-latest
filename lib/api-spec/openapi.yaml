@@ -7066,7 +7066,173 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/products/{id}/options:
+    post:
+      operationId: createProductOptionType
+      tags: [inventory]
+      summary: Create an option type (and optional values) for a product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProductOptionTypeRequest"
+      responses:
+        "201":
+          description: Option type created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductOptionType"
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Option type already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/options/{optionTypeId}/values:
+    post:
+      operationId: createProductOptionValue
+      tags: [inventory]
+      summary: Add a value to a product option type
+      parameters:
+        - name: optionTypeId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProductOptionValueRequest"
+      responses:
+        "201":
+          description: Option value created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductOptionValue"
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Option type not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Option value already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/options/{optionTypeId}:
+    delete:
+      operationId: deleteProductOptionType
+      tags: [inventory]
+      summary: Delete an unused product option type
+      parameters:
+        - name: optionTypeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Option type deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Option type not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Option type is used by a variant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/option-values/{valueId}:
+    delete:
+      operationId: deleteProductOptionValue
+      tags: [inventory]
+      summary: Delete an unused product option value
+      parameters:
+        - name: valueId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Option value deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Option value not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Option value is used by a variant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/products/{id}/variants:
+    get:
+      operationId: listProductVariants
+      tags: [inventory]
+      summary: List variants and option types for a product
+      description: Optional query param `include_archived=false` excludes archived variants; defaults to including archived variants so admin can restore them.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Product variants and option types
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductVariantsResponse"
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     post:
       operationId: createVariant
       tags: [inventory]
@@ -7102,6 +7268,96 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: Not an administrator
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/variants/{id}/set-default:
+    post:
+      operationId: setDefaultVariant
+      tags: [inventory]
+      summary: Atomically mark an active variant as the product's default and sync products.price
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Default variant switched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Variant not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Variant is archived
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/variants/{id}/archive:
+    post:
+      operationId: archiveVariant
+      tags: [inventory]
+      summary: Archive a non-default variant with no active reservations
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Variant archived
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Variant not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Variant is default or has active reservations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/variants/{id}/restore:
+    post:
+      operationId: restoreVariant
+      tags: [inventory]
+      summary: Restore an archived variant back to active
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Variant restored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Variant not found
           content:
             application/json:
               schema:
@@ -7305,7 +7561,7 @@ paths:
     post:
       operationId: addProductImage
       tags: [products]
-      summary: Attach an HTTPS image URL to a product (max 5 images)
+      summary: Attach an HTTPS image URL to a product (max 20 images)
       parameters:
         - name: id
           in: path
@@ -7334,6 +7590,74 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Image already attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/{id}/images/{imageId}:
+    patch:
+      operationId: updateProductImage
+      tags: [products]
+      summary: Assign or clear the variant link of a product image
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: imageId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProductImageRequest"
+      responses:
+        "200":
+          description: Image updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  product_id:
+                    type: string
+                  variant_id:
+                    type: string
+                    nullable: true
+                  url:
+                    type: string
+                  alt_text:
+                    type: string
+                    nullable: true
+                  sort_order:
+                    type: integer
+                  source:
+                    type: string
+                required: [id, product_id, variant_id, url, sort_order, source]
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Product, image, or variant not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Variant belongs to a different product
           content:
             application/json:
               schema:
@@ -9740,6 +10064,56 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ProductSpecInput"
+        option_types:
+          type: array
+          maxItems: 3
+          description: Option definitions created with a new product (#754). Ignored on update.
+          items:
+            $ref: "#/components/schemas/CreateProductOptionTypeRequest"
+        variants:
+          type: array
+          maxItems: 50
+          description: Initial variants created with a new product (#754). Row 0 becomes the default variant.
+          items:
+            type: object
+            properties:
+              option_values:
+                type: array
+                maxItems: 3
+                items:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+              sku:
+                type: string
+                nullable: true
+                maxLength: 64
+              barcode:
+                type: string
+                nullable: true
+                maxLength: 64
+              price:
+                type: number
+                minimum: 0
+                maximum: 9999999
+              cost_price:
+                type: number
+                minimum: 0
+                maximum: 9999999
+              cost_is_free:
+                type: boolean
+              stock:
+                type: integer
+                minimum: 0
+                maximum: 999999
+              unit_of_measure:
+                type: string
+                maxLength: 20
+              track_stock:
+                type: boolean
+            required:
+              - price
+              - cost_price
       required:
         - slug
         - price
@@ -14335,6 +14709,96 @@ components:
           type: string
           minLength: 1
           maxLength: 20
+        option_value_ids:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+
+    ProductOptionValue:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        value:
+          type: string
+        sort_order:
+          type: integer
+      required: [id, value, sort_order]
+
+    ProductOptionType:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        sort_order:
+          type: integer
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductOptionValue"
+      required: [id, name, sort_order, values]
+
+    VariantOptionBadge:
+      type: object
+      properties:
+        option_type_id:
+          type: string
+          format: uuid
+        option_type_name:
+          type: string
+        option_value_id:
+          type: string
+          format: uuid
+        value:
+          type: string
+      required: [option_type_id, option_type_name, option_value_id, value]
+
+    ProductVariantsResponse:
+      type: object
+      properties:
+        variants:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        option_types:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductOptionType"
+      required: [variants, option_types]
+
+    CreateProductOptionTypeRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        values:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+      required:
+        - name
+
+    CreateProductOptionValueRequest:
+      type: object
+      properties:
+        value:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+        - value
 
     AdjustStockRequest:
       type: object
@@ -14489,8 +14953,22 @@ components:
         source:
           type: string
           enum: [search, barcode, paste, upload]
+        variant_id:
+          type: string
+          format: uuid
+          nullable: true
       required:
         - url
+
+    UpdateProductImageRequest:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+        - variant_id
 
     ReorderProductImagesRequest:
       type: object
@@ -14498,7 +14976,7 @@ components:
         image_ids:
           type: array
           minItems: 1
-          maxItems: 5
+          maxItems: 20
           items:
             type: string
             format: uuid
