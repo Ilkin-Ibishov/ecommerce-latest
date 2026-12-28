@@ -84,8 +84,18 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
       captureEvent("product_viewed", { product_id: data.id, slug, price: data.price });
 
       const categoryId = (data.product_categories as any[])?.[0]?.category_id;
+      void Promise.resolve(selectApprovedComments(supabase, data.id))
+        .then((res) => {
+          if (!cancelled && Array.isArray(res?.data)) {
+            const approvedComments = res.data;
+            setProduct((prev: any) =>
+              prev && prev.id === data.id ? { ...prev, _comments: approvedComments } : prev,
+            );
+          }
+        })
+        .catch(() => undefined);
+
       const secondaryPromise = Promise.all([
-        Promise.resolve(selectApprovedComments(supabase, data.id)).catch(() => ({ data: [] })),
         apiFetch(`/products/${data.id}/specs`).then((r) => r.ok ? r.json() : []).catch(() => []),
         apiFetch(`/products/${data.id}/related`).then((r) => r.ok ? r.json() : [])
           .then((list) => withFromPrice(supabase, Array.isArray(list) ? list : [])).catch(() => []),
@@ -103,7 +113,7 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
             .catch(() => null)
         : Promise.resolve(null);
 
-      const [commentsRes, specsRes, relatedRes, availRes] = await secondaryPromise;
+      const [specsRes, relatedRes, availRes] = await secondaryPromise;
       if (!cancelled) {
         const hasUnlimited = (availRes.data ?? []).some((r: any) => r.available_quantity === null);
         const totalAvail = hasUnlimited
@@ -121,7 +131,6 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
                 available_quantity: effectiveStock,
                 availableStock: effectiveStock,
                 _availabilityRows: Array.isArray(availRes.data) ? availRes.data : [],
-                _comments: commentsRes.data ?? [],
                 _specs: Array.isArray(specsRes) ? specsRes : [],
                 _related: Array.isArray(relatedRes) ? relatedRes : [],
               }
