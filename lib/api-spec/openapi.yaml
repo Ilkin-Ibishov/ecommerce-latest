@@ -15359,7 +15359,8 @@ components:
       properties:
         method:
           type: string
-          enum: [cash, card, card_to_card, debt]
+          enum: [cash, card, card_to_card, debt, write_off]
+          description: write_off is no money, the part that came off a debt the owner wrote off (#807)
         amount:
           type: number
       required: [method, amount]

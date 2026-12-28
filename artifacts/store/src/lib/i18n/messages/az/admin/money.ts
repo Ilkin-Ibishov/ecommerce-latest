@@ -73,6 +73,7 @@ export default {
     commissionRate: "Komissiya: {pct}%",
     cardDaysTitle: "Kart günləri",
     refundDebt: "Müştərinin borcundan silinən",
+    refundWriteOff: "Silinmiş borcdan çıxılan",
     returnedGoods: "Qaytarılan mallar",
     returnedFees: "Qaytarılan çatdırılma haqqı",
     moneyBackTitle: "Qaytarmalara geri verilən pul",

@@ -73,6 +73,7 @@ export default {
     commissionRate: "Commission: {pct}%",
     cardDaysTitle: "Card days",
     refundDebt: "Taken off the customer's debt",
+    refundWriteOff: "Taken off the written-off debt",
     returnedGoods: "Returned goods",
     returnedFees: "Delivery fees given back",
     moneyBackTitle: "Money given back on returns",

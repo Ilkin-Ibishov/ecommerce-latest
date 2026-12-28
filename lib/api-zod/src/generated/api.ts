@@ -6599,7 +6599,7 @@ export const ListCustomerReturnsResponseItem = zod.object({
   "reject_reason": zod.string().nullish(),
   "exchange_sale_id": zod.string().nullish().describe('#349. The new till sale that settled this return as an exchange, with no money out'),
   "exchange_needs": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional().describe('#349. For a waiting till return, what a new sale must take, per way of paying, for the return to post as an exchange with no owner'),
   "lines": zod.array(zod.object({
@@ -6613,7 +6613,7 @@ export const ListCustomerReturnsResponseItem = zod.object({
   "refund_amount": zod.number()
 })).optional(),
   "refunds": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional(),
   "replayed": zod.boolean().optional()
@@ -6706,7 +6706,7 @@ export const PreviewCustomerReturnResponse = zod.object({
   "waits_for_owner": zod.boolean(),
   "lines": zod.array(zod.record(zod.string(), zod.unknown())).optional(),
   "refunds": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 }))
 })
@@ -6739,7 +6739,7 @@ export const GetCustomerReturnResponse = zod.object({
   "reject_reason": zod.string().nullish(),
   "exchange_sale_id": zod.string().nullish().describe('#349. The new till sale that settled this return as an exchange, with no money out'),
   "exchange_needs": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional().describe('#349. For a waiting till return, what a new sale must take, per way of paying, for the return to post as an exchange with no owner'),
   "lines": zod.array(zod.object({
@@ -6753,7 +6753,7 @@ export const GetCustomerReturnResponse = zod.object({
   "refund_amount": zod.number()
 })).optional(),
   "refunds": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional(),
   "replayed": zod.boolean().optional()
@@ -6788,7 +6788,7 @@ export const ApproveCustomerReturnResponse = zod.object({
   "reject_reason": zod.string().nullish(),
   "exchange_sale_id": zod.string().nullish().describe('#349. The new till sale that settled this return as an exchange, with no money out'),
   "exchange_needs": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional().describe('#349. For a waiting till return, what a new sale must take, per way of paying, for the return to post as an exchange with no owner'),
   "lines": zod.array(zod.object({
@@ -6802,7 +6802,7 @@ export const ApproveCustomerReturnResponse = zod.object({
   "refund_amount": zod.number()
 })).optional(),
   "refunds": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional(),
   "replayed": zod.boolean().optional()
@@ -6844,7 +6844,7 @@ export const ExchangeCustomerReturnResponse = zod.object({
   "reject_reason": zod.string().nullish(),
   "exchange_sale_id": zod.string().nullish().describe('#349. The new till sale that settled this return as an exchange, with no money out'),
   "exchange_needs": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional().describe('#349. For a waiting till return, what a new sale must take, per way of paying, for the return to post as an exchange with no owner'),
   "lines": zod.array(zod.object({
@@ -6858,7 +6858,7 @@ export const ExchangeCustomerReturnResponse = zod.object({
   "refund_amount": zod.number()
 })).optional(),
   "refunds": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional(),
   "replayed": zod.boolean().optional()
@@ -6901,7 +6901,7 @@ export const RejectCustomerReturnResponse = zod.object({
   "reject_reason": zod.string().nullish(),
   "exchange_sale_id": zod.string().nullish().describe('#349. The new till sale that settled this return as an exchange, with no money out'),
   "exchange_needs": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional().describe('#349. For a waiting till return, what a new sale must take, per way of paying, for the return to post as an exchange with no owner'),
   "lines": zod.array(zod.object({
@@ -6915,7 +6915,7 @@ export const RejectCustomerReturnResponse = zod.object({
   "refund_amount": zod.number()
 })).optional(),
   "refunds": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional(),
   "replayed": zod.boolean().optional()

@@ -6,6 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
+/**
+ * write_off is no money, the part that came off a debt the owner wrote off (#807)
+ */
 export type CustomerReturnRefundMethod = typeof CustomerReturnRefundMethod[keyof typeof CustomerReturnRefundMethod];
 
 
@@ -14,4 +17,5 @@ export const CustomerReturnRefundMethod = {
   card: 'card',
   card_to_card: 'card_to_card',
   debt: 'debt',
+  write_off: 'write_off',
 } as const;

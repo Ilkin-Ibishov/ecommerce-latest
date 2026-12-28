@@ -1546,7 +1546,7 @@ constraint | customer_return_lines.customer_return_lines_return_id_fkey | FOREIG
 constraint | customer_return_lines.customer_return_lines_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | customer_return_lines.customer_return_lines_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE RESTRICT
 constraint | customer_return_refunds.customer_return_refunds_amount_check | CHECK ((amount > (0)::numeric))
-constraint | customer_return_refunds.customer_return_refunds_method_check | CHECK ((method = ANY (ARRAY['cash'::text, 'card'::text, 'card_to_card'::text, 'debt'::text])))
+constraint | customer_return_refunds.customer_return_refunds_method_check | CHECK ((method = ANY (ARRAY['cash'::text, 'card'::text, 'card_to_card'::text, 'debt'::text, 'write_off'::text])))
 constraint | customer_return_refunds.customer_return_refunds_method_key | UNIQUE (return_id, method)
 constraint | customer_return_refunds.customer_return_refunds_pkey | PRIMARY KEY (id)
 constraint | customer_return_refunds.customer_return_refunds_return_id_fkey | FOREIGN KEY (store_id, return_id) REFERENCES public.customer_returns(store_id, id) ON DELETE RESTRICT
@@ -5254,6 +5254,8 @@ DECLARE
   v_take numeric(12,2);
   v_cash_extra numeric(12,2) := 0;
   v_m text;
+  v_settled numeric(12,2);
+  v_wo numeric(12,2);
 BEGIN
   SELECT cs.customer_id INTO v_customer FROM public.counter_sales cs WHERE cs.id = p_sale;
   FOREACH v_m IN ARRAY ARRAY['debt', 'card', 'card_to_card', 'cash'] LOOP
@@ -5262,7 +5264,9 @@ BEGIN
     SELECT COALESCE(sum(rf.amount), 0) INTO v_prior
     FROM public.customer_return_refunds rf
     JOIN public.customer_returns r ON r.id = rf.return_id
-    WHERE r.sale_id = p_sale AND r.status = 'posted' AND rf.method = v_m;
+    -- #807: the debt leg is used up by both what lowered the debt and what came off a written-off debt.
+    WHERE r.sale_id = p_sale AND r.status = 'posted'
+      AND (rf.method = v_m OR (v_m = 'debt' AND rf.method = 'write_off'));
     v_take := LEAST(v_rem, GREATEST(v_leg - v_prior, 0));
     IF v_m = 'debt' AND v_take > 0 THEN
       -- Rules §5: only the debt still owed is lowered; what the customer already repaid goes back as money.
@@ -5272,6 +5276,28 @@ BEGIN
         SELECT d.balance INTO v_balance
         FROM public.counter_customer_debts(public.default_store_id(), v_customer) d;
         v_take := LEAST(v_take, GREATEST(COALESCE(v_balance, 0), 0));
+      END IF;
+    END IF;
+    IF v_m = 'debt' AND v_customer IS NOT NULL THEN
+      -- #807 (§5): a write-off is no payment, so the debt leg's settled part comes off the customer's write-offs
+      -- first (no money, no debt entry): their unreversed write-offs less what earlier returns already took off them.
+      -- Only what is left of the settled part was repaid and goes back as money (cash, below).
+      v_settled := GREATEST(v_leg - v_prior, 0) - v_take;
+      SELECT
+        (SELECT COALESCE(sum(e.amount), 0) FROM public.counter_debt_entries e
+         WHERE e.customer_id = v_customer AND e.kind = 'write_off'
+           AND NOT EXISTS (SELECT 1 FROM public.counter_debt_entries x WHERE x.reverses_entry_id = e.id))
+        - (SELECT COALESCE(sum(rf.amount), 0) FROM public.customer_return_refunds rf
+           JOIN public.customer_returns r ON r.id = rf.return_id
+           JOIN public.counter_sales cs ON cs.id = r.sale_id
+           WHERE cs.customer_id = v_customer AND r.status = 'posted' AND rf.method = 'write_off')
+      INTO v_wo;
+      v_wo := LEAST(v_rem - v_take, v_settled, GREATEST(v_wo, 0));
+      IF v_wo > 0 THEN
+        method := 'write_off';
+        amount := v_wo;
+        RETURN NEXT;
+        v_rem := v_rem - v_wo;
       END IF;
     END IF;
     IF v_take > 0 THEN
@@ -7084,6 +7110,7 @@ AS $function$
   FROM public.customer_returns r
   CROSS JOIN LATERAL public.counter_return_split(r.sale_id, r.refund_total) s
   WHERE r.id = p_return AND r.store_id = public.default_store_id() AND r.source = 'counter_sale'
+    AND s.method <> 'write_off' -- #807: no money goes out for the written-off part, so it needs nothing back
 $function$
 
 function | find_auth_user_id_by_email(p_email text) | CREATE OR REPLACE FUNCTION public.find_auth_user_id_by_email(p_email text)
@@ -7668,6 +7695,14 @@ AS $function$
       AND e.kind = 'write_off' AND e.created_at >= b.t0 AND e.created_at < b.t1
       AND NOT EXISTS (SELECT 1 FROM public.counter_debt_entries r
                       WHERE r.store_id = b.store_id AND r.reverses_entry_id = e.id)
+    UNION ALL
+    -- #807 (§5): goods back on a return of a written-off debt sale take that part off the loss, on the return's day.
+    SELECT COALESCE(cr.resolved_by, cr.created_by), 'debt_write_off'::text, NULL::text, 0::numeric, -rf.amount
+    FROM public.customer_return_refunds rf
+    JOIN public.customer_returns cr ON cr.id = rf.return_id
+    CROSS JOIN bounds b
+    WHERE rf.store_id = b.store_id AND rf.method = 'write_off' AND cr.status = 'posted'
+      AND cr.posted_at >= b.t0 AND cr.posted_at < b.t1
   ), all_rows AS (
     SELECT m.actor_id, m.kind, m.reason, m.units, m.value FROM moves m
     UNION ALL SELECT v.actor_id, v.kind, v.reason, v.units, v.value FROM voids v
@@ -8915,6 +8950,13 @@ BEGIN
   FROM public.counter_debt_entries e
   WHERE e.store_id = v_store AND e.kind = 'write_off' AND public.money_day(e.created_at) BETWEEN p_from AND p_to
     AND NOT EXISTS (SELECT 1 FROM public.counter_debt_entries r WHERE r.store_id = v_store AND r.reverses_entry_id = e.id);
+  -- #807 (§5): a return of a written-off debt sale gives no money back for that part; the goods came back, so the
+  -- return's write_off refund takes it off the write-off loss on the return's day.
+  v_debt_wo := v_debt_wo - (
+    SELECT COALESCE(sum(rf.amount), 0) FROM public.customer_return_refunds rf
+    JOIN public.customer_returns cr ON cr.id = rf.return_id
+    WHERE rf.store_id = v_store AND rf.method = 'write_off' AND cr.status = 'posted'
+      AND public.money_day(cr.posted_at) BETWEEN p_from AND p_to);
 
   -- Commission is a cost of the day the card money was taken: a payout's commission is split over the days it covers;
   -- card money not received yet (or from before the bank was started) is estimated at the rate, day by day.
@@ -10199,7 +10241,9 @@ BEGIN
      OR EXISTS (SELECT 1 FROM public.customer_returns r WHERE r.sale_id = v_new.id AND r.status <> 'rejected') THEN
     RAISE EXCEPTION 'Sale % already settled an exchange or has a return', v_new.sale_number USING ERRCODE = 'ST181';
   END IF;
-  FOR v_need IN SELECT s.method, s.amount FROM public.counter_return_split(v_old.id, v_r.refund_total) s LOOP
+  -- #807: the written-off part gives no money back, so the new sale needs nothing for it.
+  FOR v_need IN SELECT s.method, s.amount FROM public.counter_return_split(v_old.id, v_r.refund_total) s
+                WHERE s.method <> 'write_off' LOOP
     SELECT COALESCE(sum(p.amount), 0) INTO v_paid
     FROM public.counter_sale_payments p WHERE p.sale_id = v_new.id AND p.method = v_need.method;
     IF v_paid < v_need.amount
@@ -12316,6 +12360,20 @@ BEGIN
   SELECT e.* INTO v_entry FROM public.counter_debt_entries e WHERE e.id = p_entry_id AND e.store_id = v_store;
   IF NOT FOUND OR v_entry.kind IN ('reversal', 'return')
      OR EXISTS (SELECT 1 FROM public.counter_debt_entries r WHERE r.reverses_entry_id = p_entry_id) THEN
+    RAISE EXCEPTION 'Debt entry % cannot be reversed', p_entry_id USING ERRCODE = 'ST092';
+  END IF;
+  -- #807: a write-off that returns already took off (goods back) cannot be reversed past that, or the loss would go
+  -- below zero and the customer would owe for goods they gave back.
+  IF v_entry.kind = 'write_off' AND (
+       SELECT COALESCE(sum(e.amount), 0) FROM public.counter_debt_entries e
+       WHERE e.store_id = v_store AND e.customer_id = v_entry.customer_id AND e.kind = 'write_off' AND e.id <> p_entry_id
+         AND NOT EXISTS (SELECT 1 FROM public.counter_debt_entries x WHERE x.reverses_entry_id = e.id)
+     ) < (
+       SELECT COALESCE(sum(rf.amount), 0) FROM public.customer_return_refunds rf
+       JOIN public.customer_returns r ON r.id = rf.return_id
+       JOIN public.counter_sales cs ON cs.id = r.sale_id
+       WHERE rf.store_id = v_store AND cs.customer_id = v_entry.customer_id AND r.status = 'posted'
+         AND rf.method = 'write_off') THEN
     RAISE EXCEPTION 'Debt entry % cannot be reversed', p_entry_id USING ERRCODE = 'ST092';
   END IF;
   INSERT INTO public.counter_debt_entries (store_id, customer_id, kind, amount, reason, reverses_entry_id, actor_id)

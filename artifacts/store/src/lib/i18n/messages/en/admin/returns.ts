@@ -41,6 +41,7 @@ const part = {
     refundCard: "Card",
     refundCardToCard: "Card to card",
     refundDebt: "Lowers the customer's debt",
+    refundWriteOff: "Comes off the written-off debt, no money back",
     feeIncluded: "Includes the delivery fee of {n} AZN: the whole order came back.",
     waitsForOwner: "This return will await approval. Stock and money move only then.",
     movesAtApproval: "Stock and money move when it is approved.",

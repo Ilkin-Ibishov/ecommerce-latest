@@ -8,6 +8,7 @@
 import type { CustomerReturnRefundMethod } from './customerReturnRefundMethod';
 
 export interface CustomerReturnRefund {
+  /** write_off is no money, the part that came off a debt the owner wrote off (#807) */
   method: CustomerReturnRefundMethod;
   amount: number;
 }

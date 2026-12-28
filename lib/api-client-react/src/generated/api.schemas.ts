@@ -4500,6 +4500,9 @@ export interface RejectCustomerReturnRequest {
   reason: string;
 }
 
+/**
+ * write_off is no money, the part that came off a debt the owner wrote off (#807)
+ */
 export type CustomerReturnRefundMethod = typeof CustomerReturnRefundMethod[keyof typeof CustomerReturnRefundMethod];
 
 
@@ -4508,9 +4511,11 @@ export const CustomerReturnRefundMethod = {
   card: 'card',
   card_to_card: 'card_to_card',
   debt: 'debt',
+  write_off: 'write_off',
 } as const;
 
 export interface CustomerReturnRefund {
+  /** write_off is no money, the part that came off a debt the owner wrote off (#807) */
   method: CustomerReturnRefundMethod;
   amount: number;
 }
