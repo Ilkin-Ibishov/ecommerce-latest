@@ -3,7 +3,7 @@ import { DeliverySettingSwitch } from "./DeliverySettingSwitch";
 
 /**
  * #287 G3: the gift module's two store switches (store_settings), saved at once like the delivery switches.
- * Both are off unless the owner turns them on (docs/design-notes/gift-flow-287.md).
+ * Both are off unless the owner turns them on (docs/archive/design-notes/gift-flow-287.md).
  */
 export function GiftOrdersSection() {
   const { t } = useI18n();

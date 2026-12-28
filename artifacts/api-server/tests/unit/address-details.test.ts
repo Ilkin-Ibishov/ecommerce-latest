@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { addressArg, addressDetailsOf } from "../../src/lib/address-details";
 
-// #500 (docs/design-notes/delivery-v2-phase-2.md §3.4): the address details sent to and read from an order.
+// #500 (docs/archive/design-notes/delivery-v2-phase-2.md §3.4): the address details sent to and read from an order.
 describe("addressArg", () => {
   it("keeps only filled details, trimmed", () => {
     expect(addressArg({ building: " 12A ", entrance: "  ", floor: null, landmark: "Metro" }))

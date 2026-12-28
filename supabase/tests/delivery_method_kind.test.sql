@@ -1,4 +1,4 @@
--- #492 (docs/design-notes/delivery-v2-phase-1.md §3): a delivery method's kind, its default carrier, the copy on the
+-- #492 (docs/archive/design-notes/delivery-v2-phase-1.md §3): a delivery method's kind, its default carrier, the copy on the
 -- order and the lock while open orders exist (DL043). Ids use the prefix 00000000-0000-4000-8000-000004920. Every row is
 -- rolled back.
 begin;

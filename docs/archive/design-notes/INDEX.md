@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-76 files. The subject column is the file's own first sentence, so a
+80 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -25,12 +25,16 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`custom-domains.md`](custom-domains.md) | Custom shop domains in v1 | A shop owner connects a domain they own, such as `gulnar.az`, to their store. | 5 KB |
 | [`delivery-cost-at-confirmation.md`](delivery-cost-at-confirmation.md) | Design note: delivery cost agreed at confirmation | (`docs/knowledgebase/supabase-projects.md`). | 14 KB |
 | [`delivery-fee.md`](delivery-fee.md) | Design note: delivery fee as a shop setting | `discount_azn`, `total_azn` and **no `subtotal_azn`**. | 16 KB |
+| [`delivery-v2-phase-1.md`](delivery-v2-phase-1.md) | Design note: delivery v2, phase 1 (epic #515, first issue #492) | Epic #515 reworks delivery so that every store, with or without its own courier, can finish a delivery order. | 15 KB |
+| [`delivery-v2-phase-2.md`](delivery-v2-phase-2.md) | Design note: delivery v2, phase 2 (epic #515, issues #500 to #505) | Phase 2 of epic #515 gives an order a precise address: details (entrance, floor), a saved address book, a Google Maps pin, map links by coordinates, address cha | 7 KB |
 | [`delivery-v2-phase-3.md`](delivery-v2-phase-3.md) | Design note: delivery v2, phase 3 (epic #515, issues #506 and #508) | Phase 3 lets a customer say how and when they get an order, and keeps the promised dates on it. | 4 KB |
 | [`design-d-full-rollout.md`](design-d-full-rollout.md) | Design D full rollout (latest canvas, all surfaces) | Goal: bring the whole product to the owner's latest "E-commerce UI Redesign" canvas (local copy `Documents\Claude\ecommerce-design\01-E-commerce-UI-Redesign`, v | 6 KB |
 | [`design-system-m1.md`](design-system-m1.md) | Design note: M1, design tokens and primitives (#282, epic #288) | Give the storefront and admin one token layer that matches the approved base theme "D", without rewriting pages. | 3 KB |
 | [`evolution-whatsapp.md`](evolution-whatsapp.md) | Design note: self-hosted Evolution API for WhatsApp | Replaces paid UltraMsg (\$39/store/month) with a self-hosted Evolution API v2 service on Railway so the platform and each store can send WhatsApp messages via i | 10 KB |
 | [`free-checkout-map.md`](free-checkout-map.md) | Design note: free cardless checkout map pin (#595) | Replaces the Google Maps JavaScript API + Places API (New) checkout map picker from #502 (PR #526) with a cardless, commercially permitted stack: **MapLibre GL | 10 KB |
+| [`gift-flow-287.md`](gift-flow-287.md) | Design note: gift flow (#287) | A buyer sends an order as a gift: someone else receives it, with a card, packaging and no prices on the slip. | 3 KB |
 | [`goods-receipt-errors.md`](goods-receipt-errors.md) | Design note: error prevention on a goods receipt | A wrong cost, a product scanned twice and text forgotten in the search box should be seen before a goods receipt is confirmed, because a confirmed one is never edited. | 2 KB |
+| [`goods-receipt-large-invoices.md`](goods-receipt-large-invoices.md) | Design note: large invoices and control on goods receipts | A new product or supplier on an invoice, an unreadable receipt number and a receipt that has to be typed again after a mistake stop the work at the door. | 2 KB |
 | [`login-screens.md`](login-screens.md) | Login screens on the design canvas (admin and platform) | The canvas "E-commerce UI Redesign" (live version 1797353774-7b72) gets four sign-in boards, desktop and phone. | 3 KB |
 | [`m1-variants-ledger.md`](m1-variants-ledger.md) | M1 Design Note: Variant Layer, Stock Movement Ledger, and Staff Roles | Phase M1 replaces mutable product-level stock with an immutable, append-only stock movement ledger and introduces product variants as the sellable unit of inventory. | 23 KB |
 | [`m2a-receiving-cost.md`](m2a-receiving-cost.md) | M2a Design Note: Goods Receipt, Suppliers, Weighted-Average Cost, and Margin Read | Phase M2a introduces commercial valuation to physical inventory. | 60 KB |

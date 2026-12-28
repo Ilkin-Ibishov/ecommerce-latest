@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// #500 (docs/design-notes/delivery-v2-phase-2.md §3.4): address details on checkout, the phone-order form and the
+// #500 (docs/archive/design-notes/delivery-v2-phase-2.md §3.4): address details on checkout, the phone-order form and the
 // courier card.
 import { describe, it, expect, vi, afterEach } from "vitest";
 import React from "react";

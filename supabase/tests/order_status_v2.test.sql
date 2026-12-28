@@ -1,4 +1,4 @@
--- #493 (docs/design-notes/delivery-v2-phase-1.md §2, spec §4.2): order status model v2. Every move of the state machine,
+-- #493 (docs/archive/design-notes/delivery-v2-phase-1.md §2, spec §4.2): order status model v2. Every move of the state machine,
 -- allowed and refused, for a delivery order and a pickup order; the store's preparing step; the stock steps around a
 -- failed attempt; preparing in the held-stock readers. Ids use the prefix 00000000-0000-4000-8000-000000493. Rolled back.
 begin;

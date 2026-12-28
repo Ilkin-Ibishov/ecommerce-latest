@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// #501 (docs/design-notes/delivery-v2-phase-2.md §2, spec FR-20): saved addresses at checkout.
+// #501 (docs/archive/design-notes/delivery-v2-phase-2.md §2, spec FR-20): saved addresses at checkout.
 import { describe, it, expect, vi, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, screen, cleanup, waitFor, act } from "@testing-library/react";

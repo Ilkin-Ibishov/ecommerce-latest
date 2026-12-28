@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The list of goods receipts, its names, reversing one and starting again: docs/design-notes/goods-receipt-large-invoices.md.
+// The list of goods receipts, its names, reversing one and starting again: docs/archive/design-notes/goods-receipt-large-invoices.md.
 // "AC n" is an acceptance criterion of the technical document.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";

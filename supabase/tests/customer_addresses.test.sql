@@ -1,4 +1,4 @@
--- #501 (docs/design-notes/delivery-v2-phase-2.md §2, spec FR-20, BR-17, BR-18, BR-21, E-18, E-19): the address book,
+-- #501 (docs/archive/design-notes/delivery-v2-phase-2.md §2, spec FR-20, BR-17, BR-18, BR-21, E-18, E-19): the address book,
 -- its limits and defaults, the link from an order, and who may read it. Ids use the prefix
 -- 00000000-0000-4000-8000-000005010. A buyer holds at most 3 pending orders (OR014), so orders use several buyers.
 -- Every row is rolled back.

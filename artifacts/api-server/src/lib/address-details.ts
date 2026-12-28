@@ -1,7 +1,7 @@
 import { ADDRESS_DETAIL_KEYS, type AddressDetailKey } from "@workspace/common";
 import type { Json } from "@workspace/supabase-types";
 
-// #500 (docs/design-notes/delivery-v2-phase-2.md §2.1, §3.4): building, entrance, floor, apartment and landmark travel
+// #500 (docs/archive/design-notes/delivery-v2-phase-2.md §2.1, §3.4): building, entrance, floor, apartment and landmark travel
 // to the placement functions as one object, p_address. The database trims each value and stores an empty one as null.
 
 export { ADDRESS_DETAIL_KEYS, type AddressDetailKey };

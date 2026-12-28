@@ -7,7 +7,7 @@ import { param } from "../lib/param";
 import { sendDbError } from "../lib/db-error";
 import { CustomerAddressPatchSchema, CustomerAddressSchema, type CustomerAddressInput } from "./schemas";
 
-// #501 (docs/design-notes/delivery-v2-phase-2.md §2, spec FR-20): the signed-in customer's address book. The user id
+// #501 (docs/archive/design-notes/delivery-v2-phase-2.md §2, spec FR-20): the signed-in customer's address book. The user id
 // always comes from the token. Writes go through the database functions, which keep the 10-address limit (CA001),
 // one default, and the default moving to the most recently used address when the default is deleted (E-19).
 const router = Router();

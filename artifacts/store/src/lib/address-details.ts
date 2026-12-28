@@ -1,6 +1,6 @@
 import { ADDRESS_DETAIL_KEYS, ADDRESS_DETAIL_MAX, type AddressDetailKey } from "@workspace/common";
 
-// #500 (docs/design-notes/delivery-v2-phase-2.md §3.4): building, entrance, floor, apartment and landmark on an order.
+// #500 (docs/archive/design-notes/delivery-v2-phase-2.md §3.4): building, entrance, floor, apartment and landmark on an order.
 // Each is optional and at most 100 characters; only the text address stays required.
 
 export { ADDRESS_DETAIL_KEYS, ADDRESS_DETAIL_MAX, type AddressDetailKey };

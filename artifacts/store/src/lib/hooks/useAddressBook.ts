@@ -3,7 +3,7 @@ import { apiUrl } from "@/lib/api";
 import { userFetch } from "@/lib/user-fetch";
 import type { AddressDetailKey } from "@/lib/address-details";
 
-// #501 (docs/design-notes/delivery-v2-phase-2.md §2): the signed-in customer's saved addresses (GET /profile/addresses).
+// #501 (docs/archive/design-notes/delivery-v2-phase-2.md §2): the signed-in customer's saved addresses (GET /profile/addresses).
 export type SavedAddress = {
   id: string;
   label: string | null;
