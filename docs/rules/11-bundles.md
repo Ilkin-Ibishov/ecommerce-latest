@@ -28,8 +28,8 @@ their own stock and their own preparing process) is Ilkin's, 2026-12-13; details
   parts' sum (it offers a packaging service part for the difference).
 - D Coupons skip bundle lines; a minimum order counts the whole cart; a fixed coupon is capped at the other lines.
   Sellers never sell a box below its price (the till says so first; the database refuses it, ST137); the owner, or a
-  role with `discounts.override`, may lower a box line's price at the till [S13 AC 12, #781]. The owner's sale
-  discount spreads over all lines after the box split.
+  role with `discounts.override`, may lower a box line's price at the till [S13 AC 12, #781]. The till's sale
+  discount, the owner's too, skips box lines and spreads over the other lines (§5; S13 decision 2026-12-14, #808).
   Above-standard selling applies to the box as one line, and the split uses the price actually charged.
 - D A whole box back unopened and complete within 14 days: the price paid is refunded and the box goes back to box
   stock. Opened or incomplete, change of mind: refund the shares of the returnable parts brought back (services and
