@@ -82,68 +82,73 @@ describe("POST /cart/merge error safety (C3)", () => {
     return { status, body };
   }
 
-  it("does not delete guest cart when insert fails", async () => {
-    const deleted = vi.fn();
-    let selectCount = 0;
-    mocks.mockAdmin = {
-      from: () => ({
-        select: () => {
-          selectCount += 1;
-          if (selectCount === 1) {
-            return {
-              eq: () => ({
-                is: async () => ({
-                  data: [{ id: "g1", product_id: "teddy", variant_id: "v-50", quantity: 1 }],
-                  error: null,
-                }),
-              }),
-            };
-          }
-          return { eq: async () => ({ data: [], error: null }) };
-        },
-        insert: async () => ({ error: { message: "insert failed", code: "23505" } }),
-        update: () => ({ eq: async () => ({ error: null }) }),
-        delete: () => ({ eq: () => ({ is: async () => { deleted(); return { error: null }; } }) }),
-      }),
-    };
+  it("answers an error and does no table write when the merge fails", async () => {
+    const from = vi.fn();
+    mocks.mockAdmin = { from, rpc: async () => ({ data: null, error: { message: "conflict", code: "23505" } }) };
 
     const { status } = await invokeMerge();
     expect(status).toBeGreaterThanOrEqual(400);
-    expect(deleted).not.toHaveBeenCalled();
+    expect(from).not.toHaveBeenCalled();
   });
 
-  it("does not delete guest cart when update fails", async () => {
-    const deleted = vi.fn();
-    let selectCount = 0;
+  // #785: the merge is one merge_guest_cart call (supabase/tests/merge_guest_cart.test.sql proves the SQL), so a
+  // failure writes nothing and a retry cannot double. The fake has both the old table verbs and the rpc: against
+  // the old row-by-row route the second write fails after the first landed, and the retry doubles it.
+  it("a failed merge writes nothing, and the retry merges exactly once", async () => {
+    type Row = { id: string; user_id: string | null; product_id: string; variant_id: string; quantity: number };
+    let rows: Row[] = [
+      { id: "u1", user_id: "user-1", product_id: "teddy", variant_id: "v-30", quantity: 2 },
+      { id: "g1", user_id: null, product_id: "teddy", variant_id: "v-30", quantity: 1 },
+      { id: "g2", user_id: null, product_id: "teddy", variant_id: "v-50", quantity: 4 },
+    ];
+    let failures = 1;
+    const fail = () => (failures-- > 0 ? { message: "connection lost" } : null);
+    const guests = () => rows.filter((r) => r.user_id === null);
+    const mine = () => rows.filter((r) => r.user_id !== null);
     mocks.mockAdmin = {
+      rpc: async (fn: string, args: { p_session_id: string; p_user_id: string }) => {
+        expect([fn, args]).toEqual(["merge_guest_cart", { p_session_id: "sess-1", p_user_id: "user-1" }]);
+        const error = fail();
+        if (error) return { data: null, error };
+        const moved = guests();
+        for (const g of moved) {
+          const line = mine().find((r) => r.variant_id === g.variant_id);
+          if (line) line.quantity += g.quantity;
+          else rows.push({ ...g, id: `new-${g.id}`, user_id: args.p_user_id });
+        }
+        rows = rows.filter((r) => !moved.includes(r));
+        return { data: moved.length, error: null };
+      },
       from: () => ({
-        select: () => {
-          selectCount += 1;
-          if (selectCount === 1) {
-            return {
-              eq: () => ({
-                is: async () => ({
-                  data: [{ id: "g1", product_id: "teddy", variant_id: "v-30", quantity: 1 }],
-                  error: null,
-                }),
-              }),
-            };
-          }
-          return {
-            eq: async () => ({
-              data: [{ id: "u1", product_id: "teddy", variant_id: "v-30", quantity: 2 }],
-              error: null,
-            }),
-          };
+        select: () => ({
+          eq: (column: string) =>
+            column === "session_id"
+              ? { is: async () => ({ data: guests().map((r) => ({ ...r })), error: null }) }
+              : Promise.resolve({ data: mine().map((r) => ({ ...r })), error: null }),
+        }),
+        update: (values: { quantity: number }) => ({
+          eq: async (_column: string, id: string) => {
+            rows.find((r) => r.id === id)!.quantity = values.quantity;
+            return { error: null };
+          },
+        }),
+        insert: async (row: Omit<Row, "id">) => {
+          const error = fail();
+          if (!error) rows.push({ ...row, id: "inserted" });
+          return { error };
         },
-        insert: async () => ({ error: null }),
-        update: () => ({ eq: async () => ({ error: { message: "update failed" } }) }),
-        delete: () => ({ eq: () => ({ is: async () => { deleted(); return { error: null }; } }) }),
+        delete: () => ({ eq: () => ({ is: async () => { rows = mine(); return { error: null }; } }) }),
       }),
     };
 
-    const { status } = await invokeMerge();
-    expect(status).toBeGreaterThanOrEqual(400);
-    expect(deleted).not.toHaveBeenCalled();
+    const before = structuredClone(rows);
+    expect((await invokeMerge()).status).toBeGreaterThanOrEqual(500);
+    expect(rows).toEqual(before);
+
+    expect(await invokeMerge()).toEqual({ status: 200, body: { merged: 2 } });
+    expect(rows.map((r) => [r.user_id, r.variant_id, r.quantity])).toEqual([
+      ["user-1", "v-30", 3],
+      ["user-1", "v-50", 4],
+    ]);
   });
 });
