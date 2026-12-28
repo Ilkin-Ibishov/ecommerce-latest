@@ -24,8 +24,8 @@ ALTER TABLE public.customer_return_refunds ADD CONSTRAINT customer_return_refund
   CHECK (method IN ('cash', 'card', 'card_to_card', 'debt', 'write_off'));
 
 -- How much of each of a customer's debt sales the owner wrote off. Debt is pooled per customer and settled oldest
--- first (counter_customer_debts): sales in the order of their debt date, settlements (repayments, write-offs, return
--- entries; reversed ones and reversals left out) in the order they were made. A write-off's share of a sale is where
+-- first (counter_customer_debts): sales in the order of their debt date, each less its own returns' debt entries, and
+-- repayments and write-offs (reversed ones and reversals left out) in the order they were made. A write-off's share of a sale is where
 -- the two running totals overlap. p_skip leaves one entry out, to ask what the shares would be after reversing it.
 CREATE FUNCTION public.counter_sale_write_off_shares(p_store uuid, p_customer uuid, p_skip uuid DEFAULT NULL)
 RETURNS TABLE (sale_id uuid, share numeric)
@@ -33,16 +33,21 @@ LANGUAGE sql
 STABLE
 SET search_path TO ''
 AS $function$
-  WITH d AS (
-    SELECT cs.id AS sale_id, p.amount,
-      sum(p.amount) OVER (ORDER BY COALESCE(cs.resolved_at, cs.posting_date), cs.id) AS hi
+  WITH s AS (
+    -- A 'return' entry belongs to its own sale: it takes that sale's debt off before the rest is matched.
+    SELECT cs.id AS sale_id, COALESCE(cs.resolved_at, cs.posting_date) AS dated,
+      p.amount - COALESCE((SELECT sum(x.amount) FROM public.counter_debt_entries x
+                           JOIN public.customer_returns r ON r.id = x.return_id
+                           WHERE x.kind = 'return' AND r.sale_id = cs.id), 0) AS amount
     FROM public.counter_sales cs
     JOIN public.counter_sale_payments p ON p.sale_id = cs.id AND p.method = 'debt'
     WHERE cs.store_id = p_store AND cs.customer_id = p_customer AND cs.status = 'posted'
+  ), d AS (
+    SELECT s.sale_id, s.amount, sum(s.amount) OVER (ORDER BY s.dated, s.sale_id) AS hi FROM s
   ), e AS (
     SELECT x.kind, x.amount, sum(x.amount) OVER (ORDER BY x.created_at, x.id) AS hi
     FROM public.counter_debt_entries x
-    WHERE x.store_id = p_store AND x.customer_id = p_customer AND x.kind IN ('repayment', 'write_off', 'return')
+    WHERE x.store_id = p_store AND x.customer_id = p_customer AND x.kind IN ('repayment', 'write_off')
       AND x.id IS DISTINCT FROM p_skip
       AND NOT EXISTS (SELECT 1 FROM public.counter_debt_entries r WHERE r.reverses_entry_id = x.id)
   )

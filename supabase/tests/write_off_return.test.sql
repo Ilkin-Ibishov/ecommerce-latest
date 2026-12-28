@@ -4,7 +4,7 @@
 -- acceptance criteria. Ids use the prefix 00000000-0000-4000-8000-000000807...; every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(40);
+select plan(48);
 
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-000000807a01', 'wo-return-owner@example.invalid');
 set local session_replication_role = replica;
@@ -20,7 +20,7 @@ insert into public.stock_movements (variant_id, quantity_delta, reason) values
 insert into public.counter_customers (id, name, phone, debt_limit, created_by)
 select ('00000000-0000-4000-8000-000000807c0' || n)::uuid, 'WO customer ' || n, '+99450807000' || n, 1000,
   '00000000-0000-4000-8000-000000807a01'
-from generate_series(1, 7) n;
+from generate_series(1, 8) n;
 
 create function pg_temp.owner() returns uuid language sql as $$ select '00000000-0000-4000-8000-000000807a01'::uuid $$;
 create function pg_temp.c(n int) returns uuid language sql as $$ select ('00000000-0000-4000-8000-000000807c0' || n)::uuid $$;
@@ -141,6 +141,24 @@ insert into k values ('r6', pg_temp.ret(5, 10));
 select is(pg_temp.refunds((select id from k where name = 'r6')), 'cash 100.00', 'the older sale was repaid: cash');
 insert into k values ('r7', pg_temp.ret(6, 3));
 select is(pg_temp.refunds((select id from k where name = 'r7')), 'write_off 30.00', 'the later sale was written off');
+select throws_ok($$select public.reverse_counter_debt_entry((select id from public.counter_debt_entries
+    where customer_id = pg_temp.c(4) and kind = 'repayment'), 'oops', pg_temp.owner())$$, 'ST092', null,
+  'reversing the repayment would move the write-off a return used: refused');
+select is(pg_temp.balance(3) || ' and ' || pg_temp.balance(4), '0.00 and 0.00', 'customers 3 and 4 owe nothing');
+
+-- A return to debt belongs to its own sale: sales A and B (50 each), all of B back lowers the debt, the owner writes
+-- the last 50 off, then all of A back comes off that write-off: no cash, and the loss is gone.
+select is(pg_temp.sell(10, 8, 5, 300), 'posted', 'customer 8: sale A of 50');
+select is(pg_temp.sell(11, 8, 5, 290), 'posted', 'customer 8: sale B of 50');
+insert into k values ('r10', pg_temp.ret(11, 5));
+select is(pg_temp.refunds((select id from k where name = 'r10')), 'debt 50.00', 'all of B back lowers the debt');
+insert into base values ('loss10', pg_temp.loss(0));
+select lives_ok($$select pg_temp.entry(8, 'write_off', 50, 0)$$, 'the owner writes the last 50 off');
+insert into k values ('r11', pg_temp.ret(10, 5));
+select is(pg_temp.refunds((select id from k where name = 'r11')), 'write_off 50.00',
+  'all of A back comes off the write-off, not the till');
+select is(pg_temp.d('loss10', pg_temp.loss(0)) || ' / owes ' || pg_temp.balance(8), '0.00 / owes 0.00',
+  'every unit came back: no loss and nothing owed');
 
 -- Cases 7 and 6: a write-off no return used stays usable by its own customer only, and still reverses.
 select is(pg_temp.sell(7, 7, 5, 60), 'posted', 'customer 7: a debt sale of 50');
