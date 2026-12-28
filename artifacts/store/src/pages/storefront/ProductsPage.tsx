@@ -269,6 +269,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
                   available_quantity: product.available_quantity,
                   brand: product.brand,
                   variantCount: product.variantCount,
+                  fromPrice: product.fromPrice,
                 }))}
                 loading={false}
                 locale={locale}
