@@ -41,10 +41,10 @@ export function VariantSelector({
         return (
           <div key={ot.id} className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between gap-2 text-sm">
-              <span className="font-medium text-foreground">{ot.name}</span>
+              <span className="font-medium text-foreground">{ot.name || t("ProductDetail.variantPick")}</span>
               {currentValue && <span className="text-muted-foreground">{currentValue}</span>}
             </div>
-            <div role="radiogroup" aria-label={ot.name} className="flex flex-wrap gap-2">
+            <div role="radiogroup" aria-label={ot.name || t("ProductDetail.variantPick")} className="flex flex-wrap gap-2">
               {ot.values.map((val, idx) => {
                 const isSelected = selected[ot.id] === val.id;
                 const inStock = availabilityPending || isOptionValueInStock(variants, optionTypes, selected, ot.id, val.id);

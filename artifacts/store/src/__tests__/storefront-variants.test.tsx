@@ -198,6 +198,27 @@ describe("storefront variants (#754 Phase 3)", () => {
     expect(matched?.id).toBe("v-30");
   });
 
+  it("#765: offers two option-less active variants by SKU, so the dearer one can be chosen", () => {
+    const product = {
+      id: "p-box", price: 60, product_option_types: [],
+      product_variants: [
+        { id: "v-xl", sku: "GG-BOX-001-XL", price: "115.00", is_default: false, sort_order: 0, variant_option_values: [] },
+        { id: "v-std", sku: "GG-BOX-001", price: "60.00", is_default: true, sort_order: 0, variant_option_values: [] },
+        { id: "v-old", sku: "GG-BOX-OLD", price: "50.00", archived_at: "2026-12-01", variant_option_values: [] },
+      ],
+    };
+    const { optionTypes, variants } = extractStorefrontVariants(product, [
+      { variant_id: "v-xl", available_quantity: 3 }, { variant_id: "v-std", available_quantity: 5 }]);
+    expect(optionTypes).toHaveLength(1);
+    expect(optionTypes[0].values.map((v) => v.value)).toEqual(["GG-BOX-001", "GG-BOX-001-XL"]);
+    const xl = findMatchingVariant(variants, optionTypes, { [optionTypes[0].id]: "v-xl" });
+    expect(xl).toMatchObject({ id: "v-xl", price: 115 });
+    expect(formatVariantLabel(xl)).toBe("GG-BOX-001-XL");
+    // One variant without options stays a plain product with no choice.
+    const single = extractStorefrontVariants({ ...product, product_variants: [product.product_variants[1]] }, []);
+    expect(single.optionTypes).toEqual([]);
+  });
+
   it("only the product's own price qualifies for a sale/discount (no fake discount on a cheaper variant)", () => {
     const { variants } = extractStorefrontVariants(TEDDY, [{ variant_id: "v-30", available_quantity: 2 }]);
     const cheaper = variants.find((v) => v.id === "v-30")!;
