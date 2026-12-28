@@ -158,6 +158,10 @@ describe("STK-001 / STK-002 / STK-006: Receipts UI contracts", () => {
     expect(await screen.findByText("Active Vendor")).toBeTruthy();
     expect(screen.queryByText("Old Vendor")).toBeNull();
 
+    const supplierSelect = document.querySelector('select[name="supplier_id"]') as HTMLSelectElement;
+    expect(supplierSelect.value).toBe("");
+    expect(supplierSelect.required).toBe(false);
+
     const refInput = document.querySelector('input[name="reference_note"]') as HTMLInputElement;
     const costInput = document.querySelector('input[name="additional_costs"]') as HTMLInputElement;
     const noteInput = document.querySelector('textarea[name="note"]') as HTMLTextAreaElement;
@@ -178,7 +182,7 @@ describe("STK-001 / STK-002 / STK-006: Receipts UI contracts", () => {
     expect(postCall).toBeTruthy();
     const sentBody = JSON.parse(postCall![1].body as string);
     expect(sentBody).toMatchObject({
-      supplier_id: "sup-active",
+      supplier_id: null,
       reference_note: "INV-2026",
       note: "Delivered by truck",
       additional_costs: 22.5,
