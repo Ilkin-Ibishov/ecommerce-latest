@@ -888,6 +888,7 @@ column | product_variants.id | uuid not null default gen_random_uuid()
 column | product_variants.is_default | boolean not null default false
 column | product_variants.low_stock_threshold | numeric(12,3)
 column | product_variants.on_hand | numeric(12,3) not null default 0
+column | product_variants.option_signature | text
 column | product_variants.price | numeric(10,2) not null
 column | product_variants.product_id | uuid not null
 column | product_variants.sku | text
@@ -1837,6 +1838,7 @@ constraint | product_translations.product_translations_product_id_fkey | FOREIGN
 constraint | product_translations.product_translations_product_id_lang_code_key | UNIQUE (product_id, lang_code)
 constraint | product_translations.product_translations_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | product_variants.product_variants_low_stock_threshold_check | CHECK ((low_stock_threshold >= (0)::numeric))
+constraint | product_variants.product_variants_option_signature_excl | EXCLUDE USING btree (product_id WITH =, option_signature WITH =) WHERE ((option_signature IS NOT NULL)) DEFERRABLE INITIALLY DEFERRED
 constraint | product_variants.product_variants_pkey | PRIMARY KEY (id)
 constraint | product_variants.product_variants_price_check | CHECK ((price >= (0)::numeric))
 constraint | product_variants.product_variants_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE CASCADE
@@ -2347,6 +2349,43 @@ BEGIN
   DELETE FROM public.categories c WHERE c.id = p_category_id AND c.store_id = v_store;
 
   RETURN jsonb_build_object('moved_products', v_products, 'promoted_subcategories', v_subs);
+END;
+$function$
+
+function | admin_delete_variant(p_variant_id uuid, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.admin_delete_variant(p_variant_id uuid, p_actor_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+  v_is_default boolean;
+BEGIN
+  PERFORM public.assert_row_in_store('product_variants', p_variant_id);
+
+  SELECT pv.store_id, pv.is_default INTO v_store, v_is_default
+  FROM public.product_variants AS pv
+  WHERE pv.id = p_variant_id
+  FOR UPDATE;
+  IF v_store IS NULL THEN
+    RAISE EXCEPTION 'Variant % not found', p_variant_id USING ERRCODE = 'ST002';
+  END IF;
+  IF v_is_default THEN
+    RAISE EXCEPTION 'Variant % is the default', p_variant_id USING ERRCODE = 'ST219';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.order_items AS oi WHERE oi.store_id = v_store AND oi.variant_id = p_variant_id)
+     OR EXISTS (SELECT 1 FROM public.stock_movements AS sm WHERE sm.store_id = v_store AND sm.variant_id = p_variant_id) THEN
+    RAISE EXCEPTION 'Variant % has history', p_variant_id USING ERRCODE = 'ST224';
+  END IF;
+
+  BEGIN
+    DELETE FROM public.product_variants AS pv
+    WHERE pv.store_id = v_store AND pv.id = p_variant_id;
+  EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN
+    RAISE EXCEPTION 'Variant % has history', p_variant_id USING ERRCODE = 'ST224';
+  END;
 END;
 $function$
 
@@ -8650,6 +8689,55 @@ BEGIN
     p_actor_id);
 
   RETURN public.courier_line_balance(p_item_id);
+END;
+$function$
+
+function | merge_guest_cart(p_session_id text, p_user_id uuid) | CREATE OR REPLACE FUNCTION public.merge_guest_cart(p_session_id text, p_user_id uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.current_store_id();
+  v_count integer;
+BEGIN
+  PERFORM public.assert_row_in_store('users', p_user_id);
+
+  -- One merge per user at a time, so two sessions merging together cannot both insert the same line.
+  PERFORM 1 FROM public.users AS u WHERE u.id = p_user_id FOR NO KEY UPDATE;
+
+  -- The DELETE locks the guest rows: a concurrent retry waits, then finds them gone.
+  WITH guest AS (
+    DELETE FROM public.cart_items AS c
+    WHERE c.store_id = v_store AND c.session_id = p_session_id AND c.user_id IS NULL
+    RETURNING c.product_id, c.variant_id, c.quantity
+  ),
+  target AS (
+    SELECT g.product_id, g.variant_id, sum(g.quantity) AS quantity,
+      (SELECT c.id FROM public.cart_items AS c
+       WHERE c.store_id = v_store AND c.user_id = p_user_id
+         AND c.product_id = g.product_id AND c.variant_id IS NOT DISTINCT FROM g.variant_id
+       ORDER BY c.created_at, c.id
+       LIMIT 1) AS line_id
+    FROM guest AS g
+    GROUP BY g.product_id, g.variant_id
+  ),
+  updated AS (
+    UPDATE public.cart_items AS c
+    SET quantity = LEAST(c.quantity + t.quantity, 99)
+    FROM target AS t
+    WHERE c.id = t.line_id
+  ),
+  inserted AS (
+    INSERT INTO public.cart_items (store_id, user_id, product_id, variant_id, quantity)
+    SELECT v_store, p_user_id, t.product_id, t.variant_id, LEAST(t.quantity, 99)
+    FROM target AS t
+    WHERE t.line_id IS NULL
+  )
+  SELECT count(*) INTO v_count FROM guest;
+
+  RETURN v_count;
 END;
 $function$
 
@@ -15488,6 +15576,42 @@ BEGIN
 END;
 $function$
 
+function | trg_sync_variant_option_signature() | CREATE OR REPLACE FUNCTION public.trg_sync_variant_option_signature()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_id uuid;
+BEGIN
+  FOR v_id IN
+    SELECT DISTINCT x.id
+    FROM unnest(ARRAY[
+      CASE WHEN TG_OP <> 'INSERT' THEN OLD.variant_id END,
+      CASE WHEN TG_OP <> 'DELETE' THEN NEW.variant_id END
+    ]) AS x(id)
+    WHERE x.id IS NOT NULL
+    ORDER BY x.id
+  LOOP
+    -- Lock first, so the UPDATE below reads values committed by a concurrent writer of the same variant.
+    -- NO KEY UPDATE does not conflict with the foreign-key lock that writer already holds.
+    -- A variant that is being deleted (cascade) matches no row in either statement.
+    PERFORM 1 FROM public.product_variants AS pv WHERE pv.id = v_id FOR NO KEY UPDATE;
+
+    UPDATE public.product_variants AS pv
+    SET option_signature = (
+      SELECT string_agg(vov.option_value_id::text, ',' ORDER BY vov.option_value_id)
+      FROM public.variant_option_values AS vov
+      WHERE vov.variant_id = v_id
+    )
+    WHERE pv.id = v_id;
+  END LOOP;
+
+  RETURN NULL;
+END;
+$function$
+
 function | trg_users_courier_left() | CREATE OR REPLACE FUNCTION public.trg_users_courier_left()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -16061,6 +16185,7 @@ grant function | add_goods_receipt_line(p_receipt_id uuid, p_variant_id uuid, p_
 grant function | add_store_isolation(p_table regclass, p_append_only boolean) | postgres:EXECUTE
 grant function | admin_create_product_with_variants(p_actor_id uuid, p_payload jsonb, p_option_types jsonb, p_variants jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_delete_category(p_category_id uuid, p_target_category_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | admin_delete_variant(p_variant_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_duplicate_product(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_reorder_brands(p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_reorder_categories(p_parent_id uuid, p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -16206,6 +16331,7 @@ grant function | last_purchase_costs(p_variant_ids uuid[]) | postgres:EXECUTE, s
 grant function | lock_courier_line(p_item_id uuid, p_actor_id uuid, p_permission text, OUT order_id uuid, OUT store_id uuid, OUT variant_id uuid, OUT line_quantity integer, OUT line_total numeric, OUT outstanding integer, OUT owed numeric) | postgres:EXECUTE
 grant function | log_order_call(p_order uuid, p_actor uuid, p_outcome text, p_confirm boolean, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | mark_courier_units_not_returned(p_item_id uuid, p_quantity integer, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | merge_guest_cart(p_session_id text, p_user_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | money_activity(p_from date, p_to date, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | money_day(p_ts timestamp with time zone) | postgres:EXECUTE
 grant function | money_summary(p_from date, p_to date, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -16374,6 +16500,7 @@ grant function | trg_stock_movements_immutable() | anon:EXECUTE, authenticated:E
 grant function | trg_stocktakes_no_typed_posting_date() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_sync_product_from_default_variant() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_sync_variant_barcode_mirror() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_sync_variant_option_signature() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_users_courier_left() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_users_store_role_sync() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_variant_costs_fill() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -16854,6 +16981,7 @@ index | product_translations.product_translations_product_id_lang_code_key | CRE
 index | product_variants.idx_product_variants_active_product_sort | CREATE INDEX idx_product_variants_active_product_sort ON public.product_variants USING btree (product_id, sort_order) WHERE (archived_at IS NULL)
 index | product_variants.idx_product_variants_product_id_sort | CREATE INDEX idx_product_variants_product_id_sort ON public.product_variants USING btree (product_id, sort_order)
 index | product_variants.idx_product_variants_single_default | CREATE UNIQUE INDEX idx_product_variants_single_default ON public.product_variants USING btree (product_id) WHERE (is_default = true)
+index | product_variants.product_variants_option_signature_excl | CREATE INDEX product_variants_option_signature_excl ON public.product_variants USING btree (product_id, option_signature) WHERE (option_signature IS NOT NULL)
 index | product_variants.product_variants_pkey | CREATE UNIQUE INDEX product_variants_pkey ON public.product_variants USING btree (id)
 index | product_variants.product_variants_store_id_id_key | CREATE UNIQUE INDEX product_variants_store_id_id_key ON public.product_variants USING btree (store_id, id)
 index | product_variants.product_variants_store_sku_key | CREATE UNIQUE INDEX product_variants_store_sku_key ON public.product_variants USING btree (store_id, sku)
@@ -17821,6 +17949,7 @@ trigger | public.variant_costs.trg_variant_costs_guard_store_id | CREATE TRIGGER
 trigger | public.variant_costs.trg_variant_costs_store_api_guard | CREATE TRIGGER trg_variant_costs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.variant_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.variant_option_values.trg_variant_option_values_guard_store_id | CREATE TRIGGER trg_variant_option_values_guard_store_id BEFORE UPDATE ON public.variant_option_values FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.variant_option_values.trg_variant_option_values_store_api_guard | CREATE TRIGGER trg_variant_option_values_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.variant_option_values FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.variant_option_values.trg_variant_option_values_sync_signature | CREATE TRIGGER trg_variant_option_values_sync_signature AFTER INSERT OR DELETE OR UPDATE ON public.variant_option_values FOR EACH ROW EXECUTE FUNCTION public.trg_sync_variant_option_signature() enabled=O
 trigger | public.wishlists.trg_wishlists_guard_store_id | CREATE TRIGGER trg_wishlists_guard_store_id BEFORE UPDATE ON public.wishlists FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.wishlists.trg_wishlists_store_api_guard | CREATE TRIGGER trg_wishlists_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.wishlists FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 view | order_aged_holds | security_invoker=true
