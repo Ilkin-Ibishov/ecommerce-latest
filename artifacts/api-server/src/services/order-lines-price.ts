@@ -1,6 +1,7 @@
 import type { OrderDb, OrderItemInput, QuotedOrderItem } from "./order-quote";
 import { quoteDelivery } from "@workspace/order-pricing";
 import { calculateDiscount } from "../lib/coupon-calc";
+import { variantTitle, type VariantOptionEmbedRow } from "../lib/variant-title";
 
 // S9 (design note s9-manual-orders §3): prices lines staff add to an order at the current list price, as checkout
 // does (services/order-quote.ts), without its stock check: the order's own holds would count against it, and the
@@ -8,7 +9,13 @@ import { calculateDiscount } from "../lib/coupon-calc";
 
 export type PricedLines = { ok: true; items: QuotedOrderItem[] } | { ok: false; status: number; body: Record<string, unknown> };
 
-type VariantRow = { id: string; price: number | string | null; sku: string | null; is_default: boolean | null };
+type VariantRow = {
+  id: string;
+  price: number | string | null;
+  sku: string | null;
+  is_default: boolean | null;
+  variant_option_values?: VariantOptionEmbedRow[] | null;
+};
 type ProductRow = {
   id: string;
   price: number | string | null;
@@ -22,7 +29,7 @@ export async function priceLines(db: OrderDb, items: OrderItemInput[]): Promise<
   if (items.length === 0) return { ok: true, items: [] };
   const { data, error } = await db
     .from("products")
-    .select("id, price, status, product_translations(lang_code, title), product_variants(id, price, sku, is_default)")
+    .select("id, price, status, product_translations(lang_code, title), product_variants(id, price, sku, is_default, variant_option_values(product_option_values(value, product_option_types(name, sort_order))))")
     .in("id", [...new Set(items.map((i) => i.product_id))]);
   if (error || !data) return { ok: false, status: 500, body: { error: "Failed to fetch products" } };
   const products = new Map((data as unknown as ProductRow[]).map((p) => [p.id, p]));
@@ -52,7 +59,7 @@ export async function priceLines(db: OrderDb, items: OrderItemInput[]): Promise<
       quantity: item.quantity,
       product_price_snapshot: price,
       product_title_snapshot: title,
-      variant_title_snapshot: title,
+      variant_title_snapshot: variantTitle(variant?.variant_option_values, title),
       sku_snapshot: variant?.sku ?? null,
       line_total: Math.round(price * item.quantity * 100) / 100,
     });
