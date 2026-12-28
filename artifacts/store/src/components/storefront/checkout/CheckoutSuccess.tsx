@@ -53,8 +53,10 @@ export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = nu
       : t(isPickup ? "DeliveryTime.payAtPickup" : fee === null ? "Checkout.courierWillCallGoods" : "Checkout.courierWillCall")
           .replace("{phone}", phone)
           .replace("{amount}", total.toFixed(2));
-  const amountChip = giftPayer === "sender"
-    ? `${t(fee === null ? "Checkout.goodsTotal" : "StoreBuy.gift.paySenderTitle")}: ${total.toFixed(2)} AZN`
+  // A gift whose delivery fee is not known yet: the total is only the goods, and the page says the fee comes later.
+  const giftFeeLater = giftPayer !== null && fee === null;
+  const amountChip = giftFeeLater || giftPayer === "sender"
+    ? `${t(giftFeeLater ? "Checkout.goodsTotal" : "StoreBuy.gift.paySenderTitle")}: ${total.toFixed(2)} AZN`
     : t("StoreBuy.checkout.payOnDeliveryChip").replace("{amount}", total.toFixed(2));
 
   return (
@@ -83,7 +85,7 @@ export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = nu
             {t("Checkout.thankYou").replace("{name}", name)}
           </p>
           <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">
-            {paymentParagraph}
+            {paymentParagraph}{giftFeeLater && ` ${t("Checkout.deliveryExplanation")}`}
           </p>
           <div className="mt-4 flex flex-wrap gap-1.5 text-[13px] text-ink">
             <span className="rounded-full bg-secondary px-3 py-1.5">

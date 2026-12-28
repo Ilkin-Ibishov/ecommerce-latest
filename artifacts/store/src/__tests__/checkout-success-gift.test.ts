@@ -49,6 +49,7 @@ describe("CheckoutSuccess gift payment copy (#820)", () => {
     const { container } = renderSuccess({ giftPayer: "sender", total: 30, fee: null });
     expect(screen.getByText("Məhsulların məbləği: 30.00 AZN")).toBeTruthy();
     expect(screen.queryByText(/Qabaqcadan ödəniş:/)).toBeNull();
+    expect(container.textContent).toContain("Sifarişi təsdiqləyərkən dəqiq məbləği bildiririk.");
     expect(container.textContent).not.toMatch(/nağd|Çatdırılmada \d|kuryerə edirsiniz/);
   });
 
@@ -57,6 +58,13 @@ describe("CheckoutSuccess gift payment copy (#820)", () => {
     expect(screen.getAllByText("Alan kuryerə nağd ödəyir.")).toHaveLength(2);
     expect(screen.getByText("Çatdırılmada 35.00 AZN")).toBeTruthy();
     expect(container.textContent).not.toMatch(/nağd ödəyəcəksiniz|kuryerə edirsiniz/);
+  });
+
+  it("says the delivery fee comes later when the recipient pays and the fee is null", () => {
+    const { container } = renderSuccess({ giftPayer: "recipient", total: 30, fee: null });
+    expect(screen.getByText("Məhsulların məbləği: 30.00 AZN")).toBeTruthy();
+    expect(container.textContent).toContain("Sifarişi təsdiqləyərkən dəqiq məbləği bildiririk.");
+    expect(container.textContent).not.toMatch(/Çatdırılmada \d/);
   });
 
   it("leaves a normal order unchanged", () => {
