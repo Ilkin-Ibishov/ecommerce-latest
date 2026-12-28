@@ -88,7 +88,7 @@ $$, 'MON-08 a reversal undoes an ordinary entry of its own store (and customer) 
 select is_empty($$
   select s.id as customer_id, null::numeric as owed, null::numeric as paid
   from public.counter_sales s join public.counter_sale_payments p on p.sale_id = s.id and p.method = 'debt'
-  where s.customer_id is null
+  where s.customer_id is null and p.amount > 0
   union all
   (with debt as (
     select s.store_id, s.customer_id, sum(p.amount) as owed
