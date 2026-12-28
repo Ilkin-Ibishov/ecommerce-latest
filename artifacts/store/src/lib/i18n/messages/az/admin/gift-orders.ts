@@ -7,6 +7,7 @@ export default {
     enabledHint: "Açıq olanda checkout-da “Hədiyyə kimi göndər” görünür: alanın adı, telefonu və təbrik kartı. Bağlı olanda vitrində heç nə dəyişmir.",
     recipientPays: "Alan şəxs qapıda ödəyə bilsin",
     recipientPaysHint: "Bağlı olanda göndərən qabaqcadan kartdan karta ödəyir və qiymət gizli qalır. Açıq olanda alıcı seçə bilər, onda qiymət gizlədilmir.",
+    recipientPaysDisabledHint: "Əvvəl yuxarıdakı hədiyyə sifarişi modulunu açın.",
     badge: "Hədiyyə",
     badgeSurprise: "Sürpriz",
     recipient: "Alan",

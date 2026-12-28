@@ -7,6 +7,7 @@ export default {
     enabledHint: "When on, the checkout shows “Send as a gift”: the recipient’s name, phone and a greeting card. When off, nothing changes in the shop window.",
     recipientPays: "The recipient may pay at the door",
     recipientPaysHint: "When off, the sender pays in advance by card transfer and prices stay hidden. When on, the shopper may choose; then prices are not hidden.",
+    recipientPaysDisabledHint: "Turn on gift orders above first.",
     badge: "Gift",
     badgeSurprise: "Surprise",
     recipient: "Recipient",

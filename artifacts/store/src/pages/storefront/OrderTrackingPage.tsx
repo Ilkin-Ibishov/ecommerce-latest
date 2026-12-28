@@ -16,6 +16,7 @@ import type { OrderSchedule } from "@/lib/delivery-time";
 import type { StatusHistoryEntry } from "@/lib/order-tracking/deriveStepStates";
 
 import { dButtonVariants } from "@/components/ui/button";
+import { orderAmountChip } from "@/lib/checkout-gift";
 import { orderNo } from "@workspace/common";
 interface OrderTrackingPageProps {
   locale: string;
@@ -45,6 +46,7 @@ interface OrderData extends OrderSchedule {
   status_history: StatusHistoryEntry[];
   is_pickup?: boolean;
   delivery_method_name?: string | null;
+  gift_payer?: "sender" | "recipient" | null;
 }
 
 /** Headline per order status (OrderTrack board): says where the order is in plain words. */
@@ -212,7 +214,7 @@ export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPage
           <div className="flex flex-wrap gap-2 pt-1 text-sm text-ink">
             <span className="rounded-full bg-secondary px-3 py-1.5">{formatDate(order.created_at, locale)}</span>
             <span className="tabular rounded-full bg-secondary px-3 py-1.5">
-              {t("StoreBuy.checkout.payOnDeliveryChip").replace("{amount}", Number(order.total_azn).toFixed(2))}
+              {orderAmountChip(t, { giftPayer: order.gift_payer, feeKnown, total: order.total_azn })}
             </span>
           </div>
         </section>

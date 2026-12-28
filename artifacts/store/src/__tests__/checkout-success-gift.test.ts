@@ -53,9 +53,10 @@ describe("CheckoutSuccess gift payment copy (#820)", () => {
     expect(container.textContent).not.toMatch(/nağd|Çatdırılmada \d|kuryerə edirsiniz/);
   });
 
-  it("says the recipient pays the courier when recipient pays", () => {
+  it("says the recipient pays the courier once when recipient pays", () => {
     const { container } = renderSuccess({ giftPayer: "recipient", total: 35, fee: 5 });
-    expect(screen.getAllByText("Alan kuryerə nağd ödəyir.")).toHaveLength(2);
+    expect(screen.getAllByText("Alan kuryerə nağd ödəyir.")).toHaveLength(1);
+    expect(screen.getByText("Hədiyyə alana çatır")).toBeTruthy();
     expect(screen.getByText("Çatdırılmada 35.00 AZN")).toBeTruthy();
     expect(container.textContent).not.toMatch(/nağd ödəyəcəksiniz|kuryerə edirsiniz/);
   });
