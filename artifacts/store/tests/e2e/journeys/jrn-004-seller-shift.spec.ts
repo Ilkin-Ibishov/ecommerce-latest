@@ -13,7 +13,7 @@ const fontPx = (page: Page, text: string) =>
   page.getByText(text, { exact: true }).first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
 
 /**
- * The till opens the receipt of every sale it sent, a held one too: reads "Sale #12" off it, starts the next sale and
+ * The till opens the receipt of a posted sale: reads "Sale #12" off it, starts the next sale and
  * waits for the outcome line, `outcome(12)`, that the till then shows.
  */
 async function receiptNumber(page: Page, outcome: (n: number) => string): Promise<number> {
@@ -91,9 +91,13 @@ test.describe("JRN-004 seller counter shift", () => {
       await page.getByLabel("Discount (AZN)", { exact: true }).fill("6"); // 12% of 50.00
       await page.getByRole("radio", { name: "Cash" }).click();
       await complete(page, "44");
-      await expect(page.getByRole("dialog").getByText(/^Sale #\d+$/)).toBeVisible({ timeout: 15_000 }); // #821: the held sale's receipt says "Sale Completed"
-      await knownBug("#821", () => expect(page.getByRole("dialog", { name: "Sale Completed" })).toBeHidden({ timeout: 1_000 }));
-      const held = await tillSale(store, await receiptNumber(page, (n) => `Sale #${n} is awaiting approval: discount over the limit.`));
+      const heldStatus = page.getByRole("status").filter({
+        hasText: /^Sale #\d+ is awaiting approval: discount over the limit\. No stock has left yet\. Do not hand over the goods until the owner approves\./,
+      });
+      await expect(heldStatus).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole("dialog", { name: "Sale Completed" })).toBeHidden();
+      const heldNumber = Number((await heldStatus.textContent())!.match(/^Sale #(\d+)/)![1]);
+      const held = await tillSale(store, heldNumber);
       expect(held).toMatchObject({ status: "needs_owner", approval_reasons: ["discount_limit"], total_amount: 44 });
       expect(await movedBy(store, held.id)).toEqual({});
       // Owner-only: the seller can neither approve the held sale nor void the posted one.
