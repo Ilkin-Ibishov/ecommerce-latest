@@ -1,5 +1,5 @@
 import { usePageTitle } from "@/lib/usePageTitle";
-import { couponItems } from "@/lib/cart/coupon-items";
+import { couponItems, PROMO_STORAGE_KEY } from "@/lib/cart/coupon-items";
 import { useCouponRecheck } from "@/lib/cart/use-coupon-recheck";
 import { apiFetch } from "@/lib/api-client";
 import { couponErrorText, orderErrorText } from "@/lib/checkout-errors";
@@ -51,7 +51,6 @@ import { deliveryLocationBody, type DeliveryPin } from "@/lib/maps/location";
 import { captureEvent } from "@/lib/posthog";
 
 import { dButtonVariants } from "@/components/ui/button";
-const PROMO_STORAGE_KEY = "ilk_promo";
 const FORM_ID = "checkout-form";
 
 export default function CheckoutPage({ locale }: { locale: string }) {

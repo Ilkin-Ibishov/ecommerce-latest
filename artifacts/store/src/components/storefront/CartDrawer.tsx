@@ -1,4 +1,4 @@
-import { couponItems } from "@/lib/cart/coupon-items";
+import { couponItems, PROMO_STORAGE_KEY } from "@/lib/cart/coupon-items";
 import { useCouponRecheck } from "@/lib/cart/use-coupon-recheck";
 import { apiFetch } from "@/lib/api-client";
 import { couponErrorText } from "@/lib/checkout-errors";
@@ -17,7 +17,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-const PROMO_STORAGE_KEY = "ilk_promo";
 
 interface CartDrawerProps {
   open: boolean;
