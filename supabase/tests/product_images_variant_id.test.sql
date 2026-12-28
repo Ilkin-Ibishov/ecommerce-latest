@@ -7,8 +7,8 @@ select plan(7);
 create function pg_temp.id(n int) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-0000000755' || lpad(n::text, 2, '0'))::uuid $$;
 
-insert into public.stores (id, slug, name) values
-  (pg_temp.id(90), 's755-other', 'Other Store');
+insert into public.stores (id, slug) values
+  (pg_temp.id(90), 's755-other');
 
 insert into public.products (id, slug, price) values
   (pg_temp.id(11), 's755-p1', 20),

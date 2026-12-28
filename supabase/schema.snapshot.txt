@@ -858,6 +858,7 @@ column | product_images.sort_order | integer not null default 0
 column | product_images.source | text not null default 'paste'::text
 column | product_images.store_id | uuid not null default public.default_store_id()
 column | product_images.url | text not null
+column | product_images.variant_id | uuid
 column | product_option_types.id | uuid not null default gen_random_uuid()
 column | product_option_types.name | text not null
 column | product_option_types.product_id | uuid not null
@@ -880,6 +881,7 @@ column | product_translations.lang_code | text not null
 column | product_translations.product_id | uuid not null
 column | product_translations.store_id | uuid not null default public.default_store_id()
 column | product_translations.title | text not null
+column | product_variants.archived_at | timestamp with time zone
 column | product_variants.barcode | text
 column | product_variants.created_at | timestamp with time zone not null default now()
 column | product_variants.id | uuid not null default gen_random_uuid()
@@ -1815,6 +1817,7 @@ constraint | product_images.product_images_pkey | PRIMARY KEY (id)
 constraint | product_images.product_images_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE CASCADE
 constraint | product_images.product_images_source_check | CHECK ((source = ANY (ARRAY['search'::text, 'barcode'::text, 'paste'::text, 'upload'::text])))
 constraint | product_images.product_images_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | product_images.product_images_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE SET NULL (variant_id)
 constraint | product_option_types.product_option_types_pkey | PRIMARY KEY (id)
 constraint | product_option_types.product_option_types_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE CASCADE
 constraint | product_option_types.product_option_types_product_id_name_key | UNIQUE (product_id, name)
@@ -4897,7 +4900,6 @@ function | counter_lookup(p_query text, p_product_id uuid) | CREATE OR REPLACE F
 AS $function$
 DECLARE
   v_store uuid := public.default_store_id();
-  -- Letters folded before lower(), so I, İ, ı and i are one letter in any database locale.
   c_from CONSTANT text := 'ƏəIİıŞşÇçÖöÜüĞğЁё';
   c_to   CONSTANT text := 'eeiiissccoouuggее';
   v_folded text;
@@ -4910,18 +4912,17 @@ BEGIN
   IF p_product_id IS NOT NULL THEN
     SELECT array_agg(v.id ORDER BY v.sort_order, v.id) INTO v_ids
     FROM public.product_variants v
-    WHERE v.store_id = v_store AND v.product_id = p_product_id;
+    WHERE v.store_id = v_store AND v.product_id = p_product_id AND v.archived_at IS NULL;
   ELSE
     v_matched := 'barcode';
     SELECT array_agg(b.variant_id ORDER BY pv.sort_order, pv.id), array_agg(b.pack_quantity ORDER BY pv.sort_order, pv.id)
     INTO v_ids, v_packs
     FROM public.variant_barcodes b
     JOIN public.product_variants pv ON pv.store_id = b.store_id AND pv.id = b.variant_id
-    WHERE b.store_id = v_store AND b.barcode = p_query;
+    WHERE b.store_id = v_store AND b.barcode = p_query AND pv.archived_at IS NULL;
 
     IF v_ids IS NULL THEN
       v_matched := 'search';
-      -- What the cashier typed matches literally: LIKE's own signs are escaped.
       v_folded := lower(translate(p_query, c_from, c_to));
       SELECT array_agg('%' || w || '%') INTO v_patterns
       FROM regexp_split_to_table(regexp_replace(v_folded, '([\\%_])', '\\\1', 'g'), '\s+') w;
@@ -4935,6 +4936,7 @@ BEGIN
           ORDER BY (t.lang_code = 'az') DESC, t.lang_code LIMIT 1
         ) m ON true
         WHERE v.store_id = v_store
+          AND v.archived_at IS NULL
           AND v.product_id IN (SELECT ap.id FROM public.products ap WHERE ap.store_id = v_store AND ap.status <> 'archived')
           AND (lower(translate(v.sku, c_from, c_to)) LIKE ALL (v_patterns)
             OR v.product_id IN (SELECT t.product_id FROM public.product_translations t
@@ -4953,7 +4955,7 @@ BEGIN
                          ORDER BY (t.lang_code = 'az') DESC, t.lang_code LIMIT 1), v.sku, ''),
       'image', (SELECT i.url FROM public.product_images i
                 WHERE i.store_id = v_store AND i.product_id = v.product_id
-                ORDER BY i.sort_order, i.id LIMIT 1),
+                ORDER BY (i.variant_id = v.id) DESC NULLS LAST, (i.variant_id IS NULL) DESC, i.sort_order, i.id LIMIT 1),
       'options', (SELECT COALESCE(jsonb_agg(jsonb_build_object('name', ot.name, 'value', ov.value)
                                             ORDER BY ot.sort_order, ot.id), '[]'::jsonb)
                   FROM public.variant_option_values vo
@@ -4965,7 +4967,6 @@ BEGIN
       'available', a.available_quantity,
       'reserved_quantity', a.reserved_quantity,
       'pack_quantity', COALESCE(v_packs[x.n], 1),
-      -- A gift box lists its parts (S13), without prices; null for any other item.
       'box_parts', CASE WHEN p.kind = 'bundle' THEN (
         SELECT COALESCE(jsonb_agg(jsonb_build_object(
             'title', COALESCE((SELECT t.title FROM public.product_translations t
@@ -4975,7 +4976,6 @@ BEGIN
         FROM public.bundle_parts bp
         JOIN public.product_variants cv ON cv.store_id = bp.store_id AND cv.id = bp.variant_id
         WHERE bp.store_id = v_store AND bp.box_product_id = v.product_id) END,
-      -- Who holds the unit is shown only where nothing is free. A gift box batch's hold has no customer.
       'reservations', CASE WHEN a.available_quantity <= 0 THEN (
         SELECT COALESCE(jsonb_agg(jsonb_build_object('variant_id', r.variant_id, 'reservation_number', r.reservation_number,
             'customer_name', COALESCE(r.customer_name, ''), 'quantity', r.quantity) ORDER BY r.created_at, r.id), '[]'::jsonb)
@@ -4984,7 +4984,7 @@ BEGIN
     ) ORDER BY x.n)
   INTO v_items
   FROM unnest(v_ids) WITH ORDINALITY x(id, n)
-  JOIN public.product_variants v ON v.store_id = v_store AND v.id = x.id
+  JOIN public.product_variants v ON v.store_id = v_store AND v.id = x.id AND v.archived_at IS NULL
   JOIN public.products p ON p.store_id = v_store AND p.id = v.product_id AND p.status <> 'archived'
   JOIN public.product_variant_availability a ON a.variant_id = v.id;
 
@@ -5323,12 +5323,12 @@ AS $function$
 DECLARE
   v_on_hand numeric(12,3);
   v_track_stock boolean;
+  v_archived_at timestamptz;
   v_reserved numeric(12,3);
   v_available numeric(12,3);
   v_res_number text;
   v_res public.reservations%ROWTYPE;
 BEGIN
-  -- Stock audit AR-18: the variant must belong to the caller's store before it is read or locked.
   PERFORM public.assert_row_in_store('product_variants', p_variant_id);
   IF p_actor_id IS NULL THEN
     RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST018';
@@ -5342,11 +5342,9 @@ BEGIN
   IF p_paid_amount IS NULL OR p_paid_amount < 0 OR p_paid_amount > p_agreed_price THEN
     RAISE EXCEPTION 'Paid amount cannot be negative or exceed agreed price' USING ERRCODE = 'ST018';
   END IF;
-  -- S4: an order_hold belongs to an order line and is made only when the order is placed.
   IF p_hold_type IS NULL OR p_hold_type NOT IN ('deposit', 'cart_hold') THEN
     RAISE EXCEPTION 'Invalid hold_type: %', p_hold_type USING ERRCODE = 'ST018';
   END IF;
-  -- S7: a deposit records how it was paid (rules §6); only cash enters expected cash.
   IF p_payment_method IS NULL OR p_payment_method NOT IN ('cash', 'card', 'card_to_card') THEN
     RAISE EXCEPTION 'Invalid deposit payment method: %', p_payment_method USING ERRCODE = 'ST018';
   END IF;
@@ -5357,14 +5355,16 @@ BEGIN
     RAISE EXCEPTION 'Customer phone is required' USING ERRCODE = 'ST018';
   END IF;
 
-  -- Lock the variant row to serialize concurrent holds against the same unit.
-  SELECT pv.on_hand, pv.track_stock INTO v_on_hand, v_track_stock
+  SELECT pv.on_hand, pv.track_stock, pv.archived_at INTO v_on_hand, v_track_stock, v_archived_at
   FROM public.product_variants AS pv
   WHERE pv.id = p_variant_id
   FOR UPDATE;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Variant not found: %', p_variant_id USING ERRCODE = 'ST002';
+  END IF;
+  IF v_archived_at IS NOT NULL THEN
+    RAISE EXCEPTION 'Variant % is archived and cannot be reserved', p_variant_id USING ERRCODE = 'ST222';
   END IF;
   IF NOT v_track_stock THEN
     RAISE EXCEPTION 'Cannot create reservation for non-tracked variant %', p_variant_id USING ERRCODE = 'ST030';
@@ -10036,12 +10036,13 @@ function | private.public_variant_availability() | CREATE OR REPLACE FUNCTION pr
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-  select a.variant_id, a.product_id, a.available_quantity
-  from public.product_variant_availability a
-  join public.product_variants pv on pv.id = a.variant_id
-  where pv.store_id = public.current_store_id()
-     or (public.current_store_id() is null
-         and (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role') = 'service_role')
+  SELECT a.variant_id, a.product_id, a.available_quantity
+  FROM public.product_variant_availability AS a
+  JOIN public.product_variants AS pv ON pv.id = a.variant_id
+  WHERE pv.archived_at IS NULL
+    AND (pv.store_id = public.current_store_id()
+         OR (public.current_store_id() IS NULL
+             AND (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role') = 'service_role'))
 $function$
 
 function | purge_store_data(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.purge_store_data(p_store_id uuid)
@@ -11708,6 +11709,7 @@ DECLARE
   v_store_id uuid;
   v_name text;
   v_phone text;
+  v_archived_id uuid;
   v_short record;
 BEGIN
   SELECT o.store_id, o.customer_name, o.customer_phone INTO v_store_id, v_name, v_phone
@@ -11725,6 +11727,16 @@ BEGIN
   WHERE pv.id IN (SELECT l.variant_id FROM public.order_item_variants(p_order_id) AS l WHERE l.track_stock)
   ORDER BY pv.id
   FOR UPDATE;
+
+  SELECT pv.id INTO v_archived_id
+  FROM public.product_variants AS pv
+  WHERE pv.id IN (SELECT l.variant_id FROM public.order_item_variants(p_order_id) AS l WHERE l.track_stock)
+    AND pv.archived_at IS NOT NULL
+  ORDER BY pv.id
+  LIMIT 1;
+  IF v_archived_id IS NOT NULL THEN
+    RAISE EXCEPTION 'Variant % is archived and cannot be reserved', v_archived_id USING ERRCODE = 'ST222';
+  END IF;
 
   SELECT n.variant_id, n.need, pv.on_hand - COALESCE(res.qty, 0) AS available INTO v_short
   FROM (
@@ -12652,6 +12664,77 @@ BEGIN
   WHERE a.store_id = v_store AND a.user_id = p_user AND a.is_default AND a.id <> p_id;
   UPDATE public.customer_addresses AS a SET is_default = true, updated_at = now()
   WHERE a.id = p_id AND NOT a.is_default;
+END;
+$function$
+
+function | set_default_variant(p_variant_id uuid) | CREATE OR REPLACE FUNCTION public.set_default_variant(p_variant_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+  v_product_id uuid;
+  v_price numeric(10,2);
+  v_archived_at timestamptz;
+  v_was_default boolean;
+BEGIN
+  PERFORM public.assert_row_in_store('product_variants', p_variant_id);
+
+  SELECT pv.store_id, pv.product_id
+  INTO v_store, v_product_id
+  FROM public.product_variants AS pv
+  WHERE pv.id = p_variant_id;
+
+  IF v_product_id IS NULL THEN
+    RAISE EXCEPTION 'Variant % not found', p_variant_id USING ERRCODE = 'ST002';
+  END IF;
+
+  -- Lock all sibling variants in deterministic id order BEFORE reading mutable columns (H1).
+  PERFORM 1
+  FROM public.product_variants AS pv
+  WHERE pv.store_id = v_store AND pv.product_id = v_product_id
+  ORDER BY pv.id
+  FOR UPDATE;
+
+  SELECT pv.price, pv.archived_at, pv.is_default
+  INTO v_price, v_archived_at, v_was_default
+  FROM public.product_variants AS pv
+  WHERE pv.store_id = v_store AND pv.id = p_variant_id;
+
+  IF v_price IS NULL THEN
+    RAISE EXCEPTION 'Variant % not found', p_variant_id USING ERRCODE = 'ST002';
+  END IF;
+  IF v_archived_at IS NOT NULL THEN
+    RAISE EXCEPTION 'Archived variant % cannot be the default variant', p_variant_id USING ERRCODE = 'ST221';
+  END IF;
+
+  IF NOT v_was_default THEN
+    PERFORM pg_catalog.set_config('app.switching_default_variant', 'on', true);
+    UPDATE public.product_variants AS pv
+    SET is_default = false, updated_at = now()
+    WHERE pv.store_id = v_store AND pv.product_id = v_product_id AND pv.is_default AND pv.id <> p_variant_id;
+
+    UPDATE public.product_variants AS pv
+    SET is_default = true, updated_at = now()
+    WHERE pv.store_id = v_store AND pv.id = p_variant_id AND NOT pv.is_default;
+    PERFORM pg_catalog.set_config('app.switching_default_variant', 'off', true);
+  END IF;
+
+  UPDATE public.products AS p
+  SET price = v_price,
+      original_price = CASE
+        WHEN p.original_price IS NOT NULL AND p.original_price <= v_price THEN NULL
+        ELSE p.original_price
+      END,
+      is_on_sale = CASE
+        WHEN p.is_on_sale AND p.original_price IS NOT NULL AND p.original_price <= v_price THEN false
+        ELSE p.is_on_sale
+      END
+  WHERE p.store_id = v_store AND p.id = v_product_id
+    AND (p.price IS DISTINCT FROM v_price
+         OR (p.original_price IS NOT NULL AND p.original_price <= v_price));
 END;
 $function$
 
@@ -14045,10 +14128,20 @@ function | trg_counter_sale_line_product_on_sale() | CREATE OR REPLACE FUNCTION 
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
+DECLARE
+  v_product_status text;
+  v_variant_archived_at timestamptz;
 BEGIN
-  IF EXISTS (SELECT 1 FROM public.product_variants v
-             JOIN public.products p ON p.store_id = v.store_id AND p.id = v.product_id
-             WHERE v.id = NEW.variant_id AND p.status = 'archived') THEN
+  SELECT p.status, v.archived_at
+  INTO v_product_status, v_variant_archived_at
+  FROM public.product_variants AS v
+  JOIN public.products AS p ON p.store_id = v.store_id AND p.id = v.product_id
+  WHERE v.id = NEW.variant_id;
+
+  IF v_variant_archived_at IS NOT NULL THEN
+    RAISE EXCEPTION 'Variant % is archived and not for sale', NEW.variant_id USING ERRCODE = 'ST222';
+  END IF;
+  IF v_product_status = 'archived' THEN
     RAISE EXCEPTION 'The product of variant % is archived and not for sale', NEW.variant_id USING ERRCODE = 'ST215';
   END IF;
   RETURN NEW;
@@ -14366,6 +14459,28 @@ BEGIN
 END;
 $function$
 
+function | trg_guard_image_variant_product() | CREATE OR REPLACE FUNCTION public.trg_guard_image_variant_product()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_variant_product_id uuid;
+BEGIN
+  IF NEW.variant_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+  SELECT pv.product_id INTO v_variant_product_id
+  FROM public.product_variants AS pv
+  WHERE pv.store_id = NEW.store_id AND pv.id = NEW.variant_id;
+  IF v_variant_product_id IS NOT NULL AND v_variant_product_id <> NEW.product_id THEN
+    RAISE EXCEPTION 'Image variant % does not belong to product %', NEW.variant_id, NEW.product_id USING ERRCODE = 'ST223';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | trg_guard_non_draft_document_delete() | CREATE OR REPLACE FUNCTION public.trg_guard_non_draft_document_delete()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -14505,6 +14620,51 @@ BEGIN
     ) THEN
       RAISE EXCEPTION 'Cannot disable stock tracking for variant % with active reservations',
         OLD.id USING ERRCODE = 'ST033';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
+function | trg_guard_variant_lifecycle() | CREATE OR REPLACE FUNCTION public.trg_guard_variant_lifecycle()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_boxes text;
+BEGIN
+  IF TG_OP = 'UPDATE' AND OLD.is_default AND NOT NEW.is_default
+     AND current_setting('app.switching_default_variant', true) IS DISTINCT FROM 'on' THEN
+    RAISE EXCEPTION 'Default variant % cannot be unset directly; promote another variant first', NEW.id USING ERRCODE = 'ST219';
+  END IF;
+
+  IF NEW.archived_at IS NOT NULL THEN
+    IF NEW.is_default THEN
+      IF TG_OP = 'INSERT' OR OLD.is_default IS DISTINCT FROM NEW.is_default THEN
+        RAISE EXCEPTION 'Archived variant % cannot be the default variant', NEW.id USING ERRCODE = 'ST221';
+      END IF;
+      RAISE EXCEPTION 'Default variant % cannot be archived; promote another variant first', NEW.id USING ERRCODE = 'ST219';
+    END IF;
+    IF TG_OP = 'UPDATE' AND OLD.archived_at IS NULL THEN
+      IF EXISTS (
+        SELECT 1 FROM public.reservations AS r
+        WHERE r.store_id = NEW.store_id AND r.variant_id = NEW.id AND r.status = 'active'
+      ) THEN
+        RAISE EXCEPTION 'Variant % has active reservations and cannot be archived', NEW.id USING ERRCODE = 'ST220';
+      END IF;
+      SELECT string_agg(DISTINCT COALESCE(
+               (SELECT t.title FROM public.product_translations AS t
+                WHERE t.store_id = bx.store_id AND t.product_id = bx.id
+                ORDER BY (t.lang_code = 'az') DESC, t.lang_code LIMIT 1), bx.slug), ', ')
+      INTO v_boxes
+      FROM public.bundle_parts AS bp
+      JOIN public.products AS bx ON bx.store_id = bp.store_id AND bx.id = bp.box_product_id
+      WHERE bp.store_id = NEW.store_id AND bp.variant_id = NEW.id AND bx.status <> 'archived';
+      IF v_boxes IS NOT NULL THEN
+        RAISE EXCEPTION 'Variant % is a part of a gift box on sale', NEW.id USING ERRCODE = 'ST217', DETAIL = v_boxes;
+      END IF;
     END IF;
   END IF;
   RETURN NEW;
@@ -14664,10 +14824,20 @@ function | trg_order_item_product_on_sale() | CREATE OR REPLACE FUNCTION public.
 AS $function$
 DECLARE
   v_status text;
+  v_variant_archived_at timestamptz;
 BEGIN
+  IF NEW.variant_id IS NOT NULL THEN
+    SELECT v.archived_at INTO v_variant_archived_at
+    FROM public.product_variants AS v
+    WHERE v.id = NEW.variant_id;
+    IF v_variant_archived_at IS NOT NULL THEN
+      RAISE EXCEPTION 'Variant % is archived and not for sale', NEW.variant_id USING ERRCODE = 'ST222';
+    END IF;
+  END IF;
+
   SELECT p.status INTO v_status
-  FROM public.products p
-  WHERE p.id = COALESCE((SELECT v.product_id FROM public.product_variants v WHERE v.id = NEW.variant_id),
+  FROM public.products AS p
+  WHERE p.id = COALESCE((SELECT v.product_id FROM public.product_variants AS v WHERE v.id = NEW.variant_id),
                         NEW.product_id);
   IF v_status IS NULL OR v_status = 'active' THEN
     RETURN NEW;
@@ -14675,7 +14845,7 @@ BEGIN
   IF v_status = 'archived' THEN
     RAISE EXCEPTION 'Product % is archived and not for sale', NEW.product_id USING ERRCODE = 'ST215';
   END IF;
-  IF (SELECT o.source FROM public.orders o WHERE o.id = NEW.order_id) = 'online' THEN
+  IF (SELECT o.source FROM public.orders AS o WHERE o.id = NEW.order_id) = 'online' THEN
     RAISE EXCEPTION 'Product % is hidden and not sold online', NEW.product_id USING ERRCODE = 'ST216';
   END IF;
   RETURN NEW;
@@ -15782,6 +15952,7 @@ grant function | search_products(query_text text, lang_code text) | anon:EXECUTE
 grant function | self_delivery_enabled(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | set_bank_commission(p_pct numeric, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | set_default_customer_address(p_user uuid, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | set_default_variant(p_variant_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_opening_cost(p_variant_id uuid, p_cost numeric, p_is_free boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_courier_note(p_order uuid, p_courier uuid, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_delivery_fee(p_actor uuid, p_order uuid, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -15828,12 +15999,14 @@ grant function | trg_guard_assembly_reservation() | postgres:EXECUTE, service_ro
 grant function | trg_guard_counter_sale_line_change() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_document_header_update() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_document_line_draft() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_guard_image_variant_product() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_non_draft_document_delete() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_receipt_costs_draft() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_stocktake_lines_track_stock() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_store_api_write() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_store_id_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_track_stock_change() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | trg_guard_variant_lifecycle() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_variant_on_hand_insert() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_variant_on_hand_update() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_variant_uom_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -16326,6 +16499,7 @@ index | pickup_payments.pickup_payments_order_id_key | CREATE UNIQUE INDEX picku
 index | pickup_payments.pickup_payments_pkey | CREATE UNIQUE INDEX pickup_payments_pkey ON public.pickup_payments USING btree (id)
 index | product_categories.product_categories_one_per_product | CREATE UNIQUE INDEX product_categories_one_per_product ON public.product_categories USING btree (store_id, product_id)
 index | product_categories.product_categories_pkey | CREATE UNIQUE INDEX product_categories_pkey ON public.product_categories USING btree (product_id, category_id)
+index | product_images.idx_product_images_product_variant_sort | CREATE INDEX idx_product_images_product_variant_sort ON public.product_images USING btree (product_id, variant_id, sort_order)
 index | product_images.idx_product_images_url | CREATE UNIQUE INDEX idx_product_images_url ON public.product_images USING btree (product_id, url)
 index | product_images.product_images_pkey | CREATE UNIQUE INDEX product_images_pkey ON public.product_images USING btree (id)
 index | product_option_types.product_option_types_pkey | CREATE UNIQUE INDEX product_option_types_pkey ON public.product_option_types USING btree (id)
@@ -16338,6 +16512,7 @@ index | product_specs.product_specs_pkey | CREATE UNIQUE INDEX product_specs_pke
 index | product_specs.product_specs_product_id_idx | CREATE INDEX product_specs_product_id_idx ON public.product_specs USING btree (product_id)
 index | product_translations.product_translations_pkey | CREATE UNIQUE INDEX product_translations_pkey ON public.product_translations USING btree (id)
 index | product_translations.product_translations_product_id_lang_code_key | CREATE UNIQUE INDEX product_translations_product_id_lang_code_key ON public.product_translations USING btree (product_id, lang_code)
+index | product_variants.idx_product_variants_active_product_sort | CREATE INDEX idx_product_variants_active_product_sort ON public.product_variants USING btree (product_id, sort_order) WHERE (archived_at IS NULL)
 index | product_variants.idx_product_variants_product_id_sort | CREATE INDEX idx_product_variants_product_id_sort ON public.product_variants USING btree (product_id, sort_order)
 index | product_variants.idx_product_variants_single_default | CREATE UNIQUE INDEX idx_product_variants_single_default ON public.product_variants USING btree (product_id) WHERE (is_default = true)
 index | product_variants.product_variants_pkey | CREATE UNIQUE INDEX product_variants_pkey ON public.product_variants USING btree (id)
@@ -17198,6 +17373,7 @@ trigger | public.pickup_payments.trg_pickup_payments_guard_store_id | CREATE TRI
 trigger | public.pickup_payments.trg_pickup_payments_store_api_guard | CREATE TRIGGER trg_pickup_payments_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.pickup_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.product_categories.trg_product_categories_guard_store_id | CREATE TRIGGER trg_product_categories_guard_store_id BEFORE UPDATE ON public.product_categories FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.product_categories.trg_product_categories_store_api_guard | CREATE TRIGGER trg_product_categories_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.product_categories FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.product_images.trg_guard_image_variant_product | CREATE TRIGGER trg_guard_image_variant_product BEFORE INSERT OR UPDATE OF variant_id, product_id ON public.product_images FOR EACH ROW EXECUTE FUNCTION public.trg_guard_image_variant_product() enabled=O
 trigger | public.product_images.trg_product_images_guard_store_id | CREATE TRIGGER trg_product_images_guard_store_id BEFORE UPDATE ON public.product_images FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.product_images.trg_product_images_store_api_guard | CREATE TRIGGER trg_product_images_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.product_images FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.product_option_types.trg_product_option_types_guard_store_id | CREATE TRIGGER trg_product_option_types_guard_store_id BEFORE UPDATE ON public.product_option_types FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
@@ -17213,6 +17389,7 @@ trigger | public.product_translations.trg_product_translations_store_api_guard |
 trigger | public.product_variants.product_variants_guard_on_hand | CREATE TRIGGER product_variants_guard_on_hand BEFORE UPDATE OF on_hand ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_variant_on_hand_update() enabled=O
 trigger | public.product_variants.product_variants_guard_on_hand_insert | CREATE TRIGGER product_variants_guard_on_hand_insert BEFORE INSERT ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_variant_on_hand_insert() enabled=O
 trigger | public.product_variants.product_variants_guard_uom | CREATE TRIGGER product_variants_guard_uom BEFORE UPDATE OF unit_of_measure ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_variant_uom_immutable() enabled=O
+trigger | public.product_variants.trg_guard_variant_lifecycle | CREATE TRIGGER trg_guard_variant_lifecycle BEFORE INSERT OR UPDATE OF archived_at, is_default ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_variant_lifecycle() enabled=O
 trigger | public.product_variants.trg_guard_variant_track_stock | CREATE TRIGGER trg_guard_variant_track_stock BEFORE UPDATE OF track_stock ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_track_stock_change() enabled=O
 trigger | public.product_variants.trg_product_variants_box_single | CREATE TRIGGER trg_product_variants_box_single BEFORE INSERT OR UPDATE OF product_id ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_box_single_variant() enabled=O
 trigger | public.product_variants.trg_product_variants_guard_store_id | CREATE TRIGGER trg_product_variants_guard_store_id BEFORE UPDATE ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O

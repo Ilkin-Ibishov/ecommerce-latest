@@ -14,8 +14,8 @@ set local session_replication_role = replica;
 update public.users set role = 'admin', store_role_id = null where id = pg_temp.id(2);
 set local session_replication_role = origin;
 
-insert into public.stores (id, slug, name) values
-  (pg_temp.id(90), 's754-other', 'Other Store');
+insert into public.stores (id, slug) values
+  (pg_temp.id(90), 's754-other');
 
 insert into public.products (id, slug, price, original_price, is_on_sale) values
   (pg_temp.id(11), 's754-teddy', 25, 35, true);
@@ -62,8 +62,8 @@ select throws_ok(
 );
 
 -- 4. Cannot archive variant with active reservation (ST220)
-insert into public.reservations (id, variant_id, quantity, customer_name, customer_phone, hold_type, status, created_by)
-values (pg_temp.id(41), pg_temp.id(23), 1, 'Buyer', '+994500000754', 'phone', 'active', pg_temp.id(2));
+insert into public.reservations (id, reservation_number, variant_id, quantity, customer_name, customer_phone, agreed_price, hold_type, status, created_by)
+values (pg_temp.id(41), 'S754-R-1', pg_temp.id(23), 1, 'Buyer', '+994500000754', 10, 'deposit', 'active', pg_temp.id(2));
 select throws_ok(
   $$update public.product_variants set archived_at = now() where id = '00000000-0000-4000-8000-000000075423'$$,
   'ST220', null, 'cannot archive variant with active reservation'
@@ -158,11 +158,12 @@ select throws_ok(
 );
 
 -- 22. counter_sale_lines refuses archived variant (ST222)
-insert into public.counter_sales (id, seller_id, subtotal_azn, total_azn)
-values (pg_temp.id(51), pg_temp.id(2), 25, 25);
+insert into public.counter_sales (id, payload_hash, sold_at, posting_date, payment_method, total_amount,
+  displayed_total, cashier_id, posted_by, status)
+values (pg_temp.id(51), 's754-sale', now(), now(), 'cash', 25, 25, pg_temp.id(2), pg_temp.id(2), 'posted');
 select throws_ok(
-  $$insert into public.counter_sale_lines (sale_id, variant_id, quantity, unit_price, line_total)
-    values ('00000000-0000-4000-8000-000000075451', '00000000-0000-4000-8000-000000075421', 1, 25, 25)$$,
+  $$insert into public.counter_sale_lines (sale_id, line_no, variant_id, quantity, list_unit_price, charged_unit_price, net_line_total)
+    values ('00000000-0000-4000-8000-000000075451', 1, '00000000-0000-4000-8000-000000075421', 1, 25, 25, 25)$$,
   'ST222', null, 'counter_sale_lines refuses archived variant'
 );
 
