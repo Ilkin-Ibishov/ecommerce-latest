@@ -200,6 +200,8 @@ const STORE_AWARE: Record<string, boolean> = {
   search_products: true,
   // The till's search: reads only default_store_id().
   counter_lookup: true,
+  // TILL-1: the till's left menu and its lists; reads only default_store_id().
+  counter_catalog: true,
   // #754 Phase 4: atomic default variant switch (store-scoped via assert_row_in_store).
   set_default_variant: true,
   // #785: one-transaction variant edit (assert_row_in_store on the variant) and matrix create (admin_save_product,

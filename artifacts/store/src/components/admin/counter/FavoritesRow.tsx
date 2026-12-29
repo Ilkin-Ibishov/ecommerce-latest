@@ -4,12 +4,11 @@ import type { CounterFavorite } from "@workspace/api-client-react";
 import { favoritePrice } from "./useCounterFavorites";
 
 const TEXT_BUTTON = "d-press inline-flex items-center gap-2 rounded-[8px] px-2 text-[13px] font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
-// Phone: plain rows, all five in view. From tablet up: pills that wrap.
-const ITEM = "flex min-h-11 w-full items-center justify-between gap-3 border-b border-border text-left text-[15px] text-ink disabled:opacity-50 "
-  + "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-muted "
-  + "d-press md:min-h-10 md:w-auto md:max-w-full md:justify-start md:gap-2 md:rounded-full md:border md:border-input md:bg-background md:px-4 md:text-sm md:hover:border-foreground/40";
+const ITEM = "d-press flex min-h-12 w-full items-center justify-between gap-4 rounded-[10px] px-3 text-left text-[15px] text-ink "
+  + "hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-muted disabled:opacity-50";
 
-// The store's favourites under the till's search box (#578): name and price, one tap adds the product.
+// The store's favourites inside the till's empty receipt (#578, TILL-1): name and price, one tap adds the product. Once
+// the receipt has a line they are in the left menu only.
 export function FavoritesRow({ items, canEdit, disabled, onPick, onEdit }: {
   items: CounterFavorite[] | null;
   canEdit: boolean;
@@ -28,19 +27,19 @@ export function FavoritesRow({ items, canEdit, disabled, onPick, onEdit }: {
     );
   }
   return (
-    <section aria-labelledby="till-favorites">
-      <div className="flex min-h-8 items-center justify-between max-md:border-b max-md:border-border">
-        <h2 id="till-favorites" className="text-[13px] font-medium text-muted-foreground">{t("Admin.Counter.favoritesTitle")}</h2>
+    <section aria-labelledby="till-favorites" className="pb-2 pt-3">
+      <div className="flex min-h-9 items-center justify-between">
+        <h3 id="till-favorites" className="text-[13px] font-medium text-muted-foreground">{t("Admin.Counter.favoritesTitle")}</h3>
         {canEdit && (
           <button type="button" disabled={disabled} onClick={onEdit} aria-label={t("Admin.Counter.favoritesEditLabel")}
-            className={`${TEXT_BUTTON} -mr-2 min-h-11 text-ink md:min-h-8`}>
+            className={`${TEXT_BUTTON} -mr-2 min-h-11 text-ink md:min-h-9`}>
             {t("Admin.Counter.favoritesEdit")}
           </button>
         )}
       </div>
-      <ul className="flex flex-col md:mt-2 md:flex-row md:flex-wrap md:gap-2">
+      <ul className="-mx-3">
         {items.map((f) => (
-          <li key={f.product_id} className="md:max-w-full">
+          <li key={f.product_id}>
             {/* preventDefault keeps focus in the search box, so the next scan lands there and a phone's keyboard stays as it is. */}
             <button type="button" disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(f.product_id)} className={ITEM}>
               <span className="min-w-0 truncate">{f.title}</span>

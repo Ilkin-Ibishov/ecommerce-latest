@@ -2607,6 +2607,29 @@ export interface CounterLookupResult {
   items: CounterLookupItem[];
 }
 
+export interface CounterCatalogCategory {
+  id: string;
+  title: string;
+}
+
+export interface CounterCatalogProduct {
+  product_id: string;
+  title: string;
+  /** The lowest price of the product's variants that are not archived. */
+  price_min: number;
+  price_max: number;
+  /** Free stock over those variants (on hand less active reservations); null when a variant does not track stock. */
+  available: number | null;
+  variant_count: number;
+  /** The main categories the product falls under, a subcategory counted as its main category. Empty means no category. */
+  category_ids: string[];
+}
+
+export interface CounterCatalog {
+  categories: CounterCatalogCategory[];
+  products: CounterCatalogProduct[];
+}
+
 export interface CounterFavoriteRequest {
   product_id: string;
 }

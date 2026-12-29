@@ -9,7 +9,7 @@ export const FAVORITES_MAX = 5;
 const PATH = "/admin/counter/favorites";
 
 /** "10.00 AZN", or "139.00–145.00 AZN" when the variants differ in price. */
-export function favoritePrice(f: CounterFavorite): string {
+export function favoritePrice(f: Pick<CounterFavorite, "price_min" | "price_max">): string {
   return f.price_min === f.price_max ? formatAzn(f.price_min) : `${f.price_min.toFixed(2)}–${formatAzn(f.price_max)}`;
 }
 

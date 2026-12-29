@@ -7691,6 +7691,7 @@ export type Database = {
         Args: { p_product_id?: string; p_query?: string };
         Returns: Json;
       };
+      counter_catalog: { Args: never; Returns: Json };
       add_goods_receipt_line: {
         Args: {
           p_entry_id?: string;

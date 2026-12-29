@@ -1565,6 +1565,27 @@ export const CounterLookupByBodyResponse = zod.object({
 
 
 /**
+ * Main categories that hold something to sell, in the shop's order, and every product that is not archived and has a variant that is not archived. The page filters the products by category itself. No cost fields.
+ * @summary The till's left menu and its lists (TILL-1)
+ */
+export const GetCounterCatalogResponse = zod.object({
+  "categories": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "title": zod.string()
+})),
+  "products": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "title": zod.string(),
+  "price_min": zod.number().describe('The lowest price of the product\'s variants that are not archived.'),
+  "price_max": zod.number(),
+  "available": zod.number().nullable().describe('Free stock over those variants (on hand less active reservations); null when a variant does not track stock.'),
+  "variant_count": zod.number(),
+  "category_ids": zod.array(zod.string().uuid()).describe('The main categories the product falls under, a subcategory counted as its main category. Empty means no category.')
+}))
+})
+
+
+/**
  * @summary The till's favourites, in the order they were added (#578)
  */
 export const ListCounterFavoritesResponse = zod.object({
