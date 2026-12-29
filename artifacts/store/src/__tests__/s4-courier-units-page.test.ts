@@ -10,7 +10,9 @@ import { jsonResponse as json } from "@/__tests__/helpers/http";
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), isAdmin: true }));
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context");
+// One stable t(): the shared mock makes a new one on every render, which reloads the list on its own and
+// would hide a missing refetch.
+vi.mock("@/lib/i18n/context", () => { const i18n = { t: (k: string) => k, locale: "en" }; return { useI18n: () => i18n }; });
 vi.mock("@/lib/hooks/useAdminRole", async () => { const { adminRoleFor } = await import("./helpers/admin-role"); return { useAdminRole: () => adminRoleFor(mocks.isAdmin ? "admin" : "staff") }; });
 vi.mock("wouter");
 
