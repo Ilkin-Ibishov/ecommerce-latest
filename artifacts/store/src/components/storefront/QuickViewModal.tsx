@@ -187,7 +187,7 @@ export function QuickViewModal({
 
               {hasFreeDelivery && (
                 <p className="text-sm text-muted-foreground">
-                  {fill(t("StoreBrowse.product.freeDelivery"), { amount: String(threshold) })}
+                  {fill(t("StoreBrowse.product.freeDelivery"), { amount: formatAmount(threshold) })}
                 </p>
               )}
 

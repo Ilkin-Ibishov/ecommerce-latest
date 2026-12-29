@@ -33,7 +33,7 @@ describe("coupon and order error texts", () => {
 
   it("fills the minimum amount into the text", () => {
     const real = (k: string) => (k === "Checkout.couponMinOrder" ? "min {amount} AZN" : k);
-    expect(couponErrorText(real, { error: "Minimum order amount of 30 AZN required" }, "Checkout.invalidCoupon")).toBe("min 30 AZN");
+    expect(couponErrorText(real, { error: "Minimum order amount of 30 AZN required" }, "Checkout.invalidCoupon")).toBe("min 30.00 AZN");
   });
 });
 

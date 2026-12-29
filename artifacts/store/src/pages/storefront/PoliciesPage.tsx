@@ -4,7 +4,7 @@ import { useSettings } from "@/lib/settings/context";
 import { useDeliveryOptions } from "@/lib/delivery";
 import { formatDeliveryEta } from "@/lib/delivery-eta";
 import { usePageTitle } from "@/lib/usePageTitle";
-import { formatAzn } from "@/lib/format-money";
+import { formatAmount, formatAzn } from "@/lib/format-money";
 import { Skeleton } from "@/components/ui/skeleton";
 import { D_PANEL_MUTED } from "@/lib/design/d-classes";
 import { cn } from "@/lib/utils";
@@ -72,7 +72,7 @@ function PointList({ points }: { points: string[] }) {
 function formatThreshold(value: number, t: (key: string) => string): string {
   return t("TrustBadges.freeDeliverySubtitle").replace(
     "{amount}",
-    Number.isInteger(value) ? String(value) : value.toFixed(2),
+    formatAmount(value),
   );
 }
 

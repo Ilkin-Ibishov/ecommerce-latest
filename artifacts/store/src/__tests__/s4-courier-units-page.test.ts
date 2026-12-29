@@ -111,4 +111,42 @@ describe("CourierUnitsPage", () => {
     expect(getCalls.length).toBeGreaterThanOrEqual(2);
     expect(getCalls[getCalls.length - 1]?.[1]).toEqual(expect.objectContaining({ cache: "no-store" }));
   });
+
+  const receiveOne = async () => {
+    fireEvent.click((await screen.findAllByRole("button", { name: "Admin.CourierUnits.receive" }))[0]);
+    fireEvent.change(screen.getByLabelText("Admin.CourierUnits.quantityLabel"), { target: { value: "1" } });
+    fireEvent.submit(screen.getByLabelText("Admin.CourierUnits.quantityLabel").closest("form")!);
+  };
+
+  it("shows the returned count before the refetch answers (#783)", async () => {
+    let gets = 0;
+    mocks.adminFetchSpy.mockImplementation(async (_url: string, init?: RequestInit) => {
+      if (init?.method === "POST") return json({ outstanding_quantity: 2, owed_amount: 0 });
+      if (gets++ > 0) return new Promise<Response>(() => {});
+      return json({ items: [{ ...ROW, outstanding_quantity: 3, owed_amount: 0 }] });
+    });
+
+    render(React.createElement(CourierUnitsPage));
+    await receiveOne();
+
+    expect(await screen.findByText("2")).toBeTruthy();
+    expect(screen.queryByText("3")).toBeNull();
+  });
+
+  it("refetches when the answer to the write is lost (#783)", async () => {
+    let count = 3;
+    mocks.adminFetchSpy.mockImplementation(async (_url: string, init?: RequestInit) => {
+      if (init?.method === "POST") {
+        count = 2;
+        throw new Error("network");
+      }
+      return json({ items: [{ ...ROW, outstanding_quantity: count, owed_amount: 0 }] });
+    });
+
+    render(React.createElement(CourierUnitsPage));
+    await receiveOne();
+
+    expect(await screen.findByText("2")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toBe("Admin.Common.networkError");
+  });
 });

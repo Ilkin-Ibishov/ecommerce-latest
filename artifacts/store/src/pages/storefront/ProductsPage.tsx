@@ -8,6 +8,7 @@ import { selectInStockProductIds, buildProductsPageQuery, fetchListingSummary } 
 import { fetchPublicCategories, buildMenu } from "@/lib/queries/public-categories";
 import { ProductGrid } from "@/components/storefront/ProductGrid";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAmount } from "@/lib/format-money";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { ListingHead } from "@/components/storefront/browse/ListingHead";
@@ -183,9 +184,9 @@ export default function ProductsPage({ locale }: { locale: string }) {
   const title = brandParam ? brandParam
     : sale === "true" ? t("Products.discountedProducts")
     : deal === "true" ? t("Products.dealOfDay") : t("Products.allProducts");
-  const priceLabel = priceMinParam && priceMaxParam ? `${priceMinParam}–${priceMaxParam} AZN`
-    : priceMinParam ? fill(t("StoreBrowse.listing.priceFrom"), { amount: priceMinParam })
-    : fill(t("StoreBrowse.listing.priceUpTo"), { amount: priceMaxParam });
+  const priceLabel = priceMinParam && priceMaxParam ? `${formatAmount(priceMinParam)}–${formatAmount(priceMaxParam)} AZN`
+    : priceMinParam ? fill(t("StoreBrowse.listing.priceFrom"), { amount: formatAmount(priceMinParam) })
+    : fill(t("StoreBrowse.listing.priceUpTo"), { amount: formatAmount(priceMaxParam) });
   const removeLabel = (label: string) => fill(t("StoreBrowse.listing.removeFilter"), { label });
 
   const filters = (onPick?: () => void) => (

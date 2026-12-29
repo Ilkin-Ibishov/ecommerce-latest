@@ -77,7 +77,7 @@ export default function CourierUnitsPage() {
         setActionError(errorText(data.error));
       } else {
         setOpen(null);
-        // Apply the returned balance immediately, then refetch with cache: "no-store" for full server state.
+        // Apply the returned balance immediately, the refetch below brings the full server state.
         if (data && typeof data === "object" && "outstanding_quantity" in data) {
           setRows((prev) =>
             prev.flatMap((item) => {
@@ -94,11 +94,12 @@ export default function CourierUnitsPage() {
             }),
           );
         }
-        await load();
       }
     } catch {
       setActionError(t("Admin.Common.networkError"));
     } finally {
+      // Also after a failure: the server may have recorded the step although the answer was lost (#783).
+      await load();
       setBusy(false);
     }
   };
