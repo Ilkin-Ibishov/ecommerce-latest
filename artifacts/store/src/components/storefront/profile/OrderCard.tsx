@@ -4,6 +4,7 @@ import { ChevronDown, Check, RotateCcw } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { useCart } from "@/lib/cart/context";
 import { dateLocaleFor } from "@/lib/format-date";
+import { formatAzn } from "@/lib/format-money";
 import { useI18n } from "@/lib/i18n/context";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -125,7 +126,7 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
             <span className="font-mono">#{orderNo(order)}</span> · {created}
           </h3>
           <span className="tabular text-sm text-muted-foreground">
-            {t("StoreBuy.account.itemsCount").replace("{count}", String(itemCount))} · {Number(order.total_azn).toFixed(2)} AZN
+            {t("StoreBuy.account.itemsCount").replace("{count}", String(itemCount))} · {formatAzn(order.total_azn)}
           </span>
         </div>
         <span className={cn("text-sm font-semibold", failed ? "text-destructive" : status === "delivered" ? "text-success" : "text-ink")}>
@@ -174,11 +175,11 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
             {lines.map((item: any) => (
               <div key={item.id} className="flex justify-between gap-3">
                 <span className="line-clamp-1 flex-1 text-text-2">{item.product_title_snapshot} ×{item.quantity}</span>
-                <span className="tabular shrink-0 font-medium text-ink">{Number(item.line_total).toFixed(2)} AZN</span>
+                <span className="tabular shrink-0 font-medium text-ink">{formatAzn(item.line_total)}</span>
               </div>
             ))}
             {Number(order.discount_azn) > 0 && (
-              <p className="tabular font-medium text-success">{t("Profile.orderDiscount")} -{Number(order.discount_azn).toFixed(2)} AZN</p>
+              <p className="tabular font-medium text-success">{t("Profile.orderDiscount")} -{formatAzn(order.discount_azn)}</p>
             )}
             <p className="border-t border-border pt-2 text-muted-foreground">
               {new Date(order.created_at).toLocaleString(dateLocale)} · {order.delivery_address}

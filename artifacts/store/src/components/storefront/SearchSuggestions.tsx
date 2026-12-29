@@ -2,6 +2,7 @@ import { useEffect, useRef, useCallback } from "react";
 import { Link } from "wouter";
 import { Search } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAzn } from "@/lib/format-money";
 import { getProxyUrl } from "@/lib/image-proxy";
 import { cn } from "@/lib/utils";
 
@@ -125,7 +126,7 @@ export default function SearchSuggestions({
                     {product.title}
                   </span>
                   <span className="tabular shrink-0 text-[15px] font-semibold text-foreground">
-                    {Number(product.price).toFixed(2)} AZN
+                    {formatAzn(product.price)}
                   </span>
                 </Link>
               </li>

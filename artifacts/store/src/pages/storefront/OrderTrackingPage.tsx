@@ -2,6 +2,7 @@ import { usePageTitle } from "@/lib/usePageTitle";
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "wouter";
 import { dateLocaleFor } from "@/lib/format-date";
+import { formatAmount } from "@/lib/format-money";
 import { useI18n } from "@/lib/i18n/context";
 import { apiUrl } from "@/lib/api";
 import { userFetch } from "@/lib/user-fetch";
@@ -212,7 +213,7 @@ export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPage
           <div className="flex flex-wrap gap-2 pt-1 text-sm text-ink">
             <span className="rounded-full bg-secondary px-3 py-1.5">{formatDate(order.created_at, locale)}</span>
             <span className="tabular rounded-full bg-secondary px-3 py-1.5">
-              {t("StoreBuy.checkout.payOnDeliveryChip").replace("{amount}", Number(order.total_azn).toFixed(2))}
+              {t("StoreBuy.checkout.payOnDeliveryChip").replace("{amount}", formatAmount(order.total_azn))}
             </span>
           </div>
         </section>

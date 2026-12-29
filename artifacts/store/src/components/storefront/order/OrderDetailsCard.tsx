@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "wouter";
 import { Package } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAzn } from "@/lib/format-money";
 import { ProxiedImage } from "@/components/storefront/product-detail/ProxiedImage";
 import { formatAddressDetails } from "@/lib/address-details";
 import { orderTimeText, type OrderSchedule } from "@/lib/delivery-time";
@@ -31,7 +32,7 @@ export interface TrackedOrderItem {
   image_url?: string | null;
 }
 
-const azn = (amount: number) => `${amount.toFixed(2)} AZN`;
+const azn = (amount: number) => formatAzn(amount);
 
 /** "In this order" card on the tracking page: who and where, then the lines and the totals. */
 export function OrderDetailsCard({ order, feeKnown }: { order: TrackedOrder; feeKnown: boolean }) {

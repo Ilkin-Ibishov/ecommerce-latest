@@ -1,5 +1,6 @@
 import { CheckCircle } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAzn } from "@/lib/format-money";
 
 interface CheckoutCouponProps {
   applied: boolean;
@@ -22,7 +23,7 @@ export function CheckoutCoupon({ applied, code, discount, error, loading, onCode
         <div className="flex min-h-11 flex-1 items-center gap-2 rounded-[10px] bg-background px-3 text-sm text-success ring-1 ring-inset ring-border">
           <CheckCircle size={16} aria-hidden="true" className="shrink-0" />
           <span className="font-semibold tracking-wide">{code}</span>
-          <span className="tabular text-xs text-muted-foreground">-{discount.toFixed(2)} AZN</span>
+          <span className="tabular text-xs text-muted-foreground">-{formatAzn(discount)}</span>
         </div>
         <button
           type="button"
