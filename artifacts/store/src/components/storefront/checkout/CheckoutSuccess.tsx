@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { orderNo } from "@workspace/common";
 import { Link } from "wouter";
 import { cartItemKey, type CartItem } from "@/lib/cart/validation";
+import { orderAmountChip } from "@/lib/checkout-gift";
 import { useI18n } from "@/lib/i18n/context";
 import { formatAmount, formatAzn } from "@/lib/format-money";
 import { cn } from "@/lib/utils";
@@ -56,9 +57,7 @@ export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = nu
           .replace("{amount}", formatAmount(total));
   // A gift whose delivery fee is not known yet: the total is only the goods, and the page says the fee comes later.
   const giftFeeLater = giftPayer !== null && fee === null;
-  const amountChip = giftFeeLater || giftPayer === "sender"
-    ? `${t(giftFeeLater ? "Checkout.goodsTotal" : "StoreBuy.gift.paySenderTitle")}: ${formatAzn(total)}`
-    : t("StoreBuy.checkout.payOnDeliveryChip").replace("{amount}", formatAmount(total));
+  const amountChip = orderAmountChip(t, { giftPayer, feeKnown: fee !== null, total });
 
   return (
     <div className="bg-muted">
@@ -107,11 +106,9 @@ export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = nu
             {steps.map((key, i) => {
               const done = i === 0;
               const current = i === 1;
-              const stepHint = key === "delivered" && giftPayer === "sender"
+              const stepHint = key === "delivered" && giftPayer !== null
                 ? t("StoreBuy.checkout.next.deliveredPrepaidHint")
-                : key === "delivered" && giftPayer === "recipient"
-                  ? t("StoreBuy.gift.payRecipientHint")
-                  : t(`StoreBuy.checkout.next.${key}Hint`);
+                : t(`StoreBuy.checkout.next.${key}Hint`);
               return (
                 <li key={key} className="grid min-h-[58px] grid-cols-[24px_1fr] gap-3" aria-current={current ? "step" : undefined}>
                   <span className="flex flex-col items-center" aria-hidden="true">

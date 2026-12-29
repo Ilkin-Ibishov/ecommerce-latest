@@ -1,0 +1,117 @@
+// @vitest-environment jsdom
+// #833: CheckoutPage passes the placed gift payer ("sender" or "recipient") to CheckoutSuccess.
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import React from "react";
+import { render, fireEvent, screen, cleanup } from "@testing-library/react";
+
+const m = vi.hoisted(() => {
+  const phone = "+994501234567";
+  const auth = {
+    token: "tok" as string | null,
+    listeners: new Set<(event: string, session: unknown) => void>(),
+  };
+  const updateProfile = vi.fn(async () => true);
+  return {
+    phone,
+    auth,
+    updateProfile,
+    cart: {
+      items: [{ product_id: "prod-1", slug: "p", title: "Vase", price: 50, image: null, quantity: 1 }],
+      subtotal: 50, sessionId: "sess_1", removeItem: vi.fn(), clearCart: vi.fn(), updateQty: vi.fn(), setPrice: vi.fn(),
+    },
+    settings: {
+      settings: {
+        delivery_fee_azn: 5,
+        free_delivery_threshold_azn: null,
+        contact: { phone: "+994 12 555 44 33" },
+        gift: { enabled: true, recipient_can_pay: true },
+      },
+      refreshSettings: vi.fn(),
+    },
+    delivery: { cities: [], hasMethods: false, methods: [] as unknown[], loading: false, failed: false },
+    feeResult: { fee: 5, remaining: null },
+    profileResult: { profile: { full_name: "Aysel", phone }, updateProfile },
+    supabase: {
+      auth: {
+        getUser: async () => ({ data: { user: auth.token ? { id: "u-1" } : null } }),
+        getSession: async () => ({ data: { session: auth.token ? { access_token: auth.token } : null } }),
+        onAuthStateChange: (fn: (event: string, session: unknown) => void) => {
+          auth.listeners.add(fn);
+          return { data: { subscription: { unsubscribe: () => auth.listeners.delete(fn) } } };
+        },
+      },
+    },
+  };
+});
+
+vi.mock("@/lib/i18n/context");
+vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
+vi.mock("@/lib/cart/context", () => ({ useCart: () => m.cart }));
+vi.mock("@/lib/settings/context", () => ({ useSettings: () => m.settings }));
+vi.mock("@/lib/delivery", () => ({ useDeliveryOptions: () => m.delivery, feeOf: () => m.feeResult }));
+vi.mock("@/lib/hooks/useProfile", () => ({ useProfile: () => m.profileResult }));
+vi.mock("@/lib/supabase/client", () => ({ createClient: () => m.supabase }));
+vi.mock("@/hooks/use-toast", () => ({ toastCouponApplied: vi.fn(), toast: vi.fn() }));
+
+import CheckoutPage from "@/pages/storefront/CheckoutPage";
+
+const fetchMock = vi.fn(async (url: string) => {
+  const path = String(url).replace(/^.*\/api/, "");
+  if (path === "/products/prices") return { ok: true, status: 200, json: async () => ({ "prod-1": { price: 50, available: 10 } }) };
+  if (path === "/profile/addresses") return { ok: true, status: 200, json: async () => [] };
+  if (path === "/orders") {
+    return {
+      ok: true,
+      status: 201,
+      json: async () => ({
+        success: true,
+        orderId: "11111111-1111-4111-8111-111111111111",
+        order_number: 1001,
+        total: 55,
+        delivery_fee: 5,
+        customer_phone: m.phone,
+      }),
+    };
+  }
+  return { ok: true, status: 200, json: async () => ({}) };
+});
+
+beforeEach(() => {
+  sessionStorage.clear();
+  localStorage.clear();
+  fetchMock.mockClear();
+  vi.stubGlobal("fetch", fetchMock);
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+const type = (selector: string, value: string) => fireEvent.change(document.querySelector(selector)!, { target: { value } });
+
+async function placeGiftOrder(payer: "sender" | "recipient") {
+  render(React.createElement(CheckoutPage, { locale: "az" }));
+  await screen.findByText("StoreBuy.gift.switch");
+  fireEvent.click(screen.getByRole("switch", { name: "StoreBuy.gift.switch" }));
+  fireEvent.change(screen.getByLabelText(/StoreBuy\.gift\.recipientName/), { target: { value: "Leyla" } });
+  fireEvent.change(screen.getByLabelText(/StoreBuy\.gift\.recipientPhone/), { target: { value: "050 555 66 77" } });
+  if (payer === "recipient") {
+    fireEvent.click(screen.getByText("StoreBuy.gift.payerRecipient"));
+  }
+  type("#checkout-address", "Nizami 3");
+  fireEvent.submit(document.querySelector("#checkout-form")!);
+  await screen.findByText("Checkout.orderAccepted");
+}
+
+describe("CheckoutPage passes gift payer to CheckoutSuccess (#833)", () => {
+  it("passes sender-pays to CheckoutSuccess and shows prepaid chip", async () => {
+    await placeGiftOrder("sender");
+    expect(screen.getByText("StoreBuy.gift.paySenderHint")).toBeTruthy();
+    expect(screen.getByText("StoreBuy.gift.paySenderTitle: 55.00 AZN")).toBeTruthy();
+    expect(screen.queryByText(/payOnDeliveryChip/)).toBeNull();
+  });
+
+  it("passes recipient-pays to CheckoutSuccess without duplicating the recipient hint", async () => {
+    await placeGiftOrder("recipient");
+    expect(screen.getAllByText("StoreBuy.gift.payRecipientHint")).toHaveLength(1);
+    expect(screen.getByText("StoreBuy.checkout.next.deliveredPrepaidHint")).toBeTruthy();
+    expect(screen.getByText("StoreBuy.checkout.payOnDeliveryChip")).toBeTruthy();
+  });
+});

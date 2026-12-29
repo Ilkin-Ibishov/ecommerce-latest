@@ -17,13 +17,15 @@ type DeliverySettingKey =
  * store with no courier (the caller passes what the server says). #496 delivery_failed_owner_whatsapp: on when unset.
  * #617 delivery_slots_enabled: off when unset. #287 recipient_orders_enabled and recipient_pays_enabled (gift orders): off when unset.
  */
-export function DeliverySettingSwitch({ settingKey, labelKey, hintKey, defaultOn, divided = true }: {
+export function DeliverySettingSwitch({ settingKey, labelKey, hintKey, defaultOn, divided = true, disabled = false, onToggled }: {
   settingKey: DeliverySettingKey;
   labelKey: string;
   hintKey: string;
   defaultOn: boolean;
   /** A line above it, as a row of the delivery tab; false inside a section that has its own. */
   divided?: boolean;
+  disabled?: boolean;
+  onToggled?: (next: boolean) => void;
 }) {
   const { t } = useI18n();
   const stored = useStoreSetting(settingKey);
@@ -42,6 +44,7 @@ export function DeliverySettingSwitch({ settingKey, labelKey, hintKey, defaultOn
       });
       invalidateSettingsCache();
       setOverride(next);
+      onToggled?.(next);
     } catch {
       setError(t("Admin.Common.error"));
     } finally {
@@ -51,7 +54,7 @@ export function DeliverySettingSwitch({ settingKey, labelKey, hintKey, defaultOn
 
   return (
     <div className={divided ? "space-y-2 border-t border-border pt-4" : "space-y-2"}>
-      <Switch checked={checked} onCheckedChange={(next) => void save(next)} disabled={saving} label={t(labelKey)} />
+      <Switch checked={checked} onCheckedChange={(next) => void save(next)} disabled={saving || disabled} label={t(labelKey)} />
       <p className="text-xs text-muted-foreground">{t(hintKey)}</p>
       {error && <Notice tone="danger">{error}</Notice>}
     </div>

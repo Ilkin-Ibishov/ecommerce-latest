@@ -1,4 +1,5 @@
 import { formatPhone, isValidPhone } from "@/components/auth/login-flow";
+import { formatAmount, formatAzn } from "@/lib/format-money";
 
 /** #287: what the buyer fills in when the order is a gift (docs/archive/design-notes/gift-flow-287.md). */
 export interface GiftForm {
@@ -66,4 +67,19 @@ export function giftBody(gift: GiftForm, module: GiftModule | undefined, buyerNa
  */
 export function giftPrepaid(asGift: boolean, gift: GiftForm, module: GiftModule | undefined): boolean {
   return asGift && (module?.recipient_can_pay ? gift.payer : "sender") === "sender";
+}
+
+/**
+ * #820, #833: the amount chip on CheckoutSuccess and OrderTrackingPage.
+ * A prepaid gift ("sender") or a gift whose delivery fee is not yet known never says "pay on delivery".
+ */
+export function orderAmountChip(
+  t: (key: string) => string,
+  opts: { giftPayer: "sender" | "recipient" | null | undefined; feeKnown: boolean; total: number },
+): string {
+  const giftFeeLater = opts.giftPayer != null && !opts.feeKnown;
+  if (giftFeeLater || opts.giftPayer === "sender") {
+    return `${t(giftFeeLater ? "Checkout.goodsTotal" : "StoreBuy.gift.paySenderTitle")}: ${formatAzn(opts.total)}`;
+  }
+  return t("StoreBuy.checkout.payOnDeliveryChip").replace("{amount}", formatAmount(opts.total));
 }

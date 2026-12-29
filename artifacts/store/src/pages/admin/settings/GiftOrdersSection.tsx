@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
+import { useStoreSetting } from "@/lib/hooks/useStoreSetting";
 import { DeliverySettingSwitch } from "./DeliverySettingSwitch";
 
 /**
@@ -7,13 +9,19 @@ import { DeliverySettingSwitch } from "./DeliverySettingSwitch";
  */
 export function GiftOrdersSection() {
   const { t } = useI18n();
+  const storedEnabled = useStoreSetting("recipient_orders_enabled");
+  const [enabledOverride, setEnabledOverride] = useState<boolean | null>(null);
+  const giftEnabled = enabledOverride ?? (storedEnabled === "true");
+
   return (
     <section aria-labelledby="gift-orders-title" className="flex flex-col gap-4">
       <h2 id="gift-orders-title" className="text-lg font-semibold text-ink">{t("Admin.GiftOrders.tab")}</h2>
       <DeliverySettingSwitch settingKey="recipient_orders_enabled" labelKey="Admin.GiftOrders.enabled"
-        hintKey="Admin.GiftOrders.enabledHint" defaultOn={false} divided={false} />
+        hintKey="Admin.GiftOrders.enabledHint" defaultOn={false} divided={false}
+        onToggled={setEnabledOverride} />
       <DeliverySettingSwitch settingKey="recipient_pays_enabled" labelKey="Admin.GiftOrders.recipientPays"
-        hintKey="Admin.GiftOrders.recipientPaysHint" defaultOn={false} />
+        hintKey={giftEnabled ? "Admin.GiftOrders.recipientPaysHint" : "Admin.GiftOrders.recipientPaysDisabledHint"}
+        defaultOn={false} disabled={!giftEnabled} />
     </section>
   );
 }

@@ -2,7 +2,6 @@ import { usePageTitle } from "@/lib/usePageTitle";
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "wouter";
 import { dateLocaleFor } from "@/lib/format-date";
-import { formatAmount } from "@/lib/format-money";
 import { useI18n } from "@/lib/i18n/context";
 import { apiUrl } from "@/lib/api";
 import { userFetch } from "@/lib/user-fetch";
@@ -17,6 +16,7 @@ import type { OrderSchedule } from "@/lib/delivery-time";
 import type { StatusHistoryEntry } from "@/lib/order-tracking/deriveStepStates";
 
 import { dButtonVariants } from "@/components/ui/button";
+import { orderAmountChip } from "@/lib/checkout-gift";
 import { orderNo } from "@workspace/common";
 interface OrderTrackingPageProps {
   locale: string;
@@ -46,6 +46,7 @@ interface OrderData extends OrderSchedule {
   status_history: StatusHistoryEntry[];
   is_pickup?: boolean;
   delivery_method_name?: string | null;
+  gift_payer?: "sender" | "recipient" | null;
 }
 
 /** Headline per order status (OrderTrack board): says where the order is in plain words. */
@@ -213,7 +214,7 @@ export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPage
           <div className="flex flex-wrap gap-2 pt-1 text-sm text-ink">
             <span className="rounded-full bg-secondary px-3 py-1.5">{formatDate(order.created_at, locale)}</span>
             <span className="tabular rounded-full bg-secondary px-3 py-1.5">
-              {t("StoreBuy.checkout.payOnDeliveryChip").replace("{amount}", formatAmount(order.total_azn))}
+              {orderAmountChip(t, { giftPayer: order.gift_payer, feeKnown, total: order.total_azn })}
             </span>
           </div>
         </section>

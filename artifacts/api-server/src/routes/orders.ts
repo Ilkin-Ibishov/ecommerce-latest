@@ -242,7 +242,14 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
     .eq("order_id", order.id)
     .order("changed_at", { ascending: true });
 
-  const detailError = itemsError ?? historyError;
+  // #833: gift payer so the tracking page knows whether the sender prepaid or the recipient pays on delivery.
+  const { data: recipient, error: recipientError } = await admin
+    .from("order_recipients")
+    .select("payer")
+    .eq("order_id", order.id)
+    .maybeSingle();
+
+  const detailError = itemsError ?? historyError ?? recipientError;
   if (detailError) {
     sendDbError(req, res, detailError, { logMessage: "Failed to load the order details for tracking" });
     return;
@@ -279,6 +286,7 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
     is_pickup: order.is_pickup === true,
     // #506, #508: how and when the customer gets the order.
     delivery_method_name: order.delivery_method_name ?? null,
+    gift_payer: (recipient as { payer?: "sender" | "recipient" } | null)?.payer ?? null,
     ...scheduleOf(order),
     order_items,
     status_history: history ?? [],
