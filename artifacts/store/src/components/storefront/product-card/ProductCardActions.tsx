@@ -2,6 +2,7 @@ import { forwardRef } from "react";
 import { Check, Eye, Plus, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { resolveProductCtaLabel } from "@/lib/storefront/option-choice";
 
 /**
  * Card actions over the image. Touch screens: one permanent 44 px accent "+" in the corner
@@ -21,7 +22,7 @@ export const ProductCardActions = forwardRef<
   }
 >(function ProductCardActions({ canAdd, added, chooseOptions = false, onAdd, onQuickView }, quickViewRef) {
   const { t } = useI18n();
-  const addLabel = chooseOptions ? t("ProductCard.chooseOptions") : t("ProductCard.addToCart");
+  const addLabel = resolveProductCtaLabel(t, { chooseOptions });
   return (
     <div
       className={cn(

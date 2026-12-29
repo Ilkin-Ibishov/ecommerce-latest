@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { needsOptionChoice, summarizeAvailability } from "@/lib/storefront/option-choice";
+import { needsOptionChoice, resolveProductCtaLabel, summarizeAvailability } from "@/lib/storefront/option-choice";
 import { fetchListingSummary } from "@/lib/queries/storefront-reads";
 
 describe("needsOptionChoice", () => {
@@ -13,6 +13,40 @@ describe("needsOptionChoice", () => {
   it("is true for more than one active variant", () => {
     expect(needsOptionChoice(2)).toBe(true);
     expect(needsOptionChoice(5)).toBe(true);
+  });
+});
+
+describe("resolveProductCtaLabel", () => {
+  const t = (key: string) => key;
+
+  it("returns chooseOptions when chooseOptions is true and in stock", () => {
+    expect(resolveProductCtaLabel(t, { chooseOptions: true })).toBe("ProductCard.chooseOptions");
+    expect(
+      resolveProductCtaLabel(t, {
+        chooseOptions: true,
+        addToCartKey: "StickyBar.addToCart",
+      }),
+    ).toBe("ProductCard.chooseOptions");
+  });
+
+  it("returns outOfStock when sold out even if chooseOptions is true", () => {
+    expect(
+      resolveProductCtaLabel(t, {
+        chooseOptions: true,
+        outOfStock: true,
+        addToCartKey: "StickyBar.addToCart",
+      }),
+    ).toBe("StickyBar.outOfStock");
+  });
+
+  it("returns the configured add-to-cart key when chooseOptions is false", () => {
+    expect(resolveProductCtaLabel(t, { chooseOptions: false })).toBe("ProductCard.addToCart");
+    expect(
+      resolveProductCtaLabel(t, {
+        chooseOptions: false,
+        addToCartKey: "StickyBar.addToCart",
+      }),
+    ).toBe("StickyBar.addToCart");
   });
 });
 

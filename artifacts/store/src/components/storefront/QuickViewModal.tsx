@@ -21,7 +21,7 @@ import {
 
 import { fill } from "@/lib/i18n/fill";
 import { PriceText } from "./product-card/PriceText";
-import { needsOptionChoice } from "@/lib/storefront/option-choice";
+import { needsOptionChoice, resolveProductCtaLabel } from "@/lib/storefront/option-choice";
 
 export interface QuickViewModalProps {
   productSlug: string;
@@ -89,10 +89,11 @@ export function QuickViewModal({
   }, [open, triggerRef]);
 
   const hasValidPrice = Boolean(product && Number.isFinite(Number(product.price)) && Number(product.price) > 0);
+  const chooseOptions = needsOptionChoice(variantCount);
 
   const handleAddToCart = useCallback(async () => {
     if (!product) return;
-    if (needsOptionChoice(variantCount)) {
+    if (chooseOptions) {
       onClose();
       setLocation(`/${locale}/products/${product.slug}`);
       return;
@@ -110,7 +111,7 @@ export function QuickViewModal({
     )) {
       toastCartAdd(t, product.title);
     }
-  }, [product, hasValidPrice, addItem, t, variantCount, onClose, setLocation, locale]);
+  }, [product, hasValidPrice, addItem, t, chooseOptions, onClose, setLocation, locale]);
 
   const threshold = settings?.free_delivery_threshold_azn ?? null;
   const hasFreeDelivery =
@@ -194,11 +195,11 @@ export function QuickViewModal({
                 <AnimatedCartButton
                   onAdd={handleAddToCart}
                   disabled={product.stock === 0 || !hasValidPrice}
-                  label={
-                    product.stock === 0
-                      ? t("StickyBar.outOfStock")
-                      : t("StickyBar.addToCart")
-                  }
+                  label={resolveProductCtaLabel(t, {
+                    chooseOptions,
+                    outOfStock: product.stock === 0,
+                    addToCartKey: "StickyBar.addToCart",
+                  })}
                   successLabel={t("StoreBrowse.product.inCart")}
                   size="md"
                   className="min-w-0 flex-1"
