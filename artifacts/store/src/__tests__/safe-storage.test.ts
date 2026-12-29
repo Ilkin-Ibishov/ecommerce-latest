@@ -52,11 +52,14 @@ describe("cached settings across deploys", () => {
     expect(readCachedSettings()).toEqual(good);
   });
 
-  it.each([
-    ["another build", good, "older-build"],
-    ["a missing field", { updated_at: good.updated_at }, SETTINGS_BUILD_ID],
-  ])("drops a cache with %s and counts it as stale", (_, settings, build) => {
-    cache(settings, build);
+  it("shows another build's cache at once and counts it as stale", () => {
+    cache(good, "older-build");
+    expect(readCachedSettings()).toEqual(good);
+    expect(isCacheStale()).toBe(true);
+  });
+
+  it("drops a cache with a missing field and counts it as stale", () => {
+    cache({ updated_at: good.updated_at }, SETTINGS_BUILD_ID);
     expect(readCachedSettings()).toBeNull();
     expect(localStorage.getItem("site_settings")).toBeNull();
     expect(isCacheStale()).toBe(true);

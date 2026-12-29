@@ -100,7 +100,7 @@ const SettingsContext = createContext<SettingsContextValue | null>(null);
 const STORAGE_KEY = "site_settings";
 const CACHE_TIMESTAMP_KEY = "site_settings_cached_at";
 const CACHE_BUILD_KEY = "site_settings_build";
-/** Set per build by vite.config.ts; a cache written by another build may miss a field this one reads. */
+/** Set per build by vite.config.ts; a cache written by another build is shown, but read again at once. */
 export const SETTINGS_BUILD_ID = (import.meta.env.VITE_BUILD_ID as string | undefined) ?? "dev";
 const FETCH_TIMEOUT_MS = 10_000;
 
@@ -120,12 +120,8 @@ const isCachedSettings = (v: unknown): v is SiteSettings =>
 export function readCachedSettings(): SiteSettings | null {
   try {
     if (localStorage.getItem(STORAGE_KEY) === null) return null;
-    const sameBuild = localStorage.getItem(CACHE_BUILD_KEY) === SETTINGS_BUILD_ID;
-    const cached = sameBuild ? readStored(STORAGE_KEY, isCachedSettings) : null;
-    if (!cached) {
-      removeStored(STORAGE_KEY);
-      removeStored(CACHE_TIMESTAMP_KEY);
-    }
+    const cached = readStored(STORAGE_KEY, isCachedSettings);
+    if (!cached) removeStored(CACHE_TIMESTAMP_KEY);
     return cached;
   } catch {
     return null;
@@ -170,8 +166,17 @@ export function getCacheAgeMs(): number | null {
   return Date.now() - ts;
 }
 
-/** Returns true if cached settings are older than the stale threshold (5 min) */
+function isFromAnotherBuild(): boolean {
+  try {
+    return localStorage.getItem(CACHE_BUILD_KEY) !== SETTINGS_BUILD_ID;
+  } catch {
+    return true;
+  }
+}
+
+/** Returns true if cached settings are older than the stale threshold (5 min) or written by another build */
 export function isCacheStale(): boolean {
+  if (isFromAnotherBuild()) return true;
   const age = getCacheAgeMs();
   if (age === null) return true; // No cache = treat as stale
   return age > STALE_THRESHOLD_MS;
