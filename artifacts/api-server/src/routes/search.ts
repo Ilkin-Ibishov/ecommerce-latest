@@ -2,7 +2,7 @@ import { Router } from "express";
 import { storeDb, type DbHandle } from "../lib/store-db";
 import { searchProducts } from "../lib/rpc";
 import { matchesAllWords, searchWords } from "../lib/search-fold";
-import { rankFuzzyCategories, rankFuzzyProducts } from "../lib/search-fuzzy";
+import { MAX_FUZZY_QUERY_LENGTH, rankFuzzyCategories, rankFuzzyProducts } from "../lib/search-fuzzy";
 import { platformStatus } from "../middlewares/platformStatus";
 
 const router = Router();
@@ -62,6 +62,7 @@ async function fuzzyProductFallback(
     .select("id, slug, price, brand, product_translations(lang_code, title, description)")
     .eq("status", "active")
     .gt("price", 0)
+    .order("id")
     .limit(FUZZY_SCAN_LIMIT);
   if (error) {
     onError(error);
@@ -96,7 +97,7 @@ router.get("/search/suggest", platformStatus("storefront_read"), async (req, res
   const q = Array.isArray(req.query.q) ? req.query.q[0] : req.query.q;
   const locale = Array.isArray(req.query.locale) ? req.query.locale[0] : req.query.locale;
 
-  const query = (typeof q === "string" ? q : "").trim();
+  const query = (typeof q === "string" ? q : "").trim().slice(0, MAX_FUZZY_QUERY_LENGTH);
   const lang = typeof locale === "string" ? locale : "az";
   const productLimit = parseProductLimit(req.query.limit);
 
@@ -109,7 +110,11 @@ router.get("/search/suggest", platformStatus("storefront_read"), async (req, res
   const words = searchWords(query);
 
   // Top N product suggestions (ignore price <= 0), in search_products' order; fuzzy fallback on 0 hits.
-  const productsPromise = searchProducts(admin, query, lang).then(async ({ data }) => {
+  const productsPromise = searchProducts(admin, query, lang).then(async ({ data, error }) => {
+    if (error) {
+      req.log.warn({ err: error }, "search_products RPC failed");
+      return [];
+    }
     const exactRows = ((data ?? []) as FoundRow[])
       .filter((r) => Number.isFinite(Number(r.price)) && Number(r.price) > 0)
       .slice(0, productLimit);

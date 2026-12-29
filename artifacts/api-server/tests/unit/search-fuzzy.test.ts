@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   damerauLevenshtein,
+  extractFuzzyWords,
   maxTypoDistance,
   rankFuzzyCategories,
   rankFuzzyProducts,
@@ -35,12 +36,19 @@ describe("damerauLevenshtein", () => {
 });
 
 describe("maxTypoDistance", () => {
-  it("disables fuzzy matching on words shorter than 4 chars", () => {
+  it("disables fuzzy matching on words shorter than 4 chars or longer than 32 chars", () => {
     expect(maxTypoDistance(2)).toBe(0);
     expect(maxTypoDistance(3)).toBe(0);
     expect(maxTypoDistance(4)).toBe(1);
     expect(maxTypoDistance(6)).toBe(1);
     expect(maxTypoDistance(7)).toBe(2);
+    expect(maxTypoDistance(32)).toBe(2);
+    expect(maxTypoDistance(33)).toBe(0);
+  });
+
+  it("supports early exit when distance exceeds maxDist", () => {
+    expect(damerauLevenshtein("hediye", "hediyye", 1)).toBe(1);
+    expect(damerauLevenshtein("zxqwvbnm", "hediyye", 2)).toBe(3);
   });
 });
 
@@ -101,6 +109,48 @@ describe("rankFuzzyProducts (#707 common mobile typos)", () => {
   it("respects the requested limit", () => {
     expect(rankFuzzyProducts(CATALOG, "qizl", getFields, 2)).toHaveLength(2);
     expect(rankFuzzyProducts(CATALOG, "hediye", getFields, 0)).toEqual([]);
+  });
+
+  it("handles punctuation in queries like 'qizl,' and 'hediye-qutu'", () => {
+    expect(rankFuzzyProducts(CATALOG, "qizl,", getFields, 10).map((p) => p.id)[0]).toBe("p2");
+    expect(rankFuzzyProducts(CATALOG, "hediye-qutu", getFields, 10).map((p) => p.id)).toEqual(["p1"]);
+  });
+
+  it("deduplicates and caps query words and stays fast for 50 repeated words over 1,000 products", () => {
+    expect(extractFuzzyWords("hediye ".repeat(50))).toEqual(["hediye"]);
+    expect(extractFuzzyWords("a".repeat(200))).toEqual([]);
+    expect(extractFuzzyWords("bir iki uc dord bes alti yeddi")).toHaveLength(5);
+
+    const largeCatalog = Array.from({ length: 1000 }, (_, i) => ({
+      id: `item-${i}`,
+      title: `Məhsul ${i} Qızılı Hədiyyə Qutusu Aromatik Şam`,
+      description: "Şokolad və ətirli şam dəsti hədiyyə hədiyyə hədiyyə",
+      brand: "Zqgold",
+    }));
+
+    rankFuzzyProducts(largeCatalog.slice(0, 10), "hediye", getFields, 5); // warm up JIT
+    const start = performance.now();
+    const results = rankFuzzyProducts(largeCatalog, "hediye ".repeat(50), getFields, 24);
+    const elapsedMs = performance.now() - start;
+
+    expect(results).toHaveLength(24);
+    expect(elapsedMs).toBeLessThan(250);
+  });
+
+  it("stays fast for 5 unique non-matching fuzzy words over 1,000 products (worst-case DP)", () => {
+    const largeCatalog = Array.from({ length: 1000 }, (_, i) => ({
+      id: `item-${i}`,
+      title: `Məhsul ${i} Qızılı Hədiyyə Qutusu Aromatik Şam`,
+      description: "Şokolad və ətirli şam dəsti çiçək buketi",
+      brand: "Zqgold",
+    }));
+
+    const start = performance.now();
+    const results = rankFuzzyProducts(largeCatalog, "zxqwvb asdfgh qwerty poiuyt mnbvcx", getFields, 24);
+    const elapsedMs = performance.now() - start;
+
+    expect(results).toEqual([]);
+    expect(elapsedMs).toBeLessThan(250);
   });
 });
 

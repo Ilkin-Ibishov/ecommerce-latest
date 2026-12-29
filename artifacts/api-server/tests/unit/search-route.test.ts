@@ -12,7 +12,7 @@ vi.mock("../../src/lib/rpc", () => ({
   searchProducts: (...args: unknown[]) => searchProductsMock(...args),
 }));
 
-type QueryCall = { table: string; filters: Array<[string, ...unknown[]]>; limit?: number };
+type QueryCall = { table: string; filters: Array<[string, ...unknown[]]>; orderBy?: string; limit?: number };
 let queryCalls: QueryCall[] = [];
 let mockProductsResult: { data: unknown; error: unknown } = { data: [], error: null };
 let mockCategoriesResult: { data: unknown; error: unknown } = { data: [], error: null };
@@ -32,6 +32,7 @@ function makeBuilder(table: string) {
     eq: (col: string, val: unknown) => { call.filters.push(["eq", col, val]); return builder; },
     gt: (col: string, val: unknown) => { call.filters.push(["gt", col, val]); return builder; },
     in: (col: string, val: unknown) => { call.filters.push(["in", col, val]); return builder; },
+    order: (col: string) => { call.orderBy = col; return builder; },
     limit: (n: number) => { call.limit = n; return builder; },
     then: (onFulfilled: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) =>
       resolveResult().then(onFulfilled, onRejected),
@@ -84,34 +85,10 @@ beforeEach(() => {
   searchProductsMock.mockReset();
   mockProductsResult = {
     data: [
-      {
-        id: "p1",
-        slug: "hediyye-qutusu",
-        price: 60,
-        brand: "Zqgold",
-        product_translations: [{ lang_code: "az", title: "Qızılı Hədiyyə Qutusu", description: "Şokolad" }],
-      },
-      {
-        id: "p2",
-        slug: "qizil-uzuk",
-        price: 120,
-        brand: null,
-        product_translations: [{ lang_code: "az", title: "Qızıl Üzük", description: null }],
-      },
-      {
-        id: "p-no-az",
-        slug: "only-en",
-        price: 50,
-        brand: null,
-        product_translations: [{ lang_code: "en", title: "Gift Hədiyyə", description: null }],
-      },
-      {
-        id: "p-zero",
-        slug: "zero-price",
-        price: 0,
-        brand: null,
-        product_translations: [{ lang_code: "az", title: "Hədiyyə Pulsuz", description: null }],
-      },
+      { id: "p1", slug: "hediyye-qutusu", price: 60, brand: "Zqgold", product_translations: [{ lang_code: "az", title: "Qızılı Hədiyyə Qutusu", description: "Şokolad" }] },
+      { id: "p2", slug: "qizil-uzuk", price: 120, brand: null, product_translations: [{ lang_code: "az", title: "Qızıl Üzük", description: null }] },
+      { id: "p-no-az", slug: "only-en", price: 50, brand: null, product_translations: [{ lang_code: "en", title: "Gift Hədiyyə", description: null }] },
+      { id: "p-zero", slug: "zero-price", price: 0, brand: null, product_translations: [{ lang_code: "az", title: "Hədiyyə Pulsuz", description: null }] },
     ],
     error: null,
   };
@@ -157,6 +134,7 @@ describe("GET /api/search/suggest (#707)", () => {
       expect(productQuery).toBeDefined();
       expect(productQuery!.filters).toContainEqual(["eq", "status", "active"]);
       expect(productQuery!.filters).toContainEqual(["gt", "price", 0]);
+      expect(productQuery!.orderBy).toBe("id");
       expect(productQuery!.limit).toBe(1000);
     }
 
@@ -188,12 +166,21 @@ describe("GET /api/search/suggest (#707)", () => {
     expect(res.body.products[0].id).toBe("p2");
   });
 
-  it("degrades gracefully to [] without leaking DB errors if fallback fails", async () => {
+  it("degrades gracefully without leaking DB errors if fallback fails", async () => {
     searchProductsMock.mockResolvedValue({ data: [], error: null });
     mockProductsResult = { data: null, error: { message: "secret db failure" } };
     const res = await requestJson("/api/search/suggest?q=hediye&locale=az");
     expect(res.status).toBe(200);
     expect(res.body.products).toEqual([]);
     expect(JSON.stringify(res.body)).not.toContain("secret db failure");
+  });
+
+  it("does not run fuzzy fallback when search_products RPC errors", async () => {
+    searchProductsMock.mockResolvedValue({ data: null, error: { message: "rpc down" } });
+    const res = await requestJson("/api/search/suggest?q=hediye&locale=az");
+    expect(res.status).toBe(200);
+    expect(res.body.products).toEqual([]);
+    expect(queryCalls.some((c) => c.table === "products")).toBe(false);
+    expect(JSON.stringify(res.body)).not.toContain("rpc down");
   });
 });
