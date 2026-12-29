@@ -12,8 +12,6 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { ControlPlaneDatabase } from "@workspace/supabase-types";
 import { resolveControlPlaneEnv } from "./env";
 
-const { url, serviceKey } = resolveControlPlaneEnv(process.env);
-
 /** The Postgres schema that holds the control-plane tables. */
 export const CONTROL_PLANE_SCHEMA = "control_plane" as const;
 
@@ -23,6 +21,7 @@ export const CONTROL_PLANE_SCHEMA = "control_plane" as const;
  * Auth: no autoRefresh, no persistSession (mirrors the store client pattern).
  */
 export function getControlPlaneSupabase(): SupabaseClient<ControlPlaneDatabase, typeof CONTROL_PLANE_SCHEMA> {
+  const { url, serviceKey } = resolveControlPlaneEnv(process.env);
   return createClient<ControlPlaneDatabase, typeof CONTROL_PLANE_SCHEMA>(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
     db: { schema: CONTROL_PLANE_SCHEMA },
