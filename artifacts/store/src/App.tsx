@@ -2,7 +2,7 @@ import { StoreHostGate } from "@/components/StoreHostGate";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { PostHogPageview } from "@/components/PostHogPageview";
 import { Switch, Route, Router as WouterRouter, Redirect, useLocation } from "wouter";
-import { useEffect, Suspense } from "react";
+import { useEffect, useRef, Suspense } from "react";
 import { lazyPage as lazy } from "@/lib/lazy-page";
 import NotFound from "@/pages/not-found";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -11,7 +11,7 @@ import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Toaster } from "@/components/ui/toaster";
 import { CartProvider } from "@/lib/cart/context";
 import { StorefrontAuthProvider } from "@/lib/auth/storefront-auth";
-import { I18nProvider } from "@/lib/i18n/context";
+import { I18nProvider, useI18n } from "@/lib/i18n/context";
 import { SettingsProvider } from "@/lib/settings/context";
 import { ThemeApplier } from "@/lib/settings/ThemeApplier";
 import { DesignScope } from "@/components/design/DesignScope";
@@ -124,21 +124,44 @@ function ScrollToTop() {
   return null;
 }
 
-function StorefrontLayout({ locale, children }: { locale: string; children: React.ReactNode }) {
+function StorefrontShell({ locale, children }: { locale: string; children: React.ReactNode }) {
+  const { ready } = useI18n();
+  const hasLoadedI18nRef = useRef(false);
+  if (ready) {
+    hasLoadedI18nRef.current = true;
+  }
+
+  // Wait for the initial locale dictionary (e.g. direct /ru or /en load) so azStorefront fallback never flashes.
+  if (!hasLoadedI18nRef.current && !ready) {
+    return (
+      <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip" aria-busy="true">
+        <PageFallback />
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <CartLoadNotice />
+      <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip">
+        <StorefrontHeader locale={locale} />
+        <main className="min-h-[100dvh] flex-1 w-full max-w-full overflow-x-clip">
+          <RouteSuspense>{children}</RouteSuspense>
+        </main>
+        <StorefrontFooter locale={locale} />
+      </div>
+    </>
+  );
+}
+
+export function StorefrontLayout({ locale, children }: { locale: string; children: React.ReactNode }) {
   return (
     <SettingsProvider>
       <ThemeApplier />
       <DesignScope />
       <StorefrontThemeScope />
       <I18nProvider locale={locale}>
-        <CartLoadNotice />
-        <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip">
-          <StorefrontHeader locale={locale} />
-          <main className="min-h-[100dvh] flex-1 w-full max-w-full overflow-x-clip">
-            <RouteSuspense>{children}</RouteSuspense>
-          </main>
-          <StorefrontFooter locale={locale} />
-        </div>
+        <StorefrontShell locale={locale}>{children}</StorefrontShell>
       </I18nProvider>
     </SettingsProvider>
   );
