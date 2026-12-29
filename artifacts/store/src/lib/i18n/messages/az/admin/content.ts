@@ -73,8 +73,8 @@ export default {
   },
   BulkBar: {
     selected: "{count} seçilmiş",
-    setFeatured: "Seçilmiş et",
-    unsetFeatured: "Seçilmişi ləğv et",
+    setFeatured: "Öndə et",
+    unsetFeatured: "Öndədən çıxar",
     setOnSale: "Endirimə qoy",
     unsetOnSale: "Endirimi ləğv et",
     bulkPrice: "Toplu qiymət",

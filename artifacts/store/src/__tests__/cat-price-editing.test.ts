@@ -41,8 +41,8 @@ describe("CAT-002 UI: PriceCell", () => {
     });
   });
 
-  it("shows error and reverts without calling onSaved when save fails", async () => {
-    mocks.adminFetchSpy.mockResolvedValueOnce(jsonResponse({ error: "Price update failed" }, 500));
+  it("shows localized error without exposing raw server error when save fails", async () => {
+    mocks.adminFetchSpy.mockResolvedValueOnce(jsonResponse({ error: "SQLSTATE 23505 raw server error" }, 500));
     const onSaved = vi.fn();
     render(React.createElement(PriceCell, { productId: "p-1", initialPrice: 30, onSaved }));
 
@@ -52,7 +52,8 @@ describe("CAT-002 UI: PriceCell", () => {
     fireEvent.keyDown(input, { key: "Enter" });
 
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Price update failed");
+    expect(alert.textContent).toContain("Failed to update price");
+    expect(alert.textContent).not.toContain("SQLSTATE 23505");
     expect(onSaved).not.toHaveBeenCalled();
     expect(mocks.toastSpy).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "30.00" })).toBeTruthy();
@@ -74,7 +75,7 @@ describe("CAT-002 UI: PriceCell", () => {
     expect(mocks.toastSpy).not.toHaveBeenCalled();
   });
 
-  it("does not save or show toast when price is unchanged", () => {
+  it("shows inline unchanged status without saving or showing toast when price is unchanged", () => {
     const onSaved = vi.fn();
     render(React.createElement(PriceCell, { productId: "p-1", initialPrice: 30, onSaved }));
 
@@ -85,6 +86,7 @@ describe("CAT-002 UI: PriceCell", () => {
     expect(mocks.adminFetchSpy).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
     expect(mocks.toastSpy).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toContain("Price unchanged");
   });
 
   it("ignores Enter during IME composition", () => {

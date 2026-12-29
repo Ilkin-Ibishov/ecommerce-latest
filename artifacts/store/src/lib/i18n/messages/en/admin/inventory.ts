@@ -178,6 +178,9 @@ const part = {
     priceInvalid: "Enter a valid price greater than 0 and up to 9,999,999.",
     priceFailed: "Failed to update price",
     priceSaved: "Price updated: {price}",
+    priceUnchanged: "Price unchanged",
+    reservedSub: "{count} reserved",
+    reservedTitle: "On shelf {onHand} · reserved {reserved} · available {available}",
     saved: "Saved. On the shelf: {count}",
   },
   StockReasons: {

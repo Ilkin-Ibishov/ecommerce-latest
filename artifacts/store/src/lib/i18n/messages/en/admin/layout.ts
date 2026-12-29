@@ -139,6 +139,7 @@ const part = {
     next: "Next →",
     pageOf: "Page {page} of {total}",
     selected: "{count} selected",
+    selectAll: "Select all",
     noResults: "No results found",
     allCategories: "All categories",
     unsavedChangesTitle: "Unsaved changes",

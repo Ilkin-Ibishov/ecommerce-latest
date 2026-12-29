@@ -15,9 +15,10 @@ const REASONS = [
   { value: "damage_write_off", labelKey: "Admin.StockReasons.damage_write_off" },
 ];
 
-export function StockCell({ productId, initialStock, variantCount, readOnly = false, onSaved }: {
+export function StockCell({ productId, initialStock, reserved = 0, variantCount, readOnly = false, onSaved }: {
   productId: string;
   initialStock: number;
+  reserved?: number | null;
   variantCount?: number;
   readOnly?: boolean;
   onSaved: (id: string, stock: number) => void;
@@ -35,29 +36,49 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
   // Bumped by cancel and by every edit (number or reason), so a save whose order check returns after either does nothing.
   const attempt = useRef(0);
 
+  const resolvedReserved = reserved ?? 0;
+  const available = Math.max(0, initialStock - resolvedReserved);
+  const reservedNote = resolvedReserved > 0 ? (
+    <span
+      title={t("Admin.StockCell.reservedTitle")
+        .replace("{onHand}", String(initialStock))
+        .replace("{reserved}", String(resolvedReserved))
+        .replace("{available}", String(available))}
+      className="text-[11px] font-normal text-muted-foreground whitespace-nowrap"
+    >
+      {t("Admin.StockCell.reservedSub").replace("{count}", String(resolvedReserved))}
+    </span>
+  ) : null;
+
   if (readOnly) {
     return (
-      <span
-        className={`font-medium text-right w-full inline-flex items-center justify-end gap-1 ${TONE_TEXT[stockTone(initialStock, initialStock < 5)]}`}
-      >
-        <span>{initialStock}</span>
-        {variantCount !== undefined && variantCount > 1 && (
-          <span className="text-[10px] font-normal text-muted-foreground">({variantCount})</span>
-        )}
-      </span>
+      <div className="flex flex-col items-end">
+        <span
+          className={`font-medium text-right w-full inline-flex items-center justify-end gap-1 ${TONE_TEXT[stockTone(initialStock, initialStock < 5)]}`}
+        >
+          <span>{initialStock}</span>
+          {variantCount !== undefined && variantCount > 1 && (
+            <span className="text-[10px] font-normal text-muted-foreground">({variantCount})</span>
+          )}
+        </span>
+        {reservedNote}
+      </div>
     );
   }
 
   if (variantCount !== undefined && variantCount > 1) {
     return (
-      <Link
-        href={`/admin/products/${productId}/edit`}
-        title={t("Admin.StockCell.total").replace("{count}", String(variantCount))}
-        className={`font-medium hover:underline text-right w-full inline-flex items-center justify-end gap-1 ${TONE_TEXT[stockTone(initialStock, initialStock < 5)]}`}
-      >
-        <span>{initialStock}</span>
-        <span className="text-[10px] font-normal text-muted-foreground">({variantCount})</span>
-      </Link>
+      <div className="flex flex-col items-end">
+        <Link
+          href={`/admin/products/${productId}/edit`}
+          title={t("Admin.StockCell.total").replace("{count}", String(variantCount))}
+          className={`font-medium hover:underline text-right w-full inline-flex items-center justify-end gap-1 ${TONE_TEXT[stockTone(initialStock, initialStock < 5)]}`}
+        >
+          <span>{initialStock}</span>
+          <span className="text-[10px] font-normal text-muted-foreground">({variantCount})</span>
+        </Link>
+        {reservedNote}
+      </div>
     );
   }
 
@@ -221,19 +242,22 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
   }
 
   return (
-    <button
-      onClick={() => {
-        setValue(String(initialStock));
-        setReason("manual_adjustment");
-        setWriteOffReason("");
-        setCostMissing(false);
-        setLeftShort(null);
-        setEditing(true);
-      }}
-      title={t("Admin.StockCell.editTitle")}
-      className={`font-medium hover:underline cursor-text text-right w-full block ${TONE_TEXT[stockTone(initialStock, initialStock < 5)]}`}
-    >
-      {saving ? "…" : initialStock}
-    </button>
+    <div className="flex flex-col items-end">
+      <button
+        onClick={() => {
+          setValue(String(initialStock));
+          setReason("manual_adjustment");
+          setWriteOffReason("");
+          setCostMissing(false);
+          setLeftShort(null);
+          setEditing(true);
+        }}
+        title={t("Admin.StockCell.editTitle")}
+        className={`font-medium hover:underline cursor-text text-right w-full block ${TONE_TEXT[stockTone(initialStock, initialStock < 5)]}`}
+      >
+        {saving ? "…" : initialStock}
+      </button>
+      {reservedNote}
+    </div>
   );
 }
