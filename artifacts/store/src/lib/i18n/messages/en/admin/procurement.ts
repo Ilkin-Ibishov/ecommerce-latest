@@ -24,7 +24,7 @@ const part = {
   },
   Receipts: {
     view: "View",
-    missingCost: "Missing cost",
+    missingCost: "Purchase price not entered",
     missingCostThisReceipt: "No cost on this receipt",
     useLastPurchase: "Use",
     qtyPositive: "Quantity must be a whole number greater than 0",
