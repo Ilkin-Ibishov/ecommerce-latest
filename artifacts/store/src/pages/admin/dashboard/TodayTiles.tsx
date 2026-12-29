@@ -91,7 +91,7 @@ export function TodayTiles({ today, yesterday, loading, failed, lowStockCount }:
         </p>
       </div>
 
-      <Link href="/admin/inventory/reorder" className={cn(TILE, "flex min-h-[116px] flex-col gap-1.5 py-4 transition-colors hover:bg-muted")}>
+      <Link href="/admin/inventory?filter=low_stock" className={cn(TILE, "flex min-h-[116px] flex-col gap-1.5 py-4 transition-colors hover:bg-muted")}>
         <span className={label}>{t("Admin.Dashboard.tileLowStock")}</span>
         <span className={value}>{lowStockCount}</span>
       </Link>

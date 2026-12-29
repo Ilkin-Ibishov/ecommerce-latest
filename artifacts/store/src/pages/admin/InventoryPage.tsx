@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { buildAdminListHref, parseAdminListParams } from "@/lib/hooks/useAdminList";
@@ -19,29 +19,59 @@ import { INVENTORY_PAGE_SIZE } from "./inventory/types";
 import type { DeadStockVariant, Filter, InventoryProduct, SortDir, SortKey } from "./inventory/types";
 
 import { dButtonVariants } from "@/components/ui/button";
+const VALID_FILTERS: ReadonlyArray<Filter> = [
+  "all",
+  "out_of_stock",
+  "low_stock",
+  "healthy",
+  "deficit",
+  "not_selling",
+];
+
+function parseInventoryFilter(rawSearch: string): Filter | null {
+  const f = new URLSearchParams(rawSearch).get("filter");
+  return f && (VALID_FILTERS as readonly string[]).includes(f) ? (f as Filter) : null;
+}
+
+function buildFilterHref(rawSearch: string, next: Filter): string {
+  const baseHref = buildAdminListHref("/admin/inventory", rawSearch, { page: 1 });
+  const [path, qs = ""] = baseHref.split("?");
+  const params = new URLSearchParams(qs);
+  if (next === "all") params.delete("filter");
+  else params.set("filter", next);
+  const nextQs = params.toString();
+  return `${path}${nextQs ? `?${nextQs}` : ""}`;
+}
+
 export default function AdminInventoryPage() {
   const { t, locale } = useI18n();
   const { can, allows } = useAdminRole();
   // #541: stock value is cost (money.view); same keys as GET /admin/inventory/signals and the stock routes.
   const seesValue = can("money.view");
-  const [location, navigate] = useLocation();
+  const [, navigate] = useLocation();
   const rawSearch = useSearch();
   const { page: urlPage, q: urlQ } = parseAdminListParams(rawSearch);
-  const [filter, setFilter] = useState<Filter>("all");
+  const urlFilter = parseInventoryFilter(rawSearch);
+  const [filter, setFilter] = useState<Filter>(() => urlFilter ?? "all");
+  const prevUrlFilterRef = useRef<Filter | null>(urlFilter);
   const [search, setSearch] = useState(urlQ);
   const [sortKey, setSortKey] = useState<SortKey | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [createDepositOpen, setCreateDepositOpen] = useState(false);
 
-  // URL query sync
+  // Sync URL ?filter= changes (including memoryLocation / same-path search changes).
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const f = params.get("filter");
-    if (f && ["all", "out_of_stock", "low_stock", "healthy", "deficit", "not_selling"].includes(f)) {
-      setFilter(f as Filter);
+    if (urlFilter !== prevUrlFilterRef.current) {
+      prevUrlFilterRef.current = urlFilter;
+      setFilter(urlFilter ?? "all");
     }
-  }, [location]);
+  }, [urlFilter]);
+
+  const handleFilterChange = (next: Filter) => {
+    setFilter(next);
+    navigate(buildFilterHref(rawSearch, next), { replace: true });
+  };
 
   // Stock Signals state (M4)
   const {
@@ -198,7 +228,7 @@ export default function AdminInventoryPage() {
       <FilterTabs
         filters={FILTERS}
         filter={filter}
-        setFilter={setFilter}
+        setFilter={handleFilterChange}
         loading={loading}
         counts={{
           all: products.length,
