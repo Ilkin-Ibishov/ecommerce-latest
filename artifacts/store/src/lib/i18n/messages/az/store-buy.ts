@@ -28,7 +28,10 @@ StoreBuy: {
       courierHint: "Gəlməzdən əvvəl zəng edəcək",
       delivered: "Təhvil verildi",
       deliveredHint: "Ödənişi kuryerə edirsiniz",
+      deliveredPickupHint: "Ödənişi mağazada edirsiniz",
       deliveredPrepaidHint: "Hədiyyə alana çatır",
+      readyHint: "Sifarişiniz hazırlanır və paketlənir",
+      readyPickupHint: "Mağazadan götürə bilərsiniz",
     },
   },
   gift: {

@@ -28,7 +28,10 @@ StoreBuy: {
       courierHint: "They'll call before arriving",
       delivered: "Delivered",
       deliveredHint: "You pay the courier",
+      deliveredPickupHint: "You pay at the store",
       deliveredPrepaidHint: "The gift reaches the recipient",
+      readyHint: "Your order is prepared and packed",
+      readyPickupHint: "Ready for you to pick up at the store",
     },
   },
   gift: {
