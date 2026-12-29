@@ -3,7 +3,7 @@ import { QueryClientContext } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { selectUserRole } from "@/lib/queries/admin-reads";
 import { ADMIN_UNAUTHORIZED_EVENT } from "@/lib/admin-fetch";
-import { ADMIN_DATA_CHANGED_EVENT } from "@/lib/admin-data-event";
+import { refreshCachesOnAdminWrite } from "@/lib/admin-data-event";
 import { clearInbox, refreshInbox, useInbox } from "./useNeedsYouCounts";
 import { preloadAdminPage } from "./preload-admin-page";
 import { setSentryUser } from "@/lib/sentry";
@@ -195,13 +195,8 @@ export function useAdminSession() {
     if (authed) void refreshInbox();
   }, [authed]);
 
-  // A write makes cached admin reads out of date; the inbox has its own event.
-  useEffect(() => {
-    if (!authed) return;
-    const onWrite = () => void queryClientRef.current?.invalidateQueries({ queryKey: ["admin"] });
-    window.addEventListener(ADMIN_DATA_CHANGED_EVENT, onWrite);
-    return () => window.removeEventListener(ADMIN_DATA_CHANGED_EVENT, onWrite);
-  }, [authed]);
+  // A write makes cached reads out of date; the inbox has its own event.
+  useEffect(() => (authed ? refreshCachesOnAdminWrite(queryClientRef.current) : undefined), [authed]);
 
   // Initial auth check + cross-tab / token-expiry subscription (SHL-007)
   useEffect(() => {
