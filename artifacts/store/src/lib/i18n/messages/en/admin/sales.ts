@@ -51,6 +51,8 @@ const part = {
     ageHours: "{count}h",
     ageDays: "{count}d",
     agedHoldsEmpty: "No orders holding stock for more than {hours} hours.",
+    agedHoldsTotalOne: "{count} order holding stock",
+    agedHoldsTotalFew: "{count} orders holding stock",
     agedHoldsTotal: "{count} orders holding stock",
   },
   OrderDetail: {

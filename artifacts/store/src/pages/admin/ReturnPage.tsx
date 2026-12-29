@@ -14,7 +14,7 @@ import { Money } from "@/components/ui/money";
 import { Notice } from "@/components/ui/notice";
 import { ExchangeBox } from "@/components/admin/returns/ExchangeBox";
 import { ReturnRefunds } from "@/components/admin/returns/ReturnRefunds";
-import { returnError, STATUS_LABEL, type ReturnDetail } from "@/lib/returns";
+import { returnError, returnLineTitle, STATUS_LABEL, type ReturnDetail } from "@/lib/returns";
 import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 import { orderNo } from "@workspace/common";
 
@@ -87,7 +87,7 @@ export default function ReturnPage({ id }: { id: string }) {
         <ul className="divide-y divide-border rounded-2xl border border-border bg-card text-sm">
           {ret.lines.map((l) => (
             <li key={l.id} className="flex flex-wrap justify-between gap-3 px-4 py-3 md:px-5">
-              <span className="text-ink">{l.sku ?? "—"} × {l.quantity} · {t(`Admin.Returns.reason_${l.reason}`)}</span>
+              <span className="text-ink">{returnLineTitle(l)} × {l.quantity} · {t(`Admin.Returns.reason_${l.reason}`)}</span>
               <Money value={l.refund_amount} className="font-semibold text-ink" />
             </li>
           ))}

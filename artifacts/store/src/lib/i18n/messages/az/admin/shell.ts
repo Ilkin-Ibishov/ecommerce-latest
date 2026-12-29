@@ -65,6 +65,8 @@ export default {
     todayPendingMeta: "Yeni sifariş · zəng edib təsdiqləyin",
     todayMorePending: "Daha {count} sifariş təsdiq gözləyir",
     todayMorePendingMeta: "Seçilmiş dövr üzrə",
+    todayAgedHoldsOne: "{count} sifariş {hours} saatdan çoxdur stok tutur",
+    todayAgedHoldsFew: "{count} sifariş {hours} saatdan çoxdur stok tutur",
     todayAgedHolds: "{count} sifariş {hours} saatdan çoxdur stok tutur",
     todayAgedHoldsMeta: "Əl ilə yoxlayın: təsdiqləyin və ya ləğv edin",
     todayLowStock: "{count} məhsul bitir və ya azalıb",

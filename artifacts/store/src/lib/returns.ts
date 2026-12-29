@@ -30,11 +30,41 @@ export interface ReturnRow {
   exchange_sale_id?: string | null;
 }
 
+export interface ReturnDetailLine {
+  id: string;
+  line_no: number | null;
+  order_item_id: string | null;
+  sku: string | null;
+  product_title?: string | null;
+  variant_title?: string | null;
+  quantity: number;
+  reason: ReturnReason;
+  refund_amount: number;
+}
+
 export interface ReturnDetail extends ReturnRow {
-  lines: Array<{ id: string; line_no: number | null; order_item_id: string | null; sku: string | null; quantity: number; reason: ReturnReason; refund_amount: number }>;
+  lines: ReturnDetailLine[];
   refunds: ReturnRefund[];
   /** #349: for a waiting till return, what a new sale must take, per way of paying, to settle it as an exchange. */
   exchange_needs?: ReturnRefund[];
+}
+
+/** #779: display label for a return line, falling back to product/variant title before SKU or "—". */
+export function returnLineTitle(line: {
+  product_title?: string | null;
+  variant_title?: string | null;
+  sku?: string | null;
+}): string {
+  const title = line.product_title?.trim();
+  const variant = line.variant_title?.trim();
+  const sku = line.sku?.trim();
+  if (title) {
+    if (variant && variant !== title) return `${title} · ${variant}`;
+    return title;
+  }
+  if (variant) return variant;
+  if (sku) return sku;
+  return "—";
 }
 
 /** One line of the sale or order a return starts from (customer_return_source). */

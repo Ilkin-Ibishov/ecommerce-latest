@@ -51,6 +51,8 @@ const part = {
     ageHours: "{count} ч",
     ageDays: "{count} д",
     agedHoldsEmpty: "Нет заказов, удерживающих товар дольше {hours} часов.",
+    agedHoldsTotalOne: "{count} заказ держит товар",
+    agedHoldsTotalFew: "{count} заказа держат товар",
     agedHoldsTotal: "{count} заказов держат товар",
   },
   OrderDetail: {
