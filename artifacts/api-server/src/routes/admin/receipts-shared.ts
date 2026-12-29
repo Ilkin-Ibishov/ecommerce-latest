@@ -80,15 +80,22 @@ export const reverseReceiptSchema = ReverseGoodsReceiptActionBody;
 
 export { normalizeParam as paramId } from "../../lib/param";
 
+type RawVariantOptionValues = NonNullable<RawReceiptDetailLine["product_variants"]>["variant_option_values"];
+
 /** The variant's option values (Qırmızı, Böyük), in the order of the product's options. */
-export function optionValues(line: RawReceiptDetailLine): string[] {
-  return (line.product_variants?.variant_option_values ?? [])
+export function variantOptionValues(values: RawVariantOptionValues): string[] {
+  return (values ?? [])
     .flatMap((v) => (v.product_option_values ? [v.product_option_values] : []))
     .sort((a, b) => {
       const [x, y] = [a.product_option_types, b.product_option_types];
       return (x?.sort_order ?? 0) - (y?.sort_order ?? 0) || (x?.id ?? "").localeCompare(y?.id ?? "");
     })
     .map((v) => v.value);
+}
+
+/** The variant's option values (Qırmızı, Böyük), in the order of the product's options. */
+export function optionValues(line: RawReceiptDetailLine): string[] {
+  return variantOptionValues(line.product_variants?.variant_option_values);
 }
 
 /** Null when no cost was typed yet. */
