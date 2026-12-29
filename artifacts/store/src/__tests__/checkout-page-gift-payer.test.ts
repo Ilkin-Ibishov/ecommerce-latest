@@ -27,6 +27,8 @@ const m = vi.hoisted(() => {
       refreshSettings: vi.fn(),
     },
     delivery: { cities: [], hasMethods: false, methods: [] as unknown[], loading: false, failed: false },
+    feeResult: { fee: 5, remaining: null },
+    profileResult: { profile: { full_name: "Aysel", phone: PHONE }, updateProfile },
     supabase: {
       auth: {
         getUser: async () => ({ data: { user: auth.token ? { id: "u-1" } : null } }),
@@ -44,8 +46,8 @@ vi.mock("@/lib/i18n/context");
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/lib/cart/context", () => ({ useCart: () => m.cart }));
 vi.mock("@/lib/settings/context", () => ({ useSettings: () => m.settings }));
-vi.mock("@/lib/delivery", () => ({ useDeliveryOptions: () => m.delivery, feeOf: () => ({ fee: 5, remaining: null }) }));
-vi.mock("@/lib/hooks/useProfile", () => ({ useProfile: () => ({ profile: { full_name: "Aysel", phone: PHONE }, updateProfile: m.updateProfile }) }));
+vi.mock("@/lib/delivery", () => ({ useDeliveryOptions: () => m.delivery, feeOf: () => m.feeResult }));
+vi.mock("@/lib/hooks/useProfile", () => ({ useProfile: () => m.profileResult }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => m.supabase }));
 vi.mock("@/hooks/use-toast", () => ({ toastCouponApplied: vi.fn(), toast: vi.fn() }));
 

@@ -63,7 +63,7 @@ afterEach(cleanup);
 describe("OrderTrackingPage gift payment chip (#833)", () => {
   it("shows prepaid chip and hides pay-on-delivery chip for sender-paid gift", async () => {
     renderTracking(makeOrder({ gift_payer: "sender", total_azn: 1250, delivery_fee_azn: 5 }));
-    expect(await screen.findByText("Qabaqcadan ödəniş: 1\u00a0250.00 AZN")).toBeTruthy();
+    expect(await screen.findByText("Qabaqcadan ödəniş: 1\u00a0250.00 AZN", { normalizer: (s) => s })).toBeTruthy();
     expect(screen.queryByText(/Çatdırılmada \d/)).toBeNull();
   });
 
