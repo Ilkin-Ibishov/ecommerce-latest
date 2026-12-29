@@ -119,9 +119,7 @@ export async function fetchAdminEvents(
     admin.from("orders").select("id, order_number, created_at, customer_name").gte("created_at", fourteenDaysAgo).order("created_at", { ascending: false }).limit(50),
     admin.from("counter_sales").select("id, sale_number, voided_at, voided_by, void_reason").eq("status", "voided").gte("voided_at", fourteenDaysAgo).order("voided_at", { ascending: false }).limit(50),
     // A held sale is not "posted"; lines carry the per-line flags, so one query sees both kinds.
-    admin.from("counter_sales").select("id, sale_number, posting_date, cashier_id, total_mismatch, counter_sale_lines(price_mismatch, reservation_override)").neq("status", "needs_owner").gte("posting_date", fourteenDaysAgo).order("posting_date", { ascending: false })
-      // ponytail: newest 500 sales of the window (tens a day); a flag on an older one drops out of the feed.
-      .limit(500),
+    admin.from("counter_sales").select("id, sale_number, posting_date, cashier_id, total_mismatch, counter_sale_lines(price_mismatch, reservation_override)").neq("status", "needs_owner").gte("posting_date", fourteenDaysAgo).order("posting_date", { ascending: false }),
     admin.from("stocktakes").select("id, stocktake_number, title, posted_at, posted_by").eq("status", "posted").gte("posted_at", fourteenDaysAgo).order("posted_at", { ascending: false }).limit(50),
     earlyMarker ?? markerQuery,
     fetchTillCorrectionEvents(admin, fourteenDaysAgo),
