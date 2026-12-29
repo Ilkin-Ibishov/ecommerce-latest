@@ -66,14 +66,13 @@ export default defineConfig({
     sourcemap: process.env.SENTRY_AUTH_TOKEN ? "hidden" : false,
     rollupOptions: {
       output: {
-        manualChunks: {
-          // react-dom/client and scheduler are separate entry points of react-dom: without them here,
-          // react-dom (~170 KB) landed in the app's entry chunk, so every deploy made visitors
-          // download it again.
-          vendor: ["react", "react-dom", "react-dom/client", "scheduler"],
-          "vendor-query": ["@tanstack/react-query"],
-          "vendor-icons": ["lucide-react"],
-          "vendor-supabase": ["@supabase/supabase-js", "@supabase/ssr"],
+        // By path, not by entry name: listing "react-dom" caught only its index, so react-dom/client
+        // (~170 KB) landed in the app's entry chunk and every deploy made visitors download it again.
+        manualChunks(id) {
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return "vendor";
+          if (/[\\/]node_modules[\\/]@tanstack[\\/]/.test(id)) return "vendor-query";
+          if (/[\\/]node_modules[\\/]lucide-react[\\/]/.test(id)) return "vendor-icons";
+          if (/[\\/]node_modules[\\/]@supabase[\\/]/.test(id)) return "vendor-supabase";
         },
       },
     },
