@@ -2,7 +2,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const adminJson = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/admin-fetch", () => ({ adminJson }));
+// The count request answers with whatever the case gives `adminJson`, so one mock drives both.
+vi.mock("@/lib/admin-fetch", () => ({
+  adminJson,
+  adminFetch: async () => {
+    const data = await adminJson();
+    return { ok: true, json: async () => ({ count: 0, needs_you: data?.needs_you ?? [] }) };
+  },
+}));
 // #541: counts show by permission; the owner holds every key (a test below swaps in a Cashier).
 const role = vi.hoisted(() => ({ permissions: null as string[] | null }));
 vi.mock("@/lib/hooks/useAdminRole", async () => {

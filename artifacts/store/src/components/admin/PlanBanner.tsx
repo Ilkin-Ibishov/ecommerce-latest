@@ -2,7 +2,7 @@
  * One line above every admin page when the store is paused or its trial ends within 3 days (S15). Shown to
  * the owner only; staff see the pause when a sale is refused. A failed read shows nothing.
  */
-import { useEffect, useState } from "react";
+import { useAdminQuery } from "@/lib/hooks/useAdminQuery";
 import { Link, useLocation } from "wouter";
 import type { StorePlanOverview } from "@workspace/api-client-react";
 import { useI18n } from "@/lib/i18n/context";
@@ -15,23 +15,11 @@ const TRIAL_WARN_DAYS = 3;
 export function PlanBanner() {
   const { t } = useI18n();
   const [location] = useLocation();
-  const [s, setS] = useState<StorePlanOverview | null>(null);
-  const [loaded, setLoaded] = useState(false);
-  // Read when the admin opens and again after the plan page (where the owner may pay or claim), not on every page change.
+  // Read when the admin opens, not on every page change; paying or claiming on the plan page throws the copy away.
   const onPlanPage = location.startsWith("/admin/plan");
-  useEffect(() => {
-    if (onPlanPage) return;
-    loadPlan().then(
-      (data) => {
-        setS(data);
-        setLoaded(true);
-      },
-      () => {
-        setS(null);
-        setLoaded(true);
-      },
-    );
-  }, [onPlanPage]);
+  const { query } = useAdminQuery<StorePlanOverview>({ queryKey: ["admin", "plan"], queryFn: loadPlan, enabled: !onPlanPage });
+  const s = query.isError ? null : query.data ?? null;
+  const loaded = query.isSuccess || query.isError;
   const pausedFromEdge =
     !loaded && typeof window !== "undefined" && window.__SATIO_STORE__?.paused === true;
   if (onPlanPage || (!s && !pausedFromEdge)) return null;

@@ -28,6 +28,8 @@ export function useDashboardData(
   t: (key: string) => string,
   dateRange: DateRange,
   reloadNonce: number,
+  /** "today": only what the Today screen shows; reports ask for everything. */
+  view?: "today",
 ) {
   const tRef = useRef(t);
   tRef.current = t;
@@ -49,8 +51,9 @@ export function useDashboardData(
       compareFrom: compareFrom.toISOString(),
       compareTo: compareTo.toISOString(),
       tz,
+      ...(view ? { view } : {}),
     }).toString();
-  }, [from, to, compareFrom, compareTo]);
+  }, [from, to, compareFrom, compareTo, view]);
 
   const summaryQuery = useQuery({
     queryKey: ["admin", "dashboard", "summary", storeId, userId, paramsString, reloadNonce],
@@ -75,19 +78,19 @@ export function useDashboardData(
     queryKey: ["admin", "dashboard", "signals", storeId, userId, reloadNonce],
     queryFn: async ({ signal }) => {
       try {
-        const [sigRes, lowRes] = await Promise.all([
-          adminFetch(apiUrl("/admin/inventory/signals/summary"), { signal }),
-          adminFetch(apiUrl("/admin/inventory/signals/low-stock"), { signal }),
-        ]);
+        const sigRes = await adminFetch(apiUrl("/admin/inventory/signals/summary"), { signal });
         const signalsFailed = !sigRes?.ok;
-        const lowStockFailed = !lowRes?.ok;
-        const signals = sigRes?.ok ? ((await sigRes.json()) as SignalsSummary) : null;
-        let lowStockSignals: LowStockSignalVariant[] = [];
-        if (lowRes?.ok) {
-          const lowData = await lowRes.json();
-          if (Array.isArray(lowData?.variants)) {
-            lowStockSignals = lowData.variants;
-          }
+        const signals = sigRes?.ok
+          ? ((await sigRes.json()) as SignalsSummary & { low_stock?: LowStockSignalVariant[] })
+          : null;
+        let lowStockSignals = signals?.low_stock;
+        let lowStockFailed = false;
+        // The list comes with the counts; a failed summary or an older API (deployed by hand) needs its own request.
+        if (!lowStockSignals) {
+          const lowRes = await adminFetch(apiUrl("/admin/inventory/signals/low-stock"), { signal });
+          lowStockFailed = !lowRes?.ok;
+          const lowData = lowRes?.ok ? await lowRes.json() : null;
+          lowStockSignals = Array.isArray(lowData?.variants) ? (lowData.variants as LowStockSignalVariant[]) : [];
         }
         return { signals, lowStockSignals, signalsFailed, lowStockFailed };
       } catch {
@@ -108,7 +111,8 @@ export function useDashboardData(
   });
 
   const summary = summaryQuery.data;
-  const kpis = summary?.kpis ?? EMPTY_KPIS;
+  // The "today" answer carries only the pending count.
+  const kpis = useMemo(() => ({ ...EMPTY_KPIS, ...summary?.kpis }), [summary]);
   const dailyRevenue = useMemo(
     () => (summary ? fillDailyRevenueBuckets(from, to, summary.dailyRevenue ?? []) : []),
     [summary, from, to],

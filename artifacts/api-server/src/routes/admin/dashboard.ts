@@ -17,6 +17,8 @@ const summaryQuerySchema = z
     compareFrom: z.string().min(1),
     compareTo: z.string().min(1),
     tz: z.string().min(1).default("Asia/Baku"),
+    // "today": only what the Today screen shows, without the dashboard function.
+    view: z.enum(["today"]).optional(),
   })
   .superRefine((val, ctx) => {
     const fromDate = new Date(val.from);
@@ -158,6 +160,29 @@ export function buildDashboardSummaryResponse(raw: DashboardRpcPayload) {
   };
 }
 
+/** The Today screen: the newest orders and how many of the period's orders still wait. */
+async function sendTodayView(req: Request, res: Response, from: string, to: string): Promise<void> {
+  const db = req.admin as unknown as DbHandle;
+  const [recent, pending] = await Promise.all([
+    db.from("orders")
+      .select("id, order_number, status, total_azn, customer_name, customer_phone, created_at")
+      .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(10),
+    db.from("orders").select("id", { count: "exact", head: true })
+      .eq("status", "pending").gte("created_at", from).lte("created_at", to),
+  ]);
+  const error = recent.error ?? pending.error;
+  if (error) {
+    req.log.error({ err: error }, "Failed to fetch dashboard summary");
+    reportRequestError(req, error, "Failed to load dashboard summary");
+    res.status(500).json({ error: "Failed to load dashboard summary" });
+    return;
+  }
+  res.json({
+    kpis: { pendingCurrent: pending.count ?? 0 },
+    recentOrders: (recent.data ?? []).map((o) => ({ ...o, total_azn: Number(o.total_azn) })),
+  });
+}
+
 // GET /admin/dashboard/summary — SQL-aggregated dashboard KPIs & charts (SHL-005, SHL-006)
 router.get(
   "/admin/dashboard/summary",
@@ -170,7 +195,11 @@ router.get(
       return;
     }
 
-    const { from, to, compareFrom, compareTo, tz } = queryParsed.data;
+    const { from, to, compareFrom, compareTo, tz, view } = queryParsed.data;
+    if (view === "today") {
+      await sendTodayView(req, res, from, to);
+      return;
+    }
     const rpcClient = req.admin as unknown as DashboardRpcClient;
 
     const { data, error } = await rpcClient.rpc("get_dashboard_summary", {

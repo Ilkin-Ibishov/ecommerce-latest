@@ -11,6 +11,8 @@ export default defineConfig({
     root: import.meta.dirname,
     include: ["tests/env-validation.test.ts", "tests/unit/**/*.test.ts"],
     environment: "node",
+    // Unit tests reuse fake tokens across cases; auth-cache.test.ts turns the cache on itself.
+    env: { AUTH_CACHE_TTL_MS: "0" },
     testTimeout: 30_000,
     hookTimeout: 30_000,
   },

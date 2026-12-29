@@ -2964,6 +2964,14 @@ paths:
       operationId: listCourierCash
       tags: [cash]
       summary: Couriers with their cash debt (S7)
+      parameters:
+        - name: held
+          in: query
+          required: false
+          description: '"1" answers only {held}: what each courier still holds for delivered orders (total, orders, oldest)'
+          schema:
+            type: string
+            enum: ["1"]
       responses:
         "200":
           description: OK
@@ -4624,6 +4632,13 @@ paths:
           schema:
             type: string
             default: Asia/Baku
+        - name: view
+          in: query
+          required: false
+          description: '"today" answers only kpis.pendingCurrent and recentOrders (the Today screen)'
+          schema:
+            type: string
+            enum: [today]
       responses:
         "200":
           description: Dashboard summary
@@ -5168,7 +5183,7 @@ paths:
     get:
       operationId: getInboxCount
       tags: [settings]
-      summary: Unseen inbox item count for the signed-in staff member
+      summary: Unseen inbox item count and needs_you counts for the signed-in staff member
       responses:
         "200":
           description: Count
@@ -5179,8 +5194,19 @@ paths:
                 properties:
                   count:
                     type: integer
+                  needs_you:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        key:
+                          type: string
+                        count:
+                          type: integer
+                      required: [key, count]
                 required:
                   - count
+                  - needs_you
 
   /admin/inbox/seen:
     post:
@@ -11372,6 +11398,11 @@ components:
         reorder_suggestions_count:
           type: integer
           nullable: true
+        low_stock:
+          type: array
+          description: The variants low_stock_count and out_of_stock_count are counted from
+          items:
+            $ref: "#/components/schemas/LowStockVariant"
       required:
         - low_stock_count
         - out_of_stock_count

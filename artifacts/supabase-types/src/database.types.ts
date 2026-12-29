@@ -6809,6 +6809,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      courier_held_summary: {
+        Args: { p_session_user: string };
+        Returns: Json;
+      };
       courier_line_balance: { Args: { p_item_id: string }; Returns: Json };
       courier_order_due: { Args: { p_order_id: string }; Returns: number };
       courier_orders_to_settle: {

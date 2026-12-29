@@ -5477,6 +5477,27 @@ BEGIN
 END;
 $function$
 
+function | courier_held_summary(p_session_user uuid) | CREATE OR REPLACE FUNCTION public.courier_held_summary(p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  PERFORM public.require_permission(p_session_user, ARRAY['counter.view']);
+  RETURN COALESCE((
+    SELECT jsonb_agg(jsonb_build_object('courier_id', x.courier_id, 'full_name', x.full_name, 'total', x.total,
+        'orders', x.orders, 'oldest', x.oldest) ORDER BY x.total DESC, x.full_name, x.courier_id)
+    FROM (
+      SELECT c.courier_id, c.full_name, sum((o.value ->> 'due')::numeric) AS total, count(*) AS orders,
+        min((o.value ->> 'delivered_at')::timestamptz) AS oldest
+      FROM public.courier_cash_debts(public.default_store_id()) c
+      CROSS JOIN LATERAL jsonb_array_elements(public.courier_orders_to_settle(c.courier_id, p_session_user)) o
+      GROUP BY c.courier_id, c.full_name
+    ) x), '[]'::jsonb);
+END;
+$function$
+
 function | courier_line_balance(p_item_id uuid) | CREATE OR REPLACE FUNCTION public.courier_line_balance(p_item_id uuid)
  RETURNS jsonb
  LANGUAGE sql
@@ -16440,6 +16461,7 @@ grant function | counter_settings_effective(p_store_id uuid) | postgres:EXECUTE,
 grant function | counter_store_open_debt(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | courier_cash_debts(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | courier_fix_pin(p_order uuid, p_courier uuid, p_lat numeric, p_lng numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | courier_held_summary(p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | courier_line_balance(p_item_id uuid) | postgres:EXECUTE
 grant function | courier_order_due(p_order_id uuid) | postgres:EXECUTE
 grant function | courier_orders_to_settle(p_courier_id uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -16997,6 +17019,7 @@ index | counter_sales.counter_sales_store_sale_number_key | CREATE UNIQUE INDEX 
 index | counter_sales.idx_counter_sales_customer | CREATE INDEX idx_counter_sales_customer ON public.counter_sales USING btree (store_id, customer_id) WHERE (customer_id IS NOT NULL)
 index | counter_sales.idx_counter_sales_needs_owner | CREATE INDEX idx_counter_sales_needs_owner ON public.counter_sales USING btree (created_at) WHERE (status = 'needs_owner'::text)
 index | counter_sales.idx_counter_sales_posting_date | CREATE INDEX idx_counter_sales_posting_date ON public.counter_sales USING btree (posting_date DESC)
+index | counter_sales.idx_counter_sales_store_posting | CREATE INDEX idx_counter_sales_store_posting ON public.counter_sales USING btree (store_id, posting_date DESC)
 index | counter_settings.counter_settings_pkey | CREATE UNIQUE INDEX counter_settings_pkey ON public.counter_settings USING btree (store_id)
 index | counter_settings.idx_counter_settings_updated_by | CREATE INDEX idx_counter_settings_updated_by ON public.counter_settings USING btree (store_id, updated_by)
 index | coupon_usages.coupon_usages_coupon_id_user_id_order_id_key | CREATE UNIQUE INDEX coupon_usages_coupon_id_user_id_order_id_key ON public.coupon_usages USING btree (coupon_id, user_id, order_id)
@@ -17120,6 +17143,7 @@ index | orders.idx_orders_delivery_method | CREATE INDEX idx_orders_delivery_met
 index | orders.idx_orders_delivery_slot | CREATE INDEX idx_orders_delivery_slot ON public.orders USING btree (store_id, delivery_slot_id, promised_from) WHERE (delivery_slot_id IS NOT NULL)
 index | orders.idx_orders_entered_by | CREATE INDEX idx_orders_entered_by ON public.orders USING btree (store_id, entered_by) WHERE (entered_by IS NOT NULL)
 index | orders.idx_orders_store_created | CREATE INDEX idx_orders_store_created ON public.orders USING btree (store_id, created_at DESC)
+index | orders.idx_orders_store_status | CREATE INDEX idx_orders_store_status ON public.orders USING btree (store_id, status)
 index | orders.idx_orders_user_pending | CREATE INDEX idx_orders_user_pending ON public.orders USING btree (store_id, user_id) WHERE ((status = 'pending'::public.order_status) AND (user_id IS NOT NULL))
 index | orders.orders_created_idx | CREATE INDEX orders_created_idx ON public.orders USING btree (created_at DESC)
 index | orders.orders_pkey | CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)
@@ -17191,6 +17215,7 @@ index | reservations.idx_reservations_assembly_batch | CREATE INDEX idx_reservat
 index | reservations.idx_reservations_counter_sale | CREATE UNIQUE INDEX idx_reservations_counter_sale ON public.reservations USING btree (counter_sale_id) WHERE (counter_sale_id IS NOT NULL)
 index | reservations.idx_reservations_customer_phone | CREATE INDEX idx_reservations_customer_phone ON public.reservations USING btree (customer_phone)
 index | reservations.idx_reservations_order_item | CREATE INDEX idx_reservations_order_item ON public.reservations USING btree (order_item_id) WHERE (order_item_id IS NOT NULL)
+index | reservations.idx_reservations_store_active_variant | CREATE INDEX idx_reservations_store_active_variant ON public.reservations USING btree (store_id, variant_id) WHERE (status = 'active'::text)
 index | reservations.reservations_pkey | CREATE UNIQUE INDEX reservations_pkey ON public.reservations USING btree (id)
 index | reservations.reservations_store_id_id_key | CREATE UNIQUE INDEX reservations_store_id_id_key ON public.reservations USING btree (store_id, id)
 index | reservations.reservations_store_reservation_number_key | CREATE UNIQUE INDEX reservations_store_reservation_number_key ON public.reservations USING btree (store_id, reservation_number)
@@ -17214,6 +17239,7 @@ index | stock_movements.idx_stock_movements_correlation_id | CREATE INDEX idx_st
 index | stock_movements.idx_stock_movements_created | CREATE INDEX idx_stock_movements_created ON public.stock_movements USING btree (created_at DESC)
 index | stock_movements.idx_stock_movements_posting_date | CREATE INDEX idx_stock_movements_posting_date ON public.stock_movements USING btree (posting_date DESC)
 index | stock_movements.idx_stock_movements_reference | CREATE INDEX idx_stock_movements_reference ON public.stock_movements USING btree (reference_type, reference_id, variant_id)
+index | stock_movements.idx_stock_movements_store_posting | CREATE INDEX idx_stock_movements_store_posting ON public.stock_movements USING btree (store_id, posting_date)
 index | stock_movements.idx_stock_movements_transaction_id | CREATE INDEX idx_stock_movements_transaction_id ON public.stock_movements USING btree (transaction_id) WHERE (transaction_id IS NOT NULL)
 index | stock_movements.idx_stock_movements_variant_created | CREATE INDEX idx_stock_movements_variant_created ON public.stock_movements USING btree (variant_id, created_at DESC)
 index | stock_movements.idx_stock_movements_variant_posting_date | CREATE INDEX idx_stock_movements_variant_posting_date ON public.stock_movements USING btree (variant_id, posting_date DESC)

@@ -59,7 +59,6 @@ const reorderSuggestionRowSchema = z.object({
   suggested_qty: z.coerce.number().nullable(),
   has_enough_data: z.boolean(),
 });
-type ReorderSuggestionRow = z.infer<typeof reorderSuggestionRowSchema>;
 
 const availabilityRowSchema = z.object({
   product_id: z.string().uuid(),
@@ -74,6 +73,18 @@ type AvailabilityRow = z.infer<typeof availabilityRowSchema>;
 type RpcResult = { data: unknown; error: { message: string } | null };
 interface FilterableRpc extends PromiseLike<RpcResult> {
   in(column: "variant_id", values: string[]): PromiseLike<RpcResult>;
+}
+
+type CountResult = { count: number | null; error: { message: string } | null };
+interface CountableRpc extends PromiseLike<CountResult> {
+  eq(column: "has_enough_data", value: boolean): PromiseLike<CountResult>;
+}
+/** Count only: the database counts, no rows are sent. */
+const COUNT_ONLY = { count: "exact", head: true } as const;
+
+interface SignalsCountClient {
+  rpc(fn: "get_dead_stock_signals", args: { p_days: number }, options: typeof COUNT_ONLY): PromiseLike<CountResult>;
+  rpc(fn: "get_reorder_suggestions", args: { p_window_days: number; p_target_days: number; p_min_sales: number }, options: typeof COUNT_ONLY): CountableRpc;
 }
 
 interface SignalsRpcClient {
@@ -168,23 +179,24 @@ async function getSignalSettings(req: Request): Promise<SignalSettings> {
   }
 }
 
-// GET /admin/inventory/signals/summary — Dashboard counts
+// GET /admin/inventory/signals/summary — Dashboard counts and the low-stock list they are counted from
 router.get("/admin/inventory/signals/summary", requireTeam, guard("GET /admin/inventory/signals/summary"), async (req: Request, res: Response): Promise<void> => {
   const admin = storeDb(req);
   const seesReorder = can(req, "stock.adjust"); // #538 §9.2: the reorder count needs stock.adjust
   const client = getSignalsClient(admin);
   const settings = await getSignalSettings(req);
+  const counter = admin as unknown as SignalsCountClient;
 
   const [lowRes, deadRes, reorderRes] = await Promise.all([
     client.rpc("get_low_stock_signals", { p_search: null, p_status: null }),
-    client.rpc("get_dead_stock_signals", { p_days: settings.deadStockDays }),
+    counter.rpc("get_dead_stock_signals", { p_days: settings.deadStockDays }, COUNT_ONLY),
     seesReorder
-      ? client.rpc("get_reorder_suggestions", {
+      ? counter.rpc("get_reorder_suggestions", {
           p_window_days: settings.reorderWindowDays,
           p_target_days: settings.reorderTargetDays,
           p_min_sales: settings.reorderMinSales,
-        })
-      : Promise.resolve({ data: [] as unknown, error: null }),
+        }, COUNT_ONLY).eq("has_enough_data", true)
+      : Promise.resolve({ count: null, error: null }),
   ]);
 
   if (lowRes.error) { sendDbError(req, res, lowRes.error); return; }
@@ -194,20 +206,12 @@ router.get("/admin/inventory/signals/summary", requireTeam, guard("GET /admin/in
   const lowRows = parseSignals(req, res, z.array(lowStockRowSchema), lowRes.data, "low stock signals");
   if (!lowRows) return;
 
-  const deadRows = parseSignals(req, res, z.array(deadStockRowSchema), deadRes.data, "dead stock signals");
-  if (!deadRows) return;
-
-  let reorderRows: ReorderSuggestionRow[] | null = null;
-  if (seesReorder) {
-    reorderRows = parseSignals(req, res, z.array(reorderSuggestionRowSchema), reorderRes.data, "reorder suggestions");
-    if (!reorderRows) return;
-  }
-
   res.json({
     low_stock_count: lowRows.length,
     out_of_stock_count: lowRows.filter((r) => r.status === "out").length,
-    dead_stock_count: deadRows.length,
-    reorder_suggestions_count: reorderRows ? reorderRows.filter((r) => r.has_enough_data).length : null,
+    dead_stock_count: deadRes.count ?? 0,
+    reorder_suggestions_count: seesReorder ? reorderRes.count ?? 0 : null,
+    low_stock: lowRows,
   });
 });
 

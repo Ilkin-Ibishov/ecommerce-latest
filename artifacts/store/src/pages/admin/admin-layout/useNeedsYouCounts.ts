@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { Permission } from "@workspace/common";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
-import { adminJson } from "@/lib/admin-fetch";
+import { adminFetch, adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import type { InboxResponse } from "@/components/admin/notifications/types";
 import type { NeedsYouKey } from "./modules";
 
 /**
- * NAV-1: waiting-work counts for the red pills on modules and tabs, from the existing GET /admin/inbox
- * (needs_you). Every consumer shares one copy and one request; it refreshes on "admin-inbox-changed", the event
- * the bell count already listens to. A failed load keeps the last counts (pills are a hint, never a blocker).
+ * NAV-1: the bell count and the red pills on modules and tabs, both from GET /admin/inbox/count. Every consumer shares
+ * one copy and one request; it refreshes on "admin-inbox-changed". A failed load keeps the last counts (pills are a
+ * hint, never a blocker).
  */
 export type NeedsYouCounts = Partial<Record<NeedsYouKey, number>>;
 
@@ -31,43 +31,80 @@ export function seesNeedsYou(key: string, can: (p: Permission) => boolean, owner
   return owner || (keys !== undefined && keys.some(can));
 }
 
-let counts: NeedsYouCounts = {};
+interface Inbox {
+  count: number;
+  needsYou: NeedsYouCounts;
+}
+interface CountResponse {
+  count?: unknown;
+  needs_you?: InboxResponse["needs_you"];
+}
+
+const EMPTY: Inbox = { count: 0, needsYou: {} };
+let inbox: Inbox = EMPTY;
 let inflight: Promise<void> | null = null;
+let generation = 0;
 let users = 0;
 const listeners = new Set<() => void>();
 
-function refresh(): Promise<void> {
-  inflight ??= Promise.resolve()
-    .then(() => adminJson<InboxResponse>(`${apiUrl("/admin/inbox")}?limit=1`))
-    .then((data) => {
-      counts = Object.fromEntries((data?.needs_you ?? []).map((n) => [n.key, n.count])) as NeedsYouCounts;
-      listeners.forEach((l) => l());
-    })
+function publish(next: Inbox): void {
+  inbox = next;
+  listeners.forEach((l) => l());
+}
+
+async function load(): Promise<void> {
+  const started = generation;
+  const res = await adminFetch(apiUrl("/admin/inbox/count"));
+  if (!res.ok) return;
+  const json = (await res.json()) as CountResponse;
+  // An API from before needs_you was part of the count (it is deployed by hand): ask the inbox for the pills.
+  const needs = json.needs_you ?? (await adminJson<InboxResponse>(`${apiUrl("/admin/inbox")}?limit=1`))?.needs_you;
+  if (started !== generation) return;
+  publish({
+    count: typeof json.count === "number" ? json.count : inbox.count,
+    needsYou: Object.fromEntries((needs ?? []).map((n) => [n.key, n.count])) as NeedsYouCounts,
+  });
+}
+
+export function refreshInbox(): Promise<void> {
+  inflight ??= load()
     .catch(() => undefined)
     .finally(() => { inflight = null; });
   return inflight;
 }
 
-const onChanged = () => void refresh();
+/** Sign-out: the next person must not see these numbers. */
+export function clearInbox(): void {
+  generation += 1;
+  publish(EMPTY);
+}
+
+const onChanged = () => void refreshInbox();
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
-export function useNeedsYouCounts(): NeedsYouCounts {
+/** The shared copy. `enabled`: false until the caller knows someone of the team is signed in. */
+export function useInbox(enabled = true): Inbox {
   useEffect(() => {
+    if (!enabled) return;
     users += 1;
     if (users === 1) {
-      void refresh();
+      void refreshInbox();
       window.addEventListener("admin-inbox-changed", onChanged);
     }
     return () => {
       users -= 1;
       if (users === 0) window.removeEventListener("admin-inbox-changed", onChanged);
     };
-  }, []);
-  const all = useSyncExternalStore(subscribe, () => counts);
+  }, [enabled]);
+  return useSyncExternalStore(subscribe, () => inbox);
+}
+
+export function useNeedsYouCounts(): NeedsYouCounts {
+  const all = useInbox().needsYou;
   const { isOwner, permissions } = useAdminRole();
   return useMemo(() => {
     const can = (p: Permission) => permissions.includes(p);

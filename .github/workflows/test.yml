@@ -207,6 +207,8 @@ jobs:
           E2E_DISABLE_GLOBAL_RATELIMIT: "1"
           # #542: the role editor on for every store, so tests/rbac-team-roles.integration.test.ts runs the role writes.
           RBAC_ROLE_EDITOR: all
+          # The suite changes roles directly in the database and expects the next read to see it.
+          AUTH_CACHE_TTL_MS: "0"
 
       - name: Wait for API health endpoint
         run: |
