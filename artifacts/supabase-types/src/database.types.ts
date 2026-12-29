@@ -7356,6 +7356,14 @@ export type Database = {
         Args: { p_actor: string; p_payload: Json };
         Returns: Json;
       };
+      product_variant_availability_for: {
+        Args: { p_product_ids: string[] };
+        Returns: {
+          available_quantity: number;
+          product_id: string;
+          variant_id: string;
+        }[];
+      };
       purge_store_data: { Args: { p_store_id: string }; Returns: Json };
       rbac_assert_team_change: {
         Args: {

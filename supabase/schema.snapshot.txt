@@ -10538,6 +10538,32 @@ AS $function$
              AND (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role') = 'service_role'))
 $function$
 
+function | private.public_variant_availability_for(p_product_ids uuid[]) | CREATE OR REPLACE FUNCTION private.public_variant_availability_for(p_product_ids uuid[])
+ RETURNS TABLE(variant_id uuid, product_id uuid, available_quantity numeric)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT a.variant_id, a.product_id, a.available_quantity
+  FROM public.product_variant_availability AS a
+  JOIN public.product_variants AS pv ON pv.id = a.variant_id
+  WHERE a.product_id = ANY (p_product_ids)
+    AND pv.archived_at IS NULL
+    AND (pv.store_id = public.current_store_id()
+         OR (public.current_store_id() IS NULL
+             AND (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role') = 'service_role'))
+$function$
+
+function | product_variant_availability_for(p_product_ids uuid[]) | CREATE OR REPLACE FUNCTION public.product_variant_availability_for(p_product_ids uuid[])
+ RETURNS TABLE(variant_id uuid, product_id uuid, available_quantity numeric)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT f.variant_id, f.product_id, f.available_quantity
+  FROM private.public_variant_availability_for(p_product_ids) AS f
+$function$
+
 function | purge_store_data(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.purge_store_data(p_store_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -16520,6 +16546,8 @@ grant function | preview_customer_return(p_payload jsonb, p_actor uuid) | postgr
 grant function | private.category_is_visible(p_category_id uuid) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | private.order_hold_queue_rows() | authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | private.public_variant_availability() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | private.public_variant_availability_for(p_product_ids uuid[]) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | product_variant_availability_for(p_product_ids uuid[]) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | purge_store_data(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | rbac_assert_team_change(p_actor uuid, p_user uuid, p_old_role text, p_old_store_role uuid, p_new_role text, p_new_store_role uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | rbac_member_permissions(p_role text, p_store_role_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE

@@ -32,14 +32,12 @@ export function selectApprovedComments(supabase: Client, productId: string) {
 }
 
 export function selectProductAvailability(supabase: Client, productId: string) {
-  return (supabase as any).from("product_variant_public_availability").select("variant_id, available_quantity").eq("product_id", productId);
+  return selectAvailabilityForProducts(supabase, [productId]);
 }
 
+/** Through the function, not the view: the view computes every variant of the store before it can be filtered. */
 export function selectAvailabilityForProducts(supabase: Client, productIds: string[]) {
-  return (supabase as any)
-    .from("product_variant_public_availability")
-    .select("product_id, available_quantity")
-    .in("product_id", productIds);
+  return supabase.rpc("product_variant_availability_for", { p_product_ids: productIds });
 }
 
 /** Prices of the active (not archived) variants of the listed products. */
@@ -74,13 +72,30 @@ export function selectInStockProductIds(supabase: Client) {
     .or("available_quantity.gt.0,available_quantity.is.null");
 }
 
+/** Only what the home cards and the popular list on the search page render. */
+const CARD_SELECT =
+  "id, slug, price, original_price, stock, is_on_sale, is_deal_of_day, brand, product_images(url, sort_order), product_translations(lang_code, title)";
+
+/** Active, priced products with the flag, each with its first image only. */
+function selectCards(supabase: Client, flag: "is_featured" | "is_on_sale" | "is_deal_of_day") {
+  return supabase
+    .from("products")
+    .select(CARD_SELECT)
+    .eq(flag, true)
+    .eq("status", "active")
+    .gt("price", 0)
+    .order("sort_order")
+    .order("sort_order", { referencedTable: "product_images" })
+    .limit(1, { referencedTable: "product_images" });
+}
+
 /** Home page product shelves. The deal of the day is a single row (maybeSingle), the others are lists of 8. */
 export function selectHomeShelf(supabase: Client, flag: "is_featured" | "is_on_sale") {
-  return supabase.from("products").select("*, product_images(*), product_translations(*)").eq(flag, true).eq("status", "active").gt("price", 0).order("sort_order").limit(8);
+  return selectCards(supabase, flag).limit(8);
 }
 
 export function selectDealOfTheDay(supabase: Client) {
-  return supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_deal_of_day", true).eq("status", "active").gt("price", 0).order("sort_order").limit(1).maybeSingle();
+  return selectCards(supabase, "is_deal_of_day").limit(1).maybeSingle();
 }
 
 export interface ProductsPageFilters {

@@ -111,12 +111,13 @@ describe("fetchListingSummary", () => {
   it("reads only non-archived variant prices and folds them with availability", async () => {
     const is = vi.fn().mockResolvedValue({ data: [{ product_id: "a", price: 5 }, { product_id: "a", price: 8 }] });
     const availability = { data: [{ product_id: "a", available_quantity: 1 }] };
+    const rpc = vi.fn().mockResolvedValue(availability);
     const supabase = {
-      from: (table: string) => ({
-        select: () => ({ in: () => (table === "product_variants" ? { is } : Promise.resolve(availability)) }),
-      }),
+      rpc,
+      from: () => ({ select: () => ({ in: () => ({ is }) }) }),
     } as unknown as Parameters<typeof fetchListingSummary>[0];
     const summary = await fetchListingSummary(supabase, ["a"]);
+    expect(rpc).toHaveBeenCalledWith("product_variant_availability_for", { p_product_ids: ["a"] });
     expect(is).toHaveBeenCalledWith("archived_at", null);
     expect(summary.get("a")).toEqual({ available: 1, variantCount: 1, fromPrice: 5 });
   });
