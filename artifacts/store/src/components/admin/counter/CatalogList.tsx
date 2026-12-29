@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
@@ -25,12 +25,8 @@ export function CatalogList({ id, title, rows, disabled, onPick, onClose, editLa
 }) {
   const { t } = useI18n();
   const [shown, setShown] = useState(LIST_PAGE);
+  // Another list is another instance (the page keys it by entry), so it starts at its top with its first page.
   const scroller = useRef<HTMLDivElement>(null);
-  // Another list starts at its top with its first page.
-  useEffect(() => {
-    setShown(LIST_PAGE);
-    scroller.current?.scrollTo?.({ top: 0 });
-  }, [id, title]);
 
   const more = () => {
     const el = scroller.current;
@@ -41,23 +37,23 @@ export function CatalogList({ id, title, rows, disabled, onPick, onClose, editLa
     <section
       id={id}
       aria-label={title}
-      className="d-fade absolute inset-x-0 top-0 z-20 flex max-h-[min(520px,70vh)] flex-col overflow-hidden rounded-2xl border border-input bg-card shadow-[0_16px_40px_rgba(17,19,24,0.14)]"
+      className="d-fade absolute inset-x-0 top-0 z-[5] flex max-h-[min(520px,70vh)] flex-col overflow-hidden rounded-2xl border border-input bg-card shadow-[0_16px_40px_rgba(17,19,24,0.14)]"
     >
       <div className="flex min-h-[52px] shrink-0 items-center gap-3 pl-5 pr-2">
         <h2 className="min-w-0 truncate text-base font-semibold text-ink">{title}</h2>
         {onEdit && editLabel && (
           <button type="button" disabled={disabled} onClick={onEdit}
-            className="d-press min-h-11 rounded-[8px] px-2 text-[13px] font-medium text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9">
+            className="d-press min-h-11 rounded-[8px] px-2 text-[13px] font-medium text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {editLabel}
           </button>
         )}
         <span className="flex-1" />
         <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={onClose} aria-label={t("Admin.Counter.catalogClose")}
-          className="d-press flex size-11 items-center justify-center rounded-[10px] text-muted-foreground hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:size-10">
+          className="d-press flex size-11 items-center justify-center rounded-[10px] text-muted-foreground hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <X className="size-5" aria-hidden />
         </button>
       </div>
-      <div ref={scroller} onScroll={more} className="min-h-0 overflow-y-auto overscroll-contain px-2 pb-2">
+      <div ref={scroller} onScroll={more} className="min-h-0 overflow-y-auto overscroll-contain px-2 pb-20 lg:pb-2">
         {rows.length === 0
           ? <p role="status" className="px-3 pb-4 pt-1 text-sm text-muted-foreground">{t("Admin.Counter.catalogEmpty")}</p>
           : (

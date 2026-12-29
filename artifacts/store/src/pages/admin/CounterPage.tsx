@@ -132,11 +132,21 @@ export default function CounterPage() {
   // sale and when a list opens, so quantities stay fresh.
   const catalog = useCounterCatalog();
   const { reload: reloadCatalog } = catalog;
-  useEffect(() => { void reloadCatalog(); }, [saleId, reloadCatalog]);
+  // The hook reads it once on arrival; after that, again with each new sale.
+  const firstSale = useRef(saleId);
+  useEffect(() => { if (saleId !== firstSale.current) void reloadCatalog(); }, [saleId, reloadCatalog]);
+  // A pick from a list until its answer lands: the favourites stay out of the empty receipt meanwhile, or they would
+  // appear under the pointer and the second click of a double click would add one.
+  const [listPickPending, setListPickPending] = useState(false);
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (wasBusy.current && !lookupBusy) setListPickPending(false);
+    wasBusy.current = lookupBusy;
+  }, [lookupBusy]);
   const menu = useCatalogMenu({
     catalog: catalog.catalog, favorites: favorites.items,
     onOpen: () => void reloadCatalog(),
-    onPick: (id) => lookup.current?.lookupProduct(id),
+    onPick: (id) => { setListPickPending(true); lookup.current?.lookupProduct(id); },
     onClosed: () => lookup.current?.focus(),
   });
   const { dismiss: dismissList } = menu;
@@ -144,7 +154,7 @@ export default function CounterPage() {
   const entryTitle = useEntryTitle();
   const listId = useId();
   const hasMenu = menu.entries.length > 0;
-  const favoritesInReceipt = lines.length === 0 && !menu.open && (favorites.items?.length ?? 0) > 0;
+  const favoritesInReceipt = lines.length === 0 && !menu.open && !listPickPending && (favorites.items?.length ?? 0) > 0;
 
   return (
     <div className="space-y-4 md:space-y-5">
@@ -161,7 +171,7 @@ export default function CounterPage() {
       <div className={cn("grid items-start gap-5 md:gap-6",
         hasMenu ? "lg:grid-cols-[172px_minmax(0,1fr)_minmax(340px,400px)]" : "lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]")}>
         {hasMenu && (
-          <div className="hidden lg:sticky lg:top-6 lg:block lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
+          <div className="hidden lg:sticky lg:top-16 lg:block lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto">
             <CatalogMenu entries={menu.entries} openKey={menu.open?.key ?? null} listId={listId} layout="rail"
               disabled={lookupDisabled} onChoose={menu.choose} />
           </div>
@@ -188,7 +198,7 @@ export default function CounterPage() {
           )}
           <div className="relative">
             {menu.open && (
-              <CatalogList id={listId} title={entryTitle(menu.open)} rows={menu.rows} disabled={lookupDisabled}
+              <CatalogList key={menu.open.key} id={listId} title={entryTitle(menu.open)} rows={menu.rows} disabled={lookupDisabled}
                 onPick={menu.pick} onClose={menu.close}
                 {...(menu.open.kind === "favorites" && can("products.manage")
                   ? { editLabel: t("Admin.Counter.favoritesEdit"), onEdit: () => setEditingFavorites(true) } : {})} />

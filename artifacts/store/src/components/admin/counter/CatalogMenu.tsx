@@ -13,7 +13,7 @@ export function useEntryTitle() {
 }
 
 const ITEM = "d-press shrink-0 whitespace-nowrap rounded-[10px] px-3 text-left text-sm min-h-11 "
-  + "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
+  + "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-50";
 
 /**
  * The till's left menu (TILL-1): a column beside the receipt from desktop width, a strip under the search box that
@@ -45,7 +45,7 @@ export function CatalogMenu({ entries, openKey, listId, layout, disabled, onChoo
       aria-label={t("Admin.Counter.catalogMenuLabel")}
       className={layout === "rail"
         ? "flex flex-col gap-0.5"
-        : "-mx-4 flex gap-1 overflow-x-auto px-4 pr-12 [mask-image:linear-gradient(to_right,#000_calc(100%-48px),transparent)] md:-mx-6 md:px-6"}
+        : "-mx-4 flex gap-1 overflow-x-auto px-4 pr-12 [mask-image:linear-gradient(to_right,#000_calc(100%-48px),transparent)] md:-mx-6 md:pl-6 md:pr-12"}
     >
       {entries.map((entry, i) => {
         const on = entry.key === openKey;
@@ -54,6 +54,7 @@ export function CatalogMenu({ entries, openKey, listId, layout, disabled, onChoo
             key={entry.key}
             type="button"
             data-entry={entry.key}
+            title={layout === "rail" ? title(entry) : undefined}
             disabled={disabled}
             aria-expanded={on}
             aria-controls={on ? listId : undefined}

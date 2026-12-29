@@ -32,7 +32,7 @@ export function FavoritesRow({ items, canEdit, disabled, onPick, onEdit }: {
         <h3 id="till-favorites" className="text-[13px] font-medium text-muted-foreground">{t("Admin.Counter.favoritesTitle")}</h3>
         {canEdit && (
           <button type="button" disabled={disabled} onClick={onEdit} aria-label={t("Admin.Counter.favoritesEditLabel")}
-            className={`${TEXT_BUTTON} -mr-2 min-h-11 text-ink md:min-h-9`}>
+            className={`${TEXT_BUTTON} -mr-2 min-h-11 text-ink`}>
             {t("Admin.Counter.favoritesEdit")}
           </button>
         )}

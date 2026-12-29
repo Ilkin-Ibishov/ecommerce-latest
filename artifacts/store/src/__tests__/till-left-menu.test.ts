@@ -65,11 +65,13 @@ describe("the till's left menu (TILL-1)", () => {
 
   it("AC-3: a category lists its products with quantity or variants and price; the list is read fresh when it opens", async () => {
     open(FIVE);
+    await menu();
+    await waitFor(() => expect(api.catalogReads).toBe(1)); // once on arrival
     await choose("Şam və ətir");
     expect(await rows("Şam və ətir")).toEqual(["Şam, lavanda5 mövcud12.00 AZN", "Şam, vanil24 mövcud10.00 AZN"]);
     await choose("Saatlar");
     expect(await rows("Saatlar")).toEqual(["Qol saatı2 variant139.00–145.00 AZN"]);
-    expect(api.catalogReads).toBeGreaterThanOrEqual(3); // the page, then each list
+    await waitFor(() => expect(api.catalogReads).toBe(3)); // and once more for each list opened
     await choose("Kateqoriyasız");
     expect(await rows("Kateqoriyasız")).toEqual(["Açıqca9 mövcud1.50 AZN", "Hədiyyə kağızı9 mövcud2.00 AZN", "Sabun0 mövcud18.00 AZN"]);
     expect(screen.getByText("0 mövcud").className).toContain("text-destructive");
@@ -105,6 +107,9 @@ describe("the till's left menu (TILL-1)", () => {
     await list("Saatlar");
     fireEvent.keyDown(box(), { key: "Escape" });
     expect(screen.queryByRole("region", { name: "Saatlar" })).toBeNull();
+    fireEvent.change(box(), { target: { value: "kagiz" } });
+    fireEvent.keyDown(box(), { key: "Enter" });
+    await waitFor(() => expect(cart()).toHaveLength(1));
 
     await choose("Saatlar");
     await list("Saatlar");
@@ -113,7 +118,7 @@ describe("the till's left menu (TILL-1)", () => {
     expect(document.activeElement).toBe(box());
     fireEvent.change(box(), { target: { value: "sam" } });
     fireEvent.keyDown(box(), { key: "Enter" });
-    await waitFor(() => expect(cart()).toHaveLength(1));
+    await waitFor(() => expect(cart()).toHaveLength(2));
   });
 
   it("AC-5: typing or a scan closes an open list", async () => {
