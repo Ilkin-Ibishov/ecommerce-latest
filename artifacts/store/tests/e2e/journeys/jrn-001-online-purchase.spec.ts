@@ -7,8 +7,8 @@ import { generatePhone } from "../../../../api-server/tests/helpers/isolation";
 
 /**
  * TestMu TC-117 / JRN-001: a customer who is not signed in buys a variant product online, confirms the number with
- * the WhatsApp code, and follows the order to delivery; then reviews it. Guards #754 (variants), #703 (success page)
- * and #704 (dates, delivery day and note on My orders and tracking), whose checks run through knownBug. */
+ * the WhatsApp code, and follows the order to delivery; then reviews it. Guards #754 (variants), #703 (success page,
+ * through knownBug) and #704 (dates, delivery day and note on My orders and tracking). */
 const L_PRICE = 45.5, FEE = 5, NOTE = "Zəngdən əvvəl yazın";
 /** Short checks of the open issues, once the page around them has loaded. */
 const finding = expect.configure({ timeout: 1_000 });
@@ -170,16 +170,16 @@ test.describe("JRN-001 Customer buys a variant product online and tracks it to d
       const card = page.getByRole("tabpanel", { name: /Sifarişlərim/ }).getByRole("article");
       await expect(card).toHaveCount(1);
       await expect(card).toContainText(/#10\d\d[\s\S]*Çatdırılıb/);
-      await knownBug("#704", () => finding(card, "card date reads like 24 dekabr").toContainText(AZ_DATE));
-      await knownBug("#704", () => finding(card, "card date has no M12").not.toContainText(/\bM\d{1,2}\b/));
-      await knownBug("#704", () => finding(card, "card shows the delivery day").toContainText(dayText));
+      await expect(card).toContainText(AZ_DATE);
+      await expect(card).not.toContainText(/\bM\d{1,2}\b/);
+      await expect(card).toContainText(dayText);
 
       await page.goto(`/az/orders/${orderId.slice(0, 8)}`);
       const main = page.locator("main");
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sifarişiniz çatdırıldı");
       await expect(main).toContainText(dayText);
-      await knownBug("#704", () => finding(main, "tracking shows the customer note").toContainText(NOTE));
-      await knownBug("#704", () => finding(main, "tracking dates have no M12").not.toContainText(/\bM\d{1,2}\b/));
+      await expect(main).toContainText(NOTE);
+      await expect(main).not.toContainText(/\bM\d{1,2}\b/);
 
       await page.goto(`/az/products/${product.slug}`);
       const reviews = page.getByRole("region", { name: /Rəylər/ });
