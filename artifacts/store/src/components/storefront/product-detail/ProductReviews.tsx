@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { Star } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { formatDisplayDate } from "@/lib/az-dates";
 import { ReviewForm } from "./ReviewForm";
 import { formatReviewCount } from "./StarDisplay";
 export interface ReviewItem {
@@ -64,7 +65,7 @@ export function ProductReviews({ productId, comments, avgRating, ratedCount, use
                     </span>
                   )}
                   <span className="text-muted-foreground" aria-hidden>·</span>
-                  <time dateTime={c.created_at} className="text-muted-foreground">{new Date(c.created_at).toLocaleDateString(locale === "az" ? "az-AZ" : locale)}</time>
+                  <time dateTime={c.created_at} className="text-muted-foreground">{formatDisplayDate(c.created_at, locale, { year: true })}</time>
                 </p>
                 <p className="text-[15px] leading-relaxed whitespace-pre-line text-text-2">{c.content}</p>
               </li>

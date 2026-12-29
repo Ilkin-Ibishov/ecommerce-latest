@@ -201,7 +201,7 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
   // Fetch order — support full UUID or the short ID (first 8 hex digits) that the shop's links carry
   let orderQuery = admin
     .from("orders")
-    .select("id, order_number, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, total_azn, discount_azn, subtotal_azn, delivery_fee_azn, created_at, user_id, is_pickup, delivery_method_name, promised_from, promised_to, delivery_time_choice, delivery_slot_start, delivery_slot_end")
+    .select("id, order_number, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, notes, total_azn, discount_azn, subtotal_azn, delivery_fee_azn, created_at, user_id, is_pickup, delivery_method_name, promised_from, promised_to, delivery_time_choice, delivery_slot_start, delivery_slot_end")
     .eq("user_id", user.id);
 
   if (ORDER_UUID_RE.test(id)) {
@@ -277,6 +277,7 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
     customer_phone: order.customer_phone,
     delivery_address: order.delivery_address,
     address_details: addressDetailsOf(order),
+    notes: order.notes ?? null,
     total_azn: order.total_azn,
     discount_azn: order.discount_azn,
     subtotal_azn: order.subtotal_azn,

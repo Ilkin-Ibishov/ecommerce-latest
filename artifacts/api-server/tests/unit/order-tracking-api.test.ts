@@ -227,6 +227,7 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
         customer_name: "Test Customer",
         customer_phone: "+994501234567",
         delivery_address: "456 Main St, Baku",
+        notes: "Ring doorbell",
         total_azn: 75.5,
         discount_azn: 5,
         created_at: "2024-01-15T10:30:00Z",
@@ -337,6 +338,7 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
       expect(body.customer_name).toBe("Test Customer");
       expect(body.customer_phone).toBe("+994501234567");
       expect(body.delivery_address).toBe("456 Main St, Baku");
+      expect(body.notes).toBe("Ring doorbell");
       expect(body.total_azn).toBe(75.5);
       expect(body.discount_azn).toBe(5);
       expect(body.created_at).toBe("2024-01-15T10:30:00Z");

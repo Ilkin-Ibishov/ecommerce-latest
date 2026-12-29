@@ -147,6 +147,7 @@ OrderTracking: {
   delivery: "Çatdırılma",
   deliveryToldAtConfirmation: "Təsdiq zamanı bildirilir",
   free: "Pulsuz",
+  note: "Qeyd",
 },
 Toast: {
   cartAdd: "{name} səbətə əlavə edildi",
