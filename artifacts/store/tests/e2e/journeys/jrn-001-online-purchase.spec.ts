@@ -60,7 +60,7 @@ test.describe("JRN-001 Customer buys a variant product online and tracks it to d
       await page.getByRole("radio", { name: "Çatdırılsın" }).check();
       await page.getByRole("combobox", { name: "Şəhər və ya rayon" }).selectOption("Bakı");
       await page.getByRole("radio", { name: /Bakı daxili/ }).check();
-      await page.getByRole("radio", { name: "Günü seçim" }).check();
+      await page.getByRole("radio", { name: "Gün seçin" }).check();
       const day = page.getByRole("combobox", { name: "Gün" });
       await day.selectOption({ index: 2 });
       dayText = (await day.locator("option:checked").textContent())!.split(",")[0]!.trim();

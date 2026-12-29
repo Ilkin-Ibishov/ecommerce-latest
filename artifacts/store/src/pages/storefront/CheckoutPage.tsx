@@ -38,6 +38,7 @@ import { CheckoutSuccess } from "@/components/storefront/checkout/CheckoutSucces
 import { FreeDeliveryBar } from "@/components/storefront/cart/FreeDeliveryBar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AddressDetailsFields } from "@/components/delivery/AddressDetailsFields";
 import { addressDetailsBody, applyPickedPlace, ADDRESS_DETAIL_KEYS, isVagueAddress, type AddressDetails } from "@/lib/address-details";
 import { SavedAddressPicker } from "@/components/delivery/SavedAddressPicker";
@@ -97,6 +98,10 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   // S10, #508: pickup or delivery, the city and method, and when (a store without methods keeps its old fee rule).
   const deliveryForm = useOrderDelivery(draft);
   const { city, setCity, methodId, setMethodId, isPickup, options: delivery, method: chosenMethod, way, time } = deliveryForm;
+  const [deliveryReady, setDeliveryReady] = useState(!delivery.loading);
+  useEffect(() => {
+    if (!delivery.loading) setDeliveryReady(true);
+  }, [delivery.loading]);
   // #287: "send as a gift", when the shop has the module on; a gift is always delivered, never picked up.
   const [gift, setGift] = useState<GiftForm>(EMPTY_GIFT);
   const giftOffered = Boolean(settings.gift?.enabled) && !isPickup;
@@ -105,12 +110,6 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   // #588: a customer who is not signed in confirms the number with a WhatsApp code, and that places the order.
   const refusePhone = useCallback(() => setFieldErrors((e) => ({ ...e, customer_phone: t("PasswordLogin.invalidPhone") })), [t]);
   const code = useCheckoutCode(refusePhone);
-
-  // Persist the draft so a language switch or a reload does not lose data. Not after the order: the profile of someone
-  // who signed in with it (#588) arrives late and would write the finished draft back.
-  useEffect(() => {
-    if (!placed) saveCheckoutDraft({ form, ...deliveryForm.draft, details, pin });
-  }, [placed, form, deliveryForm.draft.way, city, methodId, time, details, pin]);
 
   // Refresh cart prices from the server; a line it drops is reported, not lost silently (#785).
   useCartPriceRefresh(() => setError(t("Checkout.productNoLongerSold")));
@@ -121,7 +120,13 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     setForm((f) => ({ ...f, delivery_address: a.address_line }));
     setDetails(Object.fromEntries(ADDRESS_DETAIL_KEYS.map((k) => [k, a[k] ?? ""])) as AddressDetails);
     setPin(a.lat != null && a.lng != null ? { lat: a.lat, lng: a.lng, source: "pin" } : null);
-  }, () => !form.delivery_address.trim() && !methodId);
+  }, () => !form.delivery_address.trim() && !methodId, draft.savedAddressId);
+
+  // Persist the draft so a language switch or a reload does not lose data. Not after the order: the profile of someone
+  // who signed in with it (#588) arrives late and would write the finished draft back.
+  useEffect(() => {
+    if (!placed) saveCheckoutDraft({ form, ...deliveryForm.draft, details, pin, savedAddressId: addressBook.savedId });
+  }, [placed, form, deliveryForm.draft.way, city, methodId, time, details, pin, addressBook.savedId]);
 
   const verifiedPhone = (profile?.phone ?? "").trim();
   const phoneLocked = Boolean(user && verifiedPhone);
@@ -172,12 +177,14 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   });
   const discountAmount = couponCheck.fresh ? (coupon?.discount_amount ?? 0) : 0;
   const goodsAmt = goodsTotal(subtotal, discountAmount);
-  const deliveryQuote = delivery.hasMethods
-    ? (chosenMethod ? feeOf(chosenMethod, goodsAmt) : null)
-    : quoteDelivery(subtotal, {
-      delivery_fee_azn: settings.delivery_fee_azn,
-      free_delivery_threshold_azn: settings.free_delivery_threshold_azn,
-    });
+  const deliveryQuote = !deliveryReady
+    ? null
+    : delivery.hasMethods
+      ? (chosenMethod ? feeOf(chosenMethod, goodsAmt) : null)
+      : quoteDelivery(subtotal, {
+        delivery_fee_azn: settings.delivery_fee_azn,
+        free_delivery_threshold_azn: settings.free_delivery_threshold_azn,
+      });
   const total = deliveryQuote !== null ? orderTotal(subtotal, discountAmount, deliveryQuote.fee) : goodsAmt;
 
   const applyCoupon = async (code?: string) => {
@@ -460,6 +467,26 @@ export default function CheckoutPage({ locale }: { locale: string }) {
             </CheckoutSection>
 
             <CheckoutSection step={2} title={t("StoreBuy.checkout.deliveryTitle")}>
+              {!deliveryReady ? (
+                <div aria-busy="true" data-testid="delivery-section-skeleton" className="space-y-5">
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-48 rounded-md" />
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <Skeleton className="h-[52px] rounded-xl" />
+                      <Skeleton className="h-[52px] rounded-xl" />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Skeleton className="h-4 w-32 rounded-md" />
+                    <Skeleton className="h-11 max-w-md rounded-[10px]" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Skeleton className="h-4 w-36 rounded-md" />
+                    <Skeleton className="h-12 w-full rounded-[10px]" />
+                  </div>
+                </div>
+              ) : (
+                <>
               {deliveryForm.asksWay && (
                 <DeliveryKindPicker value={way} error={fieldErrors.delivery_way}
                   onChange={(w) => { deliveryForm.setWay(w); setFieldErrors((e) => ({ ...e, delivery_way: "", city: "", delivery_method: "", delivery_address: "" })); }} />
@@ -519,6 +546,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                   asapWindow={formatDeliveryWindow(chosenMethod.promised_from, chosenMethod.promised_to, locale)}
                   onChange={(v) => { deliveryForm.setTime(v); clearError("delivery_time"); }} />
               )}
+                </>
+              )}
             </CheckoutSection>
 
             {giftOffered && (
@@ -569,7 +598,11 @@ export default function CheckoutPage({ locale }: { locale: string }) {
               subtotal={subtotal}
               discount={coupon && couponCheck.fresh ? discountAmount : null}
               deliveryValue={
-                deliveryQuote === null ? (
+                !deliveryReady ? (
+                  <span aria-busy="true" data-testid="delivery-fee-skeleton" className="inline-block align-middle">
+                    <Skeleton className="ml-auto h-4 w-24 rounded-md" />
+                  </span>
+                ) : deliveryQuote === null ? (
                   <span className="text-muted-foreground">{t(delivery.hasMethods ? "Delivery.chooseMethod" : "Checkout.deliveryToldAtConfirmation")}</span>
                 ) : deliveryQuote.fee === 0 ? (
                   <span key="free" className="d-pop inline-block font-medium text-success">{t("Checkout.free")}</span>
@@ -594,7 +627,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                   onRemove={() => { setCoupon(null); setCouponCode(""); localStorage.removeItem(PROMO_STORAGE_KEY); }}
                 />
               }
-              footnote={deliveryQuote === null && !delivery.hasMethods
+              footnote={deliveryReady && deliveryQuote === null && !delivery.hasMethods
                 ? <p className="text-[13px] leading-relaxed text-muted-foreground">{t("Checkout.deliveryExplanation")}</p>
                 : null}
               submit={

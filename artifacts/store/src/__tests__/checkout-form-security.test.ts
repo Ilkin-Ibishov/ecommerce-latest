@@ -41,6 +41,17 @@ vi.mock("@/lib/hooks/useProfile", () => ({
   }),
 }));
 
+vi.mock("@/lib/delivery", () => ({
+  useDeliveryOptions: () => ({
+    cities: [],
+    hasMethods: false,
+    methods: [],
+    loading: false,
+    failed: false,
+  }),
+  feeOf: () => ({ fee: 0, remaining: null }),
+}));
+
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
     auth: {

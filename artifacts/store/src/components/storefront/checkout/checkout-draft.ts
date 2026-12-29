@@ -22,6 +22,7 @@ export interface CheckoutDraft extends OrderDeliveryAnswers {
   form: CheckoutForm;
   details: AddressDetails;
   pin: DeliveryPin | null;
+  savedAddressId: string;
 }
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -64,6 +65,7 @@ export function loadCheckoutDraft(): CheckoutDraft {
     time: readTime(saved.time),
     city: text(saved.city),
     methodId: text(saved.methodId),
+    savedAddressId: text(saved.savedAddressId),
     details: ADDRESS_DETAIL_KEYS.reduce<AddressDetails>(
       (all, key) => ({ ...all, [key]: text(details[key]) }),
       EMPTY_ADDRESS_DETAILS,
