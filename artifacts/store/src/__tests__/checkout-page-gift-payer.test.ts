@@ -10,9 +10,10 @@ const m = vi.hoisted(() => {
     token: "tok" as string | null,
     listeners: new Set<(event: string, session: unknown) => void>(),
   };
+  const updateProfile = vi.fn(async () => true);
   return {
     auth,
-    updateProfile: vi.fn(async () => true),
+    updateProfile,
     cart: {
       items: [{ product_id: "prod-1", slug: "p", title: "Vase", price: 50, image: null, quantity: 1 }],
       subtotal: 50, sessionId: "sess_1", removeItem: vi.fn(), clearCart: vi.fn(), updateQty: vi.fn(), setPrice: vi.fn(),
