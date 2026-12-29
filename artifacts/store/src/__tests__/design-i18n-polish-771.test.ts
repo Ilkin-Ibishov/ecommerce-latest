@@ -102,9 +102,8 @@ describe("#771 Design & i18n polish", () => {
         label: "Sifarişi təsdiqlə",
       }),
     );
-    const noteEl = screen.getByText(note);
-    expect(noteEl.className).not.toContain("truncate");
-    expect(screen.getByText("Cəmi")).toBeTruthy();
+    const summaryEl = screen.getByText(`Cəmi · ${note}`);
+    expect(summaryEl.className).not.toContain("truncate");
 
     cleanup();
     render(React.createElement(CheckoutSteps, { current: 2 }));
