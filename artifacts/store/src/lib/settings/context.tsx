@@ -267,10 +267,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const getStoreName = useCallback(
     (locale: string): string => {
-      const name = settings.store_name[locale];
-      if (name && name.trim()) return name;
-      const azName = settings.store_name["az"];
-      if (azName && azName.trim()) return azName;
+      const name = settings.store_name[locale]?.trim();
+      if (name) return name;
+      const azName = settings.store_name["az"]?.trim();
+      if (azName) return azName;
       return "Store";
     },
     [settings.store_name],
@@ -278,10 +278,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const getWorkingHours = useCallback(
     (locale: string): string => {
-      const value = settings.working_hours[locale];
-      if (value && value.trim()) return value;
-      const azValue = settings.working_hours["az"];
-      if (azValue && azValue.trim()) return azValue;
+      const value = settings.working_hours[locale]?.trim();
+      if (value) return value;
+      const azValue = settings.working_hours["az"]?.trim();
+      if (azValue) return azValue;
       return "";
     },
     [settings.working_hours],
@@ -289,10 +289,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const getFooterText = useCallback(
     (locale: string): string => {
-      const value = settings.footer_text[locale];
-      if (value && value.trim()) return value;
-      const azValue = settings.footer_text["az"];
-      if (azValue && azValue.trim()) return azValue;
+      const value = settings.footer_text[locale]?.trim();
+      if (value) return value;
+      const azValue = settings.footer_text["az"]?.trim();
+      if (azValue) return azValue;
       return "";
     },
     [settings.footer_text],

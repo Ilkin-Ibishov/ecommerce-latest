@@ -21,7 +21,7 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
   const { settings, getStoreName, getWorkingHours, getFooterText } = useSettings();
   const { footerPages } = useNavPages(locale);
 
-  const storeName = getStoreName(locale);
+  const storeName = getStoreName(locale).trim();
   const workingHours = getWorkingHours(locale);
   const footerText = getFooterText(locale);
 
