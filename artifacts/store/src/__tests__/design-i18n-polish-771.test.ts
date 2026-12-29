@@ -98,10 +98,8 @@ describe("#771 Design & i18n polish", () => {
         totalLabel: "Cəmi",
         totalAmount: 45,
         note,
-        submitting: false,
-        disabled: false,
+        loading: false,
         label: "Sifarişi təsdiqlə",
-        submittingLabel: "Göndərilir...",
       }),
     );
     const noteEl = screen.getByText(note);
