@@ -1,49 +1,13 @@
 import "./instrument";
 import app from "./app";
 import { logger } from "./lib/logger";
-import { getAdminSupabase } from "./lib/supabase";
-import { assertSessionSecret } from "./lib/session-secret";
 import { config } from "./lib/config";
-import { checkProductionConfig } from "./lib/production-config";
+import { assertStartupConfig } from "./lib/startup-checks";
 import { flushSentry, reportError } from "./lib/observability";
 import { flushPostHog } from "./lib/posthog";
 
-// SEC-006: eager service-role probe. getAdminSupabase() throws when
-// SUPABASE_SERVICE_ROLE_KEY is unset, so the process aborts BEFORE listen()
-// rather than booting with a degraded anon "admin" client subject to RLS.
-try {
-  getAdminSupabase();
-} catch (err) {
-  logger.error(
-    { err },
-    "SUPABASE_SERVICE_ROLE_KEY is required; aborting startup before listen()",
-  );
-  throw err;
-}
-
-// SEC-010: eager session secret probe. assertSessionSecret() throws when
-// SESSION_SECRET is unset or shorter than 32 characters, so the process refuses
-// to start rather than booting with a missing or weak session secret.
-try {
-  assertSessionSecret();
-} catch (err) {
-  logger.error(
-    { err },
-    "SESSION_SECRET is required and must be at least 32 characters; aborting startup before listen()",
-  );
-  throw err;
-}
-
-// S16: a real deployment refuses to start with a dangerous or missing setting (rate limit
-// switched off, no Supabase URL or anon key) and logs each recommended setting that is missing.
-{
-  const report = checkProductionConfig(process.env);
-  for (const warning of report.warnings) logger.warn({ setting: warning }, "Production setting missing");
-  if (report.errors.length > 0) {
-    logger.error({ errors: report.errors }, "Production settings are unsafe; aborting startup before listen()");
-    throw new Error(`Unsafe production settings: ${report.errors.join("; ")}`);
-  }
-}
+// SEC-006 / SEC-010 / S16: refuse to start before listen() with a missing or unsafe setting.
+assertStartupConfig();
 
 const rawPort = config.port;
 

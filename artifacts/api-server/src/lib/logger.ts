@@ -2,6 +2,8 @@ import pino from "pino";
 import { config } from "./config";
 
 const isProduction = config.isProduction;
+// pino-pretty runs in a worker thread, which a Cloudflare Worker cannot start: plain JSON lines there.
+const onWorkers = globalThis.navigator?.userAgent === "Cloudflare-Workers";
 
 export const logger = pino({
   level: config.logLevel ?? "info",
@@ -26,7 +28,7 @@ export const logger = pino({
     "code",
     "*.code",
   ],
-  ...(isProduction
+  ...(isProduction || onWorkers
     ? {}
     : {
         transport: {

@@ -9,7 +9,7 @@ export default {
       'artifacts/api-server/src/lib/supabase.ts',
       'artifacts/api-server/src/lib/store-db.ts',
       'artifacts/api-server/src/lib/control-plane-supabase.ts',
-      'artifacts/api-server/src/index.ts',
+      'artifacts/api-server/src/lib/startup-checks.ts', // SEC-006 startup probe, shared by the Node and Worker entries
       'artifacts/api-server/src/middlewares/storeContext.ts',
       'artifacts/api-server/src/middlewares/requireAdmin.ts',
       'artifacts/api-server/src/middlewares/requireTeam.ts', // #538 team guard: wraps the client in createStoreDb(storeIdOf(req)) like requireAdmin

@@ -41,7 +41,9 @@
       "/apple-touch-icon.png",
       "/llms.txt",
       "/.well-known/ard.json",
-      "/ingest/*"
+      "/ingest/*",
+      // Same-host API through the service binding (env.test only); without the binding it falls back to assets.
+      "/api/*"
     ]
   },
   "vars": {
@@ -51,6 +53,9 @@
   "env": {
     "test": {
       "name": "satio-storefront-test",
+      // Proof of concept (docs/design-notes/api-on-workers.md): deploy satio-api-test before this, or the
+      // storefront deploy fails on a binding to a Worker that does not exist.
+      "services": [{ "binding": "API", "service": "satio-api-test" }],
       "vars": {
         "PLATFORM_DOMAIN": "test.satio.website",
         "API_ORIGIN": "https://api-test-66760bc6.up.railway.app"

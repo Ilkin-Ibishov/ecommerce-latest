@@ -19,6 +19,12 @@ export interface WorkerEnv {
   LEGACY_PLATFORM_DOMAINS?: string;
   /** Upstream API origin for per-store SEO (`/api/public/seo/*`). */
   API_ORIGIN?: string;
+  /**
+   * Service binding to the API Worker (docs/design-notes/api-on-workers.md). When set, `/api/*` on this host and
+   * the Worker's own API reads go to it instead of API_ORIGIN. Only fetch() on the default entrypoint: placement
+   * (next to Supabase) does not apply to RPC.
+   */
+  API?: AssetFetcher;
 }
 
 const DEFAULT_PLATFORM_DOMAIN = "satio.website";
@@ -559,8 +565,22 @@ export async function handleRequest(
   return withSecurityHeaders(await env.ASSETS.fetch(request));
 }
 
+/** fetch() that sends requests for API_ORIGIN through the API service binding when there is one. */
+export function apiFetch(env: WorkerEnv, fetchImpl: typeof fetch = fetch): typeof fetch {
+  const api = env.API;
+  if (!api) return fetchImpl;
+  const base = (env.API_ORIGIN || DEFAULT_API_ORIGIN).trim().replace(/\/+$/, "");
+  return ((input: RequestInfo | URL, init?: RequestInit) => {
+    const href = input instanceof Request ? input.url : String(input);
+    return href.startsWith(`${base}/`) ? api.fetch(input, init) : fetchImpl(input, init);
+  }) as typeof fetch;
+}
+
 export default {
   fetch(request: Request, env: WorkerEnv, ctx?: ExecutionContextLike): Promise<Response> {
-    return handleRequest(request, env, fetch, ctx);
+    // Same-host API: the browser makes no cross-origin call and no CORS preflight. The request keeps its Host and
+    // CF-Connecting-IP, which the API uses for the store and the rate-limit bucket.
+    if (env.API && new URL(request.url).pathname.startsWith("/api/")) return env.API.fetch(request);
+    return handleRequest(request, env, apiFetch(env), ctx);
   },
 };

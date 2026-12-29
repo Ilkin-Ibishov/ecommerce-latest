@@ -1,0 +1,25 @@
+{
+  // Proof of concept: the Express API as a Worker (docs/design-notes/api-on-workers.md).
+  // Not deployed. Run locally: pnpm exec wrangler dev -c wrangler.api.jsonc (secrets in .dev.vars, never committed).
+  "name": "satio-api",
+  "main": "artifacts/api-server/src/worker.ts",
+  "compatibility_date": "2026-12-14",
+  "compatibility_flags": ["nodejs_compat"],
+  // Not reachable from the internet: the storefront Worker calls it through a service binding.
+  // pino's package.json "browser" field would give pino-http a build without pino.symbols; use the Node build.
+  "alias": { "pino": "./artifacts/api-server/node_modules/pino/pino.js" },
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": true } },
+  "env": {
+    "test": {
+      "name": "satio-api-test",
+      // Supabase test runs in AWS Frankfurt; a request makes several database calls, so run next to it.
+      "placement": { "region": "aws:eu-central-1" },
+      "vars": {
+        "NODE_ENV": "production",
+        "PLATFORM_DOMAIN": "test.satio.website"
+      }
+    }
+  }
+}

@@ -5,7 +5,13 @@ name: Test
 on:
   pull_request:
     branches: [main]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      api_runtime:
+        description: "Run the API for integration tests on node (Railway) or workerd (Cloudflare Worker proof of concept)"
+        type: choice
+        options: [node, workerd]
+        default: node
 
 # The repo is public (since 2026-12), so GitHub's hosted runners cost no Actions minutes. A new
 # push to a PR still cancels that PR's run in progress, so only its latest push runs to the end.
@@ -188,13 +194,22 @@ jobs:
         run: pnpm run seed:test
 
       - name: Build API server
+        if: inputs.api_runtime != 'workerd'
         run: pnpm --filter @workspace/api-server run build
 
       - name: Start API server
         # nohup + a log file: ensure the background server outlives its step and captures logs
         # printed if the job fails.
-        run: nohup pnpm --filter @workspace/api-server run start > /tmp/api-server.log 2>&1 &
+        # workerd: the same Express app as a Worker (docs/design-notes/api-on-workers.md); the step's env
+        # reaches the Worker through CLOUDFLARE_INCLUDE_PROCESS_ENV.
+        run: |
+          if [ "${{ inputs.api_runtime }}" = "workerd" ]; then
+            nohup npx -y wrangler@4.177.0 dev -c wrangler.api.jsonc --port 5000 > /tmp/api-server.log 2>&1 &
+          else
+            nohup pnpm --filter @workspace/api-server run start > /tmp/api-server.log 2>&1 &
+          fi
         env:
+          CLOUDFLARE_INCLUDE_PROCESS_ENV: "true"
           PORT: "5000"
           NODE_ENV: development
           # Test-only: bypass the SEC-004 auth rate limiter for this CI server.
@@ -210,7 +225,8 @@ jobs:
 
       - name: Wait for API health endpoint
         run: |
-          timeout=30
+          # workerd: npx downloads wrangler and bundles the API first.
+          timeout=${{ inputs.api_runtime == 'workerd' && 180 || 30 }}
           elapsed=0
           until curl -sf http://localhost:5000/api/healthz > /dev/null 2>&1; do
             if [ $elapsed -ge $timeout ]; then
