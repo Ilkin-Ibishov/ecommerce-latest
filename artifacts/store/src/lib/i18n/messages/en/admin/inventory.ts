@@ -177,6 +177,7 @@ const part = {
     priceTitle: "Click to edit price",
     priceInvalid: "Enter a valid price greater than 0 and up to 9,999,999.",
     priceFailed: "Failed to update price",
+    priceSaved: "Price updated: {price}",
     saved: "Saved. On the shelf: {count}",
   },
   StockReasons: {

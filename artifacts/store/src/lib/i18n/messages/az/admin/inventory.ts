@@ -175,6 +175,7 @@ export default {
     priceTitle: "Qiyməti redaktə etmək üçün klikləyin",
     priceInvalid: "0-dan böyük və 9 999 999-a qədər düzgün qiymət daxil edin.",
     priceFailed: "Qiymət yenilənmədi",
+    priceSaved: "Qiymət yeniləndi: {price}",
     saved: "Yadda saxlandı. Rəfdə: {count}",
   },
   StockReasons: {

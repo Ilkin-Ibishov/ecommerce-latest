@@ -177,6 +177,7 @@ const part = {
     priceTitle: "Нажмите, чтобы изменить цену",
     priceInvalid: "Введите корректную цену больше 0 и не более 9 999 999.",
     priceFailed: "Не удалось обновить цену",
+    priceSaved: "Цена обновлена: {price}",
     saved: "Сохранено. На полке: {count}",
   },
   StockReasons: {

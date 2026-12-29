@@ -2,6 +2,8 @@ import { useState, useRef } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
+import { toast } from "@/hooks/use-toast";
+import { formatAzn } from "@/lib/format-money";
 
 interface PriceCellProps {
   productId: string;
@@ -48,6 +50,7 @@ export function PriceCell({ productId, initialPrice, onSaved, readOnly = false }
       }
       setEditing(false);
       onSaved(productId, newPrice);
+      toast({ title: t("Admin.StockCell.priceSaved").replace("{price}", formatAzn(newPrice)) });
     } catch (err) {
       setValue(String(initialPrice));
       setEditing(false);
