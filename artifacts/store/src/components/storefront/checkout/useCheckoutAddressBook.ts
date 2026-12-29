@@ -25,7 +25,7 @@ export function useCheckoutAddressBook(
   canPrefillRef.current = canPrefill;
 
   useEffect(() => {
-    if (!enabled || book.loading || book.loadFailed) return;
+    if (!enabled || !book.loadedOnce || book.loading || book.loadFailed) return;
     if (savedId) {
       pickedDefault.current = true;
       // Clear stale persisted selection if the saved address was deleted elsewhere.
@@ -38,7 +38,7 @@ export function useCheckoutAddressBook(
     const preferred = book.addresses.find((a) => a.is_default) ?? book.addresses[0]!;
     setSavedId(preferred.id);
     applyRef.current(preferred);
-  }, [enabled, book.loading, book.loadFailed, book.addresses, savedId]);
+  }, [enabled, book.loadedOnce, book.loading, book.loadFailed, book.addresses, savedId]);
 
   const pick = (id: string) => {
     setSavedId(id);
@@ -52,7 +52,7 @@ export function useCheckoutAddressBook(
    * ago (#588), before this hook has seen them signed in.
    */
   const bodyFields = (signedIn = enabled) =>
-    savedId
+    signedIn && savedId
       ? { customer_address_id: savedId }
       : signedIn && saveNew
         ? { save_address: true, ...(label.trim() ? { address_label: label.trim() } : {}) }

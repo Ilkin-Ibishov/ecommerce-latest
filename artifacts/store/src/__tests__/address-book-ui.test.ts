@@ -49,8 +49,8 @@ describe("SavedAddressPicker", () => {
 describe("useCheckoutAddressBook", () => {
   const list = [addr({ id: "a1", address_line: "Füzuli 10" }), addr({ id: "a2", address_line: "Nizami 3", is_default: true })];
   let api: ReturnType<typeof useCheckoutAddressBook> | null = null;
-  const Probe = ({ apply, canPrefill, initialSavedId }: { apply: (a: SavedAddress) => void; canPrefill?: () => boolean; initialSavedId?: string }) => {
-    api = useCheckoutAddressBook(true, apply, canPrefill, initialSavedId);
+  const Probe = ({ enabled = true, apply, canPrefill, initialSavedId }: { enabled?: boolean; apply: (a: SavedAddress) => void; canPrefill?: () => boolean; initialSavedId?: string }) => {
+    api = useCheckoutAddressBook(enabled, apply, canPrefill, initialSavedId);
     return null;
   };
 
@@ -102,6 +102,24 @@ describe("useCheckoutAddressBook", () => {
     await waitFor(() => expect(api!.savedId).toBe(""));
     expect(apply).not.toHaveBeenCalled();
     expect(api!.bodyFields()).toEqual({ save_address: true });
+  });
+
+  it("preserves initialSavedId across false -> true enabled transition until addresses load", async () => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => list });
+    const apply = vi.fn();
+    const { rerender } = render(h(Probe, { enabled: false, apply, canPrefill: () => false, initialSavedId: "a1" }));
+    expect(api!.savedId).toBe("a1");
+
+    rerender(h(Probe, { enabled: true, apply, canPrefill: () => false, initialSavedId: "a1" }));
+    await waitFor(() => expect(api!.addresses).toHaveLength(2));
+    expect(api!.savedId).toBe("a1");
+    expect(api!.bodyFields()).toEqual({ customer_address_id: "a1" });
+  });
+
+  it("does not send customer_address_id when enabled is false even if initialSavedId is set", () => {
+    const apply = vi.fn();
+    render(h(Probe, { enabled: false, apply, initialSavedId: "a1" }));
+    expect(api!.bodyFields()).toEqual({});
   });
 });
 
