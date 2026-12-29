@@ -130,14 +130,25 @@ export function addSentryBreadcrumb(
   sentry?.addBreadcrumb({ category, message, data, level });
 }
 
+function isValidSentryDsn(raw: string | undefined): raw is string {
+  if (!raw) return false;
+  try {
+    const url = new URL(raw);
+    return (url.protocol === "https:" || url.protocol === "http:") && Boolean(url.hostname) && url.pathname.length > 1;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Starts Sentry only when VITE_SENTRY_DSN is set. The SDK is loaded with a dynamic import, so builds
  * without a DSN pay nothing and the first paint is never blocked. No cookies, IPs or form data are sent;
  * every event is tagged with the store id and route, and only an opaque user id may be attached.
  */
 export async function initSentry(): Promise<void> {
-  const dsn = import.meta.env.VITE_SENTRY_DSN as string | undefined;
-  if (!dsn) return;
+  const rawDsn = (import.meta.env.VITE_SENTRY_DSN as string | undefined)?.trim();
+  if (!isValidSentryDsn(rawDsn)) return;
+  const dsn = rawDsn;
   const Sentry = await import("@sentry/react");
   const rawApi = import.meta.env.VITE_API_URL as string | undefined;
   let apiOrigin: string | null = null;
@@ -147,6 +158,14 @@ export async function initSentry(): Promise<void> {
   Sentry.init({
     dsn,
     tunnel: apiUrl("/sentry-tunnel"),
+    // Cross-origin tunnel needs no cookies, and disabling keepalive avoids Chromium net::ERR_ABORTED
+    // when multi-byte envelopes or concurrent PostHog requests exceed the 64 KiB keepalive budget (#760).
+    transportOptions: {
+      fetchOptions: {
+        credentials: "omit",
+        keepalive: false,
+      },
+    },
     environment: (import.meta.env.VITE_SENTRY_ENVIRONMENT as string | undefined) ?? import.meta.env.MODE,
     release: import.meta.env.VITE_SENTRY_RELEASE as string | undefined,
     tracesSampleRate: Number(import.meta.env.VITE_SENTRY_TRACES_SAMPLE_RATE ?? "0.05"),

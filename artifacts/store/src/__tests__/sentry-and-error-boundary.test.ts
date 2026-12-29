@@ -324,4 +324,30 @@ describe("sentry client helpers & AppErrorBoundary", () => {
       vi.useRealTimers();
     }
   });
+
+  it("configures tunnel with credentials omit and keepalive false, and skips invalid DSNs (#760)", async () => {
+    vi.stubEnv("VITE_SENTRY_DSN", "   ");
+    await initSentry();
+    expect(sentryMocks.init).not.toHaveBeenCalled();
+
+    vi.stubEnv("VITE_SENTRY_DSN", "not-a-valid-dsn");
+    await initSentry();
+    expect(sentryMocks.init).not.toHaveBeenCalled();
+
+    vi.stubEnv("VITE_SENTRY_DSN", "https://public@example.ingest.sentry.io/1");
+    await initSentry();
+    expect(sentryMocks.init).toHaveBeenCalledTimes(1);
+    expect(sentryMocks.init).toHaveBeenCalledWith(
+      expect.objectContaining({
+        dsn: "https://public@example.ingest.sentry.io/1",
+        tunnel: "/api/sentry-tunnel",
+        transportOptions: {
+          fetchOptions: {
+            credentials: "omit",
+            keepalive: false,
+          },
+        },
+      }),
+    );
+  });
 });
