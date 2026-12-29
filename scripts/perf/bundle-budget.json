@@ -3,7 +3,7 @@
   "initialJsGzipKb": 220,
   "cssGzipKb": 32,
   "routes": {
-    "src/pages/admin/AdminLayout.tsx": 999,
+    "src/pages/admin/AdminLayout.tsx": 28,
     "src/pages/admin/DashboardPage.tsx": 20,
     "src/pages/admin/CounterPage.tsx": 50,
     "src/pages/admin/ProductsPage.tsx": 38,
