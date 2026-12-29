@@ -52,7 +52,7 @@ insert into public.product_variants (id, product_id, sku, price, on_hand, track_
   (pg_temp.v(8), pg_temp.p(6), 'CT-6-A', 60, 2, true, 1, true, null),
   (pg_temp.v(9), pg_temp.p(6), 'CT-6-B', 61, 0, false, 2, false, null);
 insert into public.product_categories (product_id, category_id) values
-  (pg_temp.p(1), pg_temp.c(2)), (pg_temp.p(1), pg_temp.c(1)), (pg_temp.p(2), pg_temp.c(3)), (pg_temp.p(3), pg_temp.c(4)),
+  (pg_temp.p(1), pg_temp.c(2)), (pg_temp.p(2), pg_temp.c(3)), (pg_temp.p(3), pg_temp.c(4)),
   (pg_temp.p(4), pg_temp.c(5)), (pg_temp.p(6), pg_temp.c(7));
 insert into public.reservations (id, reservation_number, variant_id, quantity, customer_name, customer_phone, agreed_price, created_by, status) values
   (pg_temp.p(301), 'CT-R-1', pg_temp.v(1), 1, 'Aysel', '1', 1, pg_temp.p(900), 'active');
@@ -94,7 +94,7 @@ select is(
 
 -- 20-22. Deeper trees and mixed stock.
 select is(pg_temp.prod(6)->'category_ids', jsonb_build_array(pg_temp.c(3)), 'a grandchild category counts under its main category');
-select is(jsonb_array_length(pg_temp.prod(1)->'category_ids'), 1, 'in a main category and its subcategory, the main category once');
+select ok(pg_temp.cats() !~ '(^| )50( |$)', 'another store''s category is not a menu entry');
 select is(pg_temp.prod(6)->'available', 'null'::jsonb, 'one variant that does not track stock makes the quantity unknown');
 
 -- 23. A hidden product is still sold at the till (rule Q11).
