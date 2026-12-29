@@ -2,6 +2,7 @@ import { InfoLayout } from "@/components/storefront/info/InfoLayout";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
 import { useDeliveryOptions } from "@/lib/delivery";
+import { formatDeliveryEta } from "@/lib/delivery-eta";
 import { usePageTitle } from "@/lib/usePageTitle";
 import { formatAzn } from "@/lib/format-money";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -75,14 +76,6 @@ function formatThreshold(value: number, t: (key: string) => string): string {
   );
 }
 
-function formatEta(min: number | null, max: number | null, t: (key: string) => string): string | null {
-  if (min === null && max === null) return null;
-  if (min === null || max === null || min === max) {
-    return t("Delivery.etaOne").replace("{days}", String(min ?? max));
-  }
-  return t("Delivery.eta").replace("{min}", String(min)).replace("{max}", String(max));
-}
-
 export function DeliveryPage({ locale }: { locale: string }) {
   const { t } = useI18n();
   const { settings } = useSettings();
@@ -119,7 +112,7 @@ export function DeliveryPage({ locale }: { locale: string }) {
             {delivery.methods.map((m) => {
               const price = Number(m.price);
               const freeOver = m.free_over !== null && m.free_over !== undefined ? Number(m.free_over) : null;
-              const eta = formatEta(m.eta_min_days, m.eta_max_days, t);
+              const eta = formatDeliveryEta(m.eta_min_days, m.eta_max_days, locale, t);
               const details = [
                 m.is_pickup ? t("Delivery.pickup") : null,
                 eta,

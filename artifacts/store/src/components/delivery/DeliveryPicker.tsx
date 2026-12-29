@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { formatDeliveryEta } from "@/lib/delivery-eta";
 import { formatAmount, formatAzn } from "@/lib/format-money";
 import { cn } from "@/lib/utils";
 import { feeOf, type DeliveryOptions } from "@/lib/delivery";
@@ -44,7 +45,7 @@ function normalizeCityQuery(text: string): string {
  * on the phone-order form and in the order edit. A store with no method shows nothing: its old fee rule applies.
  */
 export function DeliveryPicker({ options, city, methodId, goods, onCityChange, onMethodChange, cityError, methodError, disabled, withoutCity = false }: DeliveryPickerProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const cityId = useId();
   const cityErrId = useId();
   const methodErrId = useId();
@@ -58,11 +59,7 @@ export function DeliveryPicker({ options, city, methodId, goods, onCityChange, o
     ? options.cities.filter((c) => c.name === city || normalizeCityQuery(c.name).includes(normalizedQuery))
     : options.cities;
   const regions = [...new Set(visibleCities.map((c) => c.region))];
-  const eta = (min: number | null, max: number | null) => {
-    if (min === null && max === null) return null;
-    if (min === null || max === null || min === max) return t("Delivery.etaOne").replace("{days}", String(min ?? max));
-    return t("Delivery.eta").replace("{min}", String(min)).replace("{max}", String(max));
-  };
+  const eta = (min: number | null, max: number | null) => formatDeliveryEta(min, max, locale, t);
 
   return (
     <div className="space-y-5" data-testid="delivery-picker">

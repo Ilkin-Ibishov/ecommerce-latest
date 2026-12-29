@@ -86,6 +86,8 @@ StoreBrowse: {
   reviews: {
     title: "Rəylər",
     count: "{count} rəy",
+    countOne: "{count} rəy",
+    countFew: "{count} rəy",
     note: "Rəyləri yalnız bu məhsulu almış müştərilər yazır. Mağaza təsdiqləyəndən sonra burada görünür.",
     empty: "Hələ rəy yoxdur. Məhsulu alıbsınızsa, ilk rəyi siz yazın.",
     rate: "Qiymətləndirin",

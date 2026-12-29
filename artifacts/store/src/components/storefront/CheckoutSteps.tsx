@@ -19,7 +19,7 @@ export default function CheckoutSteps({ current }: { current: 1 | 2 | 3 }) {
         const active = n === current && current !== 3;
         return (
           <li key={label} className="flex flex-1 items-center last:flex-none" aria-current={active ? "step" : undefined}>
-            <span className={cn("flex items-center gap-2 text-[13px] font-medium sm:text-sm", done || active ? "text-ink" : "text-muted-foreground")}>
+            <span className={cn("flex items-center gap-1.5 text-xs font-medium sm:gap-2 sm:text-sm", done || active ? "text-ink" : "text-muted-foreground")}>
               <span
                 className={cn(
                   "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-colors duration-[220ms] ease-d",
@@ -28,10 +28,10 @@ export default function CheckoutSteps({ current }: { current: 1 | 2 | 3 }) {
               >
                 {done ? <Check size={13} strokeWidth={3} aria-hidden="true" /> : n}
               </span>
-              <span className={cn(!active && !done && "sr-only sm:not-sr-only")}>{label}</span>
+              <span className="whitespace-nowrap">{label}</span>
             </span>
             {n < steps.length && (
-              <Progress value={n < current ? 1 : 0} max={1} size="xs" track="border" decorative className="mx-2 w-auto flex-1 sm:mx-3" />
+              <Progress value={n < current ? 1 : 0} max={1} size="xs" track="border" decorative className="mx-1.5 w-auto flex-1 sm:mx-3" />
             )}
           </li>
         );
