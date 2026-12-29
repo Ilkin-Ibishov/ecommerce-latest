@@ -27,6 +27,14 @@ create function pg_temp.c(n int) returns uuid language sql as $$ select ('000000
 create function pg_temp.s(n int) returns uuid language sql as $$ select ('00000000-0000-4000-8000-000000807d' || lpad(n::text, 2, '0'))::uuid $$;
 create function pg_temp.balance(n int) returns numeric language sql as $$
   select balance from public.counter_customer_debts(public.default_store_id(), pg_temp.c(n)) $$;
+create function pg_temp.day(p_back int) returns date language sql as $$ select (now() at time zone 'Asia/Baku')::date - p_back $$;
+-- Keep same-day timestamps on Baku's today even right after 00:00 Asia/Baku, while preserving oldest-first order.
+create function pg_temp.ts(p_mins int) returns timestamptz language sql as $$
+  select case
+    when p_mins >= 1440 then now() - make_interval(mins => p_mins)
+    else (pg_temp.day(0)::timestamp at time zone 'Asia/Baku') + (1000 - p_mins) * interval '1 microsecond'
+  end
+$$;
 -- A debt sale p_sale of q units at 10 to customer n, dated p_mins minutes ago (sales and entries are dated apart,
 -- since now() is one moment in a transaction and debt is settled oldest first).
 create function pg_temp.sell(p_sale int, p_n int, p_q int, p_mins int) returns text language plpgsql as $$
@@ -40,7 +48,7 @@ begin
       'quantity', p_q, 'charged_unit_price', 10, 'bundle_id', null, 'net_line_total', p_q * 10))),
     'h-807-' || p_sale, pg_temp.owner());
   set local session_replication_role = replica;
-  update public.counter_sales set posting_date = now() - make_interval(mins => p_mins) where id = pg_temp.s(p_sale);
+  update public.counter_sales set posting_date = pg_temp.ts(p_mins) where id = pg_temp.s(p_sale);
   set local session_replication_role = origin;
   return v->>'status';
 end $$;
@@ -50,7 +58,7 @@ begin
   perform public.record_counter_debt_entry(pg_temp.c(p_n), p_kind, p_amount,
     case when p_kind = 'repayment' then 'cash' end, case when p_kind = 'write_off' then 'Gave up' end, pg_temp.owner());
   set local session_replication_role = replica;
-  update public.counter_debt_entries set created_at = now() - make_interval(mins => p_mins)
+  update public.counter_debt_entries set created_at = pg_temp.ts(p_mins)
   where customer_id = pg_temp.c(p_n) and kind = p_kind and created_at = now();
   set local session_replication_role = origin;
 end $$;
@@ -60,7 +68,6 @@ create function pg_temp.ret(p_sale int, p_q int) returns uuid language sql as $$
     'wo-807-' || p_sale || '-' || p_q, 'h-wo-807-' || p_sale || '-' || p_q, pg_temp.owner())->>'id')::uuid $$;
 create function pg_temp.refunds(p_id uuid) returns text language sql as $$
   select string_agg(method || ' ' || amount, ', ' order by method) from public.customer_return_refunds where return_id = p_id $$;
-create function pg_temp.day(p_back int) returns date language sql as $$ select (now() at time zone 'Asia/Baku')::date - p_back $$;
 create function pg_temp.loss(p_back int) returns numeric language plpgsql as $$
 declare v numeric;
 begin
@@ -156,7 +163,7 @@ select is(pg_temp.sell(11, 8, 5, 290), 'posted', 'customer 8: sale B of 50');
 insert into k values ('r10', pg_temp.ret(11, 5));
 select is(pg_temp.refunds((select id from k where name = 'r10')), 'debt 50.00', 'all of B back lowers the debt');
 set local session_replication_role = replica;
-update public.counter_debt_entries set created_at = now() - interval '280 minutes'
+update public.counter_debt_entries set created_at = pg_temp.ts(280)
 where return_id = (select id from k where name = 'r10');
 set local session_replication_role = origin;
 insert into base values ('loss10', pg_temp.loss(0));
