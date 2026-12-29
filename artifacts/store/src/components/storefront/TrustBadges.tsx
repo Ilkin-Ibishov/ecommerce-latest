@@ -1,5 +1,6 @@
 import { Truck, CreditCard, RotateCcw, ShieldCheck } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAmount } from "@/lib/format-money";
 import { useSettings } from "@/lib/settings/context";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +21,7 @@ export default function TrustBadges() {
             title: t("TrustBadges.freeDelivery"),
             subtitle: t("TrustBadges.freeDeliverySubtitle").replace(
               "{amount}",
-              String(settings.free_delivery_threshold_azn),
+              formatAmount(settings.free_delivery_threshold_azn),
             ),
           },
         ]

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAmount } from "@/lib/format-money";
 import { useSettings } from "@/lib/settings/context";
 
 import { fill } from "@/lib/i18n/fill";
@@ -29,7 +30,7 @@ export function InfoRows({ locale }: { locale: string }) {
       </Row>
       {freeDelivery && (
         <Row dot="bg-foreground">
-          <span className="text-text-2">{fill(t("StoreBrowse.product.freeDelivery"), { amount: String(threshold) })}</span>
+          <span className="text-text-2">{fill(t("StoreBrowse.product.freeDelivery"), { amount: formatAmount(threshold) })}</span>
         </Row>
       )}
       <Row dot="bg-input">

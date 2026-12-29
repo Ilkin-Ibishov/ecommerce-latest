@@ -1,5 +1,6 @@
 import type { TranslationKey } from "@/lib/i18n/messages";
 import { fill } from "@/lib/i18n/fill";
+import { formatAmount } from "@/lib/format-money";
 
 type Body = { error?: unknown; code?: unknown; min_order_amount?: unknown } | null | undefined;
 type T = (key: TranslationKey) => string;
@@ -35,7 +36,7 @@ export function couponErrorText(t: T, data: Body, fallback: TranslationKey): str
   const c = couponCase(data);
   if (!c) return t(fallback);
   const text = t(COUPON_KEYS[c.key]);
-  return fill(text, { amount: c.amount ?? "" });
+  return fill(text, { amount: c.amount ? formatAmount(c.amount) : "" });
 }
 
 /** Translated text for a failed POST /orders answer that the checkout has no special case for. */

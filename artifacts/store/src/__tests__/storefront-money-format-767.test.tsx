@@ -9,6 +9,7 @@ import { PriceText } from "@/components/storefront/product-card/PriceText";
 import { CartLine } from "@/components/storefront/cart/CartLine";
 import { CheckoutSummary } from "@/components/storefront/checkout/CheckoutSummary";
 import { DealOfDayCard } from "@/components/storefront/home/DealOfDayCard";
+import { couponErrorText } from "@/lib/checkout-errors";
 import { OrderDetailsCard } from "@/components/storefront/order/OrderDetailsCard";
 
 afterEach(cleanup);
@@ -108,5 +109,13 @@ describe("Storefront money formatting >= 1 000 AZN (#767)", () => {
       />,
     );
     expect(screen.getAllByText("2\u00a0040.00 AZN", exact).length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("Coupon minimum (#767)", () => {
+  it("groups thousands in the minimum amount", () => {
+    const t = () => "min {amount} AZN";
+    expect(couponErrorText(t, { code: "coupon_min_order", min_order_amount: 1000 }, "Checkout.invalidCoupon"))
+      .toBe("min 1\u00a0000.00 AZN");
   });
 });
