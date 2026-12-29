@@ -39,6 +39,8 @@ export default {
     recvHandover: "Təhvil al",
     recvShortage: "Kuryer çatışmazlığı",
     recvShortageMeta: "Təhvildə əskik çıxan, {n} kuryer",
+    recvCashCardSplit: "Nağd: {cash} · Terminal kart: {card}",
+    recvCourierOverLimit: "Limit keçilib ({limit})",
     recvCustomers: "Müştərilərdə",
     recvCustomerMeta: "{d} gündür",
     recvOverLimit: "limit {limit} keçib",

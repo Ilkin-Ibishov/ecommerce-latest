@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "wouter";
+import { Badge } from "@/components/ui/badge";
 import { Money } from "@/components/ui/money";
 import { Spinner } from "@/components/ui/spinner";
 import { dButtonVariants } from "@/components/ui/button";
@@ -10,7 +11,9 @@ import { formatAzn } from "@/lib/format-money";
 import { cn } from "@/lib/utils";
 import { whatsappLink } from "@/components/admin/cash/cash-api";
 import { debtDays, isOverLimit } from "@/components/admin/counter/till-customers";
-import { courierShortfalls, useReceivable } from "@/components/admin/money/receivable-data";
+import {
+  courierShortfalls, courierTerminalBreakdown, isCourierOverLimit, useReceivable,
+} from "@/components/admin/money/receivable-data";
 
 const action = cn(dButtonVariants({ variant: "outline" }), "shrink-0 bg-background");
 
@@ -51,12 +54,18 @@ export default function ReceivablePage() {
   const { data, loading } = useReceivable(seesMoney);
   const held = data.held?.items ?? [];
   const shortfalls = courierShortfalls(data.couriers);
+  const courierById = new Map((data.couriers ?? []).map((c) => [c.courier_id, c]));
+  const terminalByCourier = courierTerminalBreakdown(data.waitingHandovers);
+  const heldIds = new Set(held.map((c) => c.courier_id));
+  const waitingOnlyWithCard = Array.from(terminalByCourier.entries()).filter(([id, b]) => !heldIds.has(id) && b.card > 0);
+  const overShortfalls = shortfalls.filter((c) => isCourierOverLimit(c.balance, data.courierDebtLimit));
   const debtors = (data.debts?.items ?? []).filter((c) => c.balance > 0);
   const heldTotal = held.reduce((s, c) => s + Math.round(c.total * 100), 0) / 100;
   const debtTotal = data.debts?.open_debt ?? 0;
   const total = heldTotal + debtTotal;
   const handover = (id: string) => `/admin/cash/courier?courier=${id}`;
-  const nothing = !loading && held.length === 0 && shortfalls.length === 0 && debtors.length === 0
+  const hasCouriersSection = held.length > 0 || shortfalls.length > 0 || waitingOnlyWithCard.length > 0;
+  const nothing = !loading && !hasCouriersSection && debtors.length === 0
     && (seesMoney || (data.couriers ?? []).length === 0);
 
   return (
@@ -69,18 +78,57 @@ export default function ReceivablePage() {
       {loading && <Spinner />}
       {nothing && <p className="text-sm text-muted-foreground">{t("Admin.MoneyV2.recvNothing")}</p>}
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
-        {seesMoney && (held.length > 0 || shortfalls.length > 0) && (
+        {seesMoney && hasCouriersSection && (
           <Group id="recv-couriers" title={t("Admin.MoneyV2.recvCouriers")} total={heldTotal}
             footer={data.held && !data.held.complete ? t("Admin.Money.whereCouriersPartial") : undefined}>
-            {held.map((c) => (
-              <Row key={c.courier_id} title={c.full_name} amount={c.total}
-                meta={t("Admin.MoneyV2.recvCourierMeta").replace("{n}", String(c.orders)).replace("{d}", String(debtDays(c.oldest) ?? 0))}>
-                <Link href={handover(c.courier_id)} className={action}>{t("Admin.MoneyV2.recvHandover")}</Link>
-              </Row>
-            ))}
+            {held.map((c) => {
+              const over = isCourierOverLimit(courierById.get(c.courier_id)?.balance, data.courierDebtLimit);
+              const split = terminalByCourier.get(c.courier_id);
+              const baseMeta = t("Admin.MoneyV2.recvCourierMeta").replace("{n}", String(c.orders)).replace("{d}", String(debtDays(c.oldest) ?? 0));
+              const meta = split && split.card > 0
+                ? `${baseMeta} · ${t("Admin.MoneyV2.recvCashCardSplit").replace("{cash}", formatAzn(c.total)).replace("{card}", formatAzn(split.card))}`
+                : baseMeta;
+              return (
+                <Row key={c.courier_id} amount={c.total} meta={meta} tone={over ? "danger" : undefined}
+                  title={over ? (
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      <span>{c.full_name}</span>
+                      <Badge variant="warning">{t("Admin.MoneyV2.recvCourierOverLimit").replace("{limit}", formatAzn(data.courierDebtLimit))}</Badge>
+                    </span>
+                  ) : c.full_name}>
+                  <Link href={handover(c.courier_id)} className={action}>{t("Admin.MoneyV2.recvHandover")}</Link>
+                </Row>
+              );
+            })}
+            {waitingOnlyWithCard.map(([courierId, split]) => {
+              const name = courierById.get(courierId)?.full_name
+                ?? data.waitingHandovers?.find((h) => h.courier?.id === courierId)?.courier?.full_name
+                ?? "—";
+              const over = isCourierOverLimit(courierById.get(courierId)?.balance, data.courierDebtLimit);
+              return (
+                <Row key={`waiting-${courierId}`} amount={split.cash} tone={over ? "danger" : undefined}
+                  title={over ? (
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      <span>{name}</span>
+                      <Badge variant="warning">{t("Admin.MoneyV2.recvCourierOverLimit").replace("{limit}", formatAzn(data.courierDebtLimit))}</Badge>
+                    </span>
+                  ) : name}
+                  meta={t("Admin.MoneyV2.recvCashCardSplit").replace("{cash}", formatAzn(split.cash)).replace("{card}", formatAzn(split.card))}>
+                  <Link href={handover(courierId)} className={action}>{t("Admin.MoneyV2.recvHandover")}</Link>
+                </Row>
+              );
+            })}
             {shortfalls.length > 0 && (
-              <Row title={t("Admin.MoneyV2.recvShortage")}
-                meta={`${t("Admin.MoneyV2.recvShortageMeta").replace("{n}", String(shortfalls.length))} · ${shortfalls.map((c) => c.full_name).join(", ")}`}
+              <Row tone={overShortfalls.length > 0 ? "danger" : undefined}
+                title={overShortfalls.length > 0 ? (
+                  <span className="inline-flex flex-wrap items-center gap-2">
+                    <span>{t("Admin.MoneyV2.recvShortage")}</span>
+                    <Badge variant="warning">{t("Admin.MoneyV2.recvCourierOverLimit").replace("{limit}", formatAzn(data.courierDebtLimit))}</Badge>
+                  </span>
+                ) : t("Admin.MoneyV2.recvShortage")}
+                meta={`${t("Admin.MoneyV2.recvShortageMeta").replace("{n}", String(shortfalls.length))} · ${shortfalls.map((c) =>
+                  isCourierOverLimit(c.balance, data.courierDebtLimit) ? `${c.full_name} (${formatAzn(c.balance)})` : c.full_name
+                ).join(", ")}`}
                 amount={shortfalls.reduce((s, c) => s + Math.round(Number(c.balance) * 100), 0) / 100}>
                 <Link href={handover(shortfalls[0].courier_id)} className={action}>{t("Admin.MoneyV2.recvHandover")}</Link>
               </Row>

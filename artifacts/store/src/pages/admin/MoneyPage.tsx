@@ -11,6 +11,7 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { cashErrorKey, cashGet, type CashPerson } from "@/components/admin/cash/cash-api";
 import { AttentionList } from "@/components/admin/money/AttentionList";
 import { BankPanel } from "@/components/admin/money/BankPanel";
+import { CardToCardCard } from "@/components/admin/money/CardToCardCard";
 import { ExpenseForm } from "@/components/admin/money/ExpenseForm";
 import { MonthCard } from "@/components/admin/money/MonthCard";
 import { WhereMoneyCard } from "@/components/admin/money/WhereMoneyCard";
@@ -81,6 +82,7 @@ export default function MoneyPage() {
         <WhereMoneyCard places={places} />
         <MonthCard month={month} lastMonth={lastMonth} />
       </div>
+      <CardToCardCard summary={month} />
       {places.bank && <div id="bank" className="scroll-mt-20"><BankPanel bank={places.bank} activity={activity} onChanged={changed} /></div>}
     </div>
   );
