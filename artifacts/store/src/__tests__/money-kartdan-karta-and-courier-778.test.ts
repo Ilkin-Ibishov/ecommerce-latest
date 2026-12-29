@@ -142,6 +142,27 @@ describe("ReceivablePage courier cash/card breakdown and debt limit (#778)", () 
     expect(within(couriers).queryByText(/Admin\.MoneyV2\.recvCourierOverLimit/)).toBeNull();
   });
 
+  it("does not show waiting_owner handover cash as receivable when courier has no unsettled orders", async () => {
+    mocks.couriers = [{ courier_id: "k-2", full_name: "Kamran", phone: null, balance: 0 }];
+    mocks.heldByCourier = {};
+    mocks.handovers = [
+      {
+        id: "h-2",
+        status: "waiting_owner",
+        expected_cash: 100,
+        cash_amount: 100,
+        card_amount: 50,
+        courier: { id: "k-2", full_name: "Kamran" },
+      },
+    ];
+    render(React.createElement(ReceivablePage));
+    const couriers = await screen.findByRole("region", { name: /Admin\.MoneyV2\.recvCouriers/ });
+    const row = within(couriers).getByText("Kamran").closest("li")!;
+    expect(within(row).getByText("0.00 AZN")).toBeTruthy();
+    expect(within(row).queryByText("100.00 AZN")).toBeNull();
+    expect(within(row).getByText(/Admin\.MoneyV2\.recvCashCardSplit/)).toBeTruthy();
+  });
+
   it("computes limit and terminal breakdown helpers accurately", () => {
     expect(isCourierOverLimit(200, 200)).toBe(false);
     expect(isCourierOverLimit(200.01, 200)).toBe(true);
