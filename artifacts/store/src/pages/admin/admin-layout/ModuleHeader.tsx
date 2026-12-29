@@ -27,7 +27,7 @@ export function ModuleHeader({ route, setActionsSlot, setSubtitleSlot }: {
       <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-x-4 md:gap-y-2 md:border-b md:border-border">
         <div className="flex items-end justify-between gap-3 md:contents">
           <h1 className={cn(PAGE_TITLE_CLASS, "md:sr-only")}>{t(module.labelKey)}</h1>
-          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end md:order-2 md:pb-1.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end md:order-2 md:ml-auto md:pb-1.5">
             <div ref={setActionsSlot} className="contents" />
             {action && (
               <Link href={action.href} className={dButtonVariants({ size: "sm" })}>
@@ -36,8 +36,8 @@ export function ModuleHeader({ route, setActionsSlot, setSubtitleSlot }: {
             )}
           </div>
         </div>
-        <div className="min-w-0 md:order-1 md:-mb-px md:flex-1">
-          <ModuleTabs module={module} active={tab} borderless />
+        <div className="min-w-0 max-w-full md:order-1 md:-mb-px md:flex-none">
+          <ModuleTabs module={module} active={tab} />
         </div>
       </div>
       <div ref={setSubtitleSlot} className="empty:hidden" />
