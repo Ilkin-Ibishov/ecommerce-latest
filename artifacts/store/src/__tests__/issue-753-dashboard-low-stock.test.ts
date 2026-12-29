@@ -19,6 +19,7 @@ const t = (key: string) => {
   if (key === "Admin.Shell.todayLowStock") return "{count} low stock";
   if (key === "Admin.Shell.todayLowStockMeta") return "{count} out of stock";
   if (key === "Admin.Shell.todayLowStockMetaNone") return "none out";
+  if (key === "Admin.Shell.todayOutOfStockOnly") return "{count} sold out";
   return key;
 };
 
@@ -53,8 +54,8 @@ describe("Issue #753 dashboard low-stock count alignment", () => {
     const queue = buildQueue(t, EMPTY_KPIS, [], signals, variants);
     const item = queue.find((q) => q.id === "low-stock");
     expect(item).toBeTruthy();
-    expect(item?.title).toBe("0 low stock");
-    expect(item?.meta).toBe("2 out of stock");
+    expect(item?.title).toBe("2 sold out");
+    expect(item?.meta).toBe("none out");
   });
 
   it("never falls back to variant-based summary counts when lowStockSignals is empty, and shows em-dash on tile when null", () => {
@@ -63,8 +64,8 @@ describe("Issue #753 dashboard low-stock count alignment", () => {
     expect(lowStockOnlyCount([])).toBe(0);
     const queue = buildQueue(t, EMPTY_KPIS, [], signals, []);
     const item = queue.find((q) => q.id === "low-stock");
-    expect(item?.title).toBe("0 low stock");
-    expect(item?.meta).toBe("1 out of stock");
+    expect(item?.title).toBe("1 sold out");
+    expect(item?.meta).toBe("none out");
 
     const { hook } = memoryLocation({ path: "/admin" });
     const { container } = render(

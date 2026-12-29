@@ -90,8 +90,11 @@ export function buildQueue(
     items.push({
       id: "low-stock",
       tone: "warn",
-      title: t("Admin.Shell.todayLowStock").replace("{count}", String(low)),
-      meta: out > 0 ? t("Admin.Shell.todayLowStockMeta").replace("{count}", String(out)) : t("Admin.Shell.todayLowStockMetaNone"),
+      // Only sold-out variants left: say so, instead of "0 running low".
+      title: low > 0
+        ? t("Admin.Shell.todayLowStock").replace("{count}", String(low))
+        : t("Admin.Shell.todayOutOfStockOnly").replace("{count}", String(out)),
+      meta: low > 0 && out > 0 ? t("Admin.Shell.todayLowStockMeta").replace("{count}", String(out)) : t("Admin.Shell.todayLowStockMetaNone"),
       href: "/admin/inventory?filter=low_stock",
       actionKey: "Admin.Shell.todaySeeList",
     });
