@@ -28,8 +28,9 @@ describe("formatDisplayDate (#704)", () => {
   });
 
   it("formats en and ru dates without M12 and returns em-dash for invalid inputs", () => {
-    expect(formatDisplayDate(sample, "en", { year: true })).toContain("December");
-    expect(formatDisplayDate(sample, "ru", { year: true })).toContain("2026");
+    expect(formatDisplayDate(sample, "en")).toBe("24 December");
+    expect(formatDisplayDate(sample, "en", { year: true })).toBe("24 December 2026");
+    expect(formatDisplayDate(sample, "ru", { year: true })).toMatch(/24\s+декабря\s+2026/);
     expect(formatDisplayDate(null, "az")).toBe("—");
     expect(formatDisplayDate("", "az")).toBe("—");
     expect(formatDisplayDate("not-a-date", "az")).toBe("—");

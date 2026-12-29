@@ -51,9 +51,12 @@ export function formatDisplayDate(
     ...(time ? { hour: "2-digit", minute: "2-digit", hour12: false } : {}),
   };
 
+  // Match delivery-time.ts (en-GB -> "24 December") so created and delivery dates share one day-month order.
+  const intlLocale = locale === "en" ? "en-GB" : dateLocaleFor(locale);
+
   try {
-    return new Intl.DateTimeFormat(dateLocaleFor(locale), fmtOpts).format(d);
+    return new Intl.DateTimeFormat(intlLocale, fmtOpts).format(d);
   } catch {
-    return new Intl.DateTimeFormat("en-US", fmtOpts).format(d);
+    return new Intl.DateTimeFormat("en-GB", fmtOpts).format(d);
   }
 }
