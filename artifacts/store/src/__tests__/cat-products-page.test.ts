@@ -20,8 +20,8 @@ vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: mocks.t, locale: "en
 vi.mock("@/components/admin/CategoryFilter", () => ({ CategoryFilter: () => React.createElement("div") }));
 vi.mock("@/components/admin/BulkPriceModal", () => ({ BulkPriceModal: () => null }));
 
-const makeProduct = (id: string, title: string, on_hand: number, variant_count = 1) => ({
-  id, slug: id, sku: `SKU-${id}`, price: 20, stock: 0, on_hand, variant_count,
+const makeProduct = (id: string, title: string, on_hand: number, variant_count = 1, reserved_quantity = 0) => ({
+  id, slug: id, sku: `SKU-${id}`, price: 20, stock: 0, on_hand, reserved_quantity, variant_count,
   is_featured: false, is_on_sale: false, is_deal_of_day: false, brand: "Acme", sort_order: 1,
   product_images: [], product_translations: [{ lang_code: "az", title }], product_categories: [],
 });
@@ -89,5 +89,23 @@ describe("CAT-003 & CAT-005 UI: ProductsPage stock display, delete errors, and b
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("No matching products found");
     expect(screen.queryByText("Admin.Products.flagFeatured")).toBeNull();
+  });
+
+  it("uses selectAll aria-label on header checkbox and shows reserved stock sub-label when reserved > 0", async () => {
+    mocks.adminFetchSpy.mockResolvedValueOnce(
+      jsonResponse({
+        products: [
+          makeProduct("p-res", "Reserved Item", 75, 1, 2),
+          makeProduct("p-free", "Free Item", 10, 1, 0),
+        ],
+        total: 2,
+      }),
+    );
+    render(React.createElement(AdminProductsPage));
+    await screen.findByText("Reserved Item");
+
+    const selectAllCheckbox = screen.getByRole("checkbox", { name: "Admin.Common.selectAll" });
+    expect(selectAllCheckbox).toBeTruthy();
+    expect(screen.getByText("Admin.StockCell.reservedSub")).toBeTruthy();
   });
 });

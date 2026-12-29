@@ -176,6 +176,9 @@ export default {
     priceInvalid: "0-dan böyük və 9 999 999-a qədər düzgün qiymət daxil edin.",
     priceFailed: "Qiymət yenilənmədi",
     priceSaved: "Qiymət yeniləndi: {price}",
+    priceUnchanged: "Qiymət dəyişmədi",
+    reservedSub: "ayrılıb {count}",
+    reservedTitle: "Rəfdə {onHand} · ayrılıb {reserved} · satıla bilər {available}",
     saved: "Yadda saxlandı. Rəfdə: {count}",
   },
   StockReasons: {

@@ -139,6 +139,7 @@ const part = {
     next: "Далее →",
     pageOf: "Страница {page} из {total}",
     selected: "{count} выбрано",
+    selectAll: "Выбрать все",
     noResults: "Ничего не найдено",
     allCategories: "Все категории",
     unsavedChangesTitle: "Несохранённые изменения",

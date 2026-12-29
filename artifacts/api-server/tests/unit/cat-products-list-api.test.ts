@@ -44,25 +44,42 @@ async function invokeGetProducts(query: Record<string, string>) {
   return { status, body };
 }
 
-function makeListAdmin(rows: Array<Record<string, unknown>>, lowSignalRows: Array<{ product_id: string }> = []) {
+function makeListAdmin(
+  rows: Array<Record<string, unknown>>,
+  lowSignalRows: Array<{ product_id: string }> = [],
+  availRows: Array<{ product_id: string; variant_id: string; reserved_quantity: number }> = [],
+) {
   let selectedCols = "";
   const inCalls: Array<{ col: string; vals: unknown[] }> = [];
-  const makeChain = () => {
+  const makeChain = (table: string) => {
+    const result = table === "product_variant_availability"
+      ? { data: availRows, error: null }
+      : { data: rows, count: rows.length, error: null };
     const chain: Record<string, unknown> = {
       ilike: () => chain,
       eq: () => chain,
-      in: (col: string, vals: unknown[]) => { inCalls.push({ col, vals }); return chain; },
+      in: (col: string, vals: unknown[]) => {
+        if (table === "products") inCalls.push({ col, vals });
+        return chain;
+      },
       order: () => chain,
-      range: async () => ({ data: rows, count: rows.length, error: null }),
-      then: (resolve: (v: unknown) => unknown) => Promise.resolve({ data: rows, count: rows.length, error: null }).then(resolve),
+      range: async () => result,
+      then: (resolve: (v: unknown) => unknown) => Promise.resolve(result).then(resolve),
     };
     return chain;
   };
   return {
     admin: {
       from: (table: string) => {
-        if (table !== "products") throw new Error(`Unexpected table: ${table}`);
-        return { select: (cols: string) => { selectedCols = cols; return makeChain(); } };
+        if (table !== "products" && table !== "product_variant_availability") {
+          throw new Error(`Unexpected table: ${table}`);
+        }
+        return {
+          select: (cols: string) => {
+            if (table === "products") selectedCols = cols;
+            return makeChain(table);
+          },
+        };
       },
       rpc: async (fn: string) => {
         if (fn === "get_low_stock_signals") return { data: lowSignalRows, error: null };
@@ -142,5 +159,33 @@ describe("CAT-003 API: GET /admin/products aggregates variant on_hand, filters a
     mocks.mockAdmin = archived.admin;
     await invokeGetProducts({ status: "archived" });
     expect(archived.inCalls).toEqual([]);
+  });
+
+  it("aggregates reserved_quantity from product_variant_availability for active variants (#713)", async () => {
+    const mock = makeListAdmin(
+      [
+        makeRow("p-1", [
+          { id: "v-1", on_hand: 70 },
+          { id: "v-2", on_hand: 5 },
+          { id: "v-arch", on_hand: 10, archived_at: "2026-12-01T00:00:00Z" } as { id: string; on_hand: number },
+        ]),
+        makeRow("p-2", [{ id: "v-3", on_hand: 12 }]),
+      ],
+      [],
+      [
+        { product_id: "p-1", variant_id: "v-1", reserved_quantity: 2 },
+        { product_id: "p-1", variant_id: "v-2", reserved_quantity: 1 },
+        { product_id: "p-1", variant_id: "v-arch", reserved_quantity: 9 },
+      ],
+    );
+    mocks.mockAdmin = mock.admin;
+
+    const res = await invokeGetProducts({});
+    expect(res.status).toBe(200);
+    const body = res.body as { products: Array<{ id: string; on_hand: number; reserved_quantity: number }> };
+    expect(body.products).toEqual([
+      expect.objectContaining({ id: "p-1", on_hand: 75, reserved_quantity: 3 }),
+      expect.objectContaining({ id: "p-2", on_hand: 12, reserved_quantity: 0 }),
+    ]);
   });
 });

@@ -137,6 +137,7 @@ export default {
     next: "Sonrakı →",
     pageOf: "Səhifə {page} / {total}",
     selected: "{count} seçilmiş",
+    selectAll: "Hamısını seç",
     noResults: "Nəticə tapılmadı",
     allCategories: "Bütün kateqoriyalar",
     unsavedChangesTitle: "Saxlanılmamış dəyişikliklər",

@@ -18,6 +18,7 @@ export interface ProductListItem {
   brand?: string | null;
   price: number | string;
   on_hand?: number | null;
+  reserved_quantity?: number | null;
   variant_count?: number;
   is_featured?: boolean;
   is_on_sale?: boolean;
@@ -117,6 +118,7 @@ export function ProductRow({ p, index, selected, editHref, canManage, canSetStoc
         <StockCell
           productId={p.id}
           initialStock={Number(p.on_hand ?? 0)}
+          reserved={Number(p.reserved_quantity ?? 0)}
           variantCount={typeof p.variant_count === "number" ? p.variant_count : undefined}
           onSaved={onStockSaved}
           readOnly={!canSetStock}

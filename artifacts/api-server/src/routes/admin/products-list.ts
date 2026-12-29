@@ -64,6 +64,7 @@ export interface AdminProductListItem {
   price: number;
   original_price: number | null;
   on_hand: number;
+  reserved_quantity: number;
   variant_count: number;
   is_featured: boolean;
   is_on_sale: boolean;
@@ -87,6 +88,7 @@ export function mapAdminProductRow(row: RawAdminProductRow): AdminProductListIte
     price: Number(row.price),
     original_price: row.original_price != null ? Number(row.original_price) : null,
     on_hand: onHand,
+    reserved_quantity: 0,
     variant_count: variants.length,
     is_featured: !!row.is_featured,
     is_on_sale: !!row.is_on_sale,
@@ -97,6 +99,41 @@ export function mapAdminProductRow(row: RawAdminProductRow): AdminProductListIte
     product_translations: row.product_translations ?? [],
     product_categories: row.product_categories ?? [],
   };
+}
+
+async function attachReservedQuantities(
+  admin: NonNullable<Express.Request["admin"]>,
+  rawRows: RawAdminProductRow[],
+  items: AdminProductListItem[],
+): Promise<AdminProductListItem[]> {
+  if (items.length === 0) return items;
+  const activeVariantsByProduct = new Map<string, Set<string>>();
+  for (const row of rawRows) {
+    const activeIds = new Set(
+      (row.product_variants ?? []).filter((v) => !v.archived_at).map((v) => v.id),
+    );
+    activeVariantsByProduct.set(row.id, activeIds);
+  }
+  const { data, error } = await admin
+    .from("product_variant_availability")
+    .select("product_id, variant_id, reserved_quantity")
+    .in("product_id", items.map((p) => p.id));
+  if (error || !Array.isArray(data)) return items;
+
+  const reservedByProduct = new Map<string, number>();
+  for (const row of data as Array<{ product_id?: string; variant_id?: string; reserved_quantity?: number | string | null }>) {
+    if (!row.product_id || !row.variant_id) continue;
+    const activeIds = activeVariantsByProduct.get(row.product_id);
+    if (activeIds && !activeIds.has(row.variant_id)) continue;
+    reservedByProduct.set(
+      row.product_id,
+      (reservedByProduct.get(row.product_id) ?? 0) + Number(row.reserved_quantity ?? 0),
+    );
+  }
+  return items.map((item) => ({
+    ...item,
+    reserved_quantity: reservedByProduct.get(item.id) ?? 0,
+  }));
 }
 
 function getPrimaryTitle(row: AdminProductListItem): string {
@@ -147,7 +184,7 @@ router.get("/admin/products", requireTeam, guard("GET /admin/products"), async (
 
   const selectCols =
     cat && !needsVariantPostProcessing
-      ? "id, slug, kind, status, sku, price, original_price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories!inner(category_id), product_variants(id, on_hand, is_default)"
+      ? "id, slug, kind, status, sku, price, original_price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories!inner(category_id), product_variants(id, on_hand, is_default, archived_at)"
       : PRODUCT_LIST_SELECT;
 
   let searchOrFilter: string | null = null;
@@ -201,7 +238,8 @@ router.get("/admin/products", requireTeam, guard("GET /admin/products"), async (
       sendDbError(req, res, error);
       return;
     }
-    const items = ((data ?? []) as unknown as RawAdminProductRow[]).map(mapAdminProductRow);
+    const rawRows = (data ?? []) as unknown as RawAdminProductRow[];
+    const items = await attachReservedQuantities(admin, rawRows, rawRows.map(mapAdminProductRow));
     res.json({ products: items, total: count ?? items.length, page, pageSize });
     return;
   }
@@ -238,7 +276,7 @@ router.get("/admin/products", requireTeam, guard("GET /admin/products"), async (
   });
 
   const total = items.length;
-  const paged = items.slice(offset, offset + pageSize);
+  const paged = await attachReservedQuantities(admin, data, items.slice(offset, offset + pageSize));
   res.json({ products: paged, total, page, pageSize });
 });
 

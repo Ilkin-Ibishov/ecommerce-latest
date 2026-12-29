@@ -178,6 +178,9 @@ const part = {
     priceInvalid: "Введите корректную цену больше 0 и не более 9 999 999.",
     priceFailed: "Не удалось обновить цену",
     priceSaved: "Цена обновлена: {price}",
+    priceUnchanged: "Цена не изменилась",
+    reservedSub: "в резерве {count}",
+    reservedTitle: "На полке {onHand} · в резерве {reserved} · доступно {available}",
     saved: "Сохранено. На полке: {count}",
   },
   StockReasons: {
