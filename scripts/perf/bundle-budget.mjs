@@ -47,8 +47,10 @@ if (budget.routes && existsSync(manifestPath)) {
   const initial = new Set([...entry, ...preload, ...css]);
   lines.push("", "| Page (lazy) | adds gzip KB | Limit KB | |", "|---|---:|---:|---|");
   for (const [src, limit] of Object.entries(budget.routes)) {
-    if (!manifest[src]) {
-      const base = src.split("/").pop().replace(/\.\w+$/, "");
+    const base = src.split("/").pop().replace(/\.\w+$/, "");
+    // A page Rollup merged into a shared chunk is listed under that chunk's name ("_AdminLayout-<hash>.js").
+    const key = manifest[src] ? src : Object.keys(manifest).find((k) => k.startsWith(`_${base}-`));
+    if (!key) {
       const near = Object.keys(manifest).filter((k) => k.includes(base)).slice(0, 3).join(", ") || "none";
       lines.push(`| ${src} | not in manifest (similar: ${near}) | ${limit} | OVER |`);
       failed = true;
@@ -62,7 +64,7 @@ if (budget.routes && existsSync(manifestPath)) {
       for (const c of m.css ?? []) files.add(c);
       for (const i of m.imports ?? []) walk(i);
     };
-    walk(src);
+    walk(key);
     const bytes = sum([...files].filter((f) => !initial.has(f)));
     const over = kb(bytes) > limit;
     failed ||= over;
