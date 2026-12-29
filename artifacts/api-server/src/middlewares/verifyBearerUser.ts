@@ -3,9 +3,6 @@ import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "../lib/supabase";
 import { logger } from "../lib/logger";
 import { isAuthServerError, reportRequestError } from "../lib/observability";
-import { authCacheTtlMs, createTtlCache, tokenKey } from "../lib/auth-cache";
-
-export const userCache = createTtlCache<User>();
 
 /**
  * Verifies the Bearer JWT via Supabase Auth. On transient Auth 5xx/network outages, logs and
@@ -26,11 +23,6 @@ export async function verifyBearerUser(
     return null;
   }
 
-  const ttl = authCacheTtlMs(req.method);
-  const key = ttl ? tokenKey(token) : "";
-  const cached = ttl ? userCache.get(key) : undefined;
-  if (cached) return cached;
-
   const {
     data: { user },
     error: authError,
@@ -46,6 +38,5 @@ export async function verifyBearerUser(
     res.status(401).json({ error: opts.invalidTokenError ?? "Invalid token" });
     return null;
   }
-  if (ttl) userCache.set(key, user, ttl);
   return user;
 }
