@@ -27,7 +27,7 @@ interface CreatedReceiptResponse {
 }
 
 interface NewReceiptPayload {
-  supplier_id: string;
+  supplier_id: string | null;
   posting_date?: string;
   reference_note?: string;
   note?: string;
@@ -71,13 +71,12 @@ export function NewReceiptModal({ open, seesCost, onClose, onCreated }: NewRecei
         const list = Array.isArray(res) ? res : (res?.items ?? []);
         const active = list.filter((s) => s.is_active);
         setSuppliers(active);
-        // Only a single supplier is picked for the user: with more, a wrong first one went unnoticed.
-        setSupplierId((prev) => prev || (active.length === 1 ? active[0].id : ""));
       })
       .catch(() => {
         if (!activeRequest) return;
         setError(t("Admin.Receipts.suppliersFailed"));
       });
+    setSupplierId("");
     setReferenceNote("");
     setPostingDate(bakuToday());
     setNote("");
@@ -112,13 +111,9 @@ export function NewReceiptModal({ open, seesCost, onClose, onCreated }: NewRecei
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supplierId) {
-      setError(t("Admin.Receipts.supplierRequired"));
-      return;
-    }
 
     const payload: NewReceiptPayload = {
-      supplier_id: supplierId,
+      supplier_id: supplierId || null,
       posting_date: postingDate ? `${postingDate}T12:00:00Z` : undefined,
       reference_note: referenceNote.trim() || undefined,
       note: note.trim() || undefined,
@@ -182,7 +177,7 @@ export function NewReceiptModal({ open, seesCost, onClose, onCreated }: NewRecei
 
           <div>
             <label htmlFor={supplierFieldId} className="block text-xs font-medium text-muted-foreground mb-1">
-              {t("Admin.Receipts.supplier")} <span aria-hidden="true">*</span>
+              {t("Admin.Receipts.supplier")}
             </label>
             <select
               id={supplierFieldId}
@@ -193,7 +188,6 @@ export function NewReceiptModal({ open, seesCost, onClose, onCreated }: NewRecei
                 setSupplierId(e.target.value);
                 if (error) setError(null);
               }}
-              required
               className="w-full px-3 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
             >
               <option value="">{t("Admin.Receipts.selectSupplier")}</option>
