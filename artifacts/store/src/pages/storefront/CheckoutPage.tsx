@@ -5,7 +5,8 @@ import { useCouponRecheck } from "@/lib/cart/use-coupon-recheck";
 import { apiFetch } from "@/lib/api-client";
 import { couponErrorText, orderErrorText } from "@/lib/checkout-errors";
 import { formatAmount, formatAzn } from "@/lib/format-money";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useContext } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { ShoppingBag } from "lucide-react";
 import { useCart, type CartItem } from "@/lib/cart/context";
@@ -62,6 +63,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const { profile, updateProfile } = useProfile();
   const { settings, refreshSettings } = useSettings();
   const { t } = useI18n();
+  const queryClient = useContext(QueryClientContext);
   usePageTitle(locale, t("Checkout.placeOrder"), true);
 
   const { user, authKnown } = useStorefrontAuth();
@@ -365,6 +367,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
         delivery_type: isPickup ? "pickup" : "delivery",
       });
       setPlaced(true);
+      // Stock changed: cached product and home reads are read again on the next visit.
+      void queryClient?.invalidateQueries({ queryKey: ["storefront"] });
       clearCart();
       removeStored(PROMO_STORAGE_KEY);
       clearCheckoutDraft();
