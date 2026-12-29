@@ -226,7 +226,7 @@ export function CartLines({ lines, nets, discounts, locked, allowZeroPrice = tru
               <LineDiscountControl line={line} amount={discounts[i] ?? 0} disabled={locked} onChange={(d) => onDiscount(line.key, d)} />
             )}
             {overOnHand && (
-              <p className="mt-2 flex items-start gap-1.5 rounded-[10px] bg-warning/10 px-3 py-2 text-sm text-warning">
+              <p className="mt-2 flex items-start gap-1.5 rounded-[10px] bg-warning/10 px-3 py-2 text-sm text-warning-text">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                 {t("Admin.Counter.stockWarningOnHand").replace("{n}", String(line.on_hand))}
               </p>
@@ -236,7 +236,7 @@ export function CartLines({ lines, nets, discounts, locked, allowZeroPrice = tru
                 disabled={locked} onChange={(n) => onCounted(line.key, n)} />
             )}
             {overAvailable && (
-              <p className="mt-2 flex items-start gap-1.5 rounded-[10px] bg-warning/10 px-3 py-2 text-sm text-warning">
+              <p className="mt-2 flex items-start gap-1.5 rounded-[10px] bg-warning/10 px-3 py-2 text-sm text-warning-text">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                 {t("Admin.Counter.stockWarningReserved").replace("{reservations}", line.reservations.map((r) => `${r.customer_name} (${r.quantity}, ${r.reservation_number})`).join(", "))}
               </p>

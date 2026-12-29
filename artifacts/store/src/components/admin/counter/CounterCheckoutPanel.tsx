@@ -161,7 +161,7 @@ export function CounterCheckoutPanel({
           ref={outcomeLine}
           role="status"
           className={`d-fade rounded-[10px] px-3 py-2.5 text-sm ${
-            outcome.kind === "posted" ? "bg-success/10 text-success" : outcome.kind === "needs_owner" ? "bg-warning/10 text-warning" : "bg-destructive/10 text-destructive"
+            outcome.kind === "posted" ? "bg-success/10 text-success" : outcome.kind === "needs_owner" ? "bg-warning/10 text-warning-text" : "bg-destructive/10 text-destructive"
           }`}
         >
           {outcome.text}{" "}

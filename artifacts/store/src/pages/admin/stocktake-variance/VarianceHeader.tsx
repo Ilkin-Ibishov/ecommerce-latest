@@ -40,7 +40,7 @@ export function VarianceHeader({
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold text-foreground">{stocktake.title}</h1>
             {stocktake.is_opening_count && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-warning/10 text-warning border border-warning/30">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-warning/10 text-warning-text border border-warning/30">
                 <Sparkles size={12} /> {t("Admin.Stocktakes.openingCount")}
               </span>
             )}

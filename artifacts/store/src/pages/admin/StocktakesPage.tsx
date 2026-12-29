@@ -181,7 +181,7 @@ export default function StocktakesPage() {
                     <div className="flex flex-wrap items-center gap-2 max-md:justify-end">
                       <span>{st.title}</span>
                       {st.is_opening_count && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-warning/10 text-warning border border-warning/30">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-warning/10 text-warning-text border border-warning/30">
                           <Sparkles size={11} />
                           {t("Admin.Stocktakes.openingCount")}
                         </span>

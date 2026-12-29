@@ -17,7 +17,7 @@ export function ReservedTakeConfirm({ takes, confirmed, disabled, onConfirmedCha
   if (takes.length === 0) return null;
   const items = takes.map((r) => `${r.title} (${r.units})`).join(", ");
   return (
-    <div className="d-fade space-y-2 rounded-[12px] bg-warning/10 p-3 text-sm text-warning">
+    <div className="d-fade space-y-2 rounded-[12px] bg-warning/10 p-3 text-sm text-warning-text">
       <p id="reserved-take-warning" className="flex items-start gap-1.5">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         {t("Admin.Counter.reservedTakeWarning").replace("{items}", items)}

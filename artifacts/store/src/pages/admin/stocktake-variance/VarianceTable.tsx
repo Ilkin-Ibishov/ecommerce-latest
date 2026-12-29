@@ -121,7 +121,7 @@ export function VarianceTable({
                       <div className="text-xs font-mono text-muted-foreground flex flex-wrap items-center gap-x-2">
                         <span>{it.sku || t("Admin.Stocktakes.noSku")}</span>
                         {it.has_interleaved_movements && (
-                          <span className="text-[10px] bg-warning/10 text-warning px-1.5 py-0.5 rounded font-sans">
+                          <span className="text-[10px] bg-warning/10 text-warning-text px-1.5 py-0.5 rounded font-sans">
                             ⚠️ {t("Admin.Stocktakes.tradeDuringCount").replace("{from}", formatLocalTime(it.interleaved_window?.start)).replace("{to}", formatLocalTime(it.interleaved_window?.end))}
                           </span>
                         )}
