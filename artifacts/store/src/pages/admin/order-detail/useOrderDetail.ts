@@ -15,6 +15,18 @@ import {
   type DeliveryWindowInput,
 } from "@/lib/delivery-time";
 
+type ConfirmedWindowPayload = { date: string; start: string | null; end: string | null };
+
+function resolveConfirmedWindow(
+  win: DeliveryWindowInput,
+  initialWin: DeliveryWindowInput,
+): { window?: ConfirmedWindowPayload; error?: "invalid" } {
+  if (win.date === "") return {};
+  if (validateDeliveryWindow(win)) return { error: "invalid" };
+  if (sameDeliveryWindow(win, initialWin)) return {};
+  return { window: { date: win.date, start: win.start || null, end: win.end || null } };
+}
+
 export function useOrderDetail(id: string) {
   const { t } = useI18n();
   const apiError = makeApiError(t);
@@ -116,6 +128,42 @@ export function useOrderDetail(id: string) {
     return [message, ...lines].join(" ");
   };
 
+  const flashSaved = () => {
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
+
+  const applyStatusPatchSuccess = (
+    nextStatus: string,
+    data: { delivery_fee?: number; total?: number },
+    confirmWindow?: ConfirmedWindowPayload,
+    fallbackFee?: number,
+  ) => {
+    if (confirmWindow) {
+      const nextWin: DeliveryWindowInput = {
+        date: confirmWindow.date,
+        start: confirmWindow.start ?? "",
+        end: confirmWindow.end ?? "",
+      };
+      setInitialWindow(nextWin);
+      setWindowInput(nextWin);
+    }
+    setOrder((prev: any) => ({
+      ...prev,
+      status: nextStatus,
+      delivery_fee_azn: data.delivery_fee !== undefined ? data.delivery_fee : (fallbackFee ?? prev.delivery_fee_azn),
+      total_azn: data.total !== undefined ? data.total : prev.total_azn,
+      ...(confirmWindow ? {
+        delivery_time_choice: "date",
+        promised_from: confirmWindow.date,
+        promised_to: confirmWindow.date,
+        delivery_slot_start: confirmWindow.start,
+        delivery_slot_end: confirmWindow.end,
+      } : {}),
+    }));
+    flashSaved();
+  };
+
   const handleSaveStatus = async () => {
     if (saving || newStatus === order.status) return;
     if (newStatus === "cancelled" && cancelReason.trim() === "") {
@@ -126,18 +174,15 @@ export function useOrderDetail(id: string) {
     setSaving(true); setError(""); setStatusErrorMsg(""); setFeeRequiredError(false);
     try {
       const refusedLines = newStatus === "delivered" ? refusedLinesPayload(refused) : [];
-      const confirmWindow =
-        newStatus === "phone_verified" &&
-        order.status === "pending" &&
-        windowInput.date !== "" &&
-        !sameDeliveryWindow(windowInput, initialWindow)
-          ? { date: windowInput.date, start: windowInput.start || null, end: windowInput.end || null }
-          : undefined;
-      if (confirmWindow && validateDeliveryWindow(windowInput)) {
+      const resolved = newStatus === "phone_verified" && order.status === "pending"
+        ? resolveConfirmedWindow(windowInput, initialWindow)
+        : {};
+      if (resolved.error) {
         setStatusErrorMsg(t("DeliveryTime.agreedWindowInvalid"));
         setSaving(false);
         return;
       }
+      const confirmWindow = resolved.window;
       const res = await adminFetch(apiUrl(`/admin/orders/${id}/status`), {
         method: "PATCH",
         body: JSON.stringify(refusedLines.length ? { status: newStatus, refused_lines: refusedLines }
@@ -152,21 +197,7 @@ export function useOrderDetail(id: string) {
         setRefused({});
         if (newStatus === "cancelled") setCancellation({ reason: cancelReason.trim(), cancelled_by_role: "owner" });
         setCancelReason("");
-        setOrder((prev: any) => ({
-          ...prev,
-          status: newStatus,
-          delivery_fee_azn: data.delivery_fee !== undefined ? data.delivery_fee : prev.delivery_fee_azn,
-          total_azn: data.total !== undefined ? data.total : prev.total_azn,
-          ...(confirmWindow ? {
-            delivery_time_choice: "date",
-            promised_from: confirmWindow.date,
-            promised_to: confirmWindow.date,
-            delivery_slot_start: confirmWindow.start,
-            delivery_slot_end: confirmWindow.end,
-          } : {}),
-        }));
-        setSaved(true);
-        setTimeout(() => setSaved(false), 2000);
+        applyStatusPatchSuccess(newStatus, data, confirmWindow);
       }
     } catch {
       setStatusErrorMsg(t("Admin.Common.networkError"));
@@ -229,23 +260,16 @@ export function useOrderDetail(id: string) {
   };
 
   const handleAcceptOrder = async (input: { fee: string; window: DeliveryWindowInput }): Promise<string | null> => {
-    if (saving || !order || order.status !== "pending") return null;
+    if (!order || order.status !== "pending") return t("Admin.OrderDetail.err_invalid_status_transition");
+    if (saving) return t("Admin.Common.saving");
     const trimmedFee = input.fee.trim();
     const hasFee = trimmedFee !== "";
-    if (hasFee) {
-      const parsed = Number(trimmedFee);
-      if (!Number.isFinite(parsed) || parsed < 0) {
-        return t("Admin.OrderDetail.err_invalid_fee");
-      }
+    if (hasFee && (!/^\d+(\.\d{1,2})?$/.test(trimmedFee) || !Number.isFinite(Number(trimmedFee)))) {
+      return t("Admin.OrderDetail.err_invalid_fee");
     }
-    const hasWindow = input.window.date !== "";
-    if (hasWindow && validateDeliveryWindow(input.window)) {
-      return t("DeliveryTime.agreedWindowInvalid");
-    }
-    const confirmWindow =
-      hasWindow && !sameDeliveryWindow(input.window, initialWindow)
-        ? { date: input.window.date, start: input.window.start || null, end: input.window.end || null }
-        : undefined;
+    const resolved = resolveConfirmedWindow(input.window, initialWindow);
+    if (resolved.error) return t("DeliveryTime.agreedWindowInvalid");
+    const confirmWindow = resolved.window;
 
     const sendFee =
       !order.delivery_method_id &&
@@ -265,35 +289,10 @@ export function useOrderDetail(id: string) {
         body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        return statusError(data);
-      }
+      if (!res.ok) return statusError(data);
       if (sendFee) setDeliveryFeeInput(trimmedFee);
       setNewStatus("phone_verified");
-      if (confirmWindow) {
-        const nextWin: DeliveryWindowInput = {
-          date: confirmWindow.date,
-          start: confirmWindow.start ?? "",
-          end: confirmWindow.end ?? "",
-        };
-        setInitialWindow(nextWin);
-        setWindowInput(nextWin);
-      }
-      setOrder((prev: any) => ({
-        ...prev,
-        status: "phone_verified",
-        delivery_fee_azn: data.delivery_fee !== undefined ? data.delivery_fee : (sendFee ? Number(trimmedFee) : prev.delivery_fee_azn),
-        total_azn: data.total !== undefined ? data.total : prev.total_azn,
-        ...(confirmWindow ? {
-          delivery_time_choice: "date",
-          promised_from: confirmWindow.date,
-          promised_to: confirmWindow.date,
-          delivery_slot_start: confirmWindow.start,
-          delivery_slot_end: confirmWindow.end,
-        } : {}),
-      }));
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
+      applyStatusPatchSuccess("phone_verified", data, confirmWindow, sendFee ? Number(trimmedFee) : undefined);
       return null;
     } catch {
       return t("Admin.Common.networkError");
