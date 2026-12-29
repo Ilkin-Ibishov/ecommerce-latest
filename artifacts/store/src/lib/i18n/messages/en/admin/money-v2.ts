@@ -39,6 +39,8 @@ export default {
     recvHandover: "Take money",
     recvShortage: "Courier shortfalls",
     recvShortageMeta: "Short at hand-over, {n} couriers",
+    recvCashCardSplit: "Cash: {cash} · Terminal card: {card}",
+    recvCourierOverLimit: "Over limit ({limit})",
     recvCustomers: "With customers",
     recvCustomerMeta: "{d} days",
     recvOverLimit: "over the {limit} limit",

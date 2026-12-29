@@ -39,6 +39,8 @@ export default {
     recvHandover: "Принять",
     recvShortage: "Недостача курьеров",
     recvShortageMeta: "Не хватило при сдаче, курьеров: {n}",
+    recvCashCardSplit: "Наличные: {cash} · Терминал карта: {card}",
+    recvCourierOverLimit: "Превышен лимит ({limit})",
     recvCustomers: "У клиентов",
     recvCustomerMeta: "{d} дн.",
     recvOverLimit: "лимит {limit} превышен",
