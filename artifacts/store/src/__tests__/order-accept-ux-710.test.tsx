@@ -102,6 +102,39 @@ describe("Issue #710: Pending order accept UX & missing delivery fee warning", (
 
     await waitFor(() => expect(screen.queryByRole("button", { name: "Admin.OrderDetail.acceptOrder" })).toBeNull());
   });
+
+  it("does not show fee input or send delivery_fee_azn when delivery_method_id is set", async () => {
+    const patchBodies: Array<Record<string, unknown>> = [];
+    mocks.orderRow = {
+      ...mocks.orderRow,
+      delivery_method_id: "dm-courier",
+      delivery_fee_azn: 5,
+      total_azn: 55,
+    };
+    mocks.adminFetchSpy.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.includes("/status")) {
+        patchBodies.push(JSON.parse(String(init?.body)));
+        return jsonResponse({ status: "phone_verified", delivery_fee: 5, total: 55 });
+      }
+      return jsonResponse([]);
+    });
+
+    render(React.createElement(OrderDetailPage, { id: "ord-pending1" }));
+
+    const acceptBtn = await screen.findByRole("button", { name: "Admin.OrderDetail.acceptOrder" });
+    expect(screen.queryByText("Admin.OrderDetail.acceptFeeMissingWarning")).toBeNull();
+
+    fireEvent.click(acceptBtn);
+    expect(await screen.findByText("Admin.OrderDetail.acceptOrderTitle")).toBeTruthy();
+
+    // Only the side-panel fee input exists; the accept dialog does not render a second fee input.
+    expect(screen.getAllByLabelText(/Admin\.OrderDetail\.fieldDelivery/)).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Admin.OrderDetail.acceptConfirm" }));
+    await waitFor(() => expect(patchBodies).toHaveLength(1));
+    expect(patchBodies[0]).toEqual({ status: "phone_verified" });
+    expect(patchBodies[0]).not.toHaveProperty("delivery_fee_azn");
+  });
 });
 
 describe("Issue #710: OrderStatusPanel unsaved changes guard", () => {

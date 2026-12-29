@@ -49,14 +49,15 @@ export function OrderAcceptDialog({
   }, [open, initialFee, initialWindow]);
 
   const isPickup = order.is_pickup === true;
-  const feeUnset = !isPickup && (canSetFee ? fee.trim() === "" : order.delivery_fee_azn == null);
+  const canEditFee = canSetFee && !isPickup && !order.delivery_method_id;
+  const feeUnset = !isPickup && (canEditFee ? fee.trim() === "" : order.delivery_fee_azn == null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
     setSubmitting(true);
     setError(null);
-    const err = await onAccept({ fee: canSetFee ? fee : "", window: windowInput });
+    const err = await onAccept({ fee: canEditFee ? fee : "", window: windowInput });
     setSubmitting(false);
     if (err) {
       setError(err);
@@ -79,7 +80,7 @@ export function OrderAcceptDialog({
             </Notice>
           )}
 
-          {canSetFee && !isPickup && (
+          {canEditFee && (
             <Field label={t("Admin.OrderDetail.fieldDelivery")}>
               <Input
                 type="number"

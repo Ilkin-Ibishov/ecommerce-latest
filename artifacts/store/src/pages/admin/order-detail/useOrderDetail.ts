@@ -122,6 +122,7 @@ export function useOrderDetail(id: string) {
       setStatusErrorMsg(t("Admin.OrderDetail.cancelReasonRequired"));
       return;
     }
+
     setSaving(true); setError(""); setStatusErrorMsg(""); setFeeRequiredError(false);
     try {
       const refusedLines = newStatus === "delivered" ? refusedLinesPayload(refused) : [];
@@ -246,15 +247,19 @@ export function useOrderDetail(id: string) {
         ? { date: input.window.date, start: input.window.start || null, end: input.window.end || null }
         : undefined;
 
+    const sendFee =
+      !order.delivery_method_id &&
+      hasFee &&
+      (order.delivery_fee_azn == null || Number(trimmedFee) !== Number(order.delivery_fee_azn));
+    const body: Record<string, unknown> = { status: "phone_verified" };
+    if (confirmWindow) body.delivery_window = confirmWindow;
+    if (sendFee) body.delivery_fee_azn = trimmedFee;
+
     setSaving(true);
     setError("");
     setStatusErrorMsg("");
     setFeeRequiredError(false);
     try {
-      const body: Record<string, unknown> = { status: "phone_verified" };
-      if (confirmWindow) body.delivery_window = confirmWindow;
-      if (hasFee) body.delivery_fee_azn = trimmedFee;
-
       const res = await adminFetch(apiUrl(`/admin/orders/${id}/status`), {
         method: "PATCH",
         body: JSON.stringify(body),
@@ -263,7 +268,7 @@ export function useOrderDetail(id: string) {
       if (!res.ok) {
         return statusError(data);
       }
-      if (hasFee) setDeliveryFeeInput(trimmedFee);
+      if (sendFee) setDeliveryFeeInput(trimmedFee);
       setNewStatus("phone_verified");
       if (confirmWindow) {
         const nextWin: DeliveryWindowInput = {
@@ -277,7 +282,7 @@ export function useOrderDetail(id: string) {
       setOrder((prev: any) => ({
         ...prev,
         status: "phone_verified",
-        delivery_fee_azn: data.delivery_fee !== undefined ? data.delivery_fee : (hasFee ? Number(trimmedFee) : prev.delivery_fee_azn),
+        delivery_fee_azn: data.delivery_fee !== undefined ? data.delivery_fee : (sendFee ? Number(trimmedFee) : prev.delivery_fee_azn),
         total_azn: data.total !== undefined ? data.total : prev.total_azn,
         ...(confirmWindow ? {
           delivery_time_choice: "date",
