@@ -39,6 +39,8 @@ export function useMoneyPlaces(refresh: unknown, enabled = true): MoneyPlaces {
     queryKey: ["admin", "money-places", refresh],
     queryFn: fetchMoneyPlaces,
     placeholderData: keepPreviousData,
+    // Money: read again on every visit; the cached value shows meanwhile.
+    staleTime: 0,
     enabled,
   });
   return query.data ?? EMPTY_PLACES;

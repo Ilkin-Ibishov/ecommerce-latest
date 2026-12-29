@@ -13,7 +13,7 @@ import {
   type SignalsSummary,
 } from "@/components/admin/dashboard/dashboard-summary";
 import type { LowStockSignalVariant } from "./types";
-import { DASHBOARD_SWR_STALE_MS, DEFAULT_QUERY_GC_MS } from "@/lib/query-defaults";
+import { DEFAULT_QUERY_GC_MS } from "@/lib/query-defaults";
 import { getStoreId } from "@/lib/store-context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 
@@ -62,7 +62,7 @@ export function useDashboardData(
         `${apiUrl("/admin/dashboard/summary")}?${paramsString}`,
         { signal },
       ),
-    staleTime: DASHBOARD_SWR_STALE_MS,
+    staleTime: 0, // money and counts: read again on every visit, the cached value shows meanwhile
     gcTime: DEFAULT_QUERY_GC_MS,
     retry: false,
   });
@@ -97,7 +97,7 @@ export function useDashboardData(
         return { signals: null, lowStockSignals: [], signalsFailed: true, lowStockFailed: true };
       }
     },
-    staleTime: DASHBOARD_SWR_STALE_MS,
+    staleTime: 0, // money and counts: read again on every visit, the cached value shows meanwhile
     gcTime: DEFAULT_QUERY_GC_MS,
     retry: false,
   });
@@ -105,7 +105,7 @@ export function useDashboardData(
   const agedHoldsQuery = useQuery({
     queryKey: ["admin", "dashboard", "aged-holds", storeId, userId, reloadNonce],
     queryFn: ({ signal }) => fetchAgedOrderHoldsCount(signal),
-    staleTime: DASHBOARD_SWR_STALE_MS,
+    staleTime: 0, // money and counts: read again on every visit, the cached value shows meanwhile
     gcTime: DEFAULT_QUERY_GC_MS,
     retry: false,
   });

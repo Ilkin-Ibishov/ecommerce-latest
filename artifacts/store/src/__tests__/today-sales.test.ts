@@ -53,3 +53,17 @@ describe("useTodaySales", () => {
     expect(signals.every((s) => s.aborted)).toBe(true);
   });
 });
+
+describe("useTodaySales on a second visit", () => {
+  it("shows the cached figures and reads them again", async () => {
+    adminJson.mockResolvedValue({ revenue: 1 });
+    const wrapper = createWrapper();
+    const first = renderHook(() => useTodaySales(0), { wrapper });
+    await waitFor(() => expect(first.result.current.loading).toBe(false));
+    first.unmount();
+    const again = renderHook(() => useTodaySales(0), { wrapper });
+    expect(again.result.current.today).toEqual({ revenue: 1 });
+    await waitFor(() => expect(adminJson).toHaveBeenCalledTimes(4));
+    again.unmount();
+  });
+});
