@@ -55,7 +55,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
     apiError, order, loading, loadError, loadOrder, newStatus, setNewStatus, saving, saved, error, setError,
     statusErrorMsg, setStatusErrorMsg, feeErrorMsg, setFeeErrorMsg, feeRequiredError, setFeeRequiredError,
     deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved, adminNotes, setAdminNotes, notesSaving, notesSaved,
-    handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused, cancelReason, setCancelReason, cancellation,
+    handleSaveStatus, handleAcceptOrder, handleSaveFee, handleSaveNotes, refused, setRefused, cancelReason, setCancelReason, cancellation,
     windowInput, setWindowInput,
   } = useOrderDetail(id);
   const getStatusLabel = getStatusLabelFactory(t, order?.is_pickup === true);
@@ -143,6 +143,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       feeRequiredError={feeRequiredError}
       handleSaveFee={handleSaveFee}
       handleSaveStatus={handleSaveStatus}
+      onAcceptOrder={handleAcceptOrder}
     />
   ) : null;
 

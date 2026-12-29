@@ -104,6 +104,18 @@ describe("S9 calls panel", () => {
     render(React.createElement(OrderCallsPanel, { status: "delivered", calls: [], canLog: true, logCall }));
     expect(screen.queryByRole("button", { name: "Admin.OrderDesk.logCall" })).toBeNull();
   });
+
+  it("shows both date and time for logged calls (#710)", () => {
+    const logCall = vi.fn(async () => ({ ok: true as const, message: "ok" }));
+    const created = new Date(2026, 11, 24, 14, 35, 0).toISOString();
+    render(React.createElement(OrderCallsPanel, {
+      status: "pending",
+      calls: [{ id: "c1", outcome: "answered", note: "Təsdiqlədi", created_at: created, called_by: "u1" }],
+      canLog: false,
+      logCall,
+    }));
+    expect(screen.getByText("24.12.2026 14:35")).toBeTruthy();
+  });
 });
 
 describe("S9 transfers panel", () => {

@@ -1,17 +1,20 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { getStatusLabelFactory } from "./status-label";
 import { RefusedLinesInput } from "./RefusedLinesInput";
+import { OrderAcceptDialog } from "./OrderAcceptDialog";
 import { Notice } from "@/components/ui/notice";
 import { WhatsAppStatusHint } from "./WhatsAppStatusHint";
 import { DeliveryWindowFields } from "@/components/delivery/DeliveryWindowFields";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges";
 import type { DeliveryWindowInput } from "@/lib/delivery-time";
 import { cn } from "@/lib/utils";
 
 import { dButtonVariants } from "@/components/ui/button";
 export function OrderStatusPanel({
   order, canSetFee, canSetStatus, newStatus, setNewStatus, saving, saved, deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved,
-  selectableStatuses, isTerminalStatus, stockNoticeKey, handleSaveFee, handleSaveStatus, refused, setRefused,
+  selectableStatuses, isTerminalStatus, stockNoticeKey, handleSaveFee, handleSaveStatus, onAcceptOrder, refused, setRefused,
   cancelReason, setCancelReason, windowInput, setWindowInput, statusError, feeError, feeRequiredError,
 }: {
   order: any;
@@ -32,6 +35,7 @@ export function OrderStatusPanel({
   stockNoticeKey: string | null;
   handleSaveFee: () => void;
   handleSaveStatus: () => void;
+  onAcceptOrder?: (input: { fee: string; window: DeliveryWindowInput }) => Promise<string | null>;
   refused: Record<string, string>;
   setRefused: (next: Record<string, string>) => void;
   /** #497 (BR-16): why the order is cancelled, asked when cancelled is picked. */
@@ -46,9 +50,13 @@ export function OrderStatusPanel({
   feeRequiredError?: boolean;
 }) {
   const { t } = useI18n();
+  const [acceptOpen, setAcceptOpen] = useState(false);
   const feeInputRef = useRef<HTMLInputElement>(null);
   const statusErrRef = useRef<HTMLDivElement>(null);
   const getStatusLabel = getStatusLabelFactory(t, order?.is_pickup === true);
+  const hasUnsavedStatus = Boolean(canSetStatus && !isTerminalStatus && order && newStatus !== "" && newStatus !== order.status);
+  const { dialogProps: unsavedDialogProps } = useUnsavedChanges(hasUnsavedStatus);
+  const isMissingDeliveryFee = order?.is_pickup !== true && (order?.delivery_fee_azn === null || order?.delivery_fee_azn === undefined);
   useEffect(() => {
     if (feeRequiredError && feeInputRef.current) {
       feeInputRef.current.scrollIntoView?.({ behavior: "smooth", block: "center" });
@@ -60,6 +68,21 @@ export function OrderStatusPanel({
   return (
       <div className="rounded-2xl border border-border bg-card p-4 md:p-6 space-y-4 no-print">
         <h2 className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.OrderDetail.sectionUpdateStatus")}</h2>
+        {canSetStatus && order.status === "pending" && onAcceptOrder && (
+          <div className="space-y-2 border-b border-border pb-4">
+            <button
+              type="button"
+              onClick={() => setAcceptOpen(true)}
+              disabled={saving}
+              className={dButtonVariants({ className: "w-full justify-center" })}
+            >
+              {t("Admin.OrderDetail.acceptOrder")}
+            </button>
+            {isMissingDeliveryFee && (
+              <Notice tone="warning" role={undefined}>{t("Admin.OrderDetail.acceptFeeMissingWarning")}</Notice>
+            )}
+          </div>
+        )}
         {stockNoticeKey && (
           <Notice tone="warning" role={undefined}>{t(stockNoticeKey)}</Notice>
         )}
@@ -121,6 +144,9 @@ export function OrderStatusPanel({
         {statusError && <div ref={statusErrRef}><Notice tone="danger">{statusError}</Notice></div>}
         {newStatus === "phone_verified" && order.status === "pending" && (
           <div className="space-y-2 border-t border-border pt-3">
+            {isMissingDeliveryFee && !onAcceptOrder && (
+              <Notice tone="warning" role={undefined}>{t("Admin.OrderDetail.acceptFeeMissingWarning")}</Notice>
+            )}
             <p className="text-sm font-medium text-ink">
               {t(order.is_pickup ? "DeliveryTime.agreedWindowPickupTitle" : "DeliveryTime.agreedWindowTitle")}
             </p>
@@ -141,6 +167,18 @@ export function OrderStatusPanel({
         )}
         </>}
         {canSetStatus && <WhatsAppStatusHint order={order} newStatus={newStatus} shippedLabel={getStatusLabel("shipped")} />}
+        {onAcceptOrder && (
+          <OrderAcceptDialog
+            open={acceptOpen}
+            onOpenChange={setAcceptOpen}
+            order={order}
+            canSetFee={canSetFee}
+            initialFee={deliveryFeeInput}
+            initialWindow={windowInput}
+            onAccept={onAcceptOrder}
+          />
+        )}
+        <ConfirmDialog {...unsavedDialogProps} />
       </div>
   );
 }

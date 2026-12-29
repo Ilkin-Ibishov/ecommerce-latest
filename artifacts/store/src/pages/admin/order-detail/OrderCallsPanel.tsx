@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
-import { formatDate } from "@/lib/format-date";
+import { formatDateTime } from "@/lib/format-date";
 import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -58,7 +58,7 @@ export function OrderCallsPanel({
               <span className={c.outcome === "answered" ? "font-medium" : "font-medium text-amber-700 dark:text-amber-400"}>
                 {c.outcome === "answered" ? t("Admin.OrderDesk.outcomeAnswered") : t("Admin.OrderDesk.outcomeNoAnswer")}
               </span>
-              <span className="text-muted-foreground">{formatDate(c.created_at)}</span>
+              <span className="tabular text-muted-foreground">{formatDateTime(c.created_at)}</span>
               {c.note && <span className="basis-full text-muted-foreground">{c.note}</span>}
             </li>
           ))}
