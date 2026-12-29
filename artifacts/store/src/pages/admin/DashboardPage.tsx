@@ -19,7 +19,7 @@ import { useMoneyPlaces } from "@/components/admin/money/money-places";
 // Greeting, then today's three numbers, then what waits for the owner. The period's full numbers
 // and lists live on /admin/reports (Pul › Hesabatlar). The queue uses this month's data, as before.
 export default function DashboardPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   // #541: Today needs money.view; the onboarding checklist is the owner's (GET /admin/onboarding: OWNER).
   const { isOwner, can } = useAdminRole();
   const [reloadNonce, setReloadNonce] = useState(0);
@@ -32,8 +32,8 @@ export default function DashboardPage() {
   const places = useMoneyPlaces(reloadNonce);
 
   const queue = useMemo(
-    () => buildQueue(t, kpis, recentOrders, signals, lowStockSignals, agedOrderHoldsCount),
-    [t, kpis, recentOrders, signals, lowStockSignals, agedOrderHoldsCount],
+    () => buildQueue(t, kpis, recentOrders, signals, lowStockSignals, agedOrderHoldsCount, locale),
+    [t, kpis, recentOrders, signals, lowStockSignals, agedOrderHoldsCount, locale],
   );
   const lowStock = lowStockCount(signals, lowStockSignals);
 

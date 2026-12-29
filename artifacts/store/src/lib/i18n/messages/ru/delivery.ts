@@ -93,7 +93,7 @@ const part = {
     slotUnavailable: "Выбранный интервал уже заполнен. Выберите другой.",
     how: "Способ получения",
     when: "Когда",
-    scheduledFor: "На {day}",
+    scheduledFor: "День: {day}",
     payAtPickup: "Вы оплатите {amount} AZN, когда заберёте заказ из магазина.",
     agreedWindowTitle: "Согласованное время",
     agreedWindowPickupTitle: "Согласованное время самовывоза",

@@ -42,7 +42,7 @@ export function CheckoutSummary({
   return (
     <aside
       aria-label={t("Checkout.orderSummary")}
-      className="d-rise rounded-2xl bg-background p-4 sm:p-6 lg:bg-muted"
+      className="d-rise min-w-0 rounded-2xl bg-background p-4 sm:p-6 lg:bg-muted"
     >
       <button
         type="button"
@@ -66,11 +66,11 @@ export function CheckoutSummary({
       <div
         id={bodyId}
         className={cn(
-          "grid transition-[grid-template-rows,visibility] duration-[220ms] ease-d motion-reduce:transition-none lg:visible lg:grid-rows-[1fr]",
+          "grid min-w-0 grid-cols-[minmax(0,1fr)] transition-[grid-template-rows,visibility] duration-[220ms] ease-d motion-reduce:transition-none lg:visible lg:grid-rows-[1fr]",
           open ? "visible grid-rows-[1fr]" : "invisible grid-rows-[0fr]",
         )}
       >
-        <div className="min-h-0 overflow-hidden">
+        <div className="min-h-0 min-w-0 overflow-hidden">
           <div className="flex flex-col gap-5 pt-4">
             <ul className="flex flex-col gap-3.5">
               {items.map((item) => {
@@ -124,14 +124,14 @@ export function CheckoutSummary({
             {coupon}
 
             <div className="tabular flex flex-col gap-2 border-t border-border pt-4 text-[15px]">
-              <div className="flex justify-between"><span className="text-muted-foreground">{t("Checkout.subtotal")}</span><span className="text-ink">{formatAzn(subtotal)}</span></div>
+              <div className="flex justify-between gap-3"><span className="min-w-0 text-muted-foreground">{t("Checkout.subtotal")}</span><span className="shrink-0 text-ink">{formatAzn(subtotal)}</span></div>
               {discount !== null && (
-                <div className="flex justify-between text-success"><span>{t("Checkout.discount")}</span><span>-{formatAzn(discount)}</span></div>
+                <div className="flex justify-between gap-3 text-success"><span className="min-w-0">{t("Checkout.discount")}</span><span className="shrink-0">-{formatAzn(discount)}</span></div>
               )}
-              <div className="flex justify-between gap-3"><span className="text-muted-foreground">{t("Checkout.delivery")}</span><span className="text-right">{deliveryValue}</span></div>
-              <div className="flex items-baseline justify-between pt-2 text-xl font-semibold text-ink">
-                <span>{totalLabel}</span>
-                <span key={totalAmount.toFixed(2)} className="d-fade">{formatAzn(totalAmount)}</span>
+              <div className="flex justify-between gap-3"><span className="min-w-0 text-muted-foreground">{t("Checkout.delivery")}</span><span className="text-right">{deliveryValue}</span></div>
+              <div className="flex items-baseline justify-between gap-3 pt-2 text-xl font-semibold text-ink">
+                <span className="min-w-0">{totalLabel}</span>
+                <span key={totalAmount.toFixed(2)} className="d-fade shrink-0">{formatAzn(totalAmount)}</span>
               </div>
             </div>
 

@@ -1,6 +1,7 @@
 import type { DashboardKpis, RecentOrder, SignalsSummary } from "@/components/admin/dashboard/dashboard-summary";
 import { AGED_HOLD_HOURS_DEFAULT, agedOrderHoldsHref } from "@/lib/queries/order-aged-holds";
 import type { LowStockSignalVariant } from "./types";
+import { pluralKey } from "@/lib/i18n/plural";
 import { orderLabel } from "@workspace/common";
 
 export type QueueTone = "urgent" | "warn" | "calm";
@@ -36,6 +37,7 @@ export function buildQueue(
   signals: SignalsSummary | null,
   lowStockSignals: LowStockSignalVariant[],
   agedOrderHoldsCount = 0,
+  locale?: string,
 ): QueueItem[] {
   const items: QueueItem[] = [];
   const pending = recentOrders.filter((o) => o.status === "pending");
@@ -68,7 +70,11 @@ export function buildQueue(
     items.push({
       id: "aged-order-holds",
       tone: "warn",
-      title: t("Admin.Shell.todayAgedHolds").replace("{count}", String(agedOrderHoldsCount)).replace("{hours}", AGED_HOLD_HOURS_DEFAULT),
+      title: t(pluralKey(locale, agedOrderHoldsCount, {
+        one: "Admin.Shell.todayAgedHoldsOne",
+        few: "Admin.Shell.todayAgedHoldsFew",
+        many: "Admin.Shell.todayAgedHolds",
+      })).replace("{count}", String(agedOrderHoldsCount)).replace("{hours}", AGED_HOLD_HOURS_DEFAULT),
       meta: t("Admin.Shell.todayAgedHoldsMeta"),
       href: agedOrderHoldsHref(),
       actionKey: "Admin.Shell.todaySeeList",

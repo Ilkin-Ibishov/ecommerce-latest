@@ -419,7 +419,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           onSubmit={handleSubmit}
           className="grid grid-cols-1 items-start gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14"
         >
-          <div className="order-2 flex flex-col gap-3 sm:gap-4 lg:order-1 lg:gap-10">
+          <div className="order-2 min-w-0 flex flex-col gap-3 sm:gap-4 lg:order-1 lg:gap-10">
             <CheckoutSection step={1} title={t("StoreBuy.checkout.contactTitle")} hint={t("StoreBuy.checkout.contactHint")}>
               {authKnown && !user && (
                 <p className="d-fade rounded-xl bg-muted px-4 py-3 text-sm leading-relaxed text-text-2 lg:bg-secondary">
@@ -561,7 +561,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
             )}
           </div>
 
-          <div className="order-1 lg:order-2 lg:sticky lg:top-24">
+          <div className="order-1 min-w-0 lg:order-2 lg:sticky lg:top-24">
             <CheckoutSummary
               items={items}
               onRemove={removeItem}

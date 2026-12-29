@@ -65,6 +65,8 @@ export default {
     todayPendingMeta: "Новый заказ · позвоните и подтвердите",
     todayMorePending: "Ещё заказов ждут подтверждения: {count}",
     todayMorePendingMeta: "За выбранный период",
+    todayAgedHoldsOne: "{count} заказ держит товар дольше {hours} ч",
+    todayAgedHoldsFew: "{count} заказа держат товар дольше {hours} ч",
     todayAgedHolds: "{count} заказов держат товар дольше {hours} ч",
     todayAgedHoldsMeta: "Проверьте вручную: подтвердите или отмените",
     todayLowStock: "Товаров заканчивается: {count}",

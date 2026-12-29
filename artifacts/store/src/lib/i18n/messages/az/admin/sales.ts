@@ -49,6 +49,8 @@ export default {
     ageHours: "{count} saat",
     ageDays: "{count} gün",
     agedHoldsEmpty: "{hours} saatdan köhnə aktiv sifariş rezervi yoxdur.",
+    agedHoldsTotalOne: "{count} sifariş stok tutur",
+    agedHoldsTotalFew: "{count} sifariş stok tutur",
     agedHoldsTotal: "{count} sifariş stok tutur",
   },
   OrderDetail: {

@@ -15,6 +15,7 @@ import { sendDbError } from "../../lib/db-error";
 import { readIdempotencyKey } from "../../lib/idempotency";
 import { param, UUID_RE } from "../../lib/param";
 import { orderNumbersById } from "../../lib/order-number";
+import { variantTitle } from "../../lib/variant-title";
 
 // S11 (rules §5, §4 and §11, design note s11-returns §4): customer returns. Staff and owner look up a sale or order,
 // preview and record a return; the owner's posts at once, a seller's waits. Only the owner approves or rejects. The
@@ -59,6 +60,37 @@ async function withOrderNumber(req: Request, ret: Record<string, unknown> | null
   if (!ret || typeof ret.order_id !== "string") return ret;
   const numbers = await orderNumbersById(req.admin!, [ret.order_id]);
   return { ...ret, order_number: numbers.get(ret.order_id) ?? null };
+}
+
+/** #779: attach product and variant option titles so lines without SKU never render as "—". */
+async function withLineTitles(req: Request, ret: Record<string, unknown> | null): Promise<Record<string, unknown> | null> {
+  if (!ret || !Array.isArray(ret.lines) || ret.lines.length === 0) return ret;
+  const lines = ret.lines as Array<Record<string, unknown>>;
+  const variantIds = [...new Set(lines.map((l) => l.variant_id).filter((id): id is string => typeof id === "string"))];
+  if (variantIds.length === 0) return ret;
+
+  const { data: variants } = await req.admin!
+    .from("product_variants")
+    .select("id, products(product_translations(lang_code, title)), variant_option_values(product_option_values(value, product_option_types(name, sort_order)))")
+    .in("id", variantIds);
+
+  if (!variants || variants.length === 0) return ret;
+  const byVariant = new Map<string, { product_title: string | null; variant_title: string | null }>();
+  for (const v of variants) {
+    const translations = (v.products as { product_translations?: Array<{ lang_code?: string; title?: string }> } | null)?.product_translations ?? [];
+    const productTitle = translations.find((tr) => tr.lang_code === "az")?.title ?? translations[0]?.title ?? null;
+    const optionTitle = variantTitle(v.variant_option_values, productTitle ?? "");
+    const variantLabel = optionTitle && optionTitle !== productTitle ? optionTitle : null;
+    byVariant.set(v.id, { product_title: productTitle, variant_title: variantLabel });
+  }
+
+  return {
+    ...ret,
+    lines: lines.map((l) => {
+      const info = typeof l.variant_id === "string" ? byVariant.get(l.variant_id) : undefined;
+      return info ? { ...l, ...info } : l;
+    }),
+  };
 }
 
 router.get("/admin/returns/source", requireTeam, guard("GET /admin/returns/source"), async (req: Request, res: Response): Promise<void> => {
@@ -195,7 +227,7 @@ router.get("/admin/returns/:id", requireTeam, guard("GET /admin/returns/:id"), a
     }
     ret.exchange_needs = needs.data;
   }
-  res.json(await withOrderNumber(req, ret));
+  res.json(await withLineTitles(req, await withOrderNumber(req, ret)));
 });
 
 // #349 (rules §5): an exchange where no money goes out needs no approval. The database checks the new sale.
