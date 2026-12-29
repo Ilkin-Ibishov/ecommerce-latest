@@ -116,4 +116,16 @@ describe("module header", () => {
     expect(within(detailNav).getByText("Money")).toBeTruthy();
     expect(within(detailNav).getByText("To collect")).toBeTruthy();
   });
+
+  it("keeps the tab row non-shrinking (md:flex-none max-w-full) so actions wrap instead of clipping tabs (#777)", () => {
+    for (const path of ["/admin/gift-boxes", "/admin/money", "/admin/products"]) {
+      renderHeader(path);
+      const nav = screen.getAllByRole("navigation", { name: "Section pages" })[0];
+      const tabsWrapper = nav.parentElement?.parentElement;
+      expect(tabsWrapper?.className).toContain("md:flex-none");
+      expect(tabsWrapper?.className).toContain("max-w-full");
+      expect(tabsWrapper?.className).not.toContain("md:flex-1");
+      cleanup();
+    }
+  });
 });
