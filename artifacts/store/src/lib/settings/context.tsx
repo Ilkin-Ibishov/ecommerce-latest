@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useLocation } from "wouter";
+import { isRecord, readStored, removeStored, writeStored } from "@/lib/safe-storage";
 import type { StorefrontThemeId } from "./storefront-theme";
 
 // ─── Interfaces ──────────────────────────────────────────────────────────────
@@ -98,6 +99,9 @@ const SettingsContext = createContext<SettingsContextValue | null>(null);
 
 const STORAGE_KEY = "site_settings";
 const CACHE_TIMESTAMP_KEY = "site_settings_cached_at";
+const CACHE_BUILD_KEY = "site_settings_build";
+/** Set per build by vite.config.ts; a cache written by another build may miss a field this one reads. */
+export const SETTINGS_BUILD_ID = (import.meta.env.VITE_BUILD_ID as string | undefined) ?? "dev";
 const FETCH_TIMEOUT_MS = 10_000;
 
 /** Cache is considered stale after 5 minutes (300 seconds) */
@@ -107,24 +111,31 @@ export const EXPIRY_THRESHOLD_MS = 24 * 60 * 60 * 1000;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+/** The fields read without a fallback of their own. */
+const isCachedSettings = (v: unknown): v is SiteSettings =>
+  isRecord(v) && typeof v.updated_at === "string" &&
+  [v.store_name, v.colors, v.fonts, v.contact, v.working_hours, v.footer_text].every(isRecord);
+
+/** The cached settings, or null. A cache that does not fit is removed with its timestamp, so it is read again now. */
 export function readCachedSettings(): SiteSettings | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    // Basic shape validation
-    if (parsed && typeof parsed === "object" && typeof parsed.updated_at === "string") {
-      return parsed as SiteSettings;
+    if (localStorage.getItem(STORAGE_KEY) === null) return null;
+    const sameBuild = localStorage.getItem(CACHE_BUILD_KEY) === SETTINGS_BUILD_ID;
+    const cached = sameBuild ? readStored(STORAGE_KEY, isCachedSettings) : null;
+    if (!cached) {
+      removeStored(STORAGE_KEY);
+      removeStored(CACHE_TIMESTAMP_KEY);
     }
-    return null;
+    return cached;
   } catch {
     return null;
   }
 }
 
 function writeCachedSettings(settings: SiteSettings): void {
+  writeStored(STORAGE_KEY, settings);
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    localStorage.setItem(CACHE_BUILD_KEY, SETTINGS_BUILD_ID);
     localStorage.setItem(CACHE_TIMESTAMP_KEY, Date.now().toString());
   } catch {
     // localStorage may be full or unavailable — silently ignore

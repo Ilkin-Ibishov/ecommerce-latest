@@ -80,6 +80,7 @@ describe("QA Pass 1 UI polish (#762)", () => {
       }),
     );
     localStorage.setItem("site_settings_cached_at", Date.now().toString());
+    localStorage.setItem("site_settings_build", "dev");
 
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { hook } = memoryLocation({ path: "/az" });

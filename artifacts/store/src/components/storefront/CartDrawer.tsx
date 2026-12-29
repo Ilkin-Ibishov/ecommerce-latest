@@ -1,4 +1,5 @@
-import { couponItems, PROMO_STORAGE_KEY } from "@/lib/cart/coupon-items";
+import { couponItems, isStoredPromo, PROMO_STORAGE_KEY } from "@/lib/cart/coupon-items";
+import { readStored, removeStored, writeStored } from "@/lib/safe-storage";
 import { useCouponRecheck } from "@/lib/cart/use-coupon-recheck";
 import { apiFetch } from "@/lib/api-client";
 import { couponErrorText } from "@/lib/checkout-errors";
@@ -39,15 +40,12 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
   const [promo, setPromo] = useState<AppliedPromo | null>(null);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(PROMO_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        setPromo(parsed);
-        setPromoCode(parsed.code);
-        setPromoOpen(true);
-      }
-    } catch { /* ignore */ }
+    const saved = readStored(PROMO_STORAGE_KEY, isStoredPromo);
+    if (saved) {
+      setPromo(saved);
+      setPromoCode(saved.code);
+      setPromoOpen(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -83,11 +81,11 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
       if (!promo) return;
       const applied = { code: promo.code, discount_amount: data.discount_amount, description: data.description };
       setPromo(applied);
-      localStorage.setItem(PROMO_STORAGE_KEY, JSON.stringify(applied));
+      writeStored(PROMO_STORAGE_KEY, applied);
     },
     onRefused: (data) => {
       setPromo(null);
-      localStorage.removeItem(PROMO_STORAGE_KEY);
+      removeStored(PROMO_STORAGE_KEY);
       setPromoError(couponErrorText(t, data, "CartDrawer.invalidPromo"));
     },
   });
@@ -106,12 +104,12 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
       if (!res.ok) {
         setPromoError(couponErrorText(t, data, "CartDrawer.invalidPromo"));
         setPromo(null);
-        localStorage.removeItem(PROMO_STORAGE_KEY);
+        removeStored(PROMO_STORAGE_KEY);
       } else {
         const applied = { code: promoCode.trim(), discount_amount: data.discount_amount, description: data.description };
         setPromo(applied);
         promoCheck.markChecked();
-        localStorage.setItem(PROMO_STORAGE_KEY, JSON.stringify(applied));
+        writeStored(PROMO_STORAGE_KEY, applied);
         setPromoError("");
       }
     } catch { setPromoError(t("CartDrawer.promoCheckFailed")); }
@@ -122,7 +120,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
     setPromo(null);
     setPromoCode("");
     setPromoError("");
-    localStorage.removeItem(PROMO_STORAGE_KEY);
+    removeStored(PROMO_STORAGE_KEY);
   };
 
   const checkoutHref = `/${locale}/checkout${promo ? `?promo=${encodeURIComponent(promo.code)}` : ""}`;

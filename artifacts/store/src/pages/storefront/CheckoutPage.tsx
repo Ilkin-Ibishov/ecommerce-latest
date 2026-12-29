@@ -1,5 +1,6 @@
 import { usePageTitle } from "@/lib/usePageTitle";
-import { couponItems, PROMO_STORAGE_KEY } from "@/lib/cart/coupon-items";
+import { couponItems, isStoredPromo, PROMO_STORAGE_KEY } from "@/lib/cart/coupon-items";
+import { readStored, removeStored, writeStored } from "@/lib/safe-storage";
 import { useCouponRecheck } from "@/lib/cart/use-coupon-recheck";
 import { apiFetch } from "@/lib/api-client";
 import { couponErrorText, orderErrorText } from "@/lib/checkout-errors";
@@ -153,25 +154,20 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       return;
     }
 
-    try {
-      const saved = localStorage.getItem(PROMO_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.code) {
-          setCouponCode(parsed.code);
-          setCoupon(parsed);
-        }
-      }
-    } catch { /* ignore */ }
+    const saved = readStored(PROMO_STORAGE_KEY, isStoredPromo);
+    if (saved) {
+      setCouponCode(saved.code);
+      setCoupon(saved);
+    }
   }, []);
 
-  const dropCoupon = () => { setCoupon(null); localStorage.removeItem(PROMO_STORAGE_KEY); };
+  const dropCoupon = () => { setCoupon(null); removeStored(PROMO_STORAGE_KEY); };
   // #776: the discount shows only once it was checked for this exact cart; a change re-checks it, a refusal clears it.
   const couponCheck = useCouponRecheck({
     code: couponCode, applied: Boolean(coupon), subtotal, items,
     onFresh: (data) => {
       setCoupon(data);
-      localStorage.setItem(PROMO_STORAGE_KEY, JSON.stringify({ code: couponCode.trim(), ...data }));
+      writeStored(PROMO_STORAGE_KEY, { code: couponCode.trim(), ...data });
     },
     onRefused: (data) => { dropCoupon(); setCouponError(couponErrorText(t, data, "Checkout.invalidCoupon")); },
   });
@@ -202,7 +198,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
         setCoupon(data);
         setCouponCode(codeToApply);
         couponCheck.markChecked();
-        localStorage.setItem(PROMO_STORAGE_KEY, JSON.stringify({ code: codeToApply, ...data }));
+        writeStored(PROMO_STORAGE_KEY, { code: codeToApply, ...data });
         toastCouponApplied(t, data.description ?? codeToApply);
       }
     } catch { setCouponError(t("Checkout.couponCheckFailed")); }
@@ -370,7 +366,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       });
       setPlaced(true);
       clearCart();
-      localStorage.removeItem(PROMO_STORAGE_KEY);
+      removeStored(PROMO_STORAGE_KEY);
       clearCheckoutDraft();
     } catch { setError(t("StoreBuy.states.networkError")); }
     finally { setLoading(false); }
@@ -624,7 +620,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                   loading={couponLoading}
                   onCodeChange={setCouponCode}
                   onApply={() => applyCoupon()}
-                  onRemove={() => { setCoupon(null); setCouponCode(""); localStorage.removeItem(PROMO_STORAGE_KEY); }}
+                  onRemove={() => { setCoupon(null); setCouponCode(""); removeStored(PROMO_STORAGE_KEY); }}
                 />
               }
               footnote={deliveryReady && deliveryQuote === null && !delivery.hasMethods
