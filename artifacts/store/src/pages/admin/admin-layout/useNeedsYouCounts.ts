@@ -44,6 +44,7 @@ const EMPTY: Inbox = { count: 0, needsYou: {} };
 let inbox: Inbox = EMPTY;
 let inflight: Promise<void> | null = null;
 let generation = 0;
+let again = false;
 let users = 0;
 const listeners = new Set<() => void>();
 
@@ -58,28 +59,41 @@ async function load(): Promise<void> {
   if (!res.ok) return;
   const json = (await res.json()) as CountResponse;
   // An API from before needs_you was part of the count (it is deployed by hand): ask the inbox for the pills.
-  const needs = json.needs_you ?? (await adminJson<InboxResponse>(`${apiUrl("/admin/inbox")}?limit=1`))?.needs_you;
+  // If that fails, the count is still good and the previous pills stay.
+  const needs = json.needs_you
+    ?? (await adminJson<InboxResponse>(`${apiUrl("/admin/inbox")}?limit=1`).catch(() => undefined))?.needs_you;
   if (started !== generation) return;
   publish({
     count: typeof json.count === "number" ? json.count : inbox.count,
-    needsYou: Object.fromEntries((needs ?? []).map((n) => [n.key, n.count])) as NeedsYouCounts,
+    needsYou: needs ? (Object.fromEntries(needs.map((n) => [n.key, n.count])) as NeedsYouCounts) : inbox.needsYou,
   });
 }
 
 export function refreshInbox(): Promise<void> {
   inflight ??= load()
     .catch(() => undefined)
-    .finally(() => { inflight = null; });
+    .finally(() => {
+      inflight = null;
+      // A change announced while that request was out may not be in its answer.
+      if (again) {
+        again = false;
+        void refreshInbox();
+      }
+    });
   return inflight;
 }
 
 /** Sign-out: the next person must not see these numbers. */
 export function clearInbox(): void {
   generation += 1;
+  again = false;
   publish(EMPTY);
 }
 
-const onChanged = () => void refreshInbox();
+const onChanged = () => {
+  if (inflight) again = true;
+  else void refreshInbox();
+};
 
 function subscribe(listener: () => void) {
   listeners.add(listener);

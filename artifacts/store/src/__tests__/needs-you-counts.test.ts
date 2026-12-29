@@ -2,10 +2,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const adminJson = vi.hoisted(() => vi.fn());
+/** Set to a number: the API from before needs_you, so the pills come from adminJson (GET /admin/inbox). */
+const oldApi = vi.hoisted(() => ({ count: null as number | null }));
 // The count request answers with whatever the case gives `adminJson`, so one mock drives both.
 vi.mock("@/lib/admin-fetch", () => ({
   adminJson,
   adminFetch: async () => {
+    if (oldApi.count !== null) return { ok: true, json: async () => ({ count: oldApi.count }) };
     const data = await adminJson();
     return { ok: true, json: async () => ({ count: 0, needs_you: data?.needs_you ?? [] }) };
   },
@@ -32,7 +35,7 @@ async function load() {
   return { ...rtl, useNeedsYouCounts };
 }
 
-beforeEach(() => { adminJson.mockReset(); role.permissions = null; });
+beforeEach(() => { adminJson.mockReset(); role.permissions = null; oldApi.count = null; });
 
 describe("useNeedsYouCounts", () => {
   it("two hooks mounted together make one request and map needs_you to counts", async () => {
@@ -85,6 +88,35 @@ describe("useNeedsYouCounts", () => {
     const { renderHook, waitFor, useNeedsYouCounts } = await load();
     const { result, unmount } = renderHook(() => useNeedsYouCounts());
     await waitFor(() => expect(result.current).toEqual({ low_stock: 5, holds_overdue: 1 }));
+    unmount();
+  });
+});
+
+describe("the shared inbox copy", () => {
+  it("a change announced while a request is out runs again after it", async () => {
+    let release!: (v: unknown) => void;
+    adminJson.mockReturnValueOnce(new Promise((r) => { release = r; })).mockResolvedValue(inbox(["orders_pending", 2]));
+    const { renderHook, waitFor, act, useNeedsYouCounts } = await load();
+    const { result, unmount } = renderHook(() => useNeedsYouCounts());
+    act(() => { window.dispatchEvent(new Event("admin-inbox-changed")); });
+    await act(async () => { release(inbox(["orders_pending", 1])); });
+    await waitFor(() => expect(result.current.orders_pending).toBe(2));
+    expect(adminJson).toHaveBeenCalledTimes(2);
+    unmount();
+  });
+});
+
+describe("an API from before needs_you", () => {
+  it("keeps the new count and the old pills when the inbox fallback fails", async () => {
+    oldApi.count = 3;
+    adminJson.mockResolvedValueOnce(inbox(["low_stock", 5])).mockRejectedValue(new Error("down"));
+    const { renderHook, waitFor, act } = await load();
+    const { useInbox } = await import("@/pages/admin/admin-layout/useNeedsYouCounts");
+    const { result, unmount } = renderHook(() => useInbox());
+    await waitFor(() => expect(result.current).toEqual({ count: 3, needsYou: { low_stock: 5 } }));
+    oldApi.count = 9;
+    act(() => { window.dispatchEvent(new Event("admin-inbox-changed")); });
+    await waitFor(() => expect(result.current).toEqual({ count: 9, needsYou: { low_stock: 5 } }));
     unmount();
   });
 });
