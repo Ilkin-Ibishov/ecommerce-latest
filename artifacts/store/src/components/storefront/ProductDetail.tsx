@@ -49,7 +49,7 @@ export default function ProductDetail({
   product,
   images,
   translation,
-  comments: initialComments,
+  comments = [],
   locale,
   specs,
   related,
@@ -59,10 +59,6 @@ export default function ProductDetail({
   const primaryCtaRef = useRef<HTMLDivElement>(null);
 
   const [showLogin, setShowLogin] = useState(false);
-  const [comments, setComments] = useState(initialComments);
-  useEffect(() => {
-    setComments(initialComments);
-  }, [initialComments]);
   const { user } = useStorefrontAuth();
   const { addItem, updateQty, getItemQty } = useCart();
   const { t } = useI18n();
