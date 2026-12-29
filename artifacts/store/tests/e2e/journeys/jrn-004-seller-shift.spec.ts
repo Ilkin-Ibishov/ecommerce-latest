@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "../../helpers/journey-test";
 import { randomUUID } from "node:crypto";
-import { apiAs, bindStore, createJourneyStore, createStoreUser, knownBug, onHand, useSession } from "../../helpers/journey-store";
+import { apiAs, bindStore, createJourneyStore, createStoreUser, onHand, useSession } from "../../helpers/journey-store";
 import { createGiftBox, createTillCustomer, createTillItem, movedBy, openCashBox, tillSale } from "../../helpers/journey-counter";
 
 /**
@@ -69,7 +69,7 @@ test.describe("JRN-004 seller counter shift", () => {
       await expect(hit).toContainText(ring.sku);
       // The case: the name is shown large and the SKU small.
       const [namePx, skuPx] = [await fontPx(page, ring.title), await fontPx(page, ring.sku)];
-      await knownBug("#823", async () => expect(namePx, "name larger than SKU").toBeGreaterThan(skuPx));
+      expect(namePx, "name larger than SKU").toBeGreaterThan(skuPx);
       await hit.click();
       await scan(page, chain.barcode);
       await expect(cart).toHaveCount(2);
