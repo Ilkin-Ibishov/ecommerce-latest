@@ -56,7 +56,11 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
     ...CACHE,
     queryKey: ["storefront", "comments", id],
     enabled: Boolean(id),
-    queryFn: async () => (await selectApprovedComments(createClient(), id!))?.data ?? [],
+    queryFn: async () => {
+      const res = await selectApprovedComments(createClient(), id!);
+      if (res?.error) throw res.error;
+      return res?.data ?? [];
+    },
   });
   const specs = useQuery({
     ...CACHE,
