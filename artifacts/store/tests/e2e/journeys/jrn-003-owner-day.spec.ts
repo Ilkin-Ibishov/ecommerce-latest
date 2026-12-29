@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "../../helpers/journey-test";
-import { apiAs, apiOk, knownBug, createJourneyStore, createStoreUser, openAs } from "../../helpers/journey-store";
+import { apiAs, apiOk, createJourneyStore, createStoreUser, openAs } from "../../helpers/journey-store";
 import { createProduct } from "../../helpers/journey-catalog";
 import { openCashBox } from "../../helpers/journey-counter";
 import { blindClose, counterSale, lastClose, nameUser, sumAzn, type TillSale } from "../../helpers/journey-money";
@@ -99,8 +99,8 @@ test.describe("JRN-003 owner runs a day", () => {
       await row.getByRole("spinbutton").fill("13");
       await row.getByRole("spinbutton").press("Enter");
       await expect(row.getByRole("button", { name: "13.00" })).toBeVisible();
-      await knownBug("#824", () => expect(page.getByRole("status").filter({ hasText: "13.00" }), "a short confirmation shows the new price")
-        .toBeVisible({ timeout: 3_000 }));
+      await expect(page.getByRole("status").filter({ hasText: "13.00" }), "a short confirmation shows the new price")
+        .toBeVisible({ timeout: 3_000 });
       expect(Number((await store.db.from("product_variants").select("price").eq("id", m).single()).data?.price)).toBe(13);
       const lines = await store.db.from("counter_sale_lines").select("list_unit_price, charged_unit_price").eq("variant_id", m);
       expect(lines.data).toEqual(Array(2).fill({ list_unit_price: 12.35, charged_unit_price: 12.35 }));

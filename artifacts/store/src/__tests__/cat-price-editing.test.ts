@@ -4,6 +4,7 @@ import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import { PriceCell } from "@/components/admin/PriceCell";
 import { jsonResponse } from "@/__tests__/helpers/http";
+import { formatAzn } from "@/lib/format-money";
 
 vi.mock("@/lib/i18n/context", async () => {
   // The admin UI runs in English by default: render the real English dictionary.
@@ -12,8 +13,9 @@ vi.mock("@/lib/i18n/context", async () => {
   return { useI18n: () => value };
 });
 
-const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn() }));
+const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn(), toastSpy: vi.fn() }));
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
+vi.mock("@/hooks/use-toast", () => ({ toast: mocks.toastSpy }));
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => cleanup());
@@ -34,6 +36,9 @@ describe("CAT-002 UI: PriceCell", () => {
       expect.stringContaining("/admin/products/p-1/price"),
       expect.objectContaining({ method: "PATCH", body: JSON.stringify({ price: 49.99 }) }),
     );
+    expect(mocks.toastSpy).toHaveBeenCalledWith({
+      title: `Price updated: ${formatAzn(49.99)}`,
+    });
   });
 
   it("shows error and reverts without calling onSaved when save fails", async () => {
@@ -49,6 +54,7 @@ describe("CAT-002 UI: PriceCell", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Price update failed");
     expect(onSaved).not.toHaveBeenCalled();
+    expect(mocks.toastSpy).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "30.00" })).toBeTruthy();
   });
 
@@ -65,6 +71,20 @@ describe("CAT-002 UI: PriceCell", () => {
     expect(alert.textContent).toMatch(/valid price/i);
     expect(mocks.adminFetchSpy).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
+    expect(mocks.toastSpy).not.toHaveBeenCalled();
+  });
+
+  it("does not save or show toast when price is unchanged", () => {
+    const onSaved = vi.fn();
+    render(React.createElement(PriceCell, { productId: "p-1", initialPrice: 30, onSaved }));
+
+    fireEvent.click(screen.getByRole("button", { name: "30.00" }));
+    const input = screen.getByRole("spinbutton");
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(mocks.adminFetchSpy).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(mocks.toastSpy).not.toHaveBeenCalled();
   });
 
   it("ignores Enter during IME composition", () => {
