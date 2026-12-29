@@ -1,3 +1,5 @@
+import type { TranslationKey } from "@/lib/i18n/messages";
+
 /**
  * True when a product has more than one active variant, so quick-add cannot pick the
  * option for the customer and they must choose it on the product page.
@@ -5,6 +7,29 @@
  */
 export function needsOptionChoice(variantCount: number | null | undefined): boolean {
   return (variantCount ?? 0) > 1;
+}
+
+export type ProductCtaAddKey = "ProductCard.addToCart" | "StickyBar.addToCart";
+
+/**
+ * Resolves the primary CTA label for product cards and quick-view modals so both
+ * stay aligned on "choose options" for multi-variant products and "out of stock" when sold out.
+ */
+export function resolveProductCtaLabel(
+  t: (key: TranslationKey) => string,
+  {
+    chooseOptions,
+    outOfStock = false,
+    addToCartKey = "ProductCard.addToCart",
+  }: {
+    chooseOptions: boolean;
+    outOfStock?: boolean;
+    addToCartKey?: ProductCtaAddKey;
+  },
+): string {
+  if (outOfStock) return t("StickyBar.outOfStock");
+  if (chooseOptions) return t("ProductCard.chooseOptions");
+  return t(addToCartKey);
 }
 
 export interface ListingSummary {
