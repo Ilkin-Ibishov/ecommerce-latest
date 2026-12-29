@@ -327,7 +327,7 @@ export default function MarginReportPage() {
       ) : report ? (
         <div className="space-y-6">
           {report.unpricedUnitsOut > 0 && (
-            <div className="p-4 bg-warning/10 border border-warning/30 text-warning rounded-xl text-sm flex items-center gap-3">
+            <div className="p-4 bg-warning/10 border border-warning/30 text-warning-text rounded-xl text-sm flex items-center gap-3">
               <AlertTriangle size={20} className="shrink-0 text-warning" />
               <div>
                 <span className="font-semibold block">

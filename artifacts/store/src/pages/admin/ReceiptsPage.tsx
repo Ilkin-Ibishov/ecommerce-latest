@@ -205,7 +205,7 @@ export default function ReceiptsPage() {
                         <span
                           className={`inline-block px-2 py-0.5 text-[11px] font-medium rounded-full ${
                             isDraft
-                              ? "bg-warning/10 text-warning"
+                              ? "bg-warning/10 text-warning-text"
                               : isPosted
                                 ? "bg-success/10 text-success"
                                 : "bg-destructive/10 text-destructive"

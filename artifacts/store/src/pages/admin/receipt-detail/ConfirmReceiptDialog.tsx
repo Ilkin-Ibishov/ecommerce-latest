@@ -61,7 +61,7 @@ export function ConfirmReceiptDialog({ receipt, lines, seesCost, typedCosts, unf
         ))}
       </dl>
       {warnings.length > 0 && (
-        <ul className="space-y-1.5 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
+        <ul className="space-y-1.5 rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning-text">
           {warnings.map((warning) => (
             <li key={warning} className="flex items-start gap-2">
               <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />

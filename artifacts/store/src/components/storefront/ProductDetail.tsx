@@ -203,7 +203,7 @@ export default function ProductDetail({
                 <span className="text-lg font-medium text-muted-foreground tabular-nums line-through">{formatAzn(originalPrice)}</span>
               )}
               {product.is_deal_of_day && (
-                <span className="inline-flex items-center gap-1 self-center rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
+                <span className="inline-flex items-center gap-1 self-center rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning-text">
                   <Flame size={13} aria-hidden />
                   {t("ProductDetail.dealOfDay")}
                 </span>
