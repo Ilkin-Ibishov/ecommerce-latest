@@ -47,7 +47,13 @@ if (budget.routes && existsSync(manifestPath)) {
   const initial = new Set([...entry, ...preload, ...css]);
   lines.push("", "| Page (lazy) | adds gzip KB | Limit KB | |", "|---|---:|---:|---|");
   for (const [src, limit] of Object.entries(budget.routes)) {
-    if (!manifest[src]) { lines.push(`| ${src} | missing | ${limit} | OVER |`); failed = true; continue; }
+    if (!manifest[src]) {
+      const base = src.split("/").pop().replace(/\.\w+$/, "");
+      const near = Object.keys(manifest).filter((k) => k.includes(base)).slice(0, 3).join(", ") || "none";
+      lines.push(`| ${src} | not in manifest (similar: ${near}) | ${limit} | OVER |`);
+      failed = true;
+      continue;
+    }
     const files = new Set();
     const walk = (key) => {
       const m = manifest[key];
