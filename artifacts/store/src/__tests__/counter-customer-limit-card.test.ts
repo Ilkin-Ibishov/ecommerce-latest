@@ -30,7 +30,7 @@ describe("CounterCustomerPage Limit card (#784)", () => {
     [100, "100.00 AZN"],
     [10000, "10 000.00 AZN"],
   ])("renders %s without clipping using whitespace-nowrap and responsive grid/typography", async (limit, expectedText) => {
-    adminJson.mockResolvedValueOnce({
+    adminJson.mockResolvedValue({
       id: "c1",
       name: "Test Customer",
       phone: "+994501112233",
