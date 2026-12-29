@@ -7,7 +7,7 @@ import { getDateRange } from "@/lib/dashboard-date-range";
 import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useDashboardData } from "./dashboard/useDashboardData";
-import { buildQueue, lowStockCount } from "./dashboard/queue-items";
+import { buildQueue, lowStockOnlyCount } from "./dashboard/queue-items";
 import { TodayHeader } from "./dashboard/TodayHeader";
 import { TodayQueue } from "./dashboard/TodayQueue";
 import { TodayTiles } from "./dashboard/TodayTiles";
@@ -35,7 +35,7 @@ export default function DashboardPage() {
     () => buildQueue(t, kpis, recentOrders, signals, lowStockSignals, agedOrderHoldsCount, locale),
     [t, kpis, recentOrders, signals, lowStockSignals, agedOrderHoldsCount, locale],
   );
-  const lowStock = lowStockCount(signals, lowStockSignals);
+  const lowStock = lowStockOnlyCount(signals, lowStockSignals);
 
   return (
     <div className="flex flex-col gap-8 md:gap-10">

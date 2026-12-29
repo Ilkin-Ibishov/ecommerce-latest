@@ -163,7 +163,7 @@ const part = {
     onOrderFootnote: "* Items already on the way are not counted here.",
     formulaFootnote: "The amount follows sales speed and is rounded up to whole items.",
     emptyState: "No reorder suggestions right now.",
-    emptyHint: "This list only includes items with sales in the last 28 days that are running low. Check the inventory list for low or out-of-stock items with no recent sales history.",
+    emptyHint: "This list only includes items with recent sales that are running low. Check the inventory list for low or out-of-stock items with no recent sales history.",
     emptySearch: "No matching items found.",
     viewLowStock: "View low-stock items",
     ownerOnlyNotice: "Only the shop owner can see this list.",

@@ -7793,7 +7793,7 @@ BEGIN
     WHERE pv.track_stock = true
       AND pv.store_id = v_store_id
       AND pv.archived_at IS NULL
-      AND p.status = 'active'
+      AND p.status <> 'archived'
   )
   SELECT
     va.v_id,
@@ -8183,7 +8183,7 @@ BEGIN
     WHERE pv.store_id = v_store_id
       AND pv.track_stock = true
       AND pv.archived_at IS NULL
-      AND p.status = 'active'
+      AND p.status <> 'archived'
       AND vs.total_sold > 0
   )
   SELECT

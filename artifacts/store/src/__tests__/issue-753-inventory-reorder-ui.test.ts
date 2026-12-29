@@ -56,6 +56,8 @@ vi.mock("@/lib/supabase/client", () => ({
 import AdminInventoryPage from "@/pages/admin/InventoryPage";
 import ReorderPage from "@/pages/admin/ReorderPage";
 import { FilterTabs } from "@/pages/admin/inventory/FilterTabs";
+import { TodayTiles } from "@/pages/admin/dashboard/TodayTiles";
+import { lowStockOnlyCount } from "@/pages/admin/dashboard/queue-items";
 import { jsonResponse as jsonRes } from "@/__tests__/helpers/http";
 
 beforeEach(() => {
@@ -145,5 +147,56 @@ describe("Issue #753 UI fixes", () => {
     const group = screen.getByRole("group", { name: "Admin.StockUi.inventory.filterLabel" });
     expect(group.className).toContain("flex-wrap");
     expect(group.className).not.toContain("overflow-x-auto");
+  });
+
+  it("aligns TodayTiles low-stock count with InventoryPage ?filter=low_stock when 2 out + 1 low exist", async () => {
+    const signalVariants = [
+      { variant_id: "v-o1", product_id: "p-o1", product_title: "Out 1", variant_sku: "O1", available_quantity: 0, threshold: 5, status: "out" as const },
+      { variant_id: "v-o2", product_id: "p-o2", product_title: "Out 2", variant_sku: "O2", available_quantity: 0, threshold: 5, status: "out" as const },
+      { variant_id: "v-l1", product_id: "p-l1", product_title: "Low 1", variant_sku: "L1", available_quantity: 2, threshold: 5, status: "low" as const },
+    ];
+    const tileCount = lowStockOnlyCount(
+      { low_stock_count: 3, out_of_stock_count: 2, dead_stock_count: 0, reorder_suggestions_count: 0 },
+      signalVariants,
+    );
+    expect(tileCount).toBe(1);
+
+    const tileLoc = memoryLocation({ path: "/admin" });
+    const { container } = render(
+      React.createElement(Router, {
+        hook: tileLoc.hook,
+        children: React.createElement(TodayTiles, {
+          today: { revenue: 10, till: { sales: 1 }, online: { orders: 0 } },
+          yesterday: { revenue: 5, till: { sales: 1 }, online: { orders: 0 } },
+          loading: false,
+          failed: false,
+          lowStockCount: tileCount,
+        }),
+      }),
+    );
+    const tileLink = container.querySelector('a[href="/admin/inventory?filter=low_stock"]');
+    expect(tileLink?.textContent).toContain("1");
+    cleanup();
+
+    mocks.supabaseRows.products = [
+      { id: "p-o1", slug: "o1", sku: "O1", price: 10, brand: null, product_translations: [{ lang_code: "en", title: "Out 1" }], product_images: [], product_categories: [] },
+      { id: "p-o2", slug: "o2", sku: "O2", price: 10, brand: null, product_translations: [{ lang_code: "en", title: "Out 2" }], product_images: [], product_categories: [] },
+      { id: "p-l1", slug: "l1", sku: "L1", price: 10, brand: null, product_translations: [{ lang_code: "en", title: "Low 1" }], product_images: [], product_categories: [] },
+    ];
+    mocks.adminFetchSpy
+      .mockResolvedValueOnce(jsonRes({
+        rows: [
+          { product_id: "p-o1", on_hand: 0, reserved_quantity: 0, available_quantity: 0, deficit_quantity: 0 },
+          { product_id: "p-o2", on_hand: 0, reserved_quantity: 0, available_quantity: 0, deficit_quantity: 0 },
+          { product_id: "p-l1", on_hand: 2, reserved_quantity: 0, available_quantity: 2, deficit_quantity: 0 },
+        ],
+      }))
+      .mockResolvedValueOnce(jsonRes({ variants: signalVariants }));
+
+    const invLoc = memoryLocation({ path: "/admin/inventory", searchPath: "filter=low_stock" });
+    render(React.createElement(Router, { hook: invLoc.hook, searchHook: invLoc.searchHook, children: React.createElement(AdminInventoryPage) }));
+    await screen.findByText("Low 1");
+    expect(screen.queryByText("Out 1")).toBeNull();
+    expect(screen.queryByText("Out 2")).toBeNull();
   });
 });

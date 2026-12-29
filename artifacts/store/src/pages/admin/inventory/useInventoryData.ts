@@ -5,6 +5,7 @@ import { selectCategoryTitles, selectInventoryProductsPage } from "@/lib/queries
 import { adminFetch } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { getTranslatedField } from "@/lib/utils";
+import { extractLowStockProductIds } from "@/lib/inventory/low-stock-ids";
 import type { InventoryProduct } from "./types";
 
 export function useInventoryData(t: (key: string) => string, locale: string) {
@@ -61,13 +62,7 @@ export function useInventoryData(t: (key: string) => string, locale: string) {
         return;
       }
       const lowData = await lowRes.json();
-      setLowStockProductIds(
-        new Set(
-          (lowData.variants ?? [])
-            .filter((v: { product_id?: string; status?: string }) => v.status !== "out" && typeof v.product_id === "string")
-            .map((v: { product_id: string }) => v.product_id),
-        ),
-      );
+      setLowStockProductIds(extractLowStockProductIds(lowData.variants ?? []));
 
       const catMap = new Map<string, string>();
       try {

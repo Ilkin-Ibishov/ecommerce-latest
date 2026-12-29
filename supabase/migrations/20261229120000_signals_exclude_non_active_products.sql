@@ -1,5 +1,7 @@
--- Issue #753: exclude hidden and archived products (products.status <> 'active') and archived variants
+-- Issue #753: exclude archived products (products.status <> 'archived') and archived variants
 -- (product_variants.archived_at IS NOT NULL) from get_low_stock_signals and get_reorder_suggestions.
+-- Hidden products (status = 'hidden') stay included because they are still sold at the counter, in
+-- phone orders, and as gift box parts (docs/rules/02-catalog-and-prices.md, docs/rules/11-bundles.md).
 --
 -- Latest sources (signatures, RETURNS TABLE columns, SECURITY DEFINER, search_path, owner store_api, grants preserved):
 --   get_low_stock_signals:   20261213180000_low_stock_signals_store_filter.sql
@@ -48,7 +50,7 @@ BEGIN
     WHERE pv.track_stock = true
       AND pv.store_id = v_store_id
       AND pv.archived_at IS NULL
-      AND p.status = 'active'
+      AND p.status <> 'archived'
   )
   SELECT
     va.v_id,
@@ -244,7 +246,7 @@ BEGIN
     WHERE pv.store_id = v_store_id
       AND pv.track_stock = true
       AND pv.archived_at IS NULL
-      AND p.status = 'active'
+      AND p.status <> 'archived'
       AND vs.total_sold > 0
   )
   SELECT
