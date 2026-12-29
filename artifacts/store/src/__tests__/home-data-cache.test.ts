@@ -36,3 +36,19 @@ describe("useHomeData", () => {
     expect(mocks.fetchListingSummary).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("useHomeData with a failed deal read", () => {
+  it("keeps both shelves and leaves only the deal out", async () => {
+    mocks.selectDealOfTheDay.mockResolvedValueOnce({ data: null, error: new Error("down") });
+    const client = new QueryClient();
+    const { result, unmount } = renderHook(() => useHomeData(true), {
+      wrapper: ({ children }: { children: React.ReactNode }) => React.createElement(QueryClientProvider, { client }, children),
+    });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.featured).toHaveLength(1);
+    expect(result.current.onSale).toHaveLength(1);
+    expect(result.current.dealOfDay).toBeNull();
+    expect(client.getQueryState(["storefront", "home-deal"])?.status).toBe("error");
+    unmount();
+  });
+});

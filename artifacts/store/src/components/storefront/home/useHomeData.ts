@@ -21,15 +21,25 @@ export function useHomeData(configured: boolean) {
     enabled: configured,
     queryFn: async () => {
       const supabase = createClient();
-      const [featRes, saleRes, dealRes] = await Promise.all([
+      const [featRes, saleRes] = await Promise.all([
         selectHomeShelf(supabase, "is_featured"),
         selectHomeShelf(supabase, "is_on_sale"),
-        selectDealOfTheDay(supabase),
       ]);
       // Thrown, so a failed read is not kept as an empty shelf.
-      const error = featRes.error ?? saleRes.error ?? dealRes.error;
+      const error = featRes.error ?? saleRes.error;
       if (error) throw error;
-      return { featured: featRes.data ?? [], onSale: saleRes.data ?? [], deal: dealRes.data ?? null };
+      return { featured: featRes.data ?? [], onSale: saleRes.data ?? [] };
+    },
+  });
+  // Its own read: a failed one hides only the deal block.
+  const deal = useQuery({
+    ...CACHE,
+    queryKey: ["storefront", "home-deal"],
+    enabled: configured,
+    queryFn: async () => {
+      const res = await selectDealOfTheDay(createClient());
+      if (res.error) throw res.error;
+      return res.data ?? null;
     },
   });
   const categories = useQuery({
@@ -40,8 +50,9 @@ export function useHomeData(configured: boolean) {
   });
 
   const data = shelves.data;
+  const dealRow = deal.data ?? null;
   const ids: string[] = data
-    ? [...data.featured, ...data.onSale, ...(data.deal ? [data.deal] : [])].map((p: any) => p.id)
+    ? [...data.featured, ...data.onSale, ...(dealRow ? [dealRow] : [])].map((p: any) => p.id)
     : NONE;
   // Shelves render at once; stock and "from" prices follow.
   const summary = useQuery({
@@ -60,11 +71,11 @@ export function useHomeData(configured: boolean) {
     };
     const featured: any[] = data?.featured.map(enrich) ?? NONE;
     const onSale: any[] = data?.onSale.map(enrich) ?? NONE;
-    const dealOfDay: any = data?.deal ? enrich(data.deal) : null;
+    const dealOfDay: any = dealRow ? enrich(dealRow) : null;
     return { featured, onSale, dealOfDay };
-  }, [data, summary.data]);
+  }, [data, dealRow, summary.data]);
 
-  const loading = configured && (shelves.isPending || categories.isPending);
+  const loading = configured && (shelves.isPending || deal.isPending || categories.isPending);
   return { ...enriched, categories: categories.data ?? NONE, loading };
 }
 
