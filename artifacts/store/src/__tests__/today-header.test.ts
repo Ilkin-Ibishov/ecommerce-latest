@@ -30,6 +30,6 @@ describe("todayLabel", () => {
   it("formats day and month without weekday for ru and en", () => {
     const date = new Date(2026, 11, 16);
     expect(todayLabel("ru", date)).toBe("16 декабря");
-    expect(todayLabel("en", date)).toBe("December 16");
+    expect(todayLabel("en", date)).toBe("16 December");
   });
 });
