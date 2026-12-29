@@ -3,7 +3,7 @@
 -- (AC 13-17). Fixed id prefix 00000000-0000-4000-8000-0000000e7...; every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(119);
+select plan(120);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000e7a01', 's7-owner@example.invalid'),
@@ -269,6 +269,11 @@ select results_eq($$select (e ->> 'order_id')::uuid, (e ->> 'due')::numeric
   $$values ('00000000-0000-4000-8000-0000000e7f01'::uuid, 60.00::numeric),
            ('00000000-0000-4000-8000-0000000e7f02'::uuid, 20.00::numeric)$$,
   'AC 13: delivered since the start, with what is due less refused lines');
+select results_eq($$select (e ->> 'total')::numeric, (e ->> 'orders')::int
+  from jsonb_array_elements(public.courier_held_summary(pg_temp.seller())) e
+  where (e ->> 'courier_id')::uuid = pg_temp.courier()$$,
+  $$values (80.00::numeric, 2)$$,
+  'the held summary adds up the same hand-over list');
 select throws_ok($$select public.courier_orders_to_settle(pg_temp.owner(), pg_temp.owner())$$, 'ST141', null,
   'AC 14: only a courier hands over (or, since #494, a seller who carried orders)');
 select is(public.courier_orders_to_settle(pg_temp.seller(), pg_temp.owner()), '[]'::jsonb,
