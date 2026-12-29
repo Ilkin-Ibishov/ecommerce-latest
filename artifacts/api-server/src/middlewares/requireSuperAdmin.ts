@@ -20,15 +20,14 @@ import { getControlPlaneSupabase, CONTROL_PLANE_SCHEMA } from "../lib/control-pl
 import { validateSession } from "../lib/platform/session";
 import { resolveControlPlaneEnv } from "../lib/env";
 import { config } from "../lib/config";
-
-const { url: cpUrl } = resolveControlPlaneEnv(process.env);
+import { sendInternalError } from "../lib/db-error";
+import { logger } from "../lib/logger";
 
 /**
  * Create a Supabase client scoped to the user's token for Auth verification.
  * Uses the Control_Plane project URL + the ANON key (needed for auth.getUser).
  */
-function getControlPlaneAuthClient(accessToken: string) {
-  const anonKey = config.controlPlaneAnonKey;
+function getControlPlaneAuthClient(accessToken: string, cpUrl: string, anonKey: string) {
   return createClient<ControlPlaneDatabase, typeof CONTROL_PLANE_SCHEMA>(cpUrl, anonKey, {
     global: { headers: { Authorization: `Bearer ${accessToken}` } },
     auth: { autoRefreshToken: false, persistSession: false },
@@ -44,7 +43,13 @@ function writeDenialAudit(
   reason: string,
   userId?: string,
 ): void {
-  const cp = getControlPlaneSupabase();
+  let cp: ReturnType<typeof getControlPlaneSupabase>;
+  try {
+    cp = getControlPlaneSupabase();
+  } catch (err) {
+    (req.log ?? logger).warn({ err }, "denial audit skipped: control plane client unavailable");
+    return;
+  }
   Promise.resolve(
     cp.from("audit_log").insert({
       actor_id: userId ?? null,
@@ -58,99 +63,116 @@ function writeDenialAudit(
   )
     .then(({ error }) => {
       if (error) {
-        req.log?.error?.({ err: error }, "denial audit write failed");
+        (req.log ?? logger).error({ err: error }, "denial audit write failed");
       }
     })
     .catch((err: unknown) => {
-      req.log?.error?.({ err }, "denial audit write failed");
+      (req.log ?? logger).error({ err }, "denial audit write failed");
     });
 }
 
 export async function requireSuperAdmin(
   req: Request,
   res: Response,
-  _next: NextFunction,
+  next: NextFunction,
 ): Promise<void> {
-  // Step 1: Extract bearer token
-  const authHeader = req.headers.authorization;
-  const token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : undefined;
+  const { url: cpUrl } = resolveControlPlaneEnv(process.env);
+  const anonKey = config.controlPlaneAnonKey;
 
-  if (!token) {
-    writeDenialAudit(req, "missing_token");
-    res.status(403).json({ error: "Forbidden" });
+  if (!cpUrl || !anonKey) {
+    (req.log ?? logger).warn("requireSuperAdmin: control plane is not configured");
+    if (!res.headersSent) {
+      res.status(503).json({ error: "Control plane is not configured" });
+    }
     return;
   }
 
-  // Step 2: Verify user via Supabase Auth
-  const authClient = getControlPlaneAuthClient(token);
-  const { data: { user }, error: authError } = await authClient.auth.getUser();
+  try {
+    // Step 1: Extract bearer token
+    const authHeader = req.headers.authorization;
+    const token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : undefined;
 
-  if (authError || !user) {
-    writeDenialAudit(req, "invalid_token");
-    res.status(403).json({ error: "Forbidden" });
-    return;
-  }
+    if (!token) {
+      writeDenialAudit(req, "missing_token");
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
 
-  const userId = user.id;
-  const cp = getControlPlaneSupabase();
+    // Step 2: Verify user via Supabase Auth
+    const authClient = getControlPlaneAuthClient(token, cpUrl, anonKey);
+    const { data: { user }, error: authError } = await authClient.auth.getUser();
 
-  // Step 3: Verify user is a platform_admin with super_admin tier
-  const { data: adminRow, error: adminError } = await cp
-    .from("platform_admins")
-    .select("user_id, mfa_enabled")
-    .eq("user_id", userId)
-    .single();
+    if (authError || !user) {
+      writeDenialAudit(req, "invalid_token");
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
 
-  if (adminError || !adminRow) {
-    writeDenialAudit(req, "not_platform_admin", userId);
-    res.status(403).json({ error: "Forbidden" });
-    return;
-  }
+    const userId = user.id;
+    const cp = getControlPlaneSupabase();
 
-  // Step 4: Find an active (non-ended) session for this user
-  const { data: sessionRow, error: sessionError } = await cp
-    .from("control_plane_sessions")
-    .select("id, user_id, mfa_verified, started_at, last_seen_at, ended_at")
-    .eq("user_id", userId)
-    .is("ended_at", null)
-    .order("started_at", { ascending: false })
-    .limit(1)
-    .single();
+    // Step 3: Verify user is a platform_admin with super_admin tier
+    const { data: adminRow, error: adminError } = await cp
+      .from("platform_admins")
+      .select("user_id, mfa_enabled")
+      .eq("user_id", userId)
+      .single();
 
-  if (sessionError || !sessionRow) {
-    writeDenialAudit(req, "no_active_session", userId);
-    res.status(403).json({ error: "Forbidden" });
-    return;
-  }
+    if (adminError || !adminRow) {
+      writeDenialAudit(req, "not_platform_admin", userId);
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
 
-  // Step 5: Validate session (MFA + lifetime + idle)
-  const now = new Date();
-  const validationResult = validateSession({
-    startedAt: new Date(sessionRow.started_at),
-    lastSeenAt: new Date(sessionRow.last_seen_at),
-    now,
-    mfaVerified: sessionRow.mfa_verified,
-    mfaRequired: adminRow.mfa_enabled,
-  });
-
-  if (!validationResult.valid) {
-    writeDenialAudit(req, `session_${validationResult.reason}`, userId);
-    res.status(403).json({ error: "Forbidden" });
-    return;
-  }
-
-  // Step 6: Success — attach superAdmin, touch last_seen_at (fire-and-forget)
-  req.superAdmin = { userId, sessionId: sessionRow.id };
-
-  // Update last_seen_at to keep idle timer fresh (fire-and-forget)
-  Promise.resolve(
-    cp
+    // Step 4: Find an active (non-ended) session for this user
+    const { data: sessionRow, error: sessionError } = await cp
       .from("control_plane_sessions")
-      .update({ last_seen_at: now.toISOString() })
-      .eq("id", sessionRow.id),
-  ).catch(() => {
-    // Non-critical — log but don't block
-  });
+      .select("id, user_id, mfa_verified, started_at, last_seen_at, ended_at")
+      .eq("user_id", userId)
+      .is("ended_at", null)
+      .order("started_at", { ascending: false })
+      .limit(1)
+      .single();
 
-  _next();
+    if (sessionError || !sessionRow) {
+      writeDenialAudit(req, "no_active_session", userId);
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+
+    // Step 5: Validate session (MFA + lifetime + idle)
+    const now = new Date();
+    const validationResult = validateSession({
+      startedAt: new Date(sessionRow.started_at),
+      lastSeenAt: new Date(sessionRow.last_seen_at),
+      now,
+      mfaVerified: sessionRow.mfa_verified,
+      mfaRequired: adminRow.mfa_enabled,
+    });
+
+    if (!validationResult.valid) {
+      writeDenialAudit(req, `session_${validationResult.reason}`, userId);
+      res.status(403).json({ error: "Forbidden" });
+      return;
+    }
+
+    // Step 6: Success — attach superAdmin, touch last_seen_at (fire-and-forget)
+    req.superAdmin = { userId, sessionId: sessionRow.id };
+
+    // Update last_seen_at to keep idle timer fresh (fire-and-forget)
+    Promise.resolve(
+      cp
+        .from("control_plane_sessions")
+        .update({ last_seen_at: now.toISOString() })
+        .eq("id", sessionRow.id),
+    ).catch(() => {
+      // Non-critical — log but don't block
+    });
+
+    next();
+  } catch (err) {
+    if (!res.headersSent) {
+      sendInternalError(req, res, { err }, "requireSuperAdmin: unexpected error");
+    }
+  }
 }

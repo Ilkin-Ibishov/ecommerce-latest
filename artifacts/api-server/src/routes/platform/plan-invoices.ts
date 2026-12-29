@@ -21,12 +21,12 @@ const router: IRouter = Router();
 const STATUSES = new Set(["open", "claimed", "paid", "void", "rejected"]);
 
 /** Service token when the header is sent, otherwise a super admin session. */
-function superAdminOrService(req: Request, res: Response, next: NextFunction): void {
+async function superAdminOrService(req: Request, res: Response, next: NextFunction): Promise<void> {
   if (req.get("x-platform-service-token")) {
-    void requireServiceCredential(req, res, next);
+    await requireServiceCredential(req, res, next);
     return;
   }
-  void requireSuperAdmin(req, res, next);
+  await requireSuperAdmin(req, res, next);
 }
 
 /** The audit log lives in the control plane; a failure there never undoes a decision already saved. */
