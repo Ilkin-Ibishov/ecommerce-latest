@@ -97,6 +97,35 @@ jobs:
       - name: Run unit tests (store + api)
         run: pnpm exec vitest --run --project store-unit --project env-validation --pool=threads --maxWorkers=2 --minWorkers=1
 
+  # ─── Bundle size: what a first visit downloads before the page renders ────
+  # Builds the store/admin SPA and fails when the entry script, the preloaded JS or the CSS passes
+  # its gzip limit in scripts/perf/bundle-budget.json. The step summary lists the biggest parts of
+  # the entry chunk, so a red run says what grew.
+  bundle-size:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: ${{ !vars.CI_RUNNER && 'pnpm' || '' }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build store with source maps
+        run: pnpm --filter @workspace/store run build --sourcemap
+
+      - name: Check bundle budget
+        run: node scripts/perf/bundle-budget.mjs
+
   # ─── Integration + E2E: per-run local Supabase stack + running servers ────
   # Runs beside `unit` (both must pass). Uses a fresh local Supabase stack started in the job —
   # no repo secrets and no shared-database concurrency queue (S3b).
