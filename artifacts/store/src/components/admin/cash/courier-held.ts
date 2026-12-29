@@ -13,11 +13,12 @@ interface HeldResponse {
 /**
  * What each courier holds for delivered orders not yet handed over (Pul audit 2026-12-24: on test two couriers held
  * 8 000 AZN that no page showed). One request (?held=1). An API from before it (deployed by hand) answers with the
- * couriers only; then one call per courier to the hand-over list, and a courier whose list fails is left out, so a
+ * couriers only, and a database from before it makes it fail; then one call per courier to the hand-over list, and a courier whose list fails is left out, so a
  * total is never shown from half the data without the caller knowing.
  */
 export async function fetchCourierHeld(): Promise<{ items: CourierHeld[]; complete: boolean }> {
-  const answer = await cashGet<HeldResponse>("/admin/couriers/cash?held=1");
+  const answer = await cashGet<HeldResponse>("/admin/couriers/cash?held=1")
+    .catch(() => cashGet<HeldResponse>("/admin/couriers/cash"));
   if (answer.held) {
     return { items: answer.held.map((c) => ({ ...c, total: Number(c.total), orders: Number(c.orders) })), complete: true };
   }

@@ -42,3 +42,18 @@ describe("fetchCourierHeld", () => {
     expect(r.items).toHaveLength(1);
   });
 });
+
+describe("fetchCourierHeld with an older database", () => {
+  it("falls back to the per-courier calls when the summary request fails", async () => {
+    cashGet.mockReset();
+    cashGet.mockImplementation(async (p?: string) => {
+      const path = String(p);
+      if (path === "/admin/couriers/cash?held=1") throw new Error("500");
+      if (path === "/admin/couriers/cash") return { items: [{ courier_id: "k", full_name: "Kamran" }] };
+      return { items: [{ due: 5 }] };
+    });
+    const r = await fetchCourierHeld();
+    expect(r.complete).toBe(true);
+    expect(r.items.map((c) => [c.full_name, c.total])).toEqual([["Kamran", 5]]);
+  });
+});
