@@ -31,6 +31,7 @@ const globalRateLimitDisabled = config.e2eDisableGlobalRateLimit;
 // The till lookup has its own larger bucket so searching never blocks a sale; any other spelling of the path stays under the global limit too.
 export const TILL_LOOKUP_PATH = "/api/admin/counter/lookup";
 export const EVOLUTION_WEBHOOK_PATH = "/api/webhooks/evolution";
+export const SENTRY_TUNNEL_PATH = "/api/sentry-tunnel";
 export const SIGNED_IN_MAX = 300;
 export const ANON_IP_MAX = 600;
 export const IP_CEILING_MAX = 900;
@@ -76,6 +77,7 @@ const skipGeneral = (req: Request) =>
   req.path === TILL_LOOKUP_PATH ||
   req.path === EVOLUTION_WEBHOOK_PATH ||
   req.path === `${EVOLUTION_WEBHOOK_PATH}/` ||
+  req.path === SENTRY_TUNNEL_PATH ||
   isEdgeRead(req);
 
 export const globalRateLimit = rateLimit({
