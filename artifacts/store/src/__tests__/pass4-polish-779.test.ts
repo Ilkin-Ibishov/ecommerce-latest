@@ -16,6 +16,7 @@ import ruShell from "@/lib/i18n/messages/ru/admin/shell";
 import { getT } from "@/lib/i18n/messages";
 import { I18nProvider } from "@/lib/i18n/context";
 import { pluralKey, ruPluralForm } from "@/lib/i18n/plural";
+import { EMPTY_KPIS } from "@/components/admin/dashboard/dashboard-summary";
 import { buildQueue } from "@/pages/admin/dashboard/queue-items";
 import { returnLineTitle } from "@/lib/returns";
 import ReturnPage from "@/pages/admin/ReturnPage";
@@ -62,14 +63,9 @@ describe("Issue #779 Pass 4 i18n / UI polish", () => {
     expect(ruShell.Shell.todayAgedHolds).toContain("заказов держат");
 
     const tRu = getT("ru");
-    const emptyKpis = {
-      revenue: 0, orderCount: 0, avgOrderValue: 0,
-      pendingCount: 0, pendingCurrent: 0, cancelledCount: 0,
-      newCustomers: 0, couponUses: 0,
-    };
-    expect(buildQueue(tRu, emptyKpis, [], null, [], 1, "ru").find((i) => i.id === "aged-order-holds")?.title).toBe("1 заказ держит товар дольше 48 ч");
-    expect(buildQueue(tRu, emptyKpis, [], null, [], 3, "ru").find((i) => i.id === "aged-order-holds")?.title).toBe("3 заказа держат товар дольше 48 ч");
-    expect(buildQueue(tRu, emptyKpis, [], null, [], 11, "ru").find((i) => i.id === "aged-order-holds")?.title).toBe("11 заказов держат товар дольше 48 ч");
+    expect(buildQueue(tRu, EMPTY_KPIS, [], null, [], 1, "ru").find((i) => i.id === "aged-order-holds")?.title).toBe("1 заказ держит товар дольше 48 ч");
+    expect(buildQueue(tRu, EMPTY_KPIS, [], null, [], 3, "ru").find((i) => i.id === "aged-order-holds")?.title).toBe("3 заказа держат товар дольше 48 ч");
+    expect(buildQueue(tRu, EMPTY_KPIS, [], null, [], 11, "ru").find((i) => i.id === "aged-order-holds")?.title).toBe("11 заказов держат товар дольше 48 ч");
   });
 
   it("falls back to product and variant title on return detail when SKU is null", async () => {
@@ -126,7 +122,7 @@ describe("Issue #779 Pass 4 i18n / UI polish", () => {
       React.createElement(I18nProvider, {
         locale: "az",
         children: React.createElement(CheckoutSummary, {
-          items: [{ productId: "p1", title: "Test Item", price: 50, quantity: 1 }],
+          items: [{ product_id: "p1", slug: "test-item", title: "Test Item", price: 50, image: null, quantity: 1 }],
           onRemove: vi.fn(),
           subtotal: 50,
           discount: 5,
