@@ -25,7 +25,7 @@ export function ModuleHeader({ route, setActionsSlot, setSubtitleSlot }: {
   return (
     <header className="d-rise mb-4 space-y-2">
       <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-x-4 md:gap-y-2 md:border-b md:border-border">
-        <div className="flex items-end justify-between gap-3 md:contents">
+        <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2 md:contents">
           <h1 className={cn(PAGE_TITLE_CLASS, "md:sr-only")}>{t(module.labelKey)}</h1>
           <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end md:order-2 md:ml-auto md:pb-1.5">
             <div ref={setActionsSlot} className="contents" />

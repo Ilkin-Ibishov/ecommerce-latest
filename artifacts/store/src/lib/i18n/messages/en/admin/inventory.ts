@@ -162,7 +162,10 @@ const part = {
     insufficientDataTooltip: "At least 3 sales transactions required for reliable suggestion",
     onOrderFootnote: "* Items already on the way are not counted here.",
     formulaFootnote: "The amount follows sales speed and is rounded up to whole items.",
-    emptyState: "Nothing needs reordering right now.",
+    emptyState: "No reorder suggestions right now.",
+    emptyHint: "This list only includes items with recent sales that are running low. Check the inventory list for low or out-of-stock items with no recent sales history.",
+    emptySearch: "No matching items found.",
+    viewLowStock: "View low-stock items",
     ownerOnlyNotice: "Only the shop owner can see this list.",
   },
   StockCell: {
