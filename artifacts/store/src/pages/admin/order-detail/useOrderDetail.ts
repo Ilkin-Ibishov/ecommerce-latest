@@ -227,11 +227,81 @@ export function useOrderDetail(id: string) {
     }
   };
 
+  const handleAcceptOrder = async (input: { fee: string; window: DeliveryWindowInput }): Promise<string | null> => {
+    if (saving || !order || order.status !== "pending") return null;
+    const trimmedFee = input.fee.trim();
+    const hasFee = trimmedFee !== "";
+    if (hasFee) {
+      const parsed = Number(trimmedFee);
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        return t("Admin.OrderDetail.err_invalid_fee");
+      }
+    }
+    const hasWindow = input.window.date !== "";
+    if (hasWindow && validateDeliveryWindow(input.window)) {
+      return t("DeliveryTime.agreedWindowInvalid");
+    }
+    const confirmWindow =
+      hasWindow && !sameDeliveryWindow(input.window, initialWindow)
+        ? { date: input.window.date, start: input.window.start || null, end: input.window.end || null }
+        : undefined;
+
+    setSaving(true);
+    setError("");
+    setStatusErrorMsg("");
+    setFeeRequiredError(false);
+    try {
+      const body: Record<string, unknown> = { status: "phone_verified" };
+      if (confirmWindow) body.delivery_window = confirmWindow;
+      if (hasFee) body.delivery_fee_azn = trimmedFee;
+
+      const res = await adminFetch(apiUrl(`/admin/orders/${id}/status`), {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return statusError(data);
+      }
+      if (hasFee) setDeliveryFeeInput(trimmedFee);
+      setNewStatus("phone_verified");
+      if (confirmWindow) {
+        const nextWin: DeliveryWindowInput = {
+          date: confirmWindow.date,
+          start: confirmWindow.start ?? "",
+          end: confirmWindow.end ?? "",
+        };
+        setInitialWindow(nextWin);
+        setWindowInput(nextWin);
+      }
+      setOrder((prev: any) => ({
+        ...prev,
+        status: "phone_verified",
+        delivery_fee_azn: data.delivery_fee !== undefined ? data.delivery_fee : (hasFee ? Number(trimmedFee) : prev.delivery_fee_azn),
+        total_azn: data.total !== undefined ? data.total : prev.total_azn,
+        ...(confirmWindow ? {
+          delivery_time_choice: "date",
+          promised_from: confirmWindow.date,
+          promised_to: confirmWindow.date,
+          delivery_slot_start: confirmWindow.start,
+          delivery_slot_end: confirmWindow.end,
+        } : {}),
+      }));
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+      return null;
+    } catch {
+      return t("Admin.Common.networkError");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return {
     apiError, order, loading, loadError, loadOrder, newStatus, setNewStatus, saving, saved, error, setError,
     statusErrorMsg, setStatusErrorMsg, feeErrorMsg, setFeeErrorMsg, feeRequiredError, setFeeRequiredError,
     deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved, adminNotes, setAdminNotes, notesSaving, notesSaved,
-    handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused, cancelReason, setCancelReason, cancellation,
+    handleSaveStatus, handleAcceptOrder, handleSaveFee, handleSaveNotes, refused, setRefused, cancelReason, setCancelReason, cancellation,
     windowInput, setWindowInput,
   };
 }

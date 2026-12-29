@@ -176,13 +176,16 @@ function OrdersListView({ status, fromDate, toDate, due }: { status: string; fro
           {o.delivery_fee_azn === null && o.status !== "pending" && (
             <Badge variant="warning">{t("Admin.Orders.feeNotSet")}</Badge>
           )}
-          {/* #508, #614, #507: the agreed/chosen day and hours, plus the late warning (one rule with the Late list). */}
+          {/* #508, #614, #507, #710: the agreed/chosen day and hours (or ASAP day estimate), plus the late warning. */}
           {!FINISHED.has(o.status) && (() => {
             const when = orderTimeText(o, locale, t);
             return (
               <>
                 {when && o.delivery_time_choice === "date" && (
                   <Badge variant="neutral">{t("DeliveryTime.scheduledFor").replace("{day}", when)}</Badge>
+                )}
+                {when && o.delivery_time_choice === "asap" && (o.promised_from || o.promised_to) && (
+                  <Badge variant="neutral">{when}</Badge>
                 )}
                 {isOrderLate(o, now) && (
                   <Badge variant="danger">{t("DeliveryTime.late")}</Badge>
@@ -256,6 +259,12 @@ function OrdersListView({ status, fromDate, toDate, due }: { status: string; fro
           const statusLabel = STATUS_KEYS[o.status] ? t(STATUS_KEYS[o.status]) : String(o.status).replace(/_/g, " ");
           const ageDays = o.status === "pending" ? pendingOrderAgeDays(o.created_at, loadedAt) : null;
           const late = !FINISHED.has(o.status) && isOrderLate(o, now);
+          const when = !FINISHED.has(o.status) ? orderTimeText(o, locale, t) : null;
+          const whenMeta = when && o.delivery_time_choice === "date"
+            ? t("DeliveryTime.scheduledFor").replace("{day}", when)
+            : when && o.delivery_time_choice === "asap" && (o.promised_from || o.promised_to)
+              ? when
+              : null;
           return {
             title: (
               <Link href={`/admin/orders/${o.id}`} className="d-link inline-flex flex-wrap items-baseline gap-x-1.5 text-ink">
@@ -267,6 +276,7 @@ function OrdersListView({ status, fromDate, toDate, due }: { status: string; fro
             aside: <Badge variant={orderStatusTone(o.status)}>{statusLabel}</Badge>,
             meta: [
               formatDate(o.created_at),
+              whenMeta,
               ageDays === 0 ? t("Admin.Orders.pendingNew")
                 : ageDays !== null && ageDays > 0
                   ? (ageDays === 1 ? t("Admin.Orders.pendingWaitingOne") : t("Admin.Orders.pendingWaitingDays").replace("{count}", String(ageDays)))

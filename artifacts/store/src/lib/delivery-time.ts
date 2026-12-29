@@ -100,8 +100,9 @@ export function formatDeliveryDay(day: string, locale: string): string {
 
 /** "23–24 dekabr", "31 dekabr – 2 yanvar", or one day; "" when nothing is promised. */
 export function formatDeliveryWindow(from: string | null | undefined, to: string | null | undefined, locale: string): string {
-  if (!from) return "";
-  const [start, end] = [utcDay(from), utcDay(to ?? from)];
+  const first = from || to;
+  if (!first) return "";
+  const [start, end] = [utcDay(first), utcDay(to ?? first)];
   const dateLocale = DATE_LOCALE[locale];
   if (dateLocale) return format(dateLocale, {}).formatRange(start, end);
   if (start.getTime() === end.getTime()) return azDay(start);
