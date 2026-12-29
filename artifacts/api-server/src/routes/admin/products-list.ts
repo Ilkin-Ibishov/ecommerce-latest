@@ -1,3 +1,4 @@
+import type { Request } from "express";
 import { productsRouter as router } from "./products-router";
 import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { mapDbError, sendDbError } from "../../lib/db-error";
@@ -64,7 +65,7 @@ export interface AdminProductListItem {
   price: number;
   original_price: number | null;
   on_hand: number;
-  reserved_quantity: number;
+  reserved_quantity: number | null;
   variant_count: number;
   is_featured: boolean;
   is_on_sale: boolean;
@@ -102,7 +103,8 @@ export function mapAdminProductRow(row: RawAdminProductRow): AdminProductListIte
 }
 
 async function attachReservedQuantities(
-  admin: NonNullable<Express.Request["admin"]>,
+  req: Request,
+  admin: NonNullable<Request["admin"]>,
   rawRows: RawAdminProductRow[],
   items: AdminProductListItem[],
 ): Promise<AdminProductListItem[]> {
@@ -118,7 +120,10 @@ async function attachReservedQuantities(
     .from("product_variant_availability")
     .select("product_id, variant_id, reserved_quantity")
     .in("product_id", items.map((p) => p.id));
-  if (error || !Array.isArray(data)) return items;
+  if (error || !Array.isArray(data)) {
+    req.log.warn({ err: error }, "Failed to load reserved quantities for admin products list");
+    return items.map((item) => ({ ...item, reserved_quantity: null }));
+  }
 
   const reservedByProduct = new Map<string, number>();
   for (const row of data as Array<{ product_id?: string; variant_id?: string; reserved_quantity?: number | string | null }>) {
@@ -239,7 +244,7 @@ router.get("/admin/products", requireTeam, guard("GET /admin/products"), async (
       return;
     }
     const rawRows = (data ?? []) as unknown as RawAdminProductRow[];
-    const items = await attachReservedQuantities(admin, rawRows, rawRows.map(mapAdminProductRow));
+    const items = await attachReservedQuantities(req, admin, rawRows, rawRows.map(mapAdminProductRow));
     res.json({ products: items, total: count ?? items.length, page, pageSize });
     return;
   }
@@ -276,7 +281,7 @@ router.get("/admin/products", requireTeam, guard("GET /admin/products"), async (
   });
 
   const total = items.length;
-  const paged = await attachReservedQuantities(admin, data, items.slice(offset, offset + pageSize));
+  const paged = await attachReservedQuantities(req, admin, data, items.slice(offset, offset + pageSize));
   res.json({ products: paged, total, page, pageSize });
 });
 

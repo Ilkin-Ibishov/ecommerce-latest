@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
@@ -22,6 +22,12 @@ export function PriceCell({ productId, initialPrice, onSaved, readOnly = false }
   const [status, setStatus] = useState<string | null>(null);
   const savingRef = useRef(false);
 
+  useEffect(() => {
+    if (!status) return;
+    const timer = setTimeout(() => setStatus(null), 3000);
+    return () => clearTimeout(timer);
+  }, [status]);
+
   const save = async () => {
     if (savingRef.current) return;
     const trimmed = value.trim();
@@ -44,18 +50,24 @@ export function PriceCell({ productId, initialPrice, onSaved, readOnly = false }
     setSaving(true);
     setError(null);
     setStatus(null);
+    let logged = false;
     try {
       const res = await adminFetch(apiUrl(`/admin/products/${productId}/price`), {
         method: "PATCH",
         body: JSON.stringify({ price: newPrice }),
       });
       if (!res.ok) {
+        console.error("PriceCell update failed", { productId, status: res.status });
+        logged = true;
         throw new Error(t("Admin.StockCell.priceFailed"));
       }
       setEditing(false);
       onSaved(productId, newPrice);
       toast({ title: t("Admin.StockCell.priceSaved").replace("{price}", formatAzn(newPrice)) });
-    } catch {
+    } catch (err) {
+      if (!logged) {
+        console.error("PriceCell update failed", err);
+      }
       setValue(String(initialPrice));
       setEditing(false);
       setError(t("Admin.StockCell.priceFailed"));

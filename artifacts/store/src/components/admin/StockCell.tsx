@@ -18,7 +18,7 @@ const REASONS = [
 export function StockCell({ productId, initialStock, reserved = 0, variantCount, readOnly = false, onSaved }: {
   productId: string;
   initialStock: number;
-  reserved?: number;
+  reserved?: number | null;
   variantCount?: number;
   readOnly?: boolean;
   onSaved: (id: string, stock: number) => void;
@@ -36,16 +36,17 @@ export function StockCell({ productId, initialStock, reserved = 0, variantCount,
   // Bumped by cancel and by every edit (number or reason), so a save whose order check returns after either does nothing.
   const attempt = useRef(0);
 
-  const available = Math.max(0, initialStock - reserved);
-  const reservedNote = reserved > 0 ? (
+  const resolvedReserved = reserved ?? 0;
+  const available = Math.max(0, initialStock - resolvedReserved);
+  const reservedNote = resolvedReserved > 0 ? (
     <span
       title={t("Admin.StockCell.reservedTitle")
         .replace("{onHand}", String(initialStock))
-        .replace("{reserved}", String(reserved))
+        .replace("{reserved}", String(resolvedReserved))
         .replace("{available}", String(available))}
       className="text-[11px] font-normal text-muted-foreground whitespace-nowrap"
     >
-      {t("Admin.StockCell.reservedSub").replace("{count}", String(reserved))}
+      {t("Admin.StockCell.reservedSub").replace("{count}", String(resolvedReserved))}
     </span>
   ) : null;
 

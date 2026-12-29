@@ -118,7 +118,7 @@ export function ProductRow({ p, index, selected, editHref, canManage, canSetStoc
         <StockCell
           productId={p.id}
           initialStock={Number(p.on_hand ?? 0)}
-          reserved={Number(p.reserved_quantity ?? 0)}
+          reserved={p.reserved_quantity ?? null}
           variantCount={typeof p.variant_count === "number" ? p.variant_count : undefined}
           onSaved={onStockSaved}
           readOnly={!canSetStock}
