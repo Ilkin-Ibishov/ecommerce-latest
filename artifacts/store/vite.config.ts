@@ -67,7 +67,10 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          vendor: ["react", "react-dom"],
+          // react-dom/client and scheduler are separate entry points of react-dom: without them here,
+          // react-dom (~170 KB) landed in the app's entry chunk, so every deploy made visitors
+          // download it again.
+          vendor: ["react", "react-dom", "react-dom/client", "scheduler"],
           "vendor-query": ["@tanstack/react-query"],
           "vendor-icons": ["lucide-react"],
           "vendor-supabase": ["@supabase/supabase-js", "@supabase/ssr"],

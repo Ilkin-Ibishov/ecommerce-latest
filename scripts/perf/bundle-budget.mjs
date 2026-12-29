@@ -39,6 +39,31 @@ for (const [key, label, bytes] of rows) {
 }
 lines.push("", `Files: ${[...entry, ...preload, ...css].join(", ")}`);
 
+// Lazy pages: what opening one adds on top of the first load (its chunk and the chunks it imports
+// statically, from the Vite manifest; `vite build --manifest`).
+const manifestPath = join(dist, ".vite/manifest.json");
+if (budget.routes && existsSync(manifestPath)) {
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const initial = new Set([...entry, ...preload, ...css]);
+  lines.push("", "| Page (lazy) | adds gzip KB | Limit KB | |", "|---|---:|---:|---|");
+  for (const [src, limit] of Object.entries(budget.routes)) {
+    if (!manifest[src]) { lines.push(`| ${src} | missing | ${limit} | OVER |`); failed = true; continue; }
+    const files = new Set();
+    const walk = (key) => {
+      const m = manifest[key];
+      if (!m || files.has(m.file)) return;
+      files.add(m.file);
+      for (const c of m.css ?? []) files.add(c);
+      for (const i of m.imports ?? []) walk(i);
+    };
+    walk(src);
+    const bytes = sum([...files].filter((f) => !initial.has(f)));
+    const over = kb(bytes) > limit;
+    failed ||= over;
+    lines.push(`| ${src} | ${kb(bytes)} | ${limit} | ${over ? "OVER" : "ok"} |`);
+  }
+}
+
 // Biggest parts of the entry chunk, by minified bytes attributed through its source map.
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 function decodeSegment(s) {

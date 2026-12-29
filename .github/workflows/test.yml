@@ -121,7 +121,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build store with source maps
-        run: pnpm --filter @workspace/store run build --sourcemap
+        run: pnpm --filter @workspace/store run build --sourcemap --manifest
 
       - name: Check bundle budget
         run: node scripts/perf/bundle-budget.mjs

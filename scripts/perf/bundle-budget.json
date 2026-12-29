@@ -1,5 +1,14 @@
 {
   "entryJsGzipKb": 150,
   "initialJsGzipKb": 235,
-  "cssGzipKb": 32
+  "cssGzipKb": 32,
+  "routes": {
+    "src/pages/admin/AdminLayout.tsx": 999,
+    "src/pages/admin/DashboardPage.tsx": 999,
+    "src/pages/admin/CounterPage.tsx": 999,
+    "src/pages/admin/ProductsPage.tsx": 999,
+    "src/pages/admin/OrdersPage.tsx": 999,
+    "src/pages/storefront/ProductPage.tsx": 999,
+    "src/pages/storefront/CheckoutPage.tsx": 999
+  }
 }
