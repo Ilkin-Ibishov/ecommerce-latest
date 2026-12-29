@@ -25,7 +25,7 @@ export default function DashboardPage() {
   const [reloadNonce, setReloadNonce] = useState(0);
   const dateRange = useMemo(() => getDateRange("thisMonth"), []);
   const {
-    loading, loadError, kpis, recentOrders, lowStockSignals, signals, agedOrderHoldsCount, signalsFailed, signalsLoading,
+    loading, loadError, kpis, recentOrders, lowStockSignals, signals, agedOrderHoldsCount, signalsFailed, lowStockFailed, signalsLoading,
   } = useDashboardData(t, dateRange, reloadNonce);
   const sales = useTodaySales(reloadNonce);
   // Pul v2: the same "Sizdən gözləyir" cards as the money page (an open till, cash a courier holds, a debt over its limit).
@@ -35,7 +35,7 @@ export default function DashboardPage() {
     () => buildQueue(t, kpis, recentOrders, signals, lowStockSignals, agedOrderHoldsCount, locale),
     [t, kpis, recentOrders, signals, lowStockSignals, agedOrderHoldsCount, locale],
   );
-  const lowStock = lowStockOnlyCount(signals, lowStockSignals);
+  const lowStock = signalsLoading || lowStockFailed ? null : lowStockOnlyCount(lowStockSignals);
 
   return (
     <div className="flex flex-col gap-8 md:gap-10">

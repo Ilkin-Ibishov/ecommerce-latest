@@ -155,10 +155,7 @@ describe("Issue #753 UI fixes", () => {
       { variant_id: "v-o2", product_id: "p-o2", product_title: "Out 2", variant_sku: "O2", available_quantity: 0, threshold: 5, status: "out" as const },
       { variant_id: "v-l1", product_id: "p-l1", product_title: "Low 1", variant_sku: "L1", available_quantity: 2, threshold: 5, status: "low" as const },
     ];
-    const tileCount = lowStockOnlyCount(
-      { low_stock_count: 3, out_of_stock_count: 2, dead_stock_count: 0, reorder_suggestions_count: 0 },
-      signalVariants,
-    );
+    const tileCount = lowStockOnlyCount(signalVariants);
     expect(tileCount).toBe(1);
 
     const tileLoc = memoryLocation({ path: "/admin" });

@@ -21,6 +21,7 @@ interface SignalsPayload {
   signals: SignalsSummary | null;
   lowStockSignals: LowStockSignalVariant[];
   signalsFailed: boolean;
+  lowStockFailed: boolean;
 }
 
 export function useDashboardData(
@@ -79,6 +80,7 @@ export function useDashboardData(
           adminFetch(apiUrl("/admin/inventory/signals/low-stock"), { signal }),
         ]);
         const signalsFailed = !sigRes?.ok;
+        const lowStockFailed = !lowRes?.ok;
         const signals = sigRes?.ok ? ((await sigRes.json()) as SignalsSummary) : null;
         let lowStockSignals: LowStockSignalVariant[] = [];
         if (lowRes?.ok) {
@@ -87,9 +89,9 @@ export function useDashboardData(
             lowStockSignals = lowData.variants;
           }
         }
-        return { signals, lowStockSignals, signalsFailed };
+        return { signals, lowStockSignals, signalsFailed, lowStockFailed };
       } catch {
-        return { signals: null, lowStockSignals: [], signalsFailed: true };
+        return { signals: null, lowStockSignals: [], signalsFailed: true, lowStockFailed: true };
       }
     },
     staleTime: DASHBOARD_SWR_STALE_MS,
@@ -138,6 +140,7 @@ export function useDashboardData(
     signals: signalsQuery.data?.signals ?? null,
     agedOrderHoldsCount: agedHoldsQuery.data ?? 0,
     signalsFailed: signalsQuery.data?.signalsFailed ?? false,
+    lowStockFailed: signalsQuery.data?.lowStockFailed ?? false,
     signalsLoading: signalsQuery.isPending,
   };
 }

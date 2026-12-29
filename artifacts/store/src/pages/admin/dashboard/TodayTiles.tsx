@@ -35,7 +35,7 @@ interface TodayTilesProps {
   yesterday: DaySales | null;
   loading: boolean;
   failed: boolean;
-  lowStockCount: number;
+  lowStockCount: number | null;
 }
 
 /** Three numbers for the top of Bu gün: sales today, the sales count, and products low on stock. */
@@ -93,7 +93,7 @@ export function TodayTiles({ today, yesterday, loading, failed, lowStockCount }:
 
       <Link href="/admin/inventory?filter=low_stock" className={cn(TILE, "flex min-h-[116px] flex-col gap-1.5 py-4 transition-colors hover:bg-muted")}>
         <span className={label}>{t("Admin.Dashboard.tileLowStock")}</span>
-        <span className={value}>{lowStockCount}</span>
+        <span className={value}>{lowStockCount ?? "—"}</span>
       </Link>
     </div>
   );
