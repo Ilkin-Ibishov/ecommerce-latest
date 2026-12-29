@@ -24,10 +24,10 @@ export function ModuleHeader({ route, setActionsSlot, setSubtitleSlot }: {
   const action = module.action && routePath(module.action.href) !== tab.href ? module.action : undefined;
   return (
     <header className="d-rise mb-4 space-y-2">
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-4 md:border-b md:border-border">
+      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-x-4 md:gap-y-2 md:border-b md:border-border">
         <div className="flex items-end justify-between gap-3 md:contents">
           <h1 className={cn(PAGE_TITLE_CLASS, "md:sr-only")}>{t(module.labelKey)}</h1>
-          <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end md:order-2 md:pb-1.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end md:order-2 md:pb-1.5">
             <div ref={setActionsSlot} className="contents" />
             {action && (
               <Link href={action.href} className={dButtonVariants({ size: "sm" })}>
