@@ -4,14 +4,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, screen, cleanup } from "@testing-library/react";
 
-const PHONE = "+994501234567";
 const m = vi.hoisted(() => {
+  const phone = "+994501234567";
   const auth = {
     token: "tok" as string | null,
     listeners: new Set<(event: string, session: unknown) => void>(),
   };
   const updateProfile = vi.fn(async () => true);
   return {
+    phone,
     auth,
     updateProfile,
     cart: {
@@ -29,7 +30,7 @@ const m = vi.hoisted(() => {
     },
     delivery: { cities: [], hasMethods: false, methods: [] as unknown[], loading: false, failed: false },
     feeResult: { fee: 5, remaining: null },
-    profileResult: { profile: { full_name: "Aysel", phone: PHONE }, updateProfile },
+    profileResult: { profile: { full_name: "Aysel", phone }, updateProfile },
     supabase: {
       auth: {
         getUser: async () => ({ data: { user: auth.token ? { id: "u-1" } : null } }),
@@ -68,7 +69,7 @@ const fetchMock = vi.fn(async (url: string) => {
         order_number: 1001,
         total: 55,
         delivery_fee: 5,
-        customer_phone: PHONE,
+        customer_phone: m.phone,
       }),
     };
   }
