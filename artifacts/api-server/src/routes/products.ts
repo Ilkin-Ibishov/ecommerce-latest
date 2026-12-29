@@ -52,21 +52,22 @@ router.post("/products/prices", platformStatus("storefront_read"), validate(GetP
   const { product_ids } = req.validatedBody as z.infer<typeof GetProductPricesBody>;
 
   const admin = storeDb(req);
-  const { data, error: prodErr } = await admin
-    .from("products")
-    .select("id, price, stock, slug, product_variants(id, price, is_default, track_stock, archived_at)")
-    .in("id", product_ids)
-    // #658: a hidden or archived product gets no price, so the cart treats it as no longer sold.
-    .eq("status", "active");
+  const [{ data, error: prodErr }, { data: availRows, error: availErr }] = await Promise.all([
+    admin
+      .from("products")
+      .select("id, price, stock, slug, product_variants(id, price, is_default, track_stock, archived_at)")
+      .in("id", product_ids)
+      // #658: a hidden or archived product gets no price, so the cart treats it as no longer sold.
+      .eq("status", "active"),
+    (admin as any)
+      .from("product_variant_public_availability")
+      .select("variant_id, product_id, available_quantity")
+      .in("product_id", product_ids),
+  ]);
   if (prodErr) {
     sendDbError(req, res, prodErr, { logMessage: "Failed to fetch product prices" });
     return;
   }
-
-  const { data: availRows, error: availErr } = await (admin as any)
-    .from("product_variant_public_availability")
-    .select("variant_id, product_id, available_quantity")
-    .in("product_id", product_ids);
   if (availErr) {
     sendDbError(req, res, availErr, { logMessage: "Failed to fetch product availability" });
     return;
@@ -152,21 +153,22 @@ router.get("/products/:id/related", platformStatus("storefront_read"), async (re
 
   const productIds = [...new Set(siblingLinks.map((p) => p.product_id))].slice(0, 8);
 
-  const { data: products } = await admin
-    .from("products")
-    .select("id, slug, price, original_price, stock, is_on_sale, is_deal_of_day, brand, product_images(*), product_translations(*)")
-    .in("id", productIds)
-    .eq("status", "active")
-    .gt("price", 0)
-    .order("sort_order")
-    .limit(8);
-
-  if (products && products.length > 0) {
-    const { data: availRows } = await (admin as any)
+  const [{ data: products }, { data: availRows }] = await Promise.all([
+    admin
+      .from("products")
+      .select("id, slug, price, original_price, stock, is_on_sale, is_deal_of_day, brand, product_images(*), product_translations(*)")
+      .in("id", productIds)
+      .eq("status", "active")
+      .gt("price", 0)
+      .order("sort_order")
+      .limit(8),
+    (admin as any)
       .from("product_variant_public_availability")
       .select("product_id, available_quantity")
-      .in("product_id", productIds);
+      .in("product_id", productIds),
+  ]);
 
+  if (products && products.length > 0) {
     const availMap = new Map<string, number | null>();
     for (const row of availRows ?? []) {
       const cur = availMap.get(row.product_id);
