@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "wouter";
 import { ArrowRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAmount, formatAzn } from "@/lib/format-money";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { INSTALLMENTS_ENABLED, INSTALLMENT_MONTHS } from "@/lib/features";
 import { PriceText } from "@/components/storefront/product-card/PriceText";
@@ -77,12 +78,12 @@ export function DealOfDayCard({ deal, locale }: { deal: DealProduct; locale: str
               <PriceText price={deal.price} fromPrice={deal.fromPrice} />
             </p>
             {onSale && (
-              <p className="text-base text-subtle line-through">{Number(deal.original_price).toFixed(2)} AZN</p>
+              <p className="text-base text-subtle line-through">{formatAzn(deal.original_price)}</p>
             )}
           </div>
           {INSTALLMENTS_ENABLED && (
             <p className="text-sm text-muted-foreground">
-              {t("ProductCard.installment").replace("{amount}", (deal.price / INSTALLMENT_MONTHS).toFixed(2)).replace("{months}", String(INSTALLMENT_MONTHS))}
+              {t("ProductCard.installment").replace("{amount}", formatAmount(deal.price / INSTALLMENT_MONTHS)).replace("{months}", String(INSTALLMENT_MONTHS))}
             </p>
           )}
           <div className="flex flex-col gap-2">

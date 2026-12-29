@@ -1,4 +1,5 @@
 import { formatPhone, isValidPhone } from "@/components/auth/login-flow";
+import { formatAmount, formatAzn } from "@/lib/format-money";
 
 /** #287: what the buyer fills in when the order is a gift (docs/archive/design-notes/gift-flow-287.md). */
 export interface GiftForm {
@@ -76,10 +77,9 @@ export function orderAmountChip(
   t: (key: string) => string,
   opts: { giftPayer: "sender" | "recipient" | null | undefined; feeKnown: boolean; total: number },
 ): string {
-  const amount = Number(opts.total).toFixed(2);
   const giftFeeLater = opts.giftPayer != null && !opts.feeKnown;
   if (giftFeeLater || opts.giftPayer === "sender") {
-    return `${t(giftFeeLater ? "Checkout.goodsTotal" : "StoreBuy.gift.paySenderTitle")}: ${amount} AZN`;
+    return `${t(giftFeeLater ? "Checkout.goodsTotal" : "StoreBuy.gift.paySenderTitle")}: ${formatAzn(opts.total)}`;
   }
-  return t("StoreBuy.checkout.payOnDeliveryChip").replace("{amount}", amount);
+  return t("StoreBuy.checkout.payOnDeliveryChip").replace("{amount}", formatAmount(opts.total));
 }

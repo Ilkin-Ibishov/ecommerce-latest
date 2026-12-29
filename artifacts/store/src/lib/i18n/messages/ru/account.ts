@@ -89,7 +89,7 @@ Profile: {
   orderDiscount: "Скидка:",
 },
 LoginModal: {
-  signInWithWhatsApp: "Войти через WhatsApp",
+  signInWithWhatsApp: "Войти",
   phoneDescription: "Введите номер телефона и пароль.",
   sendCode: "Отправить код",
   sending: "Отправка...",

@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
 import { getHeroImageAttrs } from "@/lib/image-proxy";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAzn } from "@/lib/format-money";
 import { cn } from "@/lib/utils";
 import { HeroControls } from "@/components/storefront/home/HeroControls";
 import type { HomeBanner } from "@/components/storefront/home/useHomeData";
@@ -174,7 +175,7 @@ export default function HeroCarousel({ locale, spotlight, banners: bannersProp }
               className="d-press absolute bottom-4 left-4 flex max-w-[calc(100%-2rem)] flex-col gap-0.5 rounded-[10px] bg-background/90 px-3.5 py-2.5 text-sm backdrop-blur-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:bottom-5 md:left-5"
             >
               <strong className="truncate font-semibold text-foreground">{spotlight.title}</strong>
-              <span className="tabular-nums text-text-2">{Number(spotlight.price).toFixed(2)} AZN</span>
+              <span className="tabular-nums text-text-2">{formatAzn(spotlight.price)}</span>
             </Link>
           </>
         ) : (

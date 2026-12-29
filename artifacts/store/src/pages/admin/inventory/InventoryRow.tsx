@@ -45,20 +45,20 @@ export function InventoryRow({ p, index, seesValue, canSetStock, canOpenProduct,
           </div>
           <div className="min-w-0">
             {canOpenProduct ? (
-              <Link href={`/admin/products/${p.id}/edit`} className="d-link line-clamp-1 max-w-[260px] font-medium text-foreground">
+              <Link href={`/admin/products/${p.id}/edit`} className="d-link line-clamp-1 max-w-[220px] xl:max-w-[260px] font-medium text-foreground">
                 {p.title}
               </Link>
             ) : (
-              <span className="line-clamp-1 max-w-[260px] font-medium text-foreground">{p.title}</span>
+              <span className="line-clamp-1 max-w-[220px] xl:max-w-[260px] font-medium text-foreground">{p.title}</span>
             )}
-            <p className="text-xs text-muted-foreground">
+            <p className="max-w-[220px] xl:max-w-[260px] truncate text-xs text-muted-foreground">
               <span className="font-mono">{p.sku ?? "—"}</span>
               {p.brand && <> · {p.brand}</>}
             </p>
           </div>
         </div>
       </td>
-      <td data-label={t("Admin.Inventory.colPrice")} className={cn(D_TD, "text-right tabular-nums")}>{formatMoney(p.price)}</td>
+      <td data-label={t("Admin.Inventory.colPrice")} className={cn(D_TD, "whitespace-nowrap text-right tabular-nums")}>{formatMoney(p.price)}</td>
       <td data-label={t("Admin.Inventory.colOnHand")} className={cn(D_TD, "text-right")}>
         <StockCell
           productId={p.id}
@@ -68,7 +68,7 @@ export function InventoryRow({ p, index, seesValue, canSetStock, canOpenProduct,
           onSaved={onStockSaved}
         />
       </td>
-      <td data-label={t("Admin.Inventory.colReserved")} className={cn(D_TD, "admin-col-secondary text-right tabular-nums text-muted-foreground")}>
+      <td data-label={t("Admin.Inventory.colReserved")} className={cn(D_TD, "admin-col-secondary whitespace-nowrap text-right tabular-nums text-muted-foreground")}>
         {p.reserved_quantity}
       </td>
       <td data-label={t("Admin.Inventory.colAvailable")} className={cn(D_TD, "text-right")}>
@@ -89,7 +89,7 @@ export function InventoryRow({ p, index, seesValue, canSetStock, canOpenProduct,
       {seesValue && (
         <td
           data-label={filter === "not_selling" ? t("Admin.Inventory.capitalTiedUp") : t("Admin.Inventory.colValue")}
-          className={cn(D_TD, "text-right tabular-nums text-muted-foreground")}
+          className={cn(D_TD, "whitespace-nowrap text-right tabular-nums text-muted-foreground")}
         >
           {filter === "not_selling" && deadInfo?.capital_tied_up !== undefined
             ? formatMoney(deadInfo.capital_tied_up)

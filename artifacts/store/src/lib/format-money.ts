@@ -19,14 +19,19 @@ export function toAmount(value: number | string | null | undefined): number | nu
   return Number.isFinite(n) ? n : null;
 }
 
-export function formatAzn(value: number | string | null | undefined): string {
+export function formatAmount(value: number | string | null | undefined): string {
   const n = toAmount(value);
   if (n === null) return MONEY_EMPTY;
   // Round half away from zero on the qəpik, and never print "-0.00".
   // toPrecision(15) drops float noise first, so 1.005 (stored as 1.00499…) rounds to 1.01.
   const cents = Math.round(Number((Math.abs(n) * 100).toPrecision(15)));
   const sign = n < 0 && cents !== 0 ? "-" : "";
-  return `${sign}${groupThousands((cents / 100).toFixed(2))} AZN`;
+  return `${sign}${groupThousands((cents / 100).toFixed(2))}`;
+}
+
+export function formatAzn(value: number | string | null | undefined): string {
+  const formatted = formatAmount(value);
+  return formatted === MONEY_EMPTY ? MONEY_EMPTY : `${formatted} AZN`;
 }
 
 /** Thousands separator for display: a no-break space between groups of three ("1234567.89" → "1 234 567.89"). */
