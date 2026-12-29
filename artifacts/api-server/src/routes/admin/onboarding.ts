@@ -1,12 +1,12 @@
 /**
  * GET /api/admin/onboarding: the owner's first-steps checklist (issue #260, design note s15-plans-and-trial §8).
  * Read only; each step is worked out from what the store already has, nothing is stored.
- * Steps: a first product, a WhatsApp sender, delivery methods (built in S10, until then "not_available"),
- * and the store being live. The screen that shows it waits for slice P.
+ * Steps: a first product, a WhatsApp sender, delivery methods, and the store being live.
  */
 import { Router, type IRouter, type Request, type Response } from "express";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { storeIdOf } from "../../lib/store-scope";
+import type { DbHandle } from "../../lib/store-db";
 import { sendInternalError } from "../../lib/db-error";
 import { getMaskedState } from "../../lib/messaging-credentials";
 import { countPlanUsage, loadPlanState, loadStorePlan } from "../../lib/platform/plan-io";
@@ -21,8 +21,18 @@ export type StepReason = "paused" | "platform";
 export interface OnboardingInput {
   products: number;
   whatsappConfigured: boolean;
+  hasDeliveryMethod: boolean;
   storeStatus: string | null;
   paused: boolean;
+}
+
+export async function hasActiveDeliveryMethod(db: DbHandle): Promise<boolean> {
+  const { count, error } = await db
+    .from("delivery_methods")
+    .select("id", { count: "exact", head: true })
+    .eq("is_active", true);
+  if (error) throw error;
+  return (count ?? 0) > 0;
 }
 
 export function onboardingSteps(input: OnboardingInput): Array<{ id: string; status: StepStatus; reason?: StepReason }> {
@@ -30,7 +40,7 @@ export function onboardingSteps(input: OnboardingInput): Array<{ id: string; sta
   return [
     { id: "first_product", status: input.products > 0 ? "done" : "todo" },
     { id: "whatsapp_sender", status: input.whatsappConfigured ? "done" : "todo" },
-    { id: "delivery_methods", status: "not_available" },
+    { id: "delivery_methods", status: input.hasDeliveryMethod ? "done" : "todo" },
     live
       ? { id: "store_live", status: "done" }
       : { id: "store_live", status: "todo", reason: input.storeStatus === "active" ? "paused" : "platform" },
@@ -40,15 +50,17 @@ export function onboardingSteps(input: OnboardingInput): Array<{ id: string; sta
 router.get("/admin/onboarding", requireAdmin, async (req: Request, res: Response): Promise<void> => {
   const storeId = storeIdOf(req);
   try {
-    const [products, whatsapp, rec, plan] = await Promise.all([
+    const [products, whatsapp, hasDeliveryMethod, rec, plan] = await Promise.all([
       countPlanUsage(storeId, "products"),
       getMaskedState(storeId),
+      hasActiveDeliveryMethod(req.admin!),
       loadStorePlan(storeId),
       loadPlanState(storeId),
     ]);
     const steps = onboardingSteps({
       products,
       whatsappConfigured: whatsapp.configured,
+      hasDeliveryMethod,
       storeStatus: rec?.store.status ?? null,
       paused: plan.state === "paused",
     });

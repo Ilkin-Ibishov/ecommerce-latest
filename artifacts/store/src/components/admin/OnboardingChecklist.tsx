@@ -1,6 +1,5 @@
 /**
  * Getting started checklist on the dashboard (S15, bible §7). Hidden once every step that exists is done.
- * Delivery methods come with a later slice, so that step shows as coming soon.
  */
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
@@ -13,6 +12,7 @@ import { loadOnboarding } from "@/lib/admin-plan";
 const LINKS: Record<string, string> = {
   first_product: "/admin/products/new",
   whatsapp_sender: "/admin/settings",
+  delivery_methods: "/admin/settings?tab=delivery",
   store_live: "/admin/plan",
 };
 

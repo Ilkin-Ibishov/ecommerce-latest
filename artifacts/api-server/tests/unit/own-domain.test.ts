@@ -105,18 +105,18 @@ describe("own domain helpers", () => {
 });
 
 describe("onboarding checklist", () => {
-  it("marks steps from what the store has; delivery waits for S10", () => {
-    expect(onboardingSteps({ products: 0, whatsappConfigured: false, storeStatus: "provisioning", paused: false })).toEqual([
+  it("marks steps from what the store has", () => {
+    expect(onboardingSteps({ products: 0, whatsappConfigured: false, hasDeliveryMethod: false, storeStatus: "provisioning", paused: false })).toEqual([
       { id: "first_product", status: "todo" },
       { id: "whatsapp_sender", status: "todo" },
-      { id: "delivery_methods", status: "not_available" },
+      { id: "delivery_methods", status: "todo" },
       { id: "store_live", status: "todo", reason: "platform" },
     ]);
-    const live = onboardingSteps({ products: 3, whatsappConfigured: true, storeStatus: "active", paused: false });
-    expect(live.map((s) => s.status)).toEqual(["done", "done", "not_available", "done"]);
-    expect(onboardingSteps({ products: 3, whatsappConfigured: true, storeStatus: "active", paused: true })[3]).toEqual({ id: "store_live", status: "todo", reason: "paused" });
-    expect(onboardingSteps({ products: 3, whatsappConfigured: true, storeStatus: "suspended", paused: false })[3]).toEqual({ id: "store_live", status: "todo", reason: "platform" });
+    const live = onboardingSteps({ products: 3, whatsappConfigured: true, hasDeliveryMethod: true, storeStatus: "active", paused: false });
+    expect(live.map((s) => s.status)).toEqual(["done", "done", "done", "done"]);
+    expect(onboardingSteps({ products: 3, whatsappConfigured: true, hasDeliveryMethod: true, storeStatus: "active", paused: true })[3]).toEqual({ id: "store_live", status: "todo", reason: "paused" });
+    expect(onboardingSteps({ products: 3, whatsappConfigured: true, hasDeliveryMethod: true, storeStatus: "suspended", paused: false })[3]).toEqual({ id: "store_live", status: "todo", reason: "platform" });
     // Renewing does not open a store the platform closed, so a closed and paused store still says "platform".
-    expect(onboardingSteps({ products: 3, whatsappConfigured: true, storeStatus: "suspended", paused: true })[3]).toEqual({ id: "store_live", status: "todo", reason: "platform" });
+    expect(onboardingSteps({ products: 3, whatsappConfigured: true, hasDeliveryMethod: true, storeStatus: "suspended", paused: true })[3]).toEqual({ id: "store_live", status: "todo", reason: "platform" });
   });
 });

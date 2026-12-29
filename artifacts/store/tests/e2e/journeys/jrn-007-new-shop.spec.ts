@@ -7,7 +7,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "../../helpers/journey-test";
 import { generatePhone } from "../../../../api-server/tests/helpers/isolation";
-import { apiAs, bindStore, knownBug, useSession } from "../../helpers/journey-store";
+import { apiAs, bindStore, useSession } from "../../helpers/journey-store";
 import { createSignedUpStore, confirmPlanPayment, openLanding, type SignedUpStore } from "../../helpers/journey-signup";
 import { formatDate } from "../../../src/lib/format-date";
 
@@ -101,8 +101,7 @@ test.describe("JRN-007 new shop: trial, set-up, plan payment", () => {
       await page.goto("/admin");
       await expect(checklistItem(page, "Add your first product")).toContainText("Done");
       await expect(checklistItem(page, "The store is open")).toContainText("Done");
-      // The case expects the delivery step to tick too; the API keeps it "not_available".
-      await knownBug("#822", () => expect(checklistItem(page, "Delivery methods")).toContainText("Done", { timeout: 2_000 }));
+      await expect(checklistItem(page, "Delivery methods")).toContainText("Done");
     });
 
     await test.step("3. Open the shop's storefront address", async () => {
