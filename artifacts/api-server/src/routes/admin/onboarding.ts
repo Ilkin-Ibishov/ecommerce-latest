@@ -8,8 +8,9 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { storeIdOf } from "../../lib/store-scope";
 import type { DbHandle } from "../../lib/store-db";
 import { sendInternalError } from "../../lib/db-error";
+import { planState } from "../../lib/platform/plan-state";
 import { getMaskedState } from "../../lib/messaging-credentials";
-import { countPlanUsage, loadPlanState, loadStorePlan } from "../../lib/platform/plan-io";
+import { countPlanUsage, loadStorePlan } from "../../lib/platform/plan-io";
 
 const router: IRouter = Router();
 
@@ -50,13 +51,13 @@ export function onboardingSteps(input: OnboardingInput): Array<{ id: string; sta
 router.get("/admin/onboarding", requireAdmin, async (req: Request, res: Response): Promise<void> => {
   const storeId = storeIdOf(req);
   try {
-    const [products, whatsapp, hasDeliveryMethod, rec, plan] = await Promise.all([
+    const [products, whatsapp, hasDeliveryMethod, rec] = await Promise.all([
       countPlanUsage(storeId, "products"),
       getMaskedState(storeId),
       hasActiveDeliveryMethod(req.admin!),
       loadStorePlan(storeId),
-      loadPlanState(storeId),
     ]);
+    const plan = planState(rec?.store ?? { trial_ends_at: null }, rec?.invoices ?? [], new Date());
     const steps = onboardingSteps({
       products,
       whatsappConfigured: whatsapp.configured,
