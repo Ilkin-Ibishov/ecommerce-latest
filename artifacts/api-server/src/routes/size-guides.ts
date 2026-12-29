@@ -1,19 +1,13 @@
 import { Router, type IRouter } from "express";
 import { storeDb } from "../lib/store-db";
-import { param } from "../lib/param";
+import { isUuid, param } from "../lib/param";
+import { sendDbError } from "../lib/db-error";
+import { setPublicStorefrontCache } from "../lib/public-cache";
 
 const router: IRouter = Router();
 
 const SUPPORTED_LOCALES = ["az", "ru", "en"] as const;
 type Locale = (typeof SUPPORTED_LOCALES)[number];
-
-interface SizeGuideRow {
-  category_id: string;
-  headers: string[];
-  rows: Array<string[]>;
-  measurement_unit: "cm" | "inches";
-  updated_at: string;
-}
 
 /** Localized header mappings keyed by locale */
 const LOCALIZED_HEADERS: Record<Locale, Record<string, string>> = {
@@ -34,39 +28,52 @@ function localizeHeaders(headers: string[], locale: Locale): string[] {
 
 /**
  * GET /api/size-guides/:categoryId
- * Public endpoint — returns size guide data for a given category.
+ * Public endpoint — returns size guide data for a given category,
+ * or 200 null when the category has no size guide (so PDPs avoid 404s).
  * Accepts optional ?locale query parameter for localized headers.
- * Returns SizeGuideResponse shape or 404 if no size guide exists for the category.
  */
 router.get("/size-guides/:categoryId", async (req, res): Promise<void> => {
-  const supabase = storeDb(req);
-  const raw = param(req, "categoryId");
-  const categoryId = raw;
+  const categoryId = param(req, "categoryId");
+  if (!isUuid(categoryId)) {
+    res.status(400).json({ error: "Invalid category id" });
+    return;
+  }
 
-  const localeParam = (req.query.locale as string) ?? "az";
+  const localeParam = typeof req.query.locale === "string" ? req.query.locale : "az";
   const locale: Locale = SUPPORTED_LOCALES.includes(localeParam as Locale)
     ? (localeParam as Locale)
     : "az";
 
-  const { data, error } = await (supabase as any)
+  const supabase = storeDb(req);
+  const { data, error } = await supabase
     .from("size_guides")
     .select("category_id, headers, rows, measurement_unit, updated_at")
     .eq("category_id", categoryId)
-    .single();
+    .maybeSingle();
 
-  if (error || !data) {
-    res.status(404).json({ error: "Size guide not found" });
+  if (error) {
+    sendDbError(req, res, error, { logMessage: "Failed to fetch size guide" });
     return;
   }
 
-  const guide = data as SizeGuideRow;
+  setPublicStorefrontCache(res);
+
+  if (!data) {
+    res.json(null);
+    return;
+  }
+
+  const headers = Array.isArray(data.headers) ? data.headers.map(String) : [];
+  const rows = Array.isArray(data.rows)
+    ? data.rows.map((row) => (Array.isArray(row) ? row.map(String) : []))
+    : [];
 
   res.json({
-    category_id: guide.category_id,
-    headers: localizeHeaders(guide.headers, locale),
-    rows: guide.rows,
-    measurement_unit: guide.measurement_unit,
-    updated_at: guide.updated_at,
+    category_id: data.category_id,
+    headers: localizeHeaders(headers, locale),
+    rows,
+    measurement_unit: data.measurement_unit,
+    updated_at: data.updated_at,
   });
 });
 
