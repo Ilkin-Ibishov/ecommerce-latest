@@ -4,6 +4,7 @@
  */
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+import { formatDisplayDate } from "@/lib/az-dates";
 import { canReject, type PendingPlanInvoice } from "@/lib/platform/plan-payments";
 
 export type RowAction = "confirm" | "reject";
@@ -14,9 +15,7 @@ const PRIMARY = "bg-primary text-primary-foreground hover:bg-primary/90";
 const QUIET = "border border-border hover:bg-muted";
 
 export function formatWhen(iso: string | null, locale?: string): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
+  return formatDisplayDate(iso, locale ?? "en", { year: true, time: true, shortMonth: true });
 }
 
 export const money = (inv: PendingPlanInvoice): string => `${Number(inv.amount).toFixed(2)} ${inv.currency}`;

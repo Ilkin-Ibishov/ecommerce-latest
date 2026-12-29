@@ -1,7 +1,7 @@
 import { usePageTitle } from "@/lib/usePageTitle";
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "wouter";
-import { dateLocaleFor } from "@/lib/format-date";
+import { formatDisplayDate } from "@/lib/az-dates";
 import { useI18n } from "@/lib/i18n/context";
 import { apiUrl } from "@/lib/api";
 import { userFetch } from "@/lib/user-fetch";
@@ -38,6 +38,7 @@ interface OrderData extends OrderSchedule {
   delivery_address: string;
   /** #500: null for an order placed without details. */
   address_details?: Partial<Record<"building" | "entrance" | "floor" | "apartment" | "landmark", string | null>> | null;
+  notes?: string | null;
   total_azn: number;
   discount_azn: number;
   delivery_fee_azn?: number | null;
@@ -62,16 +63,6 @@ const STATUS_HEADLINE: Record<string, string> = {
   refused_at_delivery: "StoreBuy.track.head.refused",
 };
 
-function formatDate(dateStr: string, locale: string): string {
-  const dateLocale = dateLocaleFor(locale);
-  const date = new Date(dateStr);
-  return date.toLocaleDateString(dateLocale, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
-
 function getDeliveryMessage(
   status: string,
   history: StatusHistoryEntry[],
@@ -86,15 +77,7 @@ function getDeliveryMessage(
     case "delivered": {
       const deliveredEntry = history.find((h) => h.new_status === "delivered");
       if (deliveredEntry) {
-        const dateLocale = dateLocaleFor(locale);
-        const date = new Date(deliveredEntry.changed_at);
-        const formatted = date.toLocaleDateString(dateLocale, {
-          year: "numeric",
-          month: "long",
-          day: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        });
+        const formatted = formatDisplayDate(deliveredEntry.changed_at, locale, { year: true, time: true });
         return `${t("OrderTracking.deliveredAt")} ${formatted}`;
       }
       return t("OrderTracking.delivered");
@@ -212,7 +195,7 @@ export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPage
           </h1>
           {deliveryMessage && <p className="text-base leading-relaxed text-muted-foreground">{deliveryMessage}</p>}
           <div className="flex flex-wrap gap-2 pt-1 text-sm text-ink">
-            <span className="rounded-full bg-secondary px-3 py-1.5">{formatDate(order.created_at, locale)}</span>
+            <span className="rounded-full bg-secondary px-3 py-1.5">{formatDisplayDate(order.created_at, locale, { year: true })}</span>
             <span className="tabular rounded-full bg-secondary px-3 py-1.5">
               {orderAmountChip(t, { giftPayer: order.gift_payer, feeKnown, total: order.total_azn })}
             </span>

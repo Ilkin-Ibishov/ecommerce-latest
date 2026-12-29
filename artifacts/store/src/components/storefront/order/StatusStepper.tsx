@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { dateLocaleFor } from "@/lib/format-date";
+import { formatDisplayDate } from "@/lib/az-dates";
 import {
   deriveStepStates,
   stepIndexFor,
@@ -19,14 +19,7 @@ export interface StatusStepperProps {
 }
 
 function formatTimestamp(changedAt: string, locale: string): string {
-  const dateLocale = dateLocaleFor(locale);
-  const date = new Date(changedAt);
-  return date.toLocaleDateString(dateLocale, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatDisplayDate(changedAt, locale, { time: true, shortMonth: true });
 }
 
 function StepDot({ state }: { state: StepState }) {
