@@ -79,7 +79,7 @@ export default {
     howRequired: "Mağazadan götürmə və ya çatdırılma seçin.",
     whenLegend: "Nə vaxt istəyirsiniz?",
     asap: "Mümkün qədər tez",
-    pickDay: "Günü seçim",
+    pickDay: "Gün seçin",
     dayLabel: "Gün",
     whenRequired: "Nə vaxt istədiyinizi seçin.",
     dayRequired: "Günü seçin.",
