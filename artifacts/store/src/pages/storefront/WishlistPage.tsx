@@ -117,11 +117,14 @@ export default function WishlistPage({ locale }: { locale: string }) {
     if (!Number.isFinite(price) || price <= 0) return;
     const sortedImgs = [...(product.product_images ?? [])].sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
     const title = getTranslatedField(product.product_translations, locale, "title", "Product");
+    const originalPrice = product.original_price != null ? Number(product.original_price) : null;
+    const onSale = product.fromPrice == null && originalPrice != null && originalPrice > price;
     const added = addItem({
       product_id: product.id,
       slug: product.slug,
       title,
       price,
+      ...(onSale ? { original_price: originalPrice } : {}),
       image: sortedImgs[0]?.url ?? null,
     });
     if (added) {

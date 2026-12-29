@@ -75,7 +75,7 @@ export default function ProductCard({
       return;
     }
     if (!productId || outOfStock || !hasValidPrice) return;
-    if (addItem({ product_id: productId, slug, title, price, image }, 1)) {
+    if (addItem({ product_id: productId, slug, title, price, ...(onSale ? { original_price: Number(originalPrice) } : {}), image }, 1)) {
       toastCartAdd(t, title);
       setAdded(true);
       setTimeout(() => setAdded(false), 1800);

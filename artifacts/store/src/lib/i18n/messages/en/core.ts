@@ -63,6 +63,7 @@ CartDrawer: {
   total: "Total",
   subtotal: "Subtotal",
   discount: "Discount",
+  savings: "Savings",
   promoQuestion: "Have a promo code?",
   promoApplied: "Promo applied:",
   apply: "Apply",

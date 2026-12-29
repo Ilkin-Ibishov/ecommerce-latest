@@ -92,6 +92,10 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
     },
   });
   const discountAmount = promoCheck.fresh ? (promo?.discount_amount ?? 0) : 0;
+  const saleSavings = items.reduce(
+    (sum, i) => (i.original_price != null && i.original_price > i.price ? sum + (i.original_price - i.price) * i.quantity : sum),
+    0,
+  );
   const total = Math.max(0, subtotal - discountAmount);
 
   const applyPromo = async () => {
@@ -219,16 +223,26 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
             />
 
             <div className="space-y-3 px-5 pt-2">
-              {promo && promoCheck.fresh && (
+              {(saleSavings > 0 || (promo && promoCheck.fresh)) && (
                 <div className="space-y-1.5 text-sm tabular">
-                  <div className="flex justify-between text-muted-foreground">
-                    <span>{t("CartDrawer.subtotal")}</span>
-                    <span>{formatAzn(subtotal)}</span>
-                  </div>
-                  <div className="flex justify-between font-medium text-success">
-                    <span>{t("CartDrawer.discount")} ({promo.code})</span>
-                    <span>-{formatAzn(discountAmount)}</span>
-                  </div>
+                  {saleSavings > 0 && (
+                    <div className="flex justify-between font-medium text-success">
+                      <span>{t("CartDrawer.savings")}</span>
+                      <span>-{formatAzn(saleSavings)}</span>
+                    </div>
+                  )}
+                  {promo && promoCheck.fresh && (
+                    <>
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>{t("CartDrawer.subtotal")}</span>
+                        <span>{formatAzn(subtotal)}</span>
+                      </div>
+                      <div className="flex justify-between font-medium text-success">
+                        <span>{t("CartDrawer.discount")} ({promo.code})</span>
+                        <span>-{formatAzn(discountAmount)}</span>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
               <div className="flex items-baseline justify-between">
