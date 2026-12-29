@@ -16,8 +16,10 @@ export function CheckoutPayBar({ totalLabel, totalAmount, note, ...submit }: Che
   return (
     <StickyActionBar nav="store" placement="fixed" className="lg:hidden">
       <div className="mx-auto flex max-w-2xl flex-col gap-2">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="truncate text-[13px] text-muted-foreground">{totalLabel} · {note}</span>
+        <div className="flex items-start justify-between gap-3">
+          <span className="min-w-0 text-[13px] leading-snug text-muted-foreground">
+            {totalLabel} · {note}
+          </span>
           <strong className="tabular shrink-0 text-xl font-bold text-ink">{formatAzn(totalAmount)}</strong>
         </div>
         <CheckoutSubmit {...submit} />

@@ -85,6 +85,8 @@ StoreBrowse: {
   reviews: {
     title: "Reviews",
     count: "{count} reviews",
+    countOne: "{count} review",
+    countFew: "{count} reviews",
     note: "Only customers who bought this product can review it. Reviews appear here once the shop approves them.",
     empty: "No reviews yet. If you bought this product, write the first one.",
     rate: "Rate it",

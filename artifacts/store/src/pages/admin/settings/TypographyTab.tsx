@@ -8,6 +8,7 @@ import type { ValidationErrors } from "./validate-settings";
  * Each entry is the font family name used by Google Fonts.
  */
 export const GOOGLE_FONTS = [
+  "Geologica",
   "Inter",
   "Roboto",
   "Open Sans",

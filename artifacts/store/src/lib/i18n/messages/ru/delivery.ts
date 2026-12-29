@@ -16,6 +16,7 @@ const part = {
     freeRemaining: "бесплатно ещё от {amount} AZN",
     eta: "{min}-{max} дн.",
     etaOne: "{days} дн.",
+    etaSingular: "{days} дн.",
     pickup: "Самовывоз",
     loadFailed: "Не удалось загрузить способы доставки.",
     methodUnavailable: "Выбранный способ доставки больше недоступен. Выберите снова.",

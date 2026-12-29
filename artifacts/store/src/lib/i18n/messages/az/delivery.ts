@@ -14,6 +14,7 @@ export default {
     freeRemaining: "daha {amount} AZN-lik məhsulda pulsuz",
     eta: "{min}-{max} gün",
     etaOne: "{days} gün",
+    etaSingular: "{days} gün",
     pickup: "Mağazadan götürmə",
     loadFailed: "Çatdırılma üsullarını yükləmək alınmadı.",
     methodUnavailable: "Seçdiyiniz çatdırılma üsulu artıq mümkün deyil. Yenidən seçin.",
