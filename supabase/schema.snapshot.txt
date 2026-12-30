@@ -1482,6 +1482,11 @@ constraint | coupon_usages.coupon_usages_coupon_id_user_id_order_id_key | UNIQUE
 constraint | coupon_usages.coupon_usages_pkey | PRIMARY KEY (id)
 constraint | coupon_usages.coupon_usages_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | coupon_usages.coupon_usages_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id) ON DELETE CASCADE
+constraint | coupons.chk_coupons_date_window | CHECK (((starts_at IS NULL) OR (expires_at IS NULL) OR (expires_at > starts_at)))
+constraint | coupons.chk_coupons_max_uses_per_user_positive | CHECK (((max_uses_per_user IS NULL) OR (max_uses_per_user > 0)))
+constraint | coupons.chk_coupons_max_uses_positive | CHECK (((max_uses IS NULL) OR (max_uses > 0)))
+constraint | coupons.chk_coupons_percentage_max | CHECK (((discount_type <> 'percentage'::text) OR (discount_value <= (100)::numeric)))
+constraint | coupons.chk_coupons_used_count_non_negative | CHECK ((used_count >= 0))
 constraint | coupons.coupons_discount_type_check | CHECK ((discount_type = ANY (ARRAY['percentage'::text, 'fixed'::text])))
 constraint | coupons.coupons_discount_value_check | CHECK ((discount_value > (0)::numeric))
 constraint | coupons.coupons_pkey | PRIMARY KEY (id)
@@ -1705,6 +1710,8 @@ constraint | order_item_costs.order_item_costs_pkey | PRIMARY KEY (item_id)
 constraint | order_item_costs.order_item_costs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | order_item_costs.order_item_costs_store_id_item_id_fkey | FOREIGN KEY (store_id, item_id) REFERENCES public.order_items(store_id, id) ON DELETE CASCADE
 constraint | order_item_costs.order_item_costs_unit_cost_check | CHECK ((unit_cost >= (0)::numeric))
+constraint | order_items.chk_order_items_line_total_non_negative | CHECK ((line_total >= (0)::numeric))
+constraint | order_items.chk_order_items_price_snapshot_non_negative | CHECK ((product_price_snapshot >= (0)::numeric))
 constraint | order_items.order_items_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE CASCADE
 constraint | order_items.order_items_pkey | PRIMARY KEY (id)
 constraint | order_items.order_items_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE SET NULL (product_id)
@@ -1745,6 +1752,7 @@ constraint | orders.chk_orders_city | CHECK (((city IS NULL) OR public.is_delive
 constraint | orders.chk_orders_confirmed_total | CHECK (((confirmed_total IS NULL) OR (confirmed_total >= (0)::numeric)))
 constraint | orders.chk_orders_delivery_kind | CHECK (((delivery_kind IS NULL) OR (delivery_kind = ANY (ARRAY['own_courier'::text, 'external'::text, 'post'::text, 'pickup'::text]))))
 constraint | orders.chk_orders_delivery_kind_pickup | CHECK (((delivery_kind IS NULL) OR (is_pickup = (delivery_kind = 'pickup'::text))))
+constraint | orders.chk_orders_discount_azn_non_negative | CHECK ((discount_azn >= (0)::numeric))
 constraint | orders.chk_orders_entered_by_manual | CHECK (((source = 'online'::text) = (entered_by IS NULL)))
 constraint | orders.chk_orders_entrance_len | CHECK (((char_length(entrance) >= 1) AND (char_length(entrance) <= 100)))
 constraint | orders.chk_orders_fee_before_dispatch | CHECK (((status <> ALL (ARRAY['ready_for_dispatch'::public.order_status, 'shipped'::public.order_status, 'delivered'::public.order_status])) OR (delivery_fee_azn IS NOT NULL))) NOT VALID
@@ -1761,7 +1769,9 @@ constraint | orders.chk_orders_promised | CHECK ((((promised_from IS NULL) = (pr
 constraint | orders.chk_orders_slot | CHECK ((((delivery_slot_start IS NULL) = (delivery_slot_end IS NULL)) AND ((delivery_slot_id IS NULL) OR (delivery_slot_start IS NOT NULL)) AND ((delivery_slot_start IS NULL) OR (NOT (delivery_time_choice IS DISTINCT FROM 'date'::text)))))
 constraint | orders.chk_orders_slot_order | CHECK (((delivery_slot_start IS NULL) OR (delivery_slot_end > delivery_slot_start)))
 constraint | orders.chk_orders_source | CHECK ((source = ANY (ARRAY['online'::text, 'phone'::text, 'whatsapp'::text])))
+constraint | orders.chk_orders_subtotal_azn_non_negative | CHECK ((subtotal_azn >= (0)::numeric))
 constraint | orders.chk_orders_time_choice | CHECK ((delivery_time_choice = ANY (ARRAY['asap'::text, 'date'::text])))
+constraint | orders.chk_orders_total_azn_non_negative | CHECK ((total_azn >= (0)::numeric))
 constraint | orders.chk_orders_tracking_ref | CHECK (((tracking_ref IS NULL) OR ((char_length(btrim(tracking_ref)) >= 1) AND (char_length(btrim(tracking_ref)) <= 100))))
 constraint | orders.chk_orders_user_or_manual | CHECK (((user_id IS NOT NULL) OR (source <> 'online'::text)))
 constraint | orders.orders_carrier_user_id_fkey | FOREIGN KEY (store_id, carrier_user_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
@@ -5079,6 +5089,79 @@ BEGIN
 
   RETURN jsonb_build_object('variant_id', p_variant_id, 'old_cost', COALESCE(v_vc.avg_cost, v_vc.cost_price), 'new_cost', v_new);
 END;
+$function$
+
+function | counter_catalog() | CREATE OR REPLACE FUNCTION public.counter_catalog()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  WITH RECURSIVE
+  store AS (SELECT public.default_store_id() AS id),
+  -- Every category with the main category it falls under.
+  tree AS (
+    SELECT c.id, c.id AS root_id
+    FROM public.categories c, store s
+    WHERE c.store_id = s.id AND c.parent_id IS NULL
+    UNION ALL
+    SELECT c.id, t.root_id
+    FROM public.categories c
+    JOIN tree t ON c.parent_id = t.id
+    JOIN store s ON c.store_id = s.id
+  ),
+  variants AS (
+    SELECT v.product_id,
+           min(v.price) AS price_min,
+           max(v.price) AS price_max,
+           count(*) AS variant_count,
+           CASE WHEN bool_or(a.available_quantity IS NULL) THEN NULL ELSE sum(a.available_quantity) END AS available
+    FROM public.product_variants v
+    JOIN store s ON v.store_id = s.id
+    JOIN public.product_variant_availability a ON a.variant_id = v.id
+    WHERE v.archived_at IS NULL
+    GROUP BY v.product_id
+  ),
+  sellable AS (
+    SELECT p.id,
+           COALESCE((SELECT t.title FROM public.product_translations t
+                     WHERE t.store_id = p.store_id AND t.product_id = p.id
+                     ORDER BY (t.lang_code = 'az') DESC, t.lang_code LIMIT 1), p.sku, '') AS title,
+           vs.price_min, vs.price_max, vs.variant_count, vs.available,
+           COALESCE((SELECT array_agg(DISTINCT tr.root_id)
+                     FROM public.product_categories pc
+                     JOIN tree tr ON tr.id = pc.category_id
+                     WHERE pc.store_id = p.store_id AND pc.product_id = p.id), '{}'::uuid[]) AS category_ids
+    FROM public.products p
+    JOIN store s ON p.store_id = s.id
+    JOIN variants vs ON vs.product_id = p.id
+    WHERE p.status <> 'archived'
+  )
+  SELECT jsonb_build_object(
+    'categories', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object('id', c.id, 'title', c.title) ORDER BY c.position, c.title, c.id)
+      FROM (
+        SELECT c.id, c.position,
+               COALESCE((SELECT ct.title FROM public.category_translations ct
+                         WHERE ct.store_id = c.store_id AND ct.category_id = c.id
+                         ORDER BY (ct.lang_code = 'az') DESC, ct.lang_code LIMIT 1), c.slug) AS title
+        FROM public.categories c
+        JOIN store s ON c.store_id = s.id
+        WHERE c.parent_id IS NULL
+          AND EXISTS (SELECT 1 FROM sellable sp WHERE c.id = ANY (sp.category_ids))
+      ) c), '[]'::jsonb),
+    'products', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object(
+          'product_id', sp.id,
+          'title', sp.title,
+          'price_min', sp.price_min,
+          'price_max', sp.price_max,
+          'available', sp.available,
+          'variant_count', sp.variant_count,
+          'category_ids', to_jsonb(sp.category_ids)
+        ) ORDER BY lower(sp.title), sp.id)
+      FROM sellable sp), '[]'::jsonb)
+  );
 $function$
 
 function | counter_customer_debts(p_store_id uuid, p_customer_id uuid) | CREATE OR REPLACE FUNCTION public.counter_customer_debts(p_store_id uuid, p_customer_id uuid DEFAULT NULL::uuid)
@@ -16450,6 +16533,7 @@ grant function | control_plane.detach_platform_admin_from_stores() | postgres:EX
 grant function | control_plane.set_updated_at() | postgres:EXECUTE
 grant function | copy_reversed_goods_receipt(p_receipt_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | correct_variant_cost(p_variant_id uuid, p_new_cost numeric, p_note text, p_actor_id uuid, p_is_free boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | counter_catalog() | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | counter_customer_debts(p_store_id uuid, p_customer_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | counter_debt_lock(p_store_id uuid) | postgres:EXECUTE
 grant function | counter_lookup(p_query text, p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE

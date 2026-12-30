@@ -103,6 +103,10 @@ export default function ProductDetail({
   const galleryImages = filterVariantImages(images, selectedVariant?.id);
   const primaryImageUrl = galleryImages[0]?.url ?? images[0]?.url ?? null;
 
+  const originalPrice = product.original_price;
+  // Discounts apply only to the product's own price; a cheaper variant is not a sale.
+  const isBasePrice = isBasePriceSelection(selectedVariant, product.price);
+  const onSale = Boolean(isBasePrice && product.is_on_sale && originalPrice && originalPrice > activePrice);
   const handleAddToCart = useCallback(() => {
     if (!hasValidPrice || comboMissing) return;
     if (isInCart) {
@@ -115,11 +119,12 @@ export default function ProductDetail({
       slug: product.slug,
       title: translation.title,
       price: activePrice,
+      ...(onSale ? { original_price: Number(originalPrice) } : {}),
       image: primaryImageUrl,
     }, qty)) {
       toastCartAdd(t, variantLabel ? `${translation.title} (${variantLabel})` : translation.title);
     }
-  }, [hasValidPrice, comboMissing, isInCart, updateQty, cartKey, addItem, product, selectedVariant, variantLabel, translation, activePrice, primaryImageUrl, qty, t]);
+  }, [hasValidPrice, comboMissing, isInCart, updateQty, cartKey, addItem, product, selectedVariant, variantLabel, translation, activePrice, onSale, originalPrice, primaryImageUrl, qty, t]);
 
   const isUnlimited = selectedVariant
     ? (!selectedVariant.track_stock || selectedVariant.available_quantity === null)
@@ -135,9 +140,6 @@ export default function ProductDetail({
   const whatsappHref = isSoldOut
     ? whatsappLink(settings.contact?.phone, fill(t("ProductDetail.whatsappPrefill"), { product: productContext }))
     : null;
-  const originalPrice = product.original_price;
-  // Discounts apply only to the product's own price; a cheaper variant is not a sale.
-  const isBasePrice = isBasePriceSelection(selectedVariant, product.price);
   const discount = isBasePrice && originalPrice && originalPrice > activePrice
     ? Math.round(((originalPrice - activePrice) / originalPrice) * 100)
     : null;
@@ -151,7 +153,6 @@ export default function ProductDetail({
   const getRelatedTitle = (p: any) =>
     getTranslatedField(p.product_translations, locale, "title", t("StoreBrowse.product.fallbackTitle"));
 
-  const onSale = Boolean(isBasePrice && product.is_on_sale && originalPrice && originalPrice > activePrice);
   const relatedCards = (related ?? []).map((p: any) => ({
     id: p.id,
     slug: p.slug,

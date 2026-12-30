@@ -25,7 +25,8 @@ export const scan = async (code: string) => {
   fireEvent.change(box, { target: { value: "" } });
 };
 export const open = (title: string) => {
-  const opener = within(lineOf(title)).queryByRole("button", { name: "Endirim" });
+  // "Endirim" before a discount, or the chip that says it ("Endirim 10% · −3.00 AZN").
+  const opener = within(lineOf(title)).queryByRole("button", { name: /^Endirim(?!i)/ });
   if (opener) fireEvent.click(opener);
 };
 export const field = (title: string) => within(lineOf(title)).getByRole("textbox", { name: "Endirim" }) as HTMLInputElement;

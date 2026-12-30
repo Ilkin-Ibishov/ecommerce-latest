@@ -3,8 +3,12 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import React from "react";
 import { render, cleanup, fireEvent } from "@testing-library/react";
 
+import { fill } from "@/lib/i18n/fill";
+
 vi.mock("@/lib/i18n/context", () => ({
-  useI18n: () => ({ t: (k: string) => k }),
+  useI18n: () => ({
+    t: (k: string) => (k === "StoreChrome.drawer.switchToLang" ? "Switch to {lang}" : k),
+  }),
 }));
 
 vi.mock("wouter", () => ({
@@ -49,7 +53,7 @@ describe("Storefront homepage & header UX polish", () => {
 
     fireEvent.click(trigger);
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    expect(view.getByRole("button", { name: "Switch to AZ" }).getAttribute("aria-current")).toBe("true");
+    expect(view.getByRole("button", { name: fill("Switch to {lang}", { lang: "AZ" }) }).getAttribute("aria-current")).toBe("true");
     expect(view.getByRole("button", { name: "Switch to RU" })).toBeTruthy();
     expect(view.getByRole("button", { name: "Switch to EN" })).toBeTruthy();
 

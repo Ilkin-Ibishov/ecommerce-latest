@@ -3,7 +3,7 @@
  * Shapes come from the API contract (lib/api-spec/openapi.yaml) through the generated client types.
  */
 import type {
-  OnboardingChecklist, OwnDomainCheck, OwnDomainState, StorePlanInvoice, StorePlanOverview,
+  OwnDomainCheck, OwnDomainState, StorePlanInvoice, StorePlanOverview,
   ChooseStorePlanRequestPlan, ChooseStorePlanRequestInterval,
 } from "@workspace/api-client-react";
 import { adminJson, AdminApiError } from "@/lib/admin-fetch";
@@ -30,8 +30,6 @@ export const loadDomain = () => get<OwnDomainState>("/admin/domain");
 export const addDomain = (hostname: string) => send<OwnDomainState>("/admin/domain", "POST", { hostname });
 export const checkDomain = () => send<OwnDomainCheck>("/admin/domain/check", "POST");
 export const removeDomain = () => send<{ removed: string }>("/admin/domain", "DELETE");
-
-export const loadOnboarding = () => get<OnboardingChecklist>("/admin/onboarding");
 
 /** The API's error code ("over_new_limit", "hostname_taken" …) and body, when the request was refused. */
 export function refusal(err: unknown): { code: string | null; body: Record<string, unknown> } {

@@ -20,15 +20,14 @@ StoreBuy: {
     payOnDeliveryChip: "{amount} AZN on delivery",
     nextTitle: "What happens next?",
     next: {
-      received: "Order received",
       receivedHint: "Just now",
-      confirm: "Confirmation call",
       confirmHint: "We'll call you shortly",
-      courier: "Courier on the way",
       courierHint: "They'll call before arriving",
-      delivered: "Delivered",
       deliveredHint: "You pay the courier",
+      deliveredPickupHint: "You pay at the store",
       deliveredPrepaidHint: "The gift reaches the recipient",
+      readyHint: "Your order is prepared and packed",
+      readyPickupHint: "Ready for you to pick up at the store",
     },
   },
   gift: {

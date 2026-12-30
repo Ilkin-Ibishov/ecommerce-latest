@@ -9,6 +9,7 @@ export default {
       picks: "Подборки",
       sale: "Скидки",
       language: "Язык",
+      switchToLang: "Переключить на {lang}",
     },
     bottomNav: {
       label: "Нижнее меню",

@@ -116,10 +116,10 @@ describe("Admin cache isolation and locale switch stability", () => {
     expect(qc.getQueryData(["admin", "dashboard", "summary", "store-1", "admin-1"])).toBeUndefined();
     expect(qc.getQueryData(["storefront", "public"])).toEqual({ ok: true });
 
-    qc.setQueryData(["admin", "dashboard", "today-sales", "store-1", "admin-1"], { today: 50 });
+    qc.setQueryData(["admin", "today", "store-1", "admin-1", 0], { today: 50 });
     fireEvent.click(screen.getByRole("button", { name: "DoSignOut" }));
     await waitFor(() => {
-      expect(qc.getQueryData(["admin", "dashboard", "today-sales", "store-1", "admin-1"])).toBeUndefined();
+      expect(qc.getQueryData(["admin", "today", "store-1", "admin-1", 0])).toBeUndefined();
     });
   });
 });

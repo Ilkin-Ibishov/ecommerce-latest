@@ -99,4 +99,4 @@ TC-119,JRN-003,12,"Owner runs a day: receive goods, change a price, review sales
 TC-120,JRN-004,12,"Seller works a counter shift: sale, discount, debt, return, close",High,Automated,journeys/jrn-004-seller-shift.spec.ts,seller,781 821 823,journey counter money debt v1-pilot e2e-existing
 TC-121,JRN-005,12,"Courier delivers cash orders, fails one, returns goods and settles cash",High,Automated,journeys/jrn-005-courier-day.spec.ts,courier,783,journey courier delivery money v1-pilot e2e-existing
 TC-122,JRN-006,12,Seller takes a phone/WhatsApp order and sends it out,High,Automated,journeys/jrn-006-phone-order.spec.ts,seller,772 710 711,journey orders delivery v1-pilot e2e-existing
-TC-123,JRN-007,12,"New shop owner starts a trial, sets up the shop and pays for a plan",High,Automated,journeys/jrn-007-new-shop.spec.ts,owner platform-admin,758 822 826,journey plans v1-pilot e2e-existing
+TC-123,JRN-007,12,"New shop owner starts a trial, sets up the shop and pays for a plan",High,Partly Automated,journeys/jrn-007-new-shop.spec.ts,owner platform-admin,758 822 826,journey plans v1-pilot e2e-existing

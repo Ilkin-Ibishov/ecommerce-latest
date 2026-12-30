@@ -75,6 +75,7 @@ export function CheckoutSummary({
             <ul className="flex flex-col gap-3.5">
               {items.map((item) => {
                 const lineKey = cartItemKey(item);
+                const hasDiscount = item.original_price != null && item.original_price > item.price;
                 return (
                 <li key={lineKey} className="grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-3">
                   <span className="size-14 overflow-hidden rounded-[10px] bg-secondary">
@@ -105,7 +106,16 @@ export function CheckoutSummary({
                     )}
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="tabular text-sm font-semibold text-ink">{formatAzn(item.price * item.quantity)}</span>
+                    <span className="flex flex-col items-end tabular">
+                      {hasDiscount && (
+                        <span className="text-xs text-muted-foreground line-through">
+                          {formatAzn(item.original_price! * item.quantity)}
+                        </span>
+                      )}
+                      <span className={cn("text-sm font-semibold", hasDiscount ? "text-destructive" : "text-ink")}>
+                        {formatAzn(item.price * item.quantity)}
+                      </span>
+                    </span>
                     <button
                       type="button"
                       onClick={() => onRemove(lineKey)}

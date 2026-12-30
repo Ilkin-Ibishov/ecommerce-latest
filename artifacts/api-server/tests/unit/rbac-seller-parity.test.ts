@@ -54,6 +54,8 @@ const NEW_ROUTES: Record<string, string> = {
   "GET /admin/counter/favorites": "counter.view",
   "POST /admin/counter/favorites": "products.manage",
   "DELETE /admin/counter/favorites/:productId": "products.manage",
+  // TILL-1: the till's left menu and its lists, a read like the till's search.
+  "GET /admin/counter/catalog": "counter.view",
   "POST /admin/counter/lookup": "counter.view",
   // A new draft from a reversed goods receipt: whoever may type a receipt may take its lines over (owner, 2026-12-23).
   "POST /admin/receipts/:id/copy": "stock.manage",
@@ -87,6 +89,8 @@ const NEW_ROUTES: Record<string, string> = {
   "PATCH /admin/options/:optionTypeId": "products.manage",
   "PATCH /admin/option-values/:valueId": "products.manage",
   "DELETE /admin/variants/:id": "products.manage",
+  // #890: the Today screen in one request; the page needs money.view, which a Seller does not hold.
+  "GET /admin/today": "money.view",
 };
 
 describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
@@ -104,12 +108,12 @@ describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
     expect(OLD.filter((r) => ROUTE_PERMISSIONS[r.key] === undefined).map((r) => r.key)).toEqual([]);
   });
 
-  it("opens none of the routes added after the table to a Seller, except the session (#542), the till's favourites (#578), the POST twin of its search and the copy of a reversed receipt", () => {
+  it("opens none of the routes added after the table to a Seller, except the session (#542), the till's favourites (#578), its left menu (TILL-1), the POST twin of its search and the copy of a reversed receipt", () => {
     expect(Object.entries(NEW_ROUTES).map(([k]) => `${k}: ${ROUTE_PERMISSIONS[k]}`)).toEqual(
       Object.entries(NEW_ROUTES).map(([k, e]) => `${k}: ${e === "§13.1 session, TEAM" ? "TEAM" : e}`),
     );
     const opened = Object.keys(NEW_ROUTES).filter((k) => permits(ROUTE_PERMISSIONS[k], holder(SELLER)));
-    expect(opened).toEqual(["GET /admin/me", "GET /admin/counter/favorites", "POST /admin/counter/lookup", "POST /admin/receipts/:id/copy", "PATCH /admin/orders/:id/delivery-window", "GET /admin/orders/:id/delivery-window/history"]);
+    expect(opened).toEqual(["GET /admin/me", "GET /admin/counter/favorites", "GET /admin/counter/catalog", "POST /admin/counter/lookup", "POST /admin/receipts/:id/copy", "PATCH /admin/orders/:id/delivery-window", "GET /admin/orders/:id/delivery-window/history"]);
   });
 
   it("loses no route a staff member could call (0 losses)", () => {

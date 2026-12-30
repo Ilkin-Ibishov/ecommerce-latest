@@ -6,4 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type GetDashboardSummary200 = { [key: string]: unknown };
+export interface CounterCatalogCategory {
+  id: string;
+  title: string;
+}

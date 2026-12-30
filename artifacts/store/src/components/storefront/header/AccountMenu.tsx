@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { Heart, LogOut, Package, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { publicUserEmail } from "@/lib/account-display";
 
 import { dButtonVariants } from "@/components/ui/button";
 export interface AccountUser {
@@ -72,7 +73,7 @@ export function AccountMenu({
             )}
           >
             <p className="truncate px-3 pb-2 pt-1.5 text-xs text-muted-foreground">
-              {user.phone ?? user.email ?? t("Aria.account")}
+              {user.phone?.trim() || publicUserEmail(user.email) || t("Aria.account")}
             </p>
             <Link href={`/${locale}/profile`} className={ITEM} onClick={() => setOpen(false)}>
               <Package size={16} aria-hidden="true" /> {t("Header.myOrders")}

@@ -90,6 +90,7 @@ export function QuickViewModal({
 
   const hasValidPrice = Boolean(product && Number.isFinite(Number(product.price)) && Number(product.price) > 0);
   const chooseOptions = needsOptionChoice(variantCount);
+  const onSale = Boolean(fromPrice == null && product && product.original_price != null && product.original_price > product.price);
 
   const handleAddToCart = useCallback(async () => {
     if (!product) return;
@@ -105,13 +106,14 @@ export function QuickViewModal({
         slug: product.slug,
         title: product.title,
         price: Number(product.price),
+        ...(onSale ? { original_price: Number(product.original_price) } : {}),
         image: product.image,
       },
       1
     )) {
       toastCartAdd(t, product.title);
     }
-  }, [product, hasValidPrice, addItem, t, chooseOptions, onClose, setLocation, locale]);
+  }, [product, hasValidPrice, onSale, addItem, t, chooseOptions, onClose, setLocation, locale]);
 
   const threshold = settings?.free_delivery_threshold_azn ?? null;
   const hasFreeDelivery =
@@ -120,7 +122,6 @@ export function QuickViewModal({
     threshold !== null &&
     Number(threshold) > 0;
 
-  const onSale = Boolean(fromPrice == null && product && product.original_price != null && product.original_price > product.price);
   const percent = product && onSale && product.original_price
     ? Math.round(((product.original_price - product.price) / product.original_price) * 100)
     : null;

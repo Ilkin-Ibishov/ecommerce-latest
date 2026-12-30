@@ -47,7 +47,7 @@ function Panel({ lines, onComplete }: { lines: CartLine[]; onComplete: () => voi
     // S6: the payment state is one object (useTillPayment); a card sale needs nothing more before Complete.
     till: {
       choice: "card", setChoice: () => {}, split: {}, setSplit: () => {}, customer: null, setCustomer: () => {},
-      cardToCardLabel: "", allowZeroPriceSale: false, legs: [{ method: "card", amount: 20 }], problem: null, debtAmount: 0, needsCustomer: false, reset: () => {},
+      cardToCardLabel: "", allowZeroPriceSale: false, discountLimitPct: null, restore: () => {}, legs: [{ method: "card", amount: 20 }], problem: null, debtAmount: 0, needsCustomer: false, reset: () => {},
     },
     tenderedAmount: "", onTenderedAmountChange: () => {},
     hasValidCashTender: true, changeAmount: 0, pending: false, outcome: null, hasLines: true,

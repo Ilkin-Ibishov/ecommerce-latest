@@ -77,7 +77,7 @@ describe("a discount on a cart line", () => {
     await scan("sam");
     setQuantity("Şam", 3);
     discount("Şam", "10,0");
-    fireEvent.change(screen.getByLabelText("Endirim (AZN)"), { target: { value: "7" } });
+    fireEvent.change(screen.getByLabelText("Ümumi endirim (AZN)"), { target: { value: "7" } });
     await pay();
     expect(sent[0]).toMatchObject({ displayed_total: 120, owner_discount: 7, payments: [{ method: "cash", amount: 120 }] });
     expect(sent[0].lines[0]).toEqual({ variant_id: "v1", quantity: 1, charged_unit_price: 100 });
