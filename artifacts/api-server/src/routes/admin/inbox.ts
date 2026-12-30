@@ -42,11 +42,12 @@ router.get("/admin/inbox/count", requireTeam, guard("GET /admin/inbox/count"), a
     let total = keys.reduce((sum, key) => sum + counts[key], 0);
 
     if (owner) {
-      const { events } = await fetchAdminEvents(admin, req.user!.id);
+      const { events } = await fetchAdminEvents(admin, req.user!.id, { unreadOnly: true });
       total += events.filter((e) => e.unread).length;
     }
 
-    const parsed = parseOutput(req, res, countResponseSchema, { count: total }, "inbox count");
+    const needs_you = keys.map((key) => ({ key, count: counts[key] }));
+    const parsed = parseOutput(req, res, countResponseSchema, { count: total, needs_you }, "inbox count");
     if (!parsed) return;
     res.json(parsed);
   } catch (err) {

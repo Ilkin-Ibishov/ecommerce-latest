@@ -1,19 +1,32 @@
 import { describe, it, expect } from "vitest";
-import { classifyHost, ownDomainApex, pairTarget } from "../lib/host-store";
+import { classifyHost, isOwnDomainHost, legacyFirstStoreHosts, ownDomainApex, pairTarget } from "../lib/host-store";
 
 describe("classifyHost", () => {
   const d = "satio.example";
-  it("treats apex, www, localhost, foreign hosts and IPs as platform", () => {
-    for (const h of [d, `www.${d}`, "localhost", "127.0.0.1", "evil-satio.example"]) {
-      expect(classifyHost(h, d).kind).toBe("platform");
+  it("treats apex, www, localhost, preview hosts and IPs as platform", () => {
+    for (const h of [d, `www.${d}`, "localhost", "127.0.0.1", "app.workers.dev", "app.pages.dev", "app.vercel.app"]) {
+      expect(classifyHost(h, d, []).kind).toBe("platform");
     }
   });
   it("treats <slug>.<domain> as a store host, case-insensitive", () => {
-    expect(classifyHost("My-Shop.Satio.example", d)).toEqual({ kind: "store", hostname: "my-shop.satio.example" });
+    expect(classifyHost("My-Shop.Satio.example", d, [])).toEqual({ kind: "store", hostname: "my-shop.satio.example" });
+  });
+  it("treats a shop's own domain and its www as a store host (#634)", () => {
+    expect(classifyHost("gulnar.az", d, [])).toEqual({ kind: "store", hostname: "gulnar.az" });
+    expect(classifyHost("WWW.Gulnar.AZ", d, [])).toEqual({ kind: "store", hostname: "www.gulnar.az" });
+    expect(classifyHost("evil-satio.example", d, [])).toEqual({ kind: "store", hostname: "evil-satio.example" });
+  });
+  it("keeps LEGACY_FIRST_STORE_HOSTS on the platform path (#634)", () => {
+    const legacy = legacyFirstStoreHosts(" Old.Example.App , legacy.az , ");
+    expect(legacy).toEqual(["old.example.app", "legacy.az"]);
+    expect(classifyHost("old.example.app", d, legacy)).toEqual({ kind: "platform" });
+    expect(classifyHost("LEGACY.AZ", d, legacy)).toEqual({ kind: "platform" });
+    expect(isOwnDomainHost("old.example.app", d, legacy)).toBe(false);
+    expect(classifyHost("gulnar.az", d, legacy)).toEqual({ kind: "store", hostname: "gulnar.az" });
   });
   it("rejects nested and malformed labels", () => {
-    expect(classifyHost("a.b.satio.example", d).kind).toBe("platform");
-    expect(classifyHost("-x-.satio.example", d).kind).toBe("platform");
+    expect(classifyHost("a.b.satio.example", d, []).kind).toBe("platform");
+    expect(classifyHost("-x-.satio.example", d, []).kind).toBe("platform");
   });
 });
 

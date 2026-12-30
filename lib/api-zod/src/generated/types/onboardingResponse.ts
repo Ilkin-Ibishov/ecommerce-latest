@@ -7,6 +7,6 @@
  */
 import type { OnboardingChecklist } from './onboardingChecklist';
 
-export type GetOnboardingChecklist200 = {
+export interface OnboardingResponse {
   data?: OnboardingChecklist;
-};
+}

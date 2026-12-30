@@ -87,6 +87,8 @@ const NEW_ROUTES: Record<string, string> = {
   "PATCH /admin/options/:optionTypeId": "products.manage",
   "PATCH /admin/option-values/:valueId": "products.manage",
   "DELETE /admin/variants/:id": "products.manage",
+  // #890: the Today screen in one request; the page needs money.view, which a Seller does not hold.
+  "GET /admin/today": "money.view",
 };
 
 describe("Seller = pre-F2 staff on every route (#538 T2)", () => {

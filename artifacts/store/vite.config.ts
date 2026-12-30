@@ -11,6 +11,8 @@ const basePath = process.env.BASE_PATH ?? "/";
 // at build time; Vite reads VITE_* after this file runs.
 process.env.VITE_SENTRY_RELEASE ??=
   process.env.WORKERS_CI_COMMIT_SHA ?? process.env.CF_PAGES_COMMIT_SHA;
+// Lets the app drop cached data of another build (lib/settings/context.tsx).
+process.env.VITE_BUILD_ID ??= process.env.VITE_SENTRY_RELEASE ?? String(Date.now());
 
 export default defineConfig({
   base: basePath,

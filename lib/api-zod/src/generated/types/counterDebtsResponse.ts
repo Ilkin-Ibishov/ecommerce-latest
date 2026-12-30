@@ -6,4 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type GetDashboardSummary200 = { [key: string]: unknown };
+/**
+ * Open customer debts and the store's debt cap
+ */
+export interface CounterDebtsResponse { [key: string]: unknown }

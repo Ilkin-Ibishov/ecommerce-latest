@@ -12,7 +12,7 @@ import { isOrderStatusTransitionAllowed } from "../../lib/order-status";
 import { sendDbError, sendInternalError } from "../../lib/db-error";
 import { shortOnHandItems } from "../../lib/order-stock-errors";
 import { parsePaginationQuery, parsePositiveIntParam } from "../../lib/pagination";
-import { fetchAgedOrderHolds } from "../../services/order-aged-holds";
+import { AGED_HOLD_DEFAULT_HOURS, fetchAgedOrderHolds } from "../../services/order-aged-holds";
 import { param } from "../../lib/param";
 import { zodErrorText } from "../../lib/zod-error";
 import { registerOrdersExportRoutes, csvCell, buildOrdersCsv } from "./orders-export";
@@ -31,7 +31,7 @@ router.get("/admin/orders/aged-holds", requireTeam, guard("GET /admin/orders/age
     res.status(400).json({ error: parsed.error });
     return;
   }
-  const hours = parsePositiveIntParam(req.query.hours, 48, "hours", { max: 8760 });
+  const hours = parsePositiveIntParam(req.query.hours, AGED_HOLD_DEFAULT_HOURS, "hours", { max: 8760 });
   if (!hours.ok) {
     res.status(400).json({ error: hours.error });
     return;

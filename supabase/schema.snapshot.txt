@@ -1482,6 +1482,11 @@ constraint | coupon_usages.coupon_usages_coupon_id_user_id_order_id_key | UNIQUE
 constraint | coupon_usages.coupon_usages_pkey | PRIMARY KEY (id)
 constraint | coupon_usages.coupon_usages_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | coupon_usages.coupon_usages_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id) ON DELETE CASCADE
+constraint | coupons.chk_coupons_date_window | CHECK (((starts_at IS NULL) OR (expires_at IS NULL) OR (expires_at > starts_at)))
+constraint | coupons.chk_coupons_max_uses_per_user_positive | CHECK (((max_uses_per_user IS NULL) OR (max_uses_per_user > 0)))
+constraint | coupons.chk_coupons_max_uses_positive | CHECK (((max_uses IS NULL) OR (max_uses > 0)))
+constraint | coupons.chk_coupons_percentage_max | CHECK (((discount_type <> 'percentage'::text) OR (discount_value <= (100)::numeric)))
+constraint | coupons.chk_coupons_used_count_non_negative | CHECK ((used_count >= 0))
 constraint | coupons.coupons_discount_type_check | CHECK ((discount_type = ANY (ARRAY['percentage'::text, 'fixed'::text])))
 constraint | coupons.coupons_discount_value_check | CHECK ((discount_value > (0)::numeric))
 constraint | coupons.coupons_pkey | PRIMARY KEY (id)
@@ -1705,6 +1710,8 @@ constraint | order_item_costs.order_item_costs_pkey | PRIMARY KEY (item_id)
 constraint | order_item_costs.order_item_costs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | order_item_costs.order_item_costs_store_id_item_id_fkey | FOREIGN KEY (store_id, item_id) REFERENCES public.order_items(store_id, id) ON DELETE CASCADE
 constraint | order_item_costs.order_item_costs_unit_cost_check | CHECK ((unit_cost >= (0)::numeric))
+constraint | order_items.chk_order_items_line_total_non_negative | CHECK ((line_total >= (0)::numeric))
+constraint | order_items.chk_order_items_price_snapshot_non_negative | CHECK ((product_price_snapshot >= (0)::numeric))
 constraint | order_items.order_items_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE CASCADE
 constraint | order_items.order_items_pkey | PRIMARY KEY (id)
 constraint | order_items.order_items_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE SET NULL (product_id)
@@ -1745,6 +1752,7 @@ constraint | orders.chk_orders_city | CHECK (((city IS NULL) OR public.is_delive
 constraint | orders.chk_orders_confirmed_total | CHECK (((confirmed_total IS NULL) OR (confirmed_total >= (0)::numeric)))
 constraint | orders.chk_orders_delivery_kind | CHECK (((delivery_kind IS NULL) OR (delivery_kind = ANY (ARRAY['own_courier'::text, 'external'::text, 'post'::text, 'pickup'::text]))))
 constraint | orders.chk_orders_delivery_kind_pickup | CHECK (((delivery_kind IS NULL) OR (is_pickup = (delivery_kind = 'pickup'::text))))
+constraint | orders.chk_orders_discount_azn_non_negative | CHECK ((discount_azn >= (0)::numeric))
 constraint | orders.chk_orders_entered_by_manual | CHECK (((source = 'online'::text) = (entered_by IS NULL)))
 constraint | orders.chk_orders_entrance_len | CHECK (((char_length(entrance) >= 1) AND (char_length(entrance) <= 100)))
 constraint | orders.chk_orders_fee_before_dispatch | CHECK (((status <> ALL (ARRAY['ready_for_dispatch'::public.order_status, 'shipped'::public.order_status, 'delivered'::public.order_status])) OR (delivery_fee_azn IS NOT NULL))) NOT VALID
@@ -1761,7 +1769,9 @@ constraint | orders.chk_orders_promised | CHECK ((((promised_from IS NULL) = (pr
 constraint | orders.chk_orders_slot | CHECK ((((delivery_slot_start IS NULL) = (delivery_slot_end IS NULL)) AND ((delivery_slot_id IS NULL) OR (delivery_slot_start IS NOT NULL)) AND ((delivery_slot_start IS NULL) OR (NOT (delivery_time_choice IS DISTINCT FROM 'date'::text)))))
 constraint | orders.chk_orders_slot_order | CHECK (((delivery_slot_start IS NULL) OR (delivery_slot_end > delivery_slot_start)))
 constraint | orders.chk_orders_source | CHECK ((source = ANY (ARRAY['online'::text, 'phone'::text, 'whatsapp'::text])))
+constraint | orders.chk_orders_subtotal_azn_non_negative | CHECK ((subtotal_azn >= (0)::numeric))
 constraint | orders.chk_orders_time_choice | CHECK ((delivery_time_choice = ANY (ARRAY['asap'::text, 'date'::text])))
+constraint | orders.chk_orders_total_azn_non_negative | CHECK ((total_azn >= (0)::numeric))
 constraint | orders.chk_orders_tracking_ref | CHECK (((tracking_ref IS NULL) OR ((char_length(btrim(tracking_ref)) >= 1) AND (char_length(btrim(tracking_ref)) <= 100))))
 constraint | orders.chk_orders_user_or_manual | CHECK (((user_id IS NOT NULL) OR (source <> 'online'::text)))
 constraint | orders.orders_carrier_user_id_fkey | FOREIGN KEY (store_id, carrier_user_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
@@ -5474,6 +5484,27 @@ BEGIN
   WHERE o.id = p_order;
   INSERT INTO public.order_address_changes (order_id, changed_by, kind, old_value, new_value)
   VALUES (p_order, p_courier, 'courier', v_old, public.order_address_json(p_order));
+END;
+$function$
+
+function | courier_held_summary(p_session_user uuid) | CREATE OR REPLACE FUNCTION public.courier_held_summary(p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  PERFORM public.require_permission(p_session_user, ARRAY['counter.view']);
+  RETURN COALESCE((
+    SELECT jsonb_agg(jsonb_build_object('courier_id', x.courier_id, 'full_name', x.full_name, 'total', x.total,
+        'orders', x.orders, 'oldest', x.oldest) ORDER BY x.total DESC, x.full_name, x.courier_id)
+    FROM (
+      SELECT c.courier_id, c.full_name, sum((o.value ->> 'due')::numeric) AS total, count(*) AS orders,
+        min((o.value ->> 'delivered_at')::timestamptz) AS oldest
+      FROM public.courier_cash_debts(public.default_store_id()) c
+      CROSS JOIN LATERAL jsonb_array_elements(public.courier_orders_to_settle(c.courier_id, p_session_user)) o
+      GROUP BY c.courier_id, c.full_name
+    ) x), '[]'::jsonb);
 END;
 $function$
 
@@ -10536,6 +10567,32 @@ AS $function$
     AND (pv.store_id = public.current_store_id()
          OR (public.current_store_id() IS NULL
              AND (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role') = 'service_role'))
+$function$
+
+function | private.public_variant_availability_for(p_product_ids uuid[]) | CREATE OR REPLACE FUNCTION private.public_variant_availability_for(p_product_ids uuid[])
+ RETURNS TABLE(variant_id uuid, product_id uuid, available_quantity numeric)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT a.variant_id, a.product_id, a.available_quantity
+  FROM public.product_variant_availability AS a
+  JOIN public.product_variants AS pv ON pv.id = a.variant_id
+  WHERE a.product_id = ANY (p_product_ids)
+    AND pv.archived_at IS NULL
+    AND (pv.store_id = public.current_store_id()
+         OR (public.current_store_id() IS NULL
+             AND (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role') = 'service_role'))
+$function$
+
+function | product_variant_availability_for(p_product_ids uuid[]) | CREATE OR REPLACE FUNCTION public.product_variant_availability_for(p_product_ids uuid[])
+ RETURNS TABLE(variant_id uuid, product_id uuid, available_quantity numeric)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT f.variant_id, f.product_id, f.available_quantity
+  FROM private.public_variant_availability_for(p_product_ids) AS f
 $function$
 
 function | purge_store_data(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.purge_store_data(p_store_id uuid)
@@ -16414,6 +16471,7 @@ grant function | counter_settings_effective(p_store_id uuid) | postgres:EXECUTE,
 grant function | counter_store_open_debt(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | courier_cash_debts(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | courier_fix_pin(p_order uuid, p_courier uuid, p_lat numeric, p_lng numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | courier_held_summary(p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | courier_line_balance(p_item_id uuid) | postgres:EXECUTE
 grant function | courier_order_due(p_order_id uuid) | postgres:EXECUTE
 grant function | courier_orders_to_settle(p_courier_id uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -16520,6 +16578,8 @@ grant function | preview_customer_return(p_payload jsonb, p_actor uuid) | postgr
 grant function | private.category_is_visible(p_category_id uuid) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | private.order_hold_queue_rows() | authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | private.public_variant_availability() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | private.public_variant_availability_for(p_product_ids uuid[]) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | product_variant_availability_for(p_product_ids uuid[]) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | purge_store_data(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | rbac_assert_team_change(p_actor uuid, p_user uuid, p_old_role text, p_old_store_role uuid, p_new_role text, p_new_store_role uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | rbac_member_permissions(p_role text, p_store_role_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -16969,6 +17029,7 @@ index | counter_sales.counter_sales_store_sale_number_key | CREATE UNIQUE INDEX 
 index | counter_sales.idx_counter_sales_customer | CREATE INDEX idx_counter_sales_customer ON public.counter_sales USING btree (store_id, customer_id) WHERE (customer_id IS NOT NULL)
 index | counter_sales.idx_counter_sales_needs_owner | CREATE INDEX idx_counter_sales_needs_owner ON public.counter_sales USING btree (created_at) WHERE (status = 'needs_owner'::text)
 index | counter_sales.idx_counter_sales_posting_date | CREATE INDEX idx_counter_sales_posting_date ON public.counter_sales USING btree (posting_date DESC)
+index | counter_sales.idx_counter_sales_store_posting | CREATE INDEX idx_counter_sales_store_posting ON public.counter_sales USING btree (store_id, posting_date DESC)
 index | counter_settings.counter_settings_pkey | CREATE UNIQUE INDEX counter_settings_pkey ON public.counter_settings USING btree (store_id)
 index | counter_settings.idx_counter_settings_updated_by | CREATE INDEX idx_counter_settings_updated_by ON public.counter_settings USING btree (store_id, updated_by)
 index | coupon_usages.coupon_usages_coupon_id_user_id_order_id_key | CREATE UNIQUE INDEX coupon_usages_coupon_id_user_id_order_id_key ON public.coupon_usages USING btree (coupon_id, user_id, order_id)
@@ -17092,6 +17153,7 @@ index | orders.idx_orders_delivery_method | CREATE INDEX idx_orders_delivery_met
 index | orders.idx_orders_delivery_slot | CREATE INDEX idx_orders_delivery_slot ON public.orders USING btree (store_id, delivery_slot_id, promised_from) WHERE (delivery_slot_id IS NOT NULL)
 index | orders.idx_orders_entered_by | CREATE INDEX idx_orders_entered_by ON public.orders USING btree (store_id, entered_by) WHERE (entered_by IS NOT NULL)
 index | orders.idx_orders_store_created | CREATE INDEX idx_orders_store_created ON public.orders USING btree (store_id, created_at DESC)
+index | orders.idx_orders_store_status | CREATE INDEX idx_orders_store_status ON public.orders USING btree (store_id, status)
 index | orders.idx_orders_user_pending | CREATE INDEX idx_orders_user_pending ON public.orders USING btree (store_id, user_id) WHERE ((status = 'pending'::public.order_status) AND (user_id IS NOT NULL))
 index | orders.orders_created_idx | CREATE INDEX orders_created_idx ON public.orders USING btree (created_at DESC)
 index | orders.orders_pkey | CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)
@@ -17163,6 +17225,7 @@ index | reservations.idx_reservations_assembly_batch | CREATE INDEX idx_reservat
 index | reservations.idx_reservations_counter_sale | CREATE UNIQUE INDEX idx_reservations_counter_sale ON public.reservations USING btree (counter_sale_id) WHERE (counter_sale_id IS NOT NULL)
 index | reservations.idx_reservations_customer_phone | CREATE INDEX idx_reservations_customer_phone ON public.reservations USING btree (customer_phone)
 index | reservations.idx_reservations_order_item | CREATE INDEX idx_reservations_order_item ON public.reservations USING btree (order_item_id) WHERE (order_item_id IS NOT NULL)
+index | reservations.idx_reservations_store_active_variant | CREATE INDEX idx_reservations_store_active_variant ON public.reservations USING btree (store_id, variant_id) WHERE (status = 'active'::text)
 index | reservations.reservations_pkey | CREATE UNIQUE INDEX reservations_pkey ON public.reservations USING btree (id)
 index | reservations.reservations_store_id_id_key | CREATE UNIQUE INDEX reservations_store_id_id_key ON public.reservations USING btree (store_id, id)
 index | reservations.reservations_store_reservation_number_key | CREATE UNIQUE INDEX reservations_store_reservation_number_key ON public.reservations USING btree (store_id, reservation_number)
@@ -17186,6 +17249,7 @@ index | stock_movements.idx_stock_movements_correlation_id | CREATE INDEX idx_st
 index | stock_movements.idx_stock_movements_created | CREATE INDEX idx_stock_movements_created ON public.stock_movements USING btree (created_at DESC)
 index | stock_movements.idx_stock_movements_posting_date | CREATE INDEX idx_stock_movements_posting_date ON public.stock_movements USING btree (posting_date DESC)
 index | stock_movements.idx_stock_movements_reference | CREATE INDEX idx_stock_movements_reference ON public.stock_movements USING btree (reference_type, reference_id, variant_id)
+index | stock_movements.idx_stock_movements_store_posting | CREATE INDEX idx_stock_movements_store_posting ON public.stock_movements USING btree (store_id, posting_date)
 index | stock_movements.idx_stock_movements_transaction_id | CREATE INDEX idx_stock_movements_transaction_id ON public.stock_movements USING btree (transaction_id) WHERE (transaction_id IS NOT NULL)
 index | stock_movements.idx_stock_movements_variant_created | CREATE INDEX idx_stock_movements_variant_created ON public.stock_movements USING btree (variant_id, created_at DESC)
 index | stock_movements.idx_stock_movements_variant_posting_date | CREATE INDEX idx_stock_movements_variant_posting_date ON public.stock_movements USING btree (variant_id, posting_date DESC)

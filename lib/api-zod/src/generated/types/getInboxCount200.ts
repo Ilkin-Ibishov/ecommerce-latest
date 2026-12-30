@@ -5,7 +5,9 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { GetInboxCount200NeedsYouItem } from './getInboxCount200NeedsYouItem';
 
 export type GetInboxCount200 = {
   count: number;
+  needs_you: GetInboxCount200NeedsYouItem[];
 };

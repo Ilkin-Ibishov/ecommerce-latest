@@ -22,6 +22,16 @@ describe("DealOfDayCard from price (#785 US-4)", () => {
     expect(screen.queryByText("50.00 AZN")).toBeNull();
   });
 
+  it("loads the image lazily through the image proxy", () => {
+    const { container } = render(
+      <DealOfDayCard deal={{ slug: "teddy", price: 40, product_images: [{ url: "https://cdn.example.com/a.jpg" }] }} locale="az" />,
+    );
+    const img = container.querySelector("img");
+    expect(img?.getAttribute("src")).toContain("https://wsrv.nl/");
+    expect(img?.getAttribute("src")).toContain("w=800");
+    expect(img?.getAttribute("loading")).toBe("lazy");
+  });
+
   it("shows the plain price and the sale for a single-price deal", () => {
     render(<DealOfDayCard deal={{ slug: "teddy", price: 40, original_price: 50 }} locale="az" />);
     expect(screen.getByText("40.00 AZN")).toBeTruthy();

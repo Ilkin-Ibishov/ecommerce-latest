@@ -26,6 +26,8 @@ vi.mock("framer-motion", () => ({
 
 vi.mock("wouter");
 
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
 import { clearNavPagesCache, useNavPages } from "@/lib/queries/useNavPages";
 import { useHeaderPages } from "@/components/storefront/header/useHeaderPages";
 import { useHomeBanners } from "@/components/storefront/home/useHomeData";
@@ -114,7 +116,7 @@ describe("useNavPages deduplication & parallel HeroCarousel banners", () => {
       return h(HeroCarousel, { locale: "az", banners });
     }
 
-    const view = render(h(BannerProbe));
+    const view = render(h(QueryClientProvider, { client: new QueryClient(), children: h(BannerProbe) }));
     await waitFor(() => {
       expect(view.getByText("Banner 1")).toBeTruthy();
     });

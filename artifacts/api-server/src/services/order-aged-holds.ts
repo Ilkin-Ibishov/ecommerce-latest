@@ -1,6 +1,9 @@
 import type { DbHandle } from "../lib/store-db";
 import { orderNumbersById } from "../lib/order-number";
 
+/** The age a hold must reach to be listed, when the caller names none. */
+export const AGED_HOLD_DEFAULT_HOURS = 48;
+
 export interface AgedOrderHoldItem {
   /** #715: the store's running order number, null when it could not be read. */
   order_number: number | null;

@@ -4,6 +4,7 @@ import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { reportRequestError } from "../../lib/observability";
 import { orderNumbersById } from "../../lib/order-number";
 import type { DbHandle } from "../../lib/store-db";
+import { loadTodayView } from "../../lib/dashboard-today";
 
 const router: IRouter = Router();
 
@@ -17,6 +18,8 @@ const summaryQuerySchema = z
     compareFrom: z.string().min(1),
     compareTo: z.string().min(1),
     tz: z.string().min(1).default("Asia/Baku"),
+    // "today": only what the Today screen shows, without the dashboard function.
+    view: z.enum(["today"]).optional(),
   })
   .superRefine((val, ctx) => {
     const fromDate = new Date(val.from);
@@ -158,6 +161,17 @@ export function buildDashboardSummaryResponse(raw: DashboardRpcPayload) {
   };
 }
 
+async function sendTodayView(req: Request, res: Response, from: string, to: string): Promise<void> {
+  const { data, error } = await loadTodayView(req.admin as unknown as DbHandle, from, to);
+  if (error) {
+    req.log.error({ err: error }, "Failed to fetch dashboard summary");
+    reportRequestError(req, error, "Failed to load dashboard summary");
+    res.status(500).json({ error: "Failed to load dashboard summary" });
+    return;
+  }
+  res.json(data);
+}
+
 // GET /admin/dashboard/summary — SQL-aggregated dashboard KPIs & charts (SHL-005, SHL-006)
 router.get(
   "/admin/dashboard/summary",
@@ -170,7 +184,11 @@ router.get(
       return;
     }
 
-    const { from, to, compareFrom, compareTo, tz } = queryParsed.data;
+    const { from, to, compareFrom, compareTo, tz, view } = queryParsed.data;
+    if (view === "today") {
+      await sendTodayView(req, res, from, to);
+      return;
+    }
     const rpcClient = req.admin as unknown as DashboardRpcClient;
 
     const { data, error } = await rpcClient.rpc("get_dashboard_summary", {

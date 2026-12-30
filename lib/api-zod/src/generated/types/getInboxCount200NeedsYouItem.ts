@@ -6,4 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type GetBankState200 = { [key: string]: unknown };
+export type GetInboxCount200NeedsYouItem = {
+  key: string;
+  count: number;
+};
