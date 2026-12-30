@@ -105,6 +105,48 @@ describe("ReturnsPage paging and search (#354)", () => {
     await screen.findByText('No returns found for "9999".');
   });
 
+  it("search finds a posted return while the Gözləyən tab is open", async () => {
+    mocks.adminJson.mockImplementation(async (url: string) => {
+      const qs = new URL(url, "http://local").searchParams;
+      if (qs.get("q") === "#125" && !qs.has("status")) {
+        return { items: [makeReturn(9, { status: "posted", sale_number: 125 })], total: 1 };
+      }
+      if (qs.get("status") === "needs_owner" && !qs.has("q")) {
+        return { items: [makeReturn(1, { status: "needs_owner" })], total: 1 };
+      }
+      return { items: [], total: 0 };
+    });
+
+    renderPage();
+    await screen.findByText("Return #101");
+    expect(screen.getByRole("button", { name: "Awaiting approval" }).getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "#125" } });
+    await screen.findByText("Return #109");
+    const searchCall = mocks.adminJson.mock.calls.find((c) => String(c[0]).includes("q=%23125"));
+    expect(searchCall).toBeTruthy();
+    expect(new URL(String(searchCall![0]), "http://local").searchParams.has("status")).toBe(false);
+    expect(screen.getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText(/Till receipt #125/)).toBeTruthy();
+    expect(screen.getAllByText("Done").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("persists selected status tab and page in the URL across reloads", async () => {
+    mocks.adminJson.mockImplementation(async (url: string) => {
+      const qs = new URL(url, "http://local").searchParams;
+      if (qs.get("status") === "posted" && qs.get("offset") === "25") {
+        return { items: [makeReturn(30, { status: "posted" })], total: 30 };
+      }
+      return { items: [makeReturn(1)], total: 1 };
+    });
+
+    renderPage("status=posted&page=2");
+    await screen.findByText("Return #130");
+    expect(screen.getByRole("button", { name: "Done" }).getAttribute("aria-pressed")).toBe("true");
+    expect(String(mocks.adminJson.mock.calls[0][0])).toContain("status=posted");
+    expect(String(mocks.adminJson.mock.calls[0][0])).toContain("offset=25");
+  });
+
   it("switches status tabs to All and shows error notice on failed load", async () => {
     mocks.adminJson
       .mockResolvedValueOnce({ items: [makeReturn(1)], total: 1 })

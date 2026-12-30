@@ -1,6 +1,6 @@
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
-import { useCallback, useState } from "react";
-import { Link, useSearch } from "wouter";
+import { useCallback, useEffect, useRef } from "react";
+import { Link, useLocation, useSearch } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
@@ -23,7 +23,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { orderNo } from "@workspace/common";
 type Filter = "all" | ReturnStatus;
 const PAGE_SIZE = 25;
+const VALID_FILTERS = new Set<Filter>(["needs_owner", "posted", "rejected", "all"]);
 const RETURN_TONE: Record<ReturnStatus, Tone> = { needs_owner: "warning", posted: "success", rejected: "neutral" };
+
+function parseStatusParam(rawSearch: string): Filter {
+  const params = new URLSearchParams(rawSearch);
+  const raw = params.get("status");
+  if (raw && VALID_FILTERS.has(raw as Filter)) return raw as Filter;
+  return (params.get("q") ?? "").trim() ? "all" : "needs_owner";
+}
 
 // S11 returns list (AC 9, 13): the owner sees every return and the ones waiting for a decision first; a seller sees
 // the returns they recorded. A return opens on its own page; a new one starts from a receipt or an order.
@@ -32,7 +40,21 @@ export default function ReturnsPage() {
   // #541: a new return (POST /admin/returns) needs orders.manage|counter.manage.
   const canCreate = useAdminRole().allows("orders.manage|counter.manage");
   const rawSearch = useSearch();
-  const [filter, setFilter] = useState<Filter>("needs_owner");
+  const [, navigate] = useLocation();
+  const filter = parseStatusParam(rawSearch);
+
+  const setFilter = useCallback(
+    (next: Filter) => {
+      const params = new URLSearchParams(rawSearch);
+      params.delete("page");
+      const hasQuery = (params.get("q") ?? "").trim() !== "";
+      if (next === "needs_owner" && !hasQuery) params.delete("status");
+      else params.set("status", next);
+      const qs = params.toString();
+      navigate(`/admin/returns${qs ? `?${qs}` : ""}`, { replace: true });
+    },
+    [navigate, rawSearch],
+  );
 
   const fetcher = useCallback(
     async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
@@ -74,6 +96,20 @@ export default function ReturnsPage() {
     deps: [filter],
   });
   const trimmedSearch = search.trim();
+  const prevSearchRef = useRef(trimmedSearch);
+
+  // Starting a search switches from a filtered tab to All so receipts/orders in other statuses are not hidden.
+  useEffect(() => {
+    const wasEmpty = prevSearchRef.current === "";
+    prevSearchRef.current = trimmedSearch;
+    if (wasEmpty && trimmedSearch !== "" && filter !== "all") {
+      const params = new URLSearchParams(rawSearch);
+      params.delete("page");
+      params.delete("status");
+      const qs = params.toString();
+      navigate(`/admin/returns${qs ? `?${qs}` : ""}`, { replace: true });
+    }
+  }, [trimmedSearch, filter, rawSearch, navigate]);
 
   return (
     <div className="max-w-4xl space-y-5 md:space-y-6">

@@ -202,6 +202,7 @@ async function resolveReturnSearchFilter(
     const id = cleaned.toLowerCase();
     return { ok: true, filter: { kind: "or", value: `order_id.eq.${id},sale_id.eq.${id}` } };
   }
+  // Matches order_id only; counter_sales receipt numbers (sale_number) are numeric and handled above.
   if (/^[0-9a-f]{8}$/i.test(cleaned)) {
     return { ok: true, filter: { kind: "orderHex", hex: cleaned.toLowerCase() } };
   }
