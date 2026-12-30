@@ -174,56 +174,12 @@ jobs:
       - name: Run component tests
         run: pnpm --filter @workspace/store run test:ct:ci
 
-      - name: Wait for local Supabase stack
-        run: |
-          timeout 300 bash -c 'until [ -f /tmp/supabase-start.exit ]; do sleep 2; done' || echo "supabase start did not finish within 300s"
-          cat /tmp/supabase-start.log
-          [ "$(cat /tmp/supabase-start.exit 2>/dev/null)" = "0" ]
-          pnpm exec supabase db reset --workdir . --no-seed
-
-      - name: Export local Supabase env
-        run: node scripts/db/ci-bootstrap-local.mjs export-env
-
-      - name: Seed test data
-        run: pnpm run seed:test
-
-      - name: Build API server
-        run: pnpm --filter @workspace/api-server run build
-
-      - name: Start API server
-        # nohup + a log file: ensure the background server outlives its step and captures logs
-        # printed if the job fails.
-        run: nohup pnpm --filter @workspace/api-server run start > /tmp/api-server.log 2>&1 &
-        env:
-          PORT: "5000"
-          NODE_ENV: development
-          # Test-only: bypass the SEC-004 auth rate limiter for this CI server.
-          # The api-integration suite drives ~12 login-using files from one IP
-          # with shuffle on, exceeding 10 req/min and tripping a 429 (60s window
-          # > 30s test timeout, so retry can't recover). NEVER set this in prod
-          # (Railway) — it disables OTP brute-force protection.
-          E2E_DISABLE_AUTH_RATELIMIT: "1"
-          # Same rule for the global 100 req/min limit: 3 Playwright workers share one IP.
-          E2E_DISABLE_GLOBAL_RATELIMIT: "1"
+      - name: Local E2E stack
+        uses: ./.github/actions/e2e-stack
+        with:
+          supabase-started: "true"
           # #542: the role editor on for every store, so tests/rbac-team-roles.integration.test.ts runs the role writes.
-          RBAC_ROLE_EDITOR: all
-
-      - name: Wait for API health endpoint
-        run: |
-          timeout=30
-          elapsed=0
-          until curl -sf http://localhost:5000/api/healthz > /dev/null 2>&1; do
-            if [ $elapsed -ge $timeout ]; then
-              echo "API server failed to start within ${timeout}s"
-              exit 1
-            fi
-            sleep 1
-            elapsed=$((elapsed + 1))
-          done
-          echo "API server is healthy"
-
-      - name: Promote standing test users (local DB only)
-        run: node scripts/db/ci-bootstrap-local.mjs promote-users
+          rbac-role-editor: all
 
       # Local Docker Postgres + PostgREST + Express share the 2-vCPU runner; 2 workers match
       # scripts/db/api-tests.mjs and avoid CPU contention.
@@ -233,25 +189,6 @@ jobs:
       # Runs alone because allow_negative_stock is a global tenant setting that breaks parallel stock tests.
       - name: Run serial integration tests (global settings)
         run: pnpm --filter @workspace/api-server exec vitest --run --config vitest.config.serial.ts
-
-      - name: Start store dev server
-        run: nohup pnpm --filter @workspace/store run dev > /tmp/store-dev.log 2>&1 &
-        env:
-          VITE_API_BASE_URL: http://localhost:5000/api
-
-      - name: Wait for store server
-        run: |
-          timeout=60
-          elapsed=0
-          until curl -sf http://localhost:3000 > /dev/null 2>&1; do
-            if [ $elapsed -ge $timeout ]; then
-              echo "Store server failed to start within ${timeout}s"
-              exit 1
-            fi
-            sleep 1
-            elapsed=$((elapsed + 1))
-          done
-          echo "Store server is ready"
 
       - name: Run E2E tests
         run: pnpm --filter @workspace/store run test:e2e

@@ -1,4 +1,4 @@
-import { test as base, expect, _android, webkit, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
+import { test as base, expect, _android, webkit, type BrowserContext, type BrowserContextOptions, type Locator, type Page } from "@playwright/test";
 
 /**
  * The `test` of the journey specs. In CI and locally it is Playwright's own. In the weekly real-device run
@@ -78,3 +78,10 @@ export const test: typeof journey = platform
   : journey;
 
 export { expect };
+
+/** Short checks of open issues inside `knownBug`, once the page around them has loaded. */
+export const finding = expect.configure({ timeout: 1_000 });
+
+/** The value a definition list (`<dl>`) gives for `term`. */
+export const termValue = (scope: Locator, term: string) =>
+  scope.locator("dt").filter({ hasText: new RegExp(`^${term}$`) }).locator("xpath=following-sibling::dd[1]");

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
-import { test, expect } from "../../helpers/journey-test";
+import { test, expect, termValue } from "../../helpers/journey-test";
 import { randomUUID } from "node:crypto";
-import { apiAs, bindStore, createJourneyStore, createStoreUser, onHand, useSession } from "../../helpers/journey-store";
+import { apiAs, bakuDay, bindStore, createJourneyStore, createStoreUser, onHand, useSession } from "../../helpers/journey-store";
 import { createGiftBox, createTillCustomer, createTillItem, movedBy, openCashBox, tillSale } from "../../helpers/journey-counter";
 
 /**
@@ -50,6 +50,7 @@ async function split(page: Page, legs: Record<string, string>) {
 test.describe("JRN-004 seller counter shift", () => {
   test("sale, discount, gift box, debt, return and close", async ({ page, context }) => {
     const store = await createJourneyStore("004");
+    try {
     const owner = await createStoreUser(store, "admin");
     const seller = await createStoreUser(store, "staff");
     const ring = await createTillItem(store, owner, { title: "Qızıl üzük", price: 50, cost: 30, quantity: 10 });
@@ -60,7 +61,7 @@ test.describe("JRN-004 seller counter shift", () => {
     await bindStore(context, store);
     await useSession(context, seller);
     await page.goto("/admin/counter");
-    const cart = page.locator("ul.divide-y > li");
+    const cart = page.getByRole("region", { name: "Receipt" }).getByRole("listitem");
 
     await test.step("1. Search without Azerbaijani letters and scan a barcode", async () => {
       await page.getByRole("textbox", { name: "Barcode or product name" }).fill("qizil");
@@ -175,8 +176,7 @@ test.describe("JRN-004 seller counter shift", () => {
       // The day's cash in and out besides sales and refunds: a top-up of 10.00 and a cash expense of 5.00.
       const topUp = { kind: "top_up", amount: 10, reason: "Xırda pul", person_id: seller.userId };
       expect((await apiAs(store, seller, "POST", "/admin/cash/movements", topUp)).status).toBe(201);
-      const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Baku" });
-      const expense = { category: "other", amount: 5, paid_from: "cash", spent_on: today, note: "Su", person_id: seller.userId };
+      const expense = { category: "other", amount: 5, paid_from: "cash", spent_on: bakuDay(), note: "Su", person_id: seller.userId };
       expect((await apiAs(store, seller, "POST", "/admin/expenses", expense)).status).toBe(201);
       const expected = 100 + 36 + 70 - 20 + 10 - 5; // 191.00: the held sale and the card sales bring no cash
       await page.goto("/admin/cash");
@@ -191,7 +191,7 @@ test.describe("JRN-004 seller counter shift", () => {
         const advice = round === 0 ? "Count the cash once more" : "The difference is still there";
         await expect(page.getByText(advice, { exact: false })).toBeVisible();
       }
-      await expect(page.getByText("Expected cash").locator("..")).toContainText(expected.toFixed(2));
+      await expect(termValue(page.locator("main"), "Expected cash")).toContainText(expected.toFixed(2));
       await page.getByLabel("Reason for the difference").fill("Sayımda fərq");
       await page.getByRole("button", { name: "Close the cash box" }).click();
       await expect(page.getByText("The difference is over 5 AZN, so it is awaiting approval.")).toBeVisible();
@@ -200,5 +200,8 @@ test.describe("JRN-004 seller counter shift", () => {
       expect(close).toMatchObject({ expected_amount: expected, counted_amount: 180, difference: 180 - expected, needs_owner: true });
       expect((await apiAs(store, seller, "POST", `/admin/cash/closes/${close!.id}/approve`, {})).status).toBe(403);
     });
+    } finally {
+      await store.remove();
+    }
   });
 });
