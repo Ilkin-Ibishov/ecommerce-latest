@@ -10,7 +10,7 @@ export function RemovedLineBar({ title, disabled, onRestore }: {
   const { t } = useI18n();
   const [before, after = ""] = t("Admin.Counter.lineRemoved").split("{product}");
   return (
-    <div className={cn(title !== null && "sticky bottom-[calc(var(--admin-bottom-nav-h,0px)+5rem)] z-[5] flex min-h-12 items-center justify-between gap-3 border-t border-border bg-card pt-2 text-sm text-muted-foreground lg:bottom-0 lg:pb-2")}>
+    <div className={cn(title !== null && "sticky bottom-[calc(var(--admin-bottom-nav-h,0px)+4.5rem)] z-[5] flex min-h-12 items-center justify-between gap-3 border-t border-border bg-card pt-2 text-sm text-muted-foreground lg:bottom-0 lg:pb-2")}>
       {/* Always rendered so a screen reader hears the text change, not a node appear. Only the name is cut, never the verb. */}
       <p role="status" className={title !== null ? "flex min-w-0 whitespace-pre" : "sr-only"}>
         {title !== null && <>{before}<span className="truncate">{title}</span>{after}</>}
