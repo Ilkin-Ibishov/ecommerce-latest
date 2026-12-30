@@ -46,6 +46,7 @@ import DashboardPage from "@/pages/admin/DashboardPage";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { EMPTY_KPIS } from "@/components/admin/dashboard/dashboard-summary";
 import { jsonResponse as jsonRes } from "@/__tests__/helpers/http";
+import { todayResponse } from "@/__tests__/helpers/today-response";
 
 function RoleConsumerProbe() {
   const { isOwner, userId, loading } = useAdminRole();
@@ -65,26 +66,14 @@ afterEach(() => cleanup());
 
 describe("SHL-010 & SHL-016", () => {
   // NAV-1: the low-stock block left Today; its queue row and tile still read the live signals, never the legacy list.
-  it("SHL-010: Today reads low stock from /signals and links its queue row to /admin/inventory?filter=low_stock", async () => {
-    mocks.adminJsonSpy.mockResolvedValue(null);
-    mocks.adminJsonSpy.mockResolvedValueOnce({
-      kpis: EMPTY_KPIS,
-      dailyRevenue: [],
-      statusBreakdown: [],
-      topProducts: [],
-      revenueByCategory: [],
-      recentOrders: [],
-      lowStockProducts: [{ id: "old-id", title: "Legacy Under10 Item", stock: 8, image: null }],
-    });
-    mocks.adminFetchSpy.mockImplementation((url: string) => {
-      if (url.includes("/signals/summary")) return Promise.resolve(jsonRes({ low_stock_count: 1, dead_stock_count: 0, reorder_suggestions_count: 0 }));
-      if (url.includes("/signals/low-stock")) {
-        return Promise.resolve(jsonRes({
-          variants: [{ variant_id: "v-1", product_id: "p-sig", product_title: "Live Variant Item", variant_sku: "LV-1", available_quantity: 2, threshold: 4, status: "low" }],
-        }));
-      }
-      return Promise.resolve(jsonRes({}));
-    });
+  it("SHL-010: Today reads low stock from the signals section and links its queue row to /admin/inventory?filter=low_stock", async () => {
+    mocks.adminJsonSpy.mockResolvedValue(todayResponse({
+      summary: { kpis: EMPTY_KPIS, recentOrders: [], lowStockProducts: [{ id: "old-id", title: "Legacy Under10 Item", stock: 8, image: null }] },
+      signals: {
+        low_stock_count: 1, out_of_stock_count: 0, dead_stock_count: 0, reorder_suggestions_count: 0,
+        low_stock: [{ variant_id: "v-1", product_id: "p-sig", product_title: "Live Variant Item", variant_sku: "LV-1", available_quantity: 2, threshold: 4, status: "low" }],
+      },
+    }));
 
     const { hook } = memoryLocation({ path: "/admin" });
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
