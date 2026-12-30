@@ -5,6 +5,7 @@ import { cartItemKey, type CartItem } from "@/lib/cart/validation";
 import { orderAmountChip } from "@/lib/checkout-gift";
 import { useI18n } from "@/lib/i18n/context";
 import { formatAmount, formatAzn } from "@/lib/format-money";
+import { stepsFor } from "@/lib/order-tracking/deriveStepStates";
 import { cn } from "@/lib/utils";
 import CheckoutSteps from "@/components/storefront/CheckoutSteps";
 
@@ -19,6 +20,8 @@ interface CheckoutSuccessProps {
   total: number;
   /** Delivery fee the server charged, or null when it is told at confirmation. */
   fee: number | null;
+  /** Coupon discount taken off the items, 0 without a coupon. */
+  discount?: number;
   /** Snapshot of the items ordered, captured before clearing the cart. */
   items?: CartItem[];
   /** #508: the customer collects the order, so no courier calls or comes. */
@@ -29,24 +32,32 @@ interface CheckoutSuccessProps {
   giftPayer?: "sender" | "recipient" | null;
 }
 
-const NEXT_STEPS = ["received", "confirm", "courier", "delivered"] as const;
+const STEP_HINT_KEY: Record<string, string> = {
+  pending: "StoreBuy.checkout.next.receivedHint",
+  phone_verified: "StoreBuy.checkout.next.confirmHint",
+  ready_for_dispatch: "StoreBuy.checkout.next.readyHint",
+  shipped: "StoreBuy.checkout.next.courierHint",
+  delivered: "StoreBuy.checkout.next.deliveredHint",
+};
 
 /**
  * "Order received" screen (MShopSuccess board): a check that draws itself, the order chips, what happens
  * next as a short timeline, and two ways on. With reduced motion the check is simply there.
  */
-export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = null, total, fee, items = [], isPickup = false, when = null, giftPayer = null }: CheckoutSuccessProps) {
+export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = null, total, fee, discount = 0, items = [], isPickup = false, when = null, giftPayer = null }: CheckoutSuccessProps) {
   const { t } = useI18n();
   const [drawn, setDrawn] = useState(false);
 
   useEffect(() => {
+    window.scrollTo(0, 0);
     const id = window.requestAnimationFrame(() => setDrawn(true));
     return () => window.cancelAnimationFrame(id);
   }, []);
 
   const shortId = orderNo({ id: orderId, order_number: orderNumber });
   const trackHref = orderId ? `/${locale}/orders/${orderId.slice(0, 8)}` : `/${locale}/profile`;
-  const steps = isPickup ? NEXT_STEPS.slice(0, 2) : NEXT_STEPS;
+  const steps = stepsFor(isPickup);
+  const feeKnown = fee !== null;
   const totalQty = items.reduce((sum, item) => sum + item.quantity, 0);
   const paymentParagraph = giftPayer === "sender"
     ? t("StoreBuy.gift.paySenderHint")
@@ -103,23 +114,26 @@ export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = nu
         <section aria-labelledby="checkout-next" className="d-rise rounded-2xl bg-background px-5 pb-2 pt-5 sm:px-8" style={{ "--i": 2 } as React.CSSProperties}>
           <h2 id="checkout-next" className="mb-4 text-base font-semibold text-ink">{t("StoreBuy.checkout.nextTitle")}</h2>
           <ol>
-            {steps.map((key, i) => {
-              const done = i === 0;
-              const current = i === 1;
-              const stepHint = key === "delivered" && giftPayer !== null
-                ? t("StoreBuy.checkout.next.deliveredPrepaidHint")
-                : t(`StoreBuy.checkout.next.${key}Hint`);
+            {steps.map((step, i) => {
+              const current = i === 0;
+              const hintKey = step.key === "delivered" && giftPayer !== null
+                ? "StoreBuy.checkout.next.deliveredPrepaidHint"
+                : step.key === "delivered" && isPickup
+                  ? "StoreBuy.checkout.next.deliveredPickupHint"
+                  : step.key === "ready_for_dispatch" && isPickup
+                    ? "StoreBuy.checkout.next.readyPickupHint"
+                    : STEP_HINT_KEY[step.key];
               return (
-                <li key={key} className="grid min-h-[58px] grid-cols-[24px_1fr] gap-3" aria-current={current ? "step" : undefined}>
+                <li key={step.key} className="grid min-h-[58px] grid-cols-[24px_1fr] gap-3" aria-current={current ? "step" : undefined}>
                   <span className="flex flex-col items-center" aria-hidden="true">
-                    <span className={cn("mt-1 size-3.5 rounded-full border-2", done ? "border-ink bg-ink" : current ? "border-ink bg-background" : "border-input bg-background")} />
-                    {i < steps.length - 1 && <span className={cn("w-0.5 flex-1", done ? "bg-primary" : "bg-border")} />}
+                    <span className={cn("mt-1 size-3.5 rounded-full border-2", current ? "border-ink bg-background" : "border-input bg-background")} />
+                    {i < steps.length - 1 && <span className="w-0.5 flex-1 bg-border" />}
                   </span>
                   <span className="flex flex-col gap-0.5 pb-3">
-                    <span className={cn("text-[15px]", current ? "font-bold text-ink" : done ? "font-medium text-ink" : "font-medium text-muted-foreground")}>
-                      {t(`StoreBuy.checkout.next.${key}`)}
+                    <span className={cn("text-[15px]", current ? "font-bold text-ink" : "font-medium text-muted-foreground")}>
+                      {t(step.labelKey)}
                     </span>
-                    <span className="text-[13px] text-muted-foreground">{stepHint}</span>
+                    {hintKey && <span className="text-[13px] text-muted-foreground">{t(hintKey)}</span>}
                   </span>
                 </li>
               );
@@ -149,6 +163,26 @@ export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = nu
                 </li>
               ))}
             </ul>
+            <div className="tabular flex flex-col gap-2 border-t border-border pt-3 text-sm">
+              {discount > 0 && (
+                <div className="flex justify-between gap-3 text-success">
+                  <span>{t("Checkout.discount")}</span>
+                  <span>-{formatAzn(discount)}</span>
+                </div>
+              )}
+              {(!isPickup || (fee ?? 0) > 0) && (
+                <div className="flex justify-between gap-3">
+                  <span className="text-muted-foreground">{t(isPickup ? "Delivery.pickup" : "OrderTracking.delivery")}</span>
+                  <span className={feeKnown && fee === 0 ? "text-success" : "text-ink"}>
+                    {!feeKnown ? t("OrderTracking.deliveryToldAtConfirmation") : fee === 0 ? t("OrderTracking.free") : formatAzn(fee)}
+                  </span>
+                </div>
+              )}
+              <div className="flex items-baseline justify-between gap-3 pt-1 text-base font-bold text-ink">
+                <span>{feeKnown || isPickup ? t("OrderTracking.orderTotal") : t("Checkout.goodsTotal")}</span>
+                <span>{formatAzn(total)}</span>
+              </div>
+            </div>
           </section>
         )}
 

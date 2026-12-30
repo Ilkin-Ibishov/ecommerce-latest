@@ -71,6 +71,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const [placed, setPlaced] = useState(false);
   const [placedTotal, setPlacedTotal] = useState(0);
   const [placedFee, setPlacedFee] = useState<number | null>(null);
+  const [placedDiscount, setPlacedDiscount] = useState(0);
   const [placedGiftPayer, setPlacedGiftPayer] = useState<"sender" | "recipient" | null>(null);
   const [placedPhone, setPlacedPhone] = useState("");
   const [placedItems, setPlacedItems] = useState<CartItem[]>([]);
@@ -357,6 +358,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       setPlacedTotal(data.total ?? total);
       setPlacedSchedule(data);
       setPlacedFee(data.delivery_fee ?? null);
+      setPlacedDiscount(discountAmount);
       setPlacedGiftPayer(asGift ? (prepaid ? "sender" : "recipient") : null);
       setPlacedPhone(typeof data.customer_phone === "string" && data.customer_phone ? data.customer_phone : effectivePhone);
       setPlacedItems(items.map((item) => ({ ...item })));
@@ -385,6 +387,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       orderNumber={orderNumber}
       total={placedTotal}
       fee={placedFee}
+      discount={placedDiscount}
       items={placedItems}
       isPickup={isPickup}
       when={orderTimeText(placedSchedule, locale, t)}

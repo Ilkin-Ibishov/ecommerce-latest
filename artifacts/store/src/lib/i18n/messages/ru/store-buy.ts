@@ -20,15 +20,14 @@ StoreBuy: {
     payOnDeliveryChip: "При получении {amount} AZN",
     nextTitle: "Что дальше?",
     next: {
-      received: "Заказ принят",
       receivedHint: "Только что",
-      confirm: "Звонок для подтверждения",
       confirmHint: "Скоро мы вам позвоним",
-      courier: "Курьер в пути",
       courierHint: "Позвонит перед приездом",
-      delivered: "Доставлено",
       deliveredHint: "Оплата курьеру",
+      deliveredPickupHint: "Оплата в магазине",
       deliveredPrepaidHint: "Подарок у получателя",
+      readyHint: "Ваш заказ собирается и упаковывается",
+      readyPickupHint: "Можно забрать из магазина",
     },
   },
   gift: {
