@@ -18,11 +18,12 @@ select is_empty($$
       select 1 from public.stock_movements m where m.variant_id = v.id and m.negative_stock_override))
 $$, 'STK-01 on hand is below 0 only after a movement the store''s negative-stock setting let through, never for a gift box');
 
+-- store_id equality is held by FK stock_movement_costs_movement_id_fkey (ACC-01).
 select is_empty($$
-  select m.id, c.variant_id, c.store_id, c.quantity_delta
+  select m.id, c.variant_id, c.quantity_delta
   from public.stock_movements m join public.stock_movement_costs c on c.movement_id = m.id
-  where c.variant_id <> m.variant_id or c.store_id <> m.store_id or c.quantity_delta <> m.quantity_delta
-$$, 'STK-02 a movement''s cost row has the movement''s own item, store and quantity');
+  where c.variant_id <> m.variant_id or c.quantity_delta <> m.quantity_delta
+$$, 'STK-02 a movement''s cost row has the movement''s own item and quantity');
 
 select is_empty($$
   with c as (
@@ -53,25 +54,43 @@ select is_empty($$
 $$, 'STK-04 a movement that names its document points at a document of a known kind in its own store (manual has none)');
 
 select is_empty($$
-  select 'till' as kind, l.sale_id as id, l.line_no, l.quantity as sold,
-    sum(r.quantity) filter (where r.variant_id = l.variant_id) as returned
-  from public.customer_return_lines r
-  join public.customer_returns h on h.id = r.return_id and h.status <> 'rejected'
-  join public.counter_sale_lines l on l.sale_id = h.sale_id and l.line_no = r.line_no
-  group by l.sale_id, l.line_no, l.quantity, l.variant_id
-  having coalesce(sum(r.quantity) filter (where r.variant_id = l.variant_id), 0) > l.quantity
-      or bool_or(r.variant_id <> l.variant_id and not exists (select 1 from public.sale_line_parts sp
-                 where sp.sale_id = l.sale_id and sp.line_no = l.line_no and sp.variant_id = r.variant_id))
+  with ret as (
+    select 'till' as kind, l.sale_id as id, l.line_no, l.quantity as sold, l.variant_id as line_variant,
+      r.variant_id, r.quantity, h.sale_id, null::uuid as order_item_id
+    from public.customer_return_lines r
+    join public.customer_returns h on h.id = r.return_id and h.status <> 'rejected'
+    join public.counter_sale_lines l on l.sale_id = h.sale_id and l.line_no = r.line_no
+    union all
+    select 'order', i.id, null::integer, i.quantity, v.variant_id,
+      r.variant_id, r.quantity, null::uuid, i.id
+    from public.customer_return_lines r
+    join public.customer_returns h on h.id = r.return_id and h.status <> 'rejected'
+    join public.order_items i on i.id = r.order_item_id
+    join lateral public.order_item_variants(i.order_id) v on v.item_id = i.id
+  ), line_boxes as (
+    select kind, id, line_no, sold, line_variant, sale_id, order_item_id,
+      coalesce(sum(quantity) filter (where variant_id = line_variant), 0) as boxes_returned
+    from ret
+    group by kind, id, line_no, sold, line_variant, sale_id, order_item_id
+  ), parts as (
+    select ret.kind, ret.id, ret.line_no, ret.variant_id, sum(ret.quantity) as returned,
+      (select sum(sp.quantity) from public.sale_line_parts sp
+       where sp.variant_id = ret.variant_id
+         and ((ret.kind = 'till' and sp.sale_id = ret.sale_id and sp.line_no = ret.line_no)
+           or (ret.kind = 'order' and sp.order_item_id = ret.order_item_id))) as per_box,
+      b.sold, b.boxes_returned
+    from ret
+    join line_boxes b on b.kind = ret.kind and b.id = ret.id and b.line_no is not distinct from ret.line_no
+    where ret.variant_id is distinct from ret.line_variant
+    group by ret.kind, ret.id, ret.line_no, ret.sale_id, ret.order_item_id, ret.variant_id, b.sold, b.boxes_returned
+  )
+  select kind, id, line_no, line_variant as variant_id, sold, boxes_returned as returned
+  from line_boxes
+  where boxes_returned > sold
   union all
-  select 'order', i.id, null, i.quantity, sum(r.quantity) filter (where r.variant_id = v.variant_id)
-  from public.customer_return_lines r
-  join public.customer_returns h on h.id = r.return_id and h.status <> 'rejected'
-  join public.order_items i on i.id = r.order_item_id
-  join lateral public.order_item_variants(i.order_id) v on v.item_id = i.id
-  group by i.id, i.quantity, v.variant_id
-  having coalesce(sum(r.quantity) filter (where r.variant_id = v.variant_id), 0) > i.quantity
-      or bool_or(r.variant_id <> v.variant_id and not exists (select 1 from public.sale_line_parts sp
-                 where sp.order_item_id = i.id and sp.variant_id = r.variant_id))
+  select kind, id, line_no, variant_id, (sold - boxes_returned) * per_box, returned
+  from parts
+  where per_box is null or returned > (sold - boxes_returned) * per_box
 $$, 'STK-05 a return line is the sale line''s item (or one of its box parts), and never more units than it sold');
 
 select is_empty($$
