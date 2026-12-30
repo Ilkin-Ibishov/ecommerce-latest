@@ -12,6 +12,8 @@ import { toast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n/context";
 import { NO_ACCESS, legacyAccess, sameAccess, type AdminAccess } from "@/lib/admin-access";
 import { fetchAdminMe, loadAdminAccess } from "./load-admin-access";
+import { getStoreId } from "@/lib/store-context";
+import { startTodayEarly } from "@/pages/admin/dashboard/today-query";
 
 export type AuthStatus = "checking" | "authed" | "unauthenticated" | "not_staff" | "courier" | "error";
 
@@ -103,6 +105,7 @@ export function useAdminSession() {
           preloadAdminShell();
         }
 
+        startTodayEarly(queryClientRef.current, window.location.pathname, getStoreId(), user.id);
         const [{ data, error: roleError }, meResult] = await Promise.all([
           selectUserRole(supabase, user.id),
           fetchAdminMe(),

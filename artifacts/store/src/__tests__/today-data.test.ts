@@ -8,6 +8,7 @@ import { renderHook, waitFor, act } from "@testing-library/react";
 import { useTodayData } from "@/pages/admin/dashboard/useTodayData";
 import { ADMIN_DATA_CHANGED_EVENT, refreshCachesOnAdminWrite } from "@/lib/admin-data-event";
 import { daySummary, todayResponse } from "@/__tests__/helpers/today-response";
+import { TODAY_FRESH_MS, startTodayEarly, todayQuery } from "@/pages/admin/dashboard/today-query";
 
 const adminJson = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/admin-fetch", () => ({ adminJson }));
@@ -113,9 +114,34 @@ describe("useTodayData", () => {
     const first = render();
     await waitFor(() => expect(first.result.current.loading).toBe(false));
     first.unmount();
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + TODAY_FRESH_MS + 1);
     const again = render();
     expect(again.result.current.sales.today).toMatchObject({ revenue: 1 });
     await waitFor(() => expect(adminJson).toHaveBeenCalledTimes(2));
     again.unmount();
+    vi.restoreAllMocks();
+  });
+
+  it("does not ask again for an answer only moments old", async () => {
+    adminJson.mockResolvedValue(todayResponse());
+    const { render } = setup();
+    const first = render();
+    await waitFor(() => expect(first.result.current.loading).toBe(false));
+    first.unmount();
+    const again = render();
+    expect(again.result.current.loading).toBe(false);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(adminJson).toHaveBeenCalledTimes(1);
+    again.unmount();
+  });
+
+  it("uses the answer started with the session check instead of asking again (#890)", async () => {
+    adminJson.mockResolvedValue(todayResponse({ sales: { today: daySummary(4), yesterday: daySummary(2) } }));
+    const { client, render } = setup();
+    startTodayEarly(client, "/admin/", "store-1", "user-1");
+    startTodayEarly(client, "/admin/orders", "store-1", "user-1");
+    await waitFor(() => expect(client.getQueryData(todayQuery("store-1", "user-1", 0).queryKey)).toBeDefined());
+    expect(adminJson).toHaveBeenCalledTimes(1);
+    expect(todayQuery("store-1", "user-1", 0).queryKey).toEqual(["admin", "today", "store-1", "user-1", 0]);
   });
 });
