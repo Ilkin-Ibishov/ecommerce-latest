@@ -17,6 +17,11 @@ export interface MoneyPlaces {
 
 export const EMPTY_PLACES: MoneyPlaces = { box: null, bank: null, couriers: null, debts: null };
 
+/** The open-debts answer as the places keep it. */
+export function debtPlace(v: { items?: TillCustomer[]; open_debt?: number }): NonNullable<MoneyPlaces["debts"]> {
+  return { items: v.items ?? [], open_debt: Number(v.open_debt ?? 0) };
+}
+
 export async function fetchMoneyPlaces(): Promise<MoneyPlaces> {
   const [box, bank, couriers, debts] = await Promise.allSettled([
     cashGet<CashBoxState>("/admin/cash/box"),
@@ -28,8 +33,7 @@ export async function fetchMoneyPlaces(): Promise<MoneyPlaces> {
     box: box.status === "fulfilled" ? box.value : null,
     bank: bank.status === "fulfilled" ? bank.value : null,
     couriers: couriers.status === "fulfilled" ? couriers.value : null,
-    debts: debts.status === "fulfilled"
-      ? { items: debts.value.items ?? [], open_debt: Number(debts.value.open_debt ?? 0) } : null,
+    debts: debts.status === "fulfilled" ? debtPlace(debts.value) : null,
   };
 }
 

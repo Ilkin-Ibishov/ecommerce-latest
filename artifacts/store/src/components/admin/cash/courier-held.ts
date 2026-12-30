@@ -10,6 +10,10 @@ interface HeldResponse {
   items?: CourierRow[];
 }
 
+/** The held=1 rows with numbers for their sums. */
+export const heldRows = (held: CourierHeld[]): CourierHeld[] =>
+  held.map((c) => ({ ...c, total: Number(c.total), orders: Number(c.orders) }));
+
 /**
  * What each courier holds for delivered orders not yet handed over (Pul audit 2026-12-24: on test two couriers held
  * 8 000 AZN that no page showed). One request (?held=1). An API from before it (deployed by hand) answers with the
@@ -20,7 +24,7 @@ export async function fetchCourierHeld(): Promise<{ items: CourierHeld[]; comple
   const answer = await cashGet<HeldResponse>("/admin/couriers/cash?held=1")
     .catch(() => cashGet<HeldResponse>("/admin/couriers/cash"));
   if (answer.held) {
-    return { items: answer.held.map((c) => ({ ...c, total: Number(c.total), orders: Number(c.orders) })), complete: true };
+    return { items: heldRows(answer.held), complete: true };
   }
   const items = answer.items ?? [];
   const lists = await Promise.allSettled(items.map((c) =>
