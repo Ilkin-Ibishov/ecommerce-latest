@@ -251,6 +251,7 @@ beforeAll(async () => {
   app.use(express.json());
   // pino-http is absent here; routes only call req.log.{error,warn,info}.
   app.use((req, _res, next) => {
+    req.store = { id: ACTOR_ID, slug: "", status: "active" };
     (req as unknown as { log: Record<string, () => void> }).log = { error: () => {}, warn: () => {}, info: () => {}, debug: () => {} };
     next();
   });

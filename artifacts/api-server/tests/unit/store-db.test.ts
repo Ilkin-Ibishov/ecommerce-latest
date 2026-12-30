@@ -116,17 +116,27 @@ describe("hostFromRequest", () => {
 });
 
 describe("isFirstStoreHost", () => {
-  it("maps localhost outside production and listed legacy hosts only", () => {
+  it("maps localhost only when ALLOW_DEFAULT_STORE is enabled outside production, and listed legacy hosts always", () => {
     const prevEnv = process.env.NODE_ENV;
+    const prevAllow = process.env.ALLOW_DEFAULT_STORE;
     process.env.LEGACY_FIRST_STORE_HOSTS = "old.example.app, other.app";
     process.env.NODE_ENV = "test";
-    expect(isFirstStoreHost("localhost")).toBe(true);
+    delete process.env.ALLOW_DEFAULT_STORE;
+    expect(isFirstStoreHost("localhost")).toBe(false);
     expect(isFirstStoreHost("old.example.app")).toBe(true);
     expect(isFirstStoreHost("evil.example")).toBe(false);
+
+    process.env.ALLOW_DEFAULT_STORE = "1";
+    expect(isFirstStoreHost("localhost")).toBe(true);
+    expect(isFirstStoreHost("127.0.0.1")).toBe(true);
+
     process.env.NODE_ENV = "production";
     expect(isFirstStoreHost("localhost")).toBe(false);
     expect(isFirstStoreHost("other.app")).toBe(true);
+
     process.env.NODE_ENV = prevEnv;
+    if (prevAllow === undefined) delete process.env.ALLOW_DEFAULT_STORE;
+    else process.env.ALLOW_DEFAULT_STORE = prevAllow;
     delete process.env.LEGACY_FIRST_STORE_HOSTS;
   });
 });

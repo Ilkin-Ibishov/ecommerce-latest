@@ -143,6 +143,7 @@ describe("backend PostHog wrapper", () => {
         let sent = false;
         const req = {
           method: "POST", url: path, originalUrl: path, params: {}, query: {}, body, ip: "127.0.0.1", headers: {},
+          store: { id: "00000000-0000-4000-8000-000000000001", slug: "", status: "active" },
           app: { get: () => false }, get: () => undefined, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
         } as unknown as Request;
         const res = {

@@ -79,6 +79,10 @@ beforeAll(async () => {
 
   const app = express();
   app.use(express.json());
+  app.use((req, _res, next) => {
+    req.store = { id: "00000000-0000-4000-8000-000000000001", slug: "", status: "active" };
+    next();
+  });
   app.use(profileRouter);
 
   await new Promise<void>((resolve) => {

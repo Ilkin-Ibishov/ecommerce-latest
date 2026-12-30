@@ -37,7 +37,7 @@ try {
 // S16: a real deployment refuses to start with a dangerous or missing setting (rate limit
 // switched off, no Supabase URL or anon key) and logs each recommended setting that is missing.
 {
-  const report = checkProductionConfig(process.env);
+  const report = checkProductionConfig(config.rawEnv);
   for (const warning of report.warnings) logger.warn({ setting: warning }, "Production setting missing");
   if (report.errors.length > 0) {
     logger.error({ errors: report.errors }, "Production settings are unsafe; aborting startup before listen()");

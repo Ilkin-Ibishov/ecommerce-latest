@@ -1,4 +1,3 @@
-import { isProductionRuntime } from "./runtime-env";
 /**
  * WhatsApp messaging via Evolution API v2 or UltraMsg (https://ultramsg.com).
  * Each store sends through its own instance (lib/messaging-credentials.ts); the platform
@@ -38,7 +37,7 @@ export async function sendWithCredentials(
   message: string,
 ): Promise<{ ok: boolean; error?: string }> {
   if (!creds) {
-    if (isProductionRuntime()) {
+    if (config.isProductionRuntime) {
       return { ok: false, error: "messaging_unavailable" };
     }
     logger.info({ provider: "mock" }, "WhatsApp mock send skipped");

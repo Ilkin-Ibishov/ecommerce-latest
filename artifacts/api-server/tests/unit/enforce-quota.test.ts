@@ -36,7 +36,7 @@ type PlanState = Awaited<ReturnType<typeof loadPlanState>>;
 const noPlan = { state: 'none', plan: null, limits: null } as unknown as PlanState;
 
 function mockReq(): Request {
-  return {} as Request;
+  return { store: { id: "00000000-0000-4000-8000-000000000001", slug: "", status: "active" } } as Request;
 }
 
 function mockRes(): Response {

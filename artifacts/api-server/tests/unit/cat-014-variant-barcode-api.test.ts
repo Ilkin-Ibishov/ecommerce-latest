@@ -34,7 +34,7 @@ async function invokePatchVariant(id: string, body: unknown) {
   let status = 200;
   let respBody: unknown;
   let sent = false;
-  const req = { method: "PATCH", params: { id }, query: {}, body, headers: { authorization: "Bearer tok" }, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
+  const req = { method: "PATCH", params: { id }, query: {}, body, headers: { authorization: "Bearer tok" }, store: { id: "00000000-0000-4000-8000-000000000001" }, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
   const res = { status(c: number) { status = c; return this; }, json(b: unknown) { respBody = b; sent = true; return this; } };
   for (const h of layer.route.stack) {
     if (sent) break;

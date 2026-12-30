@@ -17,7 +17,7 @@ import { checkTxt, hostnameProblem, newVerifyToken, normalizeHostname, txtRecord
 import { loadPlanState } from "../../lib/platform/plan-io";
 import { apexOf, deleteOwnDomainRow, findOwnDomain, insertOwnDomain, makeOwnDomainPrimary, makeWwwPrimary, markTxtVerified, removeOwnDomain, wwwOf, type OwnDomainRow } from "../../lib/platform/own-domain";
 import {
-  certificateTimedOut, cloudflareSaasEnv, cnameRecords, ensureCustomHostname, hostState, pairState, retryCertificate, wwwOnly,
+  certificateTimedOut, cnameRecords, ensureCustomHostname, hostState, pairState, retryCertificate, wwwOnly,
   type CloudflareSaasEnv, type CustomHostname, type DnsRecord, type HostState,
 } from "../../lib/platform/own-domain-cloudflare";
 
@@ -76,7 +76,7 @@ async function planAllows(req: Request, res: Response, adding = false): Promise<
 router.get("/admin/domain", requireAdmin, async (req: Request, res: Response): Promise<void> => {
   try {
     const [state, row] = await Promise.all([loadPlanState(storeIdOf(req)), findOwnDomain(storeIdOf(req))]);
-    const records = row ? recordsOf(row, cloudflareSaasEnv()) : [];
+    const records = row ? recordsOf(row, config.cloudflareSaas) : [];
     // Reading never asks Cloudflare: only an active or a TXT-waiting domain has a status before the owner presses Check.
     const status = !row ? null : row.is_primary ? "active" : row.companion?.is_primary ? "active_www" : row.verified_at ? null : "waiting_for_txt";
     const can_add = state.own_domain.allowed && state.state !== "none";
@@ -99,7 +99,7 @@ router.post("/admin/domain", requireAdmin, async (req: Request, res: Response): 
       return;
     }
     const hostname = apexOf(normalizeHostname(parsed.data.hostname));
-    const cfg = cloudflareSaasEnv();
+    const cfg = config.cloudflareSaas;
     const problem = hostnameProblem(hostname, config.platformDomain) ?? hostnameProblem(hostname, saasZoneOf(cfg));
     if (problem) {
       res.status(400).json({ error: "invalid_hostname", reason: problem });
@@ -137,7 +137,7 @@ router.post("/admin/domain/check", requireAdmin, async (req: Request, res: Respo
       res.status(404).json({ error: "no_domain" });
       return;
     }
-    const cfg = cloudflareSaasEnv();
+    const cfg = config.cloudflareSaas;
     if (!row.verified_at) {
       if (!(await checkTxt(row.hostname, row.verify_token ?? ""))) {
         res.json({ data: { status: "waiting_for_txt", domain: view(row), records: recordsOf(row, cfg, { txt: "missing" }) } });
