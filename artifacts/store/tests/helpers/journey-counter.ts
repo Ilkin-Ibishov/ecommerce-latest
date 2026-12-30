@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { TestStore } from "../../../api-server/tests/helpers/test-store";
 import type { AuthSession } from "../../../api-server/tests/helpers/auth";
 import { generatePhone } from "../../../api-server/tests/helpers/isolation";
-import { apiAs } from "./journey-store";
+import { apiAs, stamp } from "./journey-store";
 import { createProduct, type ProductSpec } from "./journey-catalog";
 
 /**
@@ -10,15 +10,13 @@ import { createProduct, type ProductSpec } from "./journey-catalog";
  * customer for debt and an open cash box. Everything goes through the owner's API; the service client only adds what
  * the admin API takes elsewhere (a SKU, a barcode).
  */
-const stamp = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
-
 export interface TillItem { variantId: string; title: string; sku: string; barcode: string }
 
 /** A single product with its own SKU and barcode, stocked by `spec.quantity`. */
 export async function createTillItem(store: TestStore, owner: AuthSession, spec: ProductSpec): Promise<TillItem> {
   const product = await createProduct(store, owner, spec);
   const variantId = product.variantIds[0]!;
-  const sku = `JRN-${stamp()}`;
+  const sku = `JRN-${stamp().toUpperCase()}`;
   const barcode = `299${Date.now()}${Math.floor(Math.random() * 1000)}`;
   const skuSet = await store.db.from("product_variants").update({ sku }).eq("id", variantId);
   if (skuSet.error) throw new Error(`[createTillItem] sku: ${skuSet.error.message}`);

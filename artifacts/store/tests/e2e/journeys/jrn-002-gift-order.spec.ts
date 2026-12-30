@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "../../helpers/journey-test";
-import { apiAs, bindStore, createJourneyStore, createStoreUser, openAs, useSession } from "../../helpers/journey-store";
+import { apiAs, bindStore, createJourneyStore, createStoreUser, openAs, stamp, useSession } from "../../helpers/journey-store";
 import { createProduct } from "../../helpers/journey-catalog";
 import { orderHolds } from "../../helpers/journey-delivery";
 import { addBakuDelivery, readOrder } from "../../helpers/journey-online";
@@ -27,6 +27,7 @@ async function startCheckout(page: Page, slug: string): Promise<void> {
 test.describe("JRN-002 Customer sends a gift to someone else (gift mode, prepaid)", () => {
   test("gift checkout pays in advance, keeps the own address default, owner sees the gift", async ({ page, browser }) => {
     const store = await createJourneyStore("002", "Jrn Gül");
+    try {
     const [owner, customer] = await Promise.all([createStoreUser(store, "admin"), createStoreUser(store, "customer")]);
     await addBakuDelivery(store, owner);
     // Precondition through the service client; Settings > Gift has its own test below (#819).
@@ -35,7 +36,7 @@ test.describe("JRN-002 Customer sends a gift to someone else (gift mode, prepaid
     const own = await apiAs<{ id: string }[]>(store, customer, "POST", "/profile/addresses",
       { label: "Ev", city: "Bakı", address_line: OWN_ADDRESS, is_default: true });
     expect(own.status).toBe(201);
-    const product = await createProduct(store, owner, { title: `Gül dəsti ${Date.now().toString(36)}`, price: 30, cost: 12, quantity: 4 });
+    const product = await createProduct(store, owner, { title: `Gül dəsti ${stamp()}`, price: 30, cost: 12, quantity: 4 });
     await bindStore(page.context(), store);
     await useSession(page.context(), customer);
     let orderId = "";
@@ -107,6 +108,7 @@ test.describe("JRN-002 Customer sends a gift to someone else (gift mode, prepaid
 
     await test.step("4. As owner, open the order", async () => {
       const desk = await openAs(browser, store, owner);
+      try {
       await desk.page.goto(`/admin/orders/${orderId}`);
       const gift = desk.page.getByRole("region", { name: /^Gift/ });
       await expect(gift).toContainText("Surprise");
@@ -123,14 +125,21 @@ test.describe("JRN-002 Customer sends a gift to someone else (gift mode, prepaid
       await desk.page.goto(`/admin/orders/${orderId}/gift-print?mode=card`);
       await expect(printout).toContainText(GIFT.card);
       await expect(printout).not.toContainText(/AZN|₼|\d+\.\d{2}/);
-      await desk.context.close();
+      } finally {
+        await desk.context.close();
+      }
     });
+    } finally {
+      await store.remove();
+    }
   });
 
   test("the owner switches the gift module on in Settings > Gift", async ({ browser }) => {
     const store = await createJourneyStore("002-switch");
+    try {
     const owner = await createStoreUser(store, "admin");
     const desk = await openAs(browser, store, owner);
+    try {
     await desk.page.goto("/admin/settings");
     await desk.page.getByRole("button", { name: "Gift", exact: true }).click();
     const toggle = desk.page.getByRole("switch", { name: "Shoppers can send an order as a gift" });
@@ -142,6 +151,11 @@ test.describe("JRN-002 Customer sends a gift to someone else (gift mode, prepaid
     await expect(toggle).toBeChecked();
     const site = await apiAs<{ gift: { enabled: boolean } }>(store, null, "GET", "/site-settings");
     expect(site.body.gift.enabled).toBe(true);
-    await desk.context.close();
+    } finally {
+      await desk.context.close();
+    }
+    } finally {
+      await store.remove();
+    }
   });
 });

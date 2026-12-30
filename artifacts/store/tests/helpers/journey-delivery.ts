@@ -44,8 +44,3 @@ export async function orderHolds(store: TestStore, orderId: string): Promise<Ord
     .map((r) => ({ variantId: r.variant_id as string, quantity: Number(r.quantity), status: r.status as string, holdType: r.hold_type as string }))
     .sort((a, b) => a.variantId.localeCompare(b.variantId));
 }
-
-/** The Asia/Baku calendar day `offset` days from today, as YYYY-MM-DD (rules §4: all delivery days are Baku days). */
-export function bakuDay(offset = 0): string {
-  return new Date(Date.now() + 4 * 3600_000 + offset * 86_400_000).toISOString().slice(0, 10);
-}

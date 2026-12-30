@@ -5,19 +5,20 @@
  * failed attempt), 06-money.md (courier cash, debt limit 200 AZN), 03-stock.md (goods with the courier).
  */
 import { test, expect } from "../../helpers/journey-test";
-import { apiAs, createJourneyStore, createStoreUser, onHand, openAs } from "../../helpers/journey-store";
+import { apiAs, bindStore, createJourneyStore, createStoreUser, onHand, openAs, useSession } from "../../helpers/journey-store";
 import { openCashBox } from "../../helpers/journey-counter";
 import { createProduct } from "../../helpers/journey-catalog";
+import { cents } from "../../helpers/journey-money";
 import {
   courierHolding, createCourier, deliverByApi, giveToCourier, placeCodOrder,
 } from "../../helpers/journey-courier";
 
 const PRICE = 12.35;
-const cents = (n: unknown) => Math.round(Number(n) * 100);
 
 test.describe("JRN-005 courier day: deliver cash, fail one, return goods, settle cash", () => {
-  test("courier delivers, fails one, owner receives the goods and settles the cash", async ({ browser }) => {
+  test("courier delivers, fails one, owner receives the goods and settles the cash", async ({ page, context, browser }) => {
     const store = await createJourneyStore("courier-day");
+    try {
     const owner = await createStoreUser(store, "admin");
     const seller = await createStoreUser(store, "staff");
     const courier = await createCourier(store, "Journey Courier A");
@@ -32,14 +33,18 @@ test.describe("JRN-005 courier day: deliver cash, fail one, return goods, settle
     expect((await giveToCourier(store, owner, foreign.id, other.userId)).status).toBe(200);
     expect(o1.total).toBe(29.7);
 
+    // The courier walks on the primary `page` / `context` so weekly real-device runs exercise the phone.
     const asked: string[] = [];
-    const open = async (who: typeof owner, path: string, dialogs?: string[]) => {
-      const { page } = await openAs(browser, store, who, { dialogs });
-      await page.goto(path);
-      return page;
+    await bindStore(context, store);
+    await useSession(context, courier);
+    page.on("dialog", (d) => { asked.push(d.message()); void d.accept(); });
+    await page.goto("/admin");
+    const openOwner = async (path: string) => {
+      const desk = await openAs(browser, store, owner);
+      await desk.page.goto(path);
+      return desk;
     };
     const stock = async () => (await onHand(store, [variant]))[0]!;
-    const page = await open(courier, "/admin", asked);
     const card = (o: { orderNumber: number }) => page.getByRole("article", { name: `#${o.orderNumber}` });
 
     await test.step("Sign in as the courier and open the assigned list", async () => {
@@ -97,7 +102,9 @@ test.describe("JRN-005 courier day: deliver cash, fail one, return goods, settle
       const cancel = await apiAs(store, owner, "POST", `/admin/orders/${o2.id}/failed-cancel`, { fault: "customer", reason: "Not home three times" });
       expect(cancel.status).toBe(200);
       const before = await stock();
-      const admin = await open(owner, "/admin/courier-units");
+      const desk = await openOwner("/admin/courier-units");
+      try {
+      const admin = desk.page;
       const row = admin.getByRole("row").filter({ hasText: `#${o2.orderNumber}` });
       await expect(row).toContainText(o2.customerName);
       await row.getByRole("button", { name: "Receive" }).click();
@@ -110,12 +117,16 @@ test.describe("JRN-005 courier day: deliver cash, fail one, return goods, settle
       const { data: bal } = await store.db.from("order_courier_balances")
         .select("received_quantity, outstanding_quantity").eq("item_id", o2.itemId).single();
       expect(bal).toEqual({ received_quantity: o2.quantity, outstanding_quantity: 0 });
-      await admin.context().close();
+      } finally {
+        await desk.context.close();
+      }
     });
 
     await test.step("As owner, settle the courier's cash", async () => {
       const boxBefore = await apiAs<{ expected: number }>(store, owner, "GET", "/admin/cash/box");
-      const admin = await open(owner, "/admin/cash/courier");
+      const desk = await openOwner("/admin/cash/courier");
+      try {
+      const admin = desk.page;
       const held = admin.getByRole("region", { name: "Money couriers hold" });
       await expect(held).toContainText("Journey Courier A");
       await expect(held).toContainText("29.70 AZN");
@@ -137,13 +148,18 @@ test.describe("JRN-005 courier day: deliver cash, fail one, return goods, settle
       expect(cents(boxAfter.body.period.courier_cash)).toBe(cents(o1.total));
       await expect.poll(async () => (await store.db.from("audit_log").select("action")
         .eq("entity_id", handover.id).eq("action", "record_courier_handover")).data?.length ?? 0).toBe(1);
-      await admin.context().close();
+      } finally {
+        await desk.context.close();
+      }
     });
-    await page.context().close();
+    } finally {
+      await store.remove();
+    }
   });
 
   test("failure branch: another courier's order is refused; a courier over the debt limit gets no new cash order", async () => {
     const store = await createJourneyStore("courier-limit");
+    try {
     const owner = await createStoreUser(store, "admin");
     const [courier, other] = [await createCourier(store, "Journey Courier A"), await createCourier(store, "Journey Courier B")];
     const box = await createProduct(store, owner, { title: "Courier Box", price: 105.5, cost: 40, quantity: 10 });
@@ -192,5 +208,8 @@ test.describe("JRN-005 courier day: deliver cash, fail one, return goods, settle
       expect(await debt()).toBe(200);
       expect((await giveToCourier(store, owner, next.id, courier.userId)).status).toBe(200);
     });
+    } finally {
+      await store.remove();
+    }
   });
 });
