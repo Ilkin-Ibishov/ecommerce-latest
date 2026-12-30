@@ -20,13 +20,9 @@ StoreBuy: {
     payOnDeliveryChip: "Çatdırılmada {amount} AZN",
     nextTitle: "Bundan sonra nə olur?",
     next: {
-      received: "Sifariş qəbul olundu",
       receivedHint: "İndicə",
-      confirm: "Təsdiq zəngi",
       confirmHint: "Tezliklə sizə zəng edəcəyik",
-      courier: "Kuryer yoldadır",
       courierHint: "Gəlməzdən əvvəl zəng edəcək",
-      delivered: "Təhvil verildi",
       deliveredHint: "Ödənişi kuryerə edirsiniz",
       deliveredPickupHint: "Ödənişi mağazada edirsiniz",
       deliveredPrepaidHint: "Hədiyyə alana çatır",

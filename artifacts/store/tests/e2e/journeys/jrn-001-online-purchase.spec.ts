@@ -1,5 +1,5 @@
 import { test, expect } from "../../helpers/journey-test";
-import { apiAs, bindStore, createJourneyStore, createStoreUser, knownBug, onHand, openAs } from "../../helpers/journey-store";
+import { apiAs, bindStore, createJourneyStore, createStoreUser, onHand, openAs } from "../../helpers/journey-store";
 import { createProduct } from "../../helpers/journey-catalog";
 import { orderHolds } from "../../helpers/journey-delivery";
 import { AZ_DATE, addBakuDelivery, codeStep, lastCode, readOrder, typeCode } from "../../helpers/journey-online";
@@ -7,10 +7,9 @@ import { generatePhone } from "../../../../api-server/tests/helpers/isolation";
 
 /**
  * TestMu TC-117 / JRN-001: a customer who is not signed in buys a variant product online, confirms the number with
- * the WhatsApp code, and follows the order to delivery; then reviews it. Guards #754 (variants), #703 (success page,
- * through knownBug) and #704 (dates, delivery day and note on My orders and tracking). */
+ * the WhatsApp code, and follows the order to delivery; then reviews it. Guards #754 (variants), #703 (success page) and #704 (dates, delivery day and note on My orders and tracking). */
 const L_PRICE = 45.5, FEE = 5, NOTE = "Zəngdən əvvəl yazın";
-/** Short checks of the open issues, once the page around them has loaded. */
+/** Short checks, once the page around them has loaded. */
 const finding = expect.configure({ timeout: 1_000 });
 
 test.describe("JRN-001 Customer buys a variant product online and tracks it to delivery", () => {
@@ -111,14 +110,14 @@ test.describe("JRN-001 Customer buys a variant product online and tracks it to d
       await expect(items).toContainText(new RegExp(`${title}\\s*·\\s*L\\s*×1\\s*45\\.50 AZN`));
       await expect(main).toContainText("50.50 AZN");
       // #703: opens at the top, lists the delivery fee under the items, and uses the tracking page's stage names.
-      await knownBug("#703", () => finding.poll(() => page.evaluate(() => window.scrollY), { message: "opens at the top" }).toBe(0));
-      await knownBug("#703", () => finding(items, "delivery line under the items").toContainText(/Çatdırılma\D*5\.00 AZN/));
+      await finding.poll(() => page.evaluate(() => window.scrollY), { message: "opens at the top" }).toBe(0);
+      await finding(items, "delivery line under the items").toContainText(/Çatdırılma\D*5\.00 AZN/);
       successStages = (await main.getByRole("region", { name: "Bundan sonra nə olur?" }).getByRole("listitem").locator(":scope > span:nth-child(2) > span:first-child").allTextContents()).map((s) => s.trim());
       expect(successStages.length).toBeGreaterThan(0);
       await main.getByRole("link", { name: "Sifarişi izlə" }).click();
       const stepper = page.getByRole("region", { name: "Sifarişin gedişi" });
       await expect(stepper).toBeVisible();
-      for (const st of successStages) await knownBug("#703", () => finding(stepper, `stage "${st}"`).toContainText(st));
+      for (const st of successStages) await finding(stepper, `stage "${st}"`).toContainText(st);
     });
 
     await test.step("5. As owner: accept, assign a courier, mark shipped, then delivered", async () => {

@@ -90,6 +90,24 @@ describe("CheckoutSuccess (#703)", () => {
     expect(within(itemsSection).getAllByText("67.00 AZN")).toHaveLength(2);
   });
 
+  it("shows the coupon discount so the rows add up to the total", () => {
+    renderSuccess({ total: 65, fee: 5, discount: 7, items: SAMPLE_ITEMS });
+    const itemsSection = screen.getByRole("region", { name: /Sifariş Məhsulları/ });
+    expect(within(itemsSection).getByText("67.00 AZN")).toBeTruthy();
+    expect(within(itemsSection).getByText("Endirim")).toBeTruthy();
+    expect(within(itemsSection).getByText("-7.00 AZN")).toBeTruthy();
+    expect(within(itemsSection).getByText("5.00 AZN")).toBeTruthy();
+    expect(within(itemsSection).getByText("65.00 AZN")).toBeTruthy();
+  });
+
+  it("shows the fee row for a paid pickup", () => {
+    renderSuccess({ isPickup: true, total: 69, fee: 2, items: SAMPLE_ITEMS });
+    const itemsSection = screen.getByRole("region", { name: /Sifariş Məhsulları/ });
+    expect(within(itemsSection).getByText("Mağazadan götürmə")).toBeTruthy();
+    expect(within(itemsSection).getByText("2.00 AZN")).toBeTruthy();
+    expect(within(itemsSection).getByText("69.00 AZN")).toBeTruthy();
+  });
+
   it("shows the same 5 delivery steps as StatusStepper with pending active", () => {
     renderSuccess({ isPickup: false });
     const nextSection = screen.getByRole("region", { name: "Bundan sonra nə olur?" });

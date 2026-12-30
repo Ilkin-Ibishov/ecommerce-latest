@@ -20,6 +20,8 @@ interface CheckoutSuccessProps {
   total: number;
   /** Delivery fee the server charged, or null when it is told at confirmation. */
   fee: number | null;
+  /** Coupon discount taken off the items, 0 without a coupon. */
+  discount?: number;
   /** Snapshot of the items ordered, captured before clearing the cart. */
   items?: CartItem[];
   /** #508: the customer collects the order, so no courier calls or comes. */
@@ -42,7 +44,7 @@ const STEP_HINT_KEY: Record<string, string> = {
  * "Order received" screen (MShopSuccess board): a check that draws itself, the order chips, what happens
  * next as a short timeline, and two ways on. With reduced motion the check is simply there.
  */
-export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = null, total, fee, items = [], isPickup = false, when = null, giftPayer = null }: CheckoutSuccessProps) {
+export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = null, total, fee, discount = 0, items = [], isPickup = false, when = null, giftPayer = null }: CheckoutSuccessProps) {
   const { t } = useI18n();
   const [drawn, setDrawn] = useState(false);
 
@@ -162,9 +164,15 @@ export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = nu
               ))}
             </ul>
             <div className="tabular flex flex-col gap-2 border-t border-border pt-3 text-sm">
-              {!isPickup && (
+              {discount > 0 && (
+                <div className="flex justify-between gap-3 text-success">
+                  <span>{t("Checkout.discount")}</span>
+                  <span>-{formatAzn(discount)}</span>
+                </div>
+              )}
+              {(!isPickup || (fee ?? 0) > 0) && (
                 <div className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">{t("OrderTracking.delivery")}</span>
+                  <span className="text-muted-foreground">{t(isPickup ? "Delivery.pickup" : "OrderTracking.delivery")}</span>
                   <span className={feeKnown && fee === 0 ? "text-success" : "text-ink"}>
                     {!feeKnown ? t("OrderTracking.deliveryToldAtConfirmation") : fee === 0 ? t("OrderTracking.free") : formatAzn(fee)}
                   </span>
