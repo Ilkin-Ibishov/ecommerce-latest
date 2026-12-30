@@ -1,8 +1,7 @@
 import { test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { createServerClient } from "@supabase/ssr";
-import { createTestStore, type TestStore } from "../../../api-server/tests/helpers/test-store";
-import { loginTestUser, type AuthSession } from "../../../api-server/tests/helpers/auth";
-import { generatePhone } from "../../../api-server/tests/helpers/isolation";
+import { createTestStore, loginStoreUser, type StoreUserRole, type TestStore } from "../../../api-server/tests/helpers/test-store";
+import type { AuthSession } from "../../../api-server/tests/helpers/auth";
 import { DEFAULT_PAYMENT_METHODS } from "../../../api-server/src/lib/platform/provision";
 
 /**
@@ -53,17 +52,29 @@ export async function bindStore(context: BrowserContext, store: TestStore): Prom
   });
 }
 
-export type JourneyRole = "admin" | "staff" | "courier" | "customer";
+export type JourneyRole = StoreUserRole;
 
 /** Signs a new phone in to `store` through the API, gives it `role` and returns its session. */
-export async function createStoreUser(store: TestStore, role: JourneyRole, phone = generatePhone()): Promise<AuthSession> {
-  const session = await loginTestUser(API_ORIGIN, phone, store.headers);
-  if (role !== "customer") {
-    const { error } = await store.db.from("users").update({ role }).eq("id", session.userId);
-    if (error) throw new Error(`[createStoreUser] users update: ${error.message}`);
-  }
-  return session;
+export function createStoreUser(store: TestStore, role: JourneyRole, phone?: string): Promise<AuthSession> {
+  return loginStoreUser(API_ORIGIN, store, role, phone);
 }
+
+/** Gives a journey user a display name, so lists and pickers show `<fullName>` instead of a dash. */
+export async function nameUser(store: TestStore, session: AuthSession, fullName: string): Promise<void> {
+  const { error } = await store.db.from("users").update({ full_name: fullName }).eq("id", session.userId);
+  if (error) throw new Error(`[nameUser] ${error.message}`);
+}
+
+/** Short unique suffix for slugs, SKUs and test titles. */
+export const stamp = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+/** The Asia/Baku calendar day `offset` days from `now`, as YYYY-MM-DD (all shop and delivery days are Baku days). */
+export function bakuDay(offset = 0, now = new Date()): string {
+  return new Date(now.getTime() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Baku" });
+}
+
+/** The Asia/Baku calendar year at `now`, as YYYY. */
+export const bakuYear = (now = new Date()) => bakuDay(0, now).slice(0, 4);
 
 /**
  * Puts `session` into the browser the way the storefront's Supabase client keeps it (@supabase/ssr auth cookies), so
@@ -96,10 +107,11 @@ export async function apiAs<T = unknown>(store: TestStore, session: AuthSession 
 
 /** `apiAs` that throws unless the API answered `expected`; returns the body. */
 export async function apiOk<T = Record<string, unknown>>(
-  store: TestStore, session: AuthSession, method: string, path: string, body: unknown, expected = 201,
+  store: TestStore, session: AuthSession, method: string, path: string, body?: unknown, expected: number | number[] = 201,
 ): Promise<T> {
   const res = await apiAs<T>(store, session, method, path, body);
-  if (res.status !== expected) throw new Error(`[${method} ${path}] ${res.status} ${JSON.stringify(res.body)}`);
+  const allowed = Array.isArray(expected) ? expected : [expected];
+  if (!allowed.includes(res.status)) throw new Error(`[${method} ${path}] ${res.status} ${JSON.stringify(res.body)}`);
   return res.body;
 }
 

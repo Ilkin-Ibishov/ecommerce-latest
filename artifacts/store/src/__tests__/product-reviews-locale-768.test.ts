@@ -124,6 +124,7 @@ describe("ProductPage approved reviews across az/ru/en (#768)", () => {
     });
     localStorage.setItem("site_settings", JSON.stringify({ ...DEFAULT_SETTINGS, updated_at: "2026-01-01T00:00:00Z" }));
     localStorage.setItem("site_settings_cached_at", Date.now().toString());
+    localStorage.setItem("site_settings_build", "dev");
     mocks.selectProductBySlug.mockResolvedValue({ data: PRODUCT_DATA });
     mocks.selectApprovedComments.mockResolvedValue({ data: [APPROVED_REVIEW] });
     mocks.selectProductAvailability.mockResolvedValue({ data: [{ variant_id: "v1", available_quantity: 5 }] });

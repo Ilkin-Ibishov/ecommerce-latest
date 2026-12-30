@@ -68,7 +68,7 @@ Rules from 2026-12-06, when five parallel `High` builders plus five full-diff au
 
 ## AGY CLI (only when the owner asks for it)
 
-How to launch it, its quirks and its open security items: `docs/knowledgebase/agy-builder.md`.
+How to launch it, its quirks and its open security items: `docs/archive/agy-builder.md` (AGY is retired; coding runs on Claude sub-agents).
 
 ## Safety hooks
 

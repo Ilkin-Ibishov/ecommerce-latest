@@ -1,6 +1,6 @@
 import type { TestStore } from "../../../api-server/tests/helpers/test-store";
 import type { AuthSession } from "../../../api-server/tests/helpers/auth";
-import { apiAs } from "./journey-store";
+import { apiAs, stamp } from "./journey-store";
 
 /** A product the owner made through the admin API (cost required, rules §2), with stock opened by `quantity`. */
 export interface JourneyProduct {
@@ -20,8 +20,6 @@ export interface ProductSpec {
   variants?: { value: string; price: number; cost: number; quantity: number }[];
   status?: "active" | "hidden";
 }
-
-const stamp = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 export async function createProduct(store: TestStore, owner: AuthSession, spec: ProductSpec): Promise<JourneyProduct> {
   const slug = `${spec.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${stamp()}`;

@@ -5,6 +5,7 @@ import { Link, useLocation, useSearch } from "wouter";
 import { SlidersHorizontal } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { selectInStockProductIds, buildProductsPageQuery, fetchListingSummary } from "@/lib/queries/storefront-reads";
+import { summarizeAvailability } from "@/lib/storefront/option-choice";
 import { fetchPublicCategories, buildMenu } from "@/lib/queries/public-categories";
 import { ProductGrid } from "@/components/storefront/ProductGrid";
 import { useI18n } from "@/lib/i18n/context";
@@ -108,7 +109,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
       if (cancelled) return;
       if (data && data.length > 0) {
         const productIds = data.map((p: any) => p.id);
-        const summary = await fetchListingSummary(supabase, productIds);
+        const summary = await fetchListingSummary(supabase, productIds).catch(() => summarizeAvailability([]));
         if (cancelled) return;
 
         const enriched = data.map((p: any) => {

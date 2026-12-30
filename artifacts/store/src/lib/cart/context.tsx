@@ -9,6 +9,7 @@ import {
 } from "react";
 import { cartItemKey, isValidCartItem, partitionCartItems, type CartItem } from "./validation";
 import { captureEvent } from "@/lib/posthog";
+import { readStored, writeStored } from "@/lib/safe-storage";
 
 export type { CartItem };
 export { cartItemKey };
@@ -108,30 +109,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [removedOnLoadCount, setRemovedOnLoadCount] = useState(0);
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const raw: unknown = JSON.parse(stored);
-        if (Array.isArray(raw)) {
-          const { valid, removedCount } = partitionCartItems(raw);
-          dispatch({ type: "SET", items: valid });
-          if (removedCount > 0) {
-            setRemovedOnLoadCount(removedCount);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(valid));
-          }
-        } else {
-          dispatch({ type: "SET", items: [] });
-          localStorage.removeItem(STORAGE_KEY);
-          setRemovedOnLoadCount(1);
-        }
-      } else {
-        dispatch({ type: "SET", items: [] });
-      }
-    } catch {
-      dispatch({ type: "SET", items: [] });
-      localStorage.removeItem(STORAGE_KEY);
-      setRemovedOnLoadCount(1);
-    }
+    const had = localStorage.getItem(STORAGE_KEY) !== null;
+    // Each line is checked on its own below, so one bad line does not empty the cart.
+    const stored = readStored(STORAGE_KEY, (v): v is unknown[] => Array.isArray(v));
+    const { valid, removedCount } = partitionCartItems(stored);
+    dispatch({ type: "SET", items: valid });
+    if (stored && removedCount > 0) writeStored(STORAGE_KEY, valid);
+    const removed = had && !stored ? 1 : removedCount;
+    if (removed > 0) setRemovedOnLoadCount(removed);
 
     let sessionId = localStorage.getItem(SESSION_KEY);
     if (!sessionId) {
@@ -143,7 +128,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (state.items.length > 0 || localStorage.getItem(STORAGE_KEY)) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
+      writeStored(STORAGE_KEY, state.items);
     }
   }, [state.items]);
 

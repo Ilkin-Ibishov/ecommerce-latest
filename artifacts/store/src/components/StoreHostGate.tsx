@@ -30,12 +30,24 @@ function applyStorePayload(body: BootstrapStore): State {
   return body.paused ? "paused" : "active";
 }
 
+// An own domain is a pair, apex and www: the half that is not primary moves to the one that is (#415). The Worker
+// already does this for "/"; this covers deep links, which the Worker does not see.
+function moveToPrimaryHalf(target: string | null): void {
+  if (!target) return;
+  const to = new URL(window.location.href);
+  to.hostname = target;
+  window.location.replace(to.toString());
+}
+
 function readEdgeBootstrap(hostname: string): State | null {
   if (typeof window === "undefined") return null;
   const boot = window.__SATIO_STORE__;
   if (!boot || typeof boot !== "object") return null;
   if (boot.host && boot.host.toLowerCase() !== hostname.toLowerCase()) return null;
   if (!boot.id) return null;
+  if (boot.primary_origin && isOwnDomainHost(hostname)) {
+    moveToPrimaryHalf(pairTarget(hostname, boot));
+  }
   return applyStorePayload(boot);
 }
 
@@ -49,7 +61,10 @@ interface ResolveResult {
 
 async function resolve(hostname: string): Promise<ResolveResult> {
   const res = await apiFetch(`/public/store-by-host?host=${encodeURIComponent(hostname)}`);
-  if (res.status === 404) return { state: "not-found", retryMs: DEFAULT_RETRY_MS };
+  if (res.status === 404) {
+    if (isOwnDomainHost(hostname)) moveToPrimaryHalf(pairTarget(hostname, "missing"));
+    return { state: "not-found", retryMs: DEFAULT_RETRY_MS };
+  }
   if (res.status === 429) {
     return {
       state: "busy",
@@ -58,27 +73,8 @@ async function resolve(hostname: string): Promise<ResolveResult> {
   }
   if (!res.ok) return { state: "error", retryMs: DEFAULT_RETRY_MS };
   const body = (await res.json()) as BootstrapStore;
+  if (isOwnDomainHost(hostname)) moveToPrimaryHalf(pairTarget(hostname, body));
   return { state: applyStorePayload(body), retryMs: DEFAULT_RETRY_MS };
-}
-
-// An own domain is a pair, apex and www: the half that is not primary moves to the one that is (#415). The Worker
-// already does this for "/"; this covers deep links, which the Worker does not see.
-function moveToPrimaryHalf(target: string | null): void {
-  if (!target) return;
-  const to = new URL(window.location.href);
-  to.hostname = target;
-  window.location.replace(to.toString());
-}
-if (typeof window !== "undefined" && isOwnDomainHost(window.location.hostname)) {
-  const here = window.location.hostname;
-  const boot = window.__SATIO_STORE__;
-  if (boot?.host?.toLowerCase() === here.toLowerCase() && boot.primary_origin) {
-    moveToPrimaryHalf(pairTarget(here, boot));
-  } else {
-    apiFetch(`/public/store-by-host?host=${encodeURIComponent(here)}`)
-      .then(async (res) => (res.status === 404 ? "missing" as const : res.ok ? ((await res.json()) as BootstrapStore) : null))
-      .then((lookup) => moveToPrimaryHalf(pairTarget(here, lookup)), () => {});
-  }
 }
 
 // Kick off store host resolution immediately at module load time so it runs in parallel with React mount

@@ -1,5 +1,5 @@
-import { test, expect } from "../../helpers/journey-test";
-import { apiAs, bindStore, createJourneyStore, createStoreUser, onHand, openAs } from "../../helpers/journey-store";
+import { test, expect, finding } from "../../helpers/journey-test";
+import { apiAs, bindStore, createJourneyStore, createStoreUser, onHand, openAs, stamp } from "../../helpers/journey-store";
 import { createProduct } from "../../helpers/journey-catalog";
 import { orderHolds } from "../../helpers/journey-delivery";
 import { AZ_DATE, addBakuDelivery, codeStep, lastCode, readOrder, typeCode } from "../../helpers/journey-online";
@@ -9,21 +9,22 @@ import { generatePhone } from "../../../../api-server/tests/helpers/isolation";
  * TestMu TC-117 / JRN-001: a customer who is not signed in buys a variant product online, confirms the number with
  * the WhatsApp code, and follows the order to delivery; then reviews it. Guards #754 (variants), #703 (success page) and #704 (dates, delivery day and note on My orders and tracking). */
 const L_PRICE = 45.5, FEE = 5, NOTE = "Zəngdən əvvəl yazın";
-/** Short checks, once the page around them has loaded. */
-const finding = expect.configure({ timeout: 1_000 });
 
 test.describe("JRN-001 Customer buys a variant product online and tracks it to delivery", () => {
   test("search, variant, code checkout, owner delivers, My orders, tracking and review", async ({ page, browser }) => {
     const store = await createJourneyStore("001", "Jrn Geyim");
+    try {
     const [owner, courier] = await Promise.all([createStoreUser(store, "admin"), createStoreUser(store, "courier")]);
     const methodId = await addBakuDelivery(store, owner);
-    const title = `Kofta ${Date.now().toString(36)}`;
+    const title = `Kofta ${stamp()}`;
     const product = await createProduct(store, owner, { title, price: 40, cost: 18, quantity: 0, variants: [
       { value: "S", price: 40, cost: 18, quantity: 4 }, { value: "L", price: L_PRICE, cost: 20, quantity: 2 }] });
     const [sId, lId] = product.variantIds as [string, string];
     const phone = generatePhone();
     await bindStore(page.context(), store);
     let orderId = "", dayText = "", successStages: string[] = [];
+    const messages = async () => (await store.db.from("notifications").select("type, recipient, status, payload")
+      .eq("store_id", store.id).eq("payload->>order_id", orderId)).data;
 
     await test.step("1. Open the store, search for the variant product and open its page", async () => {
       await page.goto("/az");
@@ -122,6 +123,7 @@ test.describe("JRN-001 Customer buys a variant product online and tracks it to d
 
     await test.step("5. As owner: accept, assign a courier, mark shipped, then delivered", async () => {
       const desk = await openAs(browser, store, owner);
+      try {
       const admin = desk.page;
       await admin.goto(`/admin/orders/${orderId}`);
       const status = admin.getByRole("combobox", { name: "Update Status" });
@@ -141,7 +143,8 @@ test.describe("JRN-001 Customer buys a variant product online and tracks it to d
       const assigned = answer("carrier");
       await delivery.getByRole("button", { name: "Assign courier" }).click();
       expect((await assigned).ok()).toBe(true);
-      await expect(admin.getByRole("heading", { level: 1 }).locator("..")).toContainText("Ready to dispatch");
+      await expect(admin.locator("main header").filter({ has: admin.getByRole("heading", { level: 1 }) }))
+        .toContainText("Ready to dispatch");
       expect(await readOrder(store, orderId)).toMatchObject({ status: "ready_for_dispatch", courier_id: courier.userId });
       expect((await orderHolds(store, orderId))[0]!.status).toBe("fulfilled");
       expect(await onHand(store, [sId, lId])).toEqual([4, 1]);
@@ -150,8 +153,6 @@ test.describe("JRN-001 Customer buys a variant product online and tracks it to d
       expect(moves).toEqual([{ variant_id: lId, quantity_delta: -1, reason: "online_sale" }]);
 
       await save("Shipped", "shipped");
-      const messages = async () => (await store.db.from("notifications").select("type, recipient, status, payload")
-        .eq("store_id", store.id).eq("payload->>order_id", orderId)).data;
       await expect.poll(messages).toEqual([expect.objectContaining({
         type: "status_changed", recipient: phone, status: "sent", payload: expect.objectContaining({ status: "shipped", total: 50.5 }) })]);
 
@@ -161,7 +162,9 @@ test.describe("JRN-001 Customer buys a variant product online and tracks it to d
 
       await save("Delivered", "delivered");
       expect(await messages()).toHaveLength(1);
-      await desk.context.close();
+      } finally {
+        await desk.context.close();
+      }
     });
 
     await test.step("6. As the customer: My orders, tracking, then a review", async () => {
@@ -189,6 +192,11 @@ test.describe("JRN-001 Customer buys a variant product online and tracks it to d
       const { data: rows } = await store.db.from("comments").select("product_id, rating, approved, content").eq("store_id", store.id);
       expect(rows).toEqual([{ product_id: product.id, rating: 5, approved: false, content: "Ölçü düz gəldi, tez çatdı." }]);
       expect((await apiAs(store, null, "GET", `/products/${product.id}/comments`)).body).toEqual([]);
+      // Re-check after the customer's navigations so any late second message on Delivered would be caught.
+      expect(await messages()).toHaveLength(1);
     });
+    } finally {
+      await store.remove();
+    }
   });
 });

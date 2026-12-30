@@ -6,4 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type GetMoneySummary200 = { [key: string]: unknown };
+/**
+ * The bank state, as the bank_state function answers it
+ */
+export interface BankStateResponse { [key: string]: unknown }

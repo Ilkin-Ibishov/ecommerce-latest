@@ -63,6 +63,8 @@ export const MONEY_ROUTES: Record<string, string> = {
   "GET /admin/dashboard/summary": "money.view",
   // admin/loss-report.ts
   "GET /admin/reports/losses": "money.view",
+  // admin/today.ts: the route needs money.view; each section checks its own key inside
+  "GET /admin/today": "money.view",
   // admin/money.ts
   "GET /admin/money/summary": "money.view",
   "GET /admin/money/activity": "money.view",
