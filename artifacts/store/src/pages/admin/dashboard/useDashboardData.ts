@@ -28,8 +28,6 @@ export function useDashboardData(
   t: (key: string) => string,
   dateRange: DateRange,
   reloadNonce: number,
-  /** "today": only what the Today screen shows; reports ask for everything. */
-  view?: "today",
 ) {
   const tRef = useRef(t);
   tRef.current = t;
@@ -51,9 +49,8 @@ export function useDashboardData(
       compareFrom: compareFrom.toISOString(),
       compareTo: compareTo.toISOString(),
       tz,
-      ...(view ? { view } : {}),
     }).toString();
-  }, [from, to, compareFrom, compareTo, view]);
+  }, [from, to, compareFrom, compareTo]);
 
   const summaryQuery = useQuery({
     queryKey: ["admin", "dashboard", "summary", storeId, userId, paramsString, reloadNonce],
@@ -111,7 +108,6 @@ export function useDashboardData(
   });
 
   const summary = summaryQuery.data;
-  // The "today" answer carries only the pending count.
   const kpis = useMemo(() => ({ ...EMPTY_KPIS, ...summary?.kpis }), [summary]);
   const dailyRevenue = useMemo(
     () => (summary ? fillDailyRevenueBuckets(from, to, summary.dailyRevenue ?? []) : []),
