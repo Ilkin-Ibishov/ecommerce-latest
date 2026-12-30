@@ -1482,6 +1482,11 @@ constraint | coupon_usages.coupon_usages_coupon_id_user_id_order_id_key | UNIQUE
 constraint | coupon_usages.coupon_usages_pkey | PRIMARY KEY (id)
 constraint | coupon_usages.coupon_usages_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | coupon_usages.coupon_usages_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id) ON DELETE CASCADE
+constraint | coupons.chk_coupons_date_window | CHECK (((starts_at IS NULL) OR (expires_at IS NULL) OR (expires_at > starts_at)))
+constraint | coupons.chk_coupons_max_uses_per_user_positive | CHECK (((max_uses_per_user IS NULL) OR (max_uses_per_user > 0)))
+constraint | coupons.chk_coupons_max_uses_positive | CHECK (((max_uses IS NULL) OR (max_uses > 0)))
+constraint | coupons.chk_coupons_percentage_max | CHECK (((discount_type <> 'percentage'::text) OR (discount_value <= (100)::numeric)))
+constraint | coupons.chk_coupons_used_count_non_negative | CHECK ((used_count >= 0))
 constraint | coupons.coupons_discount_type_check | CHECK ((discount_type = ANY (ARRAY['percentage'::text, 'fixed'::text])))
 constraint | coupons.coupons_discount_value_check | CHECK ((discount_value > (0)::numeric))
 constraint | coupons.coupons_pkey | PRIMARY KEY (id)
@@ -1705,6 +1710,8 @@ constraint | order_item_costs.order_item_costs_pkey | PRIMARY KEY (item_id)
 constraint | order_item_costs.order_item_costs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | order_item_costs.order_item_costs_store_id_item_id_fkey | FOREIGN KEY (store_id, item_id) REFERENCES public.order_items(store_id, id) ON DELETE CASCADE
 constraint | order_item_costs.order_item_costs_unit_cost_check | CHECK ((unit_cost >= (0)::numeric))
+constraint | order_items.chk_order_items_line_total_non_negative | CHECK ((line_total >= (0)::numeric))
+constraint | order_items.chk_order_items_price_snapshot_non_negative | CHECK ((product_price_snapshot >= (0)::numeric))
 constraint | order_items.order_items_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE CASCADE
 constraint | order_items.order_items_pkey | PRIMARY KEY (id)
 constraint | order_items.order_items_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE SET NULL (product_id)
@@ -1745,6 +1752,7 @@ constraint | orders.chk_orders_city | CHECK (((city IS NULL) OR public.is_delive
 constraint | orders.chk_orders_confirmed_total | CHECK (((confirmed_total IS NULL) OR (confirmed_total >= (0)::numeric)))
 constraint | orders.chk_orders_delivery_kind | CHECK (((delivery_kind IS NULL) OR (delivery_kind = ANY (ARRAY['own_courier'::text, 'external'::text, 'post'::text, 'pickup'::text]))))
 constraint | orders.chk_orders_delivery_kind_pickup | CHECK (((delivery_kind IS NULL) OR (is_pickup = (delivery_kind = 'pickup'::text))))
+constraint | orders.chk_orders_discount_azn_non_negative | CHECK ((discount_azn >= (0)::numeric))
 constraint | orders.chk_orders_entered_by_manual | CHECK (((source = 'online'::text) = (entered_by IS NULL)))
 constraint | orders.chk_orders_entrance_len | CHECK (((char_length(entrance) >= 1) AND (char_length(entrance) <= 100)))
 constraint | orders.chk_orders_fee_before_dispatch | CHECK (((status <> ALL (ARRAY['ready_for_dispatch'::public.order_status, 'shipped'::public.order_status, 'delivered'::public.order_status])) OR (delivery_fee_azn IS NOT NULL))) NOT VALID
@@ -1761,7 +1769,9 @@ constraint | orders.chk_orders_promised | CHECK ((((promised_from IS NULL) = (pr
 constraint | orders.chk_orders_slot | CHECK ((((delivery_slot_start IS NULL) = (delivery_slot_end IS NULL)) AND ((delivery_slot_id IS NULL) OR (delivery_slot_start IS NOT NULL)) AND ((delivery_slot_start IS NULL) OR (NOT (delivery_time_choice IS DISTINCT FROM 'date'::text)))))
 constraint | orders.chk_orders_slot_order | CHECK (((delivery_slot_start IS NULL) OR (delivery_slot_end > delivery_slot_start)))
 constraint | orders.chk_orders_source | CHECK ((source = ANY (ARRAY['online'::text, 'phone'::text, 'whatsapp'::text])))
+constraint | orders.chk_orders_subtotal_azn_non_negative | CHECK ((subtotal_azn >= (0)::numeric))
 constraint | orders.chk_orders_time_choice | CHECK ((delivery_time_choice = ANY (ARRAY['asap'::text, 'date'::text])))
+constraint | orders.chk_orders_total_azn_non_negative | CHECK ((total_azn >= (0)::numeric))
 constraint | orders.chk_orders_tracking_ref | CHECK (((tracking_ref IS NULL) OR ((char_length(btrim(tracking_ref)) >= 1) AND (char_length(btrim(tracking_ref)) <= 100))))
 constraint | orders.chk_orders_user_or_manual | CHECK (((user_id IS NOT NULL) OR (source <> 'online'::text)))
 constraint | orders.orders_carrier_user_id_fkey | FOREIGN KEY (store_id, carrier_user_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
