@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { AdminTodayResponse } from "@workspace/api-client-react";
-import { adminJson } from "@/lib/admin-fetch";
-import { apiUrl } from "@/lib/api";
 import { toastAdminError } from "@/hooks/use-toast";
-import { DEFAULT_QUERY_GC_MS } from "@/lib/query-defaults";
 import { getStoreId } from "@/lib/store-context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { mapToday } from "./today-response";
+import { TODAY_FRESH_MS, todayQuery } from "./today-query";
 
 /** Everything the Today screen shows, in one request (docs/archive/design-notes/admin-today-one-request.md). */
 export function useTodayData(t: (key: string) => string, reloadNonce: number) {
@@ -17,11 +14,10 @@ export function useTodayData(t: (key: string) => string, reloadNonce: number) {
   const { userId } = useAdminRole();
 
   const query = useQuery({
-    queryKey: ["admin", "today", storeId, userId, reloadNonce],
-    queryFn: ({ signal }) => adminJson<AdminTodayResponse>(apiUrl("/admin/today"), { signal }),
+    ...todayQuery(storeId, userId, reloadNonce),
     staleTime: 0, // money and counts: read again on every visit, the cached value shows meanwhile
-    gcTime: DEFAULT_QUERY_GC_MS,
-    retry: false,
+    // ...except the answer started with the session check moments ago (startTodayEarly).
+    refetchOnMount: (q) => Date.now() - q.state.dataUpdatedAt > TODAY_FRESH_MS,
   });
 
   const { data, error, isPending, isError } = query;
