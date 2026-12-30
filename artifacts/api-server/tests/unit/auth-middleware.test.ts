@@ -51,7 +51,7 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
   function mockAdminAuth(user: unknown, role: string | null = null) {
     mockedGetSupabase.mockReturnValueOnce({
       auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user } }),
+        getClaims: vi.fn().mockResolvedValue({ data: user ? { claims: { sub: (user as { id: string }).id } } : null, error: null }),
       },
     } as unknown as ReturnType<typeof supabaseLib.getSupabase>);
 
@@ -113,11 +113,29 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
   it("invalid/expired token (no user resolved): responds 401 { error: 'Invalid token' } and does not call next()", async () => {
     mockedGetSupabase.mockReturnValueOnce({
       auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: null } }),
+        getClaims: vi.fn().mockResolvedValue({ data: null, error: null }),
       },
     } as unknown as ReturnType<typeof supabaseLib.getSupabase>);
 
     const req = createReq({ authorization: "Bearer expired-token" });
+    const res = createRes();
+    const next = createNext();
+
+    await requireAdmin(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({ error: "Invalid token" });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("claims without sub: responds 401 { error: 'Invalid token' } and does not call next()", async () => {
+    mockedGetSupabase.mockReturnValueOnce({
+      auth: {
+        getClaims: vi.fn().mockResolvedValue({ data: { claims: {} }, error: null }),
+      },
+    } as unknown as ReturnType<typeof supabaseLib.getSupabase>);
+
+    const req = createReq({ authorization: "Bearer token-without-sub" });
     const res = createRes();
     const next = createNext();
 
@@ -157,7 +175,7 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
   it("profile query DB error (non-PGRST116): responds 500 { error: 'Internal server error' } instead of 403", async () => {
     mockedGetSupabase.mockReturnValueOnce({
       auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: { id: "admin-1" } }, error: null }),
+        getClaims: vi.fn().mockResolvedValue({ data: { claims: { sub: "admin-1" } }, error: null }),
       },
     } as unknown as ReturnType<typeof supabaseLib.getSupabase>);
 
@@ -191,7 +209,7 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
   it("missing profile row (PGRST116): responds 403 { error: 'owner_only' } (#538 S38) and does not call next()", async () => {
     mockedGetSupabase.mockReturnValueOnce({
       auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user: { id: "user-no-row" } }, error: null }),
+        getClaims: vi.fn().mockResolvedValue({ data: { claims: { sub: "user-no-row" } }, error: null }),
       },
     } as unknown as ReturnType<typeof supabaseLib.getSupabase>);
 
@@ -225,8 +243,8 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
   it("transient auth service 5xx error: responds 500 instead of 401 so active sessions are not signed out", async () => {
     mockedGetSupabase.mockReturnValueOnce({
       auth: {
-        getUser: vi.fn().mockResolvedValue({
-          data: { user: null },
+        getClaims: vi.fn().mockResolvedValue({
+          data: null,
           error: { name: "AuthRetryableFetchError", status: 503, message: "upstream timeout" },
         }),
       },
@@ -250,7 +268,7 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
     ]) {
       mockedGetSupabase.mockReturnValueOnce({
         auth: {
-          getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: err }),
+          getClaims: vi.fn().mockResolvedValue({ data: null, error: err }),
         },
       } as unknown as ReturnType<typeof supabaseLib.getSupabase>);
 
@@ -269,8 +287,8 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
   it("authError with explicit 401 AuthApiError: responds 401 { error: 'Invalid token' }", async () => {
     mockedGetSupabase.mockReturnValueOnce({
       auth: {
-        getUser: vi.fn().mockResolvedValue({
-          data: { user: null },
+        getClaims: vi.fn().mockResolvedValue({
+          data: null,
           error: { name: "AuthApiError", status: 401, message: "JWT expired" },
         }),
       },
@@ -302,7 +320,7 @@ describe("requireUser middleware (R3.7)", () => {
     } as unknown as ReturnType<typeof supabaseLib.getAdminSupabase>);
     mockedGetSupabase.mockReturnValueOnce({
       auth: {
-        getUser: vi.fn().mockResolvedValue({ data: { user } }),
+        getClaims: vi.fn().mockResolvedValue({ data: user ? { claims: { sub: (user as { id: string }).id } } : null, error: null }),
       },
     } as unknown as ReturnType<typeof supabaseLib.getSupabase>);
   }

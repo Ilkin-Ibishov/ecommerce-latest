@@ -46,7 +46,7 @@ export async function requireAdmin(
   // storeContext resolved the host to req.store; the lookup above is scoped to it, so an admin of another
   // store never reaches this point (403).
   req.storeId = storeIdOf(req);
-  req.user = { ...user, id: user.id };
+  req.user = { id: user.id };
   req.admin = db;
   req.userRole = "admin";
   next();

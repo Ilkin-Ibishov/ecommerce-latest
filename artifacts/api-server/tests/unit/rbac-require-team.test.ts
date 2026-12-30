@@ -23,7 +23,7 @@ const member = (userRole: "admin" | "staff", keys: Permission[] = []) =>
 
 function mockSession(user: unknown, access: { data: unknown; error: unknown }) {
   vi.mocked(supabaseLib.getSupabase).mockReturnValueOnce({
-    auth: { getUser: vi.fn().mockResolvedValue({ data: { user }, error: null }) },
+    auth: { getClaims: vi.fn().mockResolvedValue({ data: user ? { claims: { sub: (user as { id: string }).id } } : null, error: null }) },
   } as unknown as ReturnType<typeof supabaseLib.getSupabase>);
   const rpc = vi.fn(() => ({ maybeSingle: vi.fn().mockResolvedValue(access) }));
   vi.mocked(supabaseLib.getAdminSupabase).mockReturnValueOnce({ rpc } as unknown as ReturnType<typeof supabaseLib.getAdminSupabase>);

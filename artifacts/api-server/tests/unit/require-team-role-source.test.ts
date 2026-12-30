@@ -10,7 +10,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("../../src/lib/supabase", () => ({
-  getSupabase: () => ({ auth: { getUser: async () => ({ data: { user: state.user } }) } }),
+  getSupabase: () => ({ auth: { getClaims: async () => ({ data: state.user ? { claims: { sub: state.user.id } } : null, error: null }) } }),
   getAdminSupabase: () => ({
     rpc: (fn: string) => {
       if (fn !== "get_team_access") throw new Error(`Unexpected rpc: ${fn}`);

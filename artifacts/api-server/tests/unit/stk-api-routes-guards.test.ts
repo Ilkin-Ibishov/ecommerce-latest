@@ -8,7 +8,7 @@ const mockAuth = vi.hoisted(() => ({
 }));
 
 vi.mock("../../src/lib/supabase", () => ({
-  getSupabase: () => ({ auth: { getUser: async () => ({ data: { user: mockAuth.user }, error: null }) } }),
+  getSupabase: () => ({ auth: { getClaims: async () => ({ data: mockAuth.user ? { claims: { sub: mockAuth.user.id } } : null, error: null }) } }),
   getAdminSupabase: () => mockAuth.adminClient,
 }));
 

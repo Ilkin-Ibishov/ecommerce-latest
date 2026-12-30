@@ -9,7 +9,7 @@ vi.mock("../../src/lib/supabase", async () => {
   // #538: requireTeam reads the role and keys with one get_team_access call (helpers/team-mock).
   const { teamAccess } = await import("./helpers/team-mock");
   return {
-  getSupabase: () => ({ auth: { getUser: async () => ({ data: { user: { id: "admin-1" } }, error: null }) } }),
+  getSupabase: () => ({ auth: { getClaims: async () => ({ data: { claims: { sub: "admin-1" } }, error: null }) } }),
   getAdminSupabase: () => ({
     rpc: (fn: string, args?: unknown) => (fn === "get_team_access" ? { maybeSingle: async () => teamAccess("admin") } : (mocks.mockAdmin as { rpc?: (f: string, a: unknown) => unknown }).rpc?.(fn, args)),
     from: (table: string) => {

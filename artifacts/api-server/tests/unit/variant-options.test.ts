@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../src/lib/supabase", async () => {
   const { teamAccess } = await import("./helpers/team-mock");
   return {
-    getSupabase: () => ({ auth: { getUser: async () => ({ data: { user: { id: mocks.userId } } }) } }),
+    getSupabase: () => ({ auth: { getClaims: async () => ({ data: { claims: { sub: mocks.userId } }, error: null }) } }),
     getAdminSupabase: () => ({
       rpc: (fn: string) => (fn === "get_team_access" ? { maybeSingle: async () => teamAccess(mocks.role, mocks.permissions as never) } : undefined),
       from: (table: string) => {

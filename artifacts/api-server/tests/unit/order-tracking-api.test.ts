@@ -61,7 +61,7 @@ function createNext(): NextFunction {
 function mockGetUserAuth(user: { id: string } | null) {
   mockedGetSupabase.mockReturnValueOnce({
     auth: {
-      getUser: vi.fn().mockResolvedValue({ data: { user } }),
+      getClaims: vi.fn().mockResolvedValue({ data: user ? { claims: { sub: (user as { id: string }).id } } : null, error: null }),
     },
   } as unknown as ReturnType<typeof supabaseLib.getSupabase>);
 }

@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
   .teamMock(await importOriginal(), (await import("../../src/middlewares/requireAdmin")).requireAdmin));
 vi.mock("../../src/lib/supabase", () => ({
-  getSupabase: () => ({ auth: { getUser: async () => ({ data: { user: { id: "admin-1" } }, error: null }) } }),
+  getSupabase: () => ({ auth: { getClaims: async () => ({ data: { claims: { sub: "admin-1" } }, error: null }) } }),
   getAdminSupabase: () => mocks.mockAdmin,
 }));
 vi.mock("../../src/middlewares/requireAdmin", () => ({
