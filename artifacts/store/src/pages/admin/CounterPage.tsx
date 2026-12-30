@@ -22,6 +22,7 @@ import { optionLabel, type CartLine, type LookupItem } from "@/components/admin/
 import { addQuantity, computeChange } from "@/components/admin/counter/counter-input";
 import { isZeroLine, lineDiscountTooLarge, lineNet } from "@/components/admin/counter/line-discount";
 import { discountLimitPassed, lineDiscountTotal } from "@/components/admin/counter/till-discounts";
+import { RemovedLineBar } from "@/components/admin/counter/RemovedLineBar";
 import { putBack, useRemovedLine } from "@/components/admin/counter/useRemovedLine";
 import { useCounterSale } from "@/components/admin/counter/useCounterSale";
 import { useTillPayment } from "@/components/admin/counter/useTillPayment";
@@ -101,7 +102,10 @@ export default function CounterPage() {
       resetSale();
     },
     // S6 audit m4: a cart the seller has started since is kept; the withdrawn lines come back only to an empty cart.
-    onWithdrawn: (sent) => setLines((cur) => (cur.length === 0 ? sent : cur)),
+    onWithdrawn: (sent) => {
+      forget();
+      setLines((cur) => (cur.length === 0 ? sent : cur));
+    },
   });
 
   // What belongs to one customer's sale; a posted sale and an emptied receipt both forget it (gh-830, gh-834).
@@ -119,7 +123,7 @@ export default function CounterPage() {
     setLines((cur) => cur.map((l) => (l.key === key ? { ...l, ...change } : l)));
   };
   const removeLine = (key: string) => {
-    remember(lines, key, discount, tenderedAmount);
+    remember(lines, key, { discount, tendered: tenderedAmount, payment: { choice: till.choice, split: till.split, customer: till.customer } });
     setLines((cur) => cur.filter((l) => l.key !== key));
     if (lines.length === 1) resetSale();
   };
@@ -127,9 +131,13 @@ export default function CounterPage() {
     if (!removed) return;
     setLines((cur) => putBack(cur, removed));
     setNewest({ variantId: removed.line.variant_id });
-    // An emptied receipt forgot both amounts; one typed since then is the seller's and stays.
-    setDiscount((cur) => cur || removed.discount);
-    setTenderedAmount((cur) => cur || removed.tendered);
+    const { sale } = removed;
+    if (sale) {
+      // What was typed on the empty receipt since then is the seller's and stays.
+      setDiscount((cur) => cur || sale.discount);
+      setTenderedAmount((cur) => cur || sale.tendered);
+      if (till.choice === "cash") till.restore(sale.payment);
+    }
     forget();
     lookup.current?.focus();
   };
@@ -259,15 +267,7 @@ export default function CounterPage() {
                   onRemove={removeLine}
                   onCounted={(key, counted_quantity) => editLine(key, { counted_quantity })}
                   newestVariantId={newest?.variantId} />}
-              {removed && (
-                <div role="status" className="flex min-h-12 items-center justify-between gap-3 border-t border-border pt-2 text-sm text-muted-foreground">
-                  <span className="min-w-0 truncate">{t("Admin.Counter.lineRemoved").replace("{product}", removed.line.title)}</span>
-                  <button type="button" disabled={lookupDisabled} onMouseDown={(e) => e.preventDefault()} onClick={restoreLine}
-                    className="d-press min-h-11 shrink-0 rounded-[8px] px-3 font-semibold text-ink hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
-                    {t("Admin.Counter.lineRestore")}
-                  </button>
-                </div>
-              )}
+              <RemovedLineBar title={removed?.line.title ?? null} disabled={lookupDisabled} onRestore={restoreLine} />
               {lines.length === 0 && favorites.items?.length === 0 && (
                 <FavoritesRow items={favorites.items} canEdit={can("products.manage")} disabled={lookupDisabled}
                   onPick={(id) => lookup.current?.lookupProduct(id)} onEdit={() => setEditingFavorites(true)} />

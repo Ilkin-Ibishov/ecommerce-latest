@@ -160,7 +160,7 @@ export function CounterCheckoutPanel({
         </Notice>
       )}
 
-      {limitPassed !== null && hasLines && !lineDiscountTooLarge && (
+      {limitPassed !== null && hasLines && !lineDiscountTooLarge && !zeroSaleBlocked && (
         <Notice tone="warning">
           {t("Admin.Counter.discountLimitWarning").replace("{pct}", formatPercent(till.discountLimitPct ?? 0)).replace("{max}", formatAzn(limitPassed))}
         </Notice>

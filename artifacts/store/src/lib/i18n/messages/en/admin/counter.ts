@@ -73,7 +73,7 @@ const part = {
     lineDiscountFix: "A product's discount is more than its amount. Fix it in the receipt.",
     discountLimitWarning: "The discount passes your {pct} limit (at most {max}). The sale will wait for approval.",
     lineRemoved: "{product} removed",
-    lineRestore: "Put back",
+    lineRestore: "Undo",
     boxBelowPrice: "Only the owner can sell a gift box below its own price.",
     decrease: "Decrease",
     increase: "Increase",

@@ -28,7 +28,7 @@ export const lineDiscountTooLarge = (l: PricedPart & { discount?: LineDiscount |
 
 /** A line given away: 0.00 after its own discount. One that waits for a smaller discount is not counted. */
 export const isZeroLine = (l: PricedPart & { discount?: LineDiscount | null }): boolean =>
-  !lineDiscountTooLarge(l) && grossQ(l) - lineDiscountQ(grossQ(l), l.discount) <= 0;
+  !lineDiscountTooLarge(l) && lineNet(l) <= 0;
 
 /** "10%" and "7.5%", never "10.00%". */
 export const formatPercent = (value: number | string): string => `${Number(value)}%`;

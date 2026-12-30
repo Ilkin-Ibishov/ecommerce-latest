@@ -31,6 +31,11 @@ export function useTillPayment(total: number) {
   return {
     choice, setChoice, split, setSplit, customer, setCustomer, cardToCardLabel, allowZeroPriceSale, discountLimitPct,
     legs, problem, debtAmount, needsCustomer: usesDebt(choice, split),
+    restore: (was: { choice: PaymentChoice; split: SplitAmounts; customer: TillCustomer | null }) => {
+      setChoice(was.choice);
+      setSplit(was.split);
+      setCustomer(was.customer);
+    },
     reset: () => {
       setChoice("cash");
       setSplit({});

@@ -193,7 +193,9 @@ export function CartLines({ lines, nets, discounts, locked, allowZeroPrice = tru
                   className="d-press flex size-11 items-center justify-center rounded-[10px] border border-input bg-background text-ink hover:bg-muted disabled:opacity-40 md:size-10"><Plus className="h-4 w-4" /></button>
               </div>
               <p className="ml-auto w-24 text-right font-semibold tabular-nums text-ink">{(nets[i] ?? 0).toFixed(2)}</p>
-              <button type="button" aria-label={t("Admin.Counter.remove")} disabled={locked} onClick={() => onRemove(line.key)}
+              <button type="button" aria-label={t("Admin.Counter.remove")} disabled={locked}
+                // The second click of a double click lands on the next line's bin, which has just moved up.
+                onClick={(e) => { if (e.detail <= 1) onRemove(line.key); }}
                 className="d-press flex size-11 items-center justify-center rounded-[10px] text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-40 md:size-10">
                 <Trash2 className="h-4 w-4" />
               </button>

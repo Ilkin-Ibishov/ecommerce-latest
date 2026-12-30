@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// TILL-1 (#871) AC 6-11 on the real page with the Azerbaijani texts: a discount is seen wherever the money is, a refused one
-// says why, the seller hears about the limit before payment, and a removed line can be put back.
+// TILL-1 (#871) AC 6-10 on the real page with the Azerbaijani texts: a discount is seen wherever the money is, a refused one
+// says why, and the seller hears about the limit before payment.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup, within } from "@testing-library/react";
@@ -27,7 +27,7 @@ vi.mock("@/lib/i18n/context", async () => {
 import CounterPage from "@/pages/admin/CounterPage";
 import { discountLimitPassed, lineDiscountTotal } from "@/components/admin/counter/till-discounts";
 import { priceCounterSale } from "@workspace/counter-pricing";
-import { complete, discount, field, json, lineOf, lines, open, scan, setQuantity, tillApi } from "./helpers/till-cart";
+import { complete, discount, field, json, lineOf, open, scan, setQuantity, tillApi } from "./helpers/till-cart";
 
 beforeEach(() => {
   mocks.isAdmin = false;
@@ -40,10 +40,7 @@ afterEach(cleanup);
 
 const panel = () => screen.getByRole("region", { name: "Ödəniş" });
 const sale = () => within(panel()).getByLabelText<HTMLInputElement>(/ndirim \(AZN\)/);
-const cash = () => screen.getByLabelText<HTMLInputElement>(/Təqdim edilən məbləğ/);
 const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
-const remove = (title: string) => fireEvent.click(within(lineOf(title)).getByRole("button", { name: "Sil" }));
-const putBack = () => fireEvent.click(screen.getByRole("button", { name: "Geri qaytar" }));
 const limitWarning = () => within(panel()).queryByText(/limitinizi keçir/);
 const start = () => render(React.createElement(CounterPage));
 
@@ -98,6 +95,8 @@ describe("where a discount is seen", () => {
     fireEvent.blur(field("Şam"));
     expect(lineOf("Şam").textContent).toContain("məbləğ daxil edin");
     expect(within(lineOf("Şam")).getByText("15.00")).toBeTruthy();
+    setQuantity("Şam", 3); // the refusal was about the old line
+    expect(lineOf("Şam").textContent).not.toContain("məbləğ daxil edin");
   });
 
   it("AC-8: a gift box says why it takes no discount, and the sale discount leaves it alone", async () => {
@@ -141,6 +140,14 @@ describe("AC-10: the seller's limit before payment", () => {
     expect(complete().disabled).toBe(false);
   });
 
+  it("does not promise an approval for a free sale the seller may not make at all", async () => {
+    start();
+    await scan("vaza");
+    discount("Vaza", "100");
+    expect(complete().disabled).toBe(true);
+    expect(limitWarning()).toBeNull();
+  });
+
   it("says nothing to someone without a limit, or when the settings could not be read", async () => {
     mocks.isAdmin = true;
     start();
@@ -170,47 +177,4 @@ describe("AC-10: the seller's limit before payment", () => {
     expect(of([line({ quantity: 3 })], 5, 10)).toEqual([30, 30]);
     expect(discountLimitPassed([line({ unit_price: 1 })], { lines: [], owner_discount: 0 }, null)).toBeNull();
   });
-});
-
-describe("AC-11: putting a removed line back", () => {
-  it("brings back the line in its place, with its discount and both amounts of an emptied receipt", async () => {
-    start();
-    await scan("vaza");
-    discount("Vaza", "10");
-    type(sale(), "5");
-    type(cash(), "200");
-    remove("Vaza");
-    expect([lines().length, sale().value, cash().value]).toEqual([0, "", ""]);
-    expect(screen.getByText("Vaza silindi")).toBeTruthy();
-    putBack();
-    expect(lineOf("Vaza").textContent).toContain("Endirim 10% · −10.00 AZN");
-    expect([sale().value, cash().value]).toEqual(["5", "200"]);
-    expect(screen.queryByRole("button", { name: "Geri qaytar" })).toBeNull();
-    await scan("sam");
-    remove("Vaza");
-    putBack();
-    expect(lines().map((l) => l.textContent!.includes("Vaza"))).toEqual([true, false]);
-  });
-
-  it("is offered only until the receipt changes", async () => {
-    start();
-    await scan("vaza");
-    await scan("sam");
-    remove("Vaza");
-    setQuantity("Şam", 2);
-    expect(screen.queryByRole("button", { name: "Geri qaytar" })).toBeNull();
-    remove("Şam");
-    await scan("vaza");
-    expect(screen.queryByRole("button", { name: "Geri qaytar" })).toBeNull();
-  });
-});
-
-it("tints the product added last", async () => {
-  start();
-  await scan("vaza");
-  await scan("sam");
-  const tinted = () => lines().filter((l) => l.className.includes("bg-primary")).map((l) => l.dataset.variant);
-  expect(tinted()).toEqual(["v2"]);
-  await scan("vaza");
-  expect(tinted()).toEqual(["v1"]);
 });

@@ -1,12 +1,22 @@
 import { useState } from "react";
 import type { CartLine } from "./types";
+import type { TillPayment } from "./useTillPayment";
 
-/** A line just taken off the receipt, with where it stood and the sale's amounts at that moment. */
+/** What an emptied receipt forgets besides its lines. */
+interface ForgottenSale {
+  discount: string;
+  tendered: string;
+  payment: Pick<TillPayment, "choice" | "split" | "customer">;
+}
+
+/**
+ * A line just taken off the receipt, with where it stood. `sale` is set only when the removal emptied the receipt:
+ * with other lines left the seller still sees and edits those values, so putting the line back must not touch them.
+ */
 interface RemovedLine {
   line: CartLine;
   index: number;
-  discount: string;
-  tendered: string;
+  sale: ForgottenSale | null;
 }
 
 // "Geri qaytar" after a line is removed (TILL-1): one step, offered until the receipt changes again.
@@ -14,9 +24,9 @@ export function useRemovedLine() {
   const [removed, setRemoved] = useState<RemovedLine | null>(null);
   return {
     removed,
-    remember: (lines: CartLine[], key: string, discount: string, tendered: string) => {
+    remember: (lines: CartLine[], key: string, sale: ForgottenSale) => {
       const index = lines.findIndex((l) => l.key === key);
-      if (index >= 0) setRemoved({ line: lines[index], index, discount, tendered });
+      if (index >= 0) setRemoved({ line: lines[index], index, sale: lines.length === 1 ? sale : null });
     },
     forget: () => setRemoved(null),
   };

@@ -37,6 +37,8 @@ export function LineDiscountControl({ line, amount, disabled, onChange }: {
     setText(discount ? String(discount.value) : "");
   };
   useEffect(showApplied, [discount?.type, discount?.value]);
+  // A refusal is about the line as it was; a new quantity or price starts clean.
+  useEffect(() => setInvalid(null), [gross]);
   useEffect(() => { if (open) inputRef.current?.focus(); }, [open]);
 
   // What is typed, taken as `unit`: applied (true), or refused with the reason (false).
