@@ -1,6 +1,6 @@
 {
   // Proof of concept: the Express API as a Worker (docs/design-notes/api-on-workers.md).
-  // Not deployed. Run locally: pnpm exec wrangler dev -c wrangler.api.jsonc (secrets in .dev.vars, never committed).
+  // Run locally: pnpm exec wrangler dev -c wrangler.api.jsonc (secrets in .dev.vars, never committed).
   "name": "satio-api",
   "main": "artifacts/api-server/src/worker.ts",
   "compatibility_date": "2026-12-14",
@@ -16,9 +16,14 @@
       "name": "satio-api-test",
       // Supabase test runs in AWS Frankfurt; a request makes several database calls, so run next to it.
       "placement": { "region": "aws:eu-central-1" },
+      // Test only: a workers.dev URL so the spike can be timed without the storefront binding.
+      "workers_dev": true,
       "vars": {
         "NODE_ENV": "production",
-        "PLATFORM_DOMAIN": "test.satio.website"
+        "PLATFORM_DOMAIN": "test.satio.website",
+        // Public values (test project URL and publishable key). Secrets go in with `wrangler secret put`.
+        "SUPABASE_URL": "https://qnqgcmggujsptgielhhr.supabase.co",
+        "SUPABASE_ANON_KEY": "sb_publishable_7a52QcwXwI_oz0c2qkJWvA_pr-1jXMe"
       }
     }
   }
