@@ -21,7 +21,9 @@ function setup(client = new QueryClient({ defaultOptions: { queries: { retry: fa
   return { client, render };
 }
 
-beforeEach(() => adminJson.mockReset());
+beforeEach(() => {
+  adminJson.mockReset();
+});
 let stop: (() => void) | undefined;
 afterEach(() => stop?.());
 
