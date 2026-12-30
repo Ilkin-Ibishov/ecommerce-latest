@@ -45,11 +45,20 @@ function cartReducer(state: CartState, action: CartAction): CartState {
       const targetKey = cartItemKey(action.item);
       const existing = state.items.find((i) => cartItemKey(i) === targetKey);
       if (existing) {
+        const nextOriginal = action.item.original_price != null && action.item.original_price > action.item.price
+          ? action.item.original_price
+          : null;
         return {
           ...state,
           items: state.items.map((i) =>
             cartItemKey(i) === targetKey
-              ? { ...i, quantity: Math.min(99, i.quantity + action.item.quantity), price: action.item.price, ...(action.item.variant_label ? { variant_label: action.item.variant_label } : {}) }
+              ? {
+                  ...i,
+                  quantity: Math.min(99, i.quantity + action.item.quantity),
+                  price: action.item.price,
+                  ...(nextOriginal != null ? { original_price: nextOriginal } : { original_price: undefined }),
+                  ...(action.item.variant_label ? { variant_label: action.item.variant_label } : {}),
+                }
               : i
           ),
         };
@@ -74,9 +83,14 @@ function cartReducer(state: CartState, action: CartAction): CartState {
       }
       return {
         ...state,
-        items: state.items.map((i) =>
-          matchesKey(i, action.key) ? { ...i, price: action.price } : i
-        ),
+        items: state.items.map((i) => {
+          if (!matchesKey(i, action.key)) return i;
+          // A changed price means the sale state is unknown, so drop the compare-at price.
+          // ponytail: a sale ending at an unchanged price still shows stale savings until
+          // /products/prices returns original_price.
+          if (i.price === action.price) return i;
+          return { ...i, price: action.price, original_price: undefined };
+        }),
       };
     case "CLEAR":
       return { ...state, items: [] };

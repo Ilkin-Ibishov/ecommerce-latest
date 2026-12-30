@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { Check, ChevronDown, Globe } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { fill } from "@/lib/i18n/fill";
 import { cn } from "@/lib/utils";
 
 const LOCALES = ["az", "ru", "en"] as const;
@@ -55,7 +56,7 @@ export function LocaleSwitcher({
               key={l}
               type="button"
               onClick={() => switchLocale(l)}
-              aria-label={`Switch to ${l.toUpperCase()}`}
+              aria-label={fill(t("StoreChrome.drawer.switchToLang"), { lang: l.toUpperCase() })}
               aria-current={current ? "true" : undefined}
               className={cn(
                 "d-press inline-flex h-10 min-w-11 items-center justify-center rounded-[10px] px-3 text-[13px] font-semibold",
@@ -112,7 +113,7 @@ export function LocaleSwitcher({
                   key={l}
                   type="button"
                   onClick={() => switchLocale(l)}
-                  aria-label={`Switch to ${l.toUpperCase()}`}
+                  aria-label={fill(t("StoreChrome.drawer.switchToLang"), { lang: l.toUpperCase() })}
                   aria-current={current ? "true" : undefined}
                   className={cn(
                     "flex min-h-9 w-full items-center justify-between rounded-lg px-2.5 text-[13px] font-semibold transition-colors",
