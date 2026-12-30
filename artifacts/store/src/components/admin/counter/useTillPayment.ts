@@ -11,7 +11,7 @@ export function useTillPayment(total: number) {
   const [choice, setChoice] = useState<PaymentChoice>("cash");
   const [split, setSplit] = useState<SplitAmounts>({});
   const [customer, setCustomer] = useState<TillCustomer | null>(null);
-  const { query } = useAdminQuery<{ card_to_card_label?: string | null; allow_zero_price_sale?: boolean } | null>({
+  const { query } = useAdminQuery<{ card_to_card_label?: string | null; allow_zero_price_sale?: boolean; discount_limit_pct?: number } | null>({
     queryKey: ["admin", "till-settings"],
     queryFn: async () => {
       const r = await adminFetch(apiUrl("/admin/counter/settings"));
@@ -22,10 +22,14 @@ export function useTillPayment(total: number) {
   const cardToCardLabel = query.data?.card_to_card_label ?? "";
   const allowZeroPriceSale = query.data?.allow_zero_price_sale === true;
 
+  // Null until the settings are read, or when they cannot be: the till then gives no limit warning.
+  const limit = query.data?.discount_limit_pct;
+  const discountLimitPct = limit === undefined || limit === null ? null : Number(limit);
+
   const { legs, problem } = buildPayments(choice, total, split, customer !== null);
   const debtAmount = choice === "debt" ? total : choice === "split" ? (toCents(split.debt) ?? 0) / 100 : 0;
   return {
-    choice, setChoice, split, setSplit, customer, setCustomer, cardToCardLabel, allowZeroPriceSale,
+    choice, setChoice, split, setSplit, customer, setCustomer, cardToCardLabel, allowZeroPriceSale, discountLimitPct,
     legs, problem, debtAmount, needsCustomer: usesDebt(choice, split),
     reset: () => {
       setChoice("cash");

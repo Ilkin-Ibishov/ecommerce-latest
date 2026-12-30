@@ -97,7 +97,7 @@ vi.mock("@/components/admin/counter/useTillPayment", () => ({
     legs: [],
     needsCustomer: false,
     customer: null,
-    allowZeroPriceSale: false,
+    allowZeroPriceSale: false, discountLimitPct: null,
     reset: vi.fn(),
   }),
 }));

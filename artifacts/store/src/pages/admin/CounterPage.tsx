@@ -20,7 +20,9 @@ import { PaymentConfirmationModal } from "@/components/admin/counter/PaymentConf
 import { ReceiptModal } from "@/components/admin/counter/ReceiptModal";
 import { optionLabel, type CartLine, type LookupItem } from "@/components/admin/counter/types";
 import { addQuantity, computeChange } from "@/components/admin/counter/counter-input";
-import { isZeroLine, lineDiscountTooLarge } from "@/components/admin/counter/line-discount";
+import { isZeroLine, lineDiscountTooLarge, lineNet } from "@/components/admin/counter/line-discount";
+import { discountLimitPassed, lineDiscountTotal } from "@/components/admin/counter/till-discounts";
+import { putBack, useRemovedLine } from "@/components/admin/counter/useRemovedLine";
 import { useCounterSale } from "@/components/admin/counter/useCounterSale";
 import { useTillPayment } from "@/components/admin/counter/useTillPayment";
 import { reservedTakes, reservedTakesSignature } from "@/components/admin/counter/till-checks";
@@ -56,6 +58,9 @@ export default function CounterPage() {
   }, [menuHidden]);
   const favorites = useCounterFavorites();
   const [editingFavorites, setEditingFavorites] = useState(false);
+  // The product added last: its line is tinted and brought into view.
+  const [newest, setNewest] = useState<{ variantId: string } | null>(null);
+  const cart = useRef<HTMLElement>(null);
   const [discount, setDiscount] = useState("");
   const [tenderedAmount, setTenderedAmount] = useState("");
   const [zeroReason, setZeroReason] = useState("");
@@ -75,6 +80,8 @@ export default function CounterPage() {
     Number(discount) || 0,
   ), [lines, discount]);
   const till = useTillPayment(priced.total_amount);
+  const lineDiscounts = lineDiscountTotal(priced);
+  const { removed, remember, forget } = useRemovedLine();
   const hasZeroLine = lines.some(isZeroLine);
   const allowZeroPrice = overridesLimits && till.allowZeroPriceSale;
   const requiresZeroReason = allowZeroPrice && lines.length > 0 && (hasZeroLine || priced.total_amount <= 0);
@@ -89,6 +96,8 @@ export default function CounterPage() {
     discount, tenderedAmount, note: requiresZeroReason ? zeroReason : undefined,
     onPosted: () => {
       setLines([]);
+      setNewest(null);
+      forget();
       resetSale();
     },
     // S6 audit m4: a cart the seller has started since is kept; the withdrawn lines come back only to an empty cart.
@@ -104,10 +113,33 @@ export default function CounterPage() {
     till.reset();
   }
 
+  // Every change of the receipt ends the offer to put a removed line back.
+  const editLine = (key: string, change: Partial<CartLine>) => {
+    forget();
+    setLines((cur) => cur.map((l) => (l.key === key ? { ...l, ...change } : l)));
+  };
+  const removeLine = (key: string) => {
+    remember(lines, key, discount, tenderedAmount);
+    setLines((cur) => cur.filter((l) => l.key !== key));
+    if (lines.length === 1) resetSale();
+  };
+  const restoreLine = () => {
+    if (!removed) return;
+    setLines((cur) => putBack(cur, removed));
+    setNewest({ variantId: removed.line.variant_id });
+    // An emptied receipt forgot both amounts; one typed since then is the seller's and stays.
+    setDiscount((cur) => cur || removed.discount);
+    setTenderedAmount((cur) => cur || removed.tendered);
+    forget();
+    lookup.current?.focus();
+  };
+
   const addItem = (item: LookupItem) => {
     if (pending || showConfirm) return;
     setOutcome(null);
     setExpenseSaved(false);
+    forget();
+    setNewest({ variantId: item.variant_id });
     setLines((cur) => {
       const existing = cur.find((l) => l.variant_id === item.variant_id);
       if (existing) return cur.map((l) => (l === existing ? { ...l, quantity: addQuantity(l.quantity, item.pack_quantity) } : l));
@@ -119,6 +151,13 @@ export default function CounterPage() {
       }];
     });
   };
+
+  // A new object for each add, so scanning the same product twice brings its line back into view both times.
+  useEffect(() => {
+    if (!newest) return;
+    const row = Array.from(cart.current?.querySelectorAll<HTMLElement>("[data-variant]") ?? []).find((el) => el.dataset.variant === newest.variantId);
+    row?.scrollIntoView?.({ block: "nearest" });
+  }, [newest]);
 
   const takes = reservedTakes(lines);
   const takesSig = reservedTakesSignature(takes);
@@ -203,7 +242,7 @@ export default function CounterPage() {
                 {...(menu.open.kind === "favorites" && can("products.manage")
                   ? { editLabel: t("Admin.Counter.favoritesEdit"), onEdit: () => setEditingFavorites(true) } : {})} />
             )}
-            <section aria-labelledby="till-cart" className={cn(D_PANEL, "md:p-5")}>
+            <section ref={cart} aria-labelledby="till-cart" className={cn(D_PANEL, "md:p-5")}>
               <div className="flex items-baseline justify-between gap-3 border-b border-border pb-3">
                 <h2 id="till-cart" className={D_PANEL_TITLE}>{t("Admin.SellUi.cartTitle")}</h2>
                 <span className="tabular text-sm text-muted-foreground">{t("Admin.SellUi.cartCount").replace("{count}", String(itemCount))}</span>
@@ -211,17 +250,24 @@ export default function CounterPage() {
               {favoritesInReceipt
                 ? <FavoritesRow items={favorites.items} canEdit={can("products.manage")} disabled={lookupDisabled}
                     onPick={(id) => lookup.current?.lookupProduct(id)} onEdit={() => setEditingFavorites(true)} />
-                : <CartLines lines={lines} nets={priced.lines.map((l) => l.net_line_total)}
+                : <CartLines lines={lines} nets={lines.map(lineNet)}
                   discounts={priced.lines.map((l) => l.line_discount)} locked={pending}
                   allowZeroPrice={allowZeroPrice} overridesLimits={overridesLimits}
-                  onQuantity={(key, q) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, quantity: q } : l)))}
-                  onPrice={(key, p) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, unit_price: p } : l)))}
-                  onDiscount={(key, d) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, discount: d } : l)))}
-                  onRemove={(key) => {
-                    setLines((cur) => cur.filter((l) => l.key !== key));
-                    if (lines.length === 1) resetSale();
-                  }}
-                  onCounted={(key, n) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, counted_quantity: n } : l)))} />}
+                  onQuantity={(key, quantity) => editLine(key, { quantity })}
+                  onPrice={(key, unit_price) => editLine(key, { unit_price })}
+                  onDiscount={(key, d) => editLine(key, { discount: d })}
+                  onRemove={removeLine}
+                  onCounted={(key, counted_quantity) => editLine(key, { counted_quantity })}
+                  newestVariantId={newest?.variantId} />}
+              {removed && (
+                <div role="status" className="flex min-h-12 items-center justify-between gap-3 border-t border-border pt-2 text-sm text-muted-foreground">
+                  <span className="min-w-0 truncate">{t("Admin.Counter.lineRemoved").replace("{product}", removed.line.title)}</span>
+                  <button type="button" disabled={lookupDisabled} onMouseDown={(e) => e.preventDefault()} onClick={restoreLine}
+                    className="d-press min-h-11 shrink-0 rounded-[8px] px-3 font-semibold text-ink hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
+                    {t("Admin.Counter.lineRestore")}
+                  </button>
+                </div>
+              )}
               {lines.length === 0 && favorites.items?.length === 0 && (
                 <FavoritesRow items={favorites.items} canEdit={can("products.manage")} disabled={lookupDisabled}
                   onPick={(id) => lookup.current?.lookupProduct(id)} onEdit={() => setEditingFavorites(true)} />
@@ -239,7 +285,7 @@ export default function CounterPage() {
           )}
         </div>
 
-        <aside className="min-w-0 space-y-4 lg:sticky lg:top-6">
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-16">
           {!can("counter.manage") && <Notice tone="info">{t("Admin.Counter.viewOnly")}</Notice>}
           {can("counter.manage") && <CounterCheckoutPanel
             priced={priced}
@@ -265,6 +311,9 @@ export default function CounterPage() {
             onReservedConfirmedChange={(ok) => setConfirmedTakes(ok ? takesSig : null)}
             hasZeroLine={hasZeroLine}
             lineDiscountTooLarge={lines.some(lineDiscountTooLarge)}
+            lineDiscounts={lineDiscounts}
+            hasBox={lines.some((l) => !!l.box_parts)}
+            limitPassed={overridesLimits ? null : discountLimitPassed(lines, priced, till.discountLimitPct)}
           />}
           {allows("orders.manage|counter.manage") && <PickupPanel />}
         </aside>
@@ -286,6 +335,8 @@ export default function CounterPage() {
           onClose={() => setShowConfirm(false)}
           onConfirm={() => void complete()}
           totalAmount={priced.total_amount}
+          lineDiscounts={lineDiscounts}
+          saleDiscount={priced.owner_discount}
           till={till}
           tenderedAmount={tenderedAmount}
           onTenderedAmountChange={setTenderedAmount}

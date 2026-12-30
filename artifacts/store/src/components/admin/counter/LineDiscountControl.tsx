@@ -9,8 +9,8 @@ import { formatAzn } from "@/lib/format-money";
 
 const TYPES = [{ value: "percent", label: "%" }, { value: "amount", label: "AZN" }] as const;
 
-// A cart line's own discount: a button until it is needed, then a number, % or AZN, and remove. Enter or leaving the
-// control applies the number; moving from the number to % / AZN does not, so 150 can be typed before AZN is picked.
+// A cart line's own discount, on the line's price row: a button until it is needed, then a number, % or AZN, and remove.
+// Once applied it is a chip that says the amount and opens the number again. Enter or leaving the control applies the number; moving from the number to % / AZN does not, so 150 can be typed before AZN is picked.
 export function LineDiscountControl({ line, amount, disabled, onChange }: {
   line: CartLine;
   amount: number; // AZN off the line, worked out by the shared pricing module
@@ -28,6 +28,8 @@ export function LineDiscountControl({ line, amount, disabled, onChange }: {
   const pressedInside = useRef(false);
   const gross = lineGross(line);
   const tooLarge = lineDiscountTooLarge(line);
+  // A discount left larger than its line stays open until it is fixed.
+  const editing = open || tooLarge;
   const messageId = `line-discount-message-${line.key}`;
 
   const showApplied = () => {
@@ -46,6 +48,7 @@ export function LineDiscountControl({ line, amount, disabled, onChange }: {
     if (value === null) return false;
     if (unit !== discount?.type || value !== discount.value) onChange({ type: unit, value });
     else showApplied();
+    setOpen(false);
     return true;
   };
 
@@ -91,12 +94,23 @@ export function LineDiscountControl({ line, amount, disabled, onChange }: {
     : tooLarge ? t("Admin.Counter.lineDiscountTooLarge").replace("{max}", max) : "";
 
   return (
-    <div className="mt-1.5">
-      {!open && !discount ? (
+    <>
+      {!editing && !discount ? (
         <button type="button" disabled={disabled} onClick={() => setOpen(true)}
-          className="d-press -ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-[8px] px-2 text-sm text-muted-foreground hover:bg-muted hover:text-ink disabled:opacity-40 md:min-h-9">
+          className="d-press inline-flex min-h-11 items-center gap-1.5 rounded-[8px] px-2 text-sm text-muted-foreground hover:bg-muted hover:text-ink disabled:opacity-40 md:min-h-10">
           <Tag className="size-4" aria-hidden /> {t("Admin.Counter.lineDiscount")}
         </button>
+      ) : !editing && discount ? (
+        <span className="d-pop inline-flex max-w-full items-center rounded-[8px] bg-success/10 text-success">
+          <button type="button" disabled={disabled} onClick={() => setOpen(true)}
+            className="tabular min-h-11 rounded-[8px] py-1 pl-3 pr-1 text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 md:min-h-10">
+            {t("Admin.Counter.lineDiscount")}{discount.type === "percent" && ` ${formatPercent(discount.value)}`} · −{formatAzn(amount)}
+          </button>
+          <button type="button" disabled={disabled} aria-label={t("Admin.Counter.lineDiscountRemove")} onClick={remove}
+            className="d-press flex size-11 items-center justify-center rounded-[8px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 md:size-10">
+            <X className="size-4" aria-hidden />
+          </button>
+        </span>
       ) : (
         <div role="group" aria-label={`${t("Admin.Counter.lineDiscount")}: ${line.title}`}
           className="flex flex-wrap items-center gap-2"
@@ -130,15 +144,10 @@ export function LineDiscountControl({ line, amount, disabled, onChange }: {
             className="d-press flex size-11 items-center justify-center rounded-[10px] text-muted-foreground hover:bg-muted hover:text-ink disabled:opacity-40 md:size-10">
             <X className="size-4" aria-hidden />
           </button>
-          {discount && !tooLarge && (
-            <span className="tabular text-sm text-ink">
-              {t("Admin.Counter.lineDiscount")}{discount.type === "percent" && ` ${formatPercent(discount.value)}`} · −{formatAzn(amount)}
-            </span>
-          )}
         </div>
       )}
       {/* Always rendered so a screen reader hears the text change, not a node appear. */}
-      <p id={messageId} role="status" className={message ? "mt-1 text-sm text-destructive" : undefined}>{message}</p>
-    </div>
+      <p id={messageId} role="status" className={message ? "basis-full text-sm text-destructive" : "sr-only"}>{message}</p>
+    </>
   );
 }

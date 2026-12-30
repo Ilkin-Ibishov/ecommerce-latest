@@ -10,6 +10,10 @@ const grossQ = (l: PricedPart) => Math.round(l.unit_price * 100) * l.quantity;
 /** Unit price × quantity in AZN: the most an AZN discount on the line may be. */
 export const lineGross = (l: PricedPart): number => grossQ(l) / 100;
 
+/** What the line comes to after its own discount and before the sale discount, as the printed receipt shows it. */
+export const lineNet = (l: PricedPart & { discount?: LineDiscount | null }): number =>
+  (grossQ(l) - lineDiscountQ(grossQ(l), l.discount)) / 100;
+
 /** A typed discount: above 0, at most two decimals, up to 100 for a percent and up to the line for AZN. */
 export function parseLineDiscount(text: string, type: LineDiscount["type"], gross: number): number | null {
   const cleaned = text.trim().replace(",", ".");
