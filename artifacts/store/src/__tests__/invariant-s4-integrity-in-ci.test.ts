@@ -36,6 +36,9 @@ describe("verify_stock_integrity in CI (S4 AC 25)", () => {
   it("#812: the data invariants fail on a failed rule, and the PR test job runs both checks after the E2E tests", () => {
     expect(runner).toContain("pnpm exec supabase test db --workdir . ${dir}");
     expect(runner).toContain('runPgTap("supabase/invariants")');
+    // The CLI (`pnpm run db:invariants`) must call both checks, not only define them.
+    expect(runner).toContain('() => verifyIntegrity(PROJECT_ID, "the test suites")');
+    expect(runner).toContain('() => runDataInvariants("the test suites")');
     expect(runner).toMatch(/if \(r\.status !== 0 \|\| !out\.includes\("Result: PASS"\)\) throw new Error/);
     expect(runner).toMatch(/if \(Number\(files\) !== count\) throw new Error/);
     const testYml = read(".github/workflows/test.yml");
