@@ -17,6 +17,7 @@ export const MIGRATIONS_FROM = '20261221120000';
 // Inline owner-only checks a route may keep. Only a comparison with "admin" (the owner) passes, and only here.
 export const ROUTE_OWNER_CHECKS = new Map([
   ['artifacts/api-server/src/routes/admin/inbox.ts', 'S42: the events feed and the owner-level keys are owner-only'],
+  ['artifacts/api-server/src/routes/admin/today.ts', 'the onboarding section is owner-only, as GET /admin/onboarding (docs/design-notes/admin-today-one-request.md)'],
 ]);
 
 // Functions whose body may name a user role (spec §3.3 group 2 and 3, Appendix B rows marked "keep").
