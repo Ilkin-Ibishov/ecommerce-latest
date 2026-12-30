@@ -9,6 +9,7 @@ Long rows marked "Full text archived" are shortened; the whole row is in `docs/a
 
 | Date | Decision | Where it applies |
 |---|---|---|
+| 2026-12-30 | The API checks a sign-in token by its signature and expiry (the project's public keys), not by asking Supabase Auth on every request. A signed-out token stays valid until it expires (up to 1 h); store roles are still read on every request, so removing a staff member applies at once (Ilkin, in chat). | `artifacts/api-server/src/middlewares/verifyBearerUser.ts` |
 | 2026-12-28 | A same-day void of a till sale after that day's till is closed stays allowed (§5) and lands in the open period as a reversal: the closed period's expected, counted and difference never change (Ilkin, in chat). | `docs/rules/06-money.md` §6, #825, `jrn-003-owner-day.spec.ts` |
 | 2026-12-28 | Reviews stop: at most 2 rounds per PR; findings are blocker (money, stock, data loss, security) or nit; nits never start a round and go to one follow-up issue; a round's reviewers run in parallel; full suites run only in CI (Ilkin, in chat, after #807 looped 4 rounds). | skill `dev-cycle` § Review rounds |
 | 2026-12-28 | One test bank: the TestMu AI Test Manager project "Satio — Storefront, Admin & POS" holds every journey, scenario and case; Claude writes to it through the TestMu connector, Antigravity through its own MCP; the repo keeps an index (Ilkin, in chat). | `docs/tests/test-bank.md`, skill `dev-cycle` |
