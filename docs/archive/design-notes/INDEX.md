@@ -4,12 +4,13 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-81 files. The subject column is the file's own first sentence, so a
+82 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
 | [`admin-mobile-and-page-splits.md`](admin-mobile-and-page-splits.md) | Admin mobile tables (MB-02, MB-03) and page splits | Spec: QA report `storefront-qa-2026-12-06` (MB-02, MB-03, SF-12) plus the deferred 500+ line admin pages. | 1 KB |
+| [`admin-today-one-request.md`](admin-today-one-request.md) | Admin Today screen: one request instead of ten | Owner's request in chat: make the admin faster. | 6 KB |
 | [`agent-context-modularization.md`](agent-context-modularization.md) | Design note — agent context modularization | Written 2026-11-17. Research task, no implementation. | 15 KB |
 | [`api-free-host-migration.md`](api-free-host-migration.md) | Move the API off Railway to a free host (issue #172) | Kept as a record only; nothing below was cut over. | 5 KB |
 | [`audit-log-reliability.md`](audit-log-reliability.md) | Audit log: lines that cannot be lost (#656) | `runCashRpc`, receipts, stocktakes and till void/withdraw/approve. | 2 KB |

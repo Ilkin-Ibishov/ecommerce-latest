@@ -12,7 +12,7 @@ import { loadOpenDebts } from "../../lib/counter-debts";
 import { loadOnboarding } from "../../lib/onboarding-checklist";
 import { AGED_HOLD_DEFAULT_HOURS, fetchAgedOrderHolds } from "../../services/order-aged-holds";
 
-// GET /admin/today (docs/design-notes/admin-today-one-request.md): the Today screen in one request, so the sign-in and
+// GET /admin/today (docs/archive/design-notes/admin-today-one-request.md): the Today screen in one request, so the sign-in and
 // the role are read once. Each section calls the function behind its own route. A section the caller may not read is
 // null; one that failed is null and named in `errors`.
 const router: IRouter = Router();

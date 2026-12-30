@@ -9,7 +9,7 @@ import { getStoreId } from "@/lib/store-context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { mapToday } from "./today-response";
 
-/** Everything the Today screen shows, in one request (docs/design-notes/admin-today-one-request.md). */
+/** Everything the Today screen shows, in one request (docs/archive/design-notes/admin-today-one-request.md). */
 export function useTodayData(t: (key: string) => string, reloadNonce: number) {
   const tRef = useRef(t);
   tRef.current = t;

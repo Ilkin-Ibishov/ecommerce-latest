@@ -7,7 +7,7 @@ import { createTestStore, loginStoreAdmin, type TestStore } from "./helpers/test
 
 /**
  * GET /admin/today against the real database and API (CI integration-e2e): the owner of a new, empty store gets the
- * same answers as from the routes it replaces (docs/design-notes/admin-today-one-request.md), with zeros, not nulls.
+ * same answers as from the routes it replaces (docs/archive/design-notes/admin-today-one-request.md), with zeros, not nulls.
  */
 const ORIGIN = `http://localhost:${process.env.PORT || "5000"}`;
 let store: TestStore;

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The Today screen's one request (docs/design-notes/admin-today-one-request.md). Took over today-sales.test.ts; which
+// The Today screen's one request (docs/archive/design-notes/admin-today-one-request.md). Took over today-sales.test.ts; which
 // Baku days "today" and "yesterday" are is now decided and tested in the API (api-server tests/unit/admin-today.test.ts).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createElement, type ReactNode } from "react";

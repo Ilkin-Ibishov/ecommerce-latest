@@ -4,7 +4,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Permission } from "@workspace/common";
 
-/** GET /admin/today (docs/design-notes/admin-today-one-request.md): who gets which section, failures and Baku dates. */
+/** GET /admin/today (docs/archive/design-notes/admin-today-one-request.md): who gets which section, failures and Baku dates. */
 const h = vi.hoisted(() => ({
   role: "admin" as "admin" | "staff",
   keys: [] as Permission[],
