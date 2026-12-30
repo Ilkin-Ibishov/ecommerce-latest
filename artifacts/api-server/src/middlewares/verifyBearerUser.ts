@@ -25,7 +25,13 @@ export async function verifyBearerUser(
   // getClaims checks the signature and expiry against the project's public keys (cached by auth-js), so no
   // Auth round trip per request; an HS256 token falls back to getUser inside auth-js. Owner's choice
   // (2026-12-30): a signed-out token stays valid until it expires (≤1 h). Store roles are still read per request.
-  const { data, error: authError } = await getSupabase().auth.getClaims(token);
+  // An expired or malformed token makes getClaims throw a plain Error (not an AuthError): that is a 401.
+  const result = await getSupabase().auth.getClaims(token).catch(() => null);
+  if (!result) {
+    res.status(401).json({ error: opts.invalidTokenError ?? "Invalid token" });
+    return null;
+  }
+  const { data, error: authError } = result;
   if (authError && isAuthServerError(authError)) {
     const msg = `Auth service error while verifying ${opts.logContext} token`;
     (req.log ?? logger).error({ err: authError }, msg);

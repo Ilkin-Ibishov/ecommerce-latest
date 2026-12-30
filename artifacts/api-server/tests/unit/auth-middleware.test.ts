@@ -284,6 +284,24 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
     }
   });
 
+  it("expired token (getClaims throws a plain Error): responds 401, not 500", async () => {
+    mockedGetSupabase.mockReturnValueOnce({
+      auth: {
+        getClaims: vi.fn().mockRejectedValue(new Error("JWT has expired")),
+      },
+    } as unknown as ReturnType<typeof supabaseLib.getSupabase>);
+
+    const req = createReq({ authorization: "Bearer expired-token" });
+    const res = createRes();
+    const next = createNext();
+
+    await requireAdmin(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({ error: "Invalid token" });
+    expect(next).not.toHaveBeenCalled();
+  });
+
   it("authError with explicit 401 AuthApiError: responds 401 { error: 'Invalid token' }", async () => {
     mockedGetSupabase.mockReturnValueOnce({
       auth: {
