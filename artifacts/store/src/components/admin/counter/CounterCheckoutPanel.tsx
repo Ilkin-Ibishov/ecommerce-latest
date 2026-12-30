@@ -167,7 +167,7 @@ export function CounterCheckoutPanel({
       )}
 
       {/* Why Complete waits, where the seller looks for it. The other reasons already stand right above. */}
-      <p role="status" className={why ? "text-sm text-destructive" : "sr-only"}>{why}</p>
+      <p aria-live="polite" className={why ? "text-sm text-destructive" : "sr-only"}>{why}</p>
 
       <button
         type="button"
