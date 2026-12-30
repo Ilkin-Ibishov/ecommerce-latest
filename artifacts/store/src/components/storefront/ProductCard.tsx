@@ -1,5 +1,5 @@
 import { INSTALLMENTS_ENABLED, INSTALLMENT_MONTHS } from "@/lib/features";
-import { useState, useRef } from "react";
+import { useState, useRef, Suspense } from "react";
 import { Link, useLocation } from "wouter";
 import { Star } from "lucide-react";
 import { useCart } from "@/lib/cart/context";
@@ -11,9 +11,12 @@ import { PriceText } from "./product-card/PriceText";
 import { toastCartAdd } from "@/hooks/use-toast";
 import { resolveProductStock } from "@/lib/stock-decision";
 import { needsOptionChoice } from "@/lib/storefront/option-choice";
-import { QuickViewModal } from "./QuickViewModal";
+import { lazyPage } from "@/lib/lazy-page";
 import { ProductCardBadges } from "./product-card/ProductCardBadges";
 import { ProductCardActions } from "./product-card/ProductCardActions";
+
+// Loaded on the first quick view, not with every product grid: the dialog and its scroll lock cost ~20 KB.
+const QuickViewModal = lazyPage(() => import("./QuickViewModal").then((m) => ({ default: m.QuickViewModal })));
 
 interface Props {
   slug: string;
@@ -45,6 +48,8 @@ export default function ProductCard({
 }: Props) {
   const [added, setAdded] = useState(false);
   const [quickViewOpen, setQuickViewOpen] = useState(false);
+  // Stays mounted after the first close, so the modal can return focus to its trigger.
+  const [quickViewUsed, setQuickViewUsed] = useState(false);
   const quickViewTriggerRef = useRef<HTMLButtonElement>(null);
   const { addItem } = useCart();
   const [, setLocation] = useLocation();
@@ -70,7 +75,7 @@ export default function ProductCard({
       return;
     }
     if (!productId || outOfStock || !hasValidPrice) return;
-    if (addItem({ product_id: productId, slug, title, price, image }, 1)) {
+    if (addItem({ product_id: productId, slug, title, price, ...(onSale ? { original_price: Number(originalPrice) } : {}), image }, 1)) {
       toastCartAdd(t, title);
       setAdded(true);
       setTimeout(() => setAdded(false), 1800);
@@ -174,15 +179,19 @@ export default function ProductCard({
       </div>
     </Link>
 
-    <QuickViewModal
-      productSlug={slug}
-      open={quickViewOpen}
-      onClose={() => setQuickViewOpen(false)}
-      triggerRef={quickViewTriggerRef}
-      locale={locale}
-      variantCount={variantCount}
-      fromPrice={fromPrice}
-    />
+    {(quickViewOpen || quickViewUsed) && (
+      <Suspense fallback={null}>
+        <QuickViewModal
+          productSlug={slug}
+          open={quickViewOpen}
+          onClose={() => { setQuickViewOpen(false); setQuickViewUsed(true); }}
+          triggerRef={quickViewTriggerRef}
+          locale={locale}
+          variantCount={variantCount}
+          fromPrice={fromPrice}
+        />
+      </Suspense>
+    )}
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
+import { Link } from "wouter";
 import { Building2, RefreshCw, ShieldAlert } from "lucide-react";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
@@ -133,8 +134,20 @@ export default function ReorderPage() {
           {error}
         </Notice>
       ) : groups.length === 0 ? (
-        <div className="d-fade rounded-2xl bg-secondary p-8 text-center text-sm text-muted-foreground">
-          {t("Admin.Reorder.emptyState")}
+        <div className="d-fade rounded-2xl bg-secondary p-8 text-center space-y-3">
+          {items.length === 0 ? (
+            <>
+              <p className="text-sm font-medium text-foreground">{t("Admin.Reorder.emptyState")}</p>
+              <p className="mx-auto max-w-md text-xs text-muted-foreground">{t("Admin.Reorder.emptyHint")}</p>
+              <div>
+                <Link href="/admin/inventory?filter=low_stock" className={dButtonVariants({ variant: "outline", size: "sm" })}>
+                  {t("Admin.Reorder.viewLowStock")}
+                </Link>
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t("Admin.Reorder.emptySearch")}</p>
+          )}
         </div>
       ) : (
         <div className="space-y-6">

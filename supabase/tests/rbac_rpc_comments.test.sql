@@ -25,6 +25,7 @@ insert into expected (fn, expr) values
   ('confirm_courier_handover', 'money.manage'),
   ('confirm_order_with_window', 'orders.manage'),
   ('correct_variant_cost', 'products.manage+money.view'),
+  ('courier_held_summary', 'counter.view'),
   ('courier_orders_to_settle', 'counter.view'),
   ('create_customer_return', 'orders.manage|counter.manage'),
   ('create_store_role', 'OWNER'),

@@ -63,6 +63,7 @@ CartDrawer: {
   total: "Итого",
   subtotal: "Подытог",
   discount: "Скидка",
+  savings: "Экономия",
   promoQuestion: "Есть промокод?",
   promoApplied: "Промокод применён:",
   apply: "Применить",

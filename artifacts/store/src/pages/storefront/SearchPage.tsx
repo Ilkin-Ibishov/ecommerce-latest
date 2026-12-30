@@ -9,6 +9,7 @@ import {
   fetchListingSummary,
   selectHomeShelf,
 } from "@/lib/queries/storefront-reads";
+import { summarizeAvailability } from "@/lib/storefront/option-choice";
 import { useI18n } from "@/lib/i18n/context";
 import { ProductGrid, type ProductCardData } from "@/components/storefront/ProductGrid";
 import { cn, getTranslatedField } from "@/lib/utils";
@@ -72,11 +73,14 @@ export default function SearchPage({ locale }: { locale: string }) {
     setLoading(true);
     const supabase = createClient();
 
-    // Fetch category matches via API
-    apiFetch(`/search/suggest?q=${encodeURIComponent(q)}&locale=${locale}`)
+    // Fetch category matches (and #707 fuzzy product fallback if search_products finds nothing) via API.
+    const suggestPromise = apiFetch(`/search/suggest?q=${encodeURIComponent(q)}&locale=${locale}&limit=24`)
       .then((r) => r.json())
-      .then((data) => { if (!cancelled) setCategories(data.categories ?? []); })
-      .catch(() => { if (!cancelled) setCategories([]); });
+      .catch(() => ({ products: [], categories: [] }));
+
+    suggestPromise.then((data) => {
+      if (!cancelled) setCategories(data.categories ?? []);
+    });
 
     // Try FTS RPC first, fallback to ilike
     (supabase as any).rpc("search_products", { query_text: q, lang_code: locale })
@@ -103,7 +107,7 @@ export default function SearchPage({ locale }: { locale: string }) {
               brand: pt.products?.brand ?? null,
             }))
             .filter((p: SearchResult) => p.id && Number.isFinite(Number(p.price)) && Number(p.price) > 0);
-          const summary = await fetchListingSummary(supabase, mapped.map((p) => p.id));
+          const summary = await fetchListingSummary(supabase, mapped.map((p) => p.id)).catch(() => summarizeAvailability([]));
           if (cancelled) return;
           setResults(mapped.map((p) => {
             const sum = summary.get(p.id);
@@ -113,15 +117,21 @@ export default function SearchPage({ locale }: { locale: string }) {
           setLoading(false);
           return;
         }
-        // FTS RPC returns { id, title, description, price, slug, rank }
-        const validRows = (data ?? []).filter((r: any) => Number.isFinite(Number(r.price)) && Number(r.price) > 0);
+        // FTS RPC returns { id, title, description, price, slug, rank }.
+        // #707: when search_products returns 0 rows, reuse the in-flight suggest response for fuzzy matches.
+        let validRows = (data ?? []).filter((r: any) => Number.isFinite(Number(r.price)) && Number(r.price) > 0);
+        if (!validRows.length) {
+          const suggested = await suggestPromise;
+          if (cancelled) return;
+          validRows = (suggested.products ?? []).filter((r: any) => Number.isFinite(Number(r.price)) && Number(r.price) > 0);
+        }
         const slugs = validRows.map((r: any) => r.slug);
         if (!slugs.length) { setResults([]); setLoading(false); return; }
         const { data: detailsData } = await selectProductImagesBySlugs(supabase, slugs);
         if (cancelled) return;
         const detailsMap = new Map<string, any>((detailsData ?? []).map((p: any) => [p.slug, p]));
         const productIds = validRows.map((r: any) => r.id ?? detailsMap.get(r.slug)?.id).filter(Boolean);
-        const summary = await fetchListingSummary(supabase, productIds);
+        const summary = await fetchListingSummary(supabase, productIds).catch(() => summarizeAvailability([]));
         if (cancelled) return;
         const enriched = validRows.map((r: any) => {
           const detail = detailsMap.get(r.slug);

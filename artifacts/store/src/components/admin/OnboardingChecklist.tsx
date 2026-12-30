@@ -1,7 +1,7 @@
 /**
  * Getting started checklist on the dashboard (S15, bible §7). Hidden once every step that exists is done.
  */
-import { useEffect, useState } from "react";
+import { useAdminQuery } from "@/lib/hooks/useAdminQuery";
 import { Link } from "wouter";
 import { CheckCircle2, Circle, Clock } from "lucide-react";
 import type { OnboardingChecklist as Checklist } from "@workspace/api-client-react";
@@ -18,10 +18,8 @@ const LINKS: Record<string, string> = {
 
 export function OnboardingChecklist() {
   const { t } = useI18n();
-  const [list, setList] = useState<Checklist | null>(null);
-  useEffect(() => {
-    loadOnboarding().then(setList, () => setList(null));
-  }, []);
+  const { query } = useAdminQuery<Checklist>({ queryKey: ["admin", "onboarding"], queryFn: loadOnboarding });
+  const list = query.data;
   if (!list || list.done) return null;
 
   return (

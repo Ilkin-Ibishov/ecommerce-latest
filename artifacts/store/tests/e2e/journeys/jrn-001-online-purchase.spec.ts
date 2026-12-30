@@ -1,5 +1,5 @@
-import { test, expect } from "../../helpers/journey-test";
-import { apiAs, bindStore, createJourneyStore, createStoreUser, knownBug, onHand, openAs } from "../../helpers/journey-store";
+import { test, expect, finding } from "../../helpers/journey-test";
+import { apiAs, bindStore, createJourneyStore, createStoreUser, onHand, openAs, stamp } from "../../helpers/journey-store";
 import { createProduct } from "../../helpers/journey-catalog";
 import { orderHolds } from "../../helpers/journey-delivery";
 import { AZ_DATE, addBakuDelivery, codeStep, lastCode, readOrder, typeCode } from "../../helpers/journey-online";
@@ -7,24 +7,24 @@ import { generatePhone } from "../../../../api-server/tests/helpers/isolation";
 
 /**
  * TestMu TC-117 / JRN-001: a customer who is not signed in buys a variant product online, confirms the number with
- * the WhatsApp code, and follows the order to delivery; then reviews it. Guards #754 (variants), #703 (success page)
- * and #704 (dates, delivery day and note on My orders and tracking), whose checks run through knownBug. */
+ * the WhatsApp code, and follows the order to delivery; then reviews it. Guards #754 (variants), #703 (success page) and #704 (dates, delivery day and note on My orders and tracking). */
 const L_PRICE = 45.5, FEE = 5, NOTE = "Zəngdən əvvəl yazın";
-/** Short checks of the open issues, once the page around them has loaded. */
-const finding = expect.configure({ timeout: 1_000 });
 
 test.describe("JRN-001 Customer buys a variant product online and tracks it to delivery", () => {
   test("search, variant, code checkout, owner delivers, My orders, tracking and review", async ({ page, browser }) => {
     const store = await createJourneyStore("001", "Jrn Geyim");
+    try {
     const [owner, courier] = await Promise.all([createStoreUser(store, "admin"), createStoreUser(store, "courier")]);
     const methodId = await addBakuDelivery(store, owner);
-    const title = `Kofta ${Date.now().toString(36)}`;
+    const title = `Kofta ${stamp()}`;
     const product = await createProduct(store, owner, { title, price: 40, cost: 18, quantity: 0, variants: [
       { value: "S", price: 40, cost: 18, quantity: 4 }, { value: "L", price: L_PRICE, cost: 20, quantity: 2 }] });
     const [sId, lId] = product.variantIds as [string, string];
     const phone = generatePhone();
     await bindStore(page.context(), store);
     let orderId = "", dayText = "", successStages: string[] = [];
+    const messages = async () => (await store.db.from("notifications").select("type, recipient, status, payload")
+      .eq("store_id", store.id).eq("payload->>order_id", orderId)).data;
 
     await test.step("1. Open the store, search for the variant product and open its page", async () => {
       await page.goto("/az");
@@ -60,7 +60,7 @@ test.describe("JRN-001 Customer buys a variant product online and tracks it to d
       await page.getByRole("radio", { name: "Çatdırılsın" }).check();
       await page.getByRole("combobox", { name: "Şəhər və ya rayon" }).selectOption("Bakı");
       await page.getByRole("radio", { name: /Bakı daxili/ }).check();
-      await page.getByRole("radio", { name: "Günü seçim" }).check();
+      await page.getByRole("radio", { name: "Gün seçin" }).check();
       const day = page.getByRole("combobox", { name: "Gün" });
       await day.selectOption({ index: 2 });
       dayText = (await day.locator("option:checked").textContent())!.split(",")[0]!.trim();
@@ -111,18 +111,19 @@ test.describe("JRN-001 Customer buys a variant product online and tracks it to d
       await expect(items).toContainText(new RegExp(`${title}\\s*·\\s*L\\s*×1\\s*45\\.50 AZN`));
       await expect(main).toContainText("50.50 AZN");
       // #703: opens at the top, lists the delivery fee under the items, and uses the tracking page's stage names.
-      await knownBug("#703", () => finding.poll(() => page.evaluate(() => window.scrollY), { message: "opens at the top" }).toBe(0));
-      await knownBug("#703", () => finding(items, "delivery line under the items").toContainText(/Çatdırılma\D*5\.00 AZN/));
+      await finding.poll(() => page.evaluate(() => window.scrollY), { message: "opens at the top" }).toBe(0);
+      await finding(items, "delivery line under the items").toContainText(/Çatdırılma\D*5\.00 AZN/);
       successStages = (await main.getByRole("region", { name: "Bundan sonra nə olur?" }).getByRole("listitem").locator(":scope > span:nth-child(2) > span:first-child").allTextContents()).map((s) => s.trim());
       expect(successStages.length).toBeGreaterThan(0);
       await main.getByRole("link", { name: "Sifarişi izlə" }).click();
       const stepper = page.getByRole("region", { name: "Sifarişin gedişi" });
       await expect(stepper).toBeVisible();
-      for (const st of successStages) await knownBug("#703", () => finding(stepper, `stage "${st}"`).toContainText(st));
+      for (const st of successStages) await finding(stepper, `stage "${st}"`).toContainText(st);
     });
 
     await test.step("5. As owner: accept, assign a courier, mark shipped, then delivered", async () => {
       const desk = await openAs(browser, store, owner);
+      try {
       const admin = desk.page;
       await admin.goto(`/admin/orders/${orderId}`);
       const status = admin.getByRole("combobox", { name: "Update Status" });
@@ -142,7 +143,8 @@ test.describe("JRN-001 Customer buys a variant product online and tracks it to d
       const assigned = answer("carrier");
       await delivery.getByRole("button", { name: "Assign courier" }).click();
       expect((await assigned).ok()).toBe(true);
-      await expect(admin.getByRole("heading", { level: 1 }).locator("..")).toContainText("Ready to dispatch");
+      await expect(admin.locator("main header").filter({ has: admin.getByRole("heading", { level: 1 }) }))
+        .toContainText("Ready to dispatch");
       expect(await readOrder(store, orderId)).toMatchObject({ status: "ready_for_dispatch", courier_id: courier.userId });
       expect((await orderHolds(store, orderId))[0]!.status).toBe("fulfilled");
       expect(await onHand(store, [sId, lId])).toEqual([4, 1]);
@@ -151,8 +153,6 @@ test.describe("JRN-001 Customer buys a variant product online and tracks it to d
       expect(moves).toEqual([{ variant_id: lId, quantity_delta: -1, reason: "online_sale" }]);
 
       await save("Shipped", "shipped");
-      const messages = async () => (await store.db.from("notifications").select("type, recipient, status, payload")
-        .eq("store_id", store.id).eq("payload->>order_id", orderId)).data;
       await expect.poll(messages).toEqual([expect.objectContaining({
         type: "status_changed", recipient: phone, status: "sent", payload: expect.objectContaining({ status: "shipped", total: 50.5 }) })]);
 
@@ -162,7 +162,9 @@ test.describe("JRN-001 Customer buys a variant product online and tracks it to d
 
       await save("Delivered", "delivered");
       expect(await messages()).toHaveLength(1);
-      await desk.context.close();
+      } finally {
+        await desk.context.close();
+      }
     });
 
     await test.step("6. As the customer: My orders, tracking, then a review", async () => {
@@ -170,16 +172,16 @@ test.describe("JRN-001 Customer buys a variant product online and tracks it to d
       const card = page.getByRole("tabpanel", { name: /Sifarişlərim/ }).getByRole("article");
       await expect(card).toHaveCount(1);
       await expect(card).toContainText(/#10\d\d[\s\S]*Çatdırılıb/);
-      await knownBug("#704", () => finding(card, "card date reads like 24 dekabr").toContainText(AZ_DATE));
-      await knownBug("#704", () => finding(card, "card date has no M12").not.toContainText(/\bM\d{1,2}\b/));
-      await knownBug("#704", () => finding(card, "card shows the delivery day").toContainText(dayText));
+      await expect(card).toContainText(AZ_DATE);
+      await expect(card).not.toContainText(/\bM\d{1,2}\b/);
+      await expect(card).toContainText(dayText);
 
       await page.goto(`/az/orders/${orderId.slice(0, 8)}`);
       const main = page.locator("main");
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sifarişiniz çatdırıldı");
       await expect(main).toContainText(dayText);
-      await knownBug("#704", () => finding(main, "tracking shows the customer note").toContainText(NOTE));
-      await knownBug("#704", () => finding(main, "tracking dates have no M12").not.toContainText(/\bM\d{1,2}\b/));
+      await expect(main).toContainText(NOTE);
+      await expect(main).not.toContainText(/\bM\d{1,2}\b/);
 
       await page.goto(`/az/products/${product.slug}`);
       const reviews = page.getByRole("region", { name: /Rəylər/ });
@@ -190,6 +192,11 @@ test.describe("JRN-001 Customer buys a variant product online and tracks it to d
       const { data: rows } = await store.db.from("comments").select("product_id, rating, approved, content").eq("store_id", store.id);
       expect(rows).toEqual([{ product_id: product.id, rating: 5, approved: false, content: "Ölçü düz gəldi, tez çatdı." }]);
       expect((await apiAs(store, null, "GET", `/products/${product.id}/comments`)).body).toEqual([]);
+      // Re-check after the customer's navigations so any late second message on Delivered would be caught.
+      expect(await messages()).toHaveLength(1);
     });
+    } finally {
+      await store.remove();
+    }
   });
 });

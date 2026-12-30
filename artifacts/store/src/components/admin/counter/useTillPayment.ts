@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useAdminQuery } from "@/lib/hooks/useAdminQuery";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { buildPayments, toCents, usesDebt, type PaymentChoice, type SplitAmounts } from "./payments";
@@ -10,18 +11,16 @@ export function useTillPayment(total: number) {
   const [choice, setChoice] = useState<PaymentChoice>("cash");
   const [split, setSplit] = useState<SplitAmounts>({});
   const [customer, setCustomer] = useState<TillCustomer | null>(null);
-  const [cardToCardLabel, setCardToCardLabel] = useState("");
-  const [allowZeroPriceSale, setAllowZeroPriceSale] = useState(false);
-
-  useEffect(() => {
-    adminFetch(apiUrl("/admin/counter/settings"))
-      .then((r) => (r.ok ? r.json() : null))
-      .then((s: { card_to_card_label?: string | null; allow_zero_price_sale?: boolean } | null) => {
-        setCardToCardLabel(s?.card_to_card_label ?? "");
-        setAllowZeroPriceSale(s?.allow_zero_price_sale === true);
-      })
-      .catch(() => {});
-  }, []);
+  const { query } = useAdminQuery<{ card_to_card_label?: string | null; allow_zero_price_sale?: boolean } | null>({
+    queryKey: ["admin", "till-settings"],
+    queryFn: async () => {
+      const r = await adminFetch(apiUrl("/admin/counter/settings"));
+      if (!r.ok) throw new Error(`till settings ${r.status}`);
+      return r.json();
+    },
+  });
+  const cardToCardLabel = query.data?.card_to_card_label ?? "";
+  const allowZeroPriceSale = query.data?.allow_zero_price_sale === true;
 
   const { legs, problem } = buildPayments(choice, total, split, customer !== null);
   const debtAmount = choice === "debt" ? total : choice === "split" ? (toCents(split.debt) ?? 0) / 100 : 0;

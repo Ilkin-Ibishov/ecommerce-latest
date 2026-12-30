@@ -58,3 +58,23 @@ export function isVagueAddress(address: string, hasPin: boolean): boolean {
   const text = address.trim();
   return text !== "" && !hasPin && !/\d/.test(text);
 }
+
+/**
+ * Heading and street line for a saved address card. When there is no label, the city becomes the
+ * heading and is omitted from the second line so it is never shown twice.
+ */
+export function formatSavedAddressCard(
+  row: { label?: string | null; city?: string | null; address_line: string },
+  fallbackLabel: string,
+): { title: string; subtitle: string } {
+  const label = row.label?.trim() || "";
+  const city = row.city?.trim() || "";
+  const line = row.address_line.trim();
+  if (label) {
+    return { title: label, subtitle: [city, line].filter(Boolean).join(", ") };
+  }
+  if (city) {
+    return { title: city, subtitle: line };
+  }
+  return { title: fallbackLabel, subtitle: line };
+}

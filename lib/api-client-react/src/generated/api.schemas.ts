@@ -1570,13 +1570,6 @@ export interface UpdateOrderNotesRequest {
   notes: string;
 }
 
-export interface InventorySignalsSummary {
-  low_stock_count: number;
-  out_of_stock_count: number;
-  dead_stock_count: number;
-  reorder_suggestions_count?: number | null;
-}
-
 export type LowStockVariantStatus = typeof LowStockVariantStatus[keyof typeof LowStockVariantStatus];
 
 
@@ -1597,6 +1590,15 @@ export interface LowStockVariant {
   available_quantity: number;
   threshold: number;
   status: LowStockVariantStatus;
+}
+
+export interface InventorySignalsSummary {
+  low_stock_count: number;
+  out_of_stock_count: number;
+  dead_stock_count: number;
+  reorder_suggestions_count?: number | null;
+  /** The variants low_stock_count and out_of_stock_count are counted from */
+  low_stock?: LowStockVariant[];
 }
 
 export interface DeadStockVariant {
@@ -3350,6 +3352,100 @@ export interface OrderDeskConflict {
   items?: ShortStockLine[];
 }
 
+/**
+ * Dashboard KPIs and chart series, documented loosely
+ */
+export interface DashboardSummaryResponse { [key: string]: unknown }
+
+/**
+ * A period's money summary, as the money_summary function answers it
+ */
+export interface MoneySummaryResponse { [key: string]: unknown }
+
+/**
+ * The cash box now, as the cash_box_state function answers it
+ */
+export interface CashBoxStateResponse { [key: string]: unknown }
+
+/**
+ * The bank state, as the bank_state function answers it
+ */
+export interface BankStateResponse { [key: string]: unknown }
+
+/**
+ * Courier cash; {items} or, with held=1, {held}
+ */
+export interface CourierCashResponse { [key: string]: unknown }
+
+/**
+ * Open customer debts and the store's debt cap
+ */
+export interface CounterDebtsResponse { [key: string]: unknown }
+
+export interface OnboardingResponse {
+  data?: OnboardingChecklist;
+}
+
+export type AdminTodayResponseSales = {
+  today: MoneySummaryResponse;
+  yesterday: MoneySummaryResponse;
+} | null;
+
+export type AdminTodayResponseMoneyPlaces = {
+  cashBox: CashBoxStateResponse | null;
+  bank: BankStateResponse | null;
+  couriers: CourierCashResponse | null;
+  debts: CounterDebtsResponse | null;
+};
+
+export type AdminTodayResponseErrorsItem = typeof AdminTodayResponseErrorsItem[keyof typeof AdminTodayResponseErrorsItem];
+
+
+export const AdminTodayResponseErrorsItem = {
+  summary: 'summary',
+  signals: 'signals',
+  agedHolds: 'agedHolds',
+  sales: 'sales',
+  moneyPlacescashBox: 'moneyPlaces.cashBox',
+  moneyPlacesbank: 'moneyPlaces.bank',
+  moneyPlacescouriers: 'moneyPlaces.couriers',
+  moneyPlacesdebts: 'moneyPlaces.debts',
+  onboarding: 'onboarding',
+} as const;
+
+export interface AgedOrderHoldItem {
+  id: string;
+  status: OrderStatus;
+  source: string;
+  customer_name: string;
+  customer_phone: string;
+  total_azn: number;
+  created_at: string;
+  oldest_hold_at: string;
+  held_units: number;
+  held_lines: number;
+  age_hours: number;
+  unanswered_calls: number;
+  no_answer: boolean;
+}
+
+export interface AgedOrderHoldsResponse {
+  items: AgedOrderHoldItem[];
+  total: number;
+  hours: number;
+}
+
+export interface AdminTodayResponse {
+  summary: DashboardSummaryResponse | null;
+  signals: InventorySignalsSummary | null;
+  agedHolds: AgedOrderHoldsResponse | null;
+  sales: AdminTodayResponseSales;
+  moneyPlaces: AdminTodayResponseMoneyPlaces;
+  onboarding: OnboardingResponse | null;
+  /** The sections that failed to load (not the ones the caller may not read) */
+  errors: AdminTodayResponseErrorsItem[];
+}
+
 export interface ErrorResponse {
   error: string;
   /** Stable machine code (for example insufficient_stock), present on mapped database errors */
@@ -4735,28 +4831,6 @@ export interface AdminBarcodeLabelsResponse {
   items: AdminBarcodeLabelItem[];
 }
 
-export interface AgedOrderHoldItem {
-  id: string;
-  status: OrderStatus;
-  source: string;
-  customer_name: string;
-  customer_phone: string;
-  total_azn: number;
-  created_at: string;
-  oldest_hold_at: string;
-  held_units: number;
-  held_lines: number;
-  age_hours: number;
-  unanswered_calls: number;
-  no_answer: boolean;
-}
-
-export interface AgedOrderHoldsResponse {
-  items: AgedOrderHoldItem[];
-  total: number;
-  hours: number;
-}
-
 /**
  * Page size, 1 to 200
  */
@@ -4989,10 +5063,6 @@ export type RecordCounterWriteOff200 = { [key: string]: unknown };
 
 export type ReverseCounterDebtEntry201 = { [key: string]: unknown };
 
-export type ListCounterDebts200 = { [key: string]: unknown };
-
-export type GetCashBox200 = { [key: string]: unknown };
-
 export type ListCashPeople200 = { [key: string]: unknown };
 
 export type StartCashBox200 = { [key: string]: unknown };
@@ -5032,8 +5102,6 @@ from: string;
 to: string;
 };
 
-export type GetMoneySummary200 = { [key: string]: unknown };
-
 export type GetMoneyActivityParams = {
 from: string;
 to: string;
@@ -5044,8 +5112,6 @@ export type GetMoneyActivity200 = { [key: string]: unknown };
 export type RecordExpense200 = { [key: string]: unknown };
 
 export type ReverseExpense200 = { [key: string]: unknown };
-
-export type GetBankState200 = { [key: string]: unknown };
 
 export type StartBank200 = { [key: string]: unknown };
 
@@ -5061,7 +5127,19 @@ export type ReverseBankMovement200 = { [key: string]: unknown };
 
 export type RecordBankCheck200 = { [key: string]: unknown };
 
-export type ListCourierCash200 = { [key: string]: unknown };
+export type ListCourierCashParams = {
+/**
+ * "1" answers only {held}: what each courier still holds for delivered orders (total, orders, oldest)
+ */
+held?: ListCourierCashHeld;
+};
+
+export type ListCourierCashHeld = typeof ListCourierCashHeld[keyof typeof ListCourierCashHeld];
+
+
+export const ListCourierCashHeld = {
+  NUMBER_1: '1',
+} as const;
 
 export type ListCourierOrdersToSettle200 = { [key: string]: unknown };
 
@@ -5234,9 +5312,18 @@ to: string;
 compareFrom: string;
 compareTo: string;
 tz?: string;
+/**
+ * "today" answers only kpis.pendingCurrent and recentOrders (the Today screen)
+ */
+view?: GetDashboardSummaryView;
 };
 
-export type GetDashboardSummary200 = { [key: string]: unknown };
+export type GetDashboardSummaryView = typeof GetDashboardSummaryView[keyof typeof GetDashboardSummaryView];
+
+
+export const GetDashboardSummaryView = {
+  today: 'today',
+} as const;
 
 export type GetTrialStatus200 = {
   data?: TrialInfo;
@@ -5289,10 +5376,6 @@ export type CheckOwnDomain200 = {
   data?: OwnDomainCheck;
 };
 
-export type GetOnboardingChecklist200 = {
-  data?: OnboardingChecklist;
-};
-
 export type ListInboxParams = {
 /**
  * @minimum 1
@@ -5305,8 +5388,14 @@ page?: number;
 limit?: number;
 };
 
+export type GetInboxCount200NeedsYouItem = {
+  key: string;
+  count: number;
+};
+
 export type GetInboxCount200 = {
   count: number;
+  needs_you: GetInboxCount200NeedsYouItem[];
 };
 
 export type ListLowStockSignalsParams = {

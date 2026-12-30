@@ -166,6 +166,7 @@ const STORE_AWARE: Record<string, boolean> = {
   reverse_cash_movement: true,
   courier_orders_to_settle: true,
   courier_cash_debts: true,
+  courier_held_summary: true,
   record_courier_handover: true,
   confirm_courier_handover: true,
   reopen_courier_handover: true,

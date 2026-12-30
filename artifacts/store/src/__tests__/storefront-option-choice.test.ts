@@ -111,13 +111,43 @@ describe("fetchListingSummary", () => {
   it("reads only non-archived variant prices and folds them with availability", async () => {
     const is = vi.fn().mockResolvedValue({ data: [{ product_id: "a", price: 5 }, { product_id: "a", price: 8 }] });
     const availability = { data: [{ product_id: "a", available_quantity: 1 }] };
+    const rpc = vi.fn().mockResolvedValue(availability);
     const supabase = {
-      from: (table: string) => ({
-        select: () => ({ in: () => (table === "product_variants" ? { is } : Promise.resolve(availability)) }),
-      }),
+      rpc,
+      from: () => ({ select: () => ({ in: () => ({ is }) }) }),
     } as unknown as Parameters<typeof fetchListingSummary>[0];
     const summary = await fetchListingSummary(supabase, ["a"]);
+    expect(rpc).toHaveBeenCalledWith("product_variant_availability_for", { p_product_ids: ["a"] });
     expect(is).toHaveBeenCalledWith("archived_at", null);
     expect(summary.get("a")).toEqual({ available: 1, variantCount: 1, fromPrice: 5 });
+  });
+});
+
+describe("fetchListingSummary failures", () => {
+  type Client = Parameters<typeof fetchListingSummary>[0];
+  const rows = [{ product_id: "a", available_quantity: 2 }];
+  const client = (rpcAnswer: unknown, priceError: unknown = null) => {
+    const view = vi.fn().mockResolvedValue({ data: rows, error: null });
+    const supabase = {
+      rpc: vi.fn().mockResolvedValue(rpcAnswer),
+      from: (table: string) => ({
+        select: () => ({
+          in: table === "product_variants" ? () => ({ is: async () => ({ data: [], error: priceError }) }) : view,
+        }),
+      }),
+    } as unknown as Client;
+    return { supabase, view };
+  };
+
+  it("throws on a failed availability or price read, so it is not cached as success", async () => {
+    await expect(fetchListingSummary(client({ data: null, error: { code: "57014" } }).supabase, ["a"])).rejects.toEqual({ code: "57014" });
+    await expect(fetchListingSummary(client({ data: rows, error: null }, { code: "x" }).supabase, ["a"])).rejects.toEqual({ code: "x" });
+  });
+
+  it("reads the old view while the function is not migrated yet", async () => {
+    const { supabase, view } = client({ data: null, error: { code: "PGRST202" }, status: 404 });
+    const summary = await fetchListingSummary(supabase, ["a"]);
+    expect(view).toHaveBeenCalledWith("product_id", ["a"]);
+    expect(summary.get("a")?.available).toBe(2);
   });
 });

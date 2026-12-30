@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { Plus } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
-import { AZ_MONTHS } from "@/lib/az-dates";
+import { formatDisplayDate } from "@/lib/az-dates";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { dButtonVariants } from "@/components/ui/button";
 
@@ -12,14 +12,7 @@ function greetingKey(hour: number): string {
 }
 
 export function todayLabel(locale: string, now: Date): string {
-  if (locale === "az") {
-    return `${now.getDate()} ${AZ_MONTHS[now.getMonth()]}`;
-  }
-  try {
-    return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(now);
-  } catch {
-    return new Intl.DateTimeFormat("en", { day: "numeric", month: "long" }).format(now);
-  }
+  return formatDisplayDate(now, locale);
 }
 
 /**

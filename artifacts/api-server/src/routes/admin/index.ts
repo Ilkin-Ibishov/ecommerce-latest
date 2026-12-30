@@ -61,6 +61,7 @@ import courierHandovers from "./courier-handovers";
 import money from "./money";
 import bank from "./bank";
 import barcodes from "./barcodes";
+import today from "./today";
 
 const router: IRouter = Router();
 
@@ -140,5 +141,6 @@ router.use(courierHandovers);
 router.use(money);
 router.use(bank);
 router.use(barcodes);
+router.use(today);
 
 export default router;

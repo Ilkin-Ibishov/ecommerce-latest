@@ -61,6 +61,7 @@ CartDrawer: {
   total: "Cəmi",
   subtotal: "Ara cəm",
   discount: "Endirim",
+  savings: "Qənaət",
   promoQuestion: "Promo kodunuz var?",
   promoApplied: "Promo tətbiq edilib:",
   apply: "Tətbiq et",

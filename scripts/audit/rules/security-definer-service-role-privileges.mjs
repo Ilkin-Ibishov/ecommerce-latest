@@ -63,6 +63,9 @@ export default {
           // product_variant_public_availability. Anon must execute it; it returns only
           // variant_id, product_id and available_quantity. Exempt that exact name and schema.
           if (/^private\.public_variant_availability$/i.test(qname)) continue;
+          // Its per-product form behind public.product_variant_availability_for(uuid[]) (20261230100000): same three
+          // columns and store filter, narrowed to the asked products.
+          if (/^private\.public_variant_availability_for$/i.test(qname)) continue;
           // private.category_is_visible(uuid) backs the "Categories: public read" policy (S12a): a policy on
           // categories cannot read categories again (42P17), so the anon storefront needs EXECUTE. It returns
           // one boolean for one category id. Exempt that exact name and schema.

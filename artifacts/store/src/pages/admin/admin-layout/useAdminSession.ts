@@ -2,8 +2,10 @@ import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { QueryClientContext } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { selectUserRole } from "@/lib/queries/admin-reads";
-import { apiUrl } from "@/lib/api";
-import { adminFetch, ADMIN_UNAUTHORIZED_EVENT } from "@/lib/admin-fetch";
+import { ADMIN_UNAUTHORIZED_EVENT } from "@/lib/admin-fetch";
+import { refreshCachesOnAdminWrite } from "@/lib/admin-data-event";
+import { clearInbox, refreshInbox, useInbox } from "./useNeedsYouCounts";
+import { preloadAdminPage } from "./preload-admin-page";
 import { setSentryUser } from "@/lib/sentry";
 import { identifyPostHogUser, resetPostHogUser } from "@/lib/posthog";
 import { toast } from "@/hooks/use-toast";
@@ -20,6 +22,7 @@ function isSessionMissingError(err: { status?: number; message?: string }): bool
 
 function preloadAdminShell(): void {
   void import("./AdminAuthedShell").catch(() => undefined);
+  preloadAdminPage(window.location.pathname);
 }
 
 export function useAdminSession() {
@@ -34,9 +37,9 @@ export function useAdminSession() {
   const [access, setAccess] = useState<AdminAccess>(NO_ACCESS);
   const accessRefreshRef = useRef<Promise<void> | null>(null);
   const bootstrapAvailable = false;
-  const [inboxCount, setInboxCount] = useState<number>(0);
   const [sessionExpired, setSessionExpired] = useState(false);
   const authed = authStatus === "authed";
+  const inboxCount = useInbox(authed).count;
   const checkSeqRef = useRef(0);
   const verifyInFlightRef = useRef<Promise<void> | null>(null);
   const queryClient = useContext(QueryClientContext);
@@ -188,37 +191,12 @@ export function useAdminSession() {
     };
   }, [authed, refreshAccess]);
 
-  const refreshInboxCount = useCallback(async () => {
-    if (!authed) return;
-    try {
-      const res = await adminFetch(apiUrl("/admin/inbox/count"));
-      if (res.ok) {
-        const json = await res.json();
-        if (typeof json?.count === "number") {
-          setInboxCount(json.count);
-        }
-      }
-    } catch {
-      // ignore
-    }
+  useEffect(() => {
+    if (authed) void refreshInbox();
   }, [authed]);
 
-  useEffect(() => {
-    if (authed) {
-      refreshInboxCount();
-    }
-  }, [authed, refreshInboxCount]);
-
-  useEffect(() => {
-    if (!authed) return;
-    const handleInboxChanged = () => {
-      refreshInboxCount();
-    };
-    window.addEventListener("admin-inbox-changed", handleInboxChanged);
-    return () => {
-      window.removeEventListener("admin-inbox-changed", handleInboxChanged);
-    };
-  }, [authed, refreshInboxCount]);
+  // A write makes cached reads out of date; the inbox has its own event.
+  useEffect(() => (authed ? refreshCachesOnAdminWrite(queryClientRef.current) : undefined), [authed]);
 
   // Initial auth check + cross-tab / token-expiry subscription (SHL-007)
   useEffect(() => {
@@ -228,7 +206,7 @@ export function useAdminSession() {
     const resetSignedOutState = () => {
       checkSeqRef.current += 1;
       setAccess(NO_ACCESS);
-      setInboxCount(0);
+      clearInbox();
       clearSessionUser("unauthenticated");
       queryClientRef.current?.removeQueries({ queryKey: ["admin"] });
     };
@@ -273,7 +251,7 @@ export function useAdminSession() {
     } finally {
       checkSeqRef.current += 1;
       setAccess(NO_ACCESS);
-      setInboxCount(0);
+      clearInbox();
       clearSessionUser("unauthenticated");
       queryClientRef.current?.removeQueries({ queryKey: ["admin"] });
       if (redirectTo) {

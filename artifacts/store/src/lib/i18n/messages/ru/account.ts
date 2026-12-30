@@ -149,6 +149,7 @@ OrderTracking: {
   delivery: "Доставка",
   deliveryToldAtConfirmation: "Сообщается при подтверждении",
   free: "Бесплатно",
+  note: "Заметка",
 },
 Toast: {
   cartAdd: "{name} добавлен в корзину",

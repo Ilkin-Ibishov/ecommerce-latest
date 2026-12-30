@@ -56,7 +56,7 @@ describe("TodayTiles", () => {
     expect(c.textContent).toContain("3 at the till · 2 online");
     expect(c.textContent).toContain("▲ 50%");
     expect(c.textContent).toContain("Yesterday:");
-    expect(c.querySelector("a")?.getAttribute("href")).toBe("/admin/inventory/reorder");
+    expect(c.querySelector("a")?.getAttribute("href")).toBe("/admin/inventory?filter=low_stock");
     expect(c.textContent).toContain("4");
   });
 

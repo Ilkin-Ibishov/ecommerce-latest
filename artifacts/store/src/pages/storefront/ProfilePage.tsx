@@ -6,6 +6,7 @@ import { useStorefrontAuth } from "@/lib/auth/storefront-auth";
 import { LoginModal } from "@/components/auth/LoginModal";
 import { useProfile } from "@/lib/hooks/useProfile";
 import { useI18n } from "@/lib/i18n/context";
+import { publicUserEmail } from "@/lib/account-display";
 import { OrderCard } from "@/components/storefront/profile/OrderCard";
 import { InlineEditor } from "@/components/storefront/profile/InlineEditor";
 import { AccountNav, type AccountTab } from "@/components/storefront/profile/AccountNav";
@@ -68,13 +69,16 @@ export default function ProfilePage({ locale }: { locale: string }) {
     );
   }
 
-  const displayName = profile?.full_name || profile?.phone || user?.phone || user?.email || t("Notifications.unknownCustomer");
-  const phone = profile?.phone ?? user?.phone ?? "";
+  const resolvedName = profile?.full_name?.trim() || profile?.phone?.trim() || user?.phone?.trim() || publicUserEmail(user?.email) || "";
+  const nameLoading = profileLoading && !resolvedName;
+  const displayName = resolvedName || t("Notifications.unknownCustomer");
+  const phone = profile?.phone?.trim() || user?.phone?.trim() || "";
 
   return (
     <div className="mx-auto grid w-full max-w-[1296px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-14 lg:px-8 lg:py-10">
       <AccountNav
         name={displayName}
+        nameLoading={nameLoading}
         phone={phone}
         tab={tab}
         onTab={setTab}

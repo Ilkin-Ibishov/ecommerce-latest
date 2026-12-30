@@ -1,10 +1,12 @@
 import { usePageTitle } from "@/lib/usePageTitle";
-import { couponItems, PROMO_STORAGE_KEY } from "@/lib/cart/coupon-items";
+import { couponItems, isStoredPromo, PROMO_STORAGE_KEY } from "@/lib/cart/coupon-items";
+import { readStored, removeStored, writeStored } from "@/lib/safe-storage";
 import { useCouponRecheck } from "@/lib/cart/use-coupon-recheck";
 import { apiFetch } from "@/lib/api-client";
 import { couponErrorText, orderErrorText } from "@/lib/checkout-errors";
 import { formatAmount, formatAzn } from "@/lib/format-money";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useContext } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { ShoppingBag } from "lucide-react";
 import { useCart, type CartItem } from "@/lib/cart/context";
@@ -38,6 +40,7 @@ import { CheckoutSuccess } from "@/components/storefront/checkout/CheckoutSucces
 import { FreeDeliveryBar } from "@/components/storefront/cart/FreeDeliveryBar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Notice } from "@/components/ui/notice";
+import { Skeleton } from "@/components/ui/skeleton";
 import { AddressDetailsFields } from "@/components/delivery/AddressDetailsFields";
 import { addressDetailsBody, applyPickedPlace, ADDRESS_DETAIL_KEYS, isVagueAddress, type AddressDetails } from "@/lib/address-details";
 import { SavedAddressPicker } from "@/components/delivery/SavedAddressPicker";
@@ -60,6 +63,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const { profile, updateProfile } = useProfile();
   const { settings, refreshSettings } = useSettings();
   const { t } = useI18n();
+  const queryClient = useContext(QueryClientContext);
   usePageTitle(locale, t("Checkout.placeOrder"), true);
 
   const { user, authKnown } = useStorefrontAuth();
@@ -67,6 +71,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const [placed, setPlaced] = useState(false);
   const [placedTotal, setPlacedTotal] = useState(0);
   const [placedFee, setPlacedFee] = useState<number | null>(null);
+  const [placedDiscount, setPlacedDiscount] = useState(0);
   const [placedGiftPayer, setPlacedGiftPayer] = useState<"sender" | "recipient" | null>(null);
   const [placedPhone, setPlacedPhone] = useState("");
   const [placedItems, setPlacedItems] = useState<CartItem[]>([]);
@@ -97,6 +102,10 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   // S10, #508: pickup or delivery, the city and method, and when (a store without methods keeps its old fee rule).
   const deliveryForm = useOrderDelivery(draft);
   const { city, setCity, methodId, setMethodId, isPickup, options: delivery, method: chosenMethod, way, time } = deliveryForm;
+  const [deliveryReady, setDeliveryReady] = useState(!delivery.loading);
+  useEffect(() => {
+    if (!delivery.loading) setDeliveryReady(true);
+  }, [delivery.loading]);
   // #287: "send as a gift", when the shop has the module on; a gift is always delivered, never picked up.
   const [gift, setGift] = useState<GiftForm>(EMPTY_GIFT);
   const giftOffered = Boolean(settings.gift?.enabled) && !isPickup;
@@ -105,12 +114,6 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   // #588: a customer who is not signed in confirms the number with a WhatsApp code, and that places the order.
   const refusePhone = useCallback(() => setFieldErrors((e) => ({ ...e, customer_phone: t("PasswordLogin.invalidPhone") })), [t]);
   const code = useCheckoutCode(refusePhone);
-
-  // Persist the draft so a language switch or a reload does not lose data. Not after the order: the profile of someone
-  // who signed in with it (#588) arrives late and would write the finished draft back.
-  useEffect(() => {
-    if (!placed) saveCheckoutDraft({ form, ...deliveryForm.draft, details, pin });
-  }, [placed, form, deliveryForm.draft.way, city, methodId, time, details, pin]);
 
   // Refresh cart prices from the server; a line it drops is reported, not lost silently (#785).
   useCartPriceRefresh(() => setError(t("Checkout.productNoLongerSold")));
@@ -121,7 +124,13 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     setForm((f) => ({ ...f, delivery_address: a.address_line }));
     setDetails(Object.fromEntries(ADDRESS_DETAIL_KEYS.map((k) => [k, a[k] ?? ""])) as AddressDetails);
     setPin(a.lat != null && a.lng != null ? { lat: a.lat, lng: a.lng, source: "pin" } : null);
-  }, () => !form.delivery_address.trim() && !methodId);
+  }, () => !form.delivery_address.trim() && !methodId, draft.savedAddressId);
+
+  // Persist the draft so a language switch or a reload does not lose data. Not after the order: the profile of someone
+  // who signed in with it (#588) arrives late and would write the finished draft back.
+  useEffect(() => {
+    if (!placed) saveCheckoutDraft({ form, ...deliveryForm.draft, details, pin, savedAddressId: addressBook.savedId });
+  }, [placed, form, deliveryForm.draft.way, city, methodId, time, details, pin, addressBook.savedId]);
 
   const verifiedPhone = (profile?.phone ?? "").trim();
   const phoneLocked = Boolean(user && verifiedPhone);
@@ -148,36 +157,33 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       return;
     }
 
-    try {
-      const saved = localStorage.getItem(PROMO_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.code) {
-          setCouponCode(parsed.code);
-          setCoupon(parsed);
-        }
-      }
-    } catch { /* ignore */ }
+    const saved = readStored(PROMO_STORAGE_KEY, isStoredPromo);
+    if (saved) {
+      setCouponCode(saved.code);
+      setCoupon(saved);
+    }
   }, []);
 
-  const dropCoupon = () => { setCoupon(null); localStorage.removeItem(PROMO_STORAGE_KEY); };
+  const dropCoupon = () => { setCoupon(null); removeStored(PROMO_STORAGE_KEY); };
   // #776: the discount shows only once it was checked for this exact cart; a change re-checks it, a refusal clears it.
   const couponCheck = useCouponRecheck({
     code: couponCode, applied: Boolean(coupon), subtotal, items,
     onFresh: (data) => {
       setCoupon(data);
-      localStorage.setItem(PROMO_STORAGE_KEY, JSON.stringify({ code: couponCode.trim(), ...data }));
+      writeStored(PROMO_STORAGE_KEY, { code: couponCode.trim(), ...data });
     },
     onRefused: (data) => { dropCoupon(); setCouponError(couponErrorText(t, data, "Checkout.invalidCoupon")); },
   });
   const discountAmount = couponCheck.fresh ? (coupon?.discount_amount ?? 0) : 0;
   const goodsAmt = goodsTotal(subtotal, discountAmount);
-  const deliveryQuote = delivery.hasMethods
-    ? (chosenMethod ? feeOf(chosenMethod, goodsAmt) : null)
-    : quoteDelivery(subtotal, {
-      delivery_fee_azn: settings.delivery_fee_azn,
-      free_delivery_threshold_azn: settings.free_delivery_threshold_azn,
-    });
+  const deliveryQuote = !deliveryReady
+    ? null
+    : delivery.hasMethods
+      ? (chosenMethod ? feeOf(chosenMethod, goodsAmt) : null)
+      : quoteDelivery(subtotal, {
+        delivery_fee_azn: settings.delivery_fee_azn,
+        free_delivery_threshold_azn: settings.free_delivery_threshold_azn,
+      });
   const total = deliveryQuote !== null ? orderTotal(subtotal, discountAmount, deliveryQuote.fee) : goodsAmt;
 
   const applyCoupon = async (code?: string) => {
@@ -195,7 +201,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
         setCoupon(data);
         setCouponCode(codeToApply);
         couponCheck.markChecked();
-        localStorage.setItem(PROMO_STORAGE_KEY, JSON.stringify({ code: codeToApply, ...data }));
+        writeStored(PROMO_STORAGE_KEY, { code: codeToApply, ...data });
         toastCouponApplied(t, data.description ?? codeToApply);
       }
     } catch { setCouponError(t("Checkout.couponCheckFailed")); }
@@ -352,6 +358,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       setPlacedTotal(data.total ?? total);
       setPlacedSchedule(data);
       setPlacedFee(data.delivery_fee ?? null);
+      setPlacedDiscount(discountAmount);
       setPlacedGiftPayer(asGift ? (prepaid ? "sender" : "recipient") : null);
       setPlacedPhone(typeof data.customer_phone === "string" && data.customer_phone ? data.customer_phone : effectivePhone);
       setPlacedItems(items.map((item) => ({ ...item })));
@@ -362,8 +369,10 @@ export default function CheckoutPage({ locale }: { locale: string }) {
         delivery_type: isPickup ? "pickup" : "delivery",
       });
       setPlaced(true);
+      // Stock changed: cached product and home reads are read again on the next visit.
+      void queryClient?.invalidateQueries({ queryKey: ["storefront"] });
       clearCart();
-      localStorage.removeItem(PROMO_STORAGE_KEY);
+      removeStored(PROMO_STORAGE_KEY);
       clearCheckoutDraft();
     } catch { setError(t("StoreBuy.states.networkError")); }
     finally { setLoading(false); }
@@ -378,6 +387,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       orderNumber={orderNumber}
       total={placedTotal}
       fee={placedFee}
+      discount={placedDiscount}
       items={placedItems}
       isPickup={isPickup}
       when={orderTimeText(placedSchedule, locale, t)}
@@ -460,6 +470,26 @@ export default function CheckoutPage({ locale }: { locale: string }) {
             </CheckoutSection>
 
             <CheckoutSection step={2} title={t("StoreBuy.checkout.deliveryTitle")}>
+              {!deliveryReady ? (
+                <div aria-busy="true" data-testid="delivery-section-skeleton" className="space-y-5">
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-48 rounded-md" />
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <Skeleton className="h-[52px] rounded-xl" />
+                      <Skeleton className="h-[52px] rounded-xl" />
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Skeleton className="h-4 w-32 rounded-md" />
+                    <Skeleton className="h-11 max-w-md rounded-[10px]" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Skeleton className="h-4 w-36 rounded-md" />
+                    <Skeleton className="h-12 w-full rounded-[10px]" />
+                  </div>
+                </div>
+              ) : (
+                <>
               {deliveryForm.asksWay && (
                 <DeliveryKindPicker value={way} error={fieldErrors.delivery_way}
                   onChange={(w) => { deliveryForm.setWay(w); setFieldErrors((e) => ({ ...e, delivery_way: "", city: "", delivery_method: "", delivery_address: "" })); }} />
@@ -519,6 +549,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                   asapWindow={formatDeliveryWindow(chosenMethod.promised_from, chosenMethod.promised_to, locale)}
                   onChange={(v) => { deliveryForm.setTime(v); clearError("delivery_time"); }} />
               )}
+                </>
+              )}
             </CheckoutSection>
 
             {giftOffered && (
@@ -569,7 +601,11 @@ export default function CheckoutPage({ locale }: { locale: string }) {
               subtotal={subtotal}
               discount={coupon && couponCheck.fresh ? discountAmount : null}
               deliveryValue={
-                deliveryQuote === null ? (
+                !deliveryReady ? (
+                  <span aria-busy="true" data-testid="delivery-fee-skeleton" className="inline-block align-middle">
+                    <Skeleton className="ml-auto h-4 w-24 rounded-md" />
+                  </span>
+                ) : deliveryQuote === null ? (
                   <span className="text-muted-foreground">{t(delivery.hasMethods ? "Delivery.chooseMethod" : "Checkout.deliveryToldAtConfirmation")}</span>
                 ) : deliveryQuote.fee === 0 ? (
                   <span key="free" className="d-pop inline-block font-medium text-success">{t("Checkout.free")}</span>
@@ -591,10 +627,10 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                   loading={couponLoading}
                   onCodeChange={setCouponCode}
                   onApply={() => applyCoupon()}
-                  onRemove={() => { setCoupon(null); setCouponCode(""); localStorage.removeItem(PROMO_STORAGE_KEY); }}
+                  onRemove={() => { setCoupon(null); setCouponCode(""); removeStored(PROMO_STORAGE_KEY); }}
                 />
               }
-              footnote={deliveryQuote === null && !delivery.hasMethods
+              footnote={deliveryReady && deliveryQuote === null && !delivery.hasMethods
                 ? <p className="text-[13px] leading-relaxed text-muted-foreground">{t("Checkout.deliveryExplanation")}</p>
                 : null}
               submit={

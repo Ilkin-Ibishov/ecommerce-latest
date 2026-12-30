@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
+import { useAdminQuery } from "@/lib/hooks/useAdminQuery";
 import type { CounterFavorite, CounterFavorites } from "@workspace/api-client-react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch, adminJson } from "@/lib/admin-fetch";
@@ -15,27 +16,30 @@ export function favoritePrice(f: Pick<CounterFavorite, "price_min" | "price_max"
 
 // The till's favourites (#578). null: not loaded yet, or the load failed. Then the till shows nothing about
 // favourites, because "the list is empty" would be a wrong statement.
+const KEY = ["admin", "counter", "favorites"];
+
 export function useCounterFavorites() {
-  const [items, setItems] = useState<CounterFavorite[] | null>(null);
-  const load = useCallback(async () => {
-    try {
+  const { query, client } = useAdminQuery<CounterFavorite[]>({
+    queryKey: KEY,
+    queryFn: async () => {
       const res = await adminFetch(apiUrl(PATH));
-      if (res.ok) setItems(((await res.json()) as CounterFavorites).items);
-    } catch {
       // The till sells without the section.
-    }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
+      if (!res.ok) throw new Error(`favorites ${res.status}`);
+      return ((await res.json()) as CounterFavorites).items;
+    },
+  });
+  const items = query.data ?? null;
+  const { refetch } = query;
 
   const change = useCallback(async (path: string, init: RequestInit) => {
     try {
-      setItems((await adminJson<CounterFavorites>(apiUrl(path), init)).items);
+      client.setQueryData(KEY, (await adminJson<CounterFavorites>(apiUrl(path), init)).items);
     } catch (err) {
       // The usual reason is a list someone else has changed meanwhile: show the real one beside the message.
-      await load();
+      await refetch();
       throw err;
     }
-  }, [load]);
+  }, [client, refetch]);
   const add = useCallback((productId: string) => change(PATH, { method: "POST", body: JSON.stringify({ product_id: productId }) }), [change]);
   const remove = useCallback((productId: string) => change(`${PATH}/${productId}`, { method: "DELETE" }), [change]);
   return { items, add, remove };

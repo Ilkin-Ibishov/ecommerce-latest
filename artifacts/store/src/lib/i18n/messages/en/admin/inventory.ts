@@ -162,7 +162,10 @@ const part = {
     insufficientDataTooltip: "At least 3 sales transactions required for reliable suggestion",
     onOrderFootnote: "* Items already on the way are not counted here.",
     formulaFootnote: "The amount follows sales speed and is rounded up to whole items.",
-    emptyState: "Nothing needs reordering right now.",
+    emptyState: "No reorder suggestions right now.",
+    emptyHint: "This list only includes items with recent sales that are running low. Check the inventory list for low or out-of-stock items with no recent sales history.",
+    emptySearch: "No matching items found.",
+    viewLowStock: "View low-stock items",
     ownerOnlyNotice: "Only the shop owner can see this list.",
   },
   StockCell: {
@@ -178,6 +181,9 @@ const part = {
     priceInvalid: "Enter a valid price greater than 0 and up to 9,999,999.",
     priceFailed: "Failed to update price",
     priceSaved: "Price updated: {price}",
+    priceUnchanged: "Price unchanged",
+    reservedSub: "{count} reserved",
+    reservedTitle: "On shelf {onHand} · reserved {reserved} · available {available}",
     saved: "Saved. On the shelf: {count}",
   },
   StockReasons: {

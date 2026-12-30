@@ -58,4 +58,6 @@ that checks one of them names its ID in the Automated column (#812).
 Folder 12 runs as Playwright specs in `artifacts/store/tests/e2e/journeys/` on every PR: each journey makes its own
 store (`tests/helpers/journey-store.ts`) and checks the saved rows, not only the screen. A step that fails because
 of an open issue runs through `knownBug("#n", …)`: CI stays green and the test fails once the issue is fixed, so the
-check then becomes a plain assertion. Weekly on a real Android and iPhone: `.github/workflows/journeys-real-devices.yml`.
+check then becomes a plain assertion. `JRN-007` is marked **Partly Automated** because CI runs without
+`PLATFORM_DOMAIN` or control-plane env, so real sign-up and the platform confirm route use stand-ins
+(`tests/helpers/journey-signup.ts`). Weekly on a real Android and iPhone: `.github/workflows/journeys-real-devices.yml`.

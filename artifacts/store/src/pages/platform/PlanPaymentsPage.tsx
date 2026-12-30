@@ -4,6 +4,7 @@
  * POST /platform/plan-invoices/:id/confirm and /reject; nothing new is decided here.
  */
 import { useCallback, useEffect, useState } from "react";
+import { formatDisplayDate } from "@/lib/az-dates";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { decide, loadPending, type ActionError, type PendingPlanInvoice } from "@/lib/platform/plan-payments";
@@ -12,9 +13,7 @@ import { BTN, PlanPaymentRow, type RowAction } from "@/components/platform/PlanP
 type Notice = { tone: "ok" | "error"; text: string } | null;
 
 function day(iso: string | null, locale?: string): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString(locale, { dateStyle: "medium" });
+  return formatDisplayDate(iso, locale ?? "en", { year: true, shortMonth: true });
 }
 
 export default function PlanPaymentsPage() {

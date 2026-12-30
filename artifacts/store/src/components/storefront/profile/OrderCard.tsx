@@ -3,7 +3,8 @@ import { Link } from "wouter";
 import { ChevronDown, Check, RotateCcw } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { useCart } from "@/lib/cart/context";
-import { dateLocaleFor } from "@/lib/format-date";
+import { formatDisplayDate } from "@/lib/az-dates";
+import { orderTimeText } from "@/lib/delivery-time";
 import { formatAzn } from "@/lib/format-money";
 import { useI18n } from "@/lib/i18n/context";
 import { toast } from "@/hooks/use-toast";
@@ -45,8 +46,8 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
   const statusText = STATUS_LABEL_KEYS[status] ? t(STATUS_LABEL_KEYS[status]) : status;
   const lines: any[] = order.order_items ?? [];
   const itemCount = lines.reduce((n, i) => n + Number(i.quantity || 0), 0);
-  const dateLocale = dateLocaleFor(locale);
-  const created = new Date(order.created_at).toLocaleDateString(dateLocale, { day: "numeric", month: "long" });
+  const created = formatDisplayDate(order.created_at, locale);
+  const when = orderTimeText(order, locale, t);
 
   const handleReorder = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -128,6 +129,11 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
           <span className="tabular text-sm text-muted-foreground">
             {t("StoreBuy.account.itemsCount").replace("{count}", String(itemCount))} · {formatAzn(order.total_azn)}
           </span>
+          {when && (
+            <span className="text-sm text-muted-foreground">
+              {t("DeliveryTime.when")}: {when}
+            </span>
+          )}
         </div>
         <span className={cn("text-sm font-semibold", failed ? "text-destructive" : status === "delivered" ? "text-success" : "text-ink")}>
           {statusText}
@@ -182,7 +188,7 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
               <p className="tabular font-medium text-success">{t("Profile.orderDiscount")} -{formatAzn(order.discount_azn)}</p>
             )}
             <p className="border-t border-border pt-2 text-muted-foreground">
-              {new Date(order.created_at).toLocaleString(dateLocale)} · {order.delivery_address}
+              {formatDisplayDate(order.created_at, locale, { year: true, time: true })} · {order.delivery_address}
             </p>
             {order.notes && <p className="text-muted-foreground italic">{t("Profile.note")} {order.notes}</p>}
           </div>

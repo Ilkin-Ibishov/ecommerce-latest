@@ -26,7 +26,7 @@ export function FilterTabs({
       <div
         role="group"
         aria-label={t("Admin.StockUi.inventory.filterLabel")}
-        className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden"
+        className="flex flex-wrap items-center gap-2"
       >
         {filters.map(({ key, label }) => {
           const selected = filter === key;

@@ -102,8 +102,11 @@ export function priceCounterSale(
     if (def.bundle_price === null) continue;
     const sets = Math.min(...def.lines.map((d) => Math.floor((taggedQty.get(d.variant_id) ?? 0) / d.quantity)));
     const setTotal = def.lines.reduce((s, d) => s + d.quantity * (price.get(d.variant_id) ?? 0), 0);
-    const discount = sets * Math.max(0, setTotal - toQ(def.bundle_price));
-    const shares = allocate(discount, idx.map((i) => gross[i]));
+    const rawDiscount = sets * Math.max(0, setTotal - toQ(def.bundle_price));
+    const bundleBases = idx.map((i) => net1[i]);
+    const bundleRemaining = bundleBases.reduce((a, b) => a + b, 0);
+    const discount = Math.min(rawDiscount, bundleRemaining);
+    const shares = allocate(discount, bundleBases);
     idx.forEach((i, k) => (net1[i] -= shares[k]));
     bundleDiscount += discount;
   }

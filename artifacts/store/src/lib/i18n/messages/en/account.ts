@@ -149,6 +149,7 @@ OrderTracking: {
   delivery: "Delivery",
   deliveryToldAtConfirmation: "Told to you at confirmation",
   free: "Free",
+  note: "Note",
 },
 Toast: {
   cartAdd: "{name} added to cart",
