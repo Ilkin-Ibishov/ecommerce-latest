@@ -97,6 +97,7 @@ describe("Storefront & settings performance optimizations", () => {
   it("renders HeroCarousel immediately on HomePage while below-hero data is still loading", () => {
     localStorage.setItem("site_settings", JSON.stringify({ ...DEFAULT_SETTINGS, updated_at: "2026-01-01T00:00:00Z" }));
     localStorage.setItem("site_settings_cached_at", Date.now().toString());
+    localStorage.setItem("site_settings_build", "dev");
     const { hook } = memoryLocation({ path: "/az" });
     const { container } = render(
       h(WouterRouter, { hook, children: h(SettingsProvider, null, h(HomePage, { locale: "az" })) }),
@@ -108,6 +109,7 @@ describe("Storefront & settings performance optimizations", () => {
   it("unblocks ProductPage render as soon as selectProductBySlug resolves, before secondary reads settle, with fetchPriority=high", async () => {
     localStorage.setItem("site_settings", JSON.stringify({ ...DEFAULT_SETTINGS, updated_at: "2026-01-01T00:00:00Z" }));
     localStorage.setItem("site_settings_cached_at", Date.now().toString());
+    localStorage.setItem("site_settings_build", "dev");
     mocks.selectProductBySlug.mockResolvedValue({
       data: {
         id: "prod-1",
@@ -149,6 +151,7 @@ describe("Storefront & settings performance optimizations", () => {
   it("skips refetching /site-settings on route navigation when cached settings are fresh", async () => {
     localStorage.setItem("site_settings", JSON.stringify({ ...DEFAULT_SETTINGS, updated_at: "2026-01-01T00:00:00Z" }));
     localStorage.setItem("site_settings_cached_at", Date.now().toString());
+    localStorage.setItem("site_settings_build", "dev");
     mocks.apiFetch.mockResolvedValue(new Response(JSON.stringify(DEFAULT_SETTINGS), { status: 200 }));
 
     const loc = memoryLocation({ path: "/az", record: true });

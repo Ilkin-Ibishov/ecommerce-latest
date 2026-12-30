@@ -36,7 +36,11 @@ describe("BrandStrip", () => {
     const links = screen.getAllByRole("link");
     expect(links).toHaveLength(3);
     expect(links[0].getAttribute("href")).toBe("/en/products?brand=A%20%26%20B");
-    expect(screen.getByAltText("A & B").getAttribute("src")).toBe("https://example.com/logo-1.png");
+    const img = screen.getByAltText("A & B");
+    const src = new URL(img.getAttribute("src") ?? "");
+    expect(src.host).toBe("wsrv.nl");
+    expect(src.searchParams.get("url")).toBe("https://example.com/logo-1.png");
+    expect(img.getAttribute("loading")).toBe("lazy");
   });
 
   it("doubles items into a marquee and hides duplicates from assistive tech when >= 5 brands", () => {
@@ -51,6 +55,9 @@ describe("BrandStrip", () => {
     renderStrip(makeBrands(2));
     const img = screen.getByAltText("A & B");
     const link = img.closest("a") as HTMLAnchorElement;
+    fireEvent.error(img);
+    expect(img.getAttribute("src")).toBe("https://example.com/logo-1.png");
+    expect(link.style.display).toBe("");
     fireEvent.error(img);
     expect(link.style.display).toBe("none");
   });

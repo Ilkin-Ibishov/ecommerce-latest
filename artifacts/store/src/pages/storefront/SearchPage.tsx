@@ -9,6 +9,7 @@ import {
   fetchListingSummary,
   selectHomeShelf,
 } from "@/lib/queries/storefront-reads";
+import { summarizeAvailability } from "@/lib/storefront/option-choice";
 import { useI18n } from "@/lib/i18n/context";
 import { ProductGrid, type ProductCardData } from "@/components/storefront/ProductGrid";
 import { cn, getTranslatedField } from "@/lib/utils";
@@ -106,7 +107,7 @@ export default function SearchPage({ locale }: { locale: string }) {
               brand: pt.products?.brand ?? null,
             }))
             .filter((p: SearchResult) => p.id && Number.isFinite(Number(p.price)) && Number(p.price) > 0);
-          const summary = await fetchListingSummary(supabase, mapped.map((p) => p.id));
+          const summary = await fetchListingSummary(supabase, mapped.map((p) => p.id)).catch(() => summarizeAvailability([]));
           if (cancelled) return;
           setResults(mapped.map((p) => {
             const sum = summary.get(p.id);
@@ -130,7 +131,7 @@ export default function SearchPage({ locale }: { locale: string }) {
         if (cancelled) return;
         const detailsMap = new Map<string, any>((detailsData ?? []).map((p: any) => [p.slug, p]));
         const productIds = validRows.map((r: any) => r.id ?? detailsMap.get(r.slug)?.id).filter(Boolean);
-        const summary = await fetchListingSummary(supabase, productIds);
+        const summary = await fetchListingSummary(supabase, productIds).catch(() => summarizeAvailability([]));
         if (cancelled) return;
         const enriched = validRows.map((r: any) => {
           const detail = detailsMap.get(r.slug);

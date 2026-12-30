@@ -26,10 +26,10 @@ export default function DashboardPage() {
   const dateRange = useMemo(() => getDateRange("thisMonth"), []);
   const {
     loading, loadError, kpis, recentOrders, lowStockSignals, signals, agedOrderHoldsCount, signalsFailed, lowStockFailed, signalsLoading,
-  } = useDashboardData(t, dateRange, reloadNonce);
+  } = useDashboardData(t, dateRange, reloadNonce, "today");
   const sales = useTodaySales(reloadNonce);
   // Pul v2: the same "Sizdən gözləyir" cards as the money page (an open till, cash a courier holds, a debt over its limit).
-  const places = useMoneyPlaces(reloadNonce);
+  const places = useMoneyPlaces(reloadNonce, can("money.view"));
 
   const queue = useMemo(
     () => buildQueue(t, kpis, recentOrders, signals, lowStockSignals, agedOrderHoldsCount, locale),

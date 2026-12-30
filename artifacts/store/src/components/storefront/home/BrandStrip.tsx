@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
+import { getProxyLogoUrl } from "@/lib/image-proxy";
 
 export interface BrandEntry {
   id: string;
@@ -34,12 +35,17 @@ export function BrandStrip({ brands, locale }: { brands: BrandEntry[]; locale: s
             tabIndex={marquee && i >= brands.length ? -1 : undefined}
           >
             <img
-              src={b.logo_url}
+              src={getProxyLogoUrl(b.logo_url, 224)}
               alt={b.name}
               className="max-h-full max-w-full object-contain"
-              loading="eager"
+              loading="lazy"
+              decoding="async"
               onError={(e) => {
-                // Hide the entire entry (parent link) on broken image (req 5.8)
+                // A proxy failure falls back to the original once; a broken original hides the link (req 5.8).
+                if (e.currentTarget.getAttribute("src") !== b.logo_url) {
+                  e.currentTarget.setAttribute("src", b.logo_url);
+                  return;
+                }
                 const link = e.currentTarget.closest("a");
                 if (link) link.style.display = "none";
               }}

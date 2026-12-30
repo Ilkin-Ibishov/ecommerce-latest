@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { formatAmount, formatAzn } from "@/lib/format-money";
 import { cn, getTranslatedField } from "@/lib/utils";
+import { getProxyLogoUrl } from "@/lib/image-proxy";
 import { INSTALLMENTS_ENABLED, INSTALLMENT_MONTHS } from "@/lib/features";
 import { PriceText } from "@/components/storefront/product-card/PriceText";
 
@@ -104,8 +105,13 @@ export function DealOfDayCard({ deal, locale }: { deal: DealProduct; locale: str
         {image && (
           <div className="relative min-h-[240px] overflow-hidden bg-secondary md:min-h-[360px]">
             <img
-              src={image}
+              src={getProxyLogoUrl(image, 800)}
               alt=""
+              loading="lazy"
+              decoding="async"
+              onError={(e) => {
+                if (e.currentTarget.getAttribute("src") !== image) e.currentTarget.setAttribute("src", image);
+              }}
               className="absolute inset-0 h-full w-full object-cover transition-transform duration-[400ms] ease-d motion-safe:group-hover:scale-[1.03]"
             />
           </div>

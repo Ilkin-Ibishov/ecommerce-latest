@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { cashGet } from "@/components/admin/cash/cash-api";
 import { bakuToday, lastDays, type MoneySummary } from "@/components/admin/money/money-api";
-import { DASHBOARD_SWR_STALE_MS, DEFAULT_QUERY_GC_MS } from "@/lib/query-defaults";
+import { DEFAULT_QUERY_GC_MS } from "@/lib/query-defaults";
 import { getStoreId } from "@/lib/store-context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 
@@ -28,7 +28,7 @@ export function useTodaySales(reloadNonce: number): TodaySales {
   const query = useQuery({
     queryKey: ["admin", "dashboard", "today-sales", storeId, userId, today, yesterday, reloadNonce],
     queryFn: ({ signal }) => Promise.all([daySummary(today, signal), daySummary(yesterday, signal)]),
-    staleTime: DASHBOARD_SWR_STALE_MS,
+    staleTime: 0,
     gcTime: DEFAULT_QUERY_GC_MS,
     retry: false,
   });

@@ -21,7 +21,7 @@ interface QuickViewProduct {
   price: number;
   original_price?: number | null;
   image: string | null;
-  stock: number;
+  stock: number | null;
 }
 
 export async function fetchQuickViewProduct(

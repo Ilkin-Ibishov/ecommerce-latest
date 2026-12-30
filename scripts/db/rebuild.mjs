@@ -4,7 +4,7 @@ import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { runApiTests, assertNoEnvFiles } from "./api-tests.mjs";
 import { redactText } from "./redact.mjs";
-import { verifyIntegrity, runPgTap, runDataInvariants } from "./data-invariants.mjs";
+import { verifyIntegrity, runPgTap, runDataInvariants, runAllChecks } from "./data-invariants.mjs";
 
 const STORE_START = "pnpm exec supabase start --workdir . -x realtime -x imgproxy -x mailpit -x postgres-meta -x studio -x edge-runtime -x logflare -x vector -x supavisor";
 const STORE_RESET = "pnpm exec supabase db reset --workdir . --no-seed";
@@ -142,8 +142,10 @@ async function main() {
   const storeEnv = await runStoreTestsAndProbe();
   if (!skipApi) {
     await runApiTests(storeEnv);
-    verifyIntegrity("ecommerce-latest", "the API tests");
-    runDataInvariants("the API tests");
+    runAllChecks([
+      () => verifyIntegrity("ecommerce-latest", "the API tests"),
+      () => runDataInvariants("the API tests"),
+    ]);
     console.log("The local database now holds test rows. Run 'pnpm db:rebuild --skip-api' to get a clean one.");
   }
   console.log("To stop the store stack: pnpm exec supabase stop");

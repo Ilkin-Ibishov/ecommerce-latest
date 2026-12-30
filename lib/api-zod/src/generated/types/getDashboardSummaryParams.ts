@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { GetDashboardSummaryView } from './getDashboardSummaryView';
 
 export type GetDashboardSummaryParams = {
 from: string;
@@ -12,4 +13,8 @@ to: string;
 compareFrom: string;
 compareTo: string;
 tz?: string;
+/**
+ * "today" answers only kpis.pendingCurrent and recentOrders (the Today screen)
+ */
+view?: GetDashboardSummaryView;
 };
