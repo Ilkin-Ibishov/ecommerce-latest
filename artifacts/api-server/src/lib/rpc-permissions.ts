@@ -52,6 +52,7 @@ export const RPC_PERMISSIONS: Record<string, string> = {
   reopen_courier_handover: "money.manage",
   write_off_courier_debt: "money.out",
   courier_orders_to_settle: "counter.view",
+  courier_held_summary: "counter.view",
   mark_courier_units_not_returned: "money.manage",
   waive_courier_owed: "money.out",
 

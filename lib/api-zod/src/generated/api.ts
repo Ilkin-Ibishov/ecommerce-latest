@@ -2191,6 +2191,10 @@ export const RecordBankCheckResponse = zod.record(zod.string(), zod.unknown())
 /**
  * @summary Couriers with their cash debt (S7)
  */
+export const ListCourierCashQueryParams = zod.object({
+  "held": zod.enum(['1']).optional().describe('\"1\" answers only {held}: what each courier still holds for delivered orders (total, orders, oldest)')
+})
+
 export const ListCourierCashResponse = zod.record(zod.string(), zod.unknown())
 
 
@@ -3192,7 +3196,8 @@ export const GetDashboardSummaryQueryParams = zod.object({
   "to": zod.coerce.string(),
   "compareFrom": zod.coerce.string(),
   "compareTo": zod.coerce.string(),
-  "tz": zod.coerce.string().default(getDashboardSummaryQueryTzDefault)
+  "tz": zod.coerce.string().default(getDashboardSummaryQueryTzDefault),
+  "view": zod.enum(['today']).optional().describe('\"today\" answers only kpis.pendingCurrent and recentOrders (the Today screen)')
 })
 
 export const GetDashboardSummaryResponse = zod.record(zod.string(), zod.unknown())
@@ -3568,10 +3573,14 @@ export const ListInboxResponse = zod.object({
 
 
 /**
- * @summary Unseen inbox item count for the signed-in staff member
+ * @summary Unseen inbox item count and needs_you counts for the signed-in staff member
  */
 export const GetInboxCountResponse = zod.object({
+  "count": zod.number(),
+  "needs_you": zod.array(zod.object({
+  "key": zod.string(),
   "count": zod.number()
+}))
 })
 
 
@@ -3590,7 +3599,20 @@ export const GetInventorySignalsSummaryResponse = zod.object({
   "low_stock_count": zod.number(),
   "out_of_stock_count": zod.number(),
   "dead_stock_count": zod.number(),
-  "reorder_suggestions_count": zod.number().nullish()
+  "reorder_suggestions_count": zod.number().nullish(),
+  "low_stock": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "product_id": zod.string().uuid(),
+  "product_title": zod.string().nullish(),
+  "variant_sku": zod.string().nullish(),
+  "barcode": zod.string().nullish(),
+  "unit_of_measure": zod.string().nullish(),
+  "on_hand": zod.number(),
+  "reserved_quantity": zod.number(),
+  "available_quantity": zod.number(),
+  "threshold": zod.number(),
+  "status": zod.enum(['out', 'low'])
+})).optional().describe('The variants low_stock_count and out_of_stock_count are counted from')
 })
 
 

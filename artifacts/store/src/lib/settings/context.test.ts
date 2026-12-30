@@ -7,6 +7,7 @@ import {
   getCacheAgeMs,
   isCacheStale,
   isCacheExpired,
+  SETTINGS_BUILD_ID,
 } from "./context";
 
 // ─── localStorage mock ───────────────────────────────────────────────────────
@@ -32,6 +33,8 @@ Object.defineProperty(globalThis, "localStorage", { value: localStorageMock });
 describe("stale-while-revalidate cache helpers", () => {
   beforeEach(() => {
     localStorageMock.clear();
+    // A cache written by this build; another build's cache is always stale (own test in safe-storage.test.ts).
+    localStorageMock.setItem("site_settings_build", SETTINGS_BUILD_ID);
     vi.useFakeTimers();
   });
 

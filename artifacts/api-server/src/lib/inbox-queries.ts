@@ -100,11 +100,20 @@ export async function fetchNeedsYouCounts(
   return result;
 }
 
+/**
+ * `unreadOnly` (the bell count): reads only what is newer than the seen marker and skips the actor names. The unread
+ * events are the same ones the full feed marks, because every list is newest first.
+ */
 export async function fetchAdminEvents(
   admin: DbHandle,
-  userId: string
+  userId: string,
+  opts: { unreadOnly?: boolean } = {}
 ): Promise<{ events: RawInboxEvent[]; seenAt: string | null }> {
-  const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
+  const windowStart = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
+  const markerQuery = admin.from("admin_inbox_seen").select("seen_at").eq("user_id", userId).maybeSingle();
+  const earlyMarker = opts.unreadOnly ? await markerQuery : null;
+  const marker = earlyMarker?.data?.seen_at;
+  const fourteenDaysAgo = marker && new Date(marker) > new Date(windowStart) ? marker : windowStart;
 
   const [ordersRes, voidsRes, salesRes, stocktakesRes, markerRes, tillCorrections, selfDelivery, alertOrdersRes] = await Promise.all([
     admin.from("orders").select("id, order_number, created_at, customer_name").gte("created_at", fourteenDaysAgo).order("created_at", { ascending: false }).limit(50),
@@ -112,7 +121,7 @@ export async function fetchAdminEvents(
     // A held sale is not "posted"; lines carry the per-line flags, so one query sees both kinds.
     admin.from("counter_sales").select("id, sale_number, posting_date, cashier_id, total_mismatch, counter_sale_lines(price_mismatch, reservation_override)").neq("status", "needs_owner").gte("posting_date", fourteenDaysAgo).order("posting_date", { ascending: false }),
     admin.from("stocktakes").select("id, stocktake_number, title, posted_at, posted_by").eq("status", "posted").gte("posted_at", fourteenDaysAgo).order("posted_at", { ascending: false }).limit(50),
-    admin.from("admin_inbox_seen").select("seen_at").eq("user_id", userId).maybeSingle(),
+    earlyMarker ?? markerQuery,
     fetchTillCorrectionEvents(admin, fourteenDaysAgo),
     fetchSelfDeliveryEvents(admin, fourteenDaysAgo),
     // #615 Part D: each failed attempt and refusal at the door, at the time it happened (the order may have moved on since).
@@ -211,7 +220,7 @@ export async function fetchAdminEvents(
   }
 
   const actorIds = Array.from(new Set(rawEvents.map((e) => e.actor_id).filter((id): id is string => Boolean(id))));
-  if (actorIds.length > 0) {
+  if (actorIds.length > 0 && !opts.unreadOnly) {
     const { data: users, error: usersErr } = await admin.from("users").select("id, full_name").in("id", actorIds);
     check(usersErr);
     const userMap = new Map<string, string | null>((users ?? []).map((u) => [u.id, u.full_name ?? null]));

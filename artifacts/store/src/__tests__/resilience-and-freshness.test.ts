@@ -98,6 +98,7 @@ describe("Resilience & cache-freshness fixes", () => {
   it("shows ProductPage not-found state instead of infinite skeleton when selectProductBySlug throws", async () => {
     localStorage.setItem("site_settings", JSON.stringify({ ...DEFAULT_SETTINGS, updated_at: "2026-01-01T00:00:00Z" }));
     localStorage.setItem("site_settings_cached_at", Date.now().toString());
+    localStorage.setItem("site_settings_build", "dev");
     mocks.selectProductBySlug.mockRejectedValue(new Error("Network error"));
 
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -118,6 +119,7 @@ describe("Resilience & cache-freshness fixes", () => {
   it("invalidateSettingsCache clears cached timestamp so SettingsProvider revalidates immediately", async () => {
     localStorage.setItem("site_settings", JSON.stringify({ ...DEFAULT_SETTINGS, updated_at: "2026-01-01T00:00:00Z" }));
     localStorage.setItem("site_settings_cached_at", Date.now().toString());
+    localStorage.setItem("site_settings_build", "dev");
     expect(isCacheStale()).toBe(false);
 
     invalidateSettingsCache();
@@ -137,6 +139,7 @@ describe("Resilience & cache-freshness fixes", () => {
   it("does not flash Out of stock or allow Add to Cart while availability is pending for stock=0 products", async () => {
     localStorage.setItem("site_settings", JSON.stringify({ ...DEFAULT_SETTINGS, updated_at: "2026-01-01T00:00:00Z" }));
     localStorage.setItem("site_settings_cached_at", Date.now().toString());
+    localStorage.setItem("site_settings_build", "dev");
     mocks.selectProductBySlug.mockResolvedValue({
       data: {
         id: "prod-0",
@@ -181,6 +184,37 @@ describe("Resilience & cache-freshness fixes", () => {
     await waitFor(() => {
       expect(screen.getByText("Stokda var")).toBeTruthy();
       expect(cartBtn.disabled).toBe(false);
+    });
+  });
+
+  it("applies stock as soon as availability arrives, while specs and related are still loading", async () => {
+    localStorage.setItem("site_settings", JSON.stringify({ ...DEFAULT_SETTINGS, updated_at: "2026-01-01T00:00:00Z" }));
+    localStorage.setItem("site_settings_cached_at", Date.now().toString());
+    localStorage.setItem("site_settings_build", "dev");
+    mocks.apiFetch.mockReturnValue(new Promise(() => undefined));
+    mocks.selectProductBySlug.mockResolvedValue({
+      data: {
+        id: "prod-2", slug: "slow-related", price: 55, stock: 0, product_images: [], product_categories: [],
+        product_translations: [{ lang_code: "az", title: "Yavaş Məhsul", description: "Test" }],
+      },
+    });
+    mocks.selectProductAvailability.mockResolvedValue({ data: [{ available_quantity: 3 }] });
+
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { hook } = memoryLocation({ path: "/az/products/slow-related" });
+    render(
+      h(QueryClientProvider, {
+        client: qc,
+        children: h(CartProvider, null, h(WouterRouter, {
+          hook,
+          children: h(SettingsProvider, null, h(ProductPage, { locale: "az", slug: "slow-related" })),
+        })),
+      }),
+    );
+
+    expect(await screen.findByRole("heading", { name: "Yavaş Məhsul" })).toBeTruthy();
+    await waitFor(() => {
+      expect((screen.getByRole("button", { name: "Səbətə əlavə et" }) as HTMLButtonElement).disabled).toBe(false);
     });
   });
 });
