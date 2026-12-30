@@ -84,8 +84,11 @@ function cartReducer(state: CartState, action: CartAction): CartState {
         ...state,
         items: state.items.map((i) => {
           if (!matchesKey(i, action.key)) return i;
-          const keepOriginal = i.original_price != null && i.original_price > action.price;
-          return { ...i, price: action.price, ...(keepOriginal ? {} : { original_price: undefined }) };
+          // A changed price means the sale state is unknown, so drop the compare-at price.
+          // ponytail: a sale ending at an unchanged price still shows stale savings until
+          // /products/prices returns original_price.
+          if (i.price === action.price) return i;
+          return { ...i, price: action.price, original_price: undefined };
         }),
       };
     case "CLEAR":

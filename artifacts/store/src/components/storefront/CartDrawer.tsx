@@ -223,32 +223,28 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
             />
 
             <div className="space-y-3 px-5 pt-2">
-              {(saleSavings > 0 || (promo && promoCheck.fresh)) && (
+              {promo && promoCheck.fresh && (
                 <div className="space-y-1.5 text-sm tabular">
-                  {saleSavings > 0 && (
-                    <div className="flex justify-between font-medium text-success">
-                      <span>{t("CartDrawer.savings")}</span>
-                      <span>-{formatAzn(saleSavings)}</span>
-                    </div>
-                  )}
-                  {promo && promoCheck.fresh && (
-                    <>
-                      <div className="flex justify-between text-muted-foreground">
-                        <span>{t("CartDrawer.subtotal")}</span>
-                        <span>{formatAzn(subtotal)}</span>
-                      </div>
-                      <div className="flex justify-between font-medium text-success">
-                        <span>{t("CartDrawer.discount")} ({promo.code})</span>
-                        <span>-{formatAzn(discountAmount)}</span>
-                      </div>
-                    </>
-                  )}
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>{t("CartDrawer.subtotal")}</span>
+                    <span>{formatAzn(subtotal)}</span>
+                  </div>
+                  <div className="flex justify-between font-medium text-success">
+                    <span>{t("CartDrawer.discount")} ({promo.code})</span>
+                    <span>-{formatAzn(discountAmount)}</span>
+                  </div>
                 </div>
               )}
               <div className="flex items-baseline justify-between">
                 <span className="text-[15px] font-semibold text-ink">{t("CartDrawer.total")}</span>
                 <span className="tabular text-[22px] font-bold text-ink">{formatAzn(promo ? total : subtotal)}</span>
               </div>
+              {saleSavings > 0 && (
+                <div className="flex justify-between text-sm font-medium tabular text-success">
+                  <span>{t("CartDrawer.savings")}</span>
+                  <span>{formatAzn(saleSavings)}</span>
+                </div>
+              )}
               <Link
                 href={checkoutHref}
                 onClick={onClose}

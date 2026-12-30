@@ -160,6 +160,17 @@ describe("gh-706: Discounted compare-at price and savings in cart", () => {
     expect(result.current.items[0].original_price).toBeUndefined();
   });
 
+  it("keeps original_price on an unchanged price refresh and clears it on a changed one", () => {
+    const wrapper = ({ children }: { children: React.ReactNode }) => <CartProvider>{children}</CartProvider>;
+    const { result } = renderHook(() => useCart(), { wrapper });
+    act(() => { result.current.addItem({ product_id: "p1", slug: "bag", title: "Bag", price: 20, original_price: 30, image: null }, 1); });
+    act(() => { result.current.setPrice("p1", 20); });
+    expect(result.current.items[0].original_price).toBe(30);
+    act(() => { result.current.setPrice("p1", 25); });
+    expect(result.current.items[0].price).toBe(25);
+    expect(result.current.items[0].original_price).toBeUndefined();
+  });
+
   it("shows strikethrough old unit price and line total in CartLine when discounted", () => {
     wrap(
       "en",
@@ -188,8 +199,9 @@ describe("gh-706: Discounted compare-at price and savings in cart", () => {
       ]),
     );
     wrap("en", <CartDrawer open onClose={vi.fn()} locale="en" />);
-    expect(screen.getByText("Savings")).toBeTruthy();
-    expect(screen.getByText("-20.00 AZN")).toBeTruthy();
+    const savings = screen.getByText("Savings");
+    expect(savings.parentElement?.textContent).toBe("Savings20.00 AZN");
+    expect(screen.getByText("Total").compareDocumentPosition(savings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText("55.00 AZN")).toBeTruthy();
     cleanup();
 
