@@ -37,7 +37,7 @@ const db = {
 
 vi.mock("../../src/middlewares/requireTeam", async (importOriginal) => (await import("./helpers/team-mock"))
   .teamMock(await importOriginal(), (req, _res, next) => {
-    Object.assign(req, { user: { id: "user-1" }, admin: db, userRole: h.role, permissions: new Set(h.keys) });
+    Object.assign(req, { store: { id: "store-1" }, user: { id: "user-1" }, admin: db, userRole: h.role, permissions: new Set(h.keys) });
     next();
   }));
 vi.mock("../../src/lib/store-db", () => ({ storeDb: () => db }));
