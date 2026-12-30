@@ -3,6 +3,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, screen, cleanup } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const m = vi.hoisted(() => {
   const phone = "+994501234567";
@@ -86,8 +87,8 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const type = (selector: string, value: string) => fireEvent.change(document.querySelector(selector)!, { target: { value } });
 
-async function placeGiftOrder(payer: "sender" | "recipient") {
-  render(React.createElement(CheckoutPage, { locale: "az" }));
+async function placeGiftOrder(payer: "sender" | "recipient", client = new QueryClient()) {
+  render(React.createElement(QueryClientProvider, { client, children: React.createElement(CheckoutPage, { locale: "az" }) }));
   await screen.findByText("StoreBuy.gift.switch");
   fireEvent.click(screen.getByRole("switch", { name: "StoreBuy.gift.switch" }));
   fireEvent.change(screen.getByLabelText(/StoreBuy\.gift\.recipientName/), { target: { value: "Leyla" } });
@@ -113,5 +114,16 @@ describe("CheckoutPage passes gift payer to CheckoutSuccess (#833)", () => {
     expect(screen.getAllByText("StoreBuy.gift.payRecipientHint")).toHaveLength(1);
     expect(screen.getByText("StoreBuy.checkout.next.deliveredPrepaidHint")).toBeTruthy();
     expect(screen.getByText("StoreBuy.checkout.payOnDeliveryChip")).toBeTruthy();
+  });
+});
+
+describe("CheckoutPage after an order", () => {
+  it("marks the cached product and home reads out of date (stock changed)", async () => {
+    const client = new QueryClient();
+    client.setQueryData(["storefront", "availability", "prod-1"], []);
+    client.setQueryData(["storefront", "home-shelves"], {});
+    await placeGiftOrder("sender", client);
+    expect(client.getQueryState(["storefront", "availability", "prod-1"])?.isInvalidated).toBe(true);
+    expect(client.getQueryState(["storefront", "home-shelves"])?.isInvalidated).toBe(true);
   });
 });

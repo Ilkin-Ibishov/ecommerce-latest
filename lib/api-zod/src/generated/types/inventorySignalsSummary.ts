@@ -5,10 +5,13 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { LowStockVariant } from './lowStockVariant';
 
 export interface InventorySignalsSummary {
   low_stock_count: number;
   out_of_stock_count: number;
   dead_stock_count: number;
   reorder_suggestions_count?: number | null;
+  /** The variants low_stock_count and out_of_stock_count are counted from */
+  low_stock?: LowStockVariant[];
 }

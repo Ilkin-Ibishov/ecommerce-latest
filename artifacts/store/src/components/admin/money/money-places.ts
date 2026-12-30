@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { keepPreviousData } from "@tanstack/react-query";
+import { useAdminQuery } from "@/lib/hooks/useAdminQuery";
 import { cashGet, type CashBoxState } from "../cash/cash-api";
 import { fetchCourierHeld, type CourierHeld } from "../cash/courier-held";
 import type { TillCustomer } from "../counter/till-customers";
@@ -33,12 +34,14 @@ export async function fetchMoneyPlaces(): Promise<MoneyPlaces> {
 }
 
 /** Loads the places again whenever `refresh` changes (a saved expense, a bank payout, a reload). */
-export function useMoneyPlaces(refresh: unknown): MoneyPlaces {
-  const [places, setPlaces] = useState<MoneyPlaces>(EMPTY_PLACES);
-  useEffect(() => {
-    let live = true;
-    fetchMoneyPlaces().then((p) => { if (live) setPlaces(p); }).catch(() => { if (live) setPlaces(EMPTY_PLACES); });
-    return () => { live = false; };
-  }, [refresh]);
-  return places;
+export function useMoneyPlaces(refresh: unknown, enabled = true): MoneyPlaces {
+  const { query } = useAdminQuery<MoneyPlaces>({
+    queryKey: ["admin", "money-places", refresh],
+    queryFn: fetchMoneyPlaces,
+    placeholderData: keepPreviousData,
+    // Money: read again on every visit; the cached value shows meanwhile.
+    staleTime: 0,
+    enabled,
+  });
+  return query.data ?? EMPTY_PLACES;
 }

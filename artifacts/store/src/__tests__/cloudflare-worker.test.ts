@@ -490,4 +490,18 @@ describe("Cloudflare storefront worker", () => {
     expect(csp).toContain("default-src 'self'");
     expect(csp).not.toContain("posthog.com");
   });
+
+  it("answers a missing /assets file with an uncached 404 and any other unknown path with the app", async () => {
+    const assets = vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(input instanceof Request ? input.url : input).pathname;
+      return path === "/" ? new Response("app", { status: 200 }) : new Response(null, { status: 404 });
+    });
+    const { env } = makeEnv({ ASSETS: { fetch: assets } });
+    const chunk = await handleRequest(new Request("https://satio.website/assets/old-abc123.js"), env);
+    expect(chunk.status).toBe(404);
+    expect(chunk.headers.get("cache-control")).toBe("no-store");
+    const page = await handleRequest(new Request("https://satio.website/platform/stores"), env);
+    expect(page.status).toBe(200);
+    expect(await page.text()).toBe("app");
+  });
 });

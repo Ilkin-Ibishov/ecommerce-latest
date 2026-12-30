@@ -11,6 +11,16 @@ const router = Router();
 const HANDOVER_STATUSES = new Set(["waiting_owner", "confirmed", "reopened"]);
 
 router.get("/admin/couriers/cash", requireTeam, guard("GET /admin/couriers/cash"), async (req: Request, res: Response): Promise<void> => {
+  // ?held=1: what each courier still holds for delivered orders, in one database call.
+  if (req.query.held === "1") {
+    const held = await req.admin!.rpc("courier_held_summary", { p_session_user: req.user!.id });
+    if (held.error) {
+      sendDbError(req, res, held.error);
+      return;
+    }
+    res.json({ held: held.data ?? [] });
+    return;
+  }
   const { data, error } = await req.admin!.rpc("courier_cash_debts", { p_store_id: req.admin!.storeId });
   if (error) {
     sendDbError(req, res, error);

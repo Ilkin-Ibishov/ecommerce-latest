@@ -7,27 +7,20 @@ import { PriceText } from "@/components/storefront/product-card/PriceText";
 import { useI18n } from "@/lib/i18n/context";
 import { getProxyUrl } from "@/lib/image-proxy";
 import { getTranslatedField } from "@/lib/utils";
+import { readStored, writeStored } from "@/lib/safe-storage";
 
 const STORAGE_KEY = "ilk_recently_viewed";
 const MAX_ITEMS = 8;
 
-export function trackView(productId: string) {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const ids: string[] = raw ? JSON.parse(raw) : [];
-    const filtered = ids.filter((id) => id !== productId);
-    const updated = [productId, ...filtered].slice(0, MAX_ITEMS);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-  } catch {}
-}
+const isStringList = (v: unknown): v is string[] => Array.isArray(v) && v.every((id) => typeof id === "string");
 
 export function getRecentlyViewedIds(): string[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
+  return readStored(STORAGE_KEY, isStringList) ?? [];
+}
+
+export function trackView(productId: string) {
+  const filtered = getRecentlyViewedIds().filter((id) => id !== productId);
+  writeStored(STORAGE_KEY, [productId, ...filtered].slice(0, MAX_ITEMS));
 }
 
 export default function RecentlyViewed({ locale, excludeId }: { locale: string; excludeId?: string }) {

@@ -435,12 +435,34 @@ export function pairRedirect(host: string, platform: boolean, lookup: StoreBoots
   return primary === partner ? primary : null;
 }
 
+/**
+ * The SPA fallback, done here (`not_found_handling` is "none" in wrangler.jsonc): an unknown page gets index.html,
+ * a missing /assets/* file (a chunk of an older build) gets an uncached 404. The built-in fallback would answer that
+ * chunk with index.html under the immutable rule of `_headers`, and a browser would keep the HTML as the chunk for a
+ * year, also after a rollback brings the file back. Only requests that match no file reach the worker for this.
+ */
+function withSpaFallback(assets: AssetFetcher): AssetFetcher {
+  return {
+    async fetch(input, init) {
+      const res = await assets.fetch(input, init);
+      if (res.status !== 404) return res;
+      const url = new URL(input instanceof Request ? input.url : input);
+      if (url.pathname.startsWith("/assets/")) {
+        return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+      }
+      const index = new URL("/", url);
+      return assets.fetch(input instanceof Request ? new Request(index, input) : index);
+    },
+  };
+}
+
 export async function handleRequest(
   request: Request,
-  env: WorkerEnv,
+  bindings: WorkerEnv,
   fetchImpl: typeof fetch = fetch,
   ctx?: ExecutionContextLike,
 ): Promise<Response> {
+  const env: WorkerEnv = { ...bindings, ASSETS: withSpaFallback(bindings.ASSETS) };
   const url = new URL(request.url);
   if (isPostHogIngestPath(url.pathname)) {
     return proxyPostHogIngest(request, url, fetchImpl);

@@ -1570,13 +1570,6 @@ export interface UpdateOrderNotesRequest {
   notes: string;
 }
 
-export interface InventorySignalsSummary {
-  low_stock_count: number;
-  out_of_stock_count: number;
-  dead_stock_count: number;
-  reorder_suggestions_count?: number | null;
-}
-
 export type LowStockVariantStatus = typeof LowStockVariantStatus[keyof typeof LowStockVariantStatus];
 
 
@@ -1597,6 +1590,15 @@ export interface LowStockVariant {
   available_quantity: number;
   threshold: number;
   status: LowStockVariantStatus;
+}
+
+export interface InventorySignalsSummary {
+  low_stock_count: number;
+  out_of_stock_count: number;
+  dead_stock_count: number;
+  reorder_suggestions_count?: number | null;
+  /** The variants low_stock_count and out_of_stock_count are counted from */
+  low_stock?: LowStockVariant[];
 }
 
 export interface DeadStockVariant {
@@ -5038,6 +5040,20 @@ export type ReverseBankMovement200 = { [key: string]: unknown };
 
 export type RecordBankCheck200 = { [key: string]: unknown };
 
+export type ListCourierCashParams = {
+/**
+ * "1" answers only {held}: what each courier still holds for delivered orders (total, orders, oldest)
+ */
+held?: ListCourierCashHeld;
+};
+
+export type ListCourierCashHeld = typeof ListCourierCashHeld[keyof typeof ListCourierCashHeld];
+
+
+export const ListCourierCashHeld = {
+  NUMBER_1: '1',
+} as const;
+
 export type ListCourierCash200 = { [key: string]: unknown };
 
 export type ListCourierOrdersToSettle200 = { [key: string]: unknown };
@@ -5211,7 +5227,18 @@ to: string;
 compareFrom: string;
 compareTo: string;
 tz?: string;
+/**
+ * "today" answers only kpis.pendingCurrent and recentOrders (the Today screen)
+ */
+view?: GetDashboardSummaryView;
 };
+
+export type GetDashboardSummaryView = typeof GetDashboardSummaryView[keyof typeof GetDashboardSummaryView];
+
+
+export const GetDashboardSummaryView = {
+  today: 'today',
+} as const;
 
 export type GetDashboardSummary200 = { [key: string]: unknown };
 
@@ -5282,8 +5309,14 @@ page?: number;
 limit?: number;
 };
 
+export type GetInboxCount200NeedsYouItem = {
+  key: string;
+  count: number;
+};
+
 export type GetInboxCount200 = {
   count: number;
+  needs_you: GetInboxCount200NeedsYouItem[];
 };
 
 export type ListLowStockSignalsParams = {
