@@ -4,7 +4,7 @@
  * - Antigravity (`.agents/hooks.json`, tool `run_command`): payload `toolCall.args`, answer `{ decision, reason }`.
  * - Claude Code (`.claude/settings.json`, tool `Bash`): payload `tool_input.command`, answer
  *   `hookSpecificOutput.permissionDecision`; no output means "no objection".
- * Blocks high-risk operations prohibited by AGENTS.md / agy-builder.md. Always exits 0.
+ * Blocks high-risk operations prohibited by AGENTS.md / docs/archive/agy-builder.md. Always exits 0.
  */
 import { readFileSync } from 'node:fs';
 
@@ -41,7 +41,7 @@ if (!cmd || typeof cmd !== 'string') {
 const BLOCKED_RULES = [
   {
     pattern: /\bagy\s+mcp\s+list\b/i,
-    reason: 'Blocked by repo policy (agy-builder.md): `agy mcp list` prints plain-text API keys.',
+    reason: 'Blocked by repo policy (docs/archive/agy-builder.md): `agy mcp list` prints plain-text API keys.',
   },
   {
     pattern: /\bgit\s+push\b[^\n]*(\s--force(\s|$)|\s-f(\s|$)|\s--force-with-lease(\s|$))/i,
