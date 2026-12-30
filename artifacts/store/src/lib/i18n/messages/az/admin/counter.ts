@@ -32,6 +32,12 @@ export default {
     notFound: "Tapılmadı",
     lookupFailed: "Axtarış alınmadı — yenidən cəhd edin",
     // #578 favourites
+    // TILL-1 left menu
+    catalogMenuLabel: "Məhsul siyahıları",
+    catalogNoCategory: "Kateqoriyasız",
+    catalogClose: "Siyahını bağla",
+    catalogVariants: "{count} variant",
+    catalogEmpty: "Bu siyahıda satılacaq məhsul yoxdur.",
     favoritesTitle: "Favoritlər",
     favoritesEdit: "Düzəlt",
     favoritesEditLabel: "Favoritləri düzəlt",

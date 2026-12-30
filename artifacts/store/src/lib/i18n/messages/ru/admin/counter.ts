@@ -34,6 +34,12 @@ const part = {
     notFound: "Не найдено",
     lookupFailed: "Не удалось выполнить поиск — попробуйте ещё раз",
     // #578 favourites
+    // TILL-1 left menu
+    catalogMenuLabel: "Списки товаров",
+    catalogNoCategory: "Без категории",
+    catalogClose: "Закрыть список",
+    catalogVariants: "Вариантов: {count}",
+    catalogEmpty: "В этом списке нечего продавать.",
     favoritesTitle: "Избранное",
     favoritesEdit: "Изменить",
     favoritesEditLabel: "Изменить избранное",

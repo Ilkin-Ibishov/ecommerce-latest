@@ -1476,6 +1476,25 @@ paths:
           description: Unauthorized
         "403":
           description: Forbidden
+  /admin/counter/catalog:
+    get:
+      operationId: getCounterCatalog
+      tags: [counter]
+      summary: The till's left menu and its lists (TILL-1)
+      description: >-
+        Main categories that hold something to sell, in the shop's order, and every product that is not archived and
+        has a variant that is not archived. The page filters the products by category itself. No cost fields.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CounterCatalog"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
   /admin/counter/favorites:
     get:
       operationId: listCounterFavorites
@@ -12615,6 +12634,53 @@ components:
           items:
             $ref: "#/components/schemas/CounterLookupItem"
       required: [matched_by, items]
+    CounterCatalogCategory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+      required: [id, title]
+    CounterCatalogProduct:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        price_min:
+          type: number
+          description: The lowest price of the product's variants that are not archived.
+        price_max:
+          type: number
+        available:
+          type: number
+          nullable: true
+          description: Free stock over those variants (on hand less active reservations); null when a variant does not track stock.
+        variant_count:
+          type: integer
+        category_ids:
+          type: array
+          description: The main categories the product falls under, a subcategory counted as its main category. Empty means no category.
+          items:
+            type: string
+            format: uuid
+      required: [product_id, title, price_min, price_max, available, variant_count, category_ids]
+    CounterCatalog:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/CounterCatalogCategory"
+        products:
+          type: array
+          items:
+            $ref: "#/components/schemas/CounterCatalogProduct"
+      required: [categories, products]
     CounterFavoriteRequest:
       type: object
       properties:

@@ -34,6 +34,12 @@ const part = {
     notFound: "Not found",
     lookupFailed: "Lookup failed — try again",
     // #578 favourites
+    // TILL-1 left menu
+    catalogMenuLabel: "Product lists",
+    catalogNoCategory: "No category",
+    catalogClose: "Close the list",
+    catalogVariants: "{count} variants",
+    catalogEmpty: "Nothing to sell in this list.",
     favoritesTitle: "Favourites",
     favoritesEdit: "Edit",
     favoritesEditLabel: "Edit favourites",
