@@ -23,7 +23,7 @@ const mockedGetAdminSupabase = vi.mocked(supabaseLib.getAdminSupabase);
 type FakeRes = Response & { body?: unknown };
 
 function createReq(headers: Record<string, string> = {}): Request {
-  return { headers } as unknown as Request;
+  return { headers, store: { id: "00000000-0000-4000-8000-000000000001", slug: "", status: "active" } } as unknown as Request;
 }
 
 function createRes(): FakeRes {

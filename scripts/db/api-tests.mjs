@@ -56,7 +56,7 @@ function buildChildEnv({ apiUrl, anonKey, serviceRoleKey, sessionSecret }) {
   return {
     ...env, SUPABASE_URL: apiUrl, VITE_SUPABASE_URL: apiUrl, SUPABASE_ANON_KEY: anonKey, VITE_SUPABASE_ANON_KEY: anonKey,
     SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey, SESSION_SECRET: sessionSecret, NODE_ENV: "development", PORT: "5000",
-    API_URL: "http://localhost:5000", NO_COLOR: "1",
+    API_URL: "http://localhost:5000", NO_COLOR: "1", ALLOW_DEFAULT_STORE: "1",
     E2E_DISABLE_AUTH_RATELIMIT: "1", E2E_DISABLE_GLOBAL_RATELIMIT: "1",
   };
 }

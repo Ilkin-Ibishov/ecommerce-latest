@@ -54,6 +54,7 @@ async function buildApp(): Promise<Express> {
   const { default: authRouter } = await import("../../src/routes/auth.js");
   const app = express();
   app.use((req, _res, next) => {
+    req.store = { id: "00000000-0000-4000-8000-000000000001", slug: "", status: "active" };
     (req as unknown as { log: Record<string, () => void> }).log = {
       error: () => {},
       info: () => {},

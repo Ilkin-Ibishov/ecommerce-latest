@@ -7,7 +7,6 @@ import {
 } from "@workspace/common";
 import type { Json } from "@workspace/supabase-types";
 import { getAdminSupabase } from "./supabase";
-import { isProductionRuntime } from "./runtime-env";
 import { config } from "./config";
 
 /** RPC results typed as Json: narrow to an object so fields can be read safely. */
@@ -22,7 +21,7 @@ const MAX_REQUESTS_PER_HOUR = 5;
 const MAX_REQUESTS_PER_DAY = 5;
 const MAX_VERIFY_ATTEMPTS = 5;
 
-const IS_DEV = !isProductionRuntime();
+const IS_DEV = !config.isProductionRuntime;
 
 // Test bypass: these phones accept TEST_CODE and skip rate limits — outside
 // production only. In production the set is empty, so the bypass cannot match.

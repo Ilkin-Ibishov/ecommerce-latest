@@ -39,6 +39,11 @@ describe("checkProductionConfig (S16 launch gate)", () => {
     },
   );
 
+  it.each(["1", "true"])("refuses ALLOW_DEFAULT_STORE=%s in production", (val) => {
+    const r = checkProductionConfig({ ...BASE, NODE_ENV: "production", ALLOW_DEFAULT_STORE: val });
+    expect(r.errors.join(" ")).toContain("ALLOW_DEFAULT_STORE");
+  });
+
   it("allows a rate-limit switch set to anything but 1, as the app only treats 1 as off", () => {
     const r = checkProductionConfig({ ...BASE, NODE_ENV: "production", E2E_DISABLE_AUTH_RATELIMIT: "0", E2E_DISABLE_GLOBAL_RATELIMIT: "" });
     expect(r.errors).toEqual([]);

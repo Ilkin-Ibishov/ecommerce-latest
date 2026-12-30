@@ -7,7 +7,7 @@ import { Router, type IRouter } from "express";
 import * as Sentry from "@sentry/node";
 import { requireServiceCredential } from "../../middlewares/requireServiceCredential";
 import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
-import { resolveControlPlaneEnv } from "../../lib/env";
+import { config } from "../../lib/config";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { purgeSharedStore } from "../../lib/platform/purge-store";
 import { markStorePurged } from "../../lib/platform/purge-records";
@@ -35,7 +35,7 @@ export const PURGE_DUE_MONITOR_CONFIG = {
 };
 
 router.post("/platform/offboarding/purge-due", requireServiceCredential, async (req, res): Promise<void> => {
-  const { url, serviceKey } = resolveControlPlaneEnv(process.env);
+  const { url, serviceKey } = config.controlPlane;
   if (!url || !serviceKey) {
     req.log?.warn?.("purge-due: control plane is not configured (CONTROL_PLANE_SUPABASE_URL / _SERVICE_KEY missing)");
     res.status(503).json({ error: "Control plane is not configured" });

@@ -1,13 +1,13 @@
 import { Router } from "express";
 import { RequestOtpBody } from "@workspace/api-zod";
 import { randomInt } from "crypto";
-import { DEFAULT_STORE_ID, resolveRequestStore } from "../lib/request-store";
+import { resolveRequestStore } from "../lib/request-store";
 import { devInjectOTP, devGetLastOTP, validateAzPhone } from "../lib/otp";
 
 const router = Router();
 
 // ─── Dev/Test only routes ──────────────────────────────────────────────────────
-// These endpoints are ONLY registered when NODE_ENV !== 'production'.
+// These endpoints are ONLY registered outside production (`!config.isProductionRuntime`).
 // They allow the test suite to drive OTP auth without WhatsApp.
 
 // POST /dev/mock-otp
@@ -22,7 +22,11 @@ router.post("/dev/mock-otp", async (req, res) => {
     return res.status(400).json({ error: "Valid Azerbaijan phone required (+994XXXXXXXXX)" });
   }
   const code = String(randomInt(100000, 999999));
-  const storeId = (await resolveRequestStore(req))?.storeId ?? DEFAULT_STORE_ID;
+  const store = await resolveRequestStore(req);
+  if (!store) {
+    return res.status(400).json({ error: "Store host required" });
+  }
+  const storeId = store.storeId;
   devInjectOTP(storeId, phone, code);
   console.log(`[DEV mock-otp] ${phone} → ${code}`);
   return res.json({ code, phone });
@@ -36,8 +40,11 @@ router.get("/dev/last-otp", async (req, res) => {
   if (!phone || !validateAzPhone(phone)) {
     return res.status(400).json({ error: "Valid Azerbaijan phone required (+994XXXXXXXXX)" });
   }
-  const storeId = (await resolveRequestStore(req))?.storeId ?? DEFAULT_STORE_ID;
-  const code = devGetLastOTP(storeId, phone);
+  const store = await resolveRequestStore(req);
+  if (!store) {
+    return res.status(400).json({ error: "Store host required" });
+  }
+  const code = devGetLastOTP(store.storeId, phone);
   if (!code) {
     return res.status(404).json({ error: "No active OTP found for this phone" });
   }

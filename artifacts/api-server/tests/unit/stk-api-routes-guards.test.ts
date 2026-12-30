@@ -89,7 +89,7 @@ describe("STK API route guards, scoping, and write error checks", () => {
     const res = { status: vi.fn().mockReturnThis(), json: vi.fn().mockReturnThis() };
     const next = vi.fn();
     await requireTeam(
-      { headers: { authorization: "Bearer tok" }, log: { error: vi.fn() } } as unknown as Request,
+      { headers: { authorization: "Bearer tok" }, store: { id: "00000000-0000-4000-8000-000000000001" }, log: { error: vi.fn() } } as unknown as Request,
       res as unknown as Response,
       next,
     );

@@ -79,6 +79,10 @@ beforeAll(async () => {
   const express = (await import("express")).default;
   const app = express();
   app.use(express.json());
+  app.use((req, _res, next) => {
+    req.store = { id: "00000000-0000-4000-8000-000000000001", slug: "", status: "active" };
+    next();
+  });
   for (const m of ["manual-orders", "order-edit", "order-calls-transfers"]) {
     app.use((await import(`../../src/routes/admin/${m}.ts`)).default);
   }

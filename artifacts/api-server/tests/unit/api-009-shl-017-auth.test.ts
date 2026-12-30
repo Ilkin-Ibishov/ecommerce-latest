@@ -30,6 +30,7 @@ function makeMockReqRes(body: unknown, ip: string, path = "") {
   const headers: Record<string, string> = {};
   const req = {
     method: "POST", url: path, originalUrl: path, params: {}, query: {}, body, ip, headers: {},
+    store: { id: DEFAULT_STORE_ID, slug: "", status: "active" },
     app: { get: () => false }, get: () => undefined, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   } as unknown as Request;
   const res = {

@@ -37,7 +37,7 @@ async function invoke(router: unknown, method: string, routePath: string, opts: 
   let status = 200;
   let body: unknown;
   let sent = false;
-  const req = { method: method.toUpperCase(), params: opts.params ?? {}, query: {}, body: opts.body ?? {}, headers: {}, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
+  const req = { method: method.toUpperCase(), params: opts.params ?? {}, query: {}, body: opts.body ?? {}, headers: {}, store: { id: "00000000-0000-4000-8000-000000000001" }, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
   const res = {
     set() { return this; },
     vary() { return this; },

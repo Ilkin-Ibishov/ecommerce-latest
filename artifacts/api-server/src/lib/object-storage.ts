@@ -1,6 +1,7 @@
 import { UUID_RE } from "./param";
 import { getAdminSupabase } from "./supabase";
-import { createR2Client, resolveR2Config, type R2Client } from "./r2-client";
+import { config } from "./config";
+import { createR2Client, type R2Client } from "./r2-client";
 import { parseOwnedStorageObject, type OwnedStorageObject } from "./storage-path";
 
 
@@ -8,7 +9,7 @@ let cachedR2: { signature: string; client: R2Client | null } | null = null;
 let ensuredProductImagesBucket = false;
 
 function getR2Client(): R2Client | null {
-  const cfg = resolveR2Config(process.env);
+  const cfg = config.r2;
   if (!cfg) return null;
   const signature = `${cfg.accountId}:${cfg.bucket}:${cfg.publicUrl}:${cfg.accessKeyId}:${cfg.secretAccessKey.length}`;
   if (cachedR2 && cachedR2.signature === signature) return cachedR2.client;
@@ -25,7 +26,7 @@ export function resetObjectStorageCache(): void {
 
 export function resolveOwnedStorageUrl(url: string, storeId: string): OwnedStorageObject | null {
   const r2 = getR2Client();
-  return parseOwnedStorageObject(url, storeId, r2?.publicUrl ?? process.env.R2_PUBLIC_URL ?? null);
+  return parseOwnedStorageObject(url, storeId, r2?.publicUrl ?? (config.r2PublicUrl || null));
 }
 
 export async function uploadObject(params: {
@@ -59,7 +60,7 @@ export async function uploadObject(params: {
 
 export async function deleteOwnedObjectByUrl(url: string, storeId: string): Promise<boolean> {
   const r2 = getR2Client();
-  const owned = parseOwnedStorageObject(url, storeId, r2?.publicUrl ?? process.env.R2_PUBLIC_URL ?? null);
+  const owned = parseOwnedStorageObject(url, storeId, r2?.publicUrl ?? (config.r2PublicUrl || null));
   if (!owned) return false;
 
   if (owned.provider === "r2") {

@@ -32,7 +32,7 @@ async function invokeDeleteImage(productId: string, imageId: string) {
   let status = 200;
   let body: unknown;
   let sent = false;
-  const req = { method: "DELETE", params: { id: productId, imageId }, query: {}, body: {}, headers: {}, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
+  const req = { method: "DELETE", params: { id: productId, imageId }, query: {}, body: {}, headers: {}, store: { id: DEFAULT_STORE_ID }, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
   const res = {
     status(c: number) { status = c; return this; },
     json(p: unknown) { body = p; sent = true; return this; },
