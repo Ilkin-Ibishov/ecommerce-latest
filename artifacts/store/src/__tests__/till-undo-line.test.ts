@@ -53,7 +53,7 @@ describe("AC-11: putting a removed line back", () => {
     type(cash(), "200");
     remove("Vaza");
     expect([lines().length, sale().value, cash().value]).toEqual([0, "", ""]);
-    expect(screen.getAllByRole("status").map((el) => el.textContent)).toContain("Vaza silindi");
+    expect(screen.getByRole("button", { name: "Geri qaytar" }).previousElementSibling?.textContent).toBe("Vaza silindi");
     putBack();
     expect(lineOf("Vaza").textContent).toContain("Endirim 10% · −10.00 AZN");
     expect([sale().value, cash().value]).toEqual(["5", "200"]);
