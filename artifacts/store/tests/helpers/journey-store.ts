@@ -73,6 +73,9 @@ export function bakuDay(offset = 0, now = new Date()): string {
   return new Date(now.getTime() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Baku" });
 }
 
+/** Milliseconds from `now` to the next Baku midnight (Asia/Baku is UTC+4 with no DST since 2016). */
+export const msToBakuMidnight = (now = Date.now()) => 86_400_000 - ((now + 4 * 3_600_000) % 86_400_000);
+
 /** The Asia/Baku calendar year at `now`, as YYYY. */
 export const bakuYear = (now = new Date()) => bakuDay(0, now).slice(0, 4);
 

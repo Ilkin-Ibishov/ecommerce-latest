@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect, termValue } from "../../helpers/journey-test";
-import { apiAs, apiOk, bakuDay, bakuYear, createJourneyStore, createStoreUser, nameUser, openAs } from "../../helpers/journey-store";
+import { apiAs, apiOk, bakuYear, createJourneyStore, createStoreUser, msToBakuMidnight, nameUser, openAs } from "../../helpers/journey-store";
 import { createProduct } from "../../helpers/journey-catalog";
 import { openCashBox } from "../../helpers/journey-counter";
 import { blindClose, counterSale, lastClose, sumAzn, type TillSale } from "../../helpers/journey-money";
@@ -24,7 +24,12 @@ async function openDay(label: string) {
 
 test.describe("JRN-003 owner runs a day", () => {
   test("receive goods, change a price, review sales, close the till, read the reports", async ({ browser }) => {
-    test.setTimeout(120_000);
+    // The run takes under 120 s. Close to Baku midnight, wait past it so the sales, Today, "This month" and the
+    // receipt year all fall on one Baku day.
+    const midnight = msToBakuMidnight();
+    const wait = midnight < 120_000 ? midnight + 1_000 : 0;
+    test.setTimeout(120_000 + wait);
+    await new Promise((resolve) => setTimeout(resolve, wait));
     const { store, owner, seller, mug } = await openDay("003-owner-day");
     const ownerDesk = await openAs(browser, store, owner);
     const sellerDesk = await openAs(browser, store, seller);
@@ -37,7 +42,6 @@ test.describe("JRN-003 owner runs a day", () => {
     await apiOk(store, owner, "POST", "/admin/stock/adjust",
       { variant_id: teapot.variantIds[0], quantity_delta: -1, reason: "damage_write_off", write_off_reason: "damaged" }, 200);
     const [m, t] = [mug.variantIds[0]!, teapot.variantIds[0]!];
-    const dayBeforeSales = bakuDay();
     const sales: TillSale[] = [
       await counterSale(store, seller, [{ variant_id: m, quantity: 2, price: 12.35 }], "cash"), // 24.70
       await counterSale(store, seller, [{ variant_id: t, quantity: 1, price: 25.5 }], "card"), // 25.50
@@ -49,13 +53,8 @@ test.describe("JRN-003 owner runs a day", () => {
     await test.step("1. Open Today: KPI tiles and the work queue load; nothing is clipped at 1280×800 or 360 px", async () => {
       await page.goto("/admin");
       const salesTile = page.locator("main div").filter({ has: page.getByText("Sales today", { exact: true }) }).last();
-      if (bakuDay() === dayBeforeSales) {
-        await expect(salesTile).toContainText(`${salesTotal.toFixed(2)} AZN`, { timeout: 20_000 });
-        await expect(page.getByText("3 at the till · 0 online")).toBeVisible();
-      } else {
-        // Run crossed Baku midnight between setup and Today; the sales now appear under Yesterday.
-        await expect(salesTile).toContainText(`${salesTotal.toFixed(2)} AZN`, { timeout: 20_000 });
-      }
+      await expect(salesTile).toContainText(`${salesTotal.toFixed(2)} AZN`, { timeout: 20_000 });
+      await expect(page.getByText("3 at the till · 0 online")).toBeVisible();
       await expect(page.getByRole("region", { name: "Waiting for you" })).toBeVisible();
       expect(await noSidewaysScroll(page)).toBe(true);
       await page.setViewportSize({ width: 360, height: 800 });
@@ -70,11 +69,9 @@ test.describe("JRN-003 owner runs a day", () => {
       const form = page.getByRole("dialog", { name: "New Receipt" });
       await form.getByRole("combobox", { name: "Supplier" }).selectOption({ label: "Journey Supplier" });
       await form.getByRole("spinbutton", { name: "Additional Costs (AZN)" }).fill("5");
-      const grYearBefore = bakuYear();
       await form.getByRole("button", { name: "Save" }).click();
       const number = page.getByRole("heading", { level: 1, name: /^GR-/ });
-      const grYearAfter = bakuYear();
-      await expect(number).toHaveText(new RegExp(`^GR-(?:${grYearBefore}|${grYearAfter})-\\d{4}$`));
+      await expect(number).toHaveText(new RegExp(`^GR-${bakuYear()}-\\d{4}$`));
       const lookup = page.getByRole("combobox", { name: "Barcode, SKU or name..." });
       await lookup.fill("Journey Mug");
       await expect(page.getByRole("option", { name: /Journey Mug/ })).toBeVisible();
@@ -114,13 +111,7 @@ test.describe("JRN-003 owner runs a day", () => {
 
     await test.step("4. Open Money and the counter sales of today: sales, cash, card and bank agree to the qəpik", async () => {
       await page.goto("/admin/money");
-      const monthSales = termValue(page.getByRole("region", { name: "This month" }), "Sales");
-      if (bakuDay().slice(0, 7) === dayBeforeSales.slice(0, 7)) {
-        await expect(monthSales).toHaveText("88.05 AZN");
-      } else {
-        // Run crossed a Baku month boundary mid-test; "This month" reset while till/bank/7-day totals stay exact.
-        await expect(monthSales).toHaveText(/^(88\.05|0\.00) AZN$/);
-      }
+      await expect(termValue(page.getByRole("region", { name: "This month" }), "Sales")).toHaveText("88.05 AZN");
       await expect(page.getByRole("link", { name: "In the till 112.55 AZN" })).toBeVisible(); // 50.00 + 62.55 cash
       await expect(page.getByRole("link", { name: "Card money on its way to the bank 25.50 AZN" })).toBeVisible();
       const bank = page.getByRole("region", { name: "Bank" });
