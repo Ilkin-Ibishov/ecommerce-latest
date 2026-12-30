@@ -96,8 +96,9 @@ describe("S11 returns", () => {
     expect((await call("POST", `/admin/returns/${made.id}/reject`, { reason: " " })).status).toBe(400);
     const rejected = await call("POST", `/admin/returns/${made.id}/reject`, { reason: "no receipt" });
     expect(await readJson(rejected)).toMatchObject({ status: "rejected", reject_reason: "no receipt" });
-    const list = await readJson<Array<{ id: string; sale_number: number }>>(await call("GET", "/admin/returns?status=rejected"));
-    expect(list.some((r: { id: string; sale_number: number }) => r.id === made.id && r.sale_number === sale.sale_number)).toBe(true);
+    const list = await readJson<{ items: Array<{ id: string; sale_number: number }>; total: number }>(await call("GET", "/admin/returns?status=rejected"));
+    expect(list.items.some((r) => r.id === made.id && r.sale_number === sale.sale_number)).toBe(true);
+    expect(list.total).toBeGreaterThanOrEqual(1);
     expect((await call("GET", "/admin/returns?status=nope")).status).toBe(400);
   });
 

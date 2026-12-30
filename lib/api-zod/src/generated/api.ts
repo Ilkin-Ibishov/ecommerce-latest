@@ -6596,20 +6596,33 @@ export const FixCourierOrderPinResponse = zod.object({
 
 
 /**
- * S11. The owner sees every return; a seller sees the returns they recorded. status filters (waiting returns are needs_owner).
+ * S11. The owner sees every return; a seller sees the returns they recorded. `status` filters (waiting returns are `needs_owner`); `q` matches receipt number (`sale_number`) or order number (`order_number`).
  * @summary Customer returns, newest first
  */
+export const listCustomerReturnsQueryLimitDefault = 50;
+export const listCustomerReturnsQueryLimitMax = 200;
+
+export const listCustomerReturnsQueryOffsetDefault = 0;
+export const listCustomerReturnsQueryOffsetMin = 0;
+
+
+
 export const ListCustomerReturnsQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listCustomerReturnsQueryLimitMax).default(listCustomerReturnsQueryLimitDefault).describe('Page size, 1 to 200'),
+  "offset": zod.coerce.number().min(listCustomerReturnsQueryOffsetMin).default(listCustomerReturnsQueryOffsetDefault),
+  "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)'),
   "status": zod.enum(['posted', 'needs_owner', 'rejected']).optional()
 })
 
-export const ListCustomerReturnsResponseItem = zod.object({
+export const ListCustomerReturnsResponse = zod.object({
+  "items": zod.array(zod.object({
   "id": zod.string().uuid(),
   "return_number": zod.number(),
   "source": zod.enum(['counter_sale', 'order']),
   "sale_id": zod.string().nullish(),
   "sale_number": zod.number().nullish(),
   "order_id": zod.string().nullish(),
+  "order_number": zod.number().nullish(),
   "status": zod.enum(['posted', 'needs_owner', 'rejected']),
   "refund_total": zod.number(),
   "fee_refund": zod.number().optional(),
@@ -6641,8 +6654,9 @@ export const ListCustomerReturnsResponseItem = zod.object({
   "amount": zod.number()
 })).optional(),
   "replayed": zod.boolean().optional()
+})),
+  "total": zod.number()
 })
-export const ListCustomerReturnsResponse = zod.array(ListCustomerReturnsResponseItem)
 
 
 /**
@@ -6750,6 +6764,7 @@ export const GetCustomerReturnResponse = zod.object({
   "sale_id": zod.string().nullish(),
   "sale_number": zod.number().nullish(),
   "order_id": zod.string().nullish(),
+  "order_number": zod.number().nullish(),
   "status": zod.enum(['posted', 'needs_owner', 'rejected']),
   "refund_total": zod.number(),
   "fee_refund": zod.number().optional(),
@@ -6799,6 +6814,7 @@ export const ApproveCustomerReturnResponse = zod.object({
   "sale_id": zod.string().nullish(),
   "sale_number": zod.number().nullish(),
   "order_id": zod.string().nullish(),
+  "order_number": zod.number().nullish(),
   "status": zod.enum(['posted', 'needs_owner', 'rejected']),
   "refund_total": zod.number(),
   "fee_refund": zod.number().optional(),
@@ -6855,6 +6871,7 @@ export const ExchangeCustomerReturnResponse = zod.object({
   "sale_id": zod.string().nullish(),
   "sale_number": zod.number().nullish(),
   "order_id": zod.string().nullish(),
+  "order_number": zod.number().nullish(),
   "status": zod.enum(['posted', 'needs_owner', 'rejected']),
   "refund_total": zod.number(),
   "fee_refund": zod.number().optional(),
@@ -6912,6 +6929,7 @@ export const RejectCustomerReturnResponse = zod.object({
   "sale_id": zod.string().nullish(),
   "sale_number": zod.number().nullish(),
   "order_id": zod.string().nullish(),
+  "order_number": zod.number().nullish(),
   "status": zod.enum(['posted', 'needs_owner', 'rejected']),
   "refund_total": zod.number(),
   "fee_refund": zod.number().optional(),

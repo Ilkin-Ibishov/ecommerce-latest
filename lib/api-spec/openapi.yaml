@@ -9110,8 +9110,11 @@ paths:
       operationId: listCustomerReturns
       tags: [returns]
       summary: Customer returns, newest first
-      description: S11. The owner sees every return; a seller sees the returns they recorded. status filters (waiting returns are needs_owner).
+      description: S11. The owner sees every return; a seller sees the returns they recorded. `status` filters (waiting returns are `needs_owner`); `q` matches receipt number (`sale_number`) or order number (`order_number`).
       parameters:
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageOffset"
+        - $ref: "#/components/parameters/SearchQuery"
         - name: status
           in: query
           required: false
@@ -9120,13 +9123,27 @@ paths:
             enum: [posted, needs_owner, rejected]
       responses:
         "200":
-          description: Returns
+          description: Page of customer returns
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/CustomerReturn"
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CustomerReturn"
+                  total:
+                    type: integer
+                required:
+                  - items
+                  - total
+        "400":
+          description: Invalid pagination or filter parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: Forbidden
     post:
@@ -15446,6 +15463,9 @@ components:
           nullable: true
         order_id:
           type: string
+          nullable: true
+        order_number:
+          type: integer
           nullable: true
         status:
           type: string

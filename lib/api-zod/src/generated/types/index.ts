@@ -330,6 +330,7 @@ export * from './listCourierHandovers200';
 export * from './listCourierHandoversParams';
 export * from './listCourierHandoversStatus';
 export * from './listCourierOrdersToSettle200';
+export * from './listCustomerReturns200';
 export * from './listCustomerReturnsParams';
 export * from './listCustomerReturnsStatus';
 export * from './listDeadStockSignals200';
