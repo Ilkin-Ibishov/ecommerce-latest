@@ -4,11 +4,12 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-4 files. The subject column is the file's own first sentence, so a
+5 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
+| [`admin-today-one-request.md`](admin-today-one-request.md) | Admin Today screen: one request instead of ten | (Railway logs). Supabase slows down when it gets that many calls at the same time. | 4 KB |
 | [`data-map-and-flows.md`](data-map-and-flows.md) | Design note: data map and main business flows | What the system stores, area by area, and how the main jobs of a shop move through it. | 12 KB |
 | [`pul-v2.md`](pul-v2.md) | Design note: Pul v2, the money module made simpler | The owner should see in a few seconds what needs them, where their money is and what the month has earned, with forms behind buttons and the details one tap away. | 4 KB |
 | [`roles-and-permissions.md`](roles-and-permissions.md) | Design note: roles and permissions (#276; store roles since #544) | Who may do what in a store's admin. | 10 KB |
