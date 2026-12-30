@@ -6,4 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type GetDashboardSummary200 = { [key: string]: unknown };
+/**
+ * Courier cash; {items} or, with held=1, {held}
+ */
+export interface CourierCashResponse { [key: string]: unknown }

@@ -4,6 +4,7 @@ import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { reportRequestError } from "../../lib/observability";
 import { orderNumbersById } from "../../lib/order-number";
 import type { DbHandle } from "../../lib/store-db";
+import { loadTodayView } from "../../lib/dashboard-today";
 
 const router: IRouter = Router();
 
@@ -160,27 +161,15 @@ export function buildDashboardSummaryResponse(raw: DashboardRpcPayload) {
   };
 }
 
-/** The Today screen: the newest orders and how many of the period's orders still wait. */
 async function sendTodayView(req: Request, res: Response, from: string, to: string): Promise<void> {
-  const db = req.admin as unknown as DbHandle;
-  const [recent, pending] = await Promise.all([
-    db.from("orders")
-      .select("id, order_number, status, total_azn, customer_name, customer_phone, created_at")
-      .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(10),
-    db.from("orders").select("id", { count: "exact", head: true })
-      .eq("status", "pending").gte("created_at", from).lte("created_at", to),
-  ]);
-  const error = recent.error ?? pending.error;
+  const { data, error } = await loadTodayView(req.admin as unknown as DbHandle, from, to);
   if (error) {
     req.log.error({ err: error }, "Failed to fetch dashboard summary");
     reportRequestError(req, error, "Failed to load dashboard summary");
     res.status(500).json({ error: "Failed to load dashboard summary" });
     return;
   }
-  res.json({
-    kpis: { pendingCurrent: pending.count ?? 0 },
-    recentOrders: (recent.data ?? []).map((o) => ({ ...o, total_azn: Number(o.total_azn) })),
-  });
+  res.json(data);
 }
 
 // GET /admin/dashboard/summary — SQL-aggregated dashboard KPIs & charts (SHL-005, SHL-006)
