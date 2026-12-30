@@ -1,13 +1,11 @@
 /**
  * Getting started checklist on the dashboard (S15, bible §7). Hidden once every step that exists is done.
  */
-import { useAdminQuery } from "@/lib/hooks/useAdminQuery";
 import { Link } from "wouter";
 import { CheckCircle2, Circle, Clock } from "lucide-react";
 import type { OnboardingChecklist as Checklist } from "@workspace/api-client-react";
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/messages";
-import { loadOnboarding } from "@/lib/admin-plan";
 
 const LINKS: Record<string, string> = {
   first_product: "/admin/products/new",
@@ -16,10 +14,9 @@ const LINKS: Record<string, string> = {
   store_live: "/admin/plan",
 };
 
-export function OnboardingChecklist() {
+/** `list` comes with GET /admin/today; null hides the block. */
+export function OnboardingChecklist({ list }: { list: Checklist | null }) {
   const { t } = useI18n();
-  const { query } = useAdminQuery<Checklist>({ queryKey: ["admin", "onboarding"], queryFn: loadOnboarding });
-  const list = query.data;
   if (!list || list.done) return null;
 
   return (

@@ -27,7 +27,7 @@ vi.mock("@/lib/i18n/context", async () => {
   return { useI18n: () => ({ t, locale: "az" }) };
 });
 import { api } from "./helpers/till-favorites-api";
-import { EDITOR, FIVE, SELLER, box, cart, names, open, section, tap, tapFavorite } from "./helpers/till-favorites-page";
+import { EDITOR, FIVE, SELLER, box, cart, names, open, section, tap, tapFavorite, tapFavoriteInMenu } from "./helpers/till-favorites-page";
 
 afterEach(cleanup);
 
@@ -45,7 +45,9 @@ describe("the favourites on the till", () => {
     await tapFavorite(/Şam, vanil/);
     await waitFor(() => expect(cart().map((i) => i.value)).toEqual(["1"]));
     expect(screen.getByRole("region", { name: "Çek" }).textContent).toContain("11.00");
-    await tapFavorite(/Şam, vanil/);
+    // TILL-1: with a line in the receipt the favourites are in the left menu only.
+    expect(screen.queryByRole("region", { name: "Favoritlər" })).toBeNull();
+    await tapFavoriteInMenu(/Şam, vanil/);
     await waitFor(() => expect(cart().map((i) => i.value)).toEqual(["2"]));
     expect(api.lookups).toEqual(["product_id=sam", "product_id=sam"]);
   });
@@ -90,7 +92,7 @@ describe("the favourites on the till", () => {
     await tapFavorite(/Şam, vanil/);
     await waitFor(() => expect(cart()).toHaveLength(1));
     cart()[0].focus();
-    await tapFavorite(/Hədiyyə/);
+    await tapFavoriteInMenu(/Hədiyyə/);
     expect(document.activeElement).toBe(box());
   });
 

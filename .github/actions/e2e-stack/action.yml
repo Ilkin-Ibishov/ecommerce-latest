@@ -1,15 +1,38 @@
 name: Local E2E stack
 description: >
-  Starts the stack the E2E specs run against, all inside the job: a local Supabase with every migration, the seed,
-  the API on :5000 (dev OTP endpoints, rate limits off) and the store dev server on :3000. No repo secrets.
-  The same steps as the integration-e2e job in test.yml, which can move onto this action.
+  Starts the stack the E2E and integration specs run against, all inside the job: a local Supabase with every
+  migration, the seed, the API on :5000 (dev OTP endpoints, rate limits off) and the store dev server on :3000.
+  No repo secrets. Shared by test.yml (integration-e2e) and journeys-real-devices.yml.
+inputs:
+  supabase-started:
+    description: "Wait for a background supabase start (/tmp/supabase-start.exit) instead of starting it here."
+    required: false
+    default: "false"
+  rbac-role-editor:
+    description: "Value for RBAC_ROLE_EDITOR on the API server (e.g. 'all' for RBAC integration tests)."
+    required: false
+    default: ""
+  start-store:
+    description: "Whether to start the store dev server on :3000."
+    required: false
+    default: "true"
 runs:
   using: composite
   steps:
     - name: Start local Supabase stack
+      if: ${{ inputs.supabase-started != 'true' }}
       shell: bash
       run: |
         pnpm exec supabase start --workdir . -x realtime -x imgproxy -x mailpit -x postgres-meta -x studio -x edge-runtime -x logflare -x vector -x supavisor
+        pnpm exec supabase db reset --workdir . --no-seed
+
+    - name: Wait for local Supabase stack
+      if: ${{ inputs.supabase-started == 'true' }}
+      shell: bash
+      run: |
+        timeout 300 bash -c 'until [ -f /tmp/supabase-start.exit ]; do sleep 2; done' || echo "supabase start did not finish within 300s"
+        cat /tmp/supabase-start.log
+        [ "$(cat /tmp/supabase-start.exit 2>/dev/null)" = "0" ]
         pnpm exec supabase db reset --workdir . --no-seed
 
     - name: Export local Supabase env
@@ -29,15 +52,19 @@ runs:
       env:
         PORT: "5000"
         NODE_ENV: development
+        # Explicit opt-in for single-store test helpers / localhost without X-Store-Host (S7, #154).
+        ALLOW_DEFAULT_STORE: "1"
         # Test-only, never on Railway: the specs sign many users in from one IP.
         E2E_DISABLE_AUTH_RATELIMIT: "1"
         E2E_DISABLE_GLOBAL_RATELIMIT: "1"
+        RBAC_ROLE_EDITOR: ${{ inputs.rbac-role-editor }}
 
     - name: Promote standing test users (local DB only)
       shell: bash
       run: node scripts/db/ci-bootstrap-local.mjs promote-users
 
     - name: Start the store dev server
+      if: ${{ inputs.start-store == 'true' }}
       shell: bash
       run: |
         nohup pnpm --filter @workspace/store run dev > /tmp/store-dev.log 2>&1 &

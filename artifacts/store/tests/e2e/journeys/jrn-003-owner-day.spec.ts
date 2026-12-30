@@ -1,9 +1,9 @@
-import type { Locator, Page } from "@playwright/test";
-import { test, expect } from "../../helpers/journey-test";
-import { apiAs, apiOk, createJourneyStore, createStoreUser, openAs } from "../../helpers/journey-store";
+import type { Page } from "@playwright/test";
+import { test, expect, termValue } from "../../helpers/journey-test";
+import { apiAs, apiOk, bakuYear, createJourneyStore, createStoreUser, msToBakuMidnight, nameUser, openAs } from "../../helpers/journey-store";
 import { createProduct } from "../../helpers/journey-catalog";
 import { openCashBox } from "../../helpers/journey-counter";
-import { blindClose, counterSale, lastClose, nameUser, sumAzn, type TillSale } from "../../helpers/journey-money";
+import { blindClose, counterSale, lastClose, sumAzn, type TillSale } from "../../helpers/journey-money";
 
 /**
  * TestMu TC-119 / JRN-003 (persona: owner): "Owner runs a day: receive goods, change a price, review sales, close the
@@ -11,13 +11,7 @@ import { blindClose, counterSale, lastClose, nameUser, sumAzn, type TillSale } f
  * close by denominations, a seller's difference over 5 AZN waits for the owner, a closed day is not edited).
  */
 test.use({ actionTimeout: 15_000 });
-const bakuYear = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Baku" }).slice(0, 4);
 const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-/** The value a definition list gives for `term`. */
-const termValue = (scope: Locator, term: string) =>
-  scope.locator("dt").filter({ hasText: new RegExp(`^${term}$`) }).locator("xpath=following-sibling::dd[1]");
-
-const signedIn = async (...args: Parameters<typeof openAs>): Promise<Page> => (await openAs(...args)).page;
 
 async function openDay(label: string) {
   const store = await createJourneyStore(label);
@@ -30,8 +24,18 @@ async function openDay(label: string) {
 
 test.describe("JRN-003 owner runs a day", () => {
   test("receive goods, change a price, review sales, close the till, read the reports", async ({ browser }) => {
-    test.setTimeout(120_000);
+    // The run takes under 120 s. Close to Baku midnight, wait past it so the sales, Today, "This month" and the
+    // receipt year all fall on one Baku day.
+    const midnight = msToBakuMidnight();
+    const wait = midnight < 120_000 ? midnight + 1_000 : 0;
+    test.setTimeout(120_000 + wait);
+    await new Promise((resolve) => setTimeout(resolve, wait));
     const { store, owner, seller, mug } = await openDay("003-owner-day");
+    const ownerDesk = await openAs(browser, store, owner);
+    const sellerDesk = await openAs(browser, store, seller);
+    try {
+    const page = ownerDesk.page;
+    const sellerPage = sellerDesk.page;
     const teapot = await createProduct(store, owner, { title: "Journey Teapot", price: 25.5, cost: 15, quantity: 10 });
     await apiOk(store, owner, "POST", "/admin/suppliers", { name: "Journey Supplier" });
     await apiOk(store, owner, "POST", "/admin/bank/start", { balance: 100 });
@@ -45,11 +49,10 @@ test.describe("JRN-003 owner runs a day", () => {
     ];
     const [salesTotal, cashSales] = [sumAzn(sales.map((s) => s.total)), sumAzn(sales.filter((s) => s.method === "cash").map((s) => s.total))];
     expect([salesTotal, cashSales]).toEqual([88.05, 62.55]);
-    const page = await signedIn(browser, store, owner);
 
     await test.step("1. Open Today: KPI tiles and the work queue load; nothing is clipped at 1280×800 or 360 px", async () => {
       await page.goto("/admin");
-      const salesTile = page.getByText("Sales today", { exact: true }).locator("..");
+      const salesTile = page.locator("main div").filter({ has: page.getByText("Sales today", { exact: true }) }).last();
       await expect(salesTile).toContainText(`${salesTotal.toFixed(2)} AZN`, { timeout: 20_000 });
       await expect(page.getByText("3 at the till · 0 online")).toBeVisible();
       await expect(page.getByRole("region", { name: "Waiting for you" })).toBeVisible();
@@ -120,11 +123,10 @@ test.describe("JRN-003 owner runs a day", () => {
         await expect(page.getByRole("row", { name: new RegExp(`^#${s.sale_number} .*Jrn Seller ${s.total.toFixed(2)} AZN Completed`) })).toBeVisible();
       }
       await page.goto("/admin/cash");
-      await expect(page.getByText("Expected cash", { exact: true }).locator("..")).toContainText("112.55 AZN");
+      await expect(page.locator("main p").filter({ has: page.getByText("Expected cash", { exact: true }) })).toContainText("112.55 AZN");
       await expect(termValue(page.locator("main"), "Cash sales")).toHaveText(`+${cashSales.toFixed(2)} AZN`);
     });
 
-    const sellerPage = await signedIn(browser, store, seller);
     await test.step("5. Close the till by denominations with a 6 AZN difference: it waits for the owner, then the day is locked", async () => {
       await sellerPage.goto("/admin/cash");
       await expect(sellerPage.getByRole("group", { name: "Notes and coins" })).toBeVisible({ timeout: 20_000 });
@@ -171,10 +173,16 @@ test.describe("JRN-003 owner runs a day", () => {
       await sellerPage.goto("/admin/reports");
       await expect(sellerPage.getByText("This section is for administrators only")).toBeVisible({ timeout: 20_000 });
     });
+    } finally {
+      await ownerDesk.context.close();
+      await sellerDesk.context.close();
+      await store.remove();
+    }
   });
 
   test("failure branch: a difference over 5 AZN waits for the owner; a closed day is not edited, a later void lands today", async () => {
     const { store, owner, seller, mug } = await openDay("003-closed-day");
+    try {
     const sale = await counterSale(store, seller, [{ variant_id: mug.variantIds[0]!, quantity: 2, price: 12.35 }], "cash");
     // Expected 74.70: a count 5.00 short stands at once; the next period (69.70 kept) counted 5.01 short waits.
     const atLimit = await blindClose(store, seller, 69.7, "five short");
@@ -196,5 +204,8 @@ test.describe("JRN-003 owner runs a day", () => {
     expect((await closes()).data).toEqual(before);
     const box = await apiAs<{ period: { sales_cash: number } }>(store, owner, "GET", "/admin/cash/box");
     expect(box.body.period.sales_cash).toBe(-24.7);
+    } finally {
+      await store.remove();
+    }
   });
 });

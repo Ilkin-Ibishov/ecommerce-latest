@@ -7,12 +7,11 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "../../helpers/journey-test";
 import { generatePhone } from "../../../../api-server/tests/helpers/isolation";
-import { apiAs, bindStore, useSession } from "../../helpers/journey-store";
+import { apiAs, bindStore, stamp, useSession } from "../../helpers/journey-store";
 import { createSignedUpStore, confirmPlanPayment, openLanding, type SignedUpStore } from "../../helpers/journey-signup";
 import { formatDate } from "../../../src/lib/format-date";
 
 const DAY = 86_400_000;
-const stamp = () => Date.now().toString(36).slice(-6);
 
 interface PlanOverview { state: string; plan: string | null; paid_until: string | null; trial_ends_at: string; pending_invoice: { id: string; status: string; claim_deadline: string | null } | null }
 const planOf = async (s: SignedUpStore) =>
@@ -27,6 +26,7 @@ test.describe("JRN-007 new shop: trial, set-up, plan payment", () => {
     const shopName = `Yeni Mağaza ${stamp()}`;
     const productTitle = `Ilk mehsul ${stamp()}`;
     let shop!: SignedUpStore;
+    try {
 
     await test.step("1. Read the landing page and sign up with phone and password", async () => {
       await openLanding(page);
@@ -151,10 +151,14 @@ test.describe("JRN-007 new shop: trial, set-up, plan payment", () => {
       await expect(page.getByText(`Start is paid until ${formatDate(paid.period_end)}`)).toBeVisible();
       await expect(page.getByText("Current plan")).toBeVisible();
     });
+    } finally {
+      await shop?.store.remove();
+    }
   });
 
   test("failure branch: seat limit names the plan, own domain needs Pro", async () => {
     const shop = await createSignedUpStore("007f", generatePhone(), "Limit Mağaza");
+    try {
     const domain = { hostname: `shop-${stamp()}.example.com` };
     // Trial: the Business limits and no own domain.
     const trialDomain = await apiAs(shop.store, shop.owner, "POST", "/admin/domain", domain);
@@ -176,5 +180,8 @@ test.describe("JRN-007 new shop: trial, set-up, plan payment", () => {
     expect(startDomain).toMatchObject({ status: 403, body: { error: "plan_required", reason: "own_domain_pro_only", plan: "start" } });
     const { count: domains } = await shop.store.db.from("store_domains").select("id", { count: "exact", head: true }).eq("store_id", shop.store.id);
     expect(domains).toBe(1);
+    } finally {
+      await shop.store.remove();
+    }
   });
 });

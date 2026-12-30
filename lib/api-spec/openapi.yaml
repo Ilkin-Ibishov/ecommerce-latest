@@ -1476,6 +1476,25 @@ paths:
           description: Unauthorized
         "403":
           description: Forbidden
+  /admin/counter/catalog:
+    get:
+      operationId: getCounterCatalog
+      tags: [counter]
+      summary: The till's left menu and its lists (TILL-1)
+      description: >-
+        Main categories that hold something to sell, in the shop's order, and every product that is not archived and
+        has a variant that is not archived. The page filters the products by category itself. No cost fields.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CounterCatalog"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
   /admin/counter/favorites:
     get:
       operationId: listCounterFavorites
@@ -2035,8 +2054,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: "#/components/schemas/CounterDebtsResponse"
         "400":
           description: Invalid request
           content:
@@ -2058,8 +2076,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: "#/components/schemas/CashBoxStateResponse"
         "400":
           description: Invalid request
           content:
@@ -2465,8 +2482,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: "#/components/schemas/MoneySummaryResponse"
         "400":
           description: Invalid request
           content:
@@ -2636,8 +2652,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: "#/components/schemas/BankStateResponse"
         "400":
           description: Invalid request
           content:
@@ -2978,8 +2993,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: "#/components/schemas/CourierCashResponse"
         "400":
           description: Invalid request
           content:
@@ -4599,6 +4613,35 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/today:
+    get:
+      operationId: getAdminToday
+      tags: [settings]
+      summary: Everything the Today screen shows, in one request
+      description: >-
+        Needs money.view. Dates are worked out on the server in Asia/Baku. A section the caller may not read is null
+        and is not listed in errors: signals needs stock.view, agedHolds orders.view, moneyPlaces.cashBox, couriers and
+        debts counter.view, onboarding the store owner. A section that failed to load is null and listed in errors.
+        summary answers like /admin/dashboard/summary?view=today for the current month, sales like /admin/money/summary
+        for today and yesterday, agedHolds like /admin/orders/aged-holds?count_only=true and moneyPlaces.couriers like
+        /admin/couriers/cash?held=1.
+      responses:
+        "200":
+          description: The sections the caller may read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTodayResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "500":
+          description: The caller's role could not be read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /admin/dashboard/summary:
     get:
       operationId: getDashboardSummary
@@ -4645,8 +4688,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: "#/components/schemas/DashboardSummaryResponse"
         "400":
           description: Invalid date range
           content:
@@ -4910,10 +4952,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  data:
-                    $ref: "#/components/schemas/OnboardingChecklist"
+                $ref: "#/components/schemas/OnboardingResponse"
 
   /admin/me:
     get:
@@ -12595,6 +12634,53 @@ components:
           items:
             $ref: "#/components/schemas/CounterLookupItem"
       required: [matched_by, items]
+    CounterCatalogCategory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+      required: [id, title]
+    CounterCatalogProduct:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        price_min:
+          type: number
+          description: The lowest price of the product's variants that are not archived.
+        price_max:
+          type: number
+        available:
+          type: number
+          nullable: true
+          description: Free stock over those variants (on hand less active reservations); null when a variant does not track stock.
+        variant_count:
+          type: integer
+        category_ids:
+          type: array
+          description: The main categories the product falls under, a subcategory counted as its main category. Empty means no category.
+          items:
+            type: string
+            format: uuid
+      required: [product_id, title, price_min, price_max, available, variant_count, category_ids]
+    CounterCatalog:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/CounterCatalogCategory"
+        products:
+          type: array
+          items:
+            $ref: "#/components/schemas/CounterCatalogProduct"
+      required: [categories, products]
     CounterFavoriteRequest:
       type: object
       properties:
@@ -13559,6 +13645,90 @@ components:
         - title
         - needed
         - available
+    DashboardSummaryResponse:
+      type: object
+      description: Dashboard KPIs and chart series, documented loosely
+      additionalProperties: true
+    MoneySummaryResponse:
+      type: object
+      description: A period's money summary, as the money_summary function answers it
+      additionalProperties: true
+    CashBoxStateResponse:
+      type: object
+      description: The cash box now, as the cash_box_state function answers it
+      additionalProperties: true
+    BankStateResponse:
+      type: object
+      description: The bank state, as the bank_state function answers it
+      additionalProperties: true
+    CourierCashResponse:
+      type: object
+      description: Courier cash; {items} or, with held=1, {held}
+      additionalProperties: true
+    CounterDebtsResponse:
+      type: object
+      description: Open customer debts and the store's debt cap
+      additionalProperties: true
+    OnboardingResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/OnboardingChecklist"
+    AdminTodayResponse:
+      type: object
+      properties:
+        summary:
+          allOf:
+            - $ref: "#/components/schemas/DashboardSummaryResponse"
+          nullable: true
+        signals:
+          allOf:
+            - $ref: "#/components/schemas/InventorySignalsSummary"
+          nullable: true
+        agedHolds:
+          allOf:
+            - $ref: "#/components/schemas/AgedOrderHoldsResponse"
+          nullable: true
+        sales:
+          type: object
+          nullable: true
+          properties:
+            today:
+              $ref: "#/components/schemas/MoneySummaryResponse"
+            yesterday:
+              $ref: "#/components/schemas/MoneySummaryResponse"
+          required: [today, yesterday]
+        moneyPlaces:
+          type: object
+          properties:
+            cashBox:
+              allOf:
+                - $ref: "#/components/schemas/CashBoxStateResponse"
+              nullable: true
+            bank:
+              allOf:
+                - $ref: "#/components/schemas/BankStateResponse"
+              nullable: true
+            couriers:
+              allOf:
+                - $ref: "#/components/schemas/CourierCashResponse"
+              nullable: true
+            debts:
+              allOf:
+                - $ref: "#/components/schemas/CounterDebtsResponse"
+              nullable: true
+          required: [cashBox, bank, couriers, debts]
+        onboarding:
+          allOf:
+            - $ref: "#/components/schemas/OnboardingResponse"
+          nullable: true
+        errors:
+          type: array
+          description: The sections that failed to load (not the ones the caller may not read)
+          items:
+            type: string
+            enum: [summary, signals, agedHolds, sales, moneyPlaces.cashBox, moneyPlaces.bank, moneyPlaces.couriers, moneyPlaces.debts, onboarding]
+      required: [summary, signals, agedHolds, sales, moneyPlaces, onboarding, errors]
     ErrorResponse:
       type: object
       properties:

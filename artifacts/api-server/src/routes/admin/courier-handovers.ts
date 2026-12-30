@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { RecordCourierHandoverBody, ReopenCourierHandoverBody, WriteOffCourierDebtBody } from "@workspace/api-zod";
 import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
+import { loadCourierHeld } from "../../lib/courier-held";
 import { hideWithout, idParam, limitOf, runCashRpc } from "./cash-shared";
 
 // S7 courier hand-over (design note §3, rules §6 courier settlement, issue #280): the owner or a seller takes a
@@ -13,12 +14,12 @@ const HANDOVER_STATUSES = new Set(["waiting_owner", "confirmed", "reopened"]);
 router.get("/admin/couriers/cash", requireTeam, guard("GET /admin/couriers/cash"), async (req: Request, res: Response): Promise<void> => {
   // ?held=1: what each courier still holds for delivered orders, in one database call.
   if (req.query.held === "1") {
-    const held = await req.admin!.rpc("courier_held_summary", { p_session_user: req.user!.id });
+    const held = await loadCourierHeld(req.admin!, req.user!.id);
     if (held.error) {
       sendDbError(req, res, held.error);
       return;
     }
-    res.json({ held: held.data ?? [] });
+    res.json(held.data);
     return;
   }
   const { data, error } = await req.admin!.rpc("courier_cash_debts", { p_store_id: req.admin!.storeId });

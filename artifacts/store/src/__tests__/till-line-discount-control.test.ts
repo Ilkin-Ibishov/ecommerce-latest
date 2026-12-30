@@ -72,6 +72,7 @@ describe("typing a line discount", () => {
     await scan("sam");
     setQuantity("Şam", 3);
     discount("Şam", "10");
+    open("Şam");
     fireEvent.change(field("Şam"), { target: { value: "" } });
     fireEvent.click(within(lineOf("Şam")).getByRole("radio", { name: "AZN" }));
     expect([unit("Şam"), document.activeElement === field("Şam")]).toEqual(["AZN", true]);
@@ -95,12 +96,12 @@ describe("typing a line discount", () => {
     fireEvent.keyDown(field("Şam"), { key: "Enter" });
     await focused();
     expect(lineOf("Şam").textContent).toContain("Endirim 10% · −1.00 AZN");
-    field("Şam").focus();
+    open("Şam"); // an applied discount is a chip; pressing it opens the number again
     fireEvent.change(field("Şam"), { target: { value: "2" } });
     press(within(lineOf("Şam")).getByRole("radio", { name: "AZN" }));
     await focused();
     expect(lineOf("Şam").textContent).toContain("Endirim · −2.00 AZN");
-    field("Şam").focus();
+    open("Şam"); // an applied discount is a chip; pressing it opens the number again
     fireEvent.change(field("Şam"), { target: { value: "3" } });
     press(within(lineOf("Şam")).getByRole("radio", { name: "AZN" }));
     await focused();

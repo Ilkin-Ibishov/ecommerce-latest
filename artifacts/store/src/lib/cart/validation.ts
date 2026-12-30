@@ -5,6 +5,8 @@ export interface CartItem {
   slug: string;
   title: string;
   price: number;
+  /** Compare-at price before sale, display-only in cart UI when greater than `price`. */
+  original_price?: number | null;
   image: string | null;
   quantity: number;
 }
@@ -22,6 +24,7 @@ export function isValidCartItem(item: unknown): item is CartItem {
   if (typeof i.slug !== "string" || !i.slug) return false;
   if (typeof i.title !== "string" || !i.title) return false;
   if (typeof i.price !== "number" || !Number.isFinite(i.price) || i.price <= 0) return false;
+  if (i.original_price !== undefined && i.original_price !== null && (typeof i.original_price !== "number" || !Number.isFinite(i.original_price) || i.original_price < 0)) return false;
   if (typeof i.quantity !== "number" || !Number.isInteger(i.quantity) || i.quantity <= 0 || i.quantity > 99) return false;
   return true;
 }

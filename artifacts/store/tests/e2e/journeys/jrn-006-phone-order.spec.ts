@@ -3,10 +3,10 @@ import { test, expect } from "../../helpers/journey-test";
 import type { TestStore } from "../../../../api-server/tests/helpers/test-store";
 import type { AuthSession } from "../../../../api-server/tests/helpers/auth";
 import { generatePhone } from "../../../../api-server/tests/helpers/isolation";
-import { apiAs, bindStore, createJourneyStore, createStoreUser, knownBug, onHand, useSession } from "../../helpers/journey-store";
+import { apiAs, bakuDay, bindStore, createJourneyStore, createStoreUser, knownBug, onHand, useSession } from "../../helpers/journey-store";
 import { createProduct, type JourneyProduct } from "../../helpers/journey-catalog";
 import { createCourier } from "../../helpers/journey-courier";
-import { bakuDay, createOwnCourierMethod, orderHolds } from "../../helpers/journey-delivery";
+import { createOwnCourierMethod, orderHolds } from "../../helpers/journey-delivery";
 
 /**
  * TestMu TC-122 / JRN-006 — seller (role "staff") takes a phone/WhatsApp order and sends it out.
@@ -58,6 +58,7 @@ async function addLine(page: Page, title: string): Promise<void> {
 test.describe("JRN-006 seller takes a phone order and sends it out", () => {
   let w: World;
   test.beforeAll(async () => { w = await setUp(); });
+  test.afterAll(async () => { await w?.store.remove(); });
 
   test("phone order with a hidden product, pinned, accepted, given to a courier and shipped", async ({ page }) => {
     const db = w.store.db;
@@ -164,13 +165,17 @@ test.describe("JRN-006 seller takes a phone order and sends it out", () => {
       const { data } = await db.from("orders").select("status").eq("id", orderId).single();
       expect(data?.status).toBe("shipped");
       // One customer message for the whole order, written when it went on the way (#615).
-      await expect.poll(async () => {
-        const { data: rows } = await db.from("notifications").select("type, recipient, payload").eq("payload->>order_id", orderId);
-        return rows;
-      }).toEqual([{
+      const notifications = async () =>
+        (await db.from("notifications").select("type, recipient, payload").eq("payload->>order_id", orderId)).data;
+      const expected = [{
         type: "status_changed", recipient: w.customer.phone,
         payload: { order_id: orderId, status: "shipped", old_status: "ready_for_dispatch", delivery_fee: 4.5, total: 47.15 },
-      }]);
+      }];
+      await expect.poll(notifications).toEqual(expected);
+      // Reload and re-check so a late second notification written after the status save would be caught.
+      await page.reload();
+      await expect(page.getByRole("heading", { name: /^Order #1001$/ })).toBeVisible();
+      expect(await notifications()).toEqual(expected);
     });
   });
 

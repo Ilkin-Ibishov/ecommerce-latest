@@ -90,6 +90,10 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
     },
   });
   const discountAmount = promoCheck.fresh ? (promo?.discount_amount ?? 0) : 0;
+  const saleSavings = items.reduce(
+    (sum, i) => (i.original_price != null && i.original_price > i.price ? sum + (i.original_price - i.price) * i.quantity : sum),
+    0,
+  );
   const total = Math.max(0, subtotal - discountAmount);
 
   const applyPromo = async () => {
@@ -233,6 +237,12 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
                 <span className="text-[15px] font-semibold text-ink">{t("CartDrawer.total")}</span>
                 <span className="tabular text-[22px] font-bold text-ink">{formatAzn(promo ? total : subtotal)}</span>
               </div>
+              {saleSavings > 0 && (
+                <div className="flex justify-between text-sm font-medium tabular text-success">
+                  <span>{t("CartDrawer.savings")}</span>
+                  <span>{formatAzn(saleSavings)}</span>
+                </div>
+              )}
               <Link
                 href={checkoutHref}
                 onClick={onClose}

@@ -44,15 +44,29 @@ export async function createTestStore(label: string): Promise<TestStore> {
   };
 }
 
+export type StoreUserRole = "admin" | "staff" | "courier" | "customer";
+
 /**
- * Signs a new phone in to `store` and makes that user its admin (owner).
+ * Signs a phone in to `store`, gives it `role` and returns its session.
  *
  * Never sign in a standing phone such as `+994550000001` from a parallel file: the dev OTP store keeps one code per
  * phone, so two files signing it in at once overwrite each other's code and one verify fails (#575).
  */
-export async function loginStoreAdmin(origin: string, store: TestStore): Promise<AuthSession> {
-  const session = await loginTestUser(origin, generatePhone(), store.headers);
-  const { error } = await store.db.from("users").update({ role: "admin" }).eq("id", session.userId);
-  if (error) throw new Error(`[loginStoreAdmin] users update: ${error.message}`);
+export async function loginStoreUser(
+  origin: string,
+  store: TestStore,
+  role: StoreUserRole = "customer",
+  phone = generatePhone(),
+): Promise<AuthSession> {
+  const session = await loginTestUser(origin, phone, store.headers);
+  if (role !== "customer") {
+    const { error } = await store.db.from("users").update({ role }).eq("id", session.userId);
+    if (error) throw new Error(`[loginStoreUser] users update: ${error.message}`);
+  }
   return session;
+}
+
+/** Signs a new phone in to `store` and makes that user its admin (owner). */
+export function loginStoreAdmin(origin: string, store: TestStore): Promise<AuthSession> {
+  return loginStoreUser(origin, store, "admin");
 }

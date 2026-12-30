@@ -30,9 +30,11 @@ const isTextTarget = (el: Element | null) =>
   el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement
   || (el instanceof HTMLElement && el.isContentEditable);
 
-export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal, canCreateProduct }: {
+export function LookupBox({ ref, onResults, onBusyChange, onInput, disabled, resetSignal, canCreateProduct }: {
   ref?: Ref<LookupBoxHandle>;
   onResults: (items: LookupItem[]) => void;
+  // Told when the cashier types or scans, so an open list of the left menu closes (TILL-1).
+  onInput?: () => void;
   // Told whether any lookup is in flight, so the till can hold Complete until a scan lands.
   onBusyChange?: (busy: boolean) => void;
   disabled?: boolean;
@@ -179,7 +181,7 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
           ref={input}
           value={text}
           disabled={disabled}
-          onChange={(e) => { setText(e.target.value); setMiss(null); suggest(e.target.value); }}
+          onChange={(e) => { setText(e.target.value); setMiss(null); suggest(e.target.value); onInput?.(); }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -264,6 +266,7 @@ export function LookupBox({ ref, onResults, onBusyChange, disabled, resetSignal,
         onOpenChange={setScannerOpen}
         allowContinuous
         onDetected={(code) => {
+          onInput?.();
           void runLookup(code, true);
         }}
       />

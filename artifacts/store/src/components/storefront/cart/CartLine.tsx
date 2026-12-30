@@ -45,6 +45,7 @@ export function CartLine({ item, locale, index, onNavigate, onQty, onRemove }: C
     timer.current = window.setTimeout(() => onRemove(lineKey), LEAVE_MS);
   };
 
+  const hasDiscount = item.original_price != null && item.original_price > item.price;
   const href = `/${locale}/products/${item.slug}${item.variant_id ? `?variant=${encodeURIComponent(item.variant_id)}` : ""}`;
   return (
     <li
@@ -90,7 +91,16 @@ export function CartLine({ item, locale, index, onNavigate, onQty, onRemove }: C
             {item.variant_label && (
               <span className="text-xs text-muted-foreground">{item.variant_label}</span>
             )}
-            <span className="tabular text-[13px] text-muted-foreground">{formatAzn(item.price)}</span>
+            <span className="flex flex-wrap items-baseline gap-x-2 tabular text-[13px]">
+              <span className={cn(hasDiscount ? "font-medium text-destructive" : "text-muted-foreground")}>
+                {formatAzn(item.price)}
+              </span>
+              {hasDiscount && (
+                <span className="text-muted-foreground line-through">
+                  {formatAzn(item.original_price)}
+                </span>
+              )}
+            </span>
             <div className="mt-auto flex items-center justify-between gap-2">
               <QuantityStepper
                 size="sm"
@@ -100,8 +110,15 @@ export function CartLine({ item, locale, index, onNavigate, onQty, onRemove }: C
                 onDecrease={() => (item.quantity <= 1 ? leave() : onQty(lineKey, item.quantity - 1))}
                 onIncrease={() => onQty(lineKey, item.quantity + 1)}
               />
-              <span className="tabular text-[15px] font-semibold text-ink">
-                {formatAzn(item.price * item.quantity)}
+              <span className="flex flex-col items-end tabular">
+                {hasDiscount && (
+                  <span className="text-xs text-muted-foreground line-through">
+                    {formatAzn(item.original_price! * item.quantity)}
+                  </span>
+                )}
+                <span className={cn("text-[15px] font-semibold", hasDiscount ? "text-destructive" : "text-ink")}>
+                  {formatAzn(item.price * item.quantity)}
+                </span>
               </span>
             </div>
           </div>

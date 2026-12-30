@@ -8,16 +8,11 @@ import { apiOk } from "./journey-store";
  * closes of the cash box. The till's payment methods and the box's start are in journey-counter.ts.
  */
 
-/** Gives a journey user a display name, so lists show "Recorded by <name>" instead of a dash. */
-export async function nameUser(store: TestStore, session: AuthSession, fullName: string): Promise<void> {
-  const { error } = await store.db.from("users").update({ full_name: fullName }).eq("id", session.userId);
-  if (error) throw new Error(`[nameUser] ${error.message}`);
-}
-
 export interface TillLine { variant_id: string; quantity: number; price: number }
 export interface TillSale { id: string; sale_number: number; total: number; method: "cash" | "card" }
 
-const cents = (n: number) => Math.round(n * 100);
+/** Converts an AZN amount to whole qəpik, avoiding binary floating-point drift. */
+export const cents = (n: number | string) => Math.round(Number(n) * 100);
 
 /** Rings up a posted till sale as `cashier`, paid in full by one method, at each line's list price. */
 export async function counterSale(

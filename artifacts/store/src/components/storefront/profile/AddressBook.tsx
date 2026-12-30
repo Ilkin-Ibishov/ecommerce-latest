@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { Notice } from "@/components/ui/notice";
 import { dButtonVariants } from "@/components/ui/button";
-import { formatAddressDetails } from "@/lib/address-details";
+import { formatAddressDetails, formatSavedAddressCard } from "@/lib/address-details";
 import { useAddressBook, type SavedAddress } from "@/lib/hooks/useAddressBook";
 import { useDeliveryOptions } from "@/lib/delivery";
 import { AccountSkeleton } from "./AccountSkeleton";
@@ -37,13 +37,14 @@ export function AddressBook() {
       {book.addresses.length === 0 && <p className="text-[15px] text-muted-foreground">{t("AddressBook.empty")}</p>}
       {book.addresses.map((a) => {
         const details = formatAddressDetails(a, t);
+        const card = formatSavedAddressCard(a, t("AddressBook.lineLabel"));
         return (
           <article key={a.id} className="flex flex-col gap-2 rounded-2xl border border-border p-4">
             <p className="font-medium text-ink">
-              {a.label ?? a.city ?? t("AddressBook.lineLabel")}
+              {card.title}
               {a.is_default && <span className="ml-2 text-[12px] font-normal text-muted-foreground">{t("AddressBook.defaultBadge")}</span>}
             </p>
-            <p className="text-sm text-ink">{[a.city, a.address_line].filter(Boolean).join(", ")}</p>
+            <p className="text-sm text-ink">{card.subtitle}</p>
             {details && <p className="text-[13px] text-muted-foreground">{details}</p>}
             <div className="flex flex-wrap gap-2">
               <button type="button" className={dButtonVariants({ variant: "outline", size: "sm" })} onClick={() => setEditing(a)}>
