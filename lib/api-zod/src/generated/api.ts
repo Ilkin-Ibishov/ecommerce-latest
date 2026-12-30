@@ -1851,13 +1851,13 @@ export const ReverseCounterDebtEntryBody = zod.object({
 /**
  * @summary Customers who owe, oldest debt first, with the store's open debt and cap (S6)
  */
-export const ListCounterDebtsResponse = zod.record(zod.string(), zod.unknown())
+export const ListCounterDebtsResponse = zod.record(zod.string(), zod.unknown()).describe('Open customer debts and the store\'s debt cap')
 
 
 /**
  * @summary The cash box now, blind for a seller (S7)
  */
-export const GetCashBoxResponse = zod.record(zod.string(), zod.unknown())
+export const GetCashBoxResponse = zod.record(zod.string(), zod.unknown()).describe('The cash box now, as the cash_box_state function answers it')
 
 
 /**
@@ -2008,7 +2008,7 @@ export const GetMoneySummaryQueryParams = zod.object({
   "to": zod.date()
 })
 
-export const GetMoneySummaryResponse = zod.record(zod.string(), zod.unknown())
+export const GetMoneySummaryResponse = zod.record(zod.string(), zod.unknown()).describe('A period\'s money summary, as the money_summary function answers it')
 
 
 /**
@@ -2066,7 +2066,7 @@ export const ReverseExpenseResponse = zod.record(zod.string(), zod.unknown())
 /**
  * @summary Expected bank balance, card days and money on its way (owner; S8)
  */
-export const GetBankStateResponse = zod.record(zod.string(), zod.unknown())
+export const GetBankStateResponse = zod.record(zod.string(), zod.unknown()).describe('The bank state, as the bank_state function answers it')
 
 
 /**
@@ -2195,7 +2195,7 @@ export const ListCourierCashQueryParams = zod.object({
   "held": zod.enum(['1']).optional().describe('\"1\" answers only {held}: what each courier still holds for delivered orders (total, orders, oldest)')
 })
 
-export const ListCourierCashResponse = zod.record(zod.string(), zod.unknown())
+export const ListCourierCashResponse = zod.record(zod.string(), zod.unknown()).describe('Courier cash; {items} or, with held=1, {held}')
 
 
 /**
@@ -3186,6 +3186,74 @@ export const RetryNotificationResponse = zod.object({
 
 
 /**
+ * Needs money.view. Dates are worked out on the server in Asia/Baku. A section the caller may not read is null and is not listed in errors: signals needs stock.view, agedHolds orders.view, moneyPlaces.cashBox, couriers and debts counter.view, onboarding the store owner. A section that failed to load is null and listed in errors. summary answers like /admin/dashboard/summary?view=today for the current month, sales like /admin/money/summary for today and yesterday, agedHolds like /admin/orders/aged-holds?count_only=true and moneyPlaces.couriers like /admin/couriers/cash?held=1.
+ * @summary Everything the Today screen shows, in one request
+ */
+export const GetAdminTodayResponse = zod.object({
+  "summary": zod.record(zod.string(), zod.unknown()).describe('Dashboard KPIs and chart series, documented loosely').nullable(),
+  "signals": zod.object({
+  "low_stock_count": zod.number(),
+  "out_of_stock_count": zod.number(),
+  "dead_stock_count": zod.number(),
+  "reorder_suggestions_count": zod.number().nullish(),
+  "low_stock": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "product_id": zod.string().uuid(),
+  "product_title": zod.string().nullish(),
+  "variant_sku": zod.string().nullish(),
+  "barcode": zod.string().nullish(),
+  "unit_of_measure": zod.string().nullish(),
+  "on_hand": zod.number(),
+  "reserved_quantity": zod.number(),
+  "available_quantity": zod.number(),
+  "threshold": zod.number(),
+  "status": zod.enum(['out', 'low'])
+})).optional().describe('The variants low_stock_count and out_of_stock_count are counted from')
+}).nullable(),
+  "agedHolds": zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "status": zod.enum(['pending', 'phone_verified', 'preparing', 'ready_for_dispatch', 'shipped', 'delivery_failed', 'delivered', 'refused_at_delivery', 'cancelled']),
+  "source": zod.string(),
+  "customer_name": zod.string(),
+  "customer_phone": zod.string(),
+  "total_azn": zod.number(),
+  "created_at": zod.coerce.date(),
+  "oldest_hold_at": zod.coerce.date(),
+  "held_units": zod.number(),
+  "held_lines": zod.number(),
+  "age_hours": zod.number(),
+  "unanswered_calls": zod.number(),
+  "no_answer": zod.boolean()
+})),
+  "total": zod.number(),
+  "hours": zod.number()
+}).nullable(),
+  "sales": zod.object({
+  "today": zod.record(zod.string(), zod.unknown()).describe('A period\'s money summary, as the money_summary function answers it'),
+  "yesterday": zod.record(zod.string(), zod.unknown()).describe('A period\'s money summary, as the money_summary function answers it')
+}).nullable(),
+  "moneyPlaces": zod.object({
+  "cashBox": zod.record(zod.string(), zod.unknown()).describe('The cash box now, as the cash_box_state function answers it').nullable(),
+  "bank": zod.record(zod.string(), zod.unknown()).describe('The bank state, as the bank_state function answers it').nullable(),
+  "couriers": zod.record(zod.string(), zod.unknown()).describe('Courier cash; {items} or, with held=1, {held}').nullable(),
+  "debts": zod.record(zod.string(), zod.unknown()).describe('Open customer debts and the store\'s debt cap').nullable()
+}),
+  "onboarding": zod.object({
+  "data": zod.object({
+  "steps": zod.array(zod.object({
+  "id": zod.enum(['first_product', 'whatsapp_sender', 'delivery_methods', 'store_live']),
+  "status": zod.enum(['done', 'todo', 'not_available']),
+  "reason": zod.enum(['paused', 'platform']).optional().describe('Why a store_live step is still to do. paused means the owner can renew the plan; platform means only the platform can open the store.')
+})),
+  "done": zod.boolean()
+}).optional()
+}).nullable(),
+  "errors": zod.array(zod.enum(['summary', 'signals', 'agedHolds', 'sales', 'moneyPlaces.cashBox', 'moneyPlaces.bank', 'moneyPlaces.couriers', 'moneyPlaces.debts', 'onboarding'])).describe('The sections that failed to load (not the ones the caller may not read)')
+})
+
+
+/**
  * Computed in SQL (get_dashboard_summary) and shaped by buildDashboardSummaryResponse. The payload is documented loosely here.
  * @summary Dashboard KPIs and chart series for a period
  */
@@ -3200,7 +3268,7 @@ export const GetDashboardSummaryQueryParams = zod.object({
   "view": zod.enum(['today']).optional().describe('\"today\" answers only kpis.pendingCurrent and recentOrders (the Today screen)')
 })
 
-export const GetDashboardSummaryResponse = zod.record(zod.string(), zod.unknown())
+export const GetDashboardSummaryResponse = zod.record(zod.string(), zod.unknown()).describe('Dashboard KPIs and chart series, documented loosely')
 
 
 /**
