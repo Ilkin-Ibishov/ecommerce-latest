@@ -35,14 +35,23 @@ export function runDataInvariants(when) {
   console.log(runPgTap("supabase/invariants"));
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  // Both checks run, so one CI failure shows both reports.
+// Runs every check even if an earlier one throws, so one failure shows all reports.
+export function runAllChecks(checks) {
   const failures = [];
-  for (const check of [() => verifyIntegrity(PROJECT_ID, "the test suites"), () => runDataInvariants("the test suites")]) {
+  for (const check of checks) {
     try { check(); } catch (err) { failures.push(err.message || String(err)); }
   }
-  if (failures.length) {
-    console.error(failures.join("\n\n"));
+  if (failures.length) throw new Error(failures.join("\n\n"));
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    runAllChecks([
+      () => verifyIntegrity(PROJECT_ID, "the test suites"),
+      () => runDataInvariants("the test suites"),
+    ]);
+  } catch (err) {
+    console.error(err.message || String(err));
     process.exitCode = 1;
   }
 }
