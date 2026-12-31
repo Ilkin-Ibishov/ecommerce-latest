@@ -88,7 +88,6 @@ export const config: AppConfig & {
   get devLoginPhones() { return getConfig().devLoginPhones; },
   get otpStoreDailyCap() { return getConfig().otpStoreDailyCap; },
   get trialDays() { return getConfig().trialDays; },
-  get rbacRoleEditor() { return getConfig().rbacRoleEditor; },
   get messagingCredentialsKey() { return getConfig().messagingCredentialsKey; },
   get ultramsgInstance() { return getConfig().ultramsgInstance; },
   get ultramsgToken() { return getConfig().ultramsgToken; },

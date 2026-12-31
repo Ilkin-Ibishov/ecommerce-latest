@@ -249,7 +249,6 @@ export default {
       missing_permission: "Bunun üçün icazəniz yoxdur. Rolunuz dəyişmiş ola bilər: səhifəni yeniləyin.",
       owner_only: "Bunu yalnız mağaza sahibi edə bilər.",
       forbidden: "Bu əməl üçün komanda üzvü olmalısınız.",
-      feature_off: "Rol redaktoru bu mağaza üçün hələ açılmayıb.",
       role_limit_reached: "Ən çox 20 rol ola bilər. Yenisini yaratmaq üçün istifadə olunmayan rolu silin.",
       role_name_taken: "Bu adda rol artıq var. Başqa ad seçin.",
       role_is_default: "Əsas rol silinə bilməz. Yeni satıcılar bu rolu alır.",

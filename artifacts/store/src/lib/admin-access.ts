@@ -15,15 +15,10 @@ export interface StoreRoleRef {
   name: string;
 }
 
-export interface AdminFeatures {
-  role_editor: boolean;
-}
-
 export interface AdminAccess {
   role: TeamRole | null;
   storeRole: StoreRoleRef | null;
   permissions: readonly Permission[];
-  features: AdminFeatures;
   /** True when GET /admin/me is missing (old API): the menu keeps today's role-based surface. */
   legacy: boolean;
 }
@@ -44,9 +39,7 @@ export const LEGACY_HIDDEN_FOR_STAFF: readonly string[] = [
   "/admin/receipts", "/admin/suppliers", "/admin/categories", "/admin/comments",
 ];
 
-export const NO_FEATURES: AdminFeatures = { role_editor: false };
-
-export const NO_ACCESS: AdminAccess = { role: null, storeRole: null, permissions: [], features: NO_FEATURES, legacy: false };
+export const NO_ACCESS: AdminAccess = { role: null, storeRole: null, permissions: [], legacy: false };
 
 /** Today's behaviour from users.role alone (old API, or no admin session context). */
 export function legacyAccess(role: string | null): AdminAccess {
@@ -61,7 +54,6 @@ export function accessFromSession(body: unknown): AdminAccess | null {
   const me = body as Record<string, unknown>;
   if (me.role !== "admin" && me.role !== "staff") return null;
   const storeRole = me.store_role as Partial<StoreRoleRef> | null | undefined;
-  const features = me.features as Partial<AdminFeatures> | null | undefined;
   return {
     role: me.role,
     storeRole: storeRole && typeof storeRole.id === "string"
@@ -70,7 +62,6 @@ export function accessFromSession(body: unknown): AdminAccess | null {
     permissions: me.role === "admin"
       ? PERMISSIONS
       : PERMISSIONS.filter((p) => Array.isArray(me.permissions) && me.permissions.includes(p)),
-    features: { role_editor: features?.role_editor === true },
     legacy: false,
   };
 }
@@ -95,7 +86,6 @@ export function sameAccess(a: AdminAccess, b: AdminAccess): boolean {
     && a.legacy === b.legacy
     && a.storeRole?.id === b.storeRole?.id
     && a.storeRole?.name === b.storeRole?.name
-    && a.features.role_editor === b.features.role_editor
     && a.permissions.length === b.permissions.length
     && a.permissions.every((p) => b.permissions.includes(p));
 }

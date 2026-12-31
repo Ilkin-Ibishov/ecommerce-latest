@@ -4961,7 +4961,7 @@ paths:
       summary: The signed-in team member's role, store role and permission keys
       description: >-
         #538 (rbac-v1.md §13.1). The owner gets every key; an employee the keys of their store role. Read on every
-        request, so a changed role shows on the next call. features.role_editor reflects RBAC_ROLE_EDITOR (§14.3).
+        request, so a changed role shows on the next call.
       responses:
         "200":
           description: Session
@@ -5030,8 +5030,7 @@ paths:
       tags: [users]
       summary: The store's roles with their keys and members
       description: >-
-        #542 (rbac-v1.md §13.2, §14.3). Needs employees.view. The default role comes first. When the role editor is
-        off for the store (RBAC_ROLE_EDITOR) only the default role is listed, so the role picker offers only it.
+        #542 (rbac-v1.md §13.2). Needs employees.view. The default role comes first.
       responses:
         "200":
           description: Store roles
@@ -5052,7 +5051,7 @@ paths:
       tags: [users]
       summary: Create a store role from a template or from another role
       description: >-
-        #542 (rbac-v1.md §13.2, §8.1; S3, S16, S27). Owner only, and only when the role editor is on for the store.
+        #542 (rbac-v1.md §13.2, §8.1; S3, S16, S27). Owner only.
         Give exactly one of template_key and source_role_id. A store has at most 20 roles. Audited in the database
         (create_store_role).
       requestBody:
@@ -5080,12 +5079,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "404":
-          description: feature_off (the role editor is off for this store, §14.3)
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: role_limit_reached (20 roles), or role_name_taken
           content:
@@ -5098,7 +5091,7 @@ paths:
       tags: [users]
       summary: Save a store role's name, description and permission keys
       description: >-
-        #542 (rbac-v1.md §13.2, §8.1; S20, S45). Owner only, role editor on. The key set must be closed: every key's
+        #542 (rbac-v1.md §13.2, §8.1; S20, S45). Owner only. The key set must be closed: every key's
         required key is in the set; the server never adds one. The answer lists the keys added and removed and how
         many members the role has, for the confirmation of S20. Audited in the database (update_store_role).
       parameters:
@@ -5134,7 +5127,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: feature_off, or not_found
+          description: not_found
           content:
             application/json:
               schema:
@@ -5156,7 +5149,7 @@ paths:
       tags: [users]
       summary: Delete a store role that has no members
       description: >-
-        #542 (rbac-v1.md §13.2, §8.1; S15, S33). Owner only, role editor on. The default role and a role with members
+        #542 (rbac-v1.md §13.2, §8.1; S15, S33). Owner only. The default role and a role with members
         stay (the refusal names the members). The database keeps the deleted role's name and keys in audit_log
         (delete_store_role).
       parameters:
@@ -5176,7 +5169,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: feature_off, or not_found
+          description: not_found
           content:
             application/json:
               schema:
@@ -10562,19 +10555,11 @@ components:
           description: Permission keys (lib/common/src/permissions.ts); the owner gets all of them.
           items:
             type: string
-        features:
-          type: object
-          properties:
-            role_editor:
-              type: boolean
-          required:
-            - role_editor
       required:
         - role
         - user_id
         - store_role
         - permissions
-        - features
     UserRole:
       type: string
       enum: [customer, staff, courier, admin]

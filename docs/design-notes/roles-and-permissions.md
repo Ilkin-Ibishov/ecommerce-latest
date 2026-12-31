@@ -77,13 +77,12 @@ Every action that waits for approval and its decision, every owner-only action, 
 every store role created, edited or deleted (with its name and keys, S33) writes one audit row: who, what, before and
 after, when. Kept as long as the store exists.
 
-## 6. Rollout (the owner's step)
+## 6. Rollout
 
-Permission checks are always on. Only the role editor (create, edit, delete roles) is switched by the API variable
-`RBAC_ROLE_EDITOR`: `off` (default), `all`, or store ids separated by commas (S39). While it is off for a store, every
-employee keeps the default role. Opening it is the owner's ops step: 2–3 pilot stores first, then `all` (S40). Once a
-store has a custom role, only forward fixes: reverting the API, database-function or RLS phases would make every
-employee a full seller again (S40, spec §14.2). Send §7 to sellers when the permission-based menu goes live.
+Permission checks and the role editor are on in every store (Ilkin 2026-12-31: the `RBAC_ROLE_EDITOR` rollout flag of
+S39 was removed before any shop went live). Once a store has a custom role, only forward fixes: reverting the API,
+database-function or RLS phases would make every employee a full seller again (S40, spec §14.2). The permission-based
+menu is live; the owner may send §7 to sellers.
 
 ## 7. Release note for sellers (BA-1)
 
@@ -98,7 +97,7 @@ RU: «Здравствуйте! В админ-панели обновилось 
 «Поставщики», Товары → «Категории», Клиенты → «Отзывы». Ваши права не изменились, эти разделы просто теперь видны в
 меню. В меню также появится число новых заказов и непроверенных отзывов. Если есть вопросы, напишите мне.»
 
-If the owner does not want this, once the role editor is on they remove `reviews.moderate` (hides Reviews) or
+If the owner does not want this, they remove `reviews.moderate` (hides Reviews) or
 `stock.manage` (no receiving, supplier or category edits; hides Categories) from their Satıcı role.
 
 ## 8. Decided after the v1 QA (2026-12-21)
@@ -121,8 +120,6 @@ as a shop owner"); the owner may veto any line. The QA report is kept outside th
   names roles.
 - **A blank or over-long role name** gets 400 `invalid_input` from the API (OpenAPI limits 1–60); the database CHECK
   (`23514`) is only reached by a direct call, which the browser cannot make. No change.
-- **With the role editor flag off** the Roles tab shows the default role only, also when custom roles from an earlier
-  "on" still apply. Rare (S40 is forward-only); showing them read-only is v1.1.
 - **Making someone the owner** is stopped by `ST044` (one owner per store), not by a §11 code. Kept: owner transfer is
   its own flow, not team management.
 - **16 tables still grant browser writes with no write policy** (`audit_log`, `counter_sales`, `stock_movements`,

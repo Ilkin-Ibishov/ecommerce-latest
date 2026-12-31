@@ -1,5 +1,5 @@
 import type { Permission } from "@workspace/common";
-import { NO_ACCESS, NO_FEATURES, legacyAccess, type AdminAccess } from "@/lib/admin-access";
+import { NO_ACCESS, legacyAccess, type AdminAccess } from "@/lib/admin-access";
 import { roleState, type AdminRoleState } from "@/lib/admin-role-state";
 
 /**
@@ -14,7 +14,7 @@ export function adminRoleFor(
   const access: AdminAccess = role === null
     ? NO_ACCESS
     : opts.permissions && role === "staff"
-      ? { role, storeRole: { id: "role-1", name: "Rol" }, permissions: opts.permissions, features: NO_FEATURES, legacy: false }
+      ? { role, storeRole: { id: "role-1", name: "Rol" }, permissions: opts.permissions, legacy: false }
       : legacyAccess(role);
   return roleState(access, opts.userId ?? null, opts.loading ?? false);
 }

@@ -1,6 +1,6 @@
 import type { Permission } from "@workspace/common";
 import {
-  hasPermission, isOwner, permits, type AdminAccess, type AdminFeatures, type StoreRoleRef,
+  hasPermission, isOwner, permits, type AdminAccess, type StoreRoleRef,
 } from "@/lib/admin-access";
 
 export type AdminUserRole = "admin" | "staff" | "courier" | "customer" | null;
@@ -14,7 +14,6 @@ export interface AdminRoleState {
   userId: string | null;
   storeRole: StoreRoleRef | null;
   permissions: readonly Permission[];
-  features: AdminFeatures;
   /** GET /admin/me is missing (old API): the screens keep today's role-based view. */
   legacy: boolean;
   /** The store owner: every key, plus the owner-only screens of §4.4. */
@@ -31,7 +30,6 @@ export function roleState(access: AdminAccess, userId: string | null, loading: b
     userId,
     storeRole: access.storeRole,
     permissions: access.permissions,
-    features: access.features,
     legacy: access.legacy,
     isOwner: isOwner(access),
     can: (permission) => hasPermission(access, permission),

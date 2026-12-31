@@ -1,5 +1,5 @@
 import type { Permission } from "@workspace/common";
-import { NO_FEATURES, type AdminAccess } from "@/lib/admin-access";
+import type { AdminAccess } from "@/lib/admin-access";
 import { fill } from "@/lib/i18n/fill";
 import { SENSITIVE_KEYS } from "@/lib/team/permission-catalog";
 import { MODULES, visibleModules } from "@/pages/admin/admin-layout/modules";
@@ -30,7 +30,7 @@ export interface SeenModule {
 }
 
 export function accessFor(keys: readonly Permission[]): AdminAccess {
-  return { role: "staff", storeRole: null, permissions: keys, features: NO_FEATURES, legacy: false };
+  return { role: "staff", storeRole: null, permissions: keys, legacy: false };
 }
 
 export function roleBrief(keys: readonly Permission[]): RoleBrief {

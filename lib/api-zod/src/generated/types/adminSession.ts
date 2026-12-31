@@ -5,7 +5,6 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { AdminSessionFeatures } from './adminSessionFeatures';
 import type { AdminSessionRole } from './adminSessionRole';
 import type { AdminSessionStoreRole } from './adminSessionStoreRole';
 
@@ -19,5 +18,4 @@ export interface AdminSession {
   store_role: AdminSessionStoreRole;
   /** Permission keys (lib/common/src/permissions.ts); the owner gets all of them. */
   permissions: string[];
-  features: AdminSessionFeatures;
 }

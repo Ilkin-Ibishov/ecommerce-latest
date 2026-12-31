@@ -62,7 +62,6 @@ export const EnvSchema = z.object({
   DEV_LOGIN_PHONES: optStr.transform((v) => v ?? ""),
   OTP_STORE_DAILY_CAP: PositiveIntDefault300Schema,
   TRIAL_DAYS: optStr,
-  RBAC_ROLE_EDITOR: trimmedStr,
   MESSAGING_CREDENTIALS_KEY: optStr,
   ULTRAMSG_INSTANCE: optStr.transform((v) => v ?? ""),
   ULTRAMSG_TOKEN: optStr.transform((v) => v ?? ""),
@@ -108,7 +107,6 @@ export interface AppConfig {
   readonly devLoginPhones: string;
   readonly otpStoreDailyCap: number;
   readonly trialDays: string | undefined;
-  readonly rbacRoleEditor: string;
   readonly messagingCredentialsKey: string | undefined;
   readonly ultramsgInstance: string;
   readonly ultramsgToken: string;
@@ -161,7 +159,6 @@ export function parseConfig(raw: Record<string, string | undefined>): AppConfig 
     devLoginPhones: e.DEV_LOGIN_PHONES,
     otpStoreDailyCap: e.OTP_STORE_DAILY_CAP,
     trialDays: e.TRIAL_DAYS,
-    rbacRoleEditor: e.RBAC_ROLE_EDITOR,
     messagingCredentialsKey: e.MESSAGING_CREDENTIALS_KEY,
     ultramsgInstance: e.ULTRAMSG_INSTANCE,
     ultramsgToken: e.ULTRAMSG_TOKEN,

@@ -15,7 +15,7 @@ const TEAM_CODES = [
   "missing_permission", "owner_only", "forbidden", "role_limit_reached", "role_name_taken", "role_is_default", "role_in_use",
   "target_not_staff", "courier_has_open_work", "till_open", "unknown_permission", "invalid_permission_set", "invalid_role",
   "invalid_source", "cannot_change_own_role", "target_stronger_than_actor", "cannot_assign_stronger_role",
-  "target_manages_employees", "invite_rate_limited", "feature_off",
+  "target_manages_employees", "invite_rate_limited",
   // the team routes' own (users.ts, team-members.ts) and the plan seat limit (ST152, S17)
   "plan_limit_reached", "already_staff", "invalid_phone", "phone_reserved", "messaging_unavailable", "not_found",
   "cannot_demote_admin", "cannot_demote_self", "invalid_input", "network",

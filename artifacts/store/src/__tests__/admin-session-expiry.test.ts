@@ -77,7 +77,7 @@ beforeEach(() => {
     }
     if (url.includes("/admin/me")) {
       // #541: the owner's session (rbac-v1.md §13.1).
-      return new Response(JSON.stringify({ role: "admin", user_id: "admin-1", store_role: null, permissions: [], features: { role_editor: false } }), { status: 200, headers: { "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ role: "admin", user_id: "admin-1", store_role: null, permissions: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json" } });
   });
@@ -221,7 +221,7 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
     resolveRole({ data: { role: "admin" }, error: null });
     resolveMe(
       new Response(
-        JSON.stringify({ role: "admin", user_id: "admin-fast", store_role: null, permissions: [], features: { role_editor: false } }),
+        JSON.stringify({ role: "admin", user_id: "admin-fast", store_role: null, permissions: [] }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       ),
     );

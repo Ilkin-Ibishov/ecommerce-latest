@@ -18,7 +18,7 @@ interface Props {
   open: boolean;
   onClose: () => void;
   onCreated: (invite: "sent" | "failed" | null) => void;
-  /** #542: the store roles the picker offers (only the default role while the role editor is off, §14.3). */
+  /** #542: the store roles the picker offers. */
   roles?: readonly StoreRole[];
   /** #542: who adds; a holder of employees.manage may give only roles within their own keys (§11.2 rule 4). */
   actor?: Actor;
