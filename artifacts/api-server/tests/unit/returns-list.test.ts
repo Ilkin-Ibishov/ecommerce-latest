@@ -142,7 +142,8 @@ describe("GET /admin/returns paging and search (#354)", () => {
     const bySale = await invokeGet({ q: "#125" });
     expect(bySale.status).toBe(200);
     expect(spiesSale.counter_sales.eq).toContainEqual(["sale_number", 125]);
-    expect(spiesSale.orders.eq).toContainEqual(["order_number", 125]);
+    // Order numbers start at 1001 (parseOrderNumberSearch), so a small receipt number never queries orders.
+    expect(spiesSale.orders).toBeUndefined();
     expect(spiesSale.customer_returns.or).toContainEqual(["sale_id.in.(sale-125)"]);
 
     const spiesOrder: Record<string, SpyLog> = {};
@@ -158,7 +159,31 @@ describe("GET /admin/returns paging and search (#354)", () => {
     );
     const byOrder = await invokeGet({ q: "1001" });
     expect(byOrder.status).toBe(200);
+    expect(spiesOrder.orders.eq).toContainEqual(["order_number", 1001]);
     expect(spiesOrder.customer_returns.or).toContainEqual(["order_id.in.(ord-1001)"]);
+  });
+
+  it("matches a full uuid against the order and the sale", async () => {
+    const spies: Record<string, SpyLog> = {};
+    mocks.adminFromSpy.mockImplementation(makeChain({ customer_returns: { data: [], count: 0 } }, spies));
+    const id = "3F2C1A00-1111-4222-8333-444455556666";
+    expect((await invokeGet({ q: id })).status).toBe(200);
+    const lower = id.toLowerCase();
+    expect(spies.customer_returns.or).toContainEqual([`order_id.eq.${lower},sale_id.eq.${lower}`]);
+    expect(spies.counter_sales).toBeUndefined();
+  });
+
+  it("an 8-digit search is both a number and an old short order code", async () => {
+    const spies: Record<string, SpyLog> = {};
+    mocks.adminFromSpy.mockImplementation(
+      makeChain({ counter_sales: { data: [] }, orders: { data: [] }, customer_returns: { data: [], count: 0 } }, spies),
+    );
+    expect((await invokeGet({ q: "12345678" })).status).toBe(200);
+    expect(spies.counter_sales.eq).toContainEqual(["sale_number", 12345678]);
+    expect(spies.orders.eq).toContainEqual(["order_number", 12345678]);
+    expect(spies.customer_returns.or).toContainEqual([
+      "and(order_id.gte.12345678-0000-0000-0000-000000000000,order_id.lte.12345678-ffff-ffff-ffff-ffffffffffff)",
+    ]);
   });
 
   it("supports 8-char hex short order IDs and returns empty for unmatched or non-matching queries", async () => {
@@ -166,8 +191,9 @@ describe("GET /admin/returns paging and search (#354)", () => {
     mocks.adminFromSpy.mockImplementation(makeChain({ customer_returns: { data: [], count: 0 } }, spiesHex));
     const hexRes = await invokeGet({ q: "#3F2C1A00" });
     expect(hexRes.status).toBe(200);
-    expect(spiesHex.customer_returns.gte).toContainEqual(["order_id", "3f2c1a00-0000-0000-0000-000000000000"]);
-    expect(spiesHex.customer_returns.lte).toContainEqual(["order_id", "3f2c1a00-ffff-ffff-ffff-ffffffffffff"]);
+    expect(spiesHex.customer_returns.or).toContainEqual([
+      "and(order_id.gte.3f2c1a00-0000-0000-0000-000000000000,order_id.lte.3f2c1a00-ffff-ffff-ffff-ffffffffffff)",
+    ]);
 
     mocks.adminFromSpy.mockClear();
     const nonNumeric = await invokeGet({ q: "not-a-number" });

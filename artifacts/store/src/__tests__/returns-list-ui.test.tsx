@@ -131,6 +131,24 @@ describe("ReturnsPage paging and search (#354)", () => {
     expect(screen.getAllByText("Done").length).toBeGreaterThanOrEqual(2);
   });
 
+  it("a search started on an explicit tab from the URL also spans every status", async () => {
+    mocks.adminJson.mockImplementation(async (url: string) => {
+      const qs = new URL(url, "http://local").searchParams;
+      if (qs.get("q") === "#125" && !qs.has("status")) {
+        return { items: [makeReturn(9, { status: "posted", sale_number: 125 })], total: 1 };
+      }
+      return { items: [makeReturn(1, { status: "rejected" })], total: 1 };
+    });
+
+    renderPage("status=rejected");
+    await screen.findByText("Return #101");
+    expect(String(mocks.adminJson.mock.calls[0][0])).toContain("status=rejected");
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "#125" } });
+    await screen.findByText("Return #109");
+    expect(screen.getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("persists selected status tab and page in the URL across reloads", async () => {
     mocks.adminJson.mockImplementation(async (url: string) => {
       const qs = new URL(url, "http://local").searchParams;

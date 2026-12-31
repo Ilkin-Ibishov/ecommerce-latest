@@ -24,7 +24,7 @@ export {
   normalizeAzPhone,
   validateAzPhone,
 } from "./phone";
-export { escapeIlike, quotePostgrestValue } from "./postgrest";
+export { escapeIlike, quotePostgrestValue, uuidPrefixOrClause, uuidPrefixRange } from "./postgrest";
 export { DEFAULT_STORE_ID } from "./store-id";
 export { orderLabel, orderNo, parseOrderNumberSearch, type OrderLike } from "./order-label";
 export {

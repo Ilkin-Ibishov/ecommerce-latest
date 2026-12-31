@@ -6682,7 +6682,7 @@ export const FixCourierOrderPinResponse = zod.object({
 
 
 /**
- * S11. The owner sees every return; a seller sees the returns they recorded. `status` filters (waiting returns are `needs_owner`); `q` matches receipt number (`sale_number`) or order number (`order_number`).
+ * S11. The owner sees every return; a seller sees the returns they recorded. `status` filters (waiting returns are `needs_owner`); `q` matches a receipt number (`sale_number`), an order number (`order_number`), a full order or sale id, or an order's 8-character short code.
  * @summary Customer returns, newest first
  */
 export const listCustomerReturnsQueryLimitDefault = 50;

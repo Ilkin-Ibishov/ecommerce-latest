@@ -15,6 +15,7 @@ import { sendDbError } from "../../lib/db-error";
 import { readIdempotencyKey } from "../../lib/idempotency";
 import { parsePaginationQuery } from "../../lib/pagination";
 import { param, UUID_RE } from "../../lib/param";
+import { returnSearchFilter } from "../../lib/return-search";
 import { orderNumbersById } from "../../lib/order-number";
 import { variantTitle } from "../../lib/variant-title";
 
@@ -173,42 +174,6 @@ router.post("/admin/returns", requireTeam, guard("POST /admin/returns"), async (
   res.status(201).json(ret);
 });
 
-type ReturnSearchFilter =
-  | { kind: "or"; value: string }
-  | { kind: "orderHex"; hex: string };
-
-async function resolveReturnSearchFilter(
-  admin: NonNullable<Request["admin"]>,
-  searchTerm: string,
-): Promise<{ ok: true; filter: ReturnSearchFilter | null } | { ok: false; error: unknown }> {
-  const cleaned = searchTerm.replace(/^#\s*/, "");
-  if (/^\d{1,15}$/.test(cleaned)) {
-    const num = Number.parseInt(cleaned, 10);
-    if (!Number.isSafeInteger(num) || num <= 0) return { ok: true, filter: null };
-    const [salesRes, ordersRes] = await Promise.all([
-      admin.from("counter_sales").select("id").eq("sale_number", num).limit(50),
-      admin.from("orders").select("id").eq("order_number", num).limit(50),
-    ]);
-    if (salesRes.error) return { ok: false, error: salesRes.error };
-    if (ordersRes.error) return { ok: false, error: ordersRes.error };
-    const clauses: string[] = [];
-    const saleIds = (salesRes.data ?? []).map((s) => s.id).filter(Boolean);
-    if (saleIds.length > 0) clauses.push(`sale_id.in.(${saleIds.join(",")})`);
-    const orderIds = (ordersRes.data ?? []).map((o) => o.id).filter(Boolean);
-    if (orderIds.length > 0) clauses.push(`order_id.in.(${orderIds.join(",")})`);
-    return { ok: true, filter: clauses.length > 0 ? { kind: "or", value: clauses.join(",") } : null };
-  }
-  if (UUID_RE.test(cleaned)) {
-    const id = cleaned.toLowerCase();
-    return { ok: true, filter: { kind: "or", value: `order_id.eq.${id},sale_id.eq.${id}` } };
-  }
-  // Matches order_id only; counter_sales receipt numbers (sale_number) are numeric and handled above.
-  if (/^[0-9a-f]{8}$/i.test(cleaned)) {
-    return { ok: true, filter: { kind: "orderHex", hex: cleaned.toLowerCase() } };
-  }
-  return { ok: true, filter: null };
-}
-
 router.get("/admin/returns", requireTeam, guard("GET /admin/returns"), async (req: Request, res: Response): Promise<void> => {
   const paging = parsePaginationQuery(req.query);
   if (!paging.ok) {
@@ -221,12 +186,11 @@ router.get("/admin/returns", requireTeam, guard("GET /admin/returns"), async (re
     return;
   }
   const { limit, offset, q } = paging.data;
-  const searchTerm = q || (typeof req.query.search === "string" ? req.query.search.trim() : "");
   const admin = req.admin!;
 
-  let searchFilter: ReturnSearchFilter | null = null;
-  if (searchTerm) {
-    const resolved = await resolveReturnSearchFilter(admin, searchTerm);
+  let searchFilter: string | null = null;
+  if (q) {
+    const resolved = await returnSearchFilter(admin, q);
     if (!resolved.ok) {
       sendDbError(req, res, resolved.error, { logMessage: "Failed to search returns" });
       return;
@@ -244,16 +208,7 @@ router.get("/admin/returns", requireTeam, guard("GET /admin/returns"), async (re
   if (statusParsed.data) query = query.eq("status", statusParsed.data);
   // Without refunds.approve a caller sees the returns they recorded (rules §1, #538 §4.3).
   if (!can(req, "refunds.approve")) query = query.eq("created_by", req.user!.id);
-
-  if (searchFilter) {
-    if (searchFilter.kind === "or") {
-      query = query.or(searchFilter.value);
-    } else {
-      query = query
-        .gte("order_id", `${searchFilter.hex}-0000-0000-0000-000000000000`)
-        .lte("order_id", `${searchFilter.hex}-ffff-ffff-ffff-ffffffffffff`);
-    }
-  }
+  if (searchFilter) query = query.or(searchFilter);
 
   const { data, count, error } = await query
     .order("created_at", { ascending: false })
