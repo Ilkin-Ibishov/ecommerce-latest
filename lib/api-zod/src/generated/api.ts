@@ -3553,7 +3553,7 @@ export const ListStoreRolesResponse = zod.array(ListStoreRolesResponseItem)
 
 
 /**
- * #542 (rbac-v1.md §13.2, §8.1; S3, S16, S27). Owner only, and only when the role editor is on for the store. Give exactly one of template_key and source_role_id. A store has at most 20 roles. Audited in the database (create_store_role).
+ * #542 (rbac-v1.md §13.2, §8.1; S3, S16, S27). Owner only. Give exactly one of template_key and source_role_id. A store has at most 20 roles. Audited in the database (create_store_role).
  * @summary Create a store role from a template or from another role
  */
 export const createStoreRoleBodyNameMax = 60;
@@ -3571,7 +3571,7 @@ export const CreateStoreRoleBody = zod.object({
 
 
 /**
- * #542 (rbac-v1.md §13.2, §8.1; S20, S45). Owner only, role editor on. The key set must be closed: every key's required key is in the set; the server never adds one. The answer lists the keys added and removed and how many members the role has, for the confirmation of S20. Audited in the database (update_store_role).
+ * #542 (rbac-v1.md §13.2, §8.1; S20, S45). Owner only. The key set must be closed: every key's required key is in the set; the server never adds one. The answer lists the keys added and removed and how many members the role has, for the confirmation of S20. Audited in the database (update_store_role).
  * @summary Save a store role's name, description and permission keys
  */
 export const SaveStoreRoleParams = zod.object({
@@ -3600,7 +3600,7 @@ export const SaveStoreRoleResponse = zod.object({
 
 
 /**
- * #542 (rbac-v1.md §13.2, §8.1; S15, S33). Owner only, role editor on. The default role and a role with members stay (the refusal names the members). The database keeps the deleted role's name and keys in audit_log (delete_store_role).
+ * #542 (rbac-v1.md §13.2, §8.1; S15, S33). Owner only. The default role and a role with members stay (the refusal names the members). The database keeps the deleted role's name and keys in audit_log (delete_store_role).
  * @summary Delete a store role that has no members
  */
 export const DeleteStoreRoleParams = zod.object({

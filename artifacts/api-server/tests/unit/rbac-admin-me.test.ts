@@ -1,8 +1,8 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Request, Response, NextFunction } from "express";
 import { PERMISSIONS } from "@workspace/common";
 
-/** #538 (rbac-v1.md §13.1, §14.3): GET /admin/me and the role editor flag. */
+/** #538 (rbac-v1.md §13.1): GET /admin/me. */
 const h = vi.hoisted(() => ({
   session: { role: "staff" as "admin" | "staff", keys: ["stock.view", "counter.view"] as string[], storeRole: null as unknown },
 }));

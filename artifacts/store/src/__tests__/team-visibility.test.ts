@@ -81,7 +81,7 @@ describe("#542 §11.2 member rules for a holder of employees.manage", () => {
     expect(pickerOptions(t, ownerActor, roles, { value: "" }).map((o) => o.disabled)).toEqual([true, false, false, false, false]);
   });
 
-  it("flag off: the picker lists the default role and keeps a member's current role", () => {
+  it("keeps a member's current role missing from the list", () => {
     const onlyDefault = [storeRole("def", TEMPLATES.seller, { is_default: true })];
     const options = pickerOptions(t, { isOwner: true, userId: "o", permissions: PERMISSIONS }, onlyDefault, { value: "custom", name: "Marketoloq" });
     expect(options.map((o) => o.value)).toEqual(["custom", "def", "courier"]);

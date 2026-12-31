@@ -7,7 +7,7 @@ import { readPermissionCatalog, readRoleTemplates } from "../../lib/rbac-catalog
 import { loadStoreRoles, sendRoleDbError } from "../../lib/store-roles";
 
 /**
- * #542 (docs/design-notes/rbac-v1.md §13.2, §8.1, §11.1, §14.3; S3, S15, S16, S20, S27, S33, S45): the permission
+ * #542 (docs/design-notes/rbac-v1.md §13.2, §8.1, §11.1; S3, S15, S16, S20, S27, S33, S45): the permission
  * catalog, the role templates and the store's own roles. Reads need employees.view. Creating, saving and deleting a
  * role is the owner's (S3; the registry says OWNER and the database functions check it again with RB002); the editor
  * is open in every store (#543: the RBAC_ROLE_EDITOR rollout flag was removed before launch). The database functions

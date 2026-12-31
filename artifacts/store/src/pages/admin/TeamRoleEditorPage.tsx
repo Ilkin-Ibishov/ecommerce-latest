@@ -27,8 +27,8 @@ import { useStoreRoles } from "@/pages/admin/team/useStoreRoles";
 const NAME_PROBLEM = { empty: "Admin.Team.nameEmpty", too_long: "Admin.Team.nameTooLong", taken: "Admin.Team.nameTaken" } as const;
 
 /**
- * #542 (rbac-v1.md §8.1, §13.2, §14.3; S3, S16, S20, S25, S45; mockup "Rolun redaktəsi"): one role's permissions. The
- * owner edits while the role editor is on; everyone else with employees.view reads. A new role is created from a
+ * #542 (rbac-v1.md §8.1, §13.2; S3, S16, S20, S25, S45; mockup "Rolun redaktəsi"): one role's permissions. The
+ * owner edits (S3); everyone else with employees.view reads. A new role is created from a
  * template or another role, then saved with the edited keys. Saving a role with members first shows who is affected
  * and what changes (S20). On a phone the save bar stays at the bottom (S25).
  */
