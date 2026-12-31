@@ -150,7 +150,7 @@ describe("CheckoutPage and the cart's gift choice (#913)", () => {
 
   it("does not use the buyer's own saved address for a gift chosen in the cart", async () => {
     const own = { id: "a-1", label: null, city: null, address_line: "Buyer St 1", is_default: true, last_used_at: "2026-12-30T10:00:00Z",
-      lat: null, lng: null };
+      lat: 40.4, lng: 49.8 };
     const base = fetchMock.getMockImplementation()!;
     fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
       String(url).endsWith("/profile/addresses") ? { ok: true, status: 200, json: async () => [own] } as never : base(url, init));
@@ -163,6 +163,14 @@ describe("CheckoutPage and the cart's gift choice (#913)", () => {
       await screen.findByRole("switch", { name: "StoreBuy.gift.switch" });
       await new Promise((r) => setTimeout(r, 50));
       expect((document.querySelector("#checkout-address") as HTMLInputElement).value).toBe("");
+      fireEvent.change(screen.getByLabelText(/StoreBuy\.gift\.recipientName/), { target: { value: "Leyla" } });
+      fireEvent.change(screen.getByLabelText(/StoreBuy\.gift\.recipientPhone/), { target: { value: "050 555 66 77" } });
+      type("#checkout-address", "Nizami 3");
+      fireEvent.submit(document.querySelector("#checkout-form")!);
+      await screen.findByText("Checkout.orderAccepted");
+      const body = JSON.parse(String(fetchMock.mock.calls.find(([url]) => String(url).endsWith("/orders"))?.[1]?.body ?? "{}"));
+      expect(body.customer_address_id).toBeUndefined();
+      expect(body.delivery_location).toBeUndefined();
     } finally {
       fetchMock.mockImplementation(base);
     }

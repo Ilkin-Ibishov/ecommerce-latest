@@ -130,12 +130,14 @@ export default function CheckoutPage({ locale }: { locale: string }) {
 
   // #287, #913: a gift goes to someone else, so the buyer's own saved address is not its address. When the gift turns
   // on (here, in the cart before the page opened, or once the shop's settings arrive), a picked saved address is let go
-  // with its text; one the buyer picks afterwards stays. The default above is not filled in while it is on.
+  // with its text, details and map pin; one the buyer picks afterwards stays. The default above is not filled in while it is on.
   const giftWasOn = useRef(false);
   useEffect(() => {
     if (asGift && !giftWasOn.current && addressBook.savedId) {
       addressBook.detach();
       setForm((f) => ({ ...f, delivery_address: "" }));
+      setDetails(Object.fromEntries(ADDRESS_DETAIL_KEYS.map((k) => [k, ""])) as AddressDetails);
+      setPin(null);
     }
     giftWasOn.current = asGift;
   }, [asGift, addressBook.savedId]);
