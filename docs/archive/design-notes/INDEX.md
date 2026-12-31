@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-83 files. The subject column is the file's own first sentence, so a
+84 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -13,6 +13,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`admin-today-one-request.md`](admin-today-one-request.md) | Admin Today screen: one request instead of ten | Owner's request in chat: make the admin faster. | 6 KB |
 | [`agent-context-modularization.md`](agent-context-modularization.md) | Design note — agent context modularization | Written 2026-11-17. Research task, no implementation. | 15 KB |
 | [`api-free-host-migration.md`](api-free-host-migration.md) | Move the API off Railway to a free host (issue #172) | Kept as a record only; nothing below was cut over. | 5 KB |
+| [`api-on-workers.md`](api-on-workers.md) | Design note: API on Cloudflare Workers (spike #877) | Can `artifacts/api-server` run as a Cloudflare Worker instead of on Railway, and is it worth it? | 6 KB |
 | [`audit-log-reliability.md`](audit-log-reliability.md) | Audit log: lines that cannot be lost (#656) | `runCashRpc`, receipts, stocktakes and till void/withdraw/approve. | 2 KB |
 | [`barcode-camera-scanning.md`](barcode-camera-scanning.md) | Barcode Camera Scanning, Lookup, and In-Store Labels (#411) | (no prose) | 2 KB |
 | [`bundles.md`](bundles.md) | Bundles (gift boxes): model, rules and worked numbers | stock; preparing is its own process). | 9 KB |
