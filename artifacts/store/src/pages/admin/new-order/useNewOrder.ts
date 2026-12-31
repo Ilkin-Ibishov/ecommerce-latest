@@ -35,6 +35,11 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
     setPhoneState(next);
     setPhoneError(null);
   };
+  // #930: an earlier customer picked in the search fills both fields at once.
+  const pickCustomer = (customer: { name: string; phone: string }) => {
+    setName(customer.name);
+    setPhone(customer.phone);
+  };
   const [address, setAddress] = useState("");
   // #500: building, entrance, floor, apartment and landmark (optional).
   const [details, setDetails] = useState<AddressDetails>(EMPTY_ADDRESS_DETAILS);
@@ -151,7 +156,7 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
   };
 
   return {
-    source, setSource, name, setName, phone, setPhone, phoneError, address, setAddress, details, setDetails, pin, setPin, notes, setNotes,
+    source, setSource, name, setName, phone, setPhone, pickCustomer, phoneError, address, setAddress, details, setDetails, pin, setPin, notes, setNotes,
     delivery, setWay, setCity, setMethodId, setTime, method: delivery.method, windowInput, setWindowInput,
     lines, setLines, subtotal, serverTotals, saving, error, submit,
   };
