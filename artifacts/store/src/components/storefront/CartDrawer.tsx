@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { CartLine } from "./cart/CartLine";
 import { CartPromo, type AppliedPromo } from "./cart/CartPromo";
 import { FreeDeliveryBar } from "./cart/FreeDeliveryBar";
+import { CartGiftSwitch } from "./cart/CartGiftSwitch";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { dButtonVariants } from "@/components/ui/button";
@@ -221,6 +222,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
             />
 
             <div className="space-y-3 px-5 pt-2">
+              <CartGiftSwitch />
               {promo && promoCheck.fresh && (
                 <div className="space-y-1.5 text-sm tabular">
                   <div className="flex justify-between text-muted-foreground">

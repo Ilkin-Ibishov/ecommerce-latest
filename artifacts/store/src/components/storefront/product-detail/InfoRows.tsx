@@ -15,7 +15,7 @@ function Row({ dot, children }: { dot: string; children: ReactNode }) {
   );
 }
 
-/** Design D delivery and return rows under the buy button (Product board). */
+/** Design D delivery, gift (#913, only with the gift module on) and return rows under the buy button (Product board). */
 export function InfoRows({ locale }: { locale: string }) {
   const { t } = useI18n();
   const { settings } = useSettings();
@@ -28,6 +28,12 @@ export function InfoRows({ locale }: { locale: string }) {
         <span className="font-semibold">{t("StoreBrowse.product.payTitle")}</span>{" "}
         <span className="text-text-2">{t("StoreBrowse.product.payBody")}</span>
       </Row>
+      {settings.gift?.enabled && (
+        <Row dot="bg-primary">
+          <span className="font-semibold">{t("StoreBrowse.product.giftTitle")}</span>{" "}
+          <span className="text-text-2">{t("StoreBrowse.product.giftBody")}</span>
+        </Row>
+      )}
       {freeDelivery && (
         <Row dot="bg-foreground">
           <span className="text-text-2">{fill(t("StoreBrowse.product.freeDelivery"), { amount: formatAmount(threshold) })}</span>

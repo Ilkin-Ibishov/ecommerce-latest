@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { CheckoutSection } from "@/components/storefront/checkout/CheckoutSection";
 import { CheckoutGiftBlock } from "@/components/storefront/checkout/CheckoutGiftBlock";
 import { EMPTY_GIFT, giftBody, giftErrors, giftPrepaid, type GiftForm } from "@/lib/checkout-gift";
+import { readGiftIntent, setGiftIntent } from "@/lib/cart/gift-intent";
 import { CheckoutSummary } from "@/components/storefront/checkout/CheckoutSummary";
 import { CheckoutCoupon } from "@/components/storefront/checkout/CheckoutCoupon";
 import { CheckoutSubmit } from "@/components/storefront/checkout/CheckoutSubmit";
@@ -107,7 +108,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     if (!delivery.loading) setDeliveryReady(true);
   }, [delivery.loading]);
   // #287: "send as a gift", when the shop has the module on; a gift is always delivered, never picked up.
-  const [gift, setGift] = useState<GiftForm>(EMPTY_GIFT);
+  // #913: it starts on when the buyer chose it in the cart; the two switches are one choice (lib/cart/gift-intent).
+  const [gift, setGift] = useState<GiftForm>(() => ({ ...EMPTY_GIFT, on: readGiftIntent() }));
   const giftOffered = Boolean(settings.gift?.enabled) && !isPickup;
   const asGift = giftOffered && gift.on;
   const prepaid = giftPrepaid(asGift, gift, settings.gift);
@@ -124,7 +126,21 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     setForm((f) => ({ ...f, delivery_address: a.address_line }));
     setDetails(Object.fromEntries(ADDRESS_DETAIL_KEYS.map((k) => [k, a[k] ?? ""])) as AddressDetails);
     setPin(a.lat != null && a.lng != null ? { lat: a.lat, lng: a.lng, source: "pin" } : null);
-  }, () => !form.delivery_address.trim() && !methodId, draft.savedAddressId);
+  }, () => !form.delivery_address.trim() && !methodId && !asGift, draft.savedAddressId);
+
+  // #287, #913: a gift goes to someone else, so the buyer's own saved address is not its address. When the gift turns
+  // on (here, in the cart before the page opened, or once the shop's settings arrive), a picked saved address is let go
+  // with its text, details and map pin; one the buyer picks afterwards stays. The default above is not filled in while it is on.
+  const giftWasOn = useRef(false);
+  useEffect(() => {
+    if (asGift && !giftWasOn.current && addressBook.savedId) {
+      addressBook.detach();
+      setForm((f) => ({ ...f, delivery_address: "" }));
+      setDetails(Object.fromEntries(ADDRESS_DETAIL_KEYS.map((k) => [k, ""])) as AddressDetails);
+      setPin(null);
+    }
+    giftWasOn.current = asGift;
+  }, [asGift, addressBook.savedId]);
 
   // Persist the draft so a language switch or a reload does not lose data. Not after the order: the profile of someone
   // who signed in with it (#588) arrives late and would write the finished draft back.
@@ -360,6 +376,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       setPlacedFee(data.delivery_fee ?? null);
       setPlacedDiscount(discountAmount);
       setPlacedGiftPayer(asGift ? (prepaid ? "sender" : "recipient") : null);
+      setGiftIntent(false);
       setPlacedPhone(typeof data.customer_phone === "string" && data.customer_phone ? data.customer_phone : effectivePhone);
       setPlacedItems(items.map((item) => ({ ...item })));
       captureEvent("order_placed", {
@@ -558,11 +575,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                 <CheckoutGiftBlock value={gift} recipientCanPay={Boolean(settings.gift?.recipient_can_pay)}
                   buyerName={form.customer_name} errors={fieldErrors}
                   onChange={(next) => {
-                    // The buyer's own saved address is not the recipient's: switching to a gift starts it empty.
-                    if (next.on && !gift.on && addressBook.savedId) {
-                      addressBook.detach();
-                      setForm((f) => ({ ...f, delivery_address: "" }));
-                    }
+                    if (next.on !== gift.on) setGiftIntent(next.on);
                     setGift(next);
                     setFieldErrors((e) => ({ ...e, gift_recipient_name: "", gift_recipient_phone: "" }));
                   }} />

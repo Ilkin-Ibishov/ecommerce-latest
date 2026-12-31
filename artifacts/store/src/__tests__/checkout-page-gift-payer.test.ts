@@ -55,8 +55,9 @@ vi.mock("@/lib/supabase/client", () => ({ createClient: () => m.supabase }));
 vi.mock("@/hooks/use-toast", () => ({ toastCouponApplied: vi.fn(), toast: vi.fn() }));
 
 import CheckoutPage from "@/pages/storefront/CheckoutPage";
+import { readGiftIntent, setGiftIntent } from "@/lib/cart/gift-intent";
 
-const fetchMock = vi.fn(async (url: string) => {
+const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
   const path = String(url).replace(/^.*\/api/, "");
   if (path === "/products/prices") return { ok: true, status: 200, json: async () => ({ "prod-1": { price: 50, available: 10 } }) };
   if (path === "/profile/addresses") return { ok: true, status: 200, json: async () => [] };
@@ -125,5 +126,67 @@ describe("CheckoutPage after an order", () => {
     await placeGiftOrder("sender", client);
     expect(client.getQueryState(["storefront", "availability", "prod-1"])?.isInvalidated).toBe(true);
     expect(client.getQueryState(["storefront", "home-shelves"])?.isInvalidated).toBe(true);
+  });
+});
+
+describe("CheckoutPage and the cart's gift choice (#913)", () => {
+  const renderCheckout = () =>
+    render(React.createElement(QueryClientProvider, { client: new QueryClient(), children: React.createElement(CheckoutPage, { locale: "az" }) }));
+
+  it("opens with the gift block on when the buyer chose it in the cart", async () => {
+    setGiftIntent(true);
+    renderCheckout();
+    const sw = await screen.findByRole("switch", { name: "StoreBuy.gift.switch" });
+    expect(sw.getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByLabelText(/StoreBuy\.gift\.recipientName/)).toBeTruthy();
+  });
+
+  it("turning the gift off at checkout turns the cart's choice off too", async () => {
+    setGiftIntent(true);
+    renderCheckout();
+    fireEvent.click(await screen.findByRole("switch", { name: "StoreBuy.gift.switch" }));
+    expect(readGiftIntent()).toBe(false);
+  });
+
+  it("does not use the buyer's own saved address for a gift chosen in the cart", async () => {
+    const own = { id: "a-1", label: null, city: null, address_line: "Buyer St 1", is_default: true, last_used_at: "2026-12-30T10:00:00Z",
+      lat: 40.4, lng: 49.8 };
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+      String(url).endsWith("/profile/addresses") ? { ok: true, status: 200, json: async () => [own] } as never : base(url, init));
+    try {
+      renderCheckout();
+      await screen.findByDisplayValue("Buyer St 1"); // an ordinary order takes the default address
+      cleanup();
+      setGiftIntent(true);
+      renderCheckout();
+      await screen.findByRole("switch", { name: "StoreBuy.gift.switch" });
+      await new Promise((r) => setTimeout(r, 50));
+      expect((document.querySelector("#checkout-address") as HTMLInputElement).value).toBe("");
+      fireEvent.change(screen.getByLabelText(/StoreBuy\.gift\.recipientName/), { target: { value: "Leyla" } });
+      fireEvent.change(screen.getByLabelText(/StoreBuy\.gift\.recipientPhone/), { target: { value: "050 555 66 77" } });
+      type("#checkout-address", "Nizami 3");
+      fireEvent.submit(document.querySelector("#checkout-form")!);
+      await screen.findByText("Checkout.orderAccepted");
+      const body = JSON.parse(String(fetchMock.mock.calls.find(([url]) => String(url).endsWith("/orders"))?.[1]?.body ?? "{}"));
+      expect(body.customer_address_id).toBeUndefined();
+      expect(body.delivery_location).toBeUndefined();
+    } finally {
+      fetchMock.mockImplementation(base);
+    }
+  });
+
+  it("clears the choice once the order is placed", async () => {
+    setGiftIntent(true);
+    renderCheckout();
+    await screen.findByRole("switch", { name: "StoreBuy.gift.switch" });
+    fireEvent.change(screen.getByLabelText(/StoreBuy\.gift\.recipientName/), { target: { value: "Leyla" } });
+    fireEvent.change(screen.getByLabelText(/StoreBuy\.gift\.recipientPhone/), { target: { value: "050 555 66 77" } });
+    type("#checkout-address", "Nizami 3");
+    fireEvent.submit(document.querySelector("#checkout-form")!);
+    await screen.findByText("Checkout.orderAccepted");
+    expect(readGiftIntent()).toBe(false);
+    const body = JSON.parse(String(fetchMock.mock.calls.find(([url]) => String(url).endsWith("/orders"))?.[1]?.body ?? "{}"));
+    expect(body.gift?.recipient_name).toBe("Leyla");
   });
 });
