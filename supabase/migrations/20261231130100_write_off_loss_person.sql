@@ -4,6 +4,9 @@
 -- refund row was written; reverse_counter_debt_entry refuses (ST092) to reverse a write-off once a return of the
 -- customer's debt sales posted after it, so the pick does not move later. With no such write-off (none found), the
 -- line stays on whoever posted the return, as before. Only the line's person changes: amounts and days stay.
+-- Limit: when two people wrote off debt for one customer, the newest of them gets the line even if oldest-first
+-- matching used the other's write-off for this sale. Only the person differs, never a total; only the owner writes debt
+-- off today (§5).
 -- Source: 20261228150000_write_off_return.sql (its latest definition). money_summary has no person and is unchanged.
 -- Signature, SECURITY DEFINER, search_path, owner and grants unchanged. The same on an empty database and on one with
 -- rows.
