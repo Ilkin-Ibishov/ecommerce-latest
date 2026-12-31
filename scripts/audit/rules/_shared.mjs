@@ -37,7 +37,8 @@ export const LEDGER_ALLOWLIST = [
 ];
 
 // Every `import … from '…'` statement (one line or several) and side-effect `import '…'`, as [start, end) offsets.
-const IMPORT_STATEMENT = /^[ \t]*import\b(?:[^;'"`]|'[^']*'|"[^"]*")*?(?:\bfrom\s*)?['"][^'"]*['"][ \t]*;?/gm;
+// `import(` is a dynamic import (an expression), so it is never taken for a statement.
+const IMPORT_STATEMENT = /^[ \t]*import(?=[\s{*'"])(?!\s*\()(?:[^;'"`]|'[^']*'|"[^"]*")*?(?:\bfrom\s*)?['"][^'"]*['"][ \t]*;?/gm;
 
 /**
  * The source with every import statement blanked to spaces, newlines kept, so line numbers stay. A rule that looks
@@ -46,3 +47,37 @@ const IMPORT_STATEMENT = /^[ \t]*import\b(?:[^;'"`]|'[^']*'|"[^"]*")*?(?:\bfrom\
 export function blankImports(text) {
   return text.replace(IMPORT_STATEMENT, (m) => m.replace(/[^\n]/g, ' '));
 }
+
+/**
+ * The source with every `//` and block comment blanked to spaces, newlines kept. Strings and template literals are
+ * left as they are, so "https://…" stays code. Rules then never read commented-out code as code, and never miss code
+ * that follows a block comment on the same line (#910 review).
+ */
+export function blankComments(text) {
+  let out = '';
+  let quote = null;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quote) {
+      out += ch;
+      if (ch === '\\') { out += text[i + 1] ?? ''; i++; } else if (ch === quote) quote = null;
+    } else if (ch === "'" || ch === '"' || ch === '`') {
+      quote = ch;
+      out += ch;
+    } else if (ch === '/' && text[i + 1] === '/') {
+      while (i < text.length && text[i] !== '\n') { out += ' '; i++; }
+      if (i < text.length) out += '\n';
+    } else if (ch === '/' && text[i + 1] === '*') {
+      const end = text.indexOf('*/', i + 2);
+      const stop = end === -1 ? text.length : end + 2;
+      out += text.slice(i, stop).replace(/[^\n]/g, ' ');
+      i = stop - 1;
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+/** Imports and comments blanked: what a rule reads as code. */
+export const codeOnly = (text) => blankImports(blankComments(text));

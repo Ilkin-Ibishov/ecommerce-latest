@@ -67,14 +67,23 @@ describe("no-role-name-checks: API routes", () => {
     ["an aliased import", 'import { requireTeam, isOwner as owner } from "../../middlewares/requireTeam";\nif (!owner(req)) return;\n', ROUTE, "fixture.ts:1"],
     ["a bare reference", "const f = isOwner;\n", ROUTE, "fixture.ts:1"],
     ["an alias in an allowlisted file", 'import {\n  isOwner as o,\n} from "../../middlewares/requireTeam";\nconst owner = o(req);\n', INBOX, "inbox.ts:2"],
+    ["an alias split over lines", 'import {\n  isOwner\n  as o,\n} from "../../middlewares/requireTeam";\nconst owner = o(req);\n', INBOX, "inbox.ts:2"],
+    ["a quoted alias", 'import { "isOwner" as o } from "../../middlewares/requireTeam";\n', ROUTE, "fixture.ts:1"],
   ])("holds %s of isOwner to the allowlist too (#910)", (_name, code, file, where) => {
     expectFail(run({ [file]: code }), where);
   });
 
-  it("passes an import of isOwner that is only called in an allowlisted file (#910)", () => {
+  it("passes an import of isOwner that is only called in an allowlisted file, and isOwner as a field or a word (#910)", () => {
     expectOk(run({
-      [INBOX]: 'import {\n  can,\n  isOwner,\n} from "../../middlewares/requireTeam";\nconst owner = isOwner(req);\n',
-      [ROUTE]: 'import { can, isOwner } from "../../middlewares/requireTeam";\n',
+      [INBOX]: 'import {\n  can,\n  isOwner,\n} from "../../middlewares/requireTeam";\nconst owner = isOwner(req);\nconst o2 = isOwner?.(req);\n',
+      [ROUTE]: [
+        'import { can, isOwner } from "../../middlewares/requireTeam";',
+        "res.json({ isOwner: true });",
+        "const a = row.isOwner;",
+        "type T = { isOwner: boolean };",
+        'log.info("isOwner is gone");',
+        "// const f = isOwner;",
+      ].join("\n") + "\n",
     }));
   });
 

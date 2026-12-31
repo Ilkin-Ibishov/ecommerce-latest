@@ -76,6 +76,9 @@ describe("S6 till payments", () => {
       { open_debt: 10, cap_enabled: true, cap_amount: null },
       { cap_enabled: true, cap_amount: 1000 },
       { open_debt: "x", cap_enabled: true, cap_amount: 1000 },
+      { open_debt: 10, cap_enabled: true, cap_amount: "  " },
+      { open_debt: 10, cap_enabled: true, cap_amount: true },
+      { open_debt: 10, cap_enabled: "true", cap_amount: 1000 },
     ]) expect(parseStoreDebtCap(body)).toBeNull();
   });
 });

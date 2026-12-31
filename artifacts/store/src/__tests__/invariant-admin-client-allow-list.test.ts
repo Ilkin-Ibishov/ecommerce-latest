@@ -69,6 +69,11 @@ describe("admin-client-allow-list", () => {
     ["an exported arrow wrapper", "export const platformDb = () => getAdminSupabase(PLATFORM_SCOPE) as any;\n", "plan-io.ts:1"],
     ["a local wrapper exported later", "const db = () => getAdminSupabase(PLATFORM_SCOPE);\nexport { db as platformDb };\n", "plan-io.ts:2"],
     ["a wrapper exported as default", "function db() {\n  return getAdminSupabase(PLATFORM_SCOPE);\n}\nexport default db;\n", "plan-io.ts:4"],
+    ["a local that the export returns", "export function db() {\n  const c = getAdminSupabase(PLATFORM_SCOPE);\n  return c;\n}\n", "plan-io.ts:2"],
+    ["an awaited return", "export async function db() {\n  return await getAdminSupabase(PLATFORM_SCOPE);\n}\n", "plan-io.ts:2"],
+    ["a return inside a branch", "export function db(x) {\n  if (x) {\n    return getAdminSupabase(PLATFORM_SCOPE);\n  }\n  return null;\n}\n", "plan-io.ts:3"],
+    ["a memo", "let cached;\nexport function db() {\n  return (cached ??= getAdminSupabase(PLATFORM_SCOPE));\n}\n", "plan-io.ts:3"],
+    ["an exported object field", "export const api = { db: () => getAdminSupabase(PLATFORM_SCOPE) };\n", "plan-io.ts:1"],
   ])("fails on %s in a platform file (#910)", (_name, code, where) => {
     expectFail(run({ [`${API}/lib/platform/plan-io.ts`]: code }), 1, where);
   });
@@ -80,10 +85,22 @@ describe("admin-client-allow-list", () => {
         "const db = () => getAdminSupabase(PLATFORM_SCOPE);",
         'export async function a() {\n  const admin = getAdminSupabase(PLATFORM_SCOPE);\n  return admin.from("x");\n}',
         'export async function b() {\n  return getAdminSupabase(PLATFORM_SCOPE)\n    .from("y");\n}',
-        'export async function c() {\n  return (getAdminSupabase(PLATFORM_SCOPE) as any).rpc("z");\n}',
+        'export async function c() {\n  return (getAdminSupabase(PLATFORM_SCOPE) as unknown as Rpc).rpc("z");\n}',
+        'export async function d() {\n  return getAdminSupabase(PLATFORM_SCOPE)?.from("x");\n}',
+        'export async function e() {\n  return getAdminSupabase(PLATFORM_SCOPE) // all stores\n    .from("x");\n}',
+        "export const LIMIT = 50;\n// const z = getAdminSupabase(PLATFORM_SCOPE);",
+        'const w = getAdminSupabase(\n  PLATFORM_SCOPE,\n).from("q");',
       ].join("\n") + "\n",
-      [ALLOWED]: 'import {\n  PLATFORM_SCOPE,\n} from "./service-scope";\n',
+      [ALLOWED]: 'import {\n  PLATFORM_SCOPE,\n} from "./service-scope";\nconst u = "https://example.test"; // getAdminSupabase()\n',
     }));
+  });
+
+  it.each([
+    ["a quoted alias", 'import { "PLATFORM_SCOPE" as P } from "./service-scope";\nconst db = getAdminSupabase(P);\n', "otp.ts:1"],
+    ["code after a block comment", "/* x */ const db = getAdminSupabase(PLATFORM_SCOPE);\n", "otp.ts:1"],
+    ["code after a dynamic import", "import(mod).then(() => 1)\nconst db = getAdminSupabase(PLATFORM_SCOPE)\n", "otp.ts:2"],
+  ])("fails on %s in a file off the platform list (#910 review)", (_name, code, where) => {
+    expectFail(run({ [ALLOWED]: code }), 1, where);
   });
 
   it("fails on a getAdminSupabase call in a file that is on no list", () => {

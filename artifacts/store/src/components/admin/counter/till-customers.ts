@@ -1,5 +1,6 @@
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
+import { toAmount } from "@/lib/format-money";
 
 // A till customer with the debt figures counter_customer_debts returns (S6 design note §3).
 export interface TillCustomer {
@@ -55,12 +56,8 @@ export interface StoreDebtCap {
   cap_amount: number;
 }
 
-/** A money field as a number, or null when it is missing or not a number. */
-function moneyOrNull(v: unknown): number | null {
-  if (v == null || v === "") return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-}
+/** A money field as a number, or null when it is missing or not a plain decimal (toAmount refuses "", "x", 1e3). */
+const moneyOrNull = (v: unknown): number | null => (typeof v === "number" || typeof v === "string" ? toAmount(v) : null);
 
 /** The cap as the API sent it, or null when a field is missing: the till then warns about no cap, never a made-up one (#891, #910). */
 export function parseStoreDebtCap(d: unknown): StoreDebtCap | null {
