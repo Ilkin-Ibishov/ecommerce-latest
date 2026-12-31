@@ -89,6 +89,7 @@ export default {
       'artifacts/api-server/src/routes/seo.ts', // host to store lookup, then every query filters by that store id
       'artifacts/api-server/src/lib/store-origins.ts', // store_domains lookup for CORS
       'artifacts/api-server/src/lib/messaging-credentials.ts', // server-only table: store_api has no grants on messaging_credentials
+      'artifacts/api-server/src/lib/messaging-credentials-write.ts', // moved out of lib/messaging-credentials.ts (#914): server-only table, store_api has no grants on messaging_credentials
       'artifacts/api-server/src/lib/whatsapp.ts', // reads the sending store's name and phone by explicit store_id
       'artifacts/api-server/src/routes/public-signup.ts', // creates stores: platform route, no store context
       'artifacts/api-server/src/routes/store-metrics.ts',
