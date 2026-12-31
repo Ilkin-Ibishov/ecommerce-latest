@@ -31,5 +31,5 @@ Frontend events carry `surface` (`landing` | `storefront` | `admin` | `platform`
 | `admin_counter_sale_completed` | `useCounterSale.ts` | `status`, `payment_count`, `line_count` |
 | `store_signed_up` / `plan_invoice_paid` | `public-signup.ts`, `plan-invoices.ts` | `store_id`, `status` / `plan_id`, `amount` |
 | `otp_requested` / `otp_failed` | `routes/auth.ts` | `store_id`, `stage` (`request` \| `verify`), `reason` |
-| `order_created` / `order_status_changed` | `orders.ts`, `admin/orders.ts` | `store_id`, `channel`, `delivery_type`, `item_count`, `total_amount`, `from_status`, `to_status` |
+| `order_created` / `order_status_changed` | `orders.ts`, `admin/orders-status-effects.ts` | `store_id`, `channel`, `delivery_type`, `item_count`, `total_amount`, `from_status`, `to_status` |
 | `counter_sale_completed` / `product_created` | `counter-sales.ts`, `products-create.ts` | `store_id`, `payment_method`, `item_count`, `total_amount` / `has_variants`, `track_stock` |

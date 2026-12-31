@@ -1,9 +1,14 @@
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { getAdminSupabase } from "./supabase";
-import { UUID_RE } from "./param";
 import { logger } from "./logger";
 import { config } from "./config";
 import { evolutionConfigured } from "./evolution-client";
+import {
+  decryptToken,
+  encryptionConfigured,
+  fromBytea,
+  type Credentials,
+  type Provider,
+} from "./messaging-credentials-core";
 
 /**
  * Per-store WhatsApp credentials (Evolution API v2 + legacy UltraMsg).
@@ -11,39 +16,30 @@ import { evolutionConfigured } from "./evolution-client";
  * in memory for each send, and never returned by any route or written to a log.
  */
 
-export type Provider = "evolution" | "ultramsg";
-export type EvolutionStatus = "connecting" | "connected" | "disconnected" | "error";
-
-export type Credentials = {
-  provider: Provider;
-  instanceId: string;
-  token: string;
-  source: "store" | "platform";
-};
-
-const KEY_VERSION = 1;
-
-export const evolutionInstanceId = (storeId: string): string => `store_${storeId}`;
-/** The store an Evolution instance belongs to (the inverse of evolutionInstanceId); null for any other name. */
-export const storeIdOfEvolutionInstance = (instanceId: string): string | null => {
-  const id = instanceId.startsWith("store_") ? instanceId.slice("store_".length) : "";
-  return UUID_RE.test(id) ? id : null;
-};
+// One import path for every caller (and for tests that mock it): the shared core and the writes live in their own
+// modules (#914).
+export {
+  decryptToken,
+  encryptToken,
+  encryptionConfigured,
+  evolutionInstanceId,
+  storeIdOfEvolutionInstance,
+  type Credentials,
+  type EvolutionStatus,
+  type Provider,
+} from "./messaging-credentials-core";
+export {
+  deleteCredentials,
+  saveCredentials,
+  saveEvolutionCredentials,
+  updateEvolutionConnectionState,
+} from "./messaging-credentials-write";
 
 export function resolveEvolutionWebhookUrl(): string {
   if (config.evolutionWebhookUrl) return config.evolutionWebhookUrl;
   const base = config.publicApiUrl?.trim().replace(/\/+$/, "");
   return base ? `${base}/api/webhooks/evolution` : "";
 }
-
-function key(): Buffer | null {
-  const raw = config.messagingCredentialsKey;
-  if (!raw) return null;
-  const buf = Buffer.from(raw, "base64");
-  return buf.length === 32 ? buf : null;
-}
-
-export const encryptionConfigured = (): boolean => key() !== null;
 
 /** Shared readiness predicate used by both GET /settings/whatsapp and POST /connect. */
 export function evolutionReady(): boolean {
@@ -54,27 +50,6 @@ export function evolutionReady(): boolean {
       encryptionConfigured(),
   );
 }
-
-export function encryptToken(token: string): { ciphertext: Buffer; iv: Buffer; tag: Buffer } {
-  const k = key();
-  if (!k) throw new Error("MESSAGING_CREDENTIALS_KEY is not set (32 random bytes, base64)");
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", k, iv);
-  const ciphertext = Buffer.concat([cipher.update(token, "utf8"), cipher.final()]);
-  return { ciphertext, iv, tag: cipher.getAuthTag() };
-}
-
-export function decryptToken(ciphertext: Buffer, iv: Buffer, tag: Buffer): string {
-  const k = key();
-  if (!k) throw new Error("MESSAGING_CREDENTIALS_KEY is not set");
-  const d = createDecipheriv("aes-256-gcm", k, iv);
-  d.setAuthTag(tag);
-  return Buffer.concat([d.update(ciphertext), d.final()]).toString("utf8");
-}
-
-const fromBytea = (v: unknown): Buffer =>
-  Buffer.isBuffer(v) ? v : Buffer.from(String(v).replace(/^\\x/, ""), "hex");
-const toBytea = (b: Buffer): string => `\\x${b.toString("hex")}`;
 
 /** Platform credentials: Evolution platform instance first, else UltraMsg env fallback, else null. */
 export function platformCredentials(): Credentials | null {
@@ -103,7 +78,7 @@ export async function resolveCredentials(storeId: string): Promise<Credentials |
         .eq("status", "connected")
         .maybeSingle();
       if (error) logger.warn({ err: error, storeId }, "Failed to read Evolution credentials");
-      if (evo && key()) {
+      if (evo && encryptionConfigured()) {
         const tok = decryptToken(fromBytea(evo.token_ciphertext), fromBytea(evo.token_iv), fromBytea(evo.token_tag));
         return { provider: "evolution", instanceId: evo.instance_id, token: tok || config.evolutionApiKey, source: "store" };
       }
@@ -120,7 +95,7 @@ export async function resolveCredentials(storeId: string): Promise<Credentials |
       .eq("provider", "ultramsg")
       .maybeSingle();
     if (error) logger.warn({ err: error, storeId }, "Failed to read UltraMsg credentials");
-    if (um && key()) {
+    if (um && encryptionConfigured()) {
       return {
         provider: "ultramsg",
         instanceId: um.instance_id,
@@ -179,98 +154,6 @@ export async function hasEvolutionCredentials(storeId: string): Promise<boolean>
     .from("messaging_credentials").select("instance_id").eq("store_id", storeId).eq("provider", "evolution").maybeSingle();
   if (error) throw new Error(error.message);
   return Boolean(data);
-}
-
-export async function saveCredentials(
-  storeId: string,
-  input: { instanceId: string; token: string; senderPhone?: string | null; updatedBy: string },
-): Promise<void> {
-  const { ciphertext, iv, tag } = encryptToken(input.token);
-  const now = new Date().toISOString();
-  const { error } = await (getAdminSupabase(storeId) as any).from("messaging_credentials").upsert(
-    {
-      store_id: storeId, provider: "ultramsg", instance_id: input.instanceId,
-      token_ciphertext: toBytea(ciphertext), token_iv: toBytea(iv), token_tag: toBytea(tag),
-      key_version: KEY_VERSION, token_last4: input.token.slice(-4),
-      sender_phone: input.senderPhone ?? null, status: "connected",
-      last_checked_at: now, updated_by: input.updatedBy, updated_at: now,
-    },
-    { onConflict: "store_id,provider" },
-  );
-  if (error) throw new Error(error.message);
-}
-
-export async function saveEvolutionCredentials(
-  storeId: string,
-  input: { token: string; status: EvolutionStatus; senderPhone?: string | null; updatedBy: string },
-): Promise<void> {
-  const now = new Date().toISOString();
-  const db = getAdminSupabase(storeId) as any;
-
-  if (!input.token) {
-    let q = db.from("messaging_credentials")
-      .update({
-        status: input.status,
-        ...(input.status === "connecting" ? { sender_phone: input.senderPhone ?? null } : {}),
-        last_checked_at: now, updated_by: input.updatedBy, updated_at: now,
-      })
-      .eq("store_id", storeId).eq("provider", "evolution");
-    // Do not regress an already-connected instance back to connecting on a race.
-    if (input.status === "connecting") q = q.neq("status", "connected");
-    const { data, error } = await q.select("store_id").maybeSingle();
-    if (error) throw new Error(error.message);
-    if (data) return;
-    if (input.status === "connecting") {
-      const { data: current, error: curErr } = await db
-        .from("messaging_credentials").select("status").eq("store_id", storeId).eq("provider", "evolution").maybeSingle();
-      if (curErr) throw new Error(curErr.message);
-      if (current?.status === "connected") return;
-    }
-    throw new Error("evolution_token_missing");
-  }
-
-  const { ciphertext, iv, tag } = encryptToken(input.token);
-  const { error } = await db.from("messaging_credentials").upsert(
-    {
-      store_id: storeId, provider: "evolution", instance_id: evolutionInstanceId(storeId),
-      token_ciphertext: toBytea(ciphertext), token_iv: toBytea(iv), token_tag: toBytea(tag),
-      key_version: KEY_VERSION, token_last4: input.token.slice(-4),
-      sender_phone: input.senderPhone ?? null, status: input.status,
-      last_checked_at: now, updated_by: input.updatedBy, updated_at: now,
-    },
-    { onConflict: "store_id,provider" },
-  );
-  if (error) throw new Error(error.message);
-}
-
-/** `storeId` is storeIdOfEvolutionInstance(instanceId), parsed once by the webhook (#904). */
-export async function updateEvolutionConnectionState(
-  storeId: string,
-  instanceId: string,
-  update: { status: EvolutionStatus; senderPhone?: string | null },
-): Promise<boolean> {
-  const now = new Date().toISOString();
-  let query = (getAdminSupabase(storeId) as any)
-    .from("messaging_credentials")
-    .update({
-      status: update.status, last_checked_at: now, updated_at: now,
-      ...(update.senderPhone ? { sender_phone: update.senderPhone } : {}),
-    })
-    .eq("store_id", storeId).eq("provider", "evolution").eq("instance_id", instanceId);
-  if (update.status === "connecting") {
-    query = query.neq("status", "connected");
-  }
-  const { data, error } = await query.select("store_id").maybeSingle();
-  if (error) throw new Error(error.message);
-  return Boolean(data);
-}
-
-export async function deleteCredentials(storeId: string, provider?: Provider): Promise<void> {
-  let query = (getAdminSupabase(storeId) as any)
-    .from("messaging_credentials").delete().eq("store_id", storeId);
-  if (provider) query = query.eq("provider", provider);
-  const { error } = await query;
-  if (error) throw new Error(error.message);
 }
 
 export type UltraMsgVerdict = "ok" | "invalid" | "unreachable";
