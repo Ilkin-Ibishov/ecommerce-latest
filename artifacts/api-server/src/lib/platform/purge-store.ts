@@ -66,7 +66,7 @@ async function removeAuthUsers(db: Db, storeId: string): Promise<number> {
   return ids.length;
 }
 
-export async function purgeSharedStore(storeId: string, db: Db = getAdminSupabase()): Promise<PurgeSummary> {
+export async function purgeSharedStore(storeId: string, db: Db = getAdminSupabase(storeId)): Promise<PurgeSummary> {
   if (storeId === DEFAULT_STORE_ID) throw new Error("the default store cannot be purged");
   const { data, error } = await (db as any).rpc("purge_store_data", { p_store_id: storeId });
   if (error) throw new Error(`purge_store_data: ${error.message}`);

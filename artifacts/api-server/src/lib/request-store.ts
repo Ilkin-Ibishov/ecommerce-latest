@@ -2,6 +2,7 @@ import { UUID_RE as UUID } from "./param";
 import { config } from "./config";
 import type { Request } from "express";
 import { getAdminSupabase } from "./supabase";
+import { PLATFORM_SCOPE } from "./service-scope";
 import { DEFAULT_STORE_ID } from "@workspace/common";
 
 /** The first store; the column default in `20261206130100_t1_add_store_id_columns.sql`. */
@@ -43,7 +44,7 @@ export async function resolveRequestStore(
   }
   const host = requestHostname(req);
   if (!HOSTNAME.test(host)) return null;
-  const { data, error } = await getAdminSupabase()
+  const { data, error } = await getAdminSupabase(PLATFORM_SCOPE)
     .from("store_domains")
     .select("store_id, verified_at, stores!inner(status)")
     .ilike("hostname", host)
@@ -58,7 +59,7 @@ export async function resolveRequestStore(
  * owner is working on. The admin always lives at /admin on the store's own site.
  */
 export async function storeAdminUrl(req: Pick<Request, "headers">, storeId: string): Promise<string> {
-  const { data } = await getAdminSupabase()
+  const { data } = await getAdminSupabase(storeId)
     .from("store_domains")
     .select("hostname")
     .eq("store_id", storeId)

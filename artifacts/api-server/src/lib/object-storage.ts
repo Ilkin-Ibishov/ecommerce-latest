@@ -1,5 +1,6 @@
 import { UUID_RE } from "./param";
 import { getAdminSupabase } from "./supabase";
+import { PLATFORM_SCOPE } from "./service-scope";
 import { config } from "./config";
 import { createR2Client, type R2Client } from "./r2-client";
 import { parseOwnedStorageObject, type OwnedStorageObject } from "./storage-path";
@@ -40,7 +41,7 @@ export async function uploadObject(params: {
     return r2.putObject(params.key, params.body, params.contentType);
   }
 
-  const supabase = getAdminSupabase();
+  const supabase = getAdminSupabase(PLATFORM_SCOPE);
   if (params.supabaseBucket === "product-images" && !ensuredProductImagesBucket) {
     const { data: buckets } = await supabase.storage.listBuckets();
     if (!buckets?.find((b) => b.name === params.supabaseBucket)) {
@@ -69,7 +70,7 @@ export async function deleteOwnedObjectByUrl(url: string, storeId: string): Prom
     return true;
   }
 
-  const supabase = getAdminSupabase();
+  const supabase = getAdminSupabase(PLATFORM_SCOPE);
   const { error } = await supabase.storage.from(owned.bucket).remove([owned.path]);
   if (error) {
     throw new Error(`Failed to delete storage object: ${error.message}`);

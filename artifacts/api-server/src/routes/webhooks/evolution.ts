@@ -4,11 +4,10 @@ import { z } from "zod";
 import { config } from "../../lib/config";
 import { reportError } from "../../lib/observability";
 import {
+  storeIdOfEvolutionInstance,
   updateEvolutionConnectionState,
   type EvolutionStatus,
 } from "../../lib/messaging-credentials";
-
-const STORE_INSTANCE_RE = /^store_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const WebhookBodySchema = z.object({
   event: z.string().min(1),
@@ -86,7 +85,7 @@ export async function evolutionWebhookHandler(req: Request, res: Response): Prom
     ? config.evolutionWebhookSecret
     : deriveWebhookSecret(instance, config.evolutionWebhookSecret);
   if (!verifyWebhookSecret(provided, expectedSecret) && !verifyWebhookSecret(provided, config.evolutionWebhookSecret)) {
-    req.log?.warn?.({ instance: STORE_INSTANCE_RE.test(instance) || isPlatform ? instance : "unknown" }, "Evolution webhook rejected: invalid secret");
+    req.log?.warn?.({ instance: storeIdOfEvolutionInstance(instance) || isPlatform ? instance : "unknown" }, "Evolution webhook rejected: invalid secret");
     res.status(401).json({ error: "unauthorized" });
     return;
   }
@@ -114,7 +113,7 @@ export async function evolutionWebhookHandler(req: Request, res: Response): Prom
     return;
   }
 
-  if (!STORE_INSTANCE_RE.test(instance)) {
+  if (!storeIdOfEvolutionInstance(instance)) {
     res.json({ ok: true, ignored: true });
     return;
   }

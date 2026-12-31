@@ -4,9 +4,10 @@ import { defaultPagesExist, seedDefaultPages } from "./default-pages";
 import { DEFAULT_PAYMENT_METHODS, ownerAuthEmail, type ProvisionStep, type StepImpl } from "./provision";
 import { config } from "../config";
 
-const db = () => getAdminSupabase() as any;
+/** Every step works on one new store, so its client names that store (#367). */
+const dbFor = (storeId: string) => getAdminSupabase(storeId) as any;
 
-async function exists(table: string, filter: Record<string, unknown>): Promise<boolean> {
+async function exists(db: () => any, table: string, filter: Record<string, unknown>): Promise<boolean> {
   let q = db().from(table).select("store_id", { head: true, count: "exact" });
   for (const [k, v] of Object.entries(filter)) q = q.eq(k, v);
   const { count, error } = await q;
@@ -19,6 +20,7 @@ function must(error: { message: string } | null, what: string): void {
 }
 
 export function buildSteps(storeId: string): Record<ProvisionStep, StepImpl> {
+  const db = () => dbFor(storeId);
   let signup: { phone: string; owner_name: string } | null = null;
   const loadSignup = async () => {
     if (signup) return signup;
@@ -33,9 +35,9 @@ export function buildSteps(storeId: string): Record<ProvisionStep, StepImpl> {
     // Default rows every store needs. Explicit store_id and ON CONFLICT DO NOTHING keep reruns safe.
     seed: {
       isDone: async () =>
-        (await exists("site_settings", { store_id: storeId })) &&
-        (await exists("payment_methods", { store_id: storeId })) &&
-        (await exists("store_settings", { store_id: storeId, key: "brand_banner_enabled" })) &&
+        (await exists(db, "site_settings", { store_id: storeId })) &&
+        (await exists(db, "payment_methods", { store_id: storeId })) &&
+        (await exists(db, "store_settings", { store_id: storeId, key: "brand_banner_enabled" })) &&
         (await defaultPagesExist(db(), storeId)),
       run: async () => {
         const s = await loadSignup();
@@ -64,7 +66,7 @@ export function buildSteps(storeId: string): Record<ProvisionStep, StepImpl> {
     },
     // Needs per-store identity (gap checklist 2.3/2.4). Refuses rather than guess when the database does not support it yet.
     owner: {
-      isDone: async () => exists("users", { store_id: storeId, role: "admin" }),
+      isDone: async () => exists(db, "users", { store_id: storeId, role: "admin" }),
       run: async () => {
         const s = await loadSignup();
         const { data, error } = await db().auth.admin.createUser({
@@ -112,11 +114,11 @@ export function buildSteps(storeId: string): Record<ProvisionStep, StepImpl> {
       isDone: async () => false,
       run: async () => {
         const checks: Array<[string, Promise<boolean>]> = [
-          ["site_settings", exists("site_settings", { store_id: storeId })],
-          ["payment_methods", exists("payment_methods", { store_id: storeId })],
-          ["admin user", exists("users", { store_id: storeId, role: "admin" })],
+          ["site_settings", exists(db, "site_settings", { store_id: storeId })],
+          ["payment_methods", exists(db, "payment_methods", { store_id: storeId })],
+          ["admin user", exists(db, "users", { store_id: storeId, role: "admin" })],
           ["control plane row", (getControlPlaneSupabase() as any).from("stores").select("id").eq("shared_store_id", storeId).maybeSingle().then((r: any) => Boolean(r.data))],
-          ["verified domain", exists("store_domains", { store_id: storeId, is_primary: true }).then(Boolean)],
+          ["verified domain", exists(db, "store_domains", { store_id: storeId, is_primary: true }).then(Boolean)],
         ];
         for (const [name, p] of checks) if (!(await p)) throw new Error(`smoke failed: ${name} missing`);
       },

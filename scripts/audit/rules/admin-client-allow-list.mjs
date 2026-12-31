@@ -2,7 +2,7 @@ import { rel, isCode } from './_shared.mjs';
 
 export default {
   id: 'admin-client-allow-list',
-  why: 'getAdminSupabase() is the service-role client and bypasses RLS, so a route that uses it directly reads and writes every store. Routes must use the store-scoped handle (req.admin / storeDb(req)); only the files listed here may call getAdminSupabase(). Each route-group PR of the T3 API scoping shrinks the baseline (docs/design-notes/t3-api-store-scoping.md).',
+  why: 'getAdminSupabase(scope) is the service-role client and bypasses RLS, so a route that uses it directly reads every store. Routes must use the store-scoped handle (req.admin / storeDb(req)); only the files listed here may call getAdminSupabase(). Every call names its scope (#367): a store id, or PLATFORM_SCOPE, which sends no store and is allowed only in the platform list below (docs/design-notes/service-role-fail-closed.md).',
   run: (files) => {
     const hits = [];
     const allowed = [
@@ -33,13 +33,41 @@ export default {
       'artifacts/api-server/src/lib/store-hooks/quota-io.ts',
       'artifacts/api-server/src/lib/rbac-catalog.ts', // #542: reads only the global read-only role catalog (permissions, role_templates, role_template_permissions); no store_id, no store data
     ];
+    // #367: the only files that may ask for a client with no store (host lookups, auth-only calls, cross-store reads
+    // and platform writes to tables without a store guard). Everything else names the store it works in.
+    const platformAllowed = [
+      'artifacts/api-server/src/index.ts', // boot probe
+      'artifacts/api-server/src/middlewares/storeContext.ts', // host to store lookup
+      'artifacts/api-server/src/middlewares/requireUser.ts', // does this user belong to another store
+      'artifacts/api-server/src/lib/request-store.ts', // host to store lookup (sign-in store)
+      'artifacts/api-server/src/lib/store-origins.ts', // every verified host, for CORS
+      'artifacts/api-server/src/lib/auth-session.ts', // Auth Admin calls only
+      'artifacts/api-server/src/lib/auth-security.ts', // revoke_user_sessions works on auth.sessions
+      'artifacts/api-server/src/lib/ip-block.ts', // auth_ip_blocked looks an IP up in every store
+      'artifacts/api-server/src/lib/object-storage.ts', // storage only
+      'artifacts/api-server/src/routes/seo.ts', // host to store lookup
+      'artifacts/api-server/src/routes/store-by-host.ts', // host to store lookup
+      'artifacts/api-server/src/routes/store-metrics.ts', // does this store exist
+      'artifacts/api-server/src/routes/public-signup.ts', // stores, store_domains, store_signups
+    ];
+    const isPlatformDir = (r) => r.startsWith('artifacts/api-server/src/lib/platform/') || r.startsWith('artifacts/api-server/src/routes/platform/');
+    const code = (line) => !/^\s*(\/\/|\/\*|\*)/.test(line);
     for (const { file, text } of files) {
       if (!isCode(file)) continue;
       const r = rel(file);
       if (!r.startsWith('artifacts/api-server/src/') || r.includes('/__tests__/')) continue;
-      if (allowed.includes(r) || r.startsWith('artifacts/api-server/src/lib/platform/') || r.startsWith('artifacts/api-server/src/routes/platform/')) continue;
-      text.split('\n').forEach((line, i) => {
-        if (/^\s*(\/\/|\/\*|\*)/.test(line)) return;
+      const lines = text.split('\n');
+      lines.forEach((line, i) => {
+        if (!code(line)) return;
+        const at = { file: r, line: i + 1, text: line.trim().slice(0, 140) };
+        if (/\bgetAdminSupabase\s*\(\s*\)/.test(line)) hits.push({ ...at, text: `no scope: ${at.text}` });
+        if (r !== 'artifacts/api-server/src/lib/supabase.ts' && r !== 'artifacts/api-server/src/lib/service-scope.ts'
+          && /\bPLATFORM_SCOPE\b/.test(line) && !/^\s*import\b/.test(line)
+          && !platformAllowed.includes(r) && !isPlatformDir(r)) hits.push({ ...at, text: `platform scope: ${at.text}` });
+      });
+      if (allowed.includes(r) || isPlatformDir(r)) continue;
+      lines.forEach((line, i) => {
+        if (!code(line)) return;
         if (/\bgetAdminSupabase\s*\(/.test(line)) hits.push({ file: r, line: i + 1, text: line.trim().slice(0, 140) });
       });
     }

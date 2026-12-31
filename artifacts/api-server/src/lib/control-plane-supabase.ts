@@ -5,7 +5,7 @@
  * control-plane-schema): the control plane shares the store's Supabase project
  * but never its `public` tables. This is the ONLY client that `routes/platform/*` may use.
  *
- * The existing `getSupabase()`/`getAdminSupabase()` (store database) are
+ * The existing `getSupabase()`/`getAdminSupabase(scope)` (store database) are
  * unchanged and are never used by platform routes.
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";

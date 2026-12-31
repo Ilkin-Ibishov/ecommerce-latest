@@ -19,6 +19,7 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import { verifyStoreCredential } from "../lib/store-hooks/credential";
 import { getAdminSupabase } from "../lib/supabase";
+import { PLATFORM_SCOPE } from "../lib/service-scope";
 import { createStoreDb } from "../lib/store-db";
 import { rpcAllowedForStore } from "../lib/store-rpc";
 import { sendInternalError } from "../lib/db-error";
@@ -57,7 +58,7 @@ router.get(
     // Shared model: the control plane names the store in X-Store-Id; the shared secret proves the caller.
     let expectedStoreId = "";
     if (headerStoreId && UUID.test(headerStoreId)) {
-      const { data: known, error: knownErr } = await (getAdminSupabase() as any)
+      const { data: known, error: knownErr } = await (getAdminSupabase(PLATFORM_SCOPE) as any)
         .from("stores")
         .select("id")
         .eq("id", headerStoreId)

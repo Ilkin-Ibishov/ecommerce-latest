@@ -1,5 +1,6 @@
 import type { Logger } from "pino";
 import { getAdminSupabase } from "./supabase";
+import { PLATFORM_SCOPE } from "./service-scope";
 import { recordAuthEvent } from "./auth-security";
 import { isBypassPhone } from "./otp";
 import { config } from "./config";
@@ -24,7 +25,7 @@ export function ipCodeGateApplies(phone: string): boolean {
 export async function isIpBlocked(log: Logger, ip: string | undefined): Promise<boolean> {
   if (!ip) return false;
   try {
-    const { data, error } = await getAdminSupabase().rpc("auth_ip_blocked", { p_ip: ip });
+    const { data, error } = await getAdminSupabase(PLATFORM_SCOPE).rpc("auth_ip_blocked", { p_ip: ip });
     if (error) throw error;
     return data === true;
   } catch (err) {

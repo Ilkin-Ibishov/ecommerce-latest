@@ -2,17 +2,18 @@ import "./instrument";
 import app from "./app";
 import { logger } from "./lib/logger";
 import { getAdminSupabase } from "./lib/supabase";
+import { PLATFORM_SCOPE } from "./lib/service-scope";
 import { assertSessionSecret } from "./lib/session-secret";
 import { config } from "./lib/config";
 import { checkProductionConfig } from "./lib/production-config";
 import { flushSentry, reportError } from "./lib/observability";
 import { flushPostHog } from "./lib/posthog";
 
-// SEC-006: eager service-role probe. getAdminSupabase() throws when
+// SEC-006: eager service-role probe. getAdminSupabase(PLATFORM_SCOPE) throws when
 // SUPABASE_SERVICE_ROLE_KEY is unset, so the process aborts BEFORE listen()
 // rather than booting with a degraded anon "admin" client subject to RLS.
 try {
-  getAdminSupabase();
+  getAdminSupabase(PLATFORM_SCOPE);
 } catch (err) {
   logger.error(
     { err },
