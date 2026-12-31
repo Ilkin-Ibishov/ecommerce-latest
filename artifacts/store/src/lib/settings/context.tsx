@@ -106,6 +106,11 @@ const FETCH_TIMEOUT_MS = 10_000;
 
 /** Cache is considered stale after 5 minutes (300 seconds) */
 export const STALE_THRESHOLD_MS = 5 * 60 * 1000;
+/**
+ * #913: a fresh cache is still checked against the server on a navigation once it is this old, so a change that
+ * does not move site_settings.updated_at (the gift switches in store_settings) shows within a minute.
+ */
+export const RECHECK_THRESHOLD_MS = 60 * 1000;
 /** Cache expires completely after 24 hours */
 export const EXPIRY_THRESHOLD_MS = 24 * 60 * 60 * 1000;
 
@@ -135,6 +140,15 @@ function writeCachedSettings(settings: SiteSettings): void {
     localStorage.setItem(CACHE_TIMESTAMP_KEY, Date.now().toString());
   } catch {
     // localStorage may be full or unavailable — silently ignore
+  }
+}
+
+/** The server confirmed the cached settings: the next recheck waits RECHECK_THRESHOLD_MS again. */
+function markCacheChecked(): void {
+  try {
+    localStorage.setItem(CACHE_TIMESTAMP_KEY, Date.now().toString());
+  } catch {
+    // localStorage may be unavailable — silently ignore
   }
 }
 
@@ -180,6 +194,13 @@ export function isCacheStale(): boolean {
   const age = getCacheAgeMs();
   if (age === null) return true; // No cache = treat as stale
   return age > STALE_THRESHOLD_MS;
+}
+
+/** Whether a navigation reads the settings again: the cache is stale, or a minute old (RECHECK_THRESHOLD_MS). */
+export function shouldRecheckSettings(): boolean {
+  if (isCacheStale()) return true;
+  const age = getCacheAgeMs();
+  return age === null || age > RECHECK_THRESHOLD_MS;
 }
 
 /** Returns true if cached settings are older than the expiry threshold (24h) */
@@ -240,6 +261,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
               writeCachedSettings(serverSettings);
               return serverSettings;
             }
+            markCacheChecked();
             return current;
           });
         }
@@ -266,9 +288,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Trigger revalidation on mount and route navigation only when the local cache is stale.
+  // Trigger revalidation on mount and route navigation when the local cache is stale or a minute old (#913).
   useEffect(() => {
-    if (!isCacheStale()) return;
+    if (!shouldRecheckSettings()) return;
     const cleanup = revalidate();
     return cleanup;
   }, [location, revalidate]);

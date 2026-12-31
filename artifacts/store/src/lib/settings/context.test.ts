@@ -9,6 +9,8 @@ import {
   isCacheExpired,
   SETTINGS_BUILD_ID,
   serverSettingsAreNewer,
+  shouldRecheckSettings,
+  RECHECK_THRESHOLD_MS,
 } from "./context";
 
 // ─── localStorage mock ───────────────────────────────────────────────────────
@@ -282,5 +284,28 @@ describe("serverSettingsAreNewer (#913)", () => {
   it("keeps a fresh cache that matches the server", () => {
     expect(serverSettingsAreNewer(at("2026-12-31T10:00:00Z", on), at("2026-12-31T10:00:00Z", on))).toBe(false);
     expect(serverSettingsAreNewer(at("2026-12-31T10:00:00Z", on), at("2026-12-30T10:00:00Z", on))).toBe(false);
+  });
+});
+
+describe("shouldRecheckSettings (#913)", () => {
+  beforeEach(() => {
+    localStorageMock.clear();
+    localStorageMock.setItem("site_settings_build", SETTINGS_BUILD_ID);
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("reads again once a fresh cache is a minute old, well before it is stale", () => {
+    const now = Date.now();
+    vi.setSystemTime(now);
+    localStorageMock.setItem("site_settings_cached_at", now.toString());
+    expect(shouldRecheckSettings()).toBe(false);
+    vi.setSystemTime(now + RECHECK_THRESHOLD_MS + 1);
+    expect(isCacheStale()).toBe(false);
+    expect(shouldRecheckSettings()).toBe(true);
+  });
+
+  it("reads again with no cache", () => {
+    expect(shouldRecheckSettings()).toBe(true);
   });
 });
