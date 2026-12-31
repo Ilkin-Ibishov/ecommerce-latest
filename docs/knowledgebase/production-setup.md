@@ -35,7 +35,10 @@ agent does not do them. Everything else is in the repo already. Test deployment 
    after deploy (`artifacts/api-server/src/lib/production-config.ts`).
 3. Own shop domains use Cloudflare custom hostnames: zone setup and the `CF_SAAS_*` variables are in
    [own-domains.md](own-domains.md). Until they are set, own domains do not work.
-4. **Media storage on Cloudflare R2 (owner, recommended before launch):**
+4. **Role editor (`RBAC_ROLE_EDITOR`, optional):** unset or `off` keeps every employee on the default role; permission
+   checks are on either way. Opening it (store ids separated by commas, later `all`) is the owner's rollout step in
+   [roles-and-permissions.md](../design-notes/roles-and-permissions.md) §6. Once a store has a custom role, fix forward only.
+5. **Media storage on Cloudflare R2 (owner, recommended before launch):**
    - Enable R2 in Cloudflare Dashboard, create bucket `satio-media-prod` (and `satio-media-test` for test), and
      connect custom domains `media.satio.website` (prod) and `media-test.satio.website` (test).
    - Create a scoped R2 API token (Object Read & Write on that bucket) and set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`,
