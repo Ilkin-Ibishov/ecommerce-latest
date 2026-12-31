@@ -98,10 +98,10 @@ Status letters and sources: `docs/business-rules.md`.
   owed is lowered, then the rest goes back as money. Repayments and write-offs are matched to the customer's sales
   oldest first, a sale's own returns taken off it first. The loss drops by the written-off part on the return's day.
   Each written-off amount is taken off by returns once in all: two returns never both use the same write-off. A
-  write-off or repayment can no longer be reversed once a return of the customer's debt sale posted after it (or
-  read the debt while it was being made, #818) or when that would move a write-off a return already used [#807,
-  Claude at Ilkin's ask 2026-12-28]. A line bought with a coupon refunds what was actually paid for it [delegated 2026-12-13; kartdan
-  karta and debt Ilkin 2026-12-13, persona review].
+  write-off or repayment can no longer be reversed once a return of the customer's debt sale counted it (posted
+  after it, or read the debt after it was made, #818) or when that would move a write-off a return already used
+  [#807, Claude at Ilkin's ask 2026-12-28]. A line bought with a coupon refunds what was actually paid for it
+  [delegated 2026-12-13; kartdan karta and debt Ilkin 2026-12-13, persona review].
 - B Built in S11 (returns list, new return, return page; links on the till receipt, the sales list and the order
   page): the rules above, a seller's return waiting for the owner, the debt leg first, cash refunds out of the till
   box, the fee with a whole-order return, a transfer back on a cancelled or refused prepaid order, a voided sale

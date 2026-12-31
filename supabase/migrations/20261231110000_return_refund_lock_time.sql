@@ -134,6 +134,7 @@ BEGIN
                   WHERE cs.store_id = v_store AND cs.customer_id = v_entry.customer_id AND r.status = 'posted'
                     -- #818: posted_at is the return transaction's start, before it took the debt lock; its refund
                     -- rows carry the moment it read the debt, so an entry committed in between counts as before it.
+                    -- posted_at stays for returns with no refund row and for rows written before #818.
                     AND (r.posted_at > v_entry.created_at
                          OR EXISTS (SELECT 1 FROM public.customer_return_refunds rf
                                     WHERE rf.return_id = r.id AND rf.created_at > v_entry.created_at))
