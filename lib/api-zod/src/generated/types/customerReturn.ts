@@ -17,6 +17,7 @@ export interface CustomerReturn {
   sale_id?: string | null;
   sale_number?: number | null;
   order_id?: string | null;
+  order_number?: number | null;
   status: CustomerReturnStatus;
   refund_total: number;
   fee_refund?: number;

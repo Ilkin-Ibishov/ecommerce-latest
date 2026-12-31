@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@workspace/supabase-types";
-import { escapeIlike, parseOrderNumberSearch, quotePostgrestValue } from "@workspace/common";
+import { escapeIlike, parseOrderNumberSearch, quotePostgrestValue, uuidPrefixOrClause } from "@workspace/common";
 import { orderDueFilter, type OrderDueFilter } from "@/lib/order-due";
 
 // The orders list select string, reproduced exactly from the inline admin query
@@ -62,12 +62,7 @@ export function buildOrderSearchOrFilter(rawSearch: string): string {
     clauses.push(`id.eq.${bare.toLowerCase()}`);
   } else {
     const m = SHORT_HEX_RE.exec(trimmed);
-    if (m) {
-      const hex = m[1].toLowerCase();
-      clauses.push(
-        `and(id.gte.${hex}-0000-0000-0000-000000000000,id.lte.${hex}-ffff-ffff-ffff-ffffffffffff)`,
-      );
-    }
+    if (m) clauses.push(uuidPrefixOrClause("id", m[1]));
   }
   return clauses.join(",");
 }

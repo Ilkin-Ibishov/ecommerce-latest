@@ -4695,6 +4695,7 @@ export interface CustomerReturn {
   sale_id?: string | null;
   sale_number?: number | null;
   order_id?: string | null;
+  order_number?: number | null;
   status: CustomerReturnStatus;
   refund_total: number;
   fee_refund?: number;
@@ -5658,6 +5659,20 @@ city?: string;
 };
 
 export type ListCustomerReturnsParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
 status?: ListCustomerReturnsStatus;
 };
 
@@ -5669,6 +5684,11 @@ export const ListCustomerReturnsStatus = {
   needs_owner: 'needs_owner',
   rejected: 'rejected',
 } as const;
+
+export type ListCustomerReturns200 = {
+  items: CustomerReturn[];
+  total: number;
+};
 
 export type GetCustomerReturnSourceParams = {
 /**

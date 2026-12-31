@@ -13,7 +13,9 @@ import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { readIdempotencyKey } from "../../lib/idempotency";
+import { parsePaginationQuery } from "../../lib/pagination";
 import { param, UUID_RE } from "../../lib/param";
+import { returnSearchFilter } from "../../lib/return-search";
 import { orderNumbersById } from "../../lib/order-number";
 import { variantTitle } from "../../lib/variant-title";
 
@@ -173,33 +175,56 @@ router.post("/admin/returns", requireTeam, guard("POST /admin/returns"), async (
 });
 
 router.get("/admin/returns", requireTeam, guard("GET /admin/returns"), async (req: Request, res: Response): Promise<void> => {
-  const parsed = ListCustomerReturnsQueryParams.safeParse(req.query);
-  if (!parsed.success) {
+  const paging = parsePaginationQuery(req.query);
+  if (!paging.ok) {
+    res.status(400).json({ error: paging.error });
+    return;
+  }
+  const statusParsed = ListCustomerReturnsQueryParams.shape.status.safeParse(req.query.status);
+  if (!statusParsed.success) {
     res.status(400).json({ error: "invalid_input" });
     return;
   }
-  let query = req
-    .admin!.from("customer_returns")
-    .select("*, counter_sales!customer_returns_sale_id_fkey(sale_number), orders!customer_returns_order_id_fkey(order_number)")
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
-    .limit(200);
-  if (parsed.data.status) query = query.eq("status", parsed.data.status);
+  const { limit, offset, q } = paging.data;
+  const admin = req.admin!;
+
+  let searchFilter: string | null = null;
+  if (q) {
+    const resolved = await returnSearchFilter(admin, q);
+    if (!resolved.ok) {
+      sendDbError(req, res, resolved.error, { logMessage: "Failed to search returns" });
+      return;
+    }
+    if (!resolved.filter) {
+      res.json({ items: [], total: 0 });
+      return;
+    }
+    searchFilter = resolved.filter;
+  }
+
+  let query = admin
+    .from("customer_returns")
+    .select("*, counter_sales!customer_returns_sale_id_fkey(sale_number), orders!customer_returns_order_id_fkey(order_number)", { count: "exact" });
+  if (statusParsed.data) query = query.eq("status", statusParsed.data);
   // Without refunds.approve a caller sees the returns they recorded (rules §1, #538 §4.3).
   if (!can(req, "refunds.approve")) query = query.eq("created_by", req.user!.id);
-  const { data, error } = await query;
+  if (searchFilter) query = query.or(searchFilter);
+
+  const { data, count, error } = await query
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(offset, offset + limit - 1);
   if (error) {
     sendDbError(req, res, error, { logMessage: "Failed to list returns" });
     return;
   }
-  res.json(
-    (data ?? []).map(({ counter_sales: sale, orders: order, ...r }) => ({
-      ...r,
-      sale_number: (sale as { sale_number: number } | null)?.sale_number ?? null,
-      // #715: the order's running number, shown as "#1001".
-      order_number: (order as { order_number: number } | null)?.order_number ?? null,
-    })),
-  );
+  const items = (data ?? []).map(({ counter_sales: sale, orders: order, ...r }) => ({
+    ...r,
+    sale_number: (sale as { sale_number: number } | null)?.sale_number ?? null,
+    // #715: the order's running number, shown as "#1001".
+    order_number: (order as { order_number: number } | null)?.order_number ?? null,
+  }));
+  res.json({ items, total: count ?? 0 });
 });
 
 router.get("/admin/returns/:id", requireTeam, guard("GET /admin/returns/:id"), async (req: Request, res: Response): Promise<void> => {

@@ -1,6 +1,6 @@
 import type { Router } from "express";
 import { z } from "zod";
-import { orderNo, parseOrderNumberSearch } from "@workspace/common";
+import { orderNo, parseOrderNumberSearch, uuidPrefixOrClause } from "@workspace/common";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { ORDER_STATUSES } from "../../lib/order-status";
 import { sendDbError } from "../../lib/db-error";
@@ -70,12 +70,7 @@ function buildExportOrderSearchOrFilter(rawSearch: string): string {
     clauses.push(`id.eq.${bare.toLowerCase()}`);
   } else {
     const m = EXPORT_SHORT_HEX_RE.exec(trimmed);
-    if (m) {
-      const hex = m[1].toLowerCase();
-      clauses.push(
-        `and(id.gte.${hex}-0000-0000-0000-000000000000,id.lte.${hex}-ffff-ffff-ffff-ffffffffffff)`,
-      );
-    }
+    if (m) clauses.push(uuidPrefixOrClause("id", m[1]));
   }
   return clauses.join(",");
 }

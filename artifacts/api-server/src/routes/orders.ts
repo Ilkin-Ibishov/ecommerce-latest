@@ -16,6 +16,7 @@ import { sendDbError } from "../lib/db-error";
 import { addressDetailsOf } from "../lib/address-details";
 import { recipientArg } from "../lib/order-recipient";
 import { loadOrderNumber } from "../lib/order-number";
+import { uuidPrefixRange } from "@workspace/common";
 import { DELIVERY_TIME_REQUIRED, isDeliveryTimeOk, lacksDeliveryTime, loadOrderSchedule, scheduleOf } from "../lib/delivery-time";
 
 const router = Router();
@@ -207,10 +208,8 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
   if (ORDER_UUID_RE.test(id)) {
     orderQuery = orderQuery.eq("id", id);
   } else if (ORDER_SHORT_ID_RE.test(id)) {
-    // Postgres has no LIKE for uuid, so a prefix is a range.
-    orderQuery = orderQuery
-      .gte("id", `${id}-0000-0000-0000-000000000000`)
-      .lte("id", `${id}-ffff-ffff-ffff-ffffffffffff`);
+    const { from, to } = uuidPrefixRange(id);
+    orderQuery = orderQuery.gte("id", from).lte("id", to);
   } else {
     res.status(404).json({ error: "Not found" });
     return;
