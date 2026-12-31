@@ -148,6 +148,26 @@ describe("CheckoutPage and the cart's gift choice (#913)", () => {
     expect(readGiftIntent()).toBe(false);
   });
 
+  it("does not use the buyer's own saved address for a gift chosen in the cart", async () => {
+    const own = { id: "a-1", label: null, city: null, address_line: "Buyer St 1", is_default: true, last_used_at: "2026-12-30T10:00:00Z",
+      lat: null, lng: null };
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+      String(url).endsWith("/profile/addresses") ? { ok: true, status: 200, json: async () => [own] } as never : base(url, init));
+    try {
+      renderCheckout();
+      await screen.findByDisplayValue("Buyer St 1"); // an ordinary order takes the default address
+      cleanup();
+      setGiftIntent(true);
+      renderCheckout();
+      await screen.findByRole("switch", { name: "StoreBuy.gift.switch" });
+      await new Promise((r) => setTimeout(r, 50));
+      expect((document.querySelector("#checkout-address") as HTMLInputElement).value).toBe("");
+    } finally {
+      fetchMock.mockImplementation(base);
+    }
+  });
+
   it("clears the choice once the order is placed", async () => {
     setGiftIntent(true);
     renderCheckout();

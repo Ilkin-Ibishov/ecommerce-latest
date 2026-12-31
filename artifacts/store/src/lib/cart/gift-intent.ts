@@ -21,9 +21,15 @@ export function setGiftIntent(on: boolean): void {
   listeners.forEach((notify) => notify());
 }
 
+/** Another tab of the shop changing the choice counts too. */
 function subscribe(notify: () => void): () => void {
+  const onStorage = (e: StorageEvent) => { if (e.key === GIFT_INTENT_KEY || e.key === null) notify(); };
   listeners.add(notify);
-  return () => listeners.delete(notify);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    listeners.delete(notify);
+    window.removeEventListener("storage", onStorage);
+  };
 }
 
 /** The shared choice and its setter, for the cart sheet. */
