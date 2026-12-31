@@ -34,3 +34,21 @@ phones, the one to call first on top. The shop sees a "Hədiyyə" badge, a gift 
 ## 5. Build order (one PR each, on `feat/gift-flow-287`)
 G1 database and API; G2 storefront (product row, cart switch, checkout block); G3 admin settings, order block
 and print; then the branch goes to `main`. Each UI change also updates the design canvas.
+
+## 6. Part 2, G2b (#913, 2026-12-31)
+Built after #694, against `main` a637f14. PR 1 (#916, storefront): a row under the product page's buy button, the
+cart switch "Bu sifariş hədiyyədir" (one choice with the checkout's switch, `lib/cart/gift-intent.ts`, cleared after the
+order; a gift lets go of the buyer's own saved address), and settings rechecked a minute after they were read, so the
+gift switches (in `store_settings`, not moving `site_settings.updated_at`) no longer wait 5 minutes.
+PR 2 (packaging):
+- **Setting:** `store_settings.recipient_wrap_product_id` = a product id, empty for none, picked in Settings › Hədiyyə.
+  `services/recipient-wrap.ts` lists its active variants, cheapest first; `GET /site-settings` gives them as
+  `gift.wrap` while the module is on. The canvas showed a price list typed in Settings; a product keeps one place for
+  prices, stock and reports, so the owner edits the choices on the product instead.
+- **Order:** the checkout sends `gift.wrap_variant_id`; the API adds one line of it (`wrapOrderItem`) or answers
+  409 `wrap_unavailable` when it is no longer a choice. In the quote the line may cost 0 and the product may be
+  hidden (sold as on a phone order); coupons skip it and their minimum does not count it, so the discount equals the
+  cart's; the delivery threshold counts it. The database lets a hidden product into an online order only when it is
+  that store's packaging product (`20261231120000_order_item_wrap_hidden_online.sql`, pgTAP
+  `order_item_wrap_hidden_online.test.sql`); same on an empty database and with rows.
+- **Free or Pro:** not gated; decided by the owner before the public launch (§1).

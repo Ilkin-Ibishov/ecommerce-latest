@@ -4,6 +4,7 @@
  * - Accepts request without customer_phone in body when users.phone is verified
  * - Fails closed with 400 verified_phone_required when users.phone is missing
  * - Maps OR014 to 429 too_many_pending_orders
+ * - #913: a gift's packaging pick is checked against the shop's current choices before the quote
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
 import type { AddressInfo } from "node:net";
@@ -16,6 +17,8 @@ const h = vi.hoisted(() => ({
   replayOrder: null as Record<string, unknown> | null,
   rpcError: null as { code?: string; message?: string } | null,
   quoteCalls: 0,
+  quoteInputs: [] as Array<Record<string, unknown>>,
+  wrapItem: null as { product_id: string; variant_id: string; quantity: number } | null,
   rpcCalls: [] as Array<{ fn: string; args: Record<string, unknown> }>,
   queuedNotifications: [] as Array<Record<string, unknown>>,
   quoteResult: {
@@ -55,7 +58,10 @@ vi.mock("../../src/middlewares/platformStatus", () => ({
   platformStatus: () => (_req: unknown, _res: unknown, next: () => void) => next(),
 }));
 vi.mock("../../src/services/order-quote", () => ({
-  quoteOrder: vi.fn(async () => { h.quoteCalls += 1; return h.quoteResult; }),
+  quoteOrder: vi.fn(async (_db: unknown, input: Record<string, unknown>) => { h.quoteCalls += 1; h.quoteInputs.push(input); return h.quoteResult; }),
+}));
+vi.mock("../../src/services/recipient-wrap", () => ({
+  wrapOrderItem: vi.fn(async () => h.wrapItem),
 }));
 vi.mock("../../src/lib/notifications", () => ({
   queueNotification: vi.fn(async (payload: Record<string, unknown>) => {
@@ -131,6 +137,8 @@ beforeEach(() => {
   h.replayOrder = null;
   h.rpcError = null;
   h.quoteCalls = 0;
+  h.quoteInputs.length = 0;
+  h.wrapItem = null;
   h.rpcCalls.length = 0;
   h.queuedNotifications.length = 0;
 });
@@ -190,5 +198,35 @@ describe("#440 (F-07) POST /api/orders", () => {
     });
     expect(res.status).toBe(429);
     expect(await res.json()).toEqual({ error: "too_many_pending_orders", code: "OR014" });
+  });
+});
+
+describe("#913 POST /api/orders with a gift's packaging", () => {
+  const giftBody = (wrap_variant_id?: string) => ({
+    ...validOrderBody,
+    gift: { recipient_name: "Leyla", recipient_phone: "+994505556677", ...(wrap_variant_id ? { wrap_variant_id } : {}) },
+  });
+  const post = (body: unknown) => fetch(`${baseUrl}/api/orders`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+
+  it("refuses a packaging that is no longer one of the shop's choices, before pricing anything", async () => {
+    const res = await post(giftBody("00000000-0000-4000-8000-000000000099"));
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "wrap_unavailable" });
+    expect(h.quoteCalls).toBe(0);
+  });
+
+  it("prices the picked packaging as one more line", async () => {
+    h.wrapItem = { product_id: "00000000-0000-4000-8000-000000000020", variant_id: "00000000-0000-4000-8000-000000000021", quantity: 1 };
+    const res = await post(giftBody("00000000-0000-4000-8000-000000000021"));
+    expect(res.status).toBe(201);
+    expect(h.quoteInputs[0]?.wrapItem).toEqual(h.wrapItem);
+  });
+
+  it("adds no packaging to a gift without a pick", async () => {
+    const res = await post(giftBody());
+    expect(res.status).toBe(201);
+    expect(h.quoteInputs[0]?.wrapItem).toBeNull();
   });
 });

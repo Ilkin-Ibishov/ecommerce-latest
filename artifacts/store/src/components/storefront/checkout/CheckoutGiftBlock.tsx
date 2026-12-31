@@ -24,7 +24,8 @@ interface CheckoutGiftBlockProps {
 
 /**
  * #287 G2: "send as a gift" on the checkout. Off, it is one switch and the order goes to the buyer as before.
- * On, it asks for the recipient, who the courier calls first, the card and, where the shop allows it, who pays.
+ * On, it asks for the recipient, who the courier calls first, the card, the packaging (#913, when the shop offers it)
+ * and, where the shop allows it, who pays.
  * The recipient's address is the delivery address above, which then reads "Hədiyyəni alanın ünvanı".
  */
 export function CheckoutGiftBlock({ value, onChange, recipientCanPay, wrap = null, buyerName, errors }: CheckoutGiftBlockProps) {
