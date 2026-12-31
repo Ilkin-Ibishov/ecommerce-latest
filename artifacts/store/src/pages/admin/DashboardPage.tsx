@@ -32,7 +32,7 @@ export default function DashboardPage() {
   );
 
   return (
-    <div className="flex flex-col gap-8 md:gap-10">
+    <div className="flex flex-col gap-6 md:gap-10">
       <TodayHeader waiting={queue.length} loading={loading} />
 
       {loadError && (

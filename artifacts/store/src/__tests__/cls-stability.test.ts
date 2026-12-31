@@ -74,7 +74,9 @@ describe("CLS stability attributes and placeholders", () => {
     const tileEls = [...tiles.container.querySelectorAll('[aria-hidden="true"] > div')];
     expect(tileEls).toHaveLength(3);
     for (const el of tileEls) {
-      expect(el.className).toContain("min-h-[116px]");
+      // Phone floor and the 640 px+ floor; the loaded tiles share the same classes (TodayTiles TILE).
+      expect(el.className).toContain("min-h-[104px]");
+      expect(el.className).toContain("sm:min-h-[116px]");
     }
 
     const queue = render(h(TodayQueue, { items: [], loading: true, signalsFailed: false }));

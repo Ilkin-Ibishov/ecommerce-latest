@@ -46,8 +46,10 @@ export function TodayHeader({ waiting, loading }: { waiting: number; loading: bo
           )}
         </>
       }
+      /* On a phone both buttons live in the bottom bar (Sifarişlər, +), so the header shows none there. */
+      actionsClassName="max-md:hidden"
       actions={
-        <div className="flex gap-2.5 max-md:hidden">
+        <div className="flex gap-2.5">
           <Link
             href="/admin/orders"
             className={dButtonVariants({ variant: "outline", className: "min-h-11 text-[15px]" })}
