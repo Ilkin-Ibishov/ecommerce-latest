@@ -1,6 +1,6 @@
 /**
  * Reads a store's plan rows from the shared database (design note s15-plans-and-trial §3).
- * Platform data: every query names the store id; stores and store_plan_invoices are not store-scoped tables.
+ * Platform data: every query names the store id, and one store's reads run under that store's client (#367).
  */
 import { getAdminSupabase } from "../supabase";
 import { PLATFORM_SCOPE } from "../service-scope";
