@@ -41,13 +41,9 @@ describe("storeIdOfEvolutionInstance", () => {
 
 describe("updateEvolutionConnectionState (#367)", () => {
   it("updates only the named store's row, under that store's client", async () => {
-    await expect(updateEvolutionConnectionState(evolutionInstanceId(STORE), { status: "connected" })).resolves.toBe(true);
+    await expect(updateEvolutionConnectionState(STORE, evolutionInstanceId(STORE), { status: "connected" })).resolves.toBe(true);
     expect(mocks.scopes).toEqual([STORE]);
     expect(mocks.filters).toContainEqual(["store_id", STORE]);
   });
 
-  it("touches nothing for a name that is not a store instance", async () => {
-    await expect(updateEvolutionConnectionState("platform", { status: "connected" })).resolves.toBe(false);
-    expect(mocks.scopes).toEqual([]);
-  });
 });

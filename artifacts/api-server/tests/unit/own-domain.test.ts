@@ -4,7 +4,7 @@ import {
 } from "../../src/lib/platform/own-domain-cloudflare";
 import { apexOf, wwwOf } from "../../src/lib/platform/own-domain";
 import { domainExpired } from "../../src/routes/platform/domains-expire-due";
-import { onboardingSteps } from "../../src/routes/admin/onboarding";
+import { onboardingSteps } from "../../src/lib/onboarding-checklist";
 
 // S15 own domain and onboarding (design note s15-plans-and-trial §7, §8). The Cloudflare shapes follow its docs
 // (#415); they were not checked against the live API.

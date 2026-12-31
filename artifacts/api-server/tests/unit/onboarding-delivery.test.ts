@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DbHandle } from "../../src/lib/store-db";
-import { hasActiveDeliveryMethod, onboardingSteps } from "../../src/routes/admin/onboarding";
+import { hasActiveDeliveryMethod, onboardingSteps } from "../../src/lib/onboarding-checklist";
 
 function mockDeliveryDb(result: { count: number | null; error: { message: string } | null }): {
   db: DbHandle;

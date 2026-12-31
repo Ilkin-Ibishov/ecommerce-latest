@@ -7,6 +7,7 @@ import { rel, isCode, isSql } from './_shared.mjs';
  *   1. API routes: `userRole ===` / `!==` (or `==` / `!=`, either side) in artifacts/api-server/src/routes/**.
  *   2. New migrations (from MIGRATIONS_FROM on): `<x>role = 'admin'|'staff'`, `<x>role <> …`, `<x>role IN (…'staff'…)`
  *      or `ARRAY[…'admin'…]`, unless the statement is inside the body of an allowlisted function.
+ *   isOwner(req) in a route counts as an owner check (#891).
  * The allowlist is closed. Adding to it is a review decision: give the reason next to the name.
  */
 
@@ -66,6 +67,8 @@ const SQL_PATTERNS = [
 ];
 const ROUTE_PATTERN = /\buserRole\s*[!=]==?|[!=]==?\s*(?:\w+\.)*userRole\b/;
 const ROUTE_OWNER_ONLY = /\buserRole\s*[!=]==?\s*["'`]admin["'`]|["'`]admin["'`]\s*[!=]==?\s*(?:\w+\.)*userRole\b/;
+// #891: isOwner(req) (middlewares/requireTeam.ts) is the same owner check by name, so it is held to the same allowlist.
+const ROUTE_IS_OWNER = /\bisOwner\s*\(/;
 
 // Blank `--` comments (outside single-quoted strings), keeping every newline so line numbers stay.
 function stripLineComments(sql) {
@@ -111,8 +114,10 @@ function functionBodies(sql) {
 function routeHits(r, text) {
   const hits = [];
   text.split('\n').forEach((line, i) => {
-    if (/^\s*(\/\/|\/\*|\*)/.test(line) || !ROUTE_PATTERN.test(line)) return;
-    if (ROUTE_OWNER_CHECKS.has(r) && ROUTE_OWNER_ONLY.test(line) && !/["'`](?:staff|courier|customer)["'`]/.test(line)) return;
+    if (/^\s*(\/\/|\/\*|\*)/.test(line)) return;
+    const named = ROUTE_PATTERN.test(line);
+    if (!named && !ROUTE_IS_OWNER.test(line)) return;
+    if (ROUTE_OWNER_CHECKS.has(r) && (!named || ROUTE_OWNER_ONLY.test(line)) && !/["'`](?:staff|courier|customer)["'`]/.test(line)) return;
     hits.push({ file: r, line: i + 1, text: line.trim().slice(0, 140) });
   });
   return hits;

@@ -16,9 +16,14 @@ export async function loadOpenDebts(admin: StoreDb) {
   const items = (debts.data ?? []).filter((c) => c.balance > 0)
     .sort((a, b) => String(a.owed_since).localeCompare(String(b.owed_since)));
   const open = items.reduce((s, c) => s + Math.round(c.balance * 100), 0) / 100;
+  // counter_settings_effective already fills the store's defaults (s6 counter settings), so a missing cap means the
+  // read went wrong (another store's id reads nothing). A money limit is reported missing, never made up here (#891).
   const st = settings.data;
+  if (st?.debt_cap_enabled == null || st.debt_cap_amount == null) {
+    return { data: null, error: new Error("counter_settings_effective returned no debt cap for this store") };
+  }
   return {
-    data: { items, open_debt: open, cap_enabled: st?.debt_cap_enabled ?? true, cap_amount: st?.debt_cap_amount ?? 1000 },
+    data: { items, open_debt: open, cap_enabled: st.debt_cap_enabled, cap_amount: st.debt_cap_amount },
     error: null,
   };
 }

@@ -106,7 +106,12 @@ export async function getSignalSettings(req: Request): Promise<SignalSettings> {
   }
 }
 
-/** `seesReorder`: the caller holds stock.adjust; without it the reorder count is null and is not asked for. */
+/**
+ * `seesReorder`: the caller holds stock.adjust; without it the reorder count is null and is not asked for.
+ * The answer keeps `parseError` apart from `error` on purpose: `error` is the database's (sendDbError maps its code
+ * to a status), while `parseError` is a ZodError on rows the database did return, which is always our bug (500,
+ * logged with its issues) and has no code to map.
+ */
 export async function loadSignalsSummary(req: Request, seesReorder: boolean) {
   const admin = storeDb(req);
   const client = getSignalsClient(admin);

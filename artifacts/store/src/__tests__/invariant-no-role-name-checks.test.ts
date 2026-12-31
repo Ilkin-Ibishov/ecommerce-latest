@@ -58,6 +58,11 @@ describe("no-role-name-checks: API routes", () => {
     }));
   });
 
+  it("holds isOwner(req) to the owner-check allowlist (#891)", () => {
+    expectFail(run({ [ROUTE]: `export function h(req: any) {\n  if (!isOwner(req)) return;\n}\n` }), "fixture.ts:2");
+    expectOk(run({ [INBOX]: `const owner = isOwner(req);\n` }));
+  });
+
   it("ignores code outside artifacts/api-server/src/routes", () => {
     expectOk(run({ "artifacts/api-server/src/middlewares/x.ts": 'return req.userRole === "admin";\n' }));
   });

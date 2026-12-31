@@ -8,8 +8,7 @@
  * Feature: super-admin-platform
  * Requirements: 15.1, 15.2, 15.6, 15.7
  */
-import { getAdminSupabase } from "../supabase";
-import { createStoreDb } from "../store-db";
+import { storeDbFor } from "../store-db";
 import { logger } from "../logger";
 import { storeCredentialFor } from "../platform/store-credential";
 import { config } from "../config";
@@ -133,7 +132,7 @@ export class QuotaCountError extends Error {
  * count as 0 usage (API-011).
  */
 export async function countLiveUsage(resource: string, storeId: string): Promise<number> {
-  const db = createStoreDb(getAdminSupabase(storeId), storeId);
+  const db = storeDbFor(storeId);
 
   switch (resource) {
     case "products": {

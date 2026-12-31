@@ -20,7 +20,7 @@ import { z } from "zod";
 import { verifyStoreCredential } from "../lib/store-hooks/credential";
 import { getAdminSupabase } from "../lib/supabase";
 import { PLATFORM_SCOPE } from "../lib/service-scope";
-import { createStoreDb } from "../lib/store-db";
+import { storeDbFor } from "../lib/store-db";
 import { rpcAllowedForStore } from "../lib/store-rpc";
 import { sendInternalError } from "../lib/db-error";
 import { reportRequestError } from "../lib/observability";
@@ -110,7 +110,7 @@ router.get(
     // --- Compute aggregates from the Store's own DB via SQL RPC (SHL-005, SHL-006) ---
     // Aggregates order_count (all orders) and revenue_total (excluding cancelled and
     // refused_at_delivery) inside Postgres so PostgREST's 1000-row cap never truncates totals.
-    const db = createStoreDb(getAdminSupabase(expectedStoreId), expectedStoreId);
+    const db = storeDbFor(expectedStoreId);
     if (!rpcAllowedForStore("get_store_metrics_orders", expectedStoreId)) {
       res.status(501).json({ error: "Store metrics not available for this store yet" });
       return;
