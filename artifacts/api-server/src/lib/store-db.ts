@@ -88,3 +88,12 @@ export function storeDbFor(storeId: string): StoreDb {
 export function storeDb(req: { store?: { id: string } }): StoreDb {
   return storeDbFor(storeIdOf(req));
 }
+
+/**
+ * The request's store-scoped handle, made on first use and then reused. For session middleware that may start its
+ * read before the token is verified (verifyBearerUserAnd) and later hands the same handle on as req.admin.
+ */
+export function lazyStoreDb(req: { store?: { id: string } }): () => StoreDb {
+  let db: StoreDb | undefined;
+  return () => (db ??= storeDb(req));
+}
