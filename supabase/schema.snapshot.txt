@@ -345,7 +345,7 @@ column | counter_customers.updated_at | timestamp with time zone not null defaul
 column | counter_debt_entries.actor_id | uuid not null
 column | counter_debt_entries.amount | numeric(12,2) not null
 column | counter_debt_entries.client_key | uuid
-column | counter_debt_entries.created_at | timestamp with time zone not null default now()
+column | counter_debt_entries.created_at | timestamp with time zone not null default clock_timestamp()
 column | counter_debt_entries.customer_id | uuid not null
 column | counter_debt_entries.id | uuid not null default gen_random_uuid()
 column | counter_debt_entries.kind | text not null
@@ -505,7 +505,7 @@ column | customer_return_lines.return_id | uuid not null
 column | customer_return_lines.store_id | uuid not null default public.default_store_id()
 column | customer_return_lines.variant_id | uuid not null
 column | customer_return_refunds.amount | numeric(12,2) not null
-column | customer_return_refunds.created_at | timestamp with time zone not null default now()
+column | customer_return_refunds.created_at | timestamp with time zone not null default clock_timestamp()
 column | customer_return_refunds.id | uuid not null default gen_random_uuid()
 column | customer_return_refunds.method | text not null
 column | customer_return_refunds.return_id | uuid not null
@@ -7853,9 +7853,22 @@ AS $function$
                       WHERE r.store_id = b.store_id AND r.reverses_entry_id = e.id)
     UNION ALL
     -- #807 (§5): goods back on a return of a written-off debt sale take that part off the loss, on the return's day.
-    SELECT COALESCE(cr.resolved_by, cr.created_by), 'debt_write_off'::text, NULL::text, 0::numeric, -rf.amount
+    -- #818: on the row of whoever wrote the debt off (the customer's newest write-off still standing when the refund
+    -- row was written; a write-off cannot be reversed once such a return posted after it, so this stays put), and on
+    -- whoever posted the return only when none is found.
+    SELECT COALESCE(
+             (SELECT w.actor_id FROM public.counter_debt_entries w
+              WHERE w.store_id = b.store_id AND w.customer_id = cs.customer_id AND w.kind = 'write_off'
+                AND w.created_at <= rf.created_at
+                AND NOT EXISTS (SELECT 1 FROM public.counter_debt_entries r
+                                WHERE r.store_id = b.store_id AND r.reverses_entry_id = w.id)
+              ORDER BY w.created_at DESC, w.id DESC
+              LIMIT 1),
+             cr.resolved_by, cr.created_by),
+      'debt_write_off'::text, NULL::text, 0::numeric, -rf.amount
     FROM public.customer_return_refunds rf
     JOIN public.customer_returns cr ON cr.id = rf.return_id
+    JOIN public.counter_sales cs ON cs.id = cr.sale_id
     CROSS JOIN bounds b
     WHERE rf.store_id = b.store_id AND rf.method = 'write_off' AND cr.status = 'posted'
       AND cr.posted_at >= b.t0 AND cr.posted_at < b.t1

@@ -53,13 +53,14 @@ begin
   return v->>'status';
 end $$;
 -- A repayment or write-off by the owner, dated p_mins minutes ago.
+-- #818: an entry carries its insert's moment, not now(), so the new entry is found by the id the call returns.
 create function pg_temp.entry(p_n int, p_kind text, p_amount numeric, p_mins int) returns void language plpgsql as $$
+declare v jsonb;
 begin
-  perform public.record_counter_debt_entry(pg_temp.c(p_n), p_kind, p_amount,
+  v := public.record_counter_debt_entry(pg_temp.c(p_n), p_kind, p_amount,
     case when p_kind = 'repayment' then 'cash' end, case when p_kind = 'write_off' then 'Gave up' end, pg_temp.owner());
   set local session_replication_role = replica;
-  update public.counter_debt_entries set created_at = pg_temp.ts(p_mins)
-  where customer_id = pg_temp.c(p_n) and kind = p_kind and created_at = now();
+  update public.counter_debt_entries set created_at = pg_temp.ts(p_mins) where id = (v ->> 'entry_id')::uuid;
   set local session_replication_role = origin;
 end $$;
 create function pg_temp.ret(p_sale int, p_q int) returns uuid language sql as $$

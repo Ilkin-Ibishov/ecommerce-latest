@@ -81,7 +81,8 @@ Status letters and sources: `docs/business-rules.md`.
   expected cash or the bank balance until it is paid. Repayment is recorded on the customer card: amount, method
   (cash, card terminal or kartdan karta), who took it. Part payments are allowed and pay the oldest debt first. Only
   the owner can write a debt off, with a reason; the write-off shows as a loss in reports (a loss report row on the
-  owner, and a line taken off net profit on the money page; a reversed write-off counts in neither, #782) and the sale
+  owner, and a line taken off net profit on the money page; a reversed write-off counts in neither, #782; goods
+  back on a return of a written-off sale lower that loss on the return's day, on the row of whoever wrote it off, #818) and the sale
   stays as it was. No reminders are sent (§1, no automation) [Claude, on Ilkin's yes to the persona's proposal].
 - D Returns within 14 days, found by receipt or order number. Per line: quantity and reason. A broken item's reason is "faulty"
   (a defect it came with) or "damaged" (broken after the sale); neither goes back to stock (written off at cost),
