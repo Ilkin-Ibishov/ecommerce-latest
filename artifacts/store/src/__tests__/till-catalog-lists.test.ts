@@ -1,7 +1,7 @@
 // TILL-1 the till's left menu worked out from the catalogue and the favourites (catalog-lists.ts), without the page.
 import { describe, it, expect } from "vitest";
 import type { CounterCatalog, CounterFavorite } from "@workspace/api-client-react";
-import { listRows, menuEntries, rowNote } from "@/components/admin/counter/catalog-lists";
+import { keepOrder, listRows, menuEntries, rowNote } from "@/components/admin/counter/catalog-lists";
 
 const product = (id: string, category_ids: string[], extra: Partial<CounterCatalog["products"][number]> = {}) => ({
   product_id: id, title: id, price_min: 1, price_max: 1, available: 3, variant_count: 1, category_ids, ...extra,
@@ -48,5 +48,19 @@ describe("rowNote", () => {
     expect(rowNote({ ...row, available: 5, variant_count: 3 })).toEqual({ kind: "variants", count: 3 });
     expect(rowNote({ ...row, available: 0, variant_count: 1 })).toEqual({ kind: "stock", count: 0 });
     expect(rowNote({ ...row, available: null, variant_count: 1 })).toBeNull();
+  });
+});
+
+describe("keepOrder (#872)", () => {
+  const rows = (ids: string[]) => ids.map((id) => listRows({ kind: "none", key: "none" }, {
+    categories: [{ id: "c1", title: "x" }], products: ids.map((i) => product(i, [])),
+  }, null).find((r) => r.product_id === id)!);
+
+  it("keeps the rows in the order the list opened with, new rows after them, gone rows out", () => {
+    expect(keepOrder(rows(["b", "new", "a"]), ["a", "gone", "b"]).map((r) => r.product_id)).toEqual(["a", "b", "new"]);
+  });
+
+  it("keeps the read's own order when nothing was known at opening", () => {
+    expect(keepOrder(rows(["b", "a"]), []).map((r) => r.product_id)).toEqual(["b", "a"]);
   });
 });

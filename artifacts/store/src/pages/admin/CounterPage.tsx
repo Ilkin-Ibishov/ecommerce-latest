@@ -9,7 +9,7 @@ import { FavoritesDialog } from "@/components/admin/counter/FavoritesDialog";
 import { ExpenseDialog } from "@/components/admin/counter/ExpenseDialog";
 import { useCounterFavorites } from "@/components/admin/counter/useCounterFavorites";
 import { useCounterCatalog } from "@/components/admin/counter/useCounterCatalog";
-import { useCatalogMenu } from "@/components/admin/counter/useCatalogMenu";
+import { useCatalogMenu, useMenuRail } from "@/components/admin/counter/useCatalogMenu";
 import { CatalogMenu, useEntryTitle } from "@/components/admin/counter/CatalogMenu";
 import { CatalogList } from "@/components/admin/counter/CatalogList";
 import { VariantPicker } from "@/components/admin/counter/VariantPicker";
@@ -201,6 +201,7 @@ export default function CounterPage() {
   const entryTitle = useEntryTitle();
   const listId = useId();
   const hasMenu = menu.entries.length > 0;
+  const showRail = useMenuRail(hasMenu, catalog.settled && favorites.settled);
   const favoritesInReceipt = lines.length === 0 && !menu.open && !listPickPending && (favorites.items?.length ?? 0) > 0;
 
   return (
@@ -216,11 +217,12 @@ export default function CounterPage() {
         )}
       />
       <div className={cn("grid items-start gap-5 md:gap-6",
-        hasMenu ? "lg:grid-cols-[172px_minmax(0,1fr)_minmax(340px,400px)]" : "lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]")}>
-        {hasMenu && (
-          <div className="hidden lg:sticky lg:top-16 lg:block lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto">
-            <CatalogMenu entries={menu.entries} openKey={menu.open?.key ?? null} listId={listId} layout="rail"
-              disabled={lookupDisabled} onChoose={menu.choose} />
+        showRail ? "lg:grid-cols-[172px_minmax(0,1fr)_minmax(340px,400px)]" : "lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]")}>
+        {showRail && (
+          <div className="hidden lg:sticky lg:top-16 lg:block lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto"
+            aria-hidden={hasMenu ? undefined : true}>
+            {hasMenu && <CatalogMenu entries={menu.entries} openKey={menu.open?.key ?? null} listId={listId} layout="rail"
+              disabled={lookupDisabled} onChoose={menu.choose} />}
           </div>
         )}
         <div className="min-w-0 space-y-4 md:space-y-5">

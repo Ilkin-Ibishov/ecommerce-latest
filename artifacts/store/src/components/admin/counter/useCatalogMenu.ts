@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { readStored, writeStored } from "@/lib/safe-storage";
 import type { CounterCatalog, CounterFavorite } from "@workspace/api-client-react";
-import { listRows, menuEntries, type MenuEntry } from "./catalog-lists";
+import { keepOrder, listRows, menuEntries, type MenuEntry } from "./catalog-lists";
 
 /**
  * Which list of the till's left menu is open (TILL-1). One at a time, none when the page opens. A choice of a product,
@@ -18,11 +19,16 @@ export function useCatalogMenu({ catalog, favorites, onOpen, onPick, onClosed }:
 }) {
   const entries = useMemo(() => menuEntries(catalog, favorites), [catalog, favorites]);
   const [openKey, setOpenKey] = useState<string | null>(null);
+  // The order the open list's rows had when it opened (#872).
+  const [openedOrder, setOpenedOrder] = useState<string[]>([]);
   const open: MenuEntry | null = entries.find((e) => e.key === openKey) ?? null;
   useEffect(() => {
     if (openKey && !open) setOpenKey(null);
   }, [openKey, open]);
-  const rows = useMemo(() => (open ? listRows(open, catalog, favorites) : []), [open, catalog, favorites]);
+  const rows = useMemo(
+    () => (open ? keepOrder(listRows(open, catalog, favorites), openedOrder) : []),
+    [open, catalog, favorites, openedOrder],
+  );
 
   const close = () => {
     setOpenKey(null);
@@ -34,6 +40,7 @@ export function useCatalogMenu({ catalog, favorites, onOpen, onPick, onClosed }:
       return;
     }
     setOpenKey(entry.key);
+    setOpenedOrder(listRows(entry, catalog, favorites).map((r) => r.product_id));
     onOpen();
     onClosed();
   };
@@ -59,4 +66,20 @@ export function useCatalogMenu({ catalog, favorites, onOpen, onPick, onClosed }:
   }, [open]);
 
   return { entries, open, rows, choose, close, pick, dismiss };
+}
+
+const RAIL_KEY = "till.leftMenu";
+const isBoolean = (v: unknown): v is boolean => typeof v === "boolean";
+
+/**
+ * #872: whether the desktop till draws the menu's column. The catalogue loads after the page, so a till that had a menu
+ * last time keeps its column from the first frame and the receipt does not move when the menu arrives. The browser
+ * remembers the last answer per shop (the admin runs on the shop's own host).
+ */
+export function useMenuRail(hasMenu: boolean, settled: boolean): boolean {
+  const [hadMenu] = useState(() => readStored(RAIL_KEY, isBoolean) === true);
+  useEffect(() => {
+    if (settled) writeStored(RAIL_KEY, hasMenu);
+  }, [settled, hasMenu]);
+  return hasMenu || (!settled && hadMenu);
 }
