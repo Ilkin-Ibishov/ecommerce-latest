@@ -1,10 +1,12 @@
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
+import { resultCountText } from "@/lib/i18n/plural";
 import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
+import { useSearchTabSwitch } from "@/lib/hooks/useSearchTabSwitch";
 import { Pagination } from "@/components/admin/Pagination";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { formatDateTime } from "@/lib/format-date";
@@ -22,6 +24,13 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { orderNo } from "@workspace/common";
 type Filter = "all" | ReturnStatus;
+// #909: the search line in the locale's plural form ("1 result", "3 результата").
+const RETURNS_RESULT_KEYS = {
+  one: "Admin.Returns.resultCountOne",
+  few: "Admin.Returns.resultCountFew",
+  many: "Admin.Returns.resultCount",
+};
+
 const PAGE_SIZE = 25;
 const VALID_FILTERS = new Set<Filter>(["needs_owner", "posted", "rejected", "all"]);
 const RETURN_TONE: Record<ReturnStatus, Tone> = { needs_owner: "warning", posted: "success", rejected: "neutral" };
@@ -36,25 +45,12 @@ function parseStatusParam(rawSearch: string): Filter {
 // S11 returns list (AC 9, 13): the owner sees every return and the ones waiting for a decision first; a seller sees
 // the returns they recorded. A return opens on its own page; a new one starts from a receipt or an order.
 export default function ReturnsPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   // #541: a new return (POST /admin/returns) needs orders.manage|counter.manage.
   const canCreate = useAdminRole().allows("orders.manage|counter.manage");
   const rawSearch = useSearch();
   const [, navigate] = useLocation();
   const filter = parseStatusParam(rawSearch);
-
-  const setFilter = useCallback(
-    (next: Filter) => {
-      const params = new URLSearchParams(rawSearch);
-      params.delete("page");
-      const hasQuery = (params.get("q") ?? "").trim() !== "";
-      if (next === "needs_owner" && !hasQuery) params.delete("status");
-      else params.set("status", next);
-      const qs = params.toString();
-      navigate(`/admin/returns${qs ? `?${qs}` : ""}`, { replace: true });
-    },
-    [navigate, rawSearch],
-  );
 
   const fetcher = useCallback(
     async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
@@ -96,20 +92,26 @@ export default function ReturnsPage() {
     deps: [filter],
   });
   const trimmedSearch = search.trim();
-  const prevSearchRef = useRef(trimmedSearch);
+  // Starting a search switches from a filtered tab to All so receipts/orders in other statuses are not hidden;
+  // clearing it goes back to that tab (#909).
+  const { forgetTab } = useSearchTabSwitch<Filter>({
+    basePath: "/admin/returns", tab: filter, allTab: "all", defaultTab: "needs_owner", search: trimmedSearch,
+  });
 
-  // Starting a search switches from a filtered tab to All so receipts/orders in other statuses are not hidden.
-  useEffect(() => {
-    const wasEmpty = prevSearchRef.current === "";
-    prevSearchRef.current = trimmedSearch;
-    if (wasEmpty && trimmedSearch !== "" && filter !== "all") {
+  // A tab picked by hand stays after the search is cleared (#909).
+  const setFilter = useCallback(
+    (next: Filter) => {
+      forgetTab();
       const params = new URLSearchParams(rawSearch);
       params.delete("page");
-      params.delete("status");
+      const hasQuery = (params.get("q") ?? "").trim() !== "";
+      if (next === "needs_owner" && !hasQuery) params.delete("status");
+      else params.set("status", next);
       const qs = params.toString();
       navigate(`/admin/returns${qs ? `?${qs}` : ""}`, { replace: true });
-    }
-  }, [trimmedSearch, filter, rawSearch, navigate]);
+    },
+    [navigate, rawSearch, forgetTab],
+  );
 
   return (
     <div className="max-w-4xl space-y-5 md:space-y-6">
@@ -143,7 +145,7 @@ export default function ReturnsPage() {
         {!loading && !error && (
           <span className="tabular text-sm text-muted-foreground" aria-live="polite">
             {trimmedSearch
-              ? t("Admin.Returns.resultCount").replace("{count}", String(count)).replace("{query}", trimmedSearch)
+              ? resultCountText(t, locale, RETURNS_RESULT_KEYS, count, trimmedSearch)
               : t("Admin.Returns.totalCount").replace("{count}", String(count))}
           </span>
         )}

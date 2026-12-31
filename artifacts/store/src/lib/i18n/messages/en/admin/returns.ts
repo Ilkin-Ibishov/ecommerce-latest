@@ -12,6 +12,8 @@ const part = {
     searchPlaceholder: "Receipt or order number…",
     totalCount: "{count} total",
     resultCount: "{count} results for \"{query}\"",
+    resultCountOne: "{count} result for \"{query}\"",
+    resultCountFew: "{count} results for \"{query}\"",
     loadFailed: "Could not load the returns. Try again.",
     number: "Return #{n}",
     fromSale: "Till receipt #{n}",

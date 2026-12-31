@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { orderLabel, orderNo, parseOrderNumberSearch } from "@workspace/common";
-import { buildOrderSearchOrFilter } from "@/lib/queries/orders";
+import { buildOrderSearchOrFilter, orderLabel, orderNo, parseOrderNumberSearch } from "@workspace/common";
 import { toSource } from "@/lib/returns";
 
 // #715: orders are named by the store's running number ("#1001"); the id stays the key and stays in links.

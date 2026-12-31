@@ -7,7 +7,7 @@ import { requireTeam, guard, can } from "../../middlewares/requireTeam";
 import { runAuditedRpc } from "../../lib/audit";
 import { captureServerEvent } from "../../lib/posthog";
 import { sendDbError } from "../../lib/db-error";
-import { parsePaginationQuery } from "../../lib/pagination";
+import { countedRange, parsePaginationQuery } from "../../lib/pagination";
 import { bakuDayEnd, bakuDayStart } from "../../lib/baku-day";
 
 // Counter sales (M3a design note Q2, §3). Express prices the sale with the shared module and
@@ -160,17 +160,15 @@ router.get("/admin/counter/sales", requireTeam, guard("GET /admin/counter/sales"
       return;
     }
   }
-  const { data, count, error } = await query
-    .order("posting_date", { ascending: false })
-    .order("id", { ascending: false })
-    .range(offset, offset + limit - 1);
+  const ordered = query.order("posting_date", { ascending: false }).order("id", { ascending: false });
+  const { data, count, error } = await countedRange((from, to) => ordered.range(from, to), offset, limit);
   if (error) {
     sendDbError(req, res, error);
     return;
   }
   res.json({
-    items: (data ?? []).map((s) => forViewer(s, req)),
-    total: count ?? 0,
+    items: data.map((s) => forViewer(s, req)),
+    total: count,
   });
 });
 

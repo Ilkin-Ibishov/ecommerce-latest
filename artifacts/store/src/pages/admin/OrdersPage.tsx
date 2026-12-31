@@ -26,12 +26,20 @@ import { CourierReassignPanel } from "@/components/admin/delivery/CourierReassig
 import { AgedOrderHoldsView } from "@/components/admin/AgedOrderHoldsView";
 import { agedOrderHoldsHref, parseAgedHoldHours } from "@/lib/queries/order-aged-holds";
 import { orderLabel } from "@workspace/common";
+import { resultCountText } from "@/lib/i18n/plural";
 
 const STATUSES = ["pending", "phone_verified", "preparing", "ready_for_dispatch", "shipped", "delivery_failed", "delivered", "refused_at_delivery", "cancelled"];
 
 const STATUS_KEYS = ORDER_STATUS_KEYS;
 
 const FINISHED = new Set(["delivered", "refused_at_delivery", "cancelled"]);
+
+// #909: the search line in the locale's plural form ("1 result", "3 результата").
+const ORDERS_RESULT_KEYS = {
+  one: "Admin.Orders.resultCountOne",
+  few: "Admin.Orders.resultCountFew",
+  many: "Admin.Orders.resultCount",
+};
 
 const PAGE_SIZE = 30;
 
@@ -243,7 +251,7 @@ function OrdersListView({ status, fromDate, toDate, due }: { status: string; fro
         </div>
         <span className="tabular text-sm text-muted-foreground sm:ml-auto" aria-live="polite">
           {search
-            ? t("Admin.Orders.resultCount").replace("{count}", String(count)).replace("{query}", search)
+            ? resultCountText(t, locale, ORDERS_RESULT_KEYS, count, search)
             : t("Admin.Orders.totalCount").replace("{count}", String(count))}
         </span>
       </div>

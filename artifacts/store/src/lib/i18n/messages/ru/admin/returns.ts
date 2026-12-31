@@ -12,6 +12,8 @@ const part = {
     searchPlaceholder: "Номер чека или заказа…",
     totalCount: "Всего {count}",
     resultCount: "{count} результатов для \"{query}\"",
+    resultCountOne: "{count} результат для \"{query}\"",
+    resultCountFew: "{count} результата для \"{query}\"",
     loadFailed: "Не удалось загрузить возвраты. Попробуйте ещё раз.",
     number: "Возврат #{n}",
     fromSale: "Кассовый чек #{n}",
