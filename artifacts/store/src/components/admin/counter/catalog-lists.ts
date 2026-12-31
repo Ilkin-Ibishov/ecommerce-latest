@@ -55,6 +55,16 @@ export function listRows(entry: MenuEntry, catalog: CounterCatalog | null, favor
   return all.filter((p) => p.category_ids.includes(entry.key)).map(toRow);
 }
 
+/**
+ * #872: the rows of an open list keep the order they opened in, so a fresh catalogue read never moves a row under the
+ * finger. Rows the read added go after them in their own order; a row the read took away is gone.
+ */
+export function keepOrder(rows: ListRow[], opened: readonly string[]): ListRow[] {
+  const at = new Map(opened.map((id, i) => [id, i]));
+  const known = rows.filter((r) => at.has(r.product_id)).sort((a, b) => at.get(a.product_id)! - at.get(b.product_id)!);
+  return [...known, ...rows.filter((r) => !at.has(r.product_id))];
+}
+
 /** The small text before a row's price: how many variants, else the free quantity; nothing where it is not known. */
 export function rowNote(row: ListRow): { kind: "variants" | "stock"; count: number } | null {
   if (row.variant_count !== null && row.variant_count > 1) return { kind: "variants", count: row.variant_count };
