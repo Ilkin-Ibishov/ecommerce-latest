@@ -72,7 +72,7 @@ export default {
         if (r !== 'artifacts/api-server/src/lib/supabase.ts' && /config\.supabase\b/.test(line) && /\bserviceKey\b/.test(line)) {
           hits.push({ ...at, text: `service key outside lib/supabase.ts: ${at.text}` });
         }
-        if (!scopeHome(r) && /\bPLATFORM_SCOPE\s+as\b|\bexport\b[^;]*\bPLATFORM_SCOPE\b|\bexport\s*\*\s*from\s*['"][^'"]*service-scope['"]/.test(line)) {
+        if (!scopeHome(r) && /\bPLATFORM_SCOPE\s+as\b|\bexport\b[^;]*\bPLATFORM_SCOPE\b|\bexport\s*\*[^;]*\bfrom\s*['"][^'"]*service-scope(?:\.[cm]?[jt]s)?['"]/.test(line)) {
           hits.push({ ...at, text: `platform scope alias or re-export: ${at.text}` });
         } else if (!scopeHome(r) && /\bPLATFORM_SCOPE\b/.test(line) && !/^\s*import\b/.test(line)
           && !platformAllowed.includes(r)) hits.push({ ...at, text: `platform scope: ${at.text}` });

@@ -12,6 +12,9 @@ const h = vi.hoisted(() => ({
   calls: [] as { name: string; args?: Record<string, unknown>; ops: [string, unknown[]][] }[],
 }));
 
+/** Answers that are not a list: counter_settings_effective fills the store's debt cap (#891 reports it missing). */
+const ANSWERS: Record<string, unknown> = { counter_settings_effective: { debt_cap_enabled: true, debt_cap_amount: 1000 } };
+
 /** A query that records every step and answers by table or function name; a name in `failing` answers an error. */
 function query(name: string, args?: Record<string, unknown>) {
   const entry = { name, args, ops: [] as [string, unknown[]][] };
@@ -21,7 +24,7 @@ function query(name: string, args?: Record<string, unknown>) {
       if (prop === "then") {
         const answer = h.failing.has(name)
           ? { data: null, count: null, error: { message: "boom", code: "XX000" } }
-          : { data: [], count: 0, error: null };
+          : { data: ANSWERS[name] ?? [], count: 0, error: null };
         return (resolve: (v: unknown) => unknown) => Promise.resolve(answer).then(resolve);
       }
       return (...a: unknown[]) => { entry.ops.push([prop, a]); return chain; };

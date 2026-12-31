@@ -45,5 +45,4 @@ describe("updateEvolutionConnectionState (#367)", () => {
     expect(mocks.scopes).toEqual([STORE]);
     expect(mocks.filters).toContainEqual(["store_id", STORE]);
   });
-
 });

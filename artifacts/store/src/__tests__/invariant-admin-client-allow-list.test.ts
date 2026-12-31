@@ -58,6 +58,7 @@ describe("admin-client-allow-list", () => {
     ["an aliased import", 'import { PLATFORM_SCOPE as P } from "../../lib/service-scope";\n'],
     ["a re-export", 'export { PLATFORM_SCOPE } from "../../lib/service-scope";\n'],
     ["a star re-export", 'export * from "../../lib/service-scope";\n'],
+    ["a named star re-export with an extension", 'export * as S from "../../lib/service-scope.js";\n'],
   ])("fails on %s of the platform scope", (_name, code) => {
     expectFail(run({ [ROUTE]: code }), 1, "fixture.ts:1");
   });
