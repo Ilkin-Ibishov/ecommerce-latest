@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   role: "admin" as "admin" | "staff",
   keys: [] as Permission[],
   failing: new Set<string>(),
+  answers: {} as Record<string, unknown>,
   calls: [] as { name: string; args?: Record<string, unknown>; ops: [string, unknown[]][] }[],
 }));
 
@@ -24,7 +25,7 @@ function query(name: string, args?: Record<string, unknown>) {
       if (prop === "then") {
         const answer = h.failing.has(name)
           ? { data: null, count: null, error: { message: "boom", code: "XX000" } }
-          : { data: ANSWERS[name] ?? [], count: 0, error: null };
+          : { data: (name in h.answers ? h.answers[name] : ANSWERS[name]) ?? [], count: 0, error: null };
         return (resolve: (v: unknown) => unknown) => Promise.resolve(answer).then(resolve);
       }
       return (...a: unknown[]) => { entry.ops.push([prop, a]); return chain; };
@@ -80,6 +81,7 @@ beforeEach(() => {
   h.role = "admin";
   h.keys = [];
   h.failing = new Set();
+  h.answers = {};
   h.calls = [];
   logError.mockClear();
 });
@@ -151,6 +153,13 @@ describe("GET /admin/today: a section that fails", () => {
       [...MONEY, ...COUNTER, "signals", "agedHolds", "onboarding"].filter((s) => s !== section).sort(),
     );
     expect(logError).toHaveBeenCalledWith(expect.objectContaining({ section }), expect.any(String));
+  });
+
+  it("names moneyPlaces.debts in errors when the store's debt cap does not come back (#891, #910)", async () => {
+    h.answers = { counter_settings_effective: { debt_cap_enabled: true, debt_cap_amount: null } };
+    const body = await read();
+    expect(body.moneyPlaces.debts).toBeNull();
+    expect(body.errors).toEqual(["moneyPlaces.debts"]);
   });
 });
 

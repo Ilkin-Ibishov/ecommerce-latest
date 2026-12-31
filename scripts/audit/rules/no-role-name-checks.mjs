@@ -1,4 +1,4 @@
-import { rel, isCode, isSql } from './_shared.mjs';
+import { rel, isCode, isSql, blankComments, blankImports } from './_shared.mjs';
 
 /**
  * #543 RBAC lint (docs/design-notes/roles-and-permissions.md, spec §9.1, S44). Since F2–F4 every team check is a
@@ -7,7 +7,8 @@ import { rel, isCode, isSql } from './_shared.mjs';
  *   1. API routes: `userRole ===` / `!==` (or `==` / `!=`, either side) in artifacts/api-server/src/routes/**.
  *   2. New migrations (from MIGRATIONS_FROM on): `<x>role = 'admin'|'staff'`, `<x>role <> …`, `<x>role IN (…'staff'…)`
  *      or `ARRAY[…'admin'…]`, unless the statement is inside the body of an allowlisted function.
- *   isOwner(req) in a route counts as an owner check (#891).
+ *   isOwner(req) in a route counts as an owner check (#891), and so does any other reference to isOwner: an alias
+ *   (`import { isOwner as owner }`) or a bare name (`const f = isOwner`) would hide the call from the check (#910).
  * The allowlist is closed. Adding to it is a review decision: give the reason next to the name.
  */
 
@@ -68,7 +69,12 @@ const SQL_PATTERNS = [
 const ROUTE_PATTERN = /\buserRole\s*[!=]==?|[!=]==?\s*(?:\w+\.)*userRole\b/;
 const ROUTE_OWNER_ONLY = /\buserRole\s*[!=]==?\s*["'`]admin["'`]|["'`]admin["'`]\s*[!=]==?\s*(?:\w+\.)*userRole\b/;
 // #891: isOwner(req) (middlewares/requireTeam.ts) is the same owner check by name, so it is held to the same allowlist.
-const ROUTE_IS_OWNER = /\bisOwner\s*\(/;
+const ROUTE_IS_OWNER = /\bisOwner\s*(?:\?\.)?\(/;
+// #910: a bare reference hides the call under another name (`const f = isOwner`, a callback). A field of that name
+// (`row.isOwner`, `{ isOwner: true }`) or a word in a string is not one.
+const ROUTE_IS_OWNER_BARE = /(?<![.\w'"`])\bisOwner\b(?!\s*(?:\?\.)?\(|\s*\??:|['"`])/;
+// An alias, quoted (`"isOwner" as o`) or split over lines.
+const ROUTE_IS_OWNER_ALIAS = /["']?\bisOwner["']?\s+as\b/g;
 
 // Blank `--` comments (outside single-quoted strings), keeping every newline so line numbers stay.
 function stripLineComments(sql) {
@@ -113,12 +119,18 @@ function functionBodies(sql) {
 
 function routeHits(r, text) {
   const hits = [];
-  text.split('\n').forEach((line, i) => {
-    if (/^\s*(\/\/|\/\*|\*)/.test(line)) return;
+  const raw = text.split('\n');
+  const noComments = blankComments(text);
+  // An import names isOwner without calling it, so only its alias counts there.
+  const code = blankImports(noComments).split('\n');
+  const lineOf = (at) => noComments.slice(0, at).split('\n').length - 1;
+  const aliasLines = new Set([...noComments.matchAll(ROUTE_IS_OWNER_ALIAS)].map((m) => lineOf(m.index)));
+  code.forEach((line, i) => {
+    const alias = aliasLines.has(i) || ROUTE_IS_OWNER_BARE.test(line);
     const named = ROUTE_PATTERN.test(line);
-    if (!named && !ROUTE_IS_OWNER.test(line)) return;
-    if (ROUTE_OWNER_CHECKS.has(r) && (!named || ROUTE_OWNER_ONLY.test(line)) && !/["'`](?:staff|courier|customer)["'`]/.test(line)) return;
-    hits.push({ file: r, line: i + 1, text: line.trim().slice(0, 140) });
+    if (!alias && !named && !ROUTE_IS_OWNER.test(line)) return;
+    if (!alias && ROUTE_OWNER_CHECKS.has(r) && (!named || ROUTE_OWNER_ONLY.test(line)) && !/["'`](?:staff|courier|customer)["'`]/.test(line)) return;
+    hits.push({ file: r, line: i + 1, text: raw[i].trim().slice(0, 140) });
   });
   return hits;
 }
