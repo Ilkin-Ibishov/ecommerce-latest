@@ -9,6 +9,7 @@ Long rows marked "Full text archived" are shortened; the whole row is in `docs/a
 
 | Date | Decision | Where it applies |
 |---|---|---|
+| 2026-12-31 | The role editor is open in every store; the `RBAC_ROLE_EDITOR` rollout flag is removed (Ilkin, in chat: "Bayrağı sil"), since no shop runs yet, so a pilot-first opening protects nothing. Replaces the per-store opening of the 2026-12-20 RBAC row (S39); the forward-only rule after a custom role stays (S40). | `docs/design-notes/roles-and-permissions.md` §6 |
 | 2026-12-31 | A service-role call with no store is refused (option A, #367, Ilkin in chat; the database part lands in PR 2): every API call names its store, `PLATFORM_SCOPE` only for host lookups and cross-store platform work; no platform marker. | `docs/design-notes/service-role-fail-closed.md` |
 | 2026-12-28 | A same-day void of a till sale after that day's till is closed stays allowed (§5) and lands in the open period as a reversal: the closed period's expected, counted and difference never change (Ilkin, in chat). | `docs/rules/06-money.md` §6, #825, `jrn-003-owner-day.spec.ts` |
 | 2026-12-28 | Reviews stop: at most 2 rounds per PR; findings are blocker (money, stock, data loss, security) or nit; nits never start a round and go to one follow-up issue; a round's reviewers run in parallel; full suites run only in CI (Ilkin, in chat, after #807 looped 4 rounds). | skill `dev-cycle` § Review rounds |

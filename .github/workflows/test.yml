@@ -178,8 +178,6 @@ jobs:
         uses: ./.github/actions/e2e-stack
         with:
           supabase-started: "true"
-          # #542: the role editor on for every store, so tests/rbac-team-roles.integration.test.ts runs the role writes.
-          rbac-role-editor: all
 
       # Local Docker Postgres + PostgREST + Express share the 2-vCPU runner; 2 workers match
       # scripts/db/api-tests.mjs and avoid CPU contention.

@@ -47,7 +47,7 @@ export default function TeamRoleEditorPage({ id }: { id?: string }) {
   const [confirming, setConfirming] = useState(false);
 
   if (isNew && !target.template && !target.from) {
-    return ability.editRoles ? <TemplatePicker /> : <Notice tone="info">{t("Admin.Team.editorOff")}</Notice>;
+    return ability.editRoles ? <TemplatePicker /> : <Notice tone="info">{t("Admin.Team.readOnly")}</Notice>;
   }
   const readOnly = !ability.editRoles;
   const back = { href: "/admin/team/roles", label: t("Admin.Team.backToRoles") };
@@ -128,7 +128,7 @@ export default function TeamRoleEditorPage({ id }: { id?: string }) {
       >
         <Input value={draft.name} readOnly={readOnly} maxLength={ROLE_NAME_MAX + 20} onChange={(e) => draft.setName(e.target.value)} className="text-lg font-semibold" />
       </Field>
-      {readOnly && <Notice tone="info">{state.isOwner ? t("Admin.Team.editorOff") : t("Admin.Team.readOnly")}</Notice>}
+      {readOnly && <Notice tone="info">{t("Admin.Team.readOnly")}</Notice>}
       {!readOnly && members.length > 0 && <Notice tone="info">{fill(t("Admin.Team.affects"), { count: members.length, names: memberNames })}</Notice>}
       {error && <Notice tone="danger" onDismiss={() => setError(null)}>{error}</Notice>}
       {hint}

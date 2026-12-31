@@ -137,7 +137,6 @@ export default function TeamRolesPage() {
           </Button>
         )}
       />
-      {state.isOwner && !ability.roleEditorOn && <Notice tone="info">{t("Admin.Team.editorOff")}</Notice>}
       {message && <Notice tone={message.tone} onDismiss={() => setMessage(null)}>{message.text}</Notice>}
       <DataTable<StoreRole>
         columns={columns}

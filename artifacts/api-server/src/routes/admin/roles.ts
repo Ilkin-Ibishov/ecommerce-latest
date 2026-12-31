@@ -3,15 +3,14 @@ import { Router, type Request, type Response } from "express";
 import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
 import { param, UUID_RE as UUID_REGEX } from "../../lib/param";
-import { roleEditorEnabled } from "../../lib/rbac-flags";
 import { readPermissionCatalog, readRoleTemplates } from "../../lib/rbac-catalog";
-import { loadStoreRoles, requireRoleEditor, sendRoleDbError } from "../../lib/store-roles";
+import { loadStoreRoles, sendRoleDbError } from "../../lib/store-roles";
 
 /**
  * #542 (docs/design-notes/rbac-v1.md §13.2, §8.1, §11.1, §14.3; S3, S15, S16, S20, S27, S33, S45): the permission
  * catalog, the role templates and the store's own roles. Reads need employees.view. Creating, saving and deleting a
- * role is the owner's (S3; the registry says OWNER and the database functions check it again with RB002), and only
- * while the role editor is on for the store (RBAC_ROLE_EDITOR): otherwise 404 feature_off. The database functions
+ * role is the owner's (S3; the registry says OWNER and the database functions check it again with RB002); the editor
+ * is open in every store (#543: the RBAC_ROLE_EDITOR rollout flag was removed before launch). The database functions
  * write the audit rows (create_store_role, update_store_role, delete_store_role with the name and keys, S33).
  */
 const router = Router();
@@ -45,8 +44,7 @@ router.get("/admin/role-templates", requireTeam, guard("GET /admin/role-template
 });
 
 router.get("/admin/roles", requireTeam, guard("GET /admin/roles"), async (req: Request, res: Response): Promise<void> => {
-  // §14.3: with the editor off the role picker offers only the default role.
-  const { roles, error } = await loadStoreRoles(req.admin!, { onlyDefault: !roleEditorEnabled(req.storeId) });
+  const { roles, error } = await loadStoreRoles(req.admin!);
   if (error) {
     sendDbError(req, res, error, { logMessage: "Failed to read the store roles" });
     return;
@@ -55,7 +53,7 @@ router.get("/admin/roles", requireTeam, guard("GET /admin/roles"), async (req: R
   return;
 });
 
-router.post("/admin/roles", requireTeam, guard("POST /admin/roles"), requireRoleEditor, async (req: Request, res: Response): Promise<void> => {
+router.post("/admin/roles", requireTeam, guard("POST /admin/roles"), async (req: Request, res: Response): Promise<void> => {
   const parsed = CreateStoreRoleBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_input" });
@@ -87,7 +85,7 @@ router.post("/admin/roles", requireTeam, guard("POST /admin/roles"), requireRole
   return;
 });
 
-router.put("/admin/roles/:id", requireTeam, guard("PUT /admin/roles/:id"), requireRoleEditor, async (req: Request, res: Response): Promise<void> => {
+router.put("/admin/roles/:id", requireTeam, guard("PUT /admin/roles/:id"), async (req: Request, res: Response): Promise<void> => {
   const id = roleId(req, res);
   if (!id) return;
   const parsed = SaveStoreRoleBody.safeParse(req.body);
@@ -114,7 +112,7 @@ router.put("/admin/roles/:id", requireTeam, guard("PUT /admin/roles/:id"), requi
   return;
 });
 
-router.delete("/admin/roles/:id", requireTeam, guard("DELETE /admin/roles/:id"), requireRoleEditor, async (req: Request, res: Response): Promise<void> => {
+router.delete("/admin/roles/:id", requireTeam, guard("DELETE /admin/roles/:id"), async (req: Request, res: Response): Promise<void> => {
   const id = roleId(req, res);
   if (!id) return;
   const { error } = await req.admin!.rpc("delete_store_role", { p_actor: req.user!.id, p_role_id: id });

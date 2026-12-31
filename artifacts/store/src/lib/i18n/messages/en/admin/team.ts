@@ -53,7 +53,6 @@ const part = {
     noCost: "Profit and cost are hidden",
     rolesIntroOwner: "Each employee gets one role. A role is a copy of a ready template: pick the template, then change its permissions as you like.",
     rolesIntroReadOnly: "You can view the roles. Only the owner creates and changes roles.",
-    editorOff: "The role editor is not open for this store yet. For now every seller gets the default role; role permissions cannot be changed.",
     newRole: "New role",
     columnRoleName: "Store role",
     columnTemplate: "Template",

@@ -8,10 +8,6 @@ inputs:
     description: "Wait for a background supabase start (/tmp/supabase-start.exit) instead of starting it here."
     required: false
     default: "false"
-  rbac-role-editor:
-    description: "Value for RBAC_ROLE_EDITOR on the API server (e.g. 'all' for RBAC integration tests)."
-    required: false
-    default: ""
   start-store:
     description: "Whether to start the store dev server on :3000."
     required: false
@@ -57,7 +53,6 @@ runs:
         # Test-only, never on Railway: the specs sign many users in from one IP.
         E2E_DISABLE_AUTH_RATELIMIT: "1"
         E2E_DISABLE_GLOBAL_RATELIMIT: "1"
-        RBAC_ROLE_EDITOR: ${{ inputs.rbac-role-editor }}
 
     - name: Promote standing test users (local DB only)
       shell: bash

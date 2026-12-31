@@ -24,9 +24,9 @@ vi.mock("@/lib/hooks/useAdminRole", () => ({ useAdminRole: () => roleState(mocks
 vi.mock("@/lib/admin-plan", () => ({ loadPlan: () => Promise.resolve({ usage: { staff_seats: 3 }, limits: { staff: 7 } }) }));
 vi.mock("@/hooks/use-toast", () => ({ toastAdminSuccess: mocks.toast }));
 
-const OWNER = (roleEditor = true): AdminAccess => ({ ...legacyAccess("admin"), legacy: false, features: { role_editor: roleEditor } });
+const OWNER = (): AdminAccess => ({ ...legacyAccess("admin"), legacy: false });
 const HR: Permission[] = normalizeKeys([...TEMPLATES.cashier, "employees.view", "employees.manage"]);
-const holder = (): AdminAccess => ({ ...role(HR), features: { role_editor: true } });
+const holder = (): AdminAccess => role(HR);
 const mk = (id: string, permissions: readonly Permission[], extra: Partial<StoreRole> = {}): StoreRole => ({
   id, name: id, description: null, source_template_key: "seller", is_default: false, permissions: [...permissions],
   member_count: 0, members: [], ...extra,
@@ -73,14 +73,7 @@ describe("#542 Rollar list", () => {
     expect(screen.getByText("Admin.Team.defaultRole")).toBeTruthy();
   });
 
-  it("flag off: the owner reads only, with a notice; a holder of employees.manage never sees role controls", async () => {
-    mocks.access = OWNER(false);
-    show(<TeamRolesPage />, "/admin/team/roles");
-    await screen.findByText("Boş");
-    expect(screen.getByText("Admin.Team.editorOff")).toBeTruthy();
-    expect(screen.queryByText("Admin.Team.newRole")).toBeNull();
-    expect(screen.queryByText("Admin.Team.delete")).toBeNull();
-    cleanup();
+  it("a holder of employees.manage never sees role controls", async () => {
     mocks.access = holder();
     show(<TeamRolesPage />, "/admin/team/roles");
     await screen.findByText("Boş");

@@ -11,9 +11,9 @@ import { canOpen, visibleModules } from "@/pages/admin/admin-layout/modules";
 import { pickerOptions } from "@/pages/admin/team/MemberRolePicker";
 import { TEMPLATES, role } from "./helpers/rbac-templates";
 
-/** #542 (rbac-v1.md §9.5, §11, §14.3; S3): who sees the Team module and which controls. */
-const owner = (roleEditor: boolean): AdminAccess => ({ ...legacyAccess("admin"), legacy: false, features: { role_editor: roleEditor } });
-const staff = (keys: readonly Permission[], roleEditor = true): AdminAccess => ({ ...role(keys), features: { role_editor: roleEditor } });
+/** #542 (rbac-v1.md §9.5, §11; S3): who sees the Team module and which controls. */
+const owner = (): AdminAccess => ({ ...legacyAccess("admin"), legacy: false });
+const staff = (keys: readonly Permission[]): AdminAccess => role(keys);
 const abilities = (a: AdminAccess) => teamAbilities(roleState(a, "me", false));
 const HR: Permission[] = normalizeKeys([...TEMPLATES.cashier, "employees.view", "employees.manage"]);
 const t = (k: string) => k;
@@ -22,14 +22,11 @@ const storeRole = (id: string, permissions: readonly Permission[], extra: Partia
 });
 
 describe("#542 Team abilities", () => {
-  it("owner with the role editor on: everything", () => {
-    expect(abilities(owner(true))).toEqual({ seeTeam: true, manageMembers: true, editRoles: true, roleEditorOn: true });
+  it("the owner: everything, the role editor included", () => {
+    expect(abilities(owner())).toEqual({ seeTeam: true, manageMembers: true, editRoles: true });
   });
-  it("flag off: the owner still manages members but the editor is hidden (§14.3)", () => {
-    expect(abilities(owner(false))).toEqual({ seeTeam: true, manageMembers: true, editRoles: false, roleEditorOn: false });
-  });
-  it("a holder of employees.manage manages members but never edits roles, even with the flag on (S3)", () => {
-    expect(abilities(staff(HR))).toEqual({ seeTeam: true, manageMembers: true, editRoles: false, roleEditorOn: true });
+  it("a holder of employees.manage manages members but never edits roles (S3)", () => {
+    expect(abilities(staff(HR))).toEqual({ seeTeam: true, manageMembers: true, editRoles: false });
   });
   it("the Manager template only reads the team; a Seller does not see it", () => {
     expect(abilities(staff(TEMPLATES.manager))).toMatchObject({ seeTeam: true, manageMembers: false, editRoles: false });
@@ -40,7 +37,7 @@ describe("#542 Team abilities", () => {
 describe("#542 Team module in the menu", () => {
   const teamTabs = (a: AdminAccess) => visibleModules(a).find((m) => m.key === "team")?.tabs.map((x) => x.href);
   it("shows İşçilər and Rollar with employees.view, nothing without it", () => {
-    expect(teamTabs(owner(true))).toEqual(["/admin/team", "/admin/team/roles"]);
+    expect(teamTabs(owner())).toEqual(["/admin/team", "/admin/team/roles"]);
     expect(teamTabs(staff(TEMPLATES.manager))).toEqual(["/admin/team", "/admin/team/roles"]);
     expect(teamTabs(staff(TEMPLATES.seller))).toBeUndefined();
     expect(canOpen(staff(TEMPLATES.seller), "/admin/team")).toBe(false);
@@ -49,7 +46,7 @@ describe("#542 Team module in the menu", () => {
     expect(canOpen(staff(HR), "/admin/team/roles/abc")).toBe(true);
     expect(canOpen(staff(HR), "/admin/team/roles/new")).toBe(false);
     expect(canOpen(staff(PERMISSIONS), "/admin/team/roles/new")).toBe(false);
-    expect(canOpen(owner(true), "/admin/team/roles/new")).toBe(true);
+    expect(canOpen(owner(), "/admin/team/roles/new")).toBe(true);
   });
 });
 

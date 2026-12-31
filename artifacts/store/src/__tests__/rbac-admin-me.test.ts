@@ -37,7 +37,7 @@ const h = React.createElement;
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const session = (permissions: string[]) => ({
-  role: "staff", user_id: "u-1", store_role: { id: "r-1", name: "Marketoloq" }, permissions, features: { role_editor: false },
+  role: "staff", user_id: "u-1", store_role: { id: "r-1", name: "Marketoloq" }, permissions,
 });
 
 beforeAll(async () => {

@@ -3490,7 +3490,7 @@ export const GetOnboardingChecklistResponse = zod.object({
 
 
 /**
- * #538 (rbac-v1.md §13.1). The owner gets every key; an employee the keys of their store role. Read on every request, so a changed role shows on the next call. features.role_editor reflects RBAC_ROLE_EDITOR (§14.3).
+ * #538 (rbac-v1.md §13.1). The owner gets every key; an employee the keys of their store role. Read on every request, so a changed role shows on the next call.
  * @summary The signed-in team member's role, store role and permission keys
  */
 export const GetAdminSessionResponse = zod.object({
@@ -3500,10 +3500,7 @@ export const GetAdminSessionResponse = zod.object({
   "id": zod.string().uuid(),
   "name": zod.string()
 }).nullable().describe('The seller\'s store role (rbac-v1.md §6.3); null for the owner, a courier or a customer.'),
-  "permissions": zod.array(zod.string()).describe('Permission keys (lib\/common\/src\/permissions.ts); the owner gets all of them.'),
-  "features": zod.object({
-  "role_editor": zod.boolean()
-})
+  "permissions": zod.array(zod.string()).describe('Permission keys (lib\/common\/src\/permissions.ts); the owner gets all of them.')
 }).describe('#538 (rbac-v1.md §13.1): GET \/admin\/me.')
 
 
@@ -3536,7 +3533,7 @@ export const ListRoleTemplatesResponse = zod.array(ListRoleTemplatesResponseItem
 
 
 /**
- * #542 (rbac-v1.md §13.2, §14.3). Needs employees.view. The default role comes first. When the role editor is off for the store (RBAC_ROLE_EDITOR) only the default role is listed, so the role picker offers only it.
+ * #542 (rbac-v1.md §13.2). Needs employees.view. The default role comes first.
  * @summary The store's roles with their keys and members
  */
 export const ListStoreRolesResponseItem = zod.object({

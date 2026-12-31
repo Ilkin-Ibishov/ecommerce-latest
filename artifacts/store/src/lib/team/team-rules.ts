@@ -4,7 +4,7 @@ import type { AdminRoleState } from "@/lib/admin-role-state";
 import { isSubset, normalizeKeys } from "@/lib/team/permission-catalog";
 
 /**
- * #542 (docs/design-notes/rbac-v1.md §11, §14.3; S3, S15, S27): who may do what on the Team screens. The database
+ * #542 (docs/design-notes/rbac-v1.md §11; S3, S15, S27): who may do what on the Team screens. The database
  * checks every rule again (assign_store_role, change_team_member, the role RPCs); the screens mirror them so a button
  * the server would refuse is not offered.
  */
@@ -16,18 +16,15 @@ export interface TeamAbilities {
   seeTeam: boolean;
   /** Add, remove, rename, give an existing role, resend invites (employees.manage, within §11.2). */
   manageMembers: boolean;
-  /** Create, copy, edit and delete roles: the owner only (S3), and only while the role editor is on (§14.3). */
+  /** Create, copy, edit and delete roles: the owner only (S3). Everyone else sees roles read-only. */
   editRoles: boolean;
-  /** The flag is on but the user is not the owner, or the flag is off: roles are read-only. */
-  roleEditorOn: boolean;
 }
 
-export function teamAbilities(state: Pick<AdminRoleState, "isOwner" | "can" | "features">): TeamAbilities {
+export function teamAbilities(state: Pick<AdminRoleState, "isOwner" | "can">): TeamAbilities {
   return {
     seeTeam: state.can("employees.view"),
     manageMembers: state.can("employees.manage"),
-    editRoles: state.isOwner && state.features.role_editor,
-    roleEditorOn: state.features.role_editor,
+    editRoles: state.isOwner,
   };
 }
 

@@ -4961,7 +4961,7 @@ paths:
       summary: The signed-in team member's role, store role and permission keys
       description: >-
         #538 (rbac-v1.md §13.1). The owner gets every key; an employee the keys of their store role. Read on every
-        request, so a changed role shows on the next call. features.role_editor reflects RBAC_ROLE_EDITOR (§14.3).
+        request, so a changed role shows on the next call.
       responses:
         "200":
           description: Session
@@ -5030,8 +5030,7 @@ paths:
       tags: [users]
       summary: The store's roles with their keys and members
       description: >-
-        #542 (rbac-v1.md §13.2, §14.3). Needs employees.view. The default role comes first. When the role editor is
-        off for the store (RBAC_ROLE_EDITOR) only the default role is listed, so the role picker offers only it.
+        #542 (rbac-v1.md §13.2). Needs employees.view. The default role comes first.
       responses:
         "200":
           description: Store roles
@@ -5076,12 +5075,6 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: owner_only
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "404":
-          description: feature_off (the role editor is off for this store, §14.3)
           content:
             application/json:
               schema:
@@ -5134,7 +5127,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: feature_off, or not_found
+          description: not_found
           content:
             application/json:
               schema:
@@ -5176,7 +5169,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: feature_off, or not_found
+          description: not_found
           content:
             application/json:
               schema:
@@ -10562,19 +10555,11 @@ components:
           description: Permission keys (lib/common/src/permissions.ts); the owner gets all of them.
           items:
             type: string
-        features:
-          type: object
-          properties:
-            role_editor:
-              type: boolean
-          required:
-            - role_editor
       required:
         - role
         - user_id
         - store_role
         - permissions
-        - features
     UserRole:
       type: string
       enum: [customer, staff, courier, admin]

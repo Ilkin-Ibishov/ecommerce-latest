@@ -13,5 +13,5 @@ export const TEMPLATES: Record<string, Permission[]> = {
 };
 
 export const role = (permissions: readonly Permission[]): AdminAccess => ({
-  role: "staff", storeRole: { id: "r", name: "Rol" }, permissions, features: { role_editor: false }, legacy: false,
+  role: "staff", storeRole: { id: "r", name: "Rol" }, permissions, legacy: false,
 });
