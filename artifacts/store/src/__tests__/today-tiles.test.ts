@@ -88,6 +88,19 @@ describe("TodayTiles", () => {
     expect(tiles[2].className).not.toContain("col-span-2");
   });
 
+  it("hides the low-stock tile at 0 and puts the two others side by side at every width (gh-932)", () => {
+    const grid = renderTiles({ lowStockCount: 0 }).firstElementChild!;
+    expect(grid.querySelector('a[href="/admin/inventory?filter=low_stock"]')).toBeNull();
+    expect(grid.children).toHaveLength(2);
+    expect(grid.className).not.toContain("sm:grid-cols-3");
+    for (const tile of grid.children) expect(tile.className).not.toContain("col-span-2");
+  });
+
+  it("keeps the low-stock tile with a dash when its count failed to load", () => {
+    const c = renderTiles({ lowStockCount: null });
+    expect(c.querySelector('a[href="/admin/inventory?filter=low_stock"]')?.textContent).toContain("—");
+  });
+
   it("the skeleton uses the same grid and tile boxes as the loaded tiles", () => {
     const loaded = [...renderTiles().firstElementChild!.children].map((el) => el.className.replace(/ ?transition-colors hover:bg-muted/, ""));
     cleanup();

@@ -9,13 +9,17 @@ import type { MoneySummary } from "@/components/admin/money/money-api";
 
 /**
  * The tiles' grid and each tile's box, shared by the loaded tiles and their skeleton so both keep one height
- * (no layout shift). On a phone today's sales spans the row and the two counts share the row under it,
- * split by the hairline; from 640 px the three sit in one row.
+ * (no layout shift). With three tiles, on a phone today's sales spans the row and the two counts share the row
+ * under it, split by the hairline; from 640 px the three sit in one row. With two (no low stock), they sit side
+ * by side at every width.
  */
-const GRID = "grid grid-cols-2 gap-px border-y border-border bg-border sm:grid-cols-3";
+const GRID = "grid grid-cols-2 gap-px border-y border-border bg-border";
 const TILE = "flex min-h-[104px] flex-col gap-1 bg-background py-3 first:pl-0 sm:min-h-[116px] sm:gap-1.5 sm:px-4 sm:py-4 md:px-5";
-/** Per tile, phone only: the first spans both columns, the third sits right of the hairline. */
-const TILE_PLACE = ["max-sm:col-span-2", "max-sm:pr-3", "max-sm:pl-4"] as const;
+/** Phone-only placement of each tile: the left one keeps a gap before the hairline, the right one after it. */
+const TILE_PLACE = {
+  3: { grid: "sm:grid-cols-3", tiles: ["max-sm:col-span-2", "max-sm:pr-3", "max-sm:pl-4"] },
+  2: { grid: "", tiles: ["max-sm:pr-3", "max-sm:pl-4"] },
+} as const;
 
 export type SalesChange = { dir: "up" | "down" | "flat"; pct: number };
 
@@ -46,15 +50,19 @@ interface TodayTilesProps {
   lowStockCount: number | null;
 }
 
-/** Three numbers for the top of Bu gün: sales today, the sales count, and products low on stock. */
+/**
+ * Today's numbers on Bu gün: sales today, the sales count, and products low on stock. The low-stock tile shows
+ * only when some product is low (owner, 31 Dec): at 0 there is nothing to act on, and sold-out products already
+ * have their own row in "Sizi gözləyir". A count that failed to load (null) still shows its tile with a dash.
+ */
 export function TodayTiles({ today, yesterday, loading, failed, lowStockCount }: TodayTilesProps) {
   const { t } = useI18n();
   const showSkeleton = useDelayedFlag(loading);
 
   if (loading) {
     return (
-      <div className={GRID} aria-hidden="true">
-        {TILE_PLACE.map((place, i) => (
+      <div className={cn(GRID, TILE_PLACE[3].grid)} aria-hidden="true">
+        {TILE_PLACE[3].tiles.map((place, i) => (
           <div key={i} className={cn(TILE, place)}>
             {showSkeleton && (
               <>
@@ -74,10 +82,12 @@ export function TodayTiles({ today, yesterday, loading, failed, lowStockCount }:
   const label = "text-[13px] leading-5 text-muted-foreground";
   const value = "text-2xl font-semibold leading-8 tracking-[-0.02em] text-ink tabular";
   const sub = "min-h-5 text-[13px] leading-5 text-muted-foreground";
+  const showLowStock = lowStockCount !== 0;
+  const place = TILE_PLACE[showLowStock ? 3 : 2];
 
   return (
-    <div className={GRID}>
-      <div className={cn(TILE, TILE_PLACE[0])}>
+    <div className={cn(GRID, place.grid)}>
+      <div className={cn(TILE, place.tiles[0])}>
         <p className={label}>{t("Admin.Dashboard.tileSalesToday")}</p>
         <p className={value}>{ok ? <Money value={today.revenue} /> : "—"}</p>
         <p className={sub}>
@@ -91,7 +101,7 @@ export function TodayTiles({ today, yesterday, loading, failed, lowStockCount }:
         </p>
       </div>
 
-      <div className={cn(TILE, TILE_PLACE[1])}>
+      <div className={cn(TILE, place.tiles[1])}>
         <p className={label}>{t("Admin.Dashboard.tileSalesCount")}</p>
         <p className={value}>{ok ? salesCount(today) : "—"}</p>
         <p className={sub}>
@@ -99,10 +109,12 @@ export function TodayTiles({ today, yesterday, loading, failed, lowStockCount }:
         </p>
       </div>
 
-      <Link href="/admin/inventory?filter=low_stock" className={cn(TILE, TILE_PLACE[2], "transition-colors hover:bg-muted")}>
-        <span className={label}>{t("Admin.Dashboard.tileLowStock")}</span>
-        <span className={value}>{lowStockCount ?? "—"}</span>
-      </Link>
+      {showLowStock && (
+        <Link href="/admin/inventory?filter=low_stock" className={cn(TILE, TILE_PLACE[3].tiles[2], "transition-colors hover:bg-muted")}>
+          <span className={label}>{t("Admin.Dashboard.tileLowStock")}</span>
+          <span className={value}>{lowStockCount ?? "—"}</span>
+        </Link>
+      )}
     </div>
   );
 }

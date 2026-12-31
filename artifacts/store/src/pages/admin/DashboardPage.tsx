@@ -13,8 +13,9 @@ import { TodayTiles } from "./dashboard/TodayTiles";
 import { AttentionList } from "@/components/admin/money/AttentionList";
 
 // ─── Today (Bu gün) ───────────────────────────────────────────
-// Greeting, then today's three numbers, then what waits for the owner. The period's full numbers
-// and lists live on /admin/reports (Pul › Hesabatlar). The queue uses this month's data, as before.
+// Greeting, then what waits for the owner, then today's numbers (owner, 31 Dec: the jobs come first, so on a
+// phone they show above the bottom bar). The period's full numbers and lists live on /admin/reports
+// (Pul › Hesabatlar). The queue uses this month's data, as before.
 // Everything comes from one GET /admin/today (useTodayData); the server leaves out what the role may not read.
 export default function DashboardPage() {
   const { t, locale } = useI18n();
@@ -45,6 +46,8 @@ export default function DashboardPage() {
         </Notice>
       )}
 
+      <TodayQueue items={queue} loading={loading} signalsFailed={signalsFailed} />
+
       <TodayTiles
         today={sales.today}
         yesterday={sales.yesterday}
@@ -52,8 +55,6 @@ export default function DashboardPage() {
         failed={sales.failed}
         lowStockCount={lowStockCount}
       />
-
-      <TodayQueue items={queue} loading={loading} signalsFailed={signalsFailed} />
 
       {can("money.view") && <AttentionList places={places} />}
 

@@ -66,7 +66,7 @@ describe("CLS stability attributes and placeholders", () => {
     expect(placeholder?.className).toContain("min-h-[100dvh]");
   });
 
-  it("reserves fixed tile and queue dimensions during loading and places OnboardingChecklist below TodayQueue", () => {
+  it("reserves fixed tile and queue dimensions during loading and places TodayTiles below TodayQueue and OnboardingChecklist below both", () => {
     const tiles = render(
       h(TodayTiles, { today: null, yesterday: null, loading: true, failed: false, lowStockCount: 0 }),
     );
@@ -91,9 +91,10 @@ describe("CLS stability attributes and placeholders", () => {
     const queuePos = dashboardSrc.indexOf("<TodayQueue");
     const attentionPos = dashboardSrc.indexOf("<AttentionList");
     const checklistPos = dashboardSrc.indexOf("<OnboardingChecklist");
-    expect(tilesPos).toBeGreaterThan(-1);
-    expect(queuePos).toBeGreaterThan(tilesPos);
-    expect(attentionPos).toBeGreaterThan(queuePos);
-    expect(checklistPos).toBeGreaterThan(queuePos);
+    // Owner, 31 Dec: "Sizi gözləyir" comes before today's numbers.
+    expect(queuePos).toBeGreaterThan(-1);
+    expect(tilesPos).toBeGreaterThan(queuePos);
+    expect(attentionPos).toBeGreaterThan(tilesPos);
+    expect(checklistPos).toBeGreaterThan(tilesPos);
   });
 });
