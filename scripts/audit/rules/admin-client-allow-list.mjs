@@ -2,7 +2,7 @@ import { rel, isCode } from './_shared.mjs';
 
 export default {
   id: 'admin-client-allow-list',
-  why: 'getAdminSupabase(scope) is the service-role client and bypasses RLS, so a route that uses it directly reads every store. Routes must use the store-scoped handle (req.admin / storeDb(req)); only the files listed here may call getAdminSupabase(). Every call names its scope (#367): a store id, or PLATFORM_SCOPE, which sends no store and is allowed only in the platform list below (docs/design-notes/service-role-fail-closed.md).',
+  why: 'getAdminSupabase(scope) is the service-role client and bypasses RLS, so a route that uses it directly reads every store. Routes must use the store-scoped handle (req.admin / storeDb(req)); only the files listed here may call getAdminSupabase(). Every call names its scope (#367): a store id, or PLATFORM_SCOPE, which sends no store and is allowed only in the platform list below (docs/archive/design-notes/service-role-fail-closed.md).',
   run: (files) => {
     const hits = [];
     const allowed = [
@@ -31,6 +31,7 @@ export default {
       'artifacts/api-server/src/routes/public-signup.ts', // creates stores: platform route, no store context
       'artifacts/api-server/src/routes/store-metrics.ts',
       'artifacts/api-server/src/lib/store-hooks/quota-io.ts',
+      'artifacts/api-server/src/scripts/migrate-storage-to-r2.ts', // one-off R2 backfill run by hand: reads every store, updates each row under its store
       'artifacts/api-server/src/lib/rbac-catalog.ts', // #542: reads only the global read-only role catalog (permissions, role_templates, role_template_permissions); no store_id, no store data
     ];
     // #367: the only files that may ask for a client with no store (host lookups, auth-only calls, cross-store reads
@@ -49,6 +50,7 @@ export default {
       'artifacts/api-server/src/routes/store-by-host.ts', // host to store lookup
       'artifacts/api-server/src/routes/store-metrics.ts', // does this store exist
       'artifacts/api-server/src/routes/public-signup.ts', // stores, store_domains, store_signups
+      'artifacts/api-server/src/scripts/migrate-storage-to-r2.ts', // reads and storage only; updates use the row's store
     ];
     const isPlatformDir = (r) => r.startsWith('artifacts/api-server/src/lib/platform/') || r.startsWith('artifacts/api-server/src/routes/platform/');
     const code = (line) => !/^\s*(\/\/|\/\*|\*)/.test(line);
@@ -61,6 +63,10 @@ export default {
         if (!code(line)) return;
         const at = { file: r, line: i + 1, text: line.trim().slice(0, 140) };
         if (/\bgetAdminSupabase\s*\(\s*\)/.test(line)) hits.push({ ...at, text: `no scope: ${at.text}` });
+        // A service-role client built by hand skips both rules above (#367 review).
+        if (r !== 'artifacts/api-server/src/lib/supabase.ts' && /config\.supabase\b/.test(line) && /\bserviceKey\b/.test(line)) {
+          hits.push({ ...at, text: `service key outside lib/supabase.ts: ${at.text}` });
+        }
         if (r !== 'artifacts/api-server/src/lib/supabase.ts' && r !== 'artifacts/api-server/src/lib/service-scope.ts'
           && /\bPLATFORM_SCOPE\b/.test(line) && !/^\s*import\b/.test(line)
           && !platformAllowed.includes(r) && !isPlatformDir(r)) hits.push({ ...at, text: `platform scope: ${at.text}` });

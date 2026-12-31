@@ -29,11 +29,11 @@ Owner's cuts and design D in `docs/decisions.md` (no online card payment #258, n
 
 - `#467` (`v1 pilot`, Tier M): add `counter_sales` to `get_dashboard_summary` SQL or rename label to "Onlayn sifarişlər"?
 - `#753` (`v1 pilot`, p1): issue body truncated mid-item 1; needs items 2–4.
-- `#367` (`v1 pilot`, Tier L): fail-closed service-role without store header — needs `docs/design-notes/` note & owner approval before coding.
+- `#367` done: service role without a store header fails closed (API #905, then the migration). Production: deploy the API before promoting the migration.
 - `#424` (`v1 pilot`, `blocked:owner`): legal entity placeholders (VÖEN, contact) & EN landing / demo store.
 - `#773` / `#831` (`v1.1`): non-fiscal counter receipt wording (§5 open rule) & held-sale cash handling decision.
 
 ## Next
 
-1. Resolve owner decisions above (`#467`, `#753`, `#367` design note, `#424`), plus remaining `v1 pilot` tasks (`#435`, `#543`, `#544`, close `#755` once `#773` settled).
+1. Resolve owner decisions above (`#467`, `#753`, `#424`), plus remaining `v1 pilot` tasks (`#435`, `#543`, `#544`, close `#755` once `#773` settled).
 2. Production launch (`#168`, `#230`): `pnpm run launch:preflight` and `pnpm run launch:smoke` against prod (`api-production-df0115cb.up.railway.app` / `satio.website`). `v1.1` backlog: 41 open issues.

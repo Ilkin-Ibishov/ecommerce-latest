@@ -11,11 +11,15 @@ import { DEFAULT_STORE_ID, serviceClient } from "./helpers/store.js";
  * (checked in the database with the service role). Matrix: docs/tests/store-isolation-matrix.md.
  */
 const BASE = `http://localhost:${process.env.PORT || "5000"}/api`;
-const db = serviceClient(null);
+// #367: the database refuses a service-role write with no store, so each store's rows go through a client that names
+// it. No header only for stores, store_domains and Auth admin calls, which have no store guard.
+const platformDb = serviceClient(null);
+const dbA = serviceClient(DEFAULT_STORE_ID);
 const STORE_A = DEFAULT_STORE_ID;
 const run = randomUUID().slice(0, 8);
 const HOST_B = `cross-b-${run}.matrix.test`;
 const storeB = randomUUID();
+const dbB = serviceClient(storeB);
 const asA = { "X-Store-Host": "localhost" };
 const asB = { "X-Store-Host": HOST_B };
 let session: AuthSession;
@@ -35,13 +39,13 @@ const call = (method: string, path: string, headers: Record<string, string>, bod
 const asAdminA = (method: string, path: string, body?: unknown) => call(method, path, asA, body, session.accessToken);
 
 beforeAll(async () => {
-  const s = await db.from("stores").insert({ id: storeB, slug: `cross-${run}`, status: "active" });
+  const s = await platformDb.from("stores").insert({ id: storeB, slug: `cross-${run}`, status: "active" });
   expect(s.error).toBeNull();
-  await db.from("store_domains").insert({ store_id: storeB, hostname: HOST_B, verified_at: new Date().toISOString() });
-  const c = await db.from("coupons").insert({ store_id: storeB, code: `XB${run}`, discount_type: "percentage", discount_value: 10 }).select("id").single();
-  const b = await db.from("banners").insert({ store_id: storeB, title: `banner-b-${run}` }).select("id").single();
-  const p = await db.from("products").insert({ store_id: storeB, slug: `prod-b-${run}`, price: 5 }).select("id").single();
-  const k = await db.from("categories").insert({ store_id: storeB, slug: `cat-b-${run}` }).select("id").single();
+  await platformDb.from("store_domains").insert({ store_id: storeB, hostname: HOST_B, verified_at: new Date().toISOString() });
+  const c = await dbB.from("coupons").insert({ store_id: storeB, code: `XB${run}`, discount_type: "percentage", discount_value: 10 }).select("id").single();
+  const b = await dbB.from("banners").insert({ store_id: storeB, title: `banner-b-${run}` }).select("id").single();
+  const p = await dbB.from("products").insert({ store_id: storeB, slug: `prod-b-${run}`, price: 5 }).select("id").single();
+  const k = await dbB.from("categories").insert({ store_id: storeB, slug: `cat-b-${run}` }).select("id").single();
   for (const r of [c, b, p, k]) expect(r.error).toBeNull();
   ids.coupon = c.data!.id;
   ids.banner = b.data!.id;
@@ -49,20 +53,20 @@ beforeAll(async () => {
   ids.category = k.data!.id;
 
   session = await loginTestUser(BASE.replace("/api", ""), generatePhone());
-  await db.from("users").update({ role: "admin" }).eq("id", session.userId);
+  await dbA.from("users").update({ role: "admin" }).eq("id", session.userId);
   // A customer of store B with an order of its own.
   const phone = generatePhone();
-  const cu = await db.auth.admin.createUser({ phone: phone.replace("+", ""), phone_confirm: true, app_metadata: { store_id: storeB } });
+  const cu = await platformDb.auth.admin.createUser({ phone: phone.replace("+", ""), phone_confirm: true, app_metadata: { store_id: storeB } });
   expect(cu.error).toBeNull();
   orderUser = { userId: cu.data.user!.id, phone };
-  const row = await db.from("users").select("id, store_id").eq("id", orderUser.userId).maybeSingle();
+  const row = await dbB.from("users").select("id, store_id").eq("id", orderUser.userId).maybeSingle();
   if (row.data?.store_id !== storeB) {
     // store_id is immutable, so replace the default-store row with one that belongs to B.
-    await db.from("users").delete().eq("id", orderUser.userId);
-    const fix = await db.from("users").insert({ id: orderUser.userId, store_id: storeB, phone, role: "customer" });
+    await serviceClient(row.data?.store_id ?? DEFAULT_STORE_ID).from("users").delete().eq("id", orderUser.userId);
+    const fix = await dbB.from("users").insert({ id: orderUser.userId, store_id: storeB, phone, role: "customer" });
     expect(fix.error, `users row store_id=${row.data?.store_id}, error=${JSON.stringify(row.error)}`).toBeNull();
   }
-  const o = await db
+  const o = await dbB
     .from("orders")
     .insert({
       store_id: storeB,
@@ -80,15 +84,15 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await db.from("orders").delete().eq("id", ids.order);
-  await db.from("coupons").delete().eq("id", ids.coupon);
-  await db.from("banners").delete().eq("id", ids.banner);
-  await db.from("products").delete().eq("id", ids.product);
-  await db.from("categories").delete().eq("id", ids.category);
-  if (orderUser) await db.auth.admin.deleteUser(orderUser.userId);
+  await dbB.from("orders").delete().eq("id", ids.order);
+  await dbB.from("coupons").delete().eq("id", ids.coupon);
+  await dbB.from("banners").delete().eq("id", ids.banner);
+  await dbB.from("products").delete().eq("id", ids.product);
+  await dbB.from("categories").delete().eq("id", ids.category);
+  if (orderUser) await platformDb.auth.admin.deleteUser(orderUser.userId);
   if (session) await cleanupTestUser(session.userId);
-  await db.from("store_domains").delete().eq("store_id", storeB);
-  await db.from("stores").delete().eq("id", storeB);
+  await platformDb.from("store_domains").delete().eq("store_id", storeB);
+  await platformDb.from("stores").delete().eq("id", storeB);
 });
 
 describe("admin of A with ids of B on host A", () => {
@@ -108,10 +112,10 @@ describe("admin of A with ids of B on host A", () => {
       const res = await asAdminA(m, path, body);
       expect(res.status, `${m} ${path}`).toBeGreaterThanOrEqual(400);
     }
-    const coupon = await db.from("coupons").select("is_active").eq("id", ids.coupon).single();
-    const banner = await db.from("banners").select("title").eq("id", ids.banner).single();
-    const product = await db.from("products").select("price, stock").eq("id", ids.product).single();
-    const category = await db.from("categories").select("slug").eq("id", ids.category).single();
+    const coupon = await dbB.from("coupons").select("is_active").eq("id", ids.coupon).single();
+    const banner = await dbB.from("banners").select("title").eq("id", ids.banner).single();
+    const product = await dbB.from("products").select("price, stock").eq("id", ids.product).single();
+    const category = await dbB.from("categories").select("slug").eq("id", ids.category).single();
     expect(coupon.data?.is_active).toBe(true);
     expect(banner.data?.title).toBe(`banner-b-${run}`);
     expect(Number(product.data?.price)).toBe(5);
@@ -124,9 +128,9 @@ describe("admin of A with ids of B on host A", () => {
     expect(st.status).toBeGreaterThanOrEqual(400);
     const nt = await asAdminA("PATCH", `/admin/orders/${ids.order}/notes`, { notes: "hacked" });
     expect(nt.status).toBeGreaterThanOrEqual(400);
-    const order = await db.from("orders").select("status").eq("id", ids.order).single();
+    const order = await dbB.from("orders").select("status").eq("id", ids.order).single();
     expect(order.data?.status).not.toBe("cancelled");
-    const notes = await db.from("order_admin_notes").select("id").eq("order_id", ids.order);
+    const notes = await dbB.from("order_admin_notes").select("id").eq("order_id", ids.order);
     expect(notes.data ?? []).toHaveLength(0);
   });
 
