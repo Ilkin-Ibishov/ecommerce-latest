@@ -28,8 +28,8 @@ export interface OrderQuoteInput {
   channel?: SaleChannel;
   /**
    * #913: the packaging of a gift order, one unit of a variant of the shop's packaging product
-   * (services/recipient-wrap.ts). It may be hidden from the shop window and cost 0; coupons skip it, and the coupon
-   * minimum does not count it, so the discount equals what the cart showed before the packaging was picked.
+   * (services/recipient-wrap.ts). It may be hidden from the shop window and cost 0; otherwise it is an ordinary line
+   * (coupon, delivery threshold, returns). A refusal on it answers 409 wrap_unavailable, so the checkout reloads it.
    */
   wrapItem?: OrderItemInput | null;
 }
@@ -93,8 +93,6 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
   let subtotal = 0;
   // Gift box lines (S13): coupons skip them; the minimum order still counts them.
   let boxSubtotal = 0;
-  // The gift's packaging line (#913): coupons skip it and the minimum does not count it.
-  let wrapSubtotal = 0;
   const orderItems: QuotedOrderItem[] = [];
   const requestedByVariant = new Map<string, number>();
 
@@ -103,7 +101,7 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
     if (!product) return { ok: false, status: 400, body: { error: `Product not found: ${item.product_id}` } };
     // The packaging is sold online while hidden, like a phone order sells a hidden product; never archived.
     const refusal = productSaleRefusal((product as { status?: string }).status, wrap ? "manual" : input.channel ?? "online");
-    if (refusal) return { ok: false, status: 409, body: { error: refusal, product_id: item.product_id } };
+    if (refusal) return { ok: false, status: 409, body: wrap ? { error: "wrap_unavailable" } : { error: refusal, product_id: item.product_id } };
 
     const variants = ((product as any).product_variants ?? []) as any[];
     const activeVariants = variants.filter((v: any) => !v.archived_at);
@@ -131,6 +129,7 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
     const cumulativeQty = variant ? (requestedByVariant.get(variant.id) ?? 0) + item.quantity : item.quantity;
     if (variant) requestedByVariant.set(variant.id, cumulativeQty);
     if (availableStock !== null && availableStock < cumulativeQty) {
+      if (wrap) return { ok: false, status: 409, body: { error: "wrap_unavailable" } };
       return { ok: false, status: 400, body: { error: `Insufficient stock`, product_id: item.product_id } };
     }
 
@@ -144,8 +143,7 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
     }
     const lineTotal = itemPrice * item.quantity;
     subtotal += lineTotal;
-    if (wrap) wrapSubtotal += lineTotal;
-    else if ((product as { kind?: string }).kind === "bundle") boxSubtotal += lineTotal;
+    if ((product as { kind?: string }).kind === "bundle") boxSubtotal += lineTotal;
     orderItems.push({
       product_id: item.product_id,
       variant_id: variant?.id ?? null,
@@ -181,8 +179,8 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
             discount_value: coupon.discount_value,
             min_order_amount: coupon.min_order_amount,
           },
-          subtotal - wrapSubtotal,
-          subtotal - boxSubtotal - wrapSubtotal,
+          subtotal,
+          subtotal - boxSubtotal,
         );
         if (result.ok) {
           discountAmount = result.discount_amount;

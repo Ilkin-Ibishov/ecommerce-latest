@@ -5,7 +5,7 @@ import { useCouponRecheck } from "@/lib/cart/use-coupon-recheck";
 import { apiFetch } from "@/lib/api-client";
 import { couponErrorText, orderErrorText } from "@/lib/checkout-errors";
 import { formatAmount, formatAzn } from "@/lib/format-money";
-import { useState, useEffect, useRef, useCallback, useContext } from "react";
+import { useState, useEffect, useRef, useCallback, useContext, useMemo } from "react";
 import { QueryClientContext } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { ShoppingBag } from "lucide-react";
@@ -113,8 +113,14 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const giftOffered = Boolean(settings.gift?.enabled) && !isPickup;
   const asGift = giftOffered && gift.on;
   const prepaid = giftPrepaid(asGift, gift, settings.gift);
-  // #913: the gift's packaging is one more order line. Coupons skip it (as the API does), delivery counts it.
+  // #913: the gift's packaging is one more ordinary order line, priced, discounted and counted as the API does.
   const wrap = asGift ? wrapChoice(gift, settings.gift) : null;
+  const wrapProductId = settings.gift?.wrap?.product_id ?? null;
+  const wrapLineTitle = t("StoreBuy.gift.wrapLine");
+  const orderLines = useMemo<CartItem[]>(() => (wrap && wrapProductId
+    ? [...items, { product_id: wrapProductId, variant_id: wrap.variant_id, variant_label: wrap.label, slug: "",
+        title: wrapLineTitle, price: wrap.price, image: null, quantity: 1 }]
+    : items), [items, wrap, wrapProductId, wrapLineTitle]);
   const goodsSubtotal = subtotal + (wrap?.price ?? 0);
   // #588: a customer who is not signed in confirms the number with a WhatsApp code, and that places the order.
   const refusePhone = useCallback(() => setFieldErrors((e) => ({ ...e, customer_phone: t("PasswordLogin.invalidPhone") })), [t]);
@@ -184,7 +190,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const dropCoupon = () => { setCoupon(null); removeStored(PROMO_STORAGE_KEY); };
   // #776: the discount shows only once it was checked for this exact cart; a change re-checks it, a refusal clears it.
   const couponCheck = useCouponRecheck({
-    code: couponCode, applied: Boolean(coupon), subtotal, items,
+    code: couponCode, applied: Boolean(coupon), subtotal: goodsSubtotal, items: orderLines,
     onFresh: (data) => {
       setCoupon(data);
       writeStored(PROMO_STORAGE_KEY, { code: couponCode.trim(), ...data });
@@ -210,7 +216,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     try {
       const res = await apiFetch("/coupons/validate", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: codeToApply, subtotal, items: couponItems(items) }),
+        body: JSON.stringify({ code: codeToApply, subtotal: goodsSubtotal, items: couponItems(orderLines) }),
       });
       const data = await res.json();
       if (!res.ok) { setCouponError(couponErrorText(t, data, "Checkout.invalidCoupon")); setCoupon(null); }
@@ -386,11 +392,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       setPlacedGiftPayer(asGift ? (prepaid ? "sender" : "recipient") : null);
       setGiftIntent(false);
       setPlacedPhone(typeof data.customer_phone === "string" && data.customer_phone ? data.customer_phone : effectivePhone);
-      setPlacedItems([
-        ...items.map((item) => ({ ...item })),
-        ...(wrap && settings.gift?.wrap ? [{ product_id: settings.gift.wrap.product_id, variant_id: wrap.variant_id,
-          variant_label: wrap.label, slug: "", title: t("StoreBuy.gift.wrapLine"), price: wrap.price, image: null, quantity: 1 }] : []),
-      ]);
+      setPlacedItems(orderLines.map((item) => ({ ...item })));
       captureEvent("order_placed", {
         order_id: data.orderId,
         total: data.total ?? total,

@@ -2,7 +2,7 @@
 -- recipient_wrap_product_id). Ids use the prefix 00000000-0000-4000-8000-0000000913..; every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(8);
 
 create function pg_temp.id(n int) returns uuid language sql as $$
   select ('00000000-0000-4000-8000-0000000913' || lpad(n::text, 2, '0'))::uuid $$;
@@ -52,7 +52,8 @@ values ('00000000-0000-4000-8000-0000000913f0', 'recipient_wrap_product_id', pg_
 select throws_ok($$select pg_temp.line(pg_temp.id(11), pg_temp.id(22), 5)$$, 'ST216', null,
   'another shop naming the product as its packaging does not count');
 
--- 7. With the setting removed, the packaging is refused online again.
+-- 7-8. Set as the packaging, it goes in; with the setting removed, it is refused online again.
+select lives_ok($$select pg_temp.line(pg_temp.id(12), pg_temp.id(23), 10)$$, 'the packaging set last is the one that passes');
 delete from public.store_settings where key = 'recipient_wrap_product_id' and store_id = public.default_store_id();
 select throws_ok($$select pg_temp.line(pg_temp.id(12), pg_temp.id(23), 10)$$, 'ST216', null,
   'with no packaging set, hidden products are refused online');

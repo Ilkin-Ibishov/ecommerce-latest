@@ -1,7 +1,8 @@
 -- #913 (gift flow part 2): the packaging of a gift order is one product the owner picks in Settings › Hədiyyə
 -- (store_settings key recipient_wrap_product_id); its variants are the choices. The owner keeps that product hidden so
--- it is not on the shop window, and the API adds the chosen variant as an ordinary line of a gift order. So a hidden
--- product is now refused in an online order (ST216) unless it is that shop's packaging product; everything else in
+-- it is not on the shop window, and the API adds the chosen variant as an ordinary line of a gift order (only the API
+-- keeps it to gift orders: the gift row is written after the lines). So a hidden product is now refused in an online
+-- order (ST216) unless it is that shop's packaging product; everything else in
 -- trg_order_item_product_on_sale stays as in 20261227221000_variant_lifecycle.sql (archived variant ST222, archived
 -- product ST215, phone orders take hidden products). Only new lines are checked, as before. No data changes: same on
 -- an empty database and with rows. Rollback: supabase/rollbacks/20261231120000_order_item_wrap_hidden_online.down.sql

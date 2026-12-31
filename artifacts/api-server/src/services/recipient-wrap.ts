@@ -21,7 +21,7 @@ export interface RecipientWrap {
 
 /**
  * #913: the shop's packaging choices for a gift order: the active variants of the product the owner picked in
- * Settings › Hədiyyə, cheapest first. Null when none is picked, the product is gone or archived, or it has no active
+ * Settings › Hədiyyə that can be sold now (untracked, or tracked with stock left), cheapest first. Null when none is picked, the product is gone or archived, or it has no active
  * variant. The product may be hidden from the shop window; the order line is still checked by the database
  * (trg_order_item_product_on_sale lets only this product through hidden). Read with the store's own scope, so a
  * product id of another shop finds nothing.
@@ -37,7 +37,7 @@ export async function loadRecipientWrap(db: Db): Promise<RecipientWrap | null> {
 
   const { data: product } = await db
     .from("products")
-    .select("id, status, product_translations(lang_code, title), product_variants(id, price, archived_at, variant_option_values(product_option_values(value, product_option_types(name, sort_order))))")
+    .select("id, status, product_translations(lang_code, title), product_variants(id, price, archived_at, track_stock, variant_option_values(product_option_values(value, product_option_types(name, sort_order))))")
     .eq("id", productId)
     .maybeSingle();
   const row = product as WrapProductRow | null;
@@ -45,8 +45,15 @@ export async function loadRecipientWrap(db: Db): Promise<RecipientWrap | null> {
 
   const title = row.product_translations?.find((t) => t.lang_code === "az")?.title
     ?? row.product_translations?.[0]?.title ?? "";
-  const options = (row.product_variants ?? [])
-    .filter((v) => !v.archived_at && Number.isFinite(Number(v.price)) && Number(v.price) >= 0)
+  const active = (row.product_variants ?? []).filter((v) => !v.archived_at && Number.isFinite(Number(v.price)) && Number(v.price) >= 0);
+  const tracked = active.filter((v) => v.track_stock !== false).map((v) => v.id);
+  const { data: avail } = tracked.length > 0
+    ? await db.from("product_variant_availability").select("variant_id, available_quantity").in("variant_id", tracked)
+    : { data: [] };
+  const inStock = new Set(((avail ?? []) as Array<{ variant_id: string; available_quantity: number | null }>)
+    .filter((a) => a.available_quantity === null || Number(a.available_quantity) >= 1).map((a) => a.variant_id));
+  const options = active
+    .filter((v) => v.track_stock === false || inStock.has(v.id))
     .map((v) => ({ variant_id: v.id, label: variantTitle(v.variant_option_values, title), price: Number(v.price) }))
     .sort((a, b) => a.price - b.price || a.label.localeCompare(b.label));
   return options.length > 0 ? { product_id: row.id, title, options } : null;
@@ -56,7 +63,7 @@ type WrapProductRow = {
   id: string;
   status: string | null;
   product_translations: Array<{ lang_code: string; title: string }> | null;
-  product_variants: Array<{ id: string; price: number | string; archived_at: string | null; variant_option_values?: unknown }> | null;
+  product_variants: Array<{ id: string; price: number | string; archived_at: string | null; track_stock?: boolean; variant_option_values?: unknown }> | null;
 };
 
 /**

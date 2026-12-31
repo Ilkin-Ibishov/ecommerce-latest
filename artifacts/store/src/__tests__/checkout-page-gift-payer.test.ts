@@ -182,3 +182,35 @@ describe("CheckoutPage and the cart's gift choice (#913)", () => {
     expect(body.gift?.recipient_name).toBe("Leyla");
   });
 });
+
+describe("CheckoutPage packaging (#913)", () => {
+  const wrap = { product_id: "p-wrap", title: "Qablaşdırma", options: [
+    { variant_id: "v-std", label: "Standart", price: 0 },
+    { variant_id: "v-box", label: "Premium qutu", price: 12 },
+  ] };
+
+  it("lists no packaging, then each choice, and sends the pick with a total that counts it", async () => {
+    const gift = m.settings.settings.gift as Record<string, unknown>;
+    gift.wrap = wrap;
+    try {
+      setGiftIntent(true);
+      render(React.createElement(QueryClientProvider, { client: new QueryClient(), children: React.createElement(CheckoutPage, { locale: "az" }) }));
+      await screen.findByRole("switch", { name: "StoreBuy.gift.switch" });
+      expect((screen.getByRole("radio", { name: "StoreBuy.gift.wrapNone" }) as HTMLInputElement).checked).toBe(true);
+      expect(screen.getByText("StoreBuy.gift.wrapFree")).toBeTruthy();
+      fireEvent.click(screen.getByRole("radio", { name: /Premium qutu/ }));
+      expect(await screen.findByText("StoreBuy.gift.wrapLine · Premium qutu")).toBeTruthy();
+      fireEvent.change(screen.getByLabelText(/StoreBuy\.gift\.recipientName/), { target: { value: "Leyla" } });
+      fireEvent.change(screen.getByLabelText(/StoreBuy\.gift\.recipientPhone/), { target: { value: "050 555 66 77" } });
+      type("#checkout-address", "Nizami 3");
+      fireEvent.submit(document.querySelector("#checkout-form")!);
+      await screen.findByText("Checkout.orderAccepted");
+      const body = JSON.parse(String(fetchMock.mock.calls.find(([url]) => String(url).endsWith("/orders"))?.[1]?.body ?? "{}"));
+      expect(body.gift?.wrap_variant_id).toBe("v-box");
+      expect(body.displayed_total).toBe(62);
+      expect(body.items).toHaveLength(1);
+    } finally {
+      delete gift.wrap;
+    }
+  });
+});

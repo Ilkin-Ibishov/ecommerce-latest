@@ -46,9 +46,11 @@ PR 2 (packaging):
   `gift.wrap` while the module is on. The canvas showed a price list typed in Settings; a product keeps one place for
   prices, stock and reports, so the owner edits the choices on the product instead.
 - **Order:** the checkout sends `gift.wrap_variant_id`; the API adds one line of it (`wrapOrderItem`) or answers
-  409 `wrap_unavailable` when it is no longer a choice. In the quote the line may cost 0 and the product may be
-  hidden (sold as on a phone order); coupons skip it and their minimum does not count it, so the discount equals the
-  cart's; the delivery threshold counts it. The database lets a hidden product into an online order only when it is
-  that store's packaging product (`20261231120000_order_item_wrap_hidden_online.sql`, pgTAP
+  409 `wrap_unavailable` when it is no longer a choice (also when it ran out of stock or was archived; a tracked
+  choice with no stock is not listed). In the quote the line may cost 0 and the product may be hidden (sold as on a
+  phone order); otherwise it is an ordinary line: the checkout sends it with the coupon check, so coupons, the
+  delivery threshold, returns (`order_item_paid_totals`), order edits and reports treat it like any line. Only the API
+  adds it to gift orders alone: the database lets a hidden product into any online order when it is that store's
+  packaging product (`20261231120000_order_item_wrap_hidden_online.sql`, pgTAP
   `order_item_wrap_hidden_online.test.sql`); same on an empty database and with rows.
 - **Free or Pro:** not gated; decided by the owner before the public launch (§1).
