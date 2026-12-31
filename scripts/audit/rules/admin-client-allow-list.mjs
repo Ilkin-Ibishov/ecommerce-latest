@@ -4,8 +4,8 @@ import { rel, isCode, blankComments, blankImports } from './_shared.mjs';
 // several lines. PLATFORM_CALL is the same call without the cast.
 const PLATFORM_CALL = /getAdminSupabase\s*\(\s*PLATFORM_SCOPE\s*,?\s*\)/g;
 const PLATFORM_CLIENT = /getAdminSupabase\s*\(\s*PLATFORM_SCOPE\s*,?\s*\)(?:\s+as\s+[\w.<>[\]]+)*\s*\)?/g;
-// `.schema("public")` chained on the client, maybe several times: still the whole store-less client (#918).
-const SCHEMA_CHAIN = /^(?:\s*\??\.\s*schema\s*\(\s*(['"`])[^'"`]*\1\s*\))+/;
+// `.schema(…)` chained on the client, any argument, maybe several times: still the whole store-less client (#918).
+const SCHEMA_CHAIN = /^(?:\s*[?!]?\.\s*schema\s*\([^()]*\))+/;
 const lineOf = (text, at) => text.slice(0, at).split('\n').length;
 const blank = (m) => m.replace(/[^\n]/g, ' ');
 

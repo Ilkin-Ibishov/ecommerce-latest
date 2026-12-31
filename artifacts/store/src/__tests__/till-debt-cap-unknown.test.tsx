@@ -5,15 +5,18 @@ import React from "react";
 import { render, screen, cleanup } from "@testing-library/react";
 import type { StoreDebtCap, TillCustomer } from "@/components/admin/counter/till-customers";
 
-const capRead = vi.hoisted(() => ({ next: null as StoreDebtCap | null }));
+const capRead = vi.hoisted(() => ({ next: null as StoreDebtCap | null, pending: false }));
 vi.mock("@/components/admin/counter/till-customers", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/admin/counter/till-customers")>()),
-  fetchStoreDebtCap: () => Promise.resolve(capRead.next),
+  fetchStoreDebtCap: () => (capRead.pending ? new Promise<StoreDebtCap | null>(() => {}) : Promise.resolve(capRead.next)),
 }));
 
 import { DebtCustomerBox } from "@/components/admin/counter/DebtCustomerBox";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  capRead.pending = false;
+});
 
 const customer: TillCustomer = {
   customer_id: "00000000-0000-4000-8000-000000918c01", name: "Aysel", phone: "+994501234567", own_limit: null,
@@ -34,6 +37,14 @@ describe("the till's debt cap line (#918)", () => {
     capRead.next = null;
     box({ debtAmount: 40, overridesLimits: true });
     expect(await screen.findByText("Admin.Counter.debtCapUnknownOwner")).toBeTruthy();
+  });
+
+  it("says nothing while the cap is still being read", async () => {
+    capRead.pending = true;
+    box({ debtAmount: 40, overridesLimits: false });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByText("Admin.Counter.debtCapUnknown")).toBeNull();
+    expect(screen.queryByText("Admin.Counter.debtCapWarn")).toBeNull();
   });
 
   it("says nothing about the cap when it was read and the sale stays under it", async () => {

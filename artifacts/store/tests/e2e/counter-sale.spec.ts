@@ -140,8 +140,8 @@ async function withCategory(db: SupabaseClient, variantId: string, run: (title: 
   }
 }
 
-/** Opens the category's list from the menu, with one line on the receipt, and checks the scan box keeps the focus. */
-/** #921: in view is not uncovered. The point in the middle of the element must land on the element itself. */
+/** #921: in view is not uncovered. The point in the middle of the element must land on the element itself (an overlay
+ * with pointer-events: none is not seen, and only the middle is tested). */
 async function expectUncovered(target: Locator, what: string) {
   await expect.poll(() => target.evaluate((el) => {
     const r = el.getBoundingClientRect();
@@ -150,6 +150,7 @@ async function expectUncovered(target: Locator, what: string) {
   }), `${what} is not covered by the open list`).toBe(true);
 }
 
+/** Opens the category's list from the menu, with one line on the receipt, and checks the scan box keeps the focus. */
 async function openCategoryList(page: Page, barcode: string, title: string) {
   await page.goto("/admin/counter");
   const scan = page.getByRole("textbox", { name: "Barcode or product name" });

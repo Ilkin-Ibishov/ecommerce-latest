@@ -81,7 +81,8 @@ export const railKey = (userId: string | null): string => (userId ? `till.leftMe
  */
 export function useMenuRail(hasMenu: boolean, settled: boolean, userId: string | null): boolean {
   const key = railKey(userId);
-  const [hadMenu] = useState(() => readStored(key, isBoolean) === true);
+  // Read once per key, so a different person on the same page reads their own answer.
+  const hadMenu = useMemo(() => readStored(key, isBoolean) === true, [key]);
   useEffect(() => {
     if (settled) writeStored(key, hasMenu);
   }, [settled, hasMenu, key]);
