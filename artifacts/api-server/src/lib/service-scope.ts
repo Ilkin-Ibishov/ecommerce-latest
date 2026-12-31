@@ -1,5 +1,5 @@
 /**
- * The scope of a service-role client (#367, docs/design-notes/service-role-fail-closed.md).
+ * The scope of a service-role client (#367, docs/archive/design-notes/service-role-fail-closed.md).
  *
  * A store id makes the client send `x-store-id`, so the database holds every write and row check to that store.
  * PLATFORM_SCOPE is the one way to get a client without a store: host lookups before a store is known and

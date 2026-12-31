@@ -2,7 +2,7 @@
 -- SECURITY DEFINER function (which skips RLS). Other callers are unchanged.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(16);
 
 insert into public.stores (id, slug) values ('00000000-0000-4000-8000-0000000000b4', 'pgtap-guard-b');
 insert into public.categories (id, slug, store_id) values
@@ -35,14 +35,38 @@ select throws_ok(
   $$select public.assert_rows_in_store('categories', array['00000000-0000-4000-8000-0000000000c4','00000000-0000-4000-8000-0000000000c3']::uuid[])$$,
   '42501', null, 'assert_rows_in_store refuses a list that contains a foreign row');
 
--- Other callers are not affected: service_role style context (no store_api claim).
+-- #367: service_role that names no store is refused, by the write guard and by both row asserts.
 set local request.jwt.claims = '{"role":"service_role"}';
+select throws_ok(
+  $$select public.t2_probe_touch_category('00000000-0000-4000-8000-0000000000c3')$$,
+  '42501', null, 'service_role without a store header cannot update a row');
+select throws_ok(
+  $$insert into public.categories (slug, store_id) values ('guard-cat-new', '00000000-0000-4000-8000-0000000000b4')$$,
+  '42501', null, 'service_role without a store header cannot insert a row, even naming the store');
+select throws_ok(
+  $$delete from public.categories where id = '00000000-0000-4000-8000-0000000000c4'$$,
+  '42501', null, 'service_role without a store header cannot delete a row');
+select throws_ok(
+  $$select public.assert_row_in_store('categories', '00000000-0000-4000-8000-0000000000c3')$$,
+  '42501', null, 'assert_row_in_store refuses service_role without a store header');
+select throws_ok(
+  $$select public.assert_rows_in_store('categories', array['00000000-0000-4000-8000-0000000000c3']::uuid[])$$,
+  '42501', null, 'assert_rows_in_store refuses service_role without a store header');
+set local request.headers = '{"x-store-id":"not-a-uuid"}';
+select throws_ok(
+  $$select public.t2_probe_touch_category('00000000-0000-4000-8000-0000000000c4')$$,
+  '42501', null, 'a malformed store header counts as no store');
+set local request.headers = '{}';
+select lives_ok(
+  $$update public.stores set slug = slug where id = '00000000-0000-4000-8000-0000000000b4'$$,
+  'stores has no store guard: platform writes without a header still work');
+
+-- Sessions without JWT claims (migrations, SQL Editor, pgTAP setup) are not affected.
+reset request.jwt.claims;
 select lives_ok(
   $$select public.t2_probe_touch_category('00000000-0000-4000-8000-0000000000c3')$$,
-  'service_role context may still write any store');
-select lives_ok(
-  $$select public.assert_row_in_store('categories', '00000000-0000-4000-8000-0000000000c3')$$,
-  'assert_row_in_store is a no-op outside store_api');
+  'a session without JWT claims may still write any store');
+set local request.jwt.claims = '{"role":"service_role"}';
 
 -- service_role that names its store with the x-store-id header is held to it (the API fallback path).
 set local request.headers = '{"x-store-id":"00000000-0000-4000-8000-0000000000b4"}';

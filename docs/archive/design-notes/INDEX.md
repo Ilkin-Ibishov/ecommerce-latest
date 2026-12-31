@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-82 files. The subject column is the file's own first sentence, so a
+83 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -82,6 +82,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`s9-manual-orders.md`](s9-manual-orders.md) | Design note S9: manual orders | Spec: `docs/archive/tasks/s9-manual-orders.md`. | 6 KB |
 | [`self-serve-signup-pricing.md`](self-serve-signup-pricing.md) | Design note: self-serve activation after sign-up, and pricing on the landing | Sign-up (PR 88) only reserves a store: it stays `provisioning`, the owner gets no login and the landing says "we will contact you". | 2 KB |
 | [`seller-trial-tracking.md`](seller-trial-tracking.md) | Design note: seller free-trial tracking (#217) | Trial is promised (14 days) but nothing records when it ends. | 2 KB |
+| [`service-role-fail-closed.md`](service-role-fail-closed.md) | Design note: service role fails closed without a store (#367) | A service-role call that names no store should be refused by the database, not trusted with every store. | 5 KB |
 | [`session-and-order-atomicity.md`](session-and-order-atomicity.md) | Session secret and atomic order placement | Source: architecture audit 2026-12-07, findings S2 and L2. | 3 KB |
 | [`shared-multi-tenancy-t0.md`](shared-multi-tenancy-t0.md) | Design note — Shared Multi-Tenancy T0 (Spike & Architecture) | Spec: `docs/archive/tasks/shared-multi-tenancy.md` (§4, §5, §6, §7, §12). | 10 KB |
 | [`shared-multi-tenancy-t1.md`](shared-multi-tenancy-t1.md) | Design note — Shared Multi-Tenancy T1 (Schema, `store_id`, FKs, Uniqueness, Numbering, Backfill) | Spec: `docs/archive/tasks/shared-multi-tenancy.md` (§5, §7 T1) · Prior note: `docs/design-notes/shared-multi-tenancy-t0.md`. | 7 KB |
