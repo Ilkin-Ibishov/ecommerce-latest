@@ -18,7 +18,7 @@ import { AdminApiError } from "@/lib/admin-fetch";
 import { cashErrorKey } from "@/components/admin/cash/cash-api";
 import { ExpenseForm } from "@/components/admin/money/ExpenseForm";
 import { BankCardDays } from "@/components/admin/money/BankCardDays";
-import { MoneySummaryCard } from "@/components/admin/money/MoneySummaryCard";
+import { ProfitReceipt } from "@/components/admin/money/ProfitReceipt";
 import { MoneyInByDay } from "@/components/admin/money/MoneyInByDay";
 import { ExpenseList } from "@/components/admin/money/ExpenseList";
 import { bakuToday, lastDays, monthSoFar, type CardDay, type MoneySummary } from "@/components/admin/money/money-api";
@@ -111,10 +111,11 @@ describe("the expense reasons (#613)", () => {
     cleanup();
     const summary = {
       till: { revenue: 0 }, online: { goods: 0, delivery_fees: 0 }, revenue: 0, cogs: 0, gross_profit: 0,
-      expenses: { packaging: 3, courier: 15 }, commission_actual: 0, commission_estimated: 0, net_profit: -18,
-      lines_without_cost: 0, money_in: {}, money_in_by_day: [],
+      expenses: { packaging: 3, courier: 15 }, expenses_total: 18, commission_actual: 0, commission_estimated: 0,
+      net_profit: -18, lines_without_cost: 0, money_in: {}, money_in_by_day: [],
     } as unknown as MoneySummary;
-    render(React.createElement(MoneySummaryCard, { summary }));
+    // #926: the profit page's receipt is where the period's expenses are named now.
+    render(React.createElement(ProfitReceipt, { summary }));
     expect(screen.getByText("Admin.Money.catPackaging")).toBeTruthy();
     expect(screen.getByText("Admin.Money.catCourier")).toBeTruthy();
   });
@@ -149,30 +150,3 @@ describe("card days", () => {
   });
 });
 
-describe("the profit block", () => {
-  it("shows net profit and warns about lines without a kept cost", () => {
-    const summary = {
-      till: { revenue: 170 }, online: { goods: 0, delivery_fees: 0 }, revenue: 170, cogs: 85, gross_profit: 85,
-      expenses: { rent: 48 }, commission_actual: 0, commission_estimated: 2, net_profit: 35, lines_without_cost: 2,
-      money_in: { card: 100 }, money_in_by_day: [],
-    } as unknown as MoneySummary;
-    render(React.createElement(MoneySummaryCard, { summary }));
-    expect(screen.getByText("Admin.Money.netProfit")).toBeTruthy();
-    expect(screen.getByText("Admin.Money.linesWithoutCost")).toBeTruthy();
-    expect(screen.queryByText("Admin.Money.moneyBackTitle")).toBeNull();
-  });
-
-  it("takes returns off revenue and lists the money given back by method", () => {
-    const summary = {
-      till: { revenue: 20 }, online: { goods: 0, delivery_fees: 0 }, revenue: 0, cogs: 5, gross_profit: -5,
-      expenses: {}, commission_actual: 0, commission_estimated: 0, net_profit: -5, lines_without_cost: 0,
-      money_in: { card: 10 }, money_in_by_day: [],
-      returns: { returns: 2, goods: 20, delivery_fees: 0, cogs_back: 5 }, refunds: { card: 10, debt: 4 },
-    } as unknown as MoneySummary;
-    render(React.createElement(MoneySummaryCard, { summary }));
-    expect(screen.getByText("Admin.Money.returnedGoods")).toBeTruthy();
-    expect(screen.queryByText("Admin.Money.returnedFees")).toBeNull();
-    expect(screen.getByText("Admin.Money.moneyBackTitle")).toBeTruthy();
-    expect(screen.getByText("Admin.Money.refundDebt")).toBeTruthy();
-  });
-});
