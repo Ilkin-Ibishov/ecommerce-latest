@@ -18,12 +18,11 @@ vi.mock("../../src/middlewares/requireSuperAdmin", () => ({
   },
 }));
 
-vi.mock("../../src/lib/env", () => ({
-  resolveControlPlaneEnv: () => ({ url: "https://cp.example.supabase.co" }),
-}));
-
 vi.mock("../../src/lib/config", () => ({
-  config: { controlPlaneAnonKey: "anon-key" },
+  config: {
+    controlPlaneAnonKey: "anon-key",
+    controlPlane: { url: "https://cp.example.supabase.co", serviceKey: "" },
+  },
 }));
 
 vi.mock("../../src/lib/platform/audit", () => ({

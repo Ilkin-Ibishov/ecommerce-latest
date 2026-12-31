@@ -335,6 +335,7 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
   // 3. Notifications (#615 Part A: customer receives only `shipped` with the final order).
   if (order.customer_phone && status === "shipped" && status !== effectiveOldStatus) {
     queueNotification({
+      storeId: admin.storeId,
       type: "status_changed",
       recipient: order.customer_phone,
       payload: {

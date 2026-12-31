@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { getAdminSupabase } from "../lib/supabase";
+import { PLATFORM_SCOPE } from "../lib/service-scope";
 import { loadPlanState } from "../lib/platform/plan-io";
 import { reportRequestError } from "../lib/observability";
 
@@ -21,7 +22,7 @@ router.get("/public/store-by-host", async (req, res): Promise<void> => {
     return;
   }
 
-  const { data, error } = await (getAdminSupabase() as any)
+  const { data, error } = await (getAdminSupabase(PLATFORM_SCOPE) as any)
     .from("store_domains")
     .select("verified_at, stores!inner(id, slug, status)")
     .ilike("hostname", host)
@@ -39,7 +40,7 @@ router.get("/public/store-by-host", async (req, res): Promise<void> => {
   }
 
   // Fetch plan pause state, primary canonical domain, and first hero image candidate concurrently.
-  const admin = getAdminSupabase() as any;
+  const admin = getAdminSupabase(data.stores.id) as any;
   const [planResult, primaryResult, bannerResult, featuredResult] = await Promise.all([
     loadPlanState(data.stores.id).catch((err) => {
       req.log.warn({ err }, "store-by-host plan read failed");

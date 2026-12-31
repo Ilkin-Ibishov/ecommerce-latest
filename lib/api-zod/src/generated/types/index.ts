@@ -39,7 +39,6 @@ export * from './adminCommentUsers';
 export * from './adminProductList';
 export * from './adminProductListProductsItem';
 export * from './adminSession';
-export * from './adminSessionFeatures';
 export * from './adminSessionRole';
 export * from './adminSessionStoreRole';
 export * from './adminTodayResponse';

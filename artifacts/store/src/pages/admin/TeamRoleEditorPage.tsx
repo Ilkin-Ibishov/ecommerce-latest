@@ -27,8 +27,8 @@ import { useStoreRoles } from "@/pages/admin/team/useStoreRoles";
 const NAME_PROBLEM = { empty: "Admin.Team.nameEmpty", too_long: "Admin.Team.nameTooLong", taken: "Admin.Team.nameTaken" } as const;
 
 /**
- * #542 (rbac-v1.md §8.1, §13.2, §14.3; S3, S16, S20, S25, S45; mockup "Rolun redaktəsi"): one role's permissions. The
- * owner edits while the role editor is on; everyone else with employees.view reads. A new role is created from a
+ * #542 (rbac-v1.md §8.1, §13.2; S3, S16, S20, S25, S45; mockup "Rolun redaktəsi"): one role's permissions. The
+ * owner edits (S3); everyone else with employees.view reads. A new role is created from a
  * template or another role, then saved with the edited keys. Saving a role with members first shows who is affected
  * and what changes (S20). On a phone the save bar stays at the bottom (S25).
  */
@@ -47,7 +47,7 @@ export default function TeamRoleEditorPage({ id }: { id?: string }) {
   const [confirming, setConfirming] = useState(false);
 
   if (isNew && !target.template && !target.from) {
-    return ability.editRoles ? <TemplatePicker /> : <Notice tone="info">{t("Admin.Team.editorOff")}</Notice>;
+    return ability.editRoles ? <TemplatePicker /> : <Notice tone="info">{t("Admin.Team.readOnly")}</Notice>;
   }
   const readOnly = !ability.editRoles;
   const back = { href: "/admin/team/roles", label: t("Admin.Team.backToRoles") };
@@ -128,7 +128,7 @@ export default function TeamRoleEditorPage({ id }: { id?: string }) {
       >
         <Input value={draft.name} readOnly={readOnly} maxLength={ROLE_NAME_MAX + 20} onChange={(e) => draft.setName(e.target.value)} className="text-lg font-semibold" />
       </Field>
-      {readOnly && <Notice tone="info">{state.isOwner ? t("Admin.Team.editorOff") : t("Admin.Team.readOnly")}</Notice>}
+      {readOnly && <Notice tone="info">{t("Admin.Team.readOnly")}</Notice>}
       {!readOnly && members.length > 0 && <Notice tone="info">{fill(t("Admin.Team.affects"), { count: members.length, names: memberNames })}</Notice>}
       {error && <Notice tone="danger" onDismiss={() => setError(null)}>{error}</Notice>}
       {hint}

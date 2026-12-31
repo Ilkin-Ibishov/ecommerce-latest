@@ -102,6 +102,7 @@ beforeAll(async () => {
   const app = express();
   app.use(express.json());
   app.use((req, _res, next) => {
+    req.store = { id: "00000000-0000-4000-8000-000000000001", slug: "", status: "active" };
     (req as unknown as { log: Record<string, () => void> }).log = { error: () => {}, warn: () => {}, info: () => {}, debug: () => {} };
     next();
   });

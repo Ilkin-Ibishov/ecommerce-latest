@@ -7,7 +7,6 @@ import {
 } from "@workspace/common";
 import type { Json } from "@workspace/supabase-types";
 import { getAdminSupabase } from "./supabase";
-import { isProductionRuntime } from "./runtime-env";
 import { config } from "./config";
 
 /** RPC results typed as Json: narrow to an object so fields can be read safely. */
@@ -22,7 +21,7 @@ const MAX_REQUESTS_PER_HOUR = 5;
 const MAX_REQUESTS_PER_DAY = 5;
 const MAX_VERIFY_ATTEMPTS = 5;
 
-const IS_DEV = !isProductionRuntime();
+const IS_DEV = !config.isProductionRuntime;
 
 // Test bypass: these phones accept TEST_CODE and skip rate limits — outside
 // production only. In production the set is empty, so the bypass cannot match.
@@ -87,7 +86,7 @@ export function devGetLastOTP(storeId: string, phone: string, namespace?: string
 
 /** Seconds until this number may get a new code, read from its latest send (otp_send_log, as request_otp_code counts); the full cooldown when unknown. */
 async function cooldownLeft(storeId: string, dbPhone: string): Promise<number> {
-  const { data } = await getAdminSupabase()
+  const { data } = await getAdminSupabase(storeId)
     .from("otp_send_log")
     .select("created_at")
     .eq("store_id", storeId)
@@ -138,7 +137,7 @@ export async function requestOTP(
   }
 
   const code = String(randomInt(100000, 999999));
-  const admin = getAdminSupabase();
+  const admin = getAdminSupabase(storeId);
   const { data, error } = await admin.rpc("request_otp_code", {
     p_store_id: storeId,
     p_phone: dbPhone,
@@ -167,7 +166,7 @@ export async function requestOTP(
 export async function checkRateLimit(storeId: string, phone: string): Promise<{ allowed: boolean; reason?: string }> {
   if (TEST_PHONES.has(phone) || IS_DEV) return { allowed: true };
 
-  const admin = getAdminSupabase();
+  const admin = getAdminSupabase(storeId);
   const now = new Date();
   const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
   const oneMinuteAgo = new Date(now.getTime() - COOLDOWN_SECONDS * 1000);
@@ -204,7 +203,7 @@ export async function createOTP(storeId: string, phone: string): Promise<string>
   const code = String(randomInt(100000, 999999));
   const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000).toISOString();
 
-  const admin = getAdminSupabase();
+  const admin = getAdminSupabase(storeId);
   await admin.from("otp_requests").insert({
     store_id: storeId,
     phone,
@@ -249,7 +248,7 @@ export async function verifyOTP(storeId: string, phone: string, code: string, na
     return { valid: true };
   }
 
-  const admin = getAdminSupabase();
+  const admin = getAdminSupabase(storeId);
   const rpcFn = (admin as unknown as { rpc?: unknown }).rpc;
   if (typeof rpcFn === "function") {
     const { data, error } = await admin.rpc("consume_otp_attempt", {

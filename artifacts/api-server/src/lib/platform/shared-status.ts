@@ -1,5 +1,6 @@
 import { getControlPlaneSupabase } from "../control-plane-supabase";
 import { getAdminSupabase } from "../supabase";
+import { PLATFORM_SCOPE } from "../service-scope";
 import { logger } from "../logger";
 import { invalidateStoreHostCache } from "../store-host-cache";
 
@@ -21,7 +22,7 @@ export async function syncSharedStoreStatus(cpStoreId: string, platformStatus: s
   try {
     const { data } = await (getControlPlaneSupabase() as any).from("stores").select("shared_store_id").eq("id", cpStoreId).maybeSingle();
     if (!data?.shared_store_id) return;
-    const { error } = await (getAdminSupabase() as any)
+    const { error } = await (getAdminSupabase(PLATFORM_SCOPE) as any)
       .from("stores").update({ status: next }).eq("id", data.shared_store_id).neq("status", "archived");
     if (error) throw error;
     invalidateStoreHostCache(data.shared_store_id);

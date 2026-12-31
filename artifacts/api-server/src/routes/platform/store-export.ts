@@ -15,7 +15,7 @@ const PAGE = 1000;
 router.get("/platform/store-export/:id", requireSuperAdmin, async (req, res): Promise<void> => {
   const id = param(req, "id");
   if (!UUID.test(id)) { res.status(400).json({ error: "Invalid id" }); return; }
-  const db = getAdminSupabase() as any;
+  const db = getAdminSupabase(id) as any;
   const { data: store } = await db.from("stores").select("*").eq("id", id).maybeSingle();
   if (!store) { res.status(404).json({ error: "Store not found" }); return; }
 

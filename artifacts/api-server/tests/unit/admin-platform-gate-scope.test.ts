@@ -57,6 +57,7 @@ describe("API-012: admin router platform-status gate scoping", () => {
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => {
+      req.store = { id: "00000000-0000-4000-8000-000000000001", slug: "", status: "active" };
       (req as unknown as { log: Record<string, unknown> }).log = {
         info: vi.fn(),
         warn: vi.fn(),

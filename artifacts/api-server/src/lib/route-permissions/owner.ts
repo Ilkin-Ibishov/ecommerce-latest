@@ -34,7 +34,7 @@ export const TEAM_AND_OWNER_ROUTES: Record<string, string> = {
   // admin/team-members.ts (#542, §13.3; §11.2 checked in the database)
   "PUT /admin/users/:id/store-role": "employees.manage",
   "PATCH /admin/users/:id": "employees.manage", // S24 rename
-  // admin/roles.ts (#542, §13.2): reads employees.view; writes owner only (S3) and RBAC_ROLE_EDITOR (§14.3)
+  // admin/roles.ts (#542, §13.2): reads employees.view; writes owner only (S3)
   "GET /admin/permissions": "employees.view",
   "GET /admin/role-templates": "employees.view",
   "GET /admin/roles": "employees.view",

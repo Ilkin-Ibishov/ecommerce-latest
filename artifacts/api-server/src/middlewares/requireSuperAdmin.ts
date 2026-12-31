@@ -18,7 +18,6 @@ import { createClient } from "@supabase/supabase-js";
 import type { ControlPlaneDatabase } from "@workspace/supabase-types";
 import { getControlPlaneSupabase, CONTROL_PLANE_SCHEMA } from "../lib/control-plane-supabase";
 import { validateSession } from "../lib/platform/session";
-import { resolveControlPlaneEnv } from "../lib/env";
 import { config } from "../lib/config";
 import { sendInternalError } from "../lib/db-error";
 import { logger } from "../lib/logger";
@@ -76,7 +75,7 @@ export async function requireSuperAdmin(
   res: Response,
   next: NextFunction,
 ): Promise<void> {
-  const { url: cpUrl } = resolveControlPlaneEnv(process.env);
+  const { url: cpUrl } = config.controlPlane;
   const anonKey = config.controlPlaneAnonKey;
 
   if (!cpUrl || !anonKey) {

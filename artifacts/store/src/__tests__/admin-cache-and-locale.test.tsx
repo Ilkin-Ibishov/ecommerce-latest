@@ -61,7 +61,7 @@ beforeEach(() => {
   mocks.fetchMock.mockImplementation(async (input: string | URL | Request) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     if (url.includes("/admin/me")) {
-      return new Response(JSON.stringify({ role: "admin", user_id: "admin-1", store_role: null, permissions: [], features: { role_editor: false } }), { status: 200 });
+      return new Response(JSON.stringify({ role: "admin", user_id: "admin-1", store_role: null, permissions: [] }), { status: 200 });
     }
     return new Response(JSON.stringify({ count: 0 }), { status: 200 });
   });

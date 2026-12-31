@@ -11,7 +11,7 @@ import type { Request, Response, NextFunction } from "express";
 // Validates: Requirements 3.3, 3.4, 5.5
 
 function mockReq(): Request {
-  return {} as Request;
+  return { store: { id: "00000000-0000-4000-8000-000000000001", slug: "", status: "active" } } as Request;
 }
 
 function mockRes(): Response & { statusCode: number; body: unknown } {

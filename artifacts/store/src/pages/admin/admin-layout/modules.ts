@@ -101,7 +101,7 @@ export const MODULES: readonly NavModule[] = [
     { href: "/admin/pages", labelKey: "Admin.Nav.pages", perm: "storefront.view" },
   ] },
   // #542 (§9.5, U1): the team and its roles. Both tabs need employees.view; what each control needs is decided on the
-  // page (employees.manage for members, the owner and the role editor flag for roles, §11.1, §14.3).
+  // page (employees.manage for members, the owner for roles, §11.1, S3).
   { key: "team", labelKey: "Admin.Nav.team", icon: UserCog, tabs: [
     { href: "/admin/team", labelKey: "Admin.Nav.teamMembers", perm: "employees.view" },
     { href: "/admin/team/roles", labelKey: "Admin.Nav.teamRoles", perm: "employees.view" },

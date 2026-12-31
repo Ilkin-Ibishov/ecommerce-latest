@@ -251,7 +251,6 @@ const part = {
       missing_permission: "You do not have permission for this. Your role may have changed: reload the page.",
       owner_only: "Only the store owner can do this.",
       forbidden: "You need to be a team member for this.",
-      feature_off: "The role editor is not open for this store yet.",
       role_limit_reached: "A store can have at most 20 roles. Delete a role nobody uses to create a new one.",
       role_name_taken: "A role with this name already exists. Choose another name.",
       role_is_default: "The default role cannot be deleted. New sellers get this role.",

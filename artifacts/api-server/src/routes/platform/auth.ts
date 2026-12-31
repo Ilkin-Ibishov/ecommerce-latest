@@ -21,12 +21,9 @@ import type { ControlPlaneDatabase } from "@workspace/supabase-types";
 import { requireSuperAdmin } from "../../middlewares/requireSuperAdmin";
 import { validate } from "../../middlewares/validate";
 import { getControlPlaneSupabase, CONTROL_PLANE_SCHEMA } from "../../lib/control-plane-supabase";
-import { resolveControlPlaneEnv } from "../../lib/env";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { sendInternalError } from "../../lib/db-error";
 import { config } from "../../lib/config";
-
-const { url: cpUrl } = resolveControlPlaneEnv(process.env);
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -36,8 +33,8 @@ const { url: cpUrl } = resolveControlPlaneEnv(process.env);
  * Create a Supabase client scoped to the user's access token for MFA operations.
  */
 function getAuthClient(accessToken: string) {
-  const anonKey =
-    config.controlPlaneAnonKey;
+  const { url: cpUrl } = config.controlPlane;
+  const anonKey = config.controlPlaneAnonKey;
   return createClient<ControlPlaneDatabase, typeof CONTROL_PLANE_SCHEMA>(cpUrl, anonKey, {
     global: { headers: { Authorization: `Bearer ${accessToken}` } },
     auth: { autoRefreshToken: false, persistSession: false },

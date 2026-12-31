@@ -12,9 +12,9 @@ export interface PickerOption {
 }
 
 /**
- * #542 (§11.2 rule 4, §14.3): the roles a member can be given. Roles stronger than a non-owner actor are listed but
- * disabled and marked, so the actor sees why. With the role editor off the API lists only the default role; the
- * member's current role is kept in the list so the select shows it.
+ * #542 (§11.2 rule 4): the roles a member can be given. Roles stronger than a non-owner actor are listed but
+ * disabled and marked, so the actor sees why. The member's current role is kept in the list even when a stale or
+ * shorter list lacks it, so the select shows it.
  */
 export function pickerOptions(
   t: (key: string) => string,

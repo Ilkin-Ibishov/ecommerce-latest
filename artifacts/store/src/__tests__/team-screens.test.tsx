@@ -16,7 +16,7 @@ import { AddStaffModal } from "@/components/admin/AddStaffModal";
 import { jsonResponse } from "./helpers/http";
 import { TEMPLATES, role } from "./helpers/rbac-templates";
 
-/** #542: the Team screens per viewer (owner, flag off, employees.manage holder) and the S20 / S15 dialogs. */
+/** #542: the Team screens per viewer (owner, employees.manage holder) and the S20 / S15 dialogs. */
 const mocks = vi.hoisted(() => ({ adminFetch: vi.fn(), access: null as unknown as AdminAccess, toast: vi.fn() }));
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetch }));
 vi.mock("@/lib/i18n/context");
@@ -24,9 +24,9 @@ vi.mock("@/lib/hooks/useAdminRole", () => ({ useAdminRole: () => roleState(mocks
 vi.mock("@/lib/admin-plan", () => ({ loadPlan: () => Promise.resolve({ usage: { staff_seats: 3 }, limits: { staff: 7 } }) }));
 vi.mock("@/hooks/use-toast", () => ({ toastAdminSuccess: mocks.toast }));
 
-const OWNER = (roleEditor = true): AdminAccess => ({ ...legacyAccess("admin"), legacy: false, features: { role_editor: roleEditor } });
+const OWNER: AdminAccess = { ...legacyAccess("admin"), legacy: false };
 const HR: Permission[] = normalizeKeys([...TEMPLATES.cashier, "employees.view", "employees.manage"]);
-const holder = (): AdminAccess => ({ ...role(HR), features: { role_editor: true } });
+const holder = (): AdminAccess => role(HR);
 const mk = (id: string, permissions: readonly Permission[], extra: Partial<StoreRole> = {}): StoreRole => ({
   id, name: id, description: null, source_template_key: "seller", is_default: false, permissions: [...permissions],
   member_count: 0, members: [], ...extra,
@@ -64,7 +64,7 @@ afterEach(() => cleanup());
 
 describe("#542 Rollar list", () => {
   it("owner with the editor on: new role, copy and delete (not for the default role)", async () => {
-    mocks.access = OWNER();
+    mocks.access = OWNER;
     show(<TeamRolesPage />, "/admin/team/roles");
     await screen.findByText("Boş");
     expect(screen.getByText("Admin.Team.newRole")).toBeTruthy();
@@ -73,14 +73,7 @@ describe("#542 Rollar list", () => {
     expect(screen.getByText("Admin.Team.defaultRole")).toBeTruthy();
   });
 
-  it("flag off: the owner reads only, with a notice; a holder of employees.manage never sees role controls", async () => {
-    mocks.access = OWNER(false);
-    show(<TeamRolesPage />, "/admin/team/roles");
-    await screen.findByText("Boş");
-    expect(screen.getByText("Admin.Team.editorOff")).toBeTruthy();
-    expect(screen.queryByText("Admin.Team.newRole")).toBeNull();
-    expect(screen.queryByText("Admin.Team.delete")).toBeNull();
-    cleanup();
+  it("a holder of employees.manage never sees role controls", async () => {
     mocks.access = holder();
     show(<TeamRolesPage />, "/admin/team/roles");
     await screen.findByText("Boş");
@@ -90,7 +83,7 @@ describe("#542 Rollar list", () => {
   });
 
   it("deleting an empty role confirms, then calls DELETE; the API's refusal is shown in words", async () => {
-    mocks.access = OWNER();
+    mocks.access = OWNER;
     serve({ del: () => jsonResponse({ error: "role_in_use", members: [{ id: "x", full_name: "Leyla" }] }, 409) });
     show(<TeamRolesPage />, "/admin/team/roles");
     fireEvent.click(await screen.findByText("Admin.Team.delete"));
@@ -103,7 +96,7 @@ describe("#542 Rollar list", () => {
 
 describe("#542 limits and the add form", () => {
   it("S27: with 20 roles the 21st is refused before the editor opens", async () => {
-    mocks.access = OWNER();
+    mocks.access = OWNER;
     const twenty = Array.from({ length: 20 }, (_, i) => mk(`R${i}`, [], { id: `r${i}` }));
     mocks.adminFetch.mockImplementation(async () => jsonResponse(twenty));
     const loc = show(<TeamRolesPage />, "/admin/team/roles");
@@ -113,7 +106,7 @@ describe("#542 limits and the add form", () => {
   });
 
   it("adding a seller sends the chosen store role; the default role is chosen first", async () => {
-    mocks.access = OWNER();
+    mocks.access = OWNER;
     mocks.adminFetch.mockImplementation(async () => jsonResponse({ success: true, user: {}, invite_status: "sent" }, 201));
     const onCreated = vi.fn();
     render(<AddStaffModal open roles={ROLES} actor={{ isOwner: true, userId: "o", permissions: [] }} onClose={() => {}} onCreated={onCreated} />);
@@ -132,7 +125,7 @@ describe("#542 limits and the add form", () => {
 
 describe("#542 role editor", () => {
   it("S20: saving a role with members confirms with their names and the changes, then sends a closed set", async () => {
-    mocks.access = OWNER();
+    mocks.access = OWNER;
     show(<TeamRoleEditorPage id="def" />, "/admin/team/roles/def");
     const stock = await screen.findByRole("radiogroup", { name: "Admin.Team.module.stock" });
     fireEvent.click(within(stock).getByRole("radio", { name: "Admin.Team.level0" }));
@@ -149,7 +142,7 @@ describe("#542 role editor", () => {
   });
 
   it("a role without members saves at once; a sensitive switch turns on its section", async () => {
-    mocks.access = OWNER();
+    mocks.access = OWNER;
     show(<TeamRoleEditorPage id="empty" />, "/admin/team/roles/empty");
     fireEvent.click(await screen.findByRole("switch", { name: "Admin.Team.perm.orders_cancel" }));
     expect(screen.getByText("Admin.Team.hintAdded")).toBeTruthy();
@@ -169,7 +162,7 @@ describe("#542 role editor", () => {
   });
 
   it("the S45 refusal names the missing keys", async () => {
-    mocks.access = OWNER();
+    mocks.access = OWNER;
     serve({ put: () => jsonResponse({ error: "invalid_permission_set", missing: [{ key: "orders.cancel", requires: "orders.manage" }] }, 422) });
     show(<TeamRoleEditorPage id="empty" />, "/admin/team/roles/empty");
     fireEvent.click(await screen.findByRole("switch", { name: "Admin.Team.perm.reviews_moderate" }));

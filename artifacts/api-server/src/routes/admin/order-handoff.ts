@@ -57,6 +57,7 @@ router.post("/admin/orders/:id/handoff", requireTeam, guard("POST /admin/orders/
   const { data: order } = await req.admin!.from("orders").select("customer_phone").eq("id", orderId).maybeSingle();
   if (order?.customer_phone) {
     queueNotification({
+      storeId: req.admin!.storeId,
       type: "status_changed",
       recipient: order.customer_phone,
       payload: { order_id: orderId, status: "shipped", old_status: row?.old_status ?? "ready_for_dispatch" },

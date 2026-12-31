@@ -1,6 +1,5 @@
 import { getAdminSupabase } from "./supabase";
 import { logger } from "./logger";
-import { DEFAULT_STORE_ID } from "./request-store";
 import {
   sendWhatsAppOwnerDeliveryFailed,
   sendWhatsAppStatusUpdate,
@@ -56,16 +55,6 @@ async function sendNotificationByType(
   return { ok: false, error: "unhandled type" };
 }
 
-/** The store a notification belongs to: its order's store, else the first store. */
-async function storeOfOrder(admin: any, payload: Record<string, any> | null | undefined): Promise<string> {
-  const orderId = payload?.order_id;
-  if (typeof orderId === "string") {
-    const { data } = await admin.from("orders").select("store_id").eq("id", orderId).maybeSingle();
-    if (data?.store_id) return data.store_id as string;
-  }
-  return DEFAULT_STORE_ID;
-}
-
 export async function retryExistingNotification(
   admin: any,
   notif: {
@@ -74,7 +63,8 @@ export async function retryExistingNotification(
     recipient: string;
     payload: Record<string, any>;
     attempts: number;
-    store_id?: string;
+    /** The row's own store (NOT NULL), read through the store-scoped handle that claimed it. */
+    store_id: string;
   },
 ): Promise<{ ok: boolean; status: "sent" | "failed"; error?: string }> {
   if (!isNotificationAllowed(notif.type, notif.payload)) {
@@ -82,7 +72,7 @@ export async function retryExistingNotification(
   }
   let result: { ok: boolean; error?: string } = { ok: false, error: "unhandled type" };
   try {
-    result = await sendNotificationByType(notif.store_id ?? (await storeOfOrder(admin, notif.payload)), notif.type as NotifType, notif.recipient || "", notif.payload ?? {});
+    result = await sendNotificationByType(notif.store_id, notif.type as NotifType, notif.recipient || "", notif.payload ?? {});
   } catch (err: any) {
     result = { ok: false, error: err?.message ?? "exception" };
   }
@@ -116,15 +106,16 @@ export async function queueNotification(params: {
   channel?: NotifChannel;
   recipient?: string;
   payload: Record<string, any>;
-  storeId?: string;
+  /** The request's store (#367): the row and the send both belong to it, never to a store found from the payload. */
+  storeId: string;
 }): Promise<void> {
   const { userId, type, payload } = params;
   // #615 Part A: blocked customer notification types write no row and send nothing.
   if (!isNotificationAllowed(type, payload)) return;
   const channel = params.channel ?? "whatsapp";
   const recipient = params.recipient || "";
-  const admin = getAdminSupabase();
-  const storeId = params.storeId ?? (await storeOfOrder(admin, payload));
+  const { storeId } = params;
+  const admin = getAdminSupabase(storeId);
 
   let notifId: string | null = null;
   try {

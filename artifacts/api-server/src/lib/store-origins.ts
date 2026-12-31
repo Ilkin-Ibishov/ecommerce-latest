@@ -1,4 +1,5 @@
 import { getAdminSupabase } from "./supabase";
+import { PLATFORM_SCOPE } from "./service-scope";
 
 /** Verified store hostnames as CORS origins, cached briefly so a preflight does not hit the DB each time. */
 const TTL_MS = 60_000;
@@ -13,7 +14,7 @@ export async function isVerifiedStoreOrigin(origin: string): Promise<boolean> {
   }
   if (url.protocol !== "https:" || url.port !== "") return false;
   if (!cache || Date.now() - cache.at > TTL_MS) {
-    const { data, error } = await getAdminSupabase()
+    const { data, error } = await getAdminSupabase(PLATFORM_SCOPE)
       .from("store_domains")
       .select("hostname")
       .not("verified_at", "is", null);
@@ -29,7 +30,7 @@ export function clearStoreOriginCache(): void {
 
 /** The store's primary verified origin (`https://host`), the address its customers use; null when it has none yet. */
 export async function storePrimaryOrigin(storeId: string): Promise<string | null> {
-  const { data, error } = await getAdminSupabase()
+  const { data, error } = await getAdminSupabase(storeId)
     .from("store_domains")
     .select("hostname")
     .eq("store_id", storeId)

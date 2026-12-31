@@ -23,7 +23,7 @@ async function invokePrices(productIds: string[]) {
   const layer = stack.find((l) => l.route?.path === "/products/prices" && l.route.methods.post)!;
   let status = 200;
   let body: Record<string, unknown> = {};
-  const req = { method: "POST", body: { product_ids: productIds }, params: {}, query: {}, headers: {}, log: { error: vi.fn() } };
+  const req = { method: "POST", body: { product_ids: productIds }, params: {}, query: {}, headers: {}, store: { id: "00000000-0000-4000-8000-000000000001" }, log: { error: vi.fn() } };
   const res = { status(c: number) { status = c; return this; }, json(b: Record<string, unknown>) { body = b; return this; } };
   for (const h of layer.route!.stack) {
     await h.handle(req, res, () => {});

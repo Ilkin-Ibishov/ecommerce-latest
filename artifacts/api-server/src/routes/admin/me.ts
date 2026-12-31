@@ -1,7 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { PERMISSIONS } from "@workspace/common";
 import { requireTeam, guard, can } from "../../middlewares/requireTeam";
-import { roleEditorEnabled } from "../../lib/rbac-flags";
 
 const router = Router();
 
@@ -15,7 +14,6 @@ router.get("/admin/me", requireTeam, guard("GET /admin/me"), (req: Request, res:
     user_id: req.user!.id,
     store_role: req.storeRole ?? null,
     permissions: PERMISSIONS.filter((p) => can(req, p)),
-    features: { role_editor: roleEditorEnabled(req.storeId) },
   });
 });
 

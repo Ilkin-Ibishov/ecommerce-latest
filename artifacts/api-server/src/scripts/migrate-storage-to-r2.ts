@@ -5,8 +5,11 @@
  * Usage:
  *   pnpm exec tsx artifacts/api-server/src/scripts/migrate-storage-to-r2.ts [--dry-run] [--store-id <uuid>]
  */
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { createR2Client, resolveR2Config } from "../lib/r2-client";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { getAdminSupabase } from "../lib/supabase";
+import { PLATFORM_SCOPE } from "../lib/service-scope";
+import { config } from "../lib/config";
+import { createR2Client } from "../lib/r2-client";
 
 const UUID_PREFIX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\//i;
 const SUPA_MARKER = /\/storage\/v1\/object\/public\/(product-images|site-assets)\/(.+)$/;
@@ -94,14 +97,20 @@ async function main() {
   const storeIdx = args.indexOf("--store-id");
   const storeIdFilter = storeIdx !== -1 ? args[storeIdx + 1] ?? null : null;
 
-  const supaUrl = (process.env.SUPABASE_URL ?? "").trim();
-  const supaKey = (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim();
-  if (!supaUrl || !supaKey) throw new Error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required");
+  if (!config.supabase.url.trim()) throw new Error("SUPABASE_URL is required");
 
-  const r2Cfg = resolveR2Config(process.env);
+  const r2Cfg = config.r2;
   if (!r2Cfg) throw new Error("R2_* environment variables are required");
 
-  const supabase = createClient(supaUrl, supaKey, { auth: { persistSession: false } });
+  // Reads and storage across stores; each row's update runs under its own store (#367: the database refuses a
+  // service-role write that names no store).
+  const supabase = getAdminSupabase(PLATFORM_SCOPE);
+  const storeClients = new Map<string, SupabaseClient>();
+  const clientFor = (storeId: string): SupabaseClient => {
+    let client = storeClients.get(storeId);
+    if (!client) storeClients.set(storeId, (client = getAdminSupabase(storeId)));
+    return client;
+  };
   const r2 = createR2Client(r2Cfg);
 
   const rows = await collectRows(supabase, storeIdFilter);
@@ -131,7 +140,7 @@ async function main() {
         await r2.putObject(target.r2Key, buf, blob.type || "application/octet-stream");
       }
 
-      const { error: upErr } = await supabase
+      const { error: upErr } = await clientFor(row.store_id)
         .from(row.table)
         .update({ [row.column]: nextUrl })
         .eq("id", row.id)

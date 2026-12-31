@@ -29,7 +29,7 @@ function mockSession(user: unknown, access: { data: unknown; error: unknown }) {
   vi.mocked(supabaseLib.getAdminSupabase).mockReturnValueOnce({ rpc } as unknown as ReturnType<typeof supabaseLib.getAdminSupabase>);
   return rpc;
 }
-const authed = () => ({ headers: { authorization: "Bearer t" }, log: { error: vi.fn() } }) as unknown as Request;
+const authed = () => ({ headers: { authorization: "Bearer t" }, store: { id: "00000000-0000-4000-8000-000000000001" }, log: { error: vi.fn() } }) as unknown as Request;
 
 beforeEach(() => vi.clearAllMocks());
 

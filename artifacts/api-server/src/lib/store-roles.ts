@@ -1,11 +1,10 @@
-import type { Request, Response, NextFunction } from "express";
+import type { Request, Response } from "express";
 import { PERMISSIONS } from "@workspace/common";
 import type { StoreDb } from "./store-db";
 import { extractDbErrorCode, mapDbError, sendDbError } from "./db-error";
-import { roleEditorEnabled } from "./rbac-flags";
 
 /**
- * #542 (docs/design-notes/rbac-v1.md §13.2, §14.3): helpers for the store role routes in routes/admin/roles.ts.
+ * #542 (docs/design-notes/rbac-v1.md §13.2): helpers for the store role routes in routes/admin/roles.ts.
  */
 
 type DbFailure = { message: string; code?: string; details?: string | null };
@@ -26,29 +25,15 @@ export type StoreRoleView = {
 const CATALOG_INDEX = new Map<string, number>(PERMISSIONS.map((key, i) => [key, i]));
 const byCatalog = (a: string, b: string) => (CATALOG_INDEX.get(a) ?? 999) - (CATALOG_INDEX.get(b) ?? 999);
 
-/** §14.3: with the flag off the role write endpoints answer 404 feature_off; permission checks stay on. */
-export function requireRoleEditor(req: Request, res: Response, next: NextFunction): void {
-  if (roleEditorEnabled(req.storeId)) {
-    next();
-    return;
-  }
-  res.status(404).json({ error: "feature_off" });
-}
-
 /**
  * The store's roles with their keys (catalog order) and members (by name), the default role first, then by name.
- * `onlyDefault`: the role picker when the editor is off (§14.3) offers the default role only.
  */
-export async function loadStoreRoles(
-  db: StoreDb,
-  opts: { onlyDefault: boolean },
-): Promise<{ roles: StoreRoleView[]; error: DbFailure | null }> {
-  let query = db
+export async function loadStoreRoles(db: StoreDb): Promise<{ roles: StoreRoleView[]; error: DbFailure | null }> {
+  const query = db
     .from("store_roles")
     .select("id, name, description, source_template_key, is_default")
     .order("is_default", { ascending: false })
     .order("name", { ascending: true });
-  if (opts.onlyDefault) query = query.eq("is_default", true);
   const { data: rows, error } = await query;
   if (error) return { roles: [], error };
   const ids = (rows ?? []).map((r) => r.id);

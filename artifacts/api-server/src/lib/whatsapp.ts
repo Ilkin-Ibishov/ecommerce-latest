@@ -1,4 +1,3 @@
-import { isProductionRuntime } from "./runtime-env";
 /**
  * WhatsApp messaging via Evolution API v2 or UltraMsg (https://ultramsg.com).
  * Each store sends through its own instance (lib/messaging-credentials.ts); the platform
@@ -12,7 +11,7 @@ import { config } from "./config";
 import { logger } from "./logger";
 import { buildShippedMessage, loadShippedOrder, type ShippedOrder } from "./shipped-message";
 import { storePrimaryOrigin } from "./store-origins";
-import { createStoreDb } from "./store-db";
+import { storeDbFor } from "./store-db";
 import { loadOrderNumber } from "./order-number";
 import { orderNo } from "@workspace/common";
 
@@ -20,7 +19,7 @@ type StoreCtx = { name: string; phone: string };
 
 async function storeContext(storeId: string): Promise<StoreCtx> {
   try {
-    const { data } = await (getAdminSupabase() as any)
+    const { data } = await (getAdminSupabase(storeId) as any)
       .from("site_settings").select("store_name, contact").eq("store_id", storeId).maybeSingle();
     const n = data?.store_name ?? {};
     return {
@@ -38,7 +37,7 @@ export async function sendWithCredentials(
   message: string,
 ): Promise<{ ok: boolean; error?: string }> {
   if (!creds) {
-    if (isProductionRuntime()) {
+    if (config.isProductionRuntime) {
       return { ok: false, error: "messaging_unavailable" };
     }
     logger.info({ provider: "mock" }, "WhatsApp mock send skipped");
@@ -90,7 +89,7 @@ async function sendMessage(storeId: string, phone: string, message: string): Pro
 async function recordOtpUsage(storeId: string, ok: boolean, error?: string): Promise<void> {
   try {
     const now = new Date().toISOString();
-    await (getAdminSupabase() as any).from("notifications").insert({
+    await (getAdminSupabase(storeId) as any).from("notifications").insert({
       store_id: storeId,
       user_id: null,
       type: "otp_code",
@@ -154,7 +153,7 @@ export async function sendWhatsAppStatusUpdate(
   if (status !== "shipped") return { ok: false, error: "notification_disabled" };
   const [ctx, loaded, origin] = await Promise.all([
     storeContext(storeId),
-    loadShippedOrder(getAdminSupabase(), storeId, orderId),
+    loadShippedOrder(getAdminSupabase(storeId), storeId, orderId),
     storePrimaryOrigin(storeId).catch(() => null),
   ]);
   const order: ShippedOrder = loaded ?? {
@@ -183,7 +182,7 @@ export async function sendWhatsAppOwnerDeliveryFailed(
 ): Promise<{ ok: boolean; error?: string }> {
   const [ctx, orderNumber] = await Promise.all([
     storeContext(storeId),
-    loadOrderNumber(createStoreDb(getAdminSupabase(), storeId), orderId).catch(() => null),
+    loadOrderNumber(storeDbFor(storeId), orderId).catch(() => null),
   ]);
   const message =
     `⚠️ ${ctx.name} — Sifariş #${orderNo({ id: orderId, order_number: orderNumber })}\n\n` +

@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { isProductionRuntime } from "../lib/runtime-env";
+import { config } from "../lib/config";
 import healthRouter from "./health";
 import authRouter from "./auth";
 import authPasswordRouter from "./auth-password";
@@ -68,7 +68,7 @@ router.use(seoRouter);
 router.use(publicSignupRouter);
 
 // Dev/test routes — only active outside production
-if (!isProductionRuntime()) {
+if (!config.isProductionRuntime) {
   router.use(devRouter);
 }
 

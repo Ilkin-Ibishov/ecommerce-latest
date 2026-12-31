@@ -27,8 +27,8 @@ export function inUseMessage(t: (k: string) => string, role: StoreRole): string 
 }
 
 /**
- * #542 (rbac-v1.md §11.1, §13.2, §14.3; S3, S15, S16, S27, S33; mockup "Rollar"): the store's roles. Everyone with
- * employees.view reads them; only the owner, with the role editor on, creates, copies and deletes. The default role
+ * #542 (rbac-v1.md §11.1, §13.2; S3, S15, S16, S27, S33; mockup "Rollar"): the store's roles. Everyone with
+ * employees.view reads them; only the owner creates, copies and deletes (S3). The default role
  * and a role with members cannot be deleted.
  */
 export default function TeamRolesPage() {
@@ -137,7 +137,6 @@ export default function TeamRolesPage() {
           </Button>
         )}
       />
-      {state.isOwner && !ability.roleEditorOn && <Notice tone="info">{t("Admin.Team.editorOff")}</Notice>}
       {message && <Notice tone={message.tone} onDismiss={() => setMessage(null)}>{message.text}</Notice>}
       <DataTable<StoreRole>
         columns={columns}

@@ -8,15 +8,16 @@ import { Router, type IRouter } from "express";
 import { AddStoreDomainBody } from "@workspace/api-zod";
 import { requireSuperAdmin } from "../../middlewares/requireSuperAdmin";
 import { getAdminSupabase } from "../../lib/supabase";
+import { PLATFORM_SCOPE } from "../../lib/service-scope";
 import { checkTxt, hostnameProblem, newVerifyToken, normalizeHostname, txtRecordName } from "../../lib/custom-domain";
-import { cloudflareSaasEnv, ensureCustomHostname, hostState, removeCustomHostname } from "../../lib/platform/own-domain-cloudflare";
+import { ensureCustomHostname, hostState, removeCustomHostname } from "../../lib/platform/own-domain-cloudflare";
 import { clearStoreOriginCache } from "../../lib/store-origins";
 import { invalidateStoreHostCache } from "../../lib/store-host-cache";
 import { config } from "../../lib/config";
 import { reportRequestError } from "../../lib/observability";
 
 const router: IRouter = Router();
-const db = () => getAdminSupabase() as any;
+const db = () => getAdminSupabase(PLATFORM_SCOPE) as any;
 const str = (v: unknown) => (Array.isArray(v) ? v[0] : v) as string;
 
 router.get("/platform/store-domains", requireSuperAdmin, async (req, res): Promise<void> => {
@@ -74,7 +75,7 @@ router.post("/platform/store-domains/:id/verify", requireSuperAdmin, async (req,
     clearStoreOriginCache();
     invalidateStoreHostCache(row.store_id);
   }
-  const cfg = cloudflareSaasEnv();
+  const cfg = config.cloudflareSaas;
   if (!cfg) { res.json({ verified: true, hosting: "not_configured" }); return; }
   const added = await ensureCustomHostname(cfg, row.hostname);
   if (!added) { res.json({ verified: true, hosting: "add_failed" }); return; }
@@ -104,7 +105,7 @@ router.delete("/platform/store-domains/:id", requireSuperAdmin, async (req, res)
   const { data: row } = await db().from("store_domains").select("id, store_id, hostname, is_primary, verify_token").eq("id", id).maybeSingle();
   if (!row) { res.status(404).json({ error: "Domain not found" }); return; }
   if (row.is_primary || !row.verify_token) { res.status(409).json({ error: "Primary or platform domain cannot be removed" }); return; }
-  const cfg = cloudflareSaasEnv();
+  const cfg = config.cloudflareSaas;
   if (cfg && !(await removeCustomHostname(cfg, row.hostname))) { res.status(502).json({ error: "Hosting removal failed" }); return; }
   await db().from("store_domains").delete().eq("id", id);
   clearStoreOriginCache();

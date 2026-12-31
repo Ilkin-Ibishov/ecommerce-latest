@@ -21,7 +21,6 @@ const KEYS: Record<string, MessageKey> = {
   missing_permission: "Admin.Users.error.missing_permission",
   owner_only: "Admin.Users.error.owner_only",
   forbidden: "Admin.Users.error.forbidden",
-  feature_off: "Admin.Users.error.feature_off",
   role_limit_reached: "Admin.Users.error.role_limit_reached",
   role_name_taken: "Admin.Users.error.role_name_taken",
   role_is_default: "Admin.Users.error.role_is_default",

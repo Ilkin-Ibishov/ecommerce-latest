@@ -902,10 +902,6 @@ export type AdminSessionStoreRole = {
   name: string;
 } | null;
 
-export type AdminSessionFeatures = {
-  role_editor: boolean;
-};
-
 /**
  * #538 (rbac-v1.md §13.1): GET /admin/me.
  */
@@ -916,7 +912,6 @@ export interface AdminSession {
   store_role: AdminSessionStoreRole;
   /** Permission keys (lib/common/src/permissions.ts); the owner gets all of them. */
   permissions: string[];
-  features: AdminSessionFeatures;
 }
 
 export type UserRole = typeof UserRole[keyof typeof UserRole];

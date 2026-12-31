@@ -21,7 +21,7 @@ export interface CloudflareSaasEnv {
 }
 
 /** Null until all three are set on the API host; the token never reaches the browser. */
-export function cloudflareSaasEnv(env: NodeJS.ProcessEnv = process.env): CloudflareSaasEnv | null {
+export function cloudflareSaasEnv(env: Record<string, string | undefined>): CloudflareSaasEnv | null {
   const token = env.CF_SAAS_API_TOKEN?.trim();
   const zoneId = env.CF_SAAS_ZONE_ID?.trim();
   const cnameTarget = env.CF_SAAS_CNAME_TARGET?.trim().toLowerCase().replace(/\.$/, "");
