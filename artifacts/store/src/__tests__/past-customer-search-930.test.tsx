@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => {
     const builder: Record<string, (...args: unknown[]) => unknown> = {};
-    for (const method of ["from", "select", "ilike", "order"]) {
+    for (const method of ["from", "select", "filter", "order"]) {
       builder[method] = (...args: unknown[]) => {
         mocks.calls.push({ method, args });
         return builder;
@@ -38,28 +38,48 @@ vi.mock("wouter", () => ({
   useLocation: () => ["/admin/orders/new", vi.fn()],
 }));
 
-import { onePerPhone, pastCustomerMatch, PAST_CUSTOMERS_SHOWN } from "@/lib/queries/past-customers";
+import { onePerPhone, pastCustomerMatch, phoneKey, PAST_CUSTOMERS_SHOWN } from "@/lib/queries/past-customers";
 import { PastCustomerSearch } from "@/components/admin/order-desk/PastCustomerSearch";
 import NewOrderPage from "@/pages/admin/NewOrderPage";
 
 const row = (name: string, phone: string, created_at: string) => ({ customer_name: name, customer_phone: phone, created_at });
 
 describe("pastCustomerMatch", () => {
+  const PHONE_50111 = "5[^0-9]*0[^0-9]*1[^0-9]*1[^0-9]*1";
+
   it("matches a phone typed in any spacing by its digits without 994 or the leading 0", () => {
-    expect(pastCustomerMatch("050 123")).toEqual({ column: "customer_phone", pattern: "%50123%" });
-    expect(pastCustomerMatch("+994 50 123")).toEqual({ column: "customer_phone", pattern: "%50123%" });
-    expect(pastCustomerMatch("50123")).toEqual({ column: "customer_phone", pattern: "%50123%" });
+    for (const typed of ["050 111", "+994 50 111", "50111", "(050) 111"]) {
+      expect(pastCustomerMatch(typed)).toEqual({ column: "customer_phone", op: "imatch", pattern: PHONE_50111 });
+    }
+  });
+
+  it("finds a phone the seller saved with spaces, dashes or brackets, and only one holding those digits in order", () => {
+    const re = new RegExp(pastCustomerMatch("050 111")!.pattern, "i");
+    expect(re.test("+994 50 111 22 33")).toBe(true);
+    expect(re.test("+994501112233")).toBe(true);
+    expect(re.test("050-111-22-33")).toBe(true);
+    expect(re.test("+994 55 222 33 44")).toBe(false);
   });
 
   it("waits for three digits of a phone", () => {
     expect(pastCustomerMatch("05")).toBeNull();
     expect(pastCustomerMatch("+994")).toBeNull();
+    expect(pastCustomerMatch("+994 5")).toBeNull();
   });
 
   it("matches a name as a part, with LIKE wildcards typed literally", () => {
-    expect(pastCustomerMatch(" Aysel ")).toEqual({ column: "customer_name", pattern: "%Aysel%" });
-    expect(pastCustomerMatch("50%_x")).toEqual({ column: "customer_name", pattern: "%50\\%\\_x%" });
+    expect(pastCustomerMatch(" Aysel ")).toEqual({ column: "customer_name", op: "ilike", pattern: "%Aysel%" });
+    expect(pastCustomerMatch("50%_x")).toEqual({ column: "customer_name", op: "ilike", pattern: "%50\\%\\_x%" });
     expect(pastCustomerMatch("   ")).toBeNull();
+    expect(pastCustomerMatch("A")).toBeNull();
+  });
+});
+
+describe("phoneKey", () => {
+  it("is the same for one Azerbaijani number in any spacing, and keeps an international one", () => {
+    expect(phoneKey("+994 50 111 22 33")).toBe("+994501112233");
+    expect(phoneKey("050 111 22 33")).toBe("+994501112233");
+    expect(phoneKey("+1 (415) 555-0100")).toBe("+14155550100");
   });
 });
 
@@ -74,6 +94,14 @@ describe("onePerPhone", () => {
       { name: "Aysel Məmmədova", phone: "+994501112233", lastOrderAt: "2026-12-30T10:00:00Z" },
       { name: "Nigar", phone: "+994552223344", lastOrderAt: "2026-12-29T10:00:00Z" },
     ]);
+  });
+
+  it("treats one phone saved spaced and compact as one customer", () => {
+    const out = onePerPhone([
+      row("Aysel", "+994 50 111 22 33", "2026-12-30T10:00:00Z"),
+      row("Aysel M.", "+994501112233", "2026-12-01T10:00:00Z"),
+    ]);
+    expect(out).toEqual([{ name: "Aysel", phone: "+994 50 111 22 33", lastOrderAt: "2026-12-30T10:00:00Z" }]);
   });
 
   it("shows at most six customers", () => {
@@ -106,12 +134,26 @@ describe("PastCustomerSearch", () => {
     await typeAndWait("050 111");
 
     expect(mocks.calls).toContainEqual({ method: "from", args: ["orders"] });
-    expect(mocks.calls).toContainEqual({ method: "ilike", args: ["customer_phone", "%50111%"] });
+    expect(mocks.calls).toContainEqual({ method: "filter", args: ["customer_phone", "imatch", "5[^0-9]*0[^0-9]*1[^0-9]*1[^0-9]*1"] });
     expect(screen.getByText("Aysel")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Admin.OrderDesk.pastCustomerPickAria" }));
     expect(onPick).toHaveBeenCalledWith({ name: "Aysel", phone: "+994501112233", lastOrderAt: "2026-12-30T10:00:00Z" });
     expect((screen.getByLabelText("Admin.OrderDesk.pastCustomerLabel") as HTMLInputElement).value).toBe("");
     expect(screen.queryByText("Aysel")).toBeNull();
+  });
+
+  it("does not search, or say nobody matches, while a phone has under three digits", async () => {
+    render(<PastCustomerSearch onPick={vi.fn()} />);
+    await typeAndWait("+994");
+    expect(mocks.calls).toHaveLength(0);
+    expect(screen.queryByText("Admin.OrderDesk.pastCustomerNone")).toBeNull();
+  });
+
+  it("keeps Enter in the box, so it never sends the order form", () => {
+    render(<PastCustomerSearch onPick={vi.fn()} />);
+    const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    screen.getByLabelText("Admin.OrderDesk.pastCustomerLabel").dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
   });
 
   it("says when nobody matches", async () => {

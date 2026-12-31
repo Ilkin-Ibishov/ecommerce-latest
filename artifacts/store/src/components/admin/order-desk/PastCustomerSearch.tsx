@@ -2,10 +2,11 @@ import { useId, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { Input } from "@/components/ui/input";
 import { D_RESULT_ACTION, D_RESULT_LIST, D_RESULT_ROW } from "@/lib/design/d-classes";
+import { keepEnterInBox } from "@/lib/keep-enter-in-box";
 import { createClient } from "@/lib/supabase/client";
 import { useTypeahead } from "@/lib/hooks/useTypeahead";
 import { formatDate } from "@/lib/format-date";
-import { findPastCustomers, type PastCustomer } from "@/lib/queries/past-customers";
+import { canSearchPastCustomers, findPastCustomers, type PastCustomer } from "@/lib/queries/past-customers";
 
 const search = (text: string): Promise<PastCustomer[]> => findPastCustomers(createClient(), text);
 const asItems = (found: PastCustomer[]): PastCustomer[] => found;
@@ -19,7 +20,7 @@ export function PastCustomerSearch({ onPick, disabled }: { onPick: (customer: Pa
   const inputId = useId();
   const hintId = `${inputId}-hint`;
   const [query, setQuery] = useState("");
-  const { items, searching, miss, type, clear } = useTypeahead(search, asItems);
+  const { items, searching, miss, type, clear } = useTypeahead(search, asItems, { ready: canSearchPastCustomers });
 
   const pick = (customer: PastCustomer) => {
     onPick(customer);
@@ -38,6 +39,7 @@ export function PastCustomerSearch({ onPick, disabled }: { onPick: (customer: Pa
         aria-describedby={hintId}
         autoComplete="off"
         enterKeyHint="search"
+        onKeyDown={keepEnterInBox}
         disabled={disabled}
       />
       <p id={hintId} className="text-xs text-muted-foreground">{t("Admin.OrderDesk.pastCustomerHint")}</p>

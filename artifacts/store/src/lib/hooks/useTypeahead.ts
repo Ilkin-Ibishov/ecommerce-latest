@@ -7,6 +7,8 @@ export interface TypeaheadOptions {
   enabled?: boolean;
   /** The shortest trimmed text that is searched. */
   minLetters?: number;
+  /** A box with its own rule for what is worth searching (e.g. three digits of a phone); replaces `minLetters`. */
+  ready?: (text: string) => boolean;
   /** How long typing must pause before the search is sent. */
   pauseMs?: number;
 }
@@ -18,18 +20,19 @@ interface TypeaheadState<T> {
   searching: boolean;
   miss: LookupMiss | null;
 }
+const IDLE: TypeaheadState<never> = { items: [], forText: "", searching: false, miss: null };
 
 /**
  * Matches while a person types, for any admin search box: it waits for a pause, asks, and drops an answer to an older
  * text or one that comes after `clear`. A failed request is a "failed" miss, never "nothing found".
- * `search` and `itemsOf` must keep their identity between renders (module-level functions).
+ * `search`, `itemsOf` and `ready` must keep their identity between renders (module-level functions).
  */
 export function useTypeahead<A, T>(
   search: (text: string) => Promise<A>,
   itemsOf: (answer: A) => T[],
-  { enabled = true, minLetters = 2, pauseMs = 200 }: TypeaheadOptions = {},
+  { enabled = true, minLetters = 2, ready, pauseMs = 200 }: TypeaheadOptions = {},
 ) {
-  const [state, setState] = useState<TypeaheadState<T>>({ items: [], forText: "", searching: false, miss: null });
+  const [state, setState] = useState<TypeaheadState<T>>(IDLE);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const seq = useRef(0);
 
@@ -42,7 +45,7 @@ export function useTypeahead<A, T>(
 
   const clear = useCallback(() => {
     drop();
-    setState({ items: [], forText: "", searching: false, miss: null });
+    setState(IDLE);
   }, [drop]);
 
   /** Asks at once. Null when a newer text or a clear has made the answer useless, or when the request failed. */
@@ -64,14 +67,14 @@ export function useTypeahead<A, T>(
   /** Asks after a short pause in the typing. */
   const type = useCallback((raw: string) => {
     const text = raw.trim();
-    if (!enabled || text.length < minLetters) {
+    if (!enabled || !(ready ? ready(text) : text.length >= minLetters)) {
       clear();
       return;
     }
     drop();
     setState((s) => ({ ...s, searching: true, miss: null }));
     timer.current = setTimeout(() => void ask(text), pauseMs);
-  }, [enabled, minLetters, pauseMs, ask, clear, drop]);
+  }, [enabled, minLetters, ready, pauseMs, ask, clear, drop]);
 
   return { ...state, type, ask, clear };
 }

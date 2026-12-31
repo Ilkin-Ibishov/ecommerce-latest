@@ -4,6 +4,7 @@ import { useProductLookup } from "@/lib/hooks/useProductLookup";
 import { useI18n } from "@/lib/i18n/context";
 import { Input } from "@/components/ui/input";
 import { D_RESULT_ACTION, D_RESULT_LIST, D_RESULT_ROW } from "@/lib/design/d-classes";
+import { keepEnterInBox } from "@/lib/keep-enter-in-box";
 import { Money } from "@/components/ui/money";
 
 /**
@@ -34,6 +35,7 @@ export function VariantSearch({ onPick }: { onPick: (item: CounterLookupItem) =>
         aria-describedby={hintId}
         autoComplete="off"
         enterKeyHint="search"
+        onKeyDown={keepEnterInBox}
       />
       <p id={hintId} className="text-xs text-muted-foreground">{t("Admin.OrderDesk.searchHint")}</p>
       <div aria-live="polite" className="text-xs text-muted-foreground">
