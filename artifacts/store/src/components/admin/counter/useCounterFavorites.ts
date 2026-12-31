@@ -29,6 +29,8 @@ export function useCounterFavorites() {
     },
   });
   const items = query.data ?? null;
+  // The first read has answered, with a list or an error (#872: the till's menu column waits for it).
+  const settled = !query.isPending;
   const { refetch } = query;
 
   const change = useCallback(async (path: string, init: RequestInit) => {
@@ -42,5 +44,5 @@ export function useCounterFavorites() {
   }, [client, refetch]);
   const add = useCallback((productId: string) => change(PATH, { method: "POST", body: JSON.stringify({ product_id: productId }) }), [change]);
   const remove = useCallback((productId: string) => change(`${PATH}/${productId}`, { method: "DELETE" }), [change]);
-  return { items, add, remove };
+  return { items, settled, add, remove };
 }

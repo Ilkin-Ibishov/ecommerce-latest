@@ -66,7 +66,7 @@ vi.mock("@/components/admin/counter/LookupBox", () => ({
 vi.mock("@/components/admin/counter/FavoritesRow", () => ({ FavoritesRow: () => null }));
 vi.mock("@/components/admin/counter/FavoritesDialog", () => ({ FavoritesDialog: () => null }));
 vi.mock("@/components/admin/counter/useCounterFavorites", () => ({
-  useCounterFavorites: () => ({ items: null, add: vi.fn(), remove: vi.fn() }),
+  useCounterFavorites: () => ({ items: null, settled: true, add: vi.fn(), remove: vi.fn() }),
 }));
 vi.mock("@/components/admin/counter/VariantPicker", () => ({ VariantPicker: () => null }));
 vi.mock("@/components/admin/counter/CartLines", () => ({ CartLines: () => null }));

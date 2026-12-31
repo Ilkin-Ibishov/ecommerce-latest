@@ -124,7 +124,7 @@ async function runFavoriteThenScan(page: Page, db: SupabaseClient, variantId: st
 async function withCategory(db: SupabaseClient, variantId: string, run: (title: string) => Promise<void>) {
   const { data: variant, error } = await db.from("product_variants").select("product_id").eq("id", variantId).single();
   if (error || !variant) throw new Error(`product_variants: ${error?.message}`);
-  const title = `e2e-menu-${Date.now()}${Math.floor(Math.random() * 1000)}`;
+  const title = `e2e-menu-${crypto.randomUUID()}`;
   const { data: category, error: catErr } = await db.from("categories").insert({ slug: title }).select("id").single();
   if (catErr || !category) throw new Error(`categories insert: ${catErr?.message}`);
   try {
@@ -132,8 +132,11 @@ async function withCategory(db: SupabaseClient, variantId: string, run: (title: 
     if (linkErr) throw new Error(`product_categories insert: ${linkErr.message}`);
     await run(title);
   } finally {
-    await db.from("product_categories").delete().eq("category_id", category.id);
-    await db.from("categories").delete().eq("id", category.id);
+    // Left behind, the category would show on the shared e2e store's other tills.
+    const unlinked = await db.from("product_categories").delete().eq("category_id", category.id);
+    const removed = await db.from("categories").delete().eq("id", category.id);
+    const failed = unlinked.error ?? removed.error;
+    if (failed) throw new Error(`category cleanup: ${failed.message}`);
   }
 }
 
@@ -145,8 +148,8 @@ async function openCategoryList(page: Page, barcode: string, title: string) {
   await page.keyboard.type(barcode);
   await page.keyboard.press("Enter");
   await expect(page.locator("ul.divide-y li").first()).toBeVisible({ timeout: 10000 });
-  await page.getByRole("group", { name: "Product lists" }).getByRole("button", { name: title }).click({ timeout: 20000 });
-  await expect(page.getByRole("region", { name: title })).toBeVisible();
+  await page.getByRole("group", { name: "Product lists" }).getByRole("button", { name: title, exact: true }).click({ timeout: 20000 });
+  await expect(page.getByRole("region", { name: title, exact: true })).toBeVisible();
   await expect(scan, "a menu press leaves the focus in the scan box").toBeFocused();
   return scan;
 }
@@ -193,7 +196,7 @@ test.describe("Counter Screen E2E", () => {
         await expect(page.getByLabel("Payment", { exact: true }).getByText("4.00 AZN")).toBeInViewport();
         await expect(page.getByRole("button", { name: "Complete" })).toBeInViewport();
         await page.keyboard.press("Escape");
-        await expect(page.getByRole("region", { name: title })).toHaveCount(0);
+        await expect(page.getByRole("region", { name: title, exact: true })).toHaveCount(0);
         await expect(scan, "Esc closes the list and the scan box keeps the focus").toBeFocused();
       });
     });
