@@ -33,6 +33,8 @@ StoreBuy: {
   gift: {
     title: "Gift",
     switch: "Send as a gift",
+    cartSwitch: "This order is a gift",
+    cartSwitchHint: "At checkout you add the recipient and the card text.",
     switchOffHint: "Turn on to send the order to someone else. The greeting card is free.",
     switchOnHint: "Turn it off and the order comes to you.",
     recipientName: "Recipient's name",

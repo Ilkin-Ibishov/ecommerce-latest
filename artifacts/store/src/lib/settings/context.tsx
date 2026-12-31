@@ -189,6 +189,16 @@ export function isCacheExpired(): boolean {
   return age > EXPIRY_THRESHOLD_MS;
 }
 
+/**
+ * Whether a fresh cache should still take the server's answer: its site_settings row is newer, or (#913) the gift
+ * module differs. The gift switches live in store_settings and do not move site_settings.updated_at, so without the
+ * second check a shop that turns the module on or off waited up to STALE_THRESHOLD_MS for its storefront to follow.
+ */
+export function serverSettingsAreNewer(current: SiteSettings, server: SiteSettings): boolean {
+  if (!current.updated_at || (server.updated_at && server.updated_at > current.updated_at)) return true;
+  return JSON.stringify(current.gift ?? null) !== JSON.stringify(server.gift ?? null);
+}
+
 // ─── Provider ────────────────────────────────────────────────────────────────
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
@@ -226,13 +236,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         } else {
           // Fresh cache: only update if server is newer (timestamp comparison)
           setSettings((current) => {
-            const cachedUpdatedAt = current.updated_at;
-            const serverUpdatedAt = serverSettings.updated_at;
-
-            if (
-              !cachedUpdatedAt ||
-              (serverUpdatedAt && serverUpdatedAt > cachedUpdatedAt)
-            ) {
+            if (serverSettingsAreNewer(current, serverSettings)) {
               writeCachedSettings(serverSettings);
               return serverSettings;
             }

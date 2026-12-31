@@ -74,6 +74,8 @@ StoreBrowse: {
     inCart: "In your cart",
     payTitle: "Pay on delivery",
     payBody: "Pay when your order arrives. No card needed.",
+    giftTitle: "Can be sent as a gift.",
+    giftBody: "The greeting card is free; you add the recipient at checkout.",
     freeDelivery: "Free delivery on orders over {amount} AZN",
     deliveryRules: "Delivery terms",
     returnRules: "Return policy",

@@ -8,6 +8,7 @@ import {
   isCacheStale,
   isCacheExpired,
   SETTINGS_BUILD_ID,
+  serverSettingsAreNewer,
 } from "./context";
 
 // ─── localStorage mock ───────────────────────────────────────────────────────
@@ -260,5 +261,26 @@ describe("default rendering without custom settings", () => {
       expect(getStoreName(storeNames, "ru")).toBe("Store");
       expect(getStoreName(storeNames, "en")).toBe("Store");
     });
+  });
+});
+
+describe("serverSettingsAreNewer (#913)", () => {
+  const at = (updated_at: string, gift?: { enabled: boolean; recipient_can_pay: boolean }) =>
+    ({ ...DEFAULT_SETTINGS, updated_at, gift });
+  const on = { enabled: true, recipient_can_pay: false };
+  const off = { enabled: false, recipient_can_pay: false };
+
+  it("takes a newer site_settings row", () => {
+    expect(serverSettingsAreNewer(at("2026-12-30T10:00:00Z", off), at("2026-12-31T10:00:00Z", off))).toBe(true);
+  });
+
+  it("takes the server's answer when only the gift module changed", () => {
+    expect(serverSettingsAreNewer(at("2026-12-31T10:00:00Z", off), at("2026-12-31T10:00:00Z", on))).toBe(true);
+    expect(serverSettingsAreNewer(at("2026-12-31T10:00:00Z"), at("2026-12-31T10:00:00Z", on))).toBe(true);
+  });
+
+  it("keeps a fresh cache that matches the server", () => {
+    expect(serverSettingsAreNewer(at("2026-12-31T10:00:00Z", on), at("2026-12-31T10:00:00Z", on))).toBe(false);
+    expect(serverSettingsAreNewer(at("2026-12-31T10:00:00Z", on), at("2026-12-30T10:00:00Z", on))).toBe(false);
   });
 });

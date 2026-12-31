@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { CheckoutSection } from "@/components/storefront/checkout/CheckoutSection";
 import { CheckoutGiftBlock } from "@/components/storefront/checkout/CheckoutGiftBlock";
 import { EMPTY_GIFT, giftBody, giftErrors, giftPrepaid, type GiftForm } from "@/lib/checkout-gift";
+import { readGiftIntent, setGiftIntent } from "@/lib/cart/gift-intent";
 import { CheckoutSummary } from "@/components/storefront/checkout/CheckoutSummary";
 import { CheckoutCoupon } from "@/components/storefront/checkout/CheckoutCoupon";
 import { CheckoutSubmit } from "@/components/storefront/checkout/CheckoutSubmit";
@@ -107,7 +108,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     if (!delivery.loading) setDeliveryReady(true);
   }, [delivery.loading]);
   // #287: "send as a gift", when the shop has the module on; a gift is always delivered, never picked up.
-  const [gift, setGift] = useState<GiftForm>(EMPTY_GIFT);
+  // #913: it starts on when the buyer chose it in the cart; the two switches are one choice (lib/cart/gift-intent).
+  const [gift, setGift] = useState<GiftForm>(() => ({ ...EMPTY_GIFT, on: readGiftIntent() }));
   const giftOffered = Boolean(settings.gift?.enabled) && !isPickup;
   const asGift = giftOffered && gift.on;
   const prepaid = giftPrepaid(asGift, gift, settings.gift);
@@ -124,7 +126,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     setForm((f) => ({ ...f, delivery_address: a.address_line }));
     setDetails(Object.fromEntries(ADDRESS_DETAIL_KEYS.map((k) => [k, a[k] ?? ""])) as AddressDetails);
     setPin(a.lat != null && a.lng != null ? { lat: a.lat, lng: a.lng, source: "pin" } : null);
-  }, () => !form.delivery_address.trim() && !methodId, draft.savedAddressId);
+  // #913: a gift chosen in the cart goes to someone else, so the buyer's own default address is not filled in.
+  }, () => !form.delivery_address.trim() && !methodId && !(gift.on && settings.gift?.enabled), draft.savedAddressId);
 
   // Persist the draft so a language switch or a reload does not lose data. Not after the order: the profile of someone
   // who signed in with it (#588) arrives late and would write the finished draft back.
@@ -360,6 +363,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       setPlacedFee(data.delivery_fee ?? null);
       setPlacedDiscount(discountAmount);
       setPlacedGiftPayer(asGift ? (prepaid ? "sender" : "recipient") : null);
+      setGiftIntent(false);
       setPlacedPhone(typeof data.customer_phone === "string" && data.customer_phone ? data.customer_phone : effectivePhone);
       setPlacedItems(items.map((item) => ({ ...item })));
       captureEvent("order_placed", {
@@ -563,6 +567,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                       addressBook.detach();
                       setForm((f) => ({ ...f, delivery_address: "" }));
                     }
+                    if (next.on !== gift.on) setGiftIntent(next.on);
                     setGift(next);
                     setFieldErrors((e) => ({ ...e, gift_recipient_name: "", gift_recipient_phone: "" }));
                   }} />

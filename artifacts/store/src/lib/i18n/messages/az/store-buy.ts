@@ -33,6 +33,8 @@ StoreBuy: {
   gift: {
     title: "Hədiyyə",
     switch: "Hədiyyə kimi göndər",
+    cartSwitch: "Bu sifariş hədiyyədir",
+    cartSwitchHint: "Sifarişdə alanın adını və kartın mətnini yazacaqsınız.",
     switchOffHint: "Sifarişi başqasına göndərmək istəsəniz açın. Təbrik kartı pulsuzdur.",
     switchOnHint: "Söndürsəniz, sifariş sizə gəlir.",
     recipientName: "Hədiyyəni alanın adı",
