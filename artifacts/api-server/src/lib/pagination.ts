@@ -18,6 +18,8 @@ export function parsePaginationQuery(query: Record<string, unknown>):
   const raw: Record<string, unknown> = {};
   for (const key of ["limit", "offset", "q"] as const) {
     const v = query[key];
+    // #909: a repeated parameter (`?limit=10&limit=20`) arrives as an array; refuse it rather than use the default.
+    if (Array.isArray(v)) return { ok: false, error: "Invalid pagination parameters" };
     if (typeof v === "string" && v.trim() !== "") {
       raw[key] = v.trim();
     } else if (typeof v === "number") {
@@ -29,6 +31,28 @@ export function parsePaginationQuery(query: Record<string, unknown>):
     return { ok: false, error: "Invalid pagination parameters" };
   }
   return { ok: true, data: parsed.data };
+}
+
+/** PostgREST answers PGRST103 (HTTP 416) when `count: "exact"` meets an offset past the last row. */
+export function isRangePastEnd(err: unknown): boolean {
+  return typeof err === "object" && err !== null && (err as { code?: unknown }).code === "PGRST103";
+}
+
+/**
+ * One counted page of a list (`select(…, { count: "exact" })`). An offset past the last row answers an empty page
+ * with the real total instead of an error (#909), so a stale `?page=` after the list shrank lands the admin list on
+ * its last page (useAdminList moves there by the total) rather than "Could not load". `page` runs the query for a
+ * row range; it is called a second time, for one row, only to read the total.
+ */
+export async function countedRange<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; count: number | null; error: unknown }>,
+  offset: number,
+  limit: number,
+): Promise<{ data: T[]; count: number; error: unknown }> {
+  const first = await page(offset, offset + limit - 1);
+  if (!isRangePastEnd(first.error)) return { data: first.data ?? [], count: first.count ?? 0, error: first.error };
+  const total = await page(0, 0);
+  return { data: [], count: total.count ?? 0, error: total.error };
 }
 
 /**

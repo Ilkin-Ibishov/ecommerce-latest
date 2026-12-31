@@ -4,6 +4,7 @@ import { Link, useLocation, useSearch } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
+import { resultCountText } from "@/lib/i18n/plural";
 import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
 import { Pagination } from "@/components/admin/Pagination";
 import { SearchInput } from "@/components/admin/SearchInput";
@@ -22,6 +23,13 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { orderNo } from "@workspace/common";
 type Filter = "all" | ReturnStatus;
+// #909: the search line in the locale's plural form ("1 result", "3 результата").
+const RETURNS_RESULT_KEYS = {
+  one: "Admin.Returns.resultCountOne",
+  few: "Admin.Returns.resultCountFew",
+  many: "Admin.Returns.resultCount",
+};
+
 const PAGE_SIZE = 25;
 const VALID_FILTERS = new Set<Filter>(["needs_owner", "posted", "rejected", "all"]);
 const RETURN_TONE: Record<ReturnStatus, Tone> = { needs_owner: "warning", posted: "success", rejected: "neutral" };
@@ -36,15 +44,19 @@ function parseStatusParam(rawSearch: string): Filter {
 // S11 returns list (AC 9, 13): the owner sees every return and the ones waiting for a decision first; a seller sees
 // the returns they recorded. A return opens on its own page; a new one starts from a receipt or an order.
 export default function ReturnsPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   // #541: a new return (POST /admin/returns) needs orders.manage|counter.manage.
   const canCreate = useAdminRole().allows("orders.manage|counter.manage");
   const rawSearch = useSearch();
   const [, navigate] = useLocation();
   const filter = parseStatusParam(rawSearch);
 
+  // The tab a search moved away from, so clearing the search goes back to it (#909). A tab picked by hand drops it.
+  const tabBeforeSearchRef = useRef<Filter | null>(null);
+
   const setFilter = useCallback(
     (next: Filter) => {
+      tabBeforeSearchRef.current = null;
       const params = new URLSearchParams(rawSearch);
       params.delete("page");
       const hasQuery = (params.get("q") ?? "").trim() !== "";
@@ -98,17 +110,29 @@ export default function ReturnsPage() {
   const trimmedSearch = search.trim();
   const prevSearchRef = useRef(trimmedSearch);
 
-  // Starting a search switches from a filtered tab to All so receipts/orders in other statuses are not hidden.
+  // Starting a search switches from a filtered tab to All so receipts/orders in other statuses are not hidden;
+  // clearing it goes back to that tab (#909).
   useEffect(() => {
     const wasEmpty = prevSearchRef.current === "";
     prevSearchRef.current = trimmedSearch;
+    const params = new URLSearchParams(rawSearch);
     if (wasEmpty && trimmedSearch !== "" && filter !== "all") {
-      const params = new URLSearchParams(rawSearch);
+      tabBeforeSearchRef.current = filter;
       params.delete("page");
       params.delete("status");
-      const qs = params.toString();
-      navigate(`/admin/returns${qs ? `?${qs}` : ""}`, { replace: true });
+    } else if (!wasEmpty && trimmedSearch === "") {
+      const back = tabBeforeSearchRef.current;
+      tabBeforeSearchRef.current = null;
+      // Gözləyən is the tab with no status; a tab picked during the search stays in the URL as it is.
+      if (!back || back === "needs_owner" || params.has("status")) return;
+      params.delete("page");
+      params.delete("q");
+      params.set("status", back);
+    } else {
+      return;
     }
+    const qs = params.toString();
+    navigate(`/admin/returns${qs ? `?${qs}` : ""}`, { replace: true });
   }, [trimmedSearch, filter, rawSearch, navigate]);
 
   return (
@@ -143,7 +167,7 @@ export default function ReturnsPage() {
         {!loading && !error && (
           <span className="tabular text-sm text-muted-foreground" aria-live="polite">
             {trimmedSearch
-              ? t("Admin.Returns.resultCount").replace("{count}", String(count)).replace("{query}", trimmedSearch)
+              ? resultCountText(t, locale, RETURNS_RESULT_KEYS, count, trimmedSearch)
               : t("Admin.Returns.totalCount").replace("{count}", String(count))}
           </span>
         )}

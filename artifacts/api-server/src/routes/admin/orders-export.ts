@@ -1,11 +1,10 @@
 import type { Router } from "express";
 import { z } from "zod";
-import { orderNo, parseOrderNumberSearch, uuidPrefixOrClause } from "@workspace/common";
+import { buildOrderSearchOrFilter, orderNo } from "@workspace/common";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { ORDER_STATUSES } from "../../lib/order-status";
 import { sendDbError } from "../../lib/db-error";
-import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagination";
-import { UUID_RE as EXPORT_UUID_RE } from "../../lib/param";
+import { fetchAllPaged } from "../../lib/pagination";
 
 const CSV_FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
 
@@ -56,25 +55,6 @@ const OrdersExportQuerySchema = z.object({
   q: z.string().trim().optional(),
 });
 
-const EXPORT_SHORT_HEX_RE = /^#?([0-9a-f]{8})$/i;
-
-function buildExportOrderSearchOrFilter(rawSearch: string): string {
-  const trimmed = rawSearch.trim();
-  const term = quotePostgrestValue(`%${escapeIlike(trimmed)}%`);
-  const clauses = [`customer_name.ilike.${term}`, `customer_phone.ilike.${term}`];
-  const bare = trimmed.startsWith("#") ? trimmed.slice(1) : trimmed;
-  // #715: "1001" or "#1001" finds the order by its number; the old 8-character code still works.
-  const number = parseOrderNumberSearch(trimmed);
-  if (number !== null) clauses.push(`order_number.eq.${number}`);
-  if (EXPORT_UUID_RE.test(bare)) {
-    clauses.push(`id.eq.${bare.toLowerCase()}`);
-  } else {
-    const m = EXPORT_SHORT_HEX_RE.exec(trimmed);
-    if (m) clauses.push(uuidPrefixOrClause("id", m[1]));
-  }
-  return clauses.join(",");
-}
-
 /** Register GET /admin/orders/export directly on the parent orders router (must be called before /:id routes). */
 export function registerOrdersExportRoutes(router: Router): void {
 router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void> => {
@@ -121,7 +101,7 @@ router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void>
     if (status) query = query.eq("status", status);
     if (fromIso) query = query.gte("created_at", fromIso);
     if (toIso) query = query.lte("created_at", toIso);
-    if (q) query = query.or(buildExportOrderSearchOrFilter(q));
+    if (q) query = query.or(buildOrderSearchOrFilter(q));
     return await query;
   });
   if (error) {

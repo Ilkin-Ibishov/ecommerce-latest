@@ -96,7 +96,7 @@ describe("ReturnsPage paging and search (#354)", () => {
     await waitFor(() => {
       expect(mocks.adminJson.mock.calls.some((c) => String(c[0]).includes("q=%23125"))).toBe(true);
     });
-    expect(screen.getByText('1 results for "#125"')).toBeTruthy();
+    expect(screen.getByText('1 result for "#125"')).toBeTruthy();
 
     fireEvent.change(input, { target: { value: "9999" } });
     await waitFor(() => {
@@ -147,6 +147,52 @@ describe("ReturnsPage paging and search (#354)", () => {
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "#125" } });
     await screen.findByText("Return #109");
     expect(screen.getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("clearing a search goes back to the tab the search moved away from (#909)", async () => {
+    mocks.adminJson.mockImplementation(async (url: string) => {
+      const qs = new URL(url, "http://local").searchParams;
+      if (qs.get("q") === "#125") return { items: [makeReturn(9, { status: "posted", sale_number: 125 })], total: 1 };
+      if (qs.get("status") === "rejected") return { items: [makeReturn(3, { status: "rejected" })], total: 1 };
+      return { items: [makeReturn(1)], total: 1 };
+    });
+
+    renderPage("status=rejected");
+    await screen.findByText("Return #103");
+    const input = screen.getByRole("searchbox");
+    fireEvent.change(input, { target: { value: "#125" } });
+    await screen.findByText("Return #109");
+    expect(screen.getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("true");
+
+    mocks.adminJson.mockClear();
+    fireEvent.change(input, { target: { value: "" } });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Rejected" }).getAttribute("aria-pressed")).toBe("true");
+    });
+    await screen.findByText("Return #103");
+    expect(mocks.adminJson.mock.calls.some((c) => String(c[0]).includes("status=rejected"))).toBe(true);
+  });
+
+  it("a tab picked during a search stays when the search is cleared (#909)", async () => {
+    mocks.adminJson.mockImplementation(async () => ({ items: [makeReturn(1, { status: "posted" })], total: 1 }));
+
+    renderPage("status=rejected");
+    await screen.findByText("Return #101");
+    const input = screen.getByRole("searchbox");
+    fireEvent.change(input, { target: { value: "#125" } });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("true");
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Done" }).getAttribute("aria-pressed")).toBe("true");
+    });
+
+    fireEvent.change(input, { target: { value: "" } });
+    await waitFor(() => {
+      expect(mocks.adminJson.mock.calls.some((c) => !String(c[0]).includes("q=") && String(c[0]).includes("status=posted"))).toBe(true);
+    });
+    expect(screen.getByRole("button", { name: "Done" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("persists selected status tab and page in the URL across reloads", async () => {

@@ -4,6 +4,7 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useAdminList } from "@/lib/hooks/useAdminList";
 import { useI18n } from "@/lib/i18n/context";
+import { resultCountText } from "@/lib/i18n/plural";
 import { DataTable } from "@/components/admin/DataTable";
 import { Pagination } from "@/components/admin/Pagination";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
@@ -19,8 +20,15 @@ export function buildUsersHref(opts: { page?: number; q?: string }): string {
 }
 
 /** Customers list page: shows customer accounts only; staff management lives in Settings (#404). */
+// #909: the search line in the locale's plural form ("1 result", "3 результата").
+const USERS_RESULT_KEYS = {
+  one: "Admin.Users.resultCountOne",
+  few: "Admin.Users.resultCountFew",
+  many: "Admin.Users.resultCount",
+};
+
 export default function AdminUsersPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [summary, setSummary] = useState({ count: 0, search: "" });
 
   const fetcher = useCallback(
@@ -56,9 +64,7 @@ export default function AdminUsersPage() {
         subtitle={
           <span className="tabular">
             {summary.search
-              ? t("Admin.Users.resultCount")
-                  .replace("{count}", String(summary.count))
-                  .replace("{query}", summary.search)
+              ? resultCountText(t, locale, USERS_RESULT_KEYS, summary.count, summary.search)
               : t("Admin.Users.registeredCount").replace("{count}", String(summary.count))}
           </span>
         }

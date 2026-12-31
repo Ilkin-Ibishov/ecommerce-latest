@@ -102,6 +102,38 @@ describe("S11 returns", () => {
     expect((await call("GET", "/admin/returns?status=nope")).status).toBe(400);
   });
 
+  it("searches by receipt number, sale id and short code, as the owner and as a seller (#909)", async () => {
+    type List = { items: Array<{ id: string; sale_id: string | null; created_by: string }>; total: number };
+    const list = async (qs: string) => {
+      const res = await call("GET", `/admin/returns?${qs}`);
+      expect(res.status).toBe(200);
+      return readJson<List>(res);
+    };
+    // The earlier cases recorded this sale's returns with this user, so both roles find them.
+    for (const role of ["admin", "staff"]) {
+      await setRole(role);
+      for (const q of [String(sale.sale_number), `%23${sale.sale_number}`, sale.id]) {
+        const found = await list(`q=${q}`);
+        expect(found.items.length).toBeGreaterThanOrEqual(2);
+        expect(found.items.every((r) => r.sale_id === sale.id)).toBe(true);
+        // Without refunds.approve a seller sees only the returns they recorded.
+        if (role === "staff") expect(found.items.every((r) => r.created_by === session.userId)).toBe(true);
+      }
+      // An 8-character code matches an order's short code only; this receipt has none, so the range filter runs and finds nothing.
+      expect(await list(`q=${sale.id.slice(0, 8)}`)).toMatchObject({ items: [], total: 0 });
+    }
+  });
+
+  it("answers an empty page with the total for an offset past the end, and refuses a repeated paging value (#909)", async () => {
+    await setRole("admin");
+    const res = await call("GET", `/admin/returns?q=${sale.sale_number}&offset=10000&limit=25`);
+    expect(res.status).toBe(200);
+    const page = await readJson<{ items: unknown[]; total: number }>(res);
+    expect(page.items).toEqual([]);
+    expect(page.total).toBeGreaterThanOrEqual(1);
+    expect((await call("GET", "/admin/returns?limit=10&limit=20")).status).toBe(400);
+  });
+
   it("posts the owner's own return at once, and the sale can no longer be voided", async () => {
     await setRole("admin");
     const res = await record(back(1, "faulty"));

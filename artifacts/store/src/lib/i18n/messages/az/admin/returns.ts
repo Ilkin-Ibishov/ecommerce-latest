@@ -12,6 +12,8 @@ const part = {
     searchPlaceholder: "Çek və ya sifariş nömrəsi…",
     totalCount: "Cəmi {count}",
     resultCount: "\"{query}\" üçün {count} nəticə",
+    resultCountOne: "\"{query}\" üçün {count} nəticə",
+    resultCountFew: "\"{query}\" üçün {count} nəticə",
     loadFailed: "Qaytarmalar yüklənmədi. Yenidən cəhd edin.",
     number: "Qaytarma #{n}",
     fromSale: "Kassa çeki #{n}",
