@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createStockedVariant } from "../../../api-server/tests/helpers/stocked-variant";
 import { ADMIN_STATE, loginAsAdmin } from "../helpers/admin-auth";
@@ -141,6 +141,15 @@ async function withCategory(db: SupabaseClient, variantId: string, run: (title: 
 }
 
 /** Opens the category's list from the menu, with one line on the receipt, and checks the scan box keeps the focus. */
+/** #921: in view is not uncovered. The point in the middle of the element must land on the element itself. */
+async function expectUncovered(target: Locator, what: string) {
+  await expect.poll(() => target.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return hit !== null && (hit === el || el.contains(hit));
+  }), `${what} is not covered by the open list`).toBe(true);
+}
+
 async function openCategoryList(page: Page, barcode: string, title: string) {
   await page.goto("/admin/counter");
   const scan = page.getByRole("textbox", { name: "Barcode or product name" });
@@ -188,13 +197,17 @@ test.describe("Counter Screen E2E", () => {
   test.describe("Desktop 1366x768 with a list open (#872)", () => {
     test.use({ viewport: { width: 1366, height: 768 } });
 
-    test("the total and Complete stay in view, and Esc gives the focus back to the scan box", async ({ page }) => {
+    test("the total and Complete stay in view and uncovered, and Esc gives the focus back to the scan box", async ({ page }) => {
       await loginAsAdmin(page);
       const { variantId, barcode } = await createVariantWithBarcode(db, actor);
       await withCategory(db, variantId, async (title) => {
         const scan = await openCategoryList(page, barcode, title);
-        await expect(page.getByLabel("Payment", { exact: true }).getByText("4.00 AZN")).toBeInViewport();
-        await expect(page.getByRole("button", { name: "Complete" })).toBeInViewport();
+        const total = page.getByLabel("Payment", { exact: true }).getByText("4.00 AZN");
+        const complete = page.getByRole("button", { name: "Complete" });
+        await expect(total).toBeInViewport();
+        await expect(complete).toBeInViewport();
+        await expectUncovered(total, "the total");
+        await expectUncovered(complete, "Complete");
         await page.keyboard.press("Escape");
         await expect(page.getByRole("region", { name: title, exact: true })).toHaveCount(0);
         await expect(scan, "Esc closes the list and the scan box keeps the focus").toBeFocused();

@@ -74,6 +74,7 @@ describe("admin-client-allow-list", () => {
     ["a return inside a branch", "export function db(x) {\n  if (x) {\n    return getAdminSupabase(PLATFORM_SCOPE);\n  }\n  return null;\n}\n", "plan-io.ts:3"],
     ["a memo", "let cached;\nexport function db() {\n  return (cached ??= getAdminSupabase(PLATFORM_SCOPE));\n}\n", "plan-io.ts:3"],
     ["an exported object field", "export const api = { db: () => getAdminSupabase(PLATFORM_SCOPE) };\n", "plan-io.ts:1"],
+    ["a schema() chained on it, which is still a whole client (#918)", 'export function db() {\n  return getAdminSupabase(PLATFORM_SCOPE).schema("public");\n}\n', "plan-io.ts:2"],
   ])("fails on %s in a platform file (#910)", (_name, code, where) => {
     expectFail(run({ [`${API}/lib/platform/plan-io.ts`]: code }), 1, where);
   });
@@ -90,6 +91,7 @@ describe("admin-client-allow-list", () => {
         'export async function e() {\n  return getAdminSupabase(PLATFORM_SCOPE) // all stores\n    .from("x");\n}',
         "export const LIMIT = 50;\n// const z = getAdminSupabase(PLATFORM_SCOPE);",
         'const w = getAdminSupabase(\n  PLATFORM_SCOPE,\n).from("q");',
+        'export async function f() {\n  return getAdminSupabase(PLATFORM_SCOPE).schema("public").from("x");\n}',
       ].join("\n") + "\n",
       [ALLOWED]: 'import {\n  PLATFORM_SCOPE,\n} from "./service-scope";\nconst u = "https://example.test"; // getAdminSupabase()\n',
     }));

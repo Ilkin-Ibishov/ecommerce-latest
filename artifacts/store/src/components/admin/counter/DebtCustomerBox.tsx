@@ -23,12 +23,14 @@ export function DebtCustomerBox({ customer, onCustomerChange, debtAmount, overri
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [cap, setCap] = useState<StoreDebtCap | null>(null);
+  // undefined while the cap is read, null when it could not be read (#918: the till then says so).
+  const [cap, setCap] = useState<StoreDebtCap | null | undefined>(undefined);
 
   // Rules §5: the store cap warns too (a seller's sale is held; the owner only sees the warning).
   useEffect(() => {
     if (!customer) return;
     let live = true;
+    setCap(undefined);
     // A read that fails clears the cap, so an old store's cap is never shown for this customer (#910 review).
     fetchStoreDebtCap().then((c) => live && setCap(c)).catch(() => live && setCap(null));
     return () => {
@@ -66,7 +68,8 @@ export function DebtCustomerBox({ customer, onCustomerChange, debtAmount, overri
 
   if (customer) {
     const warn = !overridesLimits && (overLimit(customer, debtAmount) || customer.overdue);
-    const capWarn = customer.effective_limit > 0 && overCap(cap, debtAmount);
+    const capWarn = customer.effective_limit > 0 && overCap(cap ?? null, debtAmount);
+    const capUnknown = customer.effective_limit > 0 && debtAmount > 0 && cap === null;
     return (
       <div className="d-fade space-y-1 rounded-[12px] bg-background p-3 text-sm">
         <p className="flex items-center justify-between gap-2">
@@ -81,6 +84,7 @@ export function DebtCustomerBox({ customer, onCustomerChange, debtAmount, overri
         {customer.effective_limit === 0 && <p className="text-destructive">{t("Admin.Counter.debtTurnedOff")}</p>}
         {warn && customer.effective_limit > 0 && <p className="text-warning">{t(customer.overdue ? "Admin.Counter.debtOverdueWarn" : "Admin.Counter.debtLimitWarn")}</p>}
         {capWarn && <p className="text-warning">{t(overridesLimits ? "Admin.Counter.debtCapOwnerWarn" : "Admin.Counter.debtCapWarn")}</p>}
+        {capUnknown && <p className="text-muted-foreground">{t(overridesLimits ? "Admin.Counter.debtCapUnknownOwner" : "Admin.Counter.debtCapUnknown")}</p>}
       </div>
     );
   }

@@ -4,6 +4,8 @@ import { rel, isCode, blankComments, blankImports } from './_shared.mjs';
 // several lines. PLATFORM_CALL is the same call without the cast.
 const PLATFORM_CALL = /getAdminSupabase\s*\(\s*PLATFORM_SCOPE\s*,?\s*\)/g;
 const PLATFORM_CLIENT = /getAdminSupabase\s*\(\s*PLATFORM_SCOPE\s*,?\s*\)(?:\s+as\s+[\w.<>[\]]+)*\s*\)?/g;
+// `.schema("public")` chained on the client, maybe several times: still the whole store-less client (#918).
+const SCHEMA_CHAIN = /^(?:\s*\??\.\s*schema\s*\(\s*(['"`])[^'"`]*\1\s*\))+/;
 const lineOf = (text, at) => text.slice(0, at).split('\n').length;
 const blank = (m) => m.replace(/[^\n]/g, ' ');
 
@@ -31,7 +33,9 @@ function handedOutClients(r, code) {
   const stmts = topLevelStatements(code);
   const local = new Map();
   for (const m of code.matchAll(PLATFORM_CLIENT)) {
-    if (/^\s*\??\./.test(code.slice(m.index + m[0].length))) continue; // a query on the client, not the client
+    // A query on the client is not the client; `.schema("…")` still returns a whole client, so it does not count (#918).
+    const rest = code.slice(m.index + m[0].length).replace(SCHEMA_CHAIN, '');
+    if (/^\s*\??\./.test(rest)) continue;
     const before = code.slice(0, m.index).replace(/[\s(]+$/, '').replace(/\bawait$/, '').replace(/[\s(]+$/, '');
     const how = /(\breturn|=>|\?\?=|=|\?|:)$/.exec(before)?.[1];
     if (!how) continue;

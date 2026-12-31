@@ -87,8 +87,22 @@ describe("no-role-name-checks: API routes", () => {
     }));
   });
 
-  it("ignores code outside artifacts/api-server/src/routes", () => {
+  it("ignores role names outside artifacts/api-server/src/routes", () => {
     expectOk(run({ "artifacts/api-server/src/middlewares/x.ts": 'return req.userRole === "admin";\n' }));
+  });
+
+  it.each([
+    ["a wrapper in lib", "artifacts/api-server/src/lib/owner.ts", "export const ownerOnly = (req: any) => isOwner(req);\n", "owner.ts:1"],
+    ["a re-export in a middleware", "artifacts/api-server/src/middlewares/x.ts", "export const owner = isOwner;\n", "x.ts:1"],
+  ])("holds isOwner in %s to the check too (#918)", (_name, file, code, where) => {
+    expectFail(run({ [file]: code }), where);
+  });
+
+  it("lets requireTeam.ts, which defines isOwner, use it, and passes isOwner as a field in lib (#918)", () => {
+    expectOk(run({
+      "artifacts/api-server/src/middlewares/requireTeam.ts": "export function isOwner(req: any) { return true; }\nconst a = isOwner(req);\n",
+      "artifacts/api-server/src/lib/x.ts": "const a = row.isOwner;\nres.json({ isOwner: true });\n",
+    }));
   });
 });
 
