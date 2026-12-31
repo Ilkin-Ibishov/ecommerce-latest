@@ -6273,8 +6273,9 @@ BEGIN
       PERFORM public.counter_debt_lock(v_r.store_id);
     END IF;
     FOR v_split IN SELECT s.method, s.amount FROM public.counter_return_split(v_r.sale_id, v_r.refund_total) s LOOP
-      INSERT INTO public.customer_return_refunds (store_id, return_id, method, amount)
-      VALUES (v_r.store_id, v_r.id, v_split.method, v_split.amount);
+      -- #818: the refund rows carry the moment the split was read, after the debt lock, not the transaction's start.
+      INSERT INTO public.customer_return_refunds (store_id, return_id, method, amount, created_at)
+      VALUES (v_r.store_id, v_r.id, v_split.method, v_split.amount, clock_timestamp());
       IF v_split.method = 'debt' THEN
         INSERT INTO public.counter_debt_entries (store_id, customer_id, kind, amount, reason, return_id, actor_id)
         VALUES (v_r.store_id, v_customer, 'return', v_split.amount, 'return ' || v_r.return_number, v_r.id, p_actor);
@@ -12570,7 +12571,11 @@ BEGIN
        OR EXISTS (SELECT 1 FROM public.customer_returns r
                   JOIN public.counter_sales cs ON cs.id = r.sale_id
                   WHERE cs.store_id = v_store AND cs.customer_id = v_entry.customer_id AND r.status = 'posted'
-                    AND r.posted_at > v_entry.created_at
+                    -- #818: posted_at is the return transaction's start, before it took the debt lock; its refund
+                    -- rows carry the moment it read the debt, so an entry committed in between counts as before it.
+                    AND (r.posted_at > v_entry.created_at
+                         OR EXISTS (SELECT 1 FROM public.customer_return_refunds rf
+                                    WHERE rf.return_id = r.id AND rf.created_at > v_entry.created_at))
                     AND EXISTS (SELECT 1 FROM public.counter_sale_payments p
                                 WHERE p.sale_id = cs.id AND p.method = 'debt'))) THEN
     RAISE EXCEPTION 'Debt entry % cannot be reversed', p_entry_id USING ERRCODE = 'ST092';
