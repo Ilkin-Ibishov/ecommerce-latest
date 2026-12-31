@@ -9,6 +9,7 @@ import { rel, isCode, isSql, blankComments, blankImports } from './_shared.mjs';
  *      or `ARRAY[…'admin'…]`, unless the statement is inside the body of an allowlisted function.
  *   isOwner(req) in a route counts as an owner check (#891), and so does any other reference to isOwner: an alias
  *   (`import { isOwner as owner }`) or a bare name (`const f = isOwner`) would hide the call from the check (#910).
+ *   In src/lib and src/middlewares (all but requireTeam.ts, which defines it) any isOwner use counts too (#918).
  * The allowlist is closed. Adding to it is a review decision: give the reason next to the name.
  */
 
@@ -117,7 +118,13 @@ function functionBodies(sql) {
   return bodies;
 }
 
-function routeHits(r, text) {
+// #918: a wrapper (`export const ownerOnly = (req) => isOwner(req)`) in lib/ or middlewares/ would let a route make the
+// owner check without naming isOwner, so those folders are held to the isOwner part of the check too. Only the file that
+// defines isOwner may use it there. Role names are not checked there: the route rule above is about routes.
+const OWNER_HOME = 'artifacts/api-server/src/middlewares/requireTeam.ts';
+const scansIsOwnerOnly = (r) => /^artifacts\/api-server\/src\/(?:lib|middlewares)\//.test(r) && r !== OWNER_HOME;
+
+function routeHits(r, text, { isOwnerOnly = false } = {}) {
   const hits = [];
   const raw = text.split('\n');
   const noComments = blankComments(text);
@@ -127,6 +134,10 @@ function routeHits(r, text) {
   const aliasLines = new Set([...noComments.matchAll(ROUTE_IS_OWNER_ALIAS)].map((m) => lineOf(m.index)));
   code.forEach((line, i) => {
     const alias = aliasLines.has(i) || ROUTE_IS_OWNER_BARE.test(line);
+    if (isOwnerOnly) {
+      if (alias || ROUTE_IS_OWNER.test(line)) hits.push({ file: r, line: i + 1, text: raw[i].trim().slice(0, 140) });
+      return;
+    }
     const named = ROUTE_PATTERN.test(line);
     if (!alias && !named && !ROUTE_IS_OWNER.test(line)) return;
     if (!alias && ROUTE_OWNER_CHECKS.has(r) && (!named || ROUTE_OWNER_ONLY.test(line)) && !/["'`](?:staff|courier|customer)["'`]/.test(line)) return;
@@ -153,13 +164,16 @@ function migrationHits(r, text) {
 
 export default {
   id: 'no-role-name-checks',
-  why: 'RBAC (spec §9.1, S44): team access is decided by permission keys (guard() / can() in the API, require_permission / has_permission in SQL), so a new check on a role name would bypass custom store roles. Allowed: owner-only checks listed in ROUTE_OWNER_CHECKS, and in migrations the eligibility, system and owner-only functions of SQL_ALLOWLIST (Appendix B "keep").',
+  why: 'RBAC (spec §9.1, S44): team access is decided by permission keys (guard() / can() in the API, require_permission / has_permission in SQL), so a new check on a role name would bypass custom store roles. Allowed: owner-only checks listed in ROUTE_OWNER_CHECKS (isOwner outside routes only in middlewares/requireTeam.ts, #918), and in migrations the eligibility, system and owner-only functions of SQL_ALLOWLIST (Appendix B "keep").',
   run: (files) => {
     const hits = [];
     for (const { file, text } of files) {
       const r = rel(file);
-      if (isCode(file) && r.startsWith('artifacts/api-server/src/routes/') && !/\.test\.|__tests__/.test(r)) {
+      const isTest = /\.test\.|__tests__/.test(r);
+      if (isCode(file) && r.startsWith('artifacts/api-server/src/routes/') && !isTest) {
         hits.push(...routeHits(r, text));
+      } else if (isCode(file) && scansIsOwnerOnly(r) && !isTest) {
+        hits.push(...routeHits(r, text, { isOwnerOnly: true }));
       } else if (isSql(file)) {
         const ts = /^supabase\/migrations\/(\d{14})_/.exec(r)?.[1];
         if (ts && ts >= MIGRATIONS_FROM) hits.push(...migrationHits(r, text));

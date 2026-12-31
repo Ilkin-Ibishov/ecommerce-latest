@@ -201,7 +201,7 @@ export default function CounterPage() {
   const entryTitle = useEntryTitle();
   const listId = useId();
   const hasMenu = menu.entries.length > 0;
-  const showRail = useMenuRail(hasMenu, catalog.settled && favorites.settled);
+  const showRail = useMenuRail(hasMenu, catalog.settled && favorites.settled, userId);
   const favoritesInReceipt = lines.length === 0 && !menu.open && !listPickPending && (favorites.items?.length ?? 0) > 0;
 
   return (

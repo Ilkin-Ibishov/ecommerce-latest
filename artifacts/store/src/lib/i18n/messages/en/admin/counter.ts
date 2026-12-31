@@ -178,6 +178,8 @@ const part = {
     debtLimitWarn: "This sale goes past the limit: it will await approval.",
     debtCapWarn: "The store's total debt goes past its cap: the sale will await approval.",
     debtCapOwnerWarn: "The store's total debt goes past its cap with this sale.",
+    debtCapUnknown: "The store's debt cap could not be checked: if the sale goes past it, it will await approval.",
+    debtCapUnknownOwner: "The store's debt cap could not be checked.",
     debtCustomerTitle: "Who owes it",
     customerSearch: "Name or phone",
     customerAdd: "New customer",

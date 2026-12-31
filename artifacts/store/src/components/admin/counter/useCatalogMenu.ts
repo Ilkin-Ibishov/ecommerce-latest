@@ -68,18 +68,23 @@ export function useCatalogMenu({ catalog, favorites, onOpen, onPick, onClosed }:
   return { entries, open, rows, choose, close, pick, dismiss };
 }
 
-const RAIL_KEY = "till.leftMenu";
 const isBoolean = (v: unknown): v is boolean => typeof v === "boolean";
+
+/** #921: one remembered answer per signed-in person, so shops that share one admin address (dev, test) keep theirs. */
+export const railKey = (userId: string | null): string => (userId ? `till.leftMenu:${userId}` : "till.leftMenu");
 
 /**
  * #872: whether the desktop till draws the menu's column. The catalogue loads after the page, so a till that had a menu
  * last time keeps its column from the first frame and the receipt does not move when the menu arrives. The browser
- * remembers the last answer per shop (the admin runs on the shop's own host).
+ * remembers the last answer per signed-in person (#921): a person works in one shop, and the admin has no store id of
+ * its own before the catalogue answers.
  */
-export function useMenuRail(hasMenu: boolean, settled: boolean): boolean {
-  const [hadMenu] = useState(() => readStored(RAIL_KEY, isBoolean) === true);
+export function useMenuRail(hasMenu: boolean, settled: boolean, userId: string | null): boolean {
+  const key = railKey(userId);
+  // Read once per key, so a different person on the same page reads their own answer.
+  const hadMenu = useMemo(() => readStored(key, isBoolean) === true, [key]);
   useEffect(() => {
-    if (settled) writeStored(RAIL_KEY, hasMenu);
-  }, [settled, hasMenu]);
+    if (settled) writeStored(key, hasMenu);
+  }, [settled, hasMenu, key]);
   return hasMenu || (!settled && hadMenu);
 }

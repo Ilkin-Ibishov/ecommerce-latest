@@ -176,6 +176,8 @@ export default {
     debtLimitWarn: "Bu satış limiti keçir: satış təsdiq gözləyəcək.",
     debtCapWarn: "Mağazanın ümumi borcu həddi keçir: satış təsdiq gözləyəcək.",
     debtCapOwnerWarn: "Bu satışla mağazanın ümumi borcu həddi keçir.",
+    debtCapUnknown: "Mağazanın borc həddini yoxlamaq olmadı: satış həddi keçərsə, təsdiq gözləyəcək.",
+    debtCapUnknownOwner: "Mağazanın borc həddini yoxlamaq olmadı.",
     debtCustomerTitle: "Borc kimin üzərinədir",
     customerSearch: "Ad və ya telefon",
     customerAdd: "Yeni müştəri",
