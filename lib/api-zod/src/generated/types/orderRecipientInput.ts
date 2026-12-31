@@ -35,4 +35,6 @@ export interface OrderRecipientInput {
   hide_prices?: boolean;
   /** Who the courier calls first (default sender). */
   call_first?: OrderRecipientInputCallFirst;
+  /** #913. One of the store's packaging choices (GET /site-settings gift.wrap); the API adds it as one order line. 409 wrap_unavailable when it is no longer a choice. */
+  wrap_variant_id?: string | null;
 }

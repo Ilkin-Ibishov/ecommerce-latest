@@ -5,7 +5,7 @@ import { useCouponRecheck } from "@/lib/cart/use-coupon-recheck";
 import { apiFetch } from "@/lib/api-client";
 import { couponErrorText, orderErrorText } from "@/lib/checkout-errors";
 import { formatAmount, formatAzn } from "@/lib/format-money";
-import { useState, useEffect, useRef, useCallback, useContext } from "react";
+import { useState, useEffect, useRef, useCallback, useContext, useMemo } from "react";
 import { QueryClientContext } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { ShoppingBag } from "lucide-react";
@@ -31,7 +31,7 @@ import { Input, Textarea } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { CheckoutSection } from "@/components/storefront/checkout/CheckoutSection";
 import { CheckoutGiftBlock } from "@/components/storefront/checkout/CheckoutGiftBlock";
-import { EMPTY_GIFT, giftBody, giftErrors, giftPrepaid, type GiftForm } from "@/lib/checkout-gift";
+import { EMPTY_GIFT, giftBody, giftErrors, giftPrepaid, wrapChoice, type GiftForm } from "@/lib/checkout-gift";
 import { readGiftIntent, setGiftIntent } from "@/lib/cart/gift-intent";
 import { CheckoutSummary } from "@/components/storefront/checkout/CheckoutSummary";
 import { CheckoutCoupon } from "@/components/storefront/checkout/CheckoutCoupon";
@@ -113,6 +113,15 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const giftOffered = Boolean(settings.gift?.enabled) && !isPickup;
   const asGift = giftOffered && gift.on;
   const prepaid = giftPrepaid(asGift, gift, settings.gift);
+  // #913: the gift's packaging is one more ordinary order line, priced, discounted and counted as the API does.
+  const wrap = asGift ? wrapChoice(gift, settings.gift) : null;
+  const wrapProductId = settings.gift?.wrap?.product_id ?? null;
+  const wrapLineTitle = t("StoreBuy.gift.wrapLine");
+  const orderLines = useMemo<CartItem[]>(() => (wrap && wrapProductId
+    ? [...items, { product_id: wrapProductId, variant_id: wrap.variant_id, variant_label: wrap.label, slug: "",
+        title: wrapLineTitle, price: wrap.price, image: null, quantity: 1 }]
+    : items), [items, wrap, wrapProductId, wrapLineTitle]);
+  const goodsSubtotal = subtotal + (wrap?.price ?? 0);
   // #588: a customer who is not signed in confirms the number with a WhatsApp code, and that places the order.
   const refusePhone = useCallback(() => setFieldErrors((e) => ({ ...e, customer_phone: t("PasswordLogin.invalidPhone") })), [t]);
   const code = useCheckoutCode(refusePhone);
@@ -183,7 +192,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const dropCoupon = () => { setCoupon(null); removeStored(PROMO_STORAGE_KEY); };
   // #776: the discount shows only once it was checked for this exact cart; a change re-checks it, a refusal clears it.
   const couponCheck = useCouponRecheck({
-    code: couponCode, applied: Boolean(coupon), subtotal, items,
+    code: couponCode, applied: Boolean(coupon), subtotal: goodsSubtotal, items: orderLines,
     onFresh: (data) => {
       setCoupon(data);
       writeStored(PROMO_STORAGE_KEY, { code: couponCode.trim(), ...data });
@@ -191,16 +200,16 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     onRefused: (data) => { dropCoupon(); setCouponError(couponErrorText(t, data, "Checkout.invalidCoupon")); },
   });
   const discountAmount = couponCheck.fresh ? (coupon?.discount_amount ?? 0) : 0;
-  const goodsAmt = goodsTotal(subtotal, discountAmount);
+  const goodsAmt = goodsTotal(goodsSubtotal, discountAmount);
   const deliveryQuote = !deliveryReady
     ? null
     : delivery.hasMethods
       ? (chosenMethod ? feeOf(chosenMethod, goodsAmt) : null)
-      : quoteDelivery(subtotal, {
+      : quoteDelivery(goodsSubtotal, {
         delivery_fee_azn: settings.delivery_fee_azn,
         free_delivery_threshold_azn: settings.free_delivery_threshold_azn,
       });
-  const total = deliveryQuote !== null ? orderTotal(subtotal, discountAmount, deliveryQuote.fee) : goodsAmt;
+  const total = deliveryQuote !== null ? orderTotal(goodsSubtotal, discountAmount, deliveryQuote.fee) : goodsAmt;
 
   const applyCoupon = async (code?: string) => {
     const codeToApply = (code ?? couponCode).trim();
@@ -209,7 +218,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     try {
       const res = await apiFetch("/coupons/validate", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: codeToApply, subtotal, items: couponItems(items) }),
+        body: JSON.stringify({ code: codeToApply, subtotal: goodsSubtotal, items: couponItems(orderLines) }),
       });
       const data = await res.json();
       if (!res.ok) { setCouponError(couponErrorText(t, data, "Checkout.invalidCoupon")); setCoupon(null); }
@@ -341,6 +350,13 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           setError(t("Checkout.totalChanged").replace("{amount}", formatAmount(data.total)));
           return;
         }
+        // #913: the shop changed its packaging choices since the page loaded: read them again and ask for a new pick.
+        if (res.status === 409 && data.error === "wrap_unavailable") {
+          setGift((g) => ({ ...g, wrapVariantId: null }));
+          await refreshSettings();
+          setError(t("StoreBuy.gift.errors.wrapUnavailable"));
+          return;
+        }
         // #754 H1: a variant was archived after it went into the cart.
         if (res.status === 409 && data.error === "variant_archived" && typeof data.product_id === "string") {
           removeItem(cartItemKey({ product_id: data.product_id, variant_id: typeof data.variant_id === "string" ? data.variant_id : null }));
@@ -378,7 +394,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       setPlacedGiftPayer(asGift ? (prepaid ? "sender" : "recipient") : null);
       setGiftIntent(false);
       setPlacedPhone(typeof data.customer_phone === "string" && data.customer_phone ? data.customer_phone : effectivePhone);
-      setPlacedItems(items.map((item) => ({ ...item })));
+      setPlacedItems(orderLines.map((item) => ({ ...item })));
       captureEvent("order_placed", {
         order_id: data.orderId,
         total: data.total ?? total,
@@ -432,7 +448,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const freeThreshold = delivery.hasMethods
     ? (chosenMethod?.free_over !== null && chosenMethod?.free_over !== undefined ? Number(chosenMethod.free_over) : null)
     : legacyThreshold;
-  const freeProgressAmount = delivery.hasMethods ? goodsAmt : subtotal;
+  const freeProgressAmount = delivery.hasMethods ? goodsAmt : goodsSubtotal;
 
   return (
     <div className="bg-muted pb-44 md:pb-32 lg:bg-background lg:pb-0">
@@ -572,7 +588,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
 
             {giftOffered && (
               <CheckoutSection step={3} title={t("StoreBuy.gift.title")}>
-                <CheckoutGiftBlock value={gift} recipientCanPay={Boolean(settings.gift?.recipient_can_pay)}
+                <CheckoutGiftBlock value={gift} recipientCanPay={Boolean(settings.gift?.recipient_can_pay)} wrap={settings.gift?.wrap ?? null}
                   buyerName={form.customer_name} errors={fieldErrors}
                   onChange={(next) => {
                     if (next.on !== gift.on) setGiftIntent(next.on);
@@ -612,6 +628,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
               onRemove={removeItem}
               onUpdateQty={updateQty}
               subtotal={subtotal}
+              wrapLine={wrap ? { label: `${t("StoreBuy.gift.wrapLine")} · ${wrap.label}`, amount: wrap.price } : null}
               discount={coupon && couponCheck.fresh ? discountAmount : null}
               deliveryValue={
                 !deliveryReady ? (

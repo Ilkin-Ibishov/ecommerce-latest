@@ -35,6 +35,7 @@ StoreBuy: {
     switch: "Send as a gift",
     cartSwitch: "This order is a gift",
     cartSwitchHint: "At checkout you add the recipient and the card text.",
+    cartSwitchHintWrap: "At checkout you add the recipient, the card text and the packaging.",
     switchOffHint: "Turn on to send the order to someone else. The greeting card is free.",
     switchOnHint: "Turn it off and the order comes to you.",
     recipientName: "Recipient's name",
@@ -59,10 +60,15 @@ StoreBuy: {
     paySenderTitle: "Payment in advance",
     paySenderHint: "On the confirmation call we tell you how to pay by card transfer. The gift goes out once it is paid.",
     payRecipientHint: "The recipient pays the courier in cash.",
+    wrapTitle: "Packaging",
+    wrapNone: "No packaging",
+    wrapFree: "Free",
+    wrapLine: "Packaging",
     errors: {
       unavailable: "This shop is not taking gift orders right now.",
       invalid: "Please check the gift details.",
       needsDelivery: "A gift needs delivery; pickup from the shop is not possible.",
+      wrapUnavailable: "The shop changed its packaging choices. Pick the packaging again and confirm the order.",
     },
   },
   track: {

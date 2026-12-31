@@ -8,6 +8,7 @@ import { platformStatus } from "../middlewares/platformStatus";
 import { placeOrder, resolveVerifiedUserPhone } from "../lib/place-order";
 import { orderRateLimit } from "../middlewares/rateLimits";
 import { quoteOrder, type OrderItemInput } from "../services/order-quote";
+import { wrapOrderItem } from "../services/recipient-wrap";
 import { OrderBodySchema } from "./admin/schemas";
 import { param } from "../lib/param";
 import { idForAttempt, readIdempotencyKey } from "../lib/idempotency";
@@ -77,8 +78,16 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
   }
   const verifiedPhone = phone.phone;
 
+  // #913: the gift's packaging, one of the shop's choices as they stand now.
+  const wrapItem = gift && giftBody?.wrap_variant_id ? await wrapOrderItem(admin, giftBody.wrap_variant_id) : null;
+  if (gift && giftBody?.wrap_variant_id && !wrapItem) {
+    res.status(409).json({ error: "wrap_unavailable" });
+    return;
+  }
+
   const quoted = await quoteOrder(admin, {
     items: items as OrderItemInput[],
+    wrapItem,
     couponCode: coupon_code,
     displayedTotal: displayed_total,
     displayedDeliveryFee: displayed_delivery_fee,

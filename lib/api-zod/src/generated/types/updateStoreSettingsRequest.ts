@@ -57,4 +57,9 @@ export interface UpdateStoreSettingsRequest {
   recipient_orders_enabled?: UpdateStoreSettingsRequestRecipientOrdersEnabled;
   /** #287. The recipient of a gift may pay at the door. Off when unset. */
   recipient_pays_enabled?: UpdateStoreSettingsRequestRecipientPaysEnabled;
+  /**
+     * #913. The product whose active variants are a gift order's packaging choices; empty for none.
+     * @pattern ^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$
+     */
+  recipient_wrap_product_id?: string;
 }

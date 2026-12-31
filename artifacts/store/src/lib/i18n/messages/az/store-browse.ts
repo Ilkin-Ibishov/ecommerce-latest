@@ -77,6 +77,7 @@ StoreBrowse: {
     payBody: "Sifariş çatanda ödəyirsiniz, kart lazım deyil.",
     giftTitle: "Hədiyyə kimi göndərmək olar.",
     giftBody: "Təbrik kartı pulsuzdur, alanın adını sifarişdə yazırsınız.",
+    giftWrap: "Qablaşdırma: {range}.",
     freeDelivery: "{amount} AZN-dən yuxarı sifarişə çatdırılma pulsuzdur",
     deliveryRules: "Çatdırılma şərtləri",
     returnRules: "Qaytarma qaydaları",

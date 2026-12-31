@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { formatAmount } from "@/lib/format-money";
 import { useSettings } from "@/lib/settings/context";
+import { wrapPriceRange } from "@/lib/gift-wrap";
 
 import { fill } from "@/lib/i18n/fill";
 function Row({ dot, children }: { dot: string; children: ReactNode }) {
@@ -20,6 +21,7 @@ export function InfoRows({ locale }: { locale: string }) {
   const { t } = useI18n();
   const { settings } = useSettings();
   const threshold = settings.free_delivery_threshold_azn;
+  const wrapRange = wrapPriceRange(settings.gift?.wrap);
   const freeDelivery = settings.delivery_fee_azn !== null && threshold !== null && Number(threshold) > 0;
 
   return (
@@ -32,6 +34,7 @@ export function InfoRows({ locale }: { locale: string }) {
         <Row dot="bg-primary">
           <span className="font-semibold">{t("StoreBrowse.product.giftTitle")}</span>{" "}
           <span className="text-text-2">{t("StoreBrowse.product.giftBody")}</span>
+          {wrapRange && <span className="text-text-2"> {fill(t("StoreBrowse.product.giftWrap"), { range: wrapRange })}</span>}
         </Row>
       )}
       {freeDelivery && (

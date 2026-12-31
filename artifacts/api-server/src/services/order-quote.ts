@@ -26,6 +26,12 @@ export interface OrderQuoteInput {
    * the till, and refuses only archived ones. The database checks the same (ST215 archived, ST216 hidden online).
    */
   channel?: SaleChannel;
+  /**
+   * #913: the packaging of a gift order, one unit of a variant of the shop's packaging product
+   * (services/recipient-wrap.ts). It may be hidden from the shop window and cost 0; otherwise it is an ordinary line
+   * (coupon, delivery threshold, returns). A refusal on it answers 409 wrap_unavailable, so the checkout reloads it.
+   */
+  wrapItem?: OrderItemInput | null;
 }
 
 export type QuotedOrderItem = {
@@ -60,8 +66,11 @@ export type OrderQuoteResult =
  * that the total the shopper saw still matches. Reads only; placing the order stays in lib/place-order.ts.
  */
 export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<OrderQuoteResult> {
-  const { items } = input;
-  const productIds = items.map((i) => i.product_id);
+  const lines = [
+    ...input.items.map((item) => ({ item, wrap: false })),
+    ...(input.wrapItem ? [{ item: input.wrapItem, wrap: true }] : []),
+  ];
+  const productIds = lines.map((l) => l.item.product_id);
 
   const { data: products, error: prodErr } = await db
     .from("products")
@@ -87,11 +96,12 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
   const orderItems: QuotedOrderItem[] = [];
   const requestedByVariant = new Map<string, number>();
 
-  for (const item of items) {
+  for (const { item, wrap } of lines) {
     const product = productMap.get(item.product_id);
     if (!product) return { ok: false, status: 400, body: { error: `Product not found: ${item.product_id}` } };
-    const refusal = productSaleRefusal((product as { status?: string }).status, input.channel ?? "online");
-    if (refusal) return { ok: false, status: 409, body: { error: refusal, product_id: item.product_id } };
+    // The packaging is sold online while hidden, like a phone order sells a hidden product; never archived.
+    const refusal = productSaleRefusal((product as { status?: string }).status, wrap ? "manual" : input.channel ?? "online");
+    if (refusal) return { ok: false, status: 409, body: wrap ? { error: "wrap_unavailable" } : { error: refusal, product_id: item.product_id } };
 
     const variants = ((product as any).product_variants ?? []) as any[];
     const activeVariants = variants.filter((v: any) => !v.archived_at);
@@ -119,6 +129,7 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
     const cumulativeQty = variant ? (requestedByVariant.get(variant.id) ?? 0) + item.quantity : item.quantity;
     if (variant) requestedByVariant.set(variant.id, cumulativeQty);
     if (availableStock !== null && availableStock < cumulativeQty) {
+      if (wrap) return { ok: false, status: 409, body: { error: "wrap_unavailable" } };
       return { ok: false, status: 400, body: { error: `Insufficient stock`, product_id: item.product_id } };
     }
 
@@ -127,7 +138,7 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
     // M8: deterministic tie-break by option type name; C2: store option label only to avoid double titles.
     const variantTitle = variantTitleFor(variant?.variant_option_values, title);
     const itemPrice = variant ? Number(variant.price) : Number(product.price);
-    if (!Number.isFinite(itemPrice) || itemPrice <= 0) {
+    if (!Number.isFinite(itemPrice) || itemPrice < 0 || (itemPrice === 0 && !wrap)) {
       return { ok: false, status: 400, body: { error: "Product is unavailable for purchase", product_id: item.product_id } };
     }
     const lineTotal = itemPrice * item.quantity;

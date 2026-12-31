@@ -12,6 +12,8 @@ interface CheckoutSummaryProps {
   onRemove: (productId: string) => void;
   onUpdateQty?: (productId: string, quantity: number) => void;
   subtotal: number;
+  /** #913: the gift's packaging, a line of its own under the items' subtotal. */
+  wrapLine?: { label: string; amount: number } | null;
   /** Discount amount when a coupon is applied, otherwise null. */
   discount: number | null;
   /** The delivery line value (fee, "Free", or "told at confirmation"). */
@@ -31,7 +33,7 @@ interface CheckoutSummaryProps {
  * above the form that folds open from a one-line "Cart · N items · total" bar.
  */
 export function CheckoutSummary({
-  items, onRemove, onUpdateQty, subtotal, discount, deliveryValue, totalLabel, totalAmount, progress, coupon, footnote, submit,
+  items, onRemove, onUpdateQty, subtotal, wrapLine = null, discount, deliveryValue, totalLabel, totalAmount, progress, coupon, footnote, submit,
 }: CheckoutSummaryProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -135,6 +137,9 @@ export function CheckoutSummary({
 
             <div className="tabular flex flex-col gap-2 border-t border-border pt-4 text-[15px]">
               <div className="flex justify-between gap-3"><span className="min-w-0 text-muted-foreground">{t("Checkout.subtotal")}</span><span className="shrink-0 text-ink">{formatAzn(subtotal)}</span></div>
+              {wrapLine && (
+                <div className="flex justify-between gap-3"><span className="min-w-0 text-muted-foreground">{wrapLine.label}</span><span className="shrink-0 text-ink">{wrapLine.amount === 0 ? t("StoreBuy.gift.wrapFree") : formatAzn(wrapLine.amount)}</span></div>
+              )}
               {discount !== null && (
                 <div className="flex justify-between gap-3 text-success"><span className="min-w-0">{t("Checkout.discount")}</span><span className="shrink-0">-{formatAzn(discount)}</span></div>
               )}

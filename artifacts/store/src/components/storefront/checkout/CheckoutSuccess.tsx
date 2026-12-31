@@ -158,7 +158,7 @@ export function CheckoutSuccess({ locale, name, phone, orderId, orderNumber = nu
                     <span className="tabular text-muted-foreground">×{item.quantity}</span>
                   </span>
                   <span className="tabular shrink-0 font-medium text-ink">
-                    {formatAzn(item.price * item.quantity)}
+                    {item.price === 0 ? t("OrderTracking.free") : formatAzn(item.price * item.quantity)}
                   </span>
                 </li>
               ))}
