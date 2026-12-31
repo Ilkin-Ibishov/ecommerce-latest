@@ -63,6 +63,29 @@ describe("admin-client-allow-list", () => {
     expectFail(run({ [ROUTE]: code }), 1, "fixture.ts:1");
   });
 
+  it.each([
+    ["a platform scope kept under another name", "const NO_STORE = PLATFORM_SCOPE;\nexport { NO_STORE };\n", "plan-io.ts:1"],
+    ["an exported wrapper over several lines", "export function platformDb() {\n  return getAdminSupabase(PLATFORM_SCOPE);\n}\n", "plan-io.ts:2"],
+    ["an exported arrow wrapper", "export const platformDb = () => getAdminSupabase(PLATFORM_SCOPE) as any;\n", "plan-io.ts:1"],
+    ["a local wrapper exported later", "const db = () => getAdminSupabase(PLATFORM_SCOPE);\nexport { db as platformDb };\n", "plan-io.ts:2"],
+    ["a wrapper exported as default", "function db() {\n  return getAdminSupabase(PLATFORM_SCOPE);\n}\nexport default db;\n", "plan-io.ts:4"],
+  ])("fails on %s in a platform file (#910)", (_name, code, where) => {
+    expectFail(run({ [`${API}/lib/platform/plan-io.ts`]: code }), 1, where);
+  });
+
+  it("passes a file-local wrapper, queries on the client and a multi-line import (#910)", () => {
+    expectOk(run({
+      [`${API}/lib/platform/plan-io.ts`]: [
+        'import {\n  PLATFORM_SCOPE,\n} from "../service-scope";',
+        "const db = () => getAdminSupabase(PLATFORM_SCOPE);",
+        'export async function a() {\n  const admin = getAdminSupabase(PLATFORM_SCOPE);\n  return admin.from("x");\n}',
+        'export async function b() {\n  return getAdminSupabase(PLATFORM_SCOPE)\n    .from("y");\n}',
+        'export async function c() {\n  return (getAdminSupabase(PLATFORM_SCOPE) as any).rpc("z");\n}',
+      ].join("\n") + "\n",
+      [ALLOWED]: 'import {\n  PLATFORM_SCOPE,\n} from "./service-scope";\n',
+    }));
+  });
+
   it("fails on a getAdminSupabase call in a file that is on no list", () => {
     expectFail(run({ [ROUTE]: "const db = getAdminSupabase(storeId);\n" }), 1, "fixture.ts:1");
   });

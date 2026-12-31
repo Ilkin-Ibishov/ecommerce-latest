@@ -63,6 +63,21 @@ describe("no-role-name-checks: API routes", () => {
     expectOk(run({ [INBOX]: `const owner = isOwner(req);\n` }));
   });
 
+  it.each([
+    ["an aliased import", 'import { requireTeam, isOwner as owner } from "../../middlewares/requireTeam";\nif (!owner(req)) return;\n', ROUTE, "fixture.ts:1"],
+    ["a bare reference", "const f = isOwner;\n", ROUTE, "fixture.ts:1"],
+    ["an alias in an allowlisted file", 'import {\n  isOwner as o,\n} from "../../middlewares/requireTeam";\nconst owner = o(req);\n', INBOX, "inbox.ts:2"],
+  ])("holds %s of isOwner to the allowlist too (#910)", (_name, code, file, where) => {
+    expectFail(run({ [file]: code }), where);
+  });
+
+  it("passes an import of isOwner that is only called in an allowlisted file (#910)", () => {
+    expectOk(run({
+      [INBOX]: 'import {\n  can,\n  isOwner,\n} from "../../middlewares/requireTeam";\nconst owner = isOwner(req);\n',
+      [ROUTE]: 'import { can, isOwner } from "../../middlewares/requireTeam";\n',
+    }));
+  });
+
   it("ignores code outside artifacts/api-server/src/routes", () => {
     expectOk(run({ "artifacts/api-server/src/middlewares/x.ts": 'return req.userRole === "admin";\n' }));
   });

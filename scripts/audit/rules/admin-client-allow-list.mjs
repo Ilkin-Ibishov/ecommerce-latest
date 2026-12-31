@@ -1,4 +1,55 @@
-import { rel, isCode } from './_shared.mjs';
+import { rel, isCode, blankImports } from './_shared.mjs';
+
+// A store-less client as a value: getAdminSupabase(PLATFORM_SCOPE), maybe cast, with no call chained on it.
+const PLATFORM_CLIENT = /getAdminSupabase\s*\(\s*PLATFORM_SCOPE\s*\)(?:\s+as\s+[\w.<>[\]]+)?\s*\)?/g;
+const PLATFORM_CALL = /getAdminSupabase\s*\(\s*PLATFORM_SCOPE\s*\)/g;
+const lineOf = (text, at) => text.slice(0, at).split('\n').length;
+const isComment = (line) => /^\s*(\/\/|\/\*|\*)/.test(line);
+
+/**
+ * #910: a function or const that hands the bare store-less client to other files. getAdminSupabase(PLATFORM_SCOPE)
+ * returned as it is (no `.from(…)` chained) by an exported declaration, or by a top-level one that an
+ * `export { … }` / `export default` names later. A wrapper kept inside its own file is fine.
+ */
+function handedOutClients(r, code) {
+  const hits = [];
+  const lines = code.split('\n');
+  const local = new Map();
+  for (const m of code.matchAll(PLATFORM_CLIENT)) {
+    const after = code.slice(m.index + m[0].length).trimStart();
+    if (after.startsWith('.')) continue; // a query on the client, not the client
+    const before = code.slice(0, m.index).replace(/[\s(]+$/, '');
+    const how = /(\breturn|=>|=)$/.exec(before)?.[1];
+    if (!how) continue;
+    // The top-level statement it sits in: the nearest line above that starts in column 0.
+    let top = lineOf(code, m.index) - 1;
+    while (top > 0 && (/^(?:\s|[})\]]|$)/.test(lines[top]) || isComment(lines[top]))) top--;
+    const decl = lines[top] ?? '';
+    // How deep in braces it is below that statement: 0 is the statement's own value, 1 its function's own body.
+    const start = lines.slice(0, top).reduce((n, l) => n + l.length + 1, 0);
+    const between = code.slice(start, m.index);
+    const depth = (between.match(/\{/g) ?? []).length - (between.match(/\}/g) ?? []).length;
+    const isConst = /^(?:export\s+)?(?:const|let|var)\s/.test(decl);
+    const isFunction = /^(?:export\s+(?:default\s+)?)?(?:async\s+)?function\b/.test(decl);
+    // The client itself is the statement's value, or what its function returns; a local inside a function is fine.
+    const value = how === 'return' ? depth === 1 && (isFunction || isConst) : depth === 0 && isConst;
+    if (!value) continue;
+    const at = { file: r, line: lineOf(code, m.index) };
+    if (/^export\b/.test(decl)) {
+      hits.push({ ...at, text: `store-less client handed out: ${decl.trim().slice(0, 110)}` });
+      continue;
+    }
+    const name = /^(?:(?:async\s+)?function\s*\*?\s*|(?:const|let|var)\s+)(\w+)/.exec(decl)?.[1];
+    if (name) local.set(name, at);
+  }
+  for (const m of code.matchAll(/\bexport\s*\{([^}]*)\}(?!\s*from)|\bexport\s+default\s+(\w+)/g)) {
+    const names = m[2] ? [m[2]] : m[1].split(',').map((n) => n.trim().split(/\s+as\s+/)[0]);
+    for (const n of names) {
+      if (local.has(n)) hits.push({ file: r, line: lineOf(code, m.index), text: `store-less client handed out: ${n} is exported` });
+    }
+  }
+  return hits;
+}
 
 export default {
   id: 'admin-client-allow-list',
@@ -64,6 +115,9 @@ export default {
       const r = rel(file);
       if (!r.startsWith('artifacts/api-server/src/') || r.includes('/__tests__/')) continue;
       const lines = text.split('\n');
+      // Import statements blanked: a multi-line `import {\n  PLATFORM_SCOPE,\n}` is not a use of the scope (#910).
+      const blanked = blankImports(text);
+      const uses = blanked.split('\n');
       lines.forEach((line, i) => {
         if (!code(line)) return;
         const at = { file: r, line: i + 1, text: line.trim().slice(0, 140) };
@@ -74,9 +128,17 @@ export default {
         }
         if (!scopeHome(r) && /\bPLATFORM_SCOPE\s+as\b|\bexport\b[^;]*\bPLATFORM_SCOPE\b|\bexport\s*\*[^;]*\bfrom\s*['"][^'"]*service-scope(?:\.[cm]?[jt]s)?['"]/.test(line)) {
           hits.push({ ...at, text: `platform scope alias or re-export: ${at.text}` });
-        } else if (!scopeHome(r) && /\bPLATFORM_SCOPE\b/.test(line) && !/^\s*import\b/.test(line)
-          && !platformAllowed.includes(r)) hits.push({ ...at, text: `platform scope: ${at.text}` });
+        } else if (!scopeHome(r) && /\bPLATFORM_SCOPE\b/.test(uses[i])) {
+          if (!platformAllowed.includes(r)) hits.push({ ...at, text: `platform scope: ${at.text}` });
+          // #910: anywhere else (`const NO_STORE = PLATFORM_SCOPE`) the scope could leave the file under another name.
+          else if (/\bPLATFORM_SCOPE\b/.test(uses[i].replace(PLATFORM_CALL, ''))) {
+            hits.push({ ...at, text: `platform scope outside getAdminSupabase(): ${at.text}` });
+          }
+        }
       });
+      // One finding per line: `export const x = getAdminSupabase(PLATFORM_SCOPE)` is already a re-export above.
+      const seen = new Set(hits.filter((h) => h.file === r).map((h) => h.line));
+      if (!scopeHome(r)) hits.push(...handedOutClients(r, blanked).filter((h) => !seen.has(h.line)));
       if (allowed.includes(r) || isPlatformDir(r)) continue;
       lines.forEach((line, i) => {
         if (!code(line)) return;

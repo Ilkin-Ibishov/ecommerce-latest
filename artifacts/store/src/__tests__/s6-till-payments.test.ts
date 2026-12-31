@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildPayments, cashToTake, splitRemaining, toCents, usesDebt } from "@/components/admin/counter/payments";
-import { overCap, overLimit, type TillCustomer } from "@/components/admin/counter/till-customers";
+import { overCap, overLimit, parseStoreDebtCap, type TillCustomer } from "@/components/admin/counter/till-customers";
 import { counterSaleErrorKey } from "@/components/admin/counter/counterSaleError";
 
 // S6 till payments (spec AC 1-6, 9): the legs the till sends and what stops Complete.
@@ -61,5 +61,21 @@ describe("S6 till payments", () => {
     expect(overCap({ ...cap, cap_enabled: false }, 500)).toBe(false);
     expect(overCap(cap, 0)).toBe(false);
     expect(overCap(null, 500)).toBe(false);
+  });
+
+  it("reads the cap as the API sent it and never fills a missing field (#910)", () => {
+    expect(parseStoreDebtCap({ open_debt: 950, cap_enabled: true, cap_amount: "1000" }))
+      .toEqual({ open_debt: 950, cap_enabled: true, cap_amount: 1000 });
+    expect(parseStoreDebtCap({ open_debt: 0, cap_enabled: false, cap_amount: 0 }))
+      .toEqual({ open_debt: 0, cap_enabled: false, cap_amount: 0 });
+    for (const body of [
+      null,
+      {},
+      { open_debt: 10, cap_amount: 1000 },
+      { open_debt: 10, cap_enabled: true },
+      { open_debt: 10, cap_enabled: true, cap_amount: null },
+      { cap_enabled: true, cap_amount: 1000 },
+      { open_debt: "x", cap_enabled: true, cap_amount: 1000 },
+    ]) expect(parseStoreDebtCap(body)).toBeNull();
   });
 });

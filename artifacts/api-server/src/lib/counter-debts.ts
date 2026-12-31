@@ -1,5 +1,14 @@
 import type { StoreDb } from "./store-db";
 
+/** The store's debt cap did not come back from counter_settings_effective (#891): a broken read, never a 0 or a default. */
+export class DebtCapMissingError extends Error {
+  readonly code = "debt_cap_missing";
+  constructor() {
+    super("counter_settings_effective returned no debt cap for this store");
+    this.name = "DebtCapMissingError";
+  }
+}
+
 export async function debtsOf(admin: StoreDb, customerId: string | null) {
   return admin.rpc("counter_customer_debts", { p_store_id: admin.storeId, p_customer_id: customerId ?? undefined });
 }
@@ -20,7 +29,7 @@ export async function loadOpenDebts(admin: StoreDb) {
   // read went wrong (another store's id reads nothing). A money limit is reported missing, never made up here (#891).
   const st = settings.data;
   if (st?.debt_cap_enabled == null || st.debt_cap_amount == null) {
-    return { data: null, error: new Error("counter_settings_effective returned no debt cap for this store") };
+    return { data: null, error: new DebtCapMissingError() };
   }
   return {
     data: { items, open_debt: open, cap_enabled: st.debt_cap_enabled, cap_amount: st.debt_cap_amount },

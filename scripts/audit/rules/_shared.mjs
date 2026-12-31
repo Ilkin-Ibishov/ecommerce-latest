@@ -35,3 +35,14 @@ export const LEDGER_ALLOWLIST = [
   /^supabase\/migrations\/\d+_.*(ledger|stock_movement)/,
   /^scripts\/audit\//,
 ];
+
+// Every `import … from '…'` statement (one line or several) and side-effect `import '…'`, as [start, end) offsets.
+const IMPORT_STATEMENT = /^[ \t]*import\b(?:[^;'"`]|'[^']*'|"[^"]*")*?(?:\bfrom\s*)?['"][^'"]*['"][ \t]*;?/gm;
+
+/**
+ * The source with every import statement blanked to spaces, newlines kept, so line numbers stay. A rule that looks
+ * for a name's use then never reads the name inside a multi-line `import {\n  NAME,\n}` as a use (#910).
+ */
+export function blankImports(text) {
+  return text.replace(IMPORT_STATEMENT, (m) => m.replace(/[^\n]/g, ' '));
+}

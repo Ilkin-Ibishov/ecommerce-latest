@@ -174,7 +174,7 @@ router.post("/admin/counter/debt-entries/:id/reverse", requireTeam, guard("POST 
 router.get("/admin/counter/debts", requireTeam, guard("GET /admin/counter/debts"), async (req: Request, res: Response): Promise<void> => {
   const { data, error } = await loadOpenDebts(req.admin!);
   if (error) {
-    sendDbError(req, res, error);
+    sendDbError(req, res, error, { logMessage: "Failed to load the store's open debts and cap" });
     return;
   }
   res.json(data);
