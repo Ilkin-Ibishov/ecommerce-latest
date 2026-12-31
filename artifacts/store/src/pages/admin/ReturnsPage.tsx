@@ -1,11 +1,12 @@
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { resultCountText } from "@/lib/i18n/plural";
 import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
+import { useSearchTabSwitch } from "@/lib/hooks/useSearchTabSwitch";
 import { Pagination } from "@/components/admin/Pagination";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { formatDateTime } from "@/lib/format-date";
@@ -51,23 +52,6 @@ export default function ReturnsPage() {
   const [, navigate] = useLocation();
   const filter = parseStatusParam(rawSearch);
 
-  // The tab a search moved away from, so clearing the search goes back to it (#909). A tab picked by hand drops it.
-  const tabBeforeSearchRef = useRef<Filter | null>(null);
-
-  const setFilter = useCallback(
-    (next: Filter) => {
-      tabBeforeSearchRef.current = null;
-      const params = new URLSearchParams(rawSearch);
-      params.delete("page");
-      const hasQuery = (params.get("q") ?? "").trim() !== "";
-      if (next === "needs_owner" && !hasQuery) params.delete("status");
-      else params.set("status", next);
-      const qs = params.toString();
-      navigate(`/admin/returns${qs ? `?${qs}` : ""}`, { replace: true });
-    },
-    [navigate, rawSearch],
-  );
-
   const fetcher = useCallback(
     async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
       const ps = new URLSearchParams({
@@ -108,32 +92,26 @@ export default function ReturnsPage() {
     deps: [filter],
   });
   const trimmedSearch = search.trim();
-  const prevSearchRef = useRef(trimmedSearch);
-
   // Starting a search switches from a filtered tab to All so receipts/orders in other statuses are not hidden;
   // clearing it goes back to that tab (#909).
-  useEffect(() => {
-    const wasEmpty = prevSearchRef.current === "";
-    prevSearchRef.current = trimmedSearch;
-    const params = new URLSearchParams(rawSearch);
-    if (wasEmpty && trimmedSearch !== "" && filter !== "all") {
-      tabBeforeSearchRef.current = filter;
+  const { forgetTab } = useSearchTabSwitch<Filter>({
+    basePath: "/admin/returns", tab: filter, allTab: "all", defaultTab: "needs_owner", search: trimmedSearch,
+  });
+
+  // A tab picked by hand stays after the search is cleared (#909).
+  const setFilter = useCallback(
+    (next: Filter) => {
+      forgetTab();
+      const params = new URLSearchParams(rawSearch);
       params.delete("page");
-      params.delete("status");
-    } else if (!wasEmpty && trimmedSearch === "") {
-      const back = tabBeforeSearchRef.current;
-      tabBeforeSearchRef.current = null;
-      // Gözləyən is the tab with no status; a tab picked during the search stays in the URL as it is.
-      if (!back || back === "needs_owner" || params.has("status")) return;
-      params.delete("page");
-      params.delete("q");
-      params.set("status", back);
-    } else {
-      return;
-    }
-    const qs = params.toString();
-    navigate(`/admin/returns${qs ? `?${qs}` : ""}`, { replace: true });
-  }, [trimmedSearch, filter, rawSearch, navigate]);
+      const hasQuery = (params.get("q") ?? "").trim() !== "";
+      if (next === "needs_owner" && !hasQuery) params.delete("status");
+      else params.set("status", next);
+      const qs = params.toString();
+      navigate(`/admin/returns${qs ? `?${qs}` : ""}`, { replace: true });
+    },
+    [navigate, rawSearch, forgetTab],
+  );
 
   return (
     <div className="max-w-4xl space-y-5 md:space-y-6">

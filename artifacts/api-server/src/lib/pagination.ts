@@ -42,7 +42,10 @@ export function isRangePastEnd(err: unknown): boolean {
  * One counted page of a list (`select(…, { count: "exact" })`). An offset past the last row answers an empty page
  * with the real total instead of an error (#909), so a stale `?page=` after the list shrank lands the admin list on
  * its last page (useAdminList moves there by the total) rather than "Could not load". `page` runs the query for a
- * row range; it is called a second time, for one row, only to read the total.
+ * row range; it is called a second time, for one row, only to read the total. Build it on ONE fully filtered query
+ * (`(from, to) => filtered.range(from, to)`): postgrest-js `.range()` overwrites offset and limit and every await
+ * sends a new request, so the second call keeps every filter (store, caller, status, search) and counts only what the
+ * caller may see. The total can be off by a row that changed between the two reads; it is only shown.
  */
 export async function countedRange<T>(
   page: (from: number, to: number) => PromiseLike<{ data: T[] | null; count: number | null; error: unknown }>,

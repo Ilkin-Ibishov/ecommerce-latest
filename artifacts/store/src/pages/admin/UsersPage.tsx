@@ -19,7 +19,6 @@ export function buildUsersHref(opts: { page?: number; q?: string }): string {
   return `/admin/users${qs ? `?${qs}` : ""}`;
 }
 
-/** Customers list page: shows customer accounts only; staff management lives in Settings (#404). */
 // #909: the search line in the locale's plural form ("1 result", "3 результата").
 const USERS_RESULT_KEYS = {
   one: "Admin.Users.resultCountOne",
@@ -27,6 +26,7 @@ const USERS_RESULT_KEYS = {
   many: "Admin.Users.resultCount",
 };
 
+/** Customers list page: shows customer accounts only; staff management lives in Settings (#404). */
 export default function AdminUsersPage() {
   const { t, locale } = useI18n();
   const [summary, setSummary] = useState({ count: 0, search: "" });

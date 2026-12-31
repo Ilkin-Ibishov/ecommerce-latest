@@ -47,9 +47,6 @@ export interface GetOrdersArgs {
   now?: Date;
 }
 
-// #909: one order search for the list and the CSV export, in @workspace/common; re-exported for the list tests.
-export { buildOrderSearchOrFilter };
-
 /**
  * Centralized order list query: selects list columns, orders by `created_at`
  * descending, applies `offset`/`limit` range paging, optional `status`,

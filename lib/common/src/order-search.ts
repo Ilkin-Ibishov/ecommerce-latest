@@ -1,7 +1,8 @@
 import { parseOrderNumberSearch } from "./order-label";
 import { escapeIlike, quotePostgrestValue, uuidPrefixOrClause } from "./postgrest";
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** A full uuid, any case. The API's lib/param.ts re-exports it (#909 review). */
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SHORT_HEX_RE = /^#?([0-9a-f]{8})$/i;
 
 /**
