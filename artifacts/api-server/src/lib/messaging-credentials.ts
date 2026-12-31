@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { getAdminSupabase } from "./supabase";
+import { UUID_RE } from "./param";
 import { logger } from "./logger";
 import { config } from "./config";
 import { evolutionConfigured } from "./evolution-client";
@@ -23,6 +24,11 @@ export type Credentials = {
 const KEY_VERSION = 1;
 
 export const evolutionInstanceId = (storeId: string): string => `store_${storeId}`;
+/** The store an Evolution instance belongs to (the inverse of evolutionInstanceId); null for any other name. */
+export const storeIdOfEvolutionInstance = (instanceId: string): string | null => {
+  const id = instanceId.startsWith("store_") ? instanceId.slice("store_".length) : "";
+  return UUID_RE.test(id) ? id : null;
+};
 
 export function resolveEvolutionWebhookUrl(): string {
   if (config.evolutionWebhookUrl) return config.evolutionWebhookUrl;
@@ -89,7 +95,7 @@ export function platformCredentials(): Credentials | null {
 export async function resolveCredentials(storeId: string): Promise<Credentials | null> {
   if (evolutionConfigured()) {
     try {
-      const { data: evo, error } = await (getAdminSupabase() as any)
+      const { data: evo, error } = await (getAdminSupabase(storeId) as any)
         .from("messaging_credentials")
         .select("instance_id, token_ciphertext, token_iv, token_tag")
         .eq("store_id", storeId)
@@ -107,7 +113,7 @@ export async function resolveCredentials(storeId: string): Promise<Credentials |
   }
 
   try {
-    const { data: um, error } = await (getAdminSupabase() as any)
+    const { data: um, error } = await (getAdminSupabase(storeId) as any)
       .from("messaging_credentials")
       .select("instance_id, token_ciphertext, token_iv, token_tag")
       .eq("store_id", storeId)
@@ -148,9 +154,9 @@ export async function getMaskedState(storeId: string): Promise<MaskedState> {
   const cols = "provider, instance_id, token_last4, sender_phone, status, last_checked_at, updated_at";
 
   const [{ data: evo, error: evoErr }, { data: um, error: umErr }] = await Promise.all([
-    (getAdminSupabase() as any)
+    (getAdminSupabase(storeId) as any)
       .from("messaging_credentials").select(cols).eq("store_id", storeId).eq("provider", "evolution").maybeSingle(),
-    (getAdminSupabase() as any)
+    (getAdminSupabase(storeId) as any)
       .from("messaging_credentials").select(cols).eq("store_id", storeId).eq("provider", "ultramsg").maybeSingle(),
   ]);
   if (evoErr) logger.warn({ err: evoErr, storeId }, "Failed to load Evolution credential state");
@@ -169,7 +175,7 @@ export async function getMaskedState(storeId: string): Promise<MaskedState> {
 }
 
 export async function hasEvolutionCredentials(storeId: string): Promise<boolean> {
-  const { data, error } = await (getAdminSupabase() as any)
+  const { data, error } = await (getAdminSupabase(storeId) as any)
     .from("messaging_credentials").select("instance_id").eq("store_id", storeId).eq("provider", "evolution").maybeSingle();
   if (error) throw new Error(error.message);
   return Boolean(data);
@@ -181,7 +187,7 @@ export async function saveCredentials(
 ): Promise<void> {
   const { ciphertext, iv, tag } = encryptToken(input.token);
   const now = new Date().toISOString();
-  const { error } = await (getAdminSupabase() as any).from("messaging_credentials").upsert(
+  const { error } = await (getAdminSupabase(storeId) as any).from("messaging_credentials").upsert(
     {
       store_id: storeId, provider: "ultramsg", instance_id: input.instanceId,
       token_ciphertext: toBytea(ciphertext), token_iv: toBytea(iv), token_tag: toBytea(tag),
@@ -199,7 +205,7 @@ export async function saveEvolutionCredentials(
   input: { token: string; status: EvolutionStatus; senderPhone?: string | null; updatedBy: string },
 ): Promise<void> {
   const now = new Date().toISOString();
-  const db = getAdminSupabase() as any;
+  const db = getAdminSupabase(storeId) as any;
 
   if (!input.token) {
     let q = db.from("messaging_credentials")
@@ -241,14 +247,16 @@ export async function updateEvolutionConnectionState(
   instanceId: string,
   update: { status: EvolutionStatus; senderPhone?: string | null },
 ): Promise<boolean> {
+  const storeId = storeIdOfEvolutionInstance(instanceId);
+  if (!storeId) return false;
   const now = new Date().toISOString();
-  let query = (getAdminSupabase() as any)
+  let query = (getAdminSupabase(storeId) as any)
     .from("messaging_credentials")
     .update({
       status: update.status, last_checked_at: now, updated_at: now,
       ...(update.senderPhone ? { sender_phone: update.senderPhone } : {}),
     })
-    .eq("provider", "evolution").eq("instance_id", instanceId);
+    .eq("store_id", storeId).eq("provider", "evolution").eq("instance_id", instanceId);
   if (update.status === "connecting") {
     query = query.neq("status", "connected");
   }
@@ -258,7 +266,7 @@ export async function updateEvolutionConnectionState(
 }
 
 export async function deleteCredentials(storeId: string, provider?: Provider): Promise<void> {
-  let query = (getAdminSupabase() as any)
+  let query = (getAdminSupabase(storeId) as any)
     .from("messaging_credentials").delete().eq("store_id", storeId);
   if (provider) query = query.eq("provider", provider);
   const { error } = await query;

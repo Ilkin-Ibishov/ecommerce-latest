@@ -1,5 +1,6 @@
 import type { Logger } from "pino";
 import { getAdminSupabase, getSupabase } from "./supabase";
+import { PLATFORM_SCOPE } from "./service-scope";
 import { normalizePhone } from "./otp";
 import { phoneAuthEmail } from "./phone-auth";
 import { isAuthServerError } from "./observability";
@@ -27,7 +28,7 @@ export async function findStoreUserDetailed(
   storeId: string,
   phone: string,
 ): Promise<{ user: { id: string; role: string } | null; error?: unknown }> {
-  const { data, error } = await (getAdminSupabase() as any)
+  const { data, error } = await (getAdminSupabase(storeId) as any)
     .from("users")
     .select("id, role")
     .eq("store_id", storeId)
@@ -45,7 +46,7 @@ export async function findStoreUser(storeId: string, phone: string): Promise<{ i
 
 /** Finds the store's user for this phone or creates one (Auth user plus public.users row). Null on failure. */
 export async function findOrCreateStoreUser(log: Logger, storeId: string, phone: string): Promise<StoreUser | null> {
-  const admin = getAdminSupabase();
+  const admin = getAdminSupabase(storeId);
   const keys = accountKeys(storeId, phone);
   const tempEmail = keys.email;
 
@@ -155,7 +156,8 @@ export async function issueSessionDetailed(
   userId: string,
   tempEmail: string,
 ): Promise<SessionIssueOutcome> {
-  const admin = getAdminSupabase();
+  // Auth Admin calls only: no store table is read or written.
+  const admin = getAdminSupabase(PLATFORM_SCOPE);
   const authAdmin = admin.auth.admin as typeof admin.auth.admin & {
     getUserById?: (id: string) => Promise<{
       data: { user: { email?: string | null; email_confirmed_at?: string | null } | null };

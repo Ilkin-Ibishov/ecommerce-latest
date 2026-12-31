@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { getAdminSupabase } from "../lib/supabase";
+import { PLATFORM_SCOPE } from "../lib/service-scope";
 import { logger } from "../lib/logger";
 import { FIRST_STORE_ID } from "../lib/store-scope";
 import { config } from "../lib/config";
@@ -82,7 +83,7 @@ export async function storeContext(req: Request, res: Response, next: NextFuncti
   }
 
   const epochBeforeLookup = getStoreHostCacheEpoch();
-  const { data, error } = await getAdminSupabase()
+  const { data, error } = await getAdminSupabase(PLATFORM_SCOPE)
     .from("store_domains")
     .select("verified_at, stores!inner(id, slug, status)")
     .ilike("hostname", host)

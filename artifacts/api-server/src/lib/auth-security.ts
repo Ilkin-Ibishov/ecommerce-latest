@@ -1,5 +1,6 @@
 import type { Logger } from "pino";
 import { getAdminSupabase } from "./supabase";
+import { PLATFORM_SCOPE } from "./service-scope";
 
 /**
  * Password storage, the per-phone sign-in throttle, session revocation and the sign-in audit log
@@ -69,7 +70,7 @@ export async function clearLoginThrottle(log: Logger, storeId: string, phone: st
 /** Ends every session of the user (all devices). Returns false when it could not; the caller decides. */
 export async function revokeSessions(log: Logger, userId: string): Promise<boolean> {
   try {
-    const { error } = await (getAdminSupabase() as any).rpc("revoke_user_sessions", { p_user_id: userId });
+    const { error } = await (getAdminSupabase(PLATFORM_SCOPE) as any).rpc("revoke_user_sessions", { p_user_id: userId });
     if (error) {
       log.error({ err: error }, "revoke_user_sessions failed");
       return false;

@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { CreateSignupBody, RequestSignupOtpBody } from "@workspace/api-zod";
 import { getAdminSupabase } from "../lib/supabase";
+import { PLATFORM_SCOPE } from "../lib/service-scope";
 import { validateAzPhone, isAzMobile, requestOTP, verifyOTP } from "../lib/otp";
 import { DEFAULT_STORE_ID as PLATFORM_OTP_STORE_ID } from "../lib/request-store";
 import { sendWhatsAppOTP } from "../lib/whatsapp";
@@ -30,7 +31,7 @@ const SIGNUP_OTP_NAMESPACE = "signup";
  */
 
 async function slugTaken(slug: string): Promise<boolean> {
-  const { data } = await (getAdminSupabase() as any).from("stores").select("id").eq("slug", slug).maybeSingle();
+  const { data } = await (getAdminSupabase(PLATFORM_SCOPE) as any).from("stores").select("id").eq("slug", slug).maybeSingle();
   return Boolean(data);
 }
 
@@ -60,7 +61,7 @@ router.post("/public/signup/otp", authRateLimit, authPhoneRateLimit, ipBlockGuar
     res.status(400).json({ error: "Invalid Azerbaijan phone number format" });
     return;
   }
-  const { data: existing } = await (getAdminSupabase() as any)
+  const { data: existing } = await (getAdminSupabase(PLATFORM_SCOPE) as any)
     .from("store_signups").select("id").eq("phone", phone).maybeSingle();
   if (existing) {
     res.status(409).json({ error: "Phone already used", reason: "phone_used" });
@@ -119,7 +120,7 @@ router.post("/public/signup", authRateLimit, authPhoneRateLimit, ipBlockGuard, a
     return;
   }
 
-  const admin = getAdminSupabase() as any;
+  const admin = getAdminSupabase(PLATFORM_SCOPE) as any;
   const { data: store, error: storeErr } = await admin
     .from("stores").insert({ slug, status: "provisioning", trial_ends_at: trialEndsAt(new Date()).toISOString() }).select("id").single();
   if (storeErr || !store) {

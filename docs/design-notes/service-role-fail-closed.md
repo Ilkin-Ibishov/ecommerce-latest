@@ -33,11 +33,11 @@ Tier L (tenant isolation): code waits for the owner's yes on this note.
 A is the smallest change that closes D6, and it uses the API change that C would need anyway.
 
 ## Design (A)
-1. **API, PR 1.** One internal factory makes the service client. `getAdminSupabase(storeId: string)` takes a
-   required, uuid-checked id. `getPlatformSupabase()` is the only header-less client: host lookup (`storeContext`,
+1. **API, PR 1.** One internal factory makes the service client. `getAdminSupabase(scope)` takes a
+   uuid-checked store id or `PLATFORM_SCOPE` (one function, so test mocks stay valid), the only header-less client: host lookup (`storeContext`,
    `request-store`, `store-origins`, `seo` resolve, `store-by-host`), `public-signup`, `routes|lib/platform` cross-store
-   reads, the `requireUser` cross-store check, `store-metrics` lookup. The `admin-client-allow-list` invariant moves to
-   `getPlatformSupabase`. `queueNotification` takes a required `storeId`, so `storeOfOrder` and its fallback go.
+   reads, the `requireUser` cross-store check, `store-metrics` lookup. The `admin-client-allow-list` invariant lists where
+   `PLATFORM_SCOPE` may appear and flags a call with no scope. `queueNotification` takes a required `storeId`, so `storeOfOrder` and its fallback go.
    Provisioning, plan I/O and purge send the target store.
 2. **Database, PR 2.** One migration replaces the three functions, from their latest bodies, signature and grants
    kept: `service_role` with a missing or malformed header raises `42501` (`service role call without a store`). No-claims

@@ -149,6 +149,7 @@ router.post("/courier/orders/:id/status", platformStatus("admin_write"), require
     const { data: order } = await db.from("orders").select("customer_phone").eq("id", orderId).maybeSingle();
     if (order?.customer_phone) {
       queueNotification({
+        storeId: db.storeId,
         type: "status_changed",
         recipient: order.customer_phone,
         payload: { order_id: orderId, status: parsed.data.status, old_status: row.old_status },

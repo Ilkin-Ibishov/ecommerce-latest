@@ -6,12 +6,14 @@
  * platform subdomain row has none. Platform data: every query names the store id.
  */
 import { getAdminSupabase } from "../supabase";
+import { PLATFORM_SCOPE } from "../service-scope";
 import { config } from "../config";
 import { clearStoreOriginCache } from "../store-origins";
 import { invalidateStoreHostCache } from "../store-host-cache";
 import { removeCustomHostname } from "./own-domain-cloudflare";
 
-const db = () => getAdminSupabase();
+// store_domains has no store write guard; a platform client is enough (#367).
+const db = () => getAdminSupabase(PLATFORM_SCOPE);
 
 export interface OwnDomainRow {
   id: string;

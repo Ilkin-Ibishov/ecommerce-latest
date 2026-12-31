@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const ADMIN_SUPABASE_ERROR = /SUPABASE_SERVICE_ROLE_KEY/;
+const STORE_ID = "00000000-0000-4000-8000-000000000001";
 
 describe("SEC-006: getAdminSupabase() fail-fast on missing service key", () => {
   it("throws when SUPABASE_SERVICE_ROLE_KEY is unset", async () => {
@@ -11,7 +12,7 @@ describe("SEC-006: getAdminSupabase() fail-fast on missing service key", () => {
       delete process.env.SUPABASE_SERVICE_ROLE_KEY;
       vi.resetModules();
       const mod = await import("../../src/lib/supabase");
-      expect(() => mod.getAdminSupabase()).toThrow(ADMIN_SUPABASE_ERROR);
+      expect(() => mod.getAdminSupabase(STORE_ID)).toThrow(ADMIN_SUPABASE_ERROR);
     } finally {
       if (original === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
       else process.env.SUPABASE_SERVICE_ROLE_KEY = original;
@@ -27,7 +28,7 @@ describe("SEC-006: getAdminSupabase() fail-fast on missing service key", () => {
       process.env.SUPABASE_SERVICE_ROLE_KEY = origKey || "test-service-role-key";
       vi.resetModules();
       const mod = await import("../../src/lib/supabase");
-      const client = mod.getAdminSupabase();
+      const client = mod.getAdminSupabase(STORE_ID);
       expect(client).toBeTruthy();
       expect(typeof client.from).toBe("function");
     } finally {

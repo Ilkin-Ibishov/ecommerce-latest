@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { getAdminSupabase } from "../lib/supabase";
+import { PLATFORM_SCOPE } from "../lib/service-scope";
 import { createStoreDb } from "../lib/store-db";
 import { storeIdOf } from "../lib/store-scope";
 import { logger } from "../lib/logger";
@@ -33,7 +34,7 @@ export async function requireUser(
       return;
     }
     if (!row) {
-      const { data: other, error: otherErr } = await getAdminSupabase().from("users").select("id").eq("id", user.id).maybeSingle();
+      const { data: other, error: otherErr } = await getAdminSupabase(PLATFORM_SCOPE).from("users").select("id").eq("id", user.id).maybeSingle();
       if (otherErr) {
         (req.log ?? logger).error({ err: otherErr, userId: user.id }, "Failed to verify cross-store user membership");
         reportRequestError(req, otherErr, "Failed to verify cross-store user membership");
