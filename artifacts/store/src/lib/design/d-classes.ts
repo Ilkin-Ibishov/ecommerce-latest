@@ -29,6 +29,12 @@ export function dChip(selected: boolean): string {
   }`;
 }
 
+/** A search box's matches under it (product search, earlier customers): one bordered list, a line between rows. */
+export const D_RESULT_LIST = "d-fade divide-y divide-border overflow-hidden rounded-[12px] border border-border";
+export const D_RESULT_ROW = "flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted md:px-4";
+/** The row's one action (Add, Pick): 44 px tall on a phone, 36 px from md. */
+export const D_RESULT_ACTION = `d-press min-h-11 rounded-[10px] border border-input bg-background px-3.5 text-sm font-medium text-ink hover:bg-muted md:min-h-9 ${FOCUS}`;
+
 /** Plain list table: no card, 1 px lines between rows. md+: max-h makes sticky headers work (#391). */
 export const D_TABLE_WRAP = "overflow-x-auto md:max-h-[75dvh] border-t border-border";
 export const D_TABLE = "w-full text-sm";
