@@ -15,7 +15,7 @@ set local request.headers = '{}';
 select is(public.default_store_id(), null::uuid, 'service_role without header: no default store');
 select throws_ok(
   $$insert into public.categories (slug) values ('default-none')$$,
-  '23502', null, 'insert without a store is refused');
+  '42501', null, 'insert without a store is refused (#367: the write guard stops it before NOT NULL)');
 
 -- With the header the row lands in that store.
 set local request.headers = '{"x-store-id":"00000000-0000-4000-8000-0000000000b5"}';

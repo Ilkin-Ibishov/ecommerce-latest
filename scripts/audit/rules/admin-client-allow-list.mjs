@@ -2,7 +2,7 @@ import { rel, isCode } from './_shared.mjs';
 
 export default {
   id: 'admin-client-allow-list',
-  why: 'getAdminSupabase(scope) is the service-role client and bypasses RLS, so a route that uses it directly reads every store. Routes must use the store-scoped handle (req.admin / storeDb(req)); only the files listed here may call getAdminSupabase(). Every call names its scope (#367): a store id, or PLATFORM_SCOPE, which sends no store and is allowed only in the platform list below (docs/design-notes/service-role-fail-closed.md).',
+  why: 'getAdminSupabase(scope) is the service-role client and bypasses RLS, so a route that uses it directly reads every store. Routes must use the store-scoped handle (req.admin / storeDb(req)); only the files listed here may call getAdminSupabase(). Every call names its scope (#367): a store id, or PLATFORM_SCOPE, which sends no store and is allowed only in the platform list below (docs/archive/design-notes/service-role-fail-closed.md).',
   run: (files) => {
     const hits = [];
     const allowed = [

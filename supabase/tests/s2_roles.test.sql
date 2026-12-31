@@ -50,9 +50,9 @@ insert into public.reservations (id, reservation_number, variant_id, quantity, a
    '00000000-0000-4000-8000-0000000052a1', '00000000-0000-4000-8000-000000000001');
 set local session_replication_role = origin;
 
--- Criteria 1 to 3: set_user_role as the API calls it.
+-- Criteria 1 to 3: set_user_role as the API calls it, naming the users' store (#367).
 set local request.jwt.claims = '{"role":"service_role"}';
-set local request.headers = '{}';
+set local request.headers = '{"x-store-id":"00000000-0000-4000-8000-0000000052b0"}';
 
 select lives_ok(
   $$select public.set_user_role('00000000-0000-4000-8000-0000000052b1', '00000000-0000-4000-8000-0000000052b1', 'admin')$$,
@@ -84,6 +84,7 @@ select is(
     where entity_id = '00000000-0000-4000-8000-0000000052b2' and action = 'change_user_role'),
   'courier', 'the audit row holds the new role');
 reset request.jwt.claims;
+reset request.headers;
 
 -- Criterion 4: the seller reads no cost rows.
 set local role authenticated;
