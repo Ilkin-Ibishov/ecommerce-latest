@@ -9,7 +9,7 @@ insert into public.stores (id, slug) values ('00000000-0000-4000-8000-0000000000
 reset request.jwt.claims;
 select is(public.default_store_id(), '00000000-0000-4000-8000-000000000001'::uuid, 'no request context: first store');
 
--- API-style request without a store: no store, so the NOT NULL constraint refuses the write.
+-- API-style request without a store: no default store, and the write guard refuses the write (#367).
 set local request.jwt.claims = '{"role":"service_role"}';
 set local request.headers = '{}';
 select is(public.default_store_id(), null::uuid, 'service_role without header: no default store');

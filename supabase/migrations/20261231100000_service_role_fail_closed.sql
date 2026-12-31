@@ -5,6 +5,8 @@
 -- PLATFORM_SCOPE only for tables without this guard (stores, store_domains, store_signups).
 -- Now service_role with a missing or malformed header raises 42501. Sessions without JWT claims
 -- (migrations, SQL Editor, pgTAP setup, Auth's own triggers) and store_api are unchanged.
+-- One known effect: control_plane.detach_platform_admin_from_stores deletes from public.users, so a platform_admins
+-- insert through the service-role API key now fails; add platform admins in the SQL Editor (no API code inserts them).
 -- Functions only, from their latest bodies (20261207230000); signatures, volatility and grants are kept, so this
 -- applies the same to an empty database and to one with rows.
 
