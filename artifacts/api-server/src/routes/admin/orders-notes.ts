@@ -76,7 +76,7 @@ router.get("/admin/orders/:id/notifications", requireAdmin, async (req, res): Pr
     const { data, error } = await (ctx.admin as any)
       .from("notifications")
       .select("*")
-      .eq("payload->>order_id", req.params.id)
+      .eq("payload->>order_id", param(req, "id"))
       .order("created_at", { ascending: false })
       .order("id", { ascending: false });
     if (error) throw error;
@@ -86,7 +86,7 @@ router.get("/admin/orders/:id/notifications", requireAdmin, async (req, res): Pr
       retryable: n.status === "failed" && isNotificationAllowed(n.type, n.payload),
     })));
   } catch (err) {
-    req.log.warn({ err, orderId: req.params.id }, "Failed to fetch notifications");
+    req.log.warn({ err, orderId: param(req, "id") }, "Failed to fetch notifications");
     res.json([]);
   }
 });

@@ -107,10 +107,8 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
 
   // 1. Fee alone -> set_order_delivery_fee RPC (returns old_fee/new_fee; equal when nothing changed). A fee sent with
   //    a status goes in the status call below, in one transaction, so a refused step saves no fee (S4 audit #6).
-  const toQ = (v: unknown) => (v === null || v === undefined ? null : Math.round(Number(v) * 100));
-  let feeChanged = false;
   if (delivery_fee_azn !== undefined && status === undefined) {
-    const { data: feeRows, error: feeErr } = await admin.rpc("set_order_delivery_fee", {
+    const { error: feeErr } = await admin.rpc("set_order_delivery_fee", {
       p_actor: ctx.user.id,
       p_order: rawId,
       p_fee: Number(delivery_fee_azn),
@@ -125,8 +123,6 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
       sendDbError(req, res, feeErr);
       return;
     }
-    const feeRow = Array.isArray(feeRows) ? feeRows[0] : feeRows;
-    feeChanged = feeRow ? toQ(feeRow.old_fee) !== toQ(feeRow.new_fee) : true;
   }
 
   // 2. Status present -> atomic transition + history + the order's stock steps (S4) in one RPC, with the fee when sent
@@ -154,11 +150,6 @@ router.patch("/admin/orders/:id/status", requireTeam, guard("PATCH /admin/orders
         : status === "cancelled" && cancel_reason !== undefined
           ? await cancelOrder(admin, rawId, ctx.user.id, cancel_reason.trim())
           : await setOrderStatus(admin, rawId, status, ctx.user.id, refused_lines));
-    if (withWindow?.data && delivery_fee_azn !== undefined) {
-      feeChanged = toQ(withWindow.data.old_fee) !== toQ(withWindow.data.delivery_fee_azn);
-    } else if (withFee?.data) {
-      feeChanged = toQ(withFee.data.old_fee) !== toQ(withFee.data.new_fee);
-    }
 
     if (statusErr) {
       const refusal = orderStatusRefusal(statusErr);

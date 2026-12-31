@@ -3,7 +3,7 @@ import { rel, isCode } from './_shared.mjs';
 
 export default {
   id: 'orders-status-writers',
-  why: 'orders.status must be written only by routes/admin/orders.ts and the cancel-restock path.',
+  why: 'orders.status must be written only by routes/admin/orders-status.ts and the cancel-restock path.',
   run: (files) => {
     const hits = [];
     const statusWritePat = /\.from\(\s*['"]orders['"]\s*\)[\s\S]{0,300}?\.(?:update|upsert)\s*\(\s*\{[\s\S]{0,300}?\bstatus\b/;
@@ -11,7 +11,7 @@ export default {
       if (!isCode(file)) continue;
       const r = rel(file);
       if (!r.startsWith('artifacts/api-server/src/') && !r.startsWith('artifacts/store/src/')) continue;
-      if (r === 'artifacts/api-server/src/routes/admin/orders.ts') continue;
+      if (r === 'artifacts/api-server/src/routes/admin/orders-status.ts') continue;
       if (/\/__tests__\//.test(r) || /\.(test|spec)\.tsx?$/.test(r)) continue;
 
       let m;
