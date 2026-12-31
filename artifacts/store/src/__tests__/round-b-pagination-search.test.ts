@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { buildOrderSearchOrFilter, getOrders } from "@/lib/queries/orders";
+import { buildOrderSearchOrFilter } from "@workspace/common";
+import { getOrders } from "@/lib/queries/orders";
 
 function makeChain(result: { data?: unknown; count?: number; error?: unknown }, spies?: { range?: unknown[] }) {
   const chain: Record<string, unknown> = {
