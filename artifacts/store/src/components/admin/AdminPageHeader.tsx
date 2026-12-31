@@ -19,6 +19,11 @@ export interface AdminPageHeaderProps {
   badge?: ReactNode;
   /** Buttons or links on the right (under the title on a phone). Put the main action last. */
   actions?: ReactNode;
+  /**
+   * Classes for the actions' box, e.g. `max-md:hidden` when the page's actions exist only from tablet up. Hide
+   * the box here, not an element inside it: an empty box on a phone still adds the header's 16 px gap.
+   */
+  actionsClassName?: string;
   className?: string;
 }
 
@@ -27,7 +32,7 @@ export interface AdminPageHeaderProps {
  * optional badge, one plain-words line under it, and the page actions. On a phone the actions drop under
  * the title and wrap; from tablet up they sit at the right, aligned to the title's baseline.
  */
-export function AdminPageHeader({ title, subtitle, back, badge, actions, className }: AdminPageHeaderProps) {
+export function AdminPageHeader({ title, subtitle, back, badge, actions, actionsClassName, className }: AdminPageHeaderProps) {
   const chrome = useContext(ModuleChromeContext);
   // NAV-1: the module header owns the title; this page only hands over its actions and subtitle.
   if (chrome.ownsTitle) {
@@ -61,7 +66,7 @@ export function AdminPageHeader({ title, subtitle, back, badge, actions, classNa
         </div>
         {subtitle && <p className="max-w-2xl text-sm text-muted-foreground md:text-[15px]">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">{actions}</div>}
+      {actions && <div className={cn("flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end", actionsClassName)}>{actions}</div>}
     </header>
   );
 }
