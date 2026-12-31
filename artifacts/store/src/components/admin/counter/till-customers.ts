@@ -1,5 +1,6 @@
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
+import { toAmount } from "@/lib/format-money";
 
 // A till customer with the debt figures counter_customer_debts returns (S6 design note §3).
 export interface TillCustomer {
@@ -55,11 +56,22 @@ export interface StoreDebtCap {
   cap_amount: number;
 }
 
+/** A money field as a number, or null when it is missing or not a plain decimal (toAmount refuses "", "x", 1e3). */
+const moneyOrNull = (v: unknown): number | null => (typeof v === "number" || typeof v === "string" ? toAmount(v) : null);
+
+/** The cap as the API sent it, or null when a field is missing: the till then warns about no cap, never a made-up one (#891, #910). */
+export function parseStoreDebtCap(d: unknown): StoreDebtCap | null {
+  const rec = (d ?? {}) as Record<string, unknown>;
+  const openDebt = moneyOrNull(rec.open_debt);
+  const capAmount = moneyOrNull(rec.cap_amount);
+  if (typeof rec.cap_enabled !== "boolean" || openDebt === null || capAmount === null) return null;
+  return { open_debt: openDebt, cap_enabled: rec.cap_enabled, cap_amount: capAmount };
+}
+
 export async function fetchStoreDebtCap(): Promise<StoreDebtCap | null> {
   const res = await adminFetch(apiUrl("/admin/counter/debts"));
   if (!res.ok) return null;
-  const d = (await res.json()) as Partial<StoreDebtCap>;
-  return { open_debt: Number(d.open_debt ?? 0), cap_enabled: d.cap_enabled !== false, cap_amount: Number(d.cap_amount ?? 0) };
+  return parseStoreDebtCap(await res.json().catch(() => null));
 }
 
 /** True when `amount` more debt takes the store's open debt past the cap (a seller's sale is then held; the owner is warned). */

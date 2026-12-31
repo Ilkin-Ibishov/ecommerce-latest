@@ -29,7 +29,8 @@ export function DebtCustomerBox({ customer, onCustomerChange, debtAmount, overri
   useEffect(() => {
     if (!customer) return;
     let live = true;
-    fetchStoreDebtCap().then((c) => live && setCap(c)).catch(() => {});
+    // A read that fails clears the cap, so an old store's cap is never shown for this customer (#910 review).
+    fetchStoreDebtCap().then((c) => live && setCap(c)).catch(() => live && setCap(null));
     return () => {
       live = false;
     };

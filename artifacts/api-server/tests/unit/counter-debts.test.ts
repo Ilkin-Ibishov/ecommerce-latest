@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { StoreDb } from "../../src/lib/store-db";
-import { loadOpenDebts } from "../../src/lib/counter-debts";
+import { DebtCapMissingError, loadOpenDebts } from "../../src/lib/counter-debts";
 
 const STORE = "00000000-0000-4000-8000-000000000001";
 const debtor = (balance: number, owed_since: string) => ({ customer_id: owed_since, balance, owed_since });
@@ -30,6 +30,7 @@ describe("loadOpenDebts (#891)", () => {
   ])("reports a missing debt cap as an error, never a made-up limit (%s)", async (_name, settings) => {
     const { data, error } = await loadOpenDebts(fakeDb(settings));
     expect(data).toBeNull();
-    expect(error).toBeInstanceOf(Error);
+    expect(error).toBeInstanceOf(DebtCapMissingError);
+    expect(error).toMatchObject({ code: "debt_cap_missing", name: "DebtCapMissingError" });
   });
 });
