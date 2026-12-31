@@ -18,6 +18,7 @@ import {
   validateFonts,
 } from "../lib/site-settings-validation";
 import { registerSiteSettingsUploadRoutes } from "./site-settings-upload";
+import { loadRecipientWrap, type RecipientWrap } from "../services/recipient-wrap";
 
 export { isValidHsl, validateColors, validateFonts };
 
@@ -65,14 +66,16 @@ router.get("/site-settings", platformStatus("storefront_read"), async (req, res)
 /**
  * #287: whether the checkout offers "send as a gift" and whether the recipient may pay at the door. Both are off
  * unless the owner set them in store_settings; a failed read keeps them off, and the database checks again anyway.
+ * #913: `wrap` is the packaging choices while the module is on (services/recipient-wrap.ts), otherwise null.
  */
-async function giftModuleOf(db: ReturnType<typeof storeDb>): Promise<{ enabled: boolean; recipient_can_pay: boolean }> {
+async function giftModuleOf(db: ReturnType<typeof storeDb>): Promise<{ enabled: boolean; recipient_can_pay: boolean; wrap: RecipientWrap | null }> {
   const { data } = await db
     .from("store_settings")
     .select("key, value")
     .in("key", ["recipient_orders_enabled", "recipient_pays_enabled"]);
   const on = (key: string) => (data ?? []).some((row: { key: string; value: string }) => row.key === key && row.value === "true");
-  return { enabled: on("recipient_orders_enabled"), recipient_can_pay: on("recipient_pays_enabled") };
+  const enabled = on("recipient_orders_enabled");
+  return { enabled, recipient_can_pay: on("recipient_pays_enabled"), wrap: enabled ? await loadRecipientWrap(db) : null };
 }
 
 /**

@@ -18,7 +18,7 @@ export function CartGiftSwitch() {
   return (
     <div className="flex flex-col gap-1 rounded-xl border border-border px-4 py-3">
       <Switch checked={on} onCheckedChange={setOn} label={t("StoreBuy.gift.cartSwitch")} aria-describedby={hintId} />
-      <p id={hintId} className="text-[13px] leading-relaxed text-muted-foreground">{t("StoreBuy.gift.cartSwitchHint")}</p>
+      <p id={hintId} className="text-[13px] leading-relaxed text-muted-foreground">{t(settings.gift.wrap?.options.length ? "StoreBuy.gift.cartSwitchHintWrap" : "StoreBuy.gift.cartSwitchHint")}</p>
     </div>
   );
 }

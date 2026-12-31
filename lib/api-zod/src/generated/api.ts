@@ -161,7 +161,8 @@ export const CreateOrderBody = zod.object({
   "card_from": zod.string().max(createOrderBodyGiftOneCardFromMax).nullish().describe('Who the card is from; empty sends it anonymously.'),
   "payer": zod.enum(['sender', 'recipient']).optional().describe('sender (default) pays in advance; recipient pays at the door only where the store allows it (400 recipient_invalid).'),
   "hide_prices": zod.boolean().optional().describe('No prices on the packing slip (default true); ignored when the recipient pays.'),
-  "call_first": zod.enum(['sender', 'recipient']).optional().describe('Who the courier calls first (default sender).')
+  "call_first": zod.enum(['sender', 'recipient']).optional().describe('Who the courier calls first (default sender).'),
+  "wrap_variant_id": zod.string().uuid().nullish().describe('#913. One of the store\'s packaging choices (GET \/site-settings gift.wrap); the API adds it as one order line. 409 wrap_unavailable when it is no longer a choice.')
 }).describe('#287. Sends the order as a gift; only on a store with the gift module on (400 recipient_order_unavailable). delivery_address is the recipient\'s; a pickup method is refused (400 recipient_needs_delivery).').nullish()
 })
 
@@ -3053,6 +3054,7 @@ export const updateStoreSettingsBodyDeliveryMaxAttemptsRegExp = new RegExp('^[1-
 export const updateStoreSettingsBodyDeliveryCutoffTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const updateStoreSettingsBodyDeliveryWorkingDaysRegExp = new RegExp('^[1-7](,[1-7])\*$');
 export const updateStoreSettingsBodyDeliverySlotLeadMinutesRegExp = new RegExp('^(0|[1-9][0-9]?|[1-6][0-9]{2}|7[01][0-9]|720)$');
+export const updateStoreSettingsBodyRecipientWrapProductIdRegExp = new RegExp('^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$');
 
 
 export const UpdateStoreSettingsBody = zod.object({
@@ -3071,7 +3073,8 @@ export const UpdateStoreSettingsBody = zod.object({
   "delivery_slots_enabled": zod.enum(['true', 'false']).optional().describe('#617. The customer picks one of the store\'s delivery or pickup hours after the day. Off when unset.'),
   "delivery_slot_lead_minutes": zod.string().regex(updateStoreSettingsBodyDeliverySlotLeadMinutesRegExp).optional().describe('#617. Minutes from now before a window may start, 0 to 720. 120 when unset.'),
   "recipient_orders_enabled": zod.enum(['true', 'false']).optional().describe('#287. Shoppers can send an order as a gift. Off when unset.'),
-  "recipient_pays_enabled": zod.enum(['true', 'false']).optional().describe('#287. The recipient of a gift may pay at the door. Off when unset.')
+  "recipient_pays_enabled": zod.enum(['true', 'false']).optional().describe('#287. The recipient of a gift may pay at the door. Off when unset.'),
+  "recipient_wrap_product_id": zod.string().regex(updateStoreSettingsBodyRecipientWrapProductIdRegExp).optional().describe('#913. The product whose active variants are a gift order\'s packaging choices; empty for none.')
 })
 
 export const UpdateStoreSettingsResponse = zod.object({
