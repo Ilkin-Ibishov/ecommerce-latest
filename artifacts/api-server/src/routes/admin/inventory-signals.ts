@@ -10,8 +10,6 @@ import {
   getSignalSettings, getSignalsClient, loadSignalsSummary, lowStockRowSchema,
 } from "../../lib/inventory/signals-summary";
 
-export { parseSignalSettings, type SignalSettings } from "../../lib/inventory/signals-summary";
-
 const router = Router();
 
 const deadStockRowSchema = z.object({

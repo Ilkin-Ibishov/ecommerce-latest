@@ -9,8 +9,6 @@ import { storeIdOf } from "../../lib/store-scope";
 import { sendInternalError } from "../../lib/db-error";
 import { loadOnboarding } from "../../lib/onboarding-checklist";
 
-export { hasActiveDeliveryMethod, onboardingSteps } from "../../lib/onboarding-checklist";
-
 const router: IRouter = Router();
 
 router.get("/admin/onboarding", requireAdmin, async (req: Request, res: Response): Promise<void> => {

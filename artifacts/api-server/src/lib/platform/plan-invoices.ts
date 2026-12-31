@@ -9,7 +9,6 @@ import { logger } from "../logger";
 import { INVOICE_COLUMNS } from "./plan-io";
 import { planPrice, type BillingInterval, type PlanId } from "./plan-catalog";
 
-const db = (storeId: string) => getAdminSupabase(storeId);
 /** Reads across stores (lists, names, which store an invoice is in) use a platform client (#367). */
 const platformDb = () => getAdminSupabase(PLATFORM_SCOPE);
 
@@ -22,7 +21,7 @@ export class PlanWriteError extends Error {
 
 /** Voids the store's open (not yet "I paid") invoice, if any. A claimed invoice is left alone. */
 export async function voidOpenInvoice(storeId: string): Promise<void> {
-  const { error } = await db(storeId)
+  const { error } = await getAdminSupabase(storeId)
     .from("store_plan_invoices")
     .update({ status: "void" })
     .eq("store_id", storeId)
@@ -31,7 +30,7 @@ export async function voidOpenInvoice(storeId: string): Promise<void> {
 }
 
 export async function createInvoice(storeId: string, plan: PlanId, interval: BillingInterval) {
-  const { data, error } = await db(storeId)
+  const { data, error } = await getAdminSupabase(storeId)
     .from("store_plan_invoices")
     .insert({ store_id: storeId, plan, billing_interval: interval, amount: planPrice(plan, interval), currency: "AZN" })
     .select(INVOICE_COLUMNS)
@@ -42,7 +41,7 @@ export async function createInvoice(storeId: string, plan: PlanId, interval: Bil
 
 /** The owner says the transfer was sent. Only an open invoice of this store can be claimed. */
 export async function claimInvoice(storeId: string, invoiceId: string, now: Date) {
-  const { data, error } = await db(storeId)
+  const { data, error } = await getAdminSupabase(storeId)
     .from("store_plan_invoices")
     .update({ status: "claimed", claimed_at: now.toISOString() })
     .eq("id", invoiceId)
@@ -66,7 +65,7 @@ export async function confirmInvoice(invoiceId: string, actor: string, now: Date
   const storeId = await storeOfInvoice(invoiceId);
   // ST150 is confirm_plan_invoice's own "no such invoice" code, so the route answers 404 as before.
   if (!storeId) throw new PlanWriteError("confirm invoice failed: invoice not found", "ST150");
-  const { data, error } = await db(storeId).rpc("confirm_plan_invoice", {
+  const { data, error } = await getAdminSupabase(storeId).rpc("confirm_plan_invoice", {
     p_invoice_id: invoiceId,
     p_actor: actor,
     p_now: now.toISOString(),
@@ -79,7 +78,7 @@ export async function confirmInvoice(invoiceId: string, actor: string, now: Date
 export async function rejectInvoice(invoiceId: string, actor: string, now: Date) {
   const storeId = await storeOfInvoice(invoiceId);
   if (!storeId) return null;
-  const { data, error } = await db(storeId)
+  const { data, error } = await getAdminSupabase(storeId)
     .from("store_plan_invoices")
     .update({ status: "rejected", decided_at: now.toISOString(), decided_by: actor })
     .eq("id", invoiceId)

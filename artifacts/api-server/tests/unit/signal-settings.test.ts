@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseSignalSettings } from "../../src/routes/admin/inventory-signals";
+import { parseSignalSettings } from "../../src/lib/inventory/signals-summary";
 
 describe("parseSignalSettings", () => {
   it("uses provided values when all four rows are valid positive integers", () => {

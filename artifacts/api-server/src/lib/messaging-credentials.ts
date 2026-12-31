@@ -243,12 +243,12 @@ export async function saveEvolutionCredentials(
   if (error) throw new Error(error.message);
 }
 
+/** `storeId` is storeIdOfEvolutionInstance(instanceId), parsed once by the webhook (#904). */
 export async function updateEvolutionConnectionState(
+  storeId: string,
   instanceId: string,
   update: { status: EvolutionStatus; senderPhone?: string | null },
 ): Promise<boolean> {
-  const storeId = storeIdOfEvolutionInstance(instanceId);
-  if (!storeId) return false;
   const now = new Date().toISOString();
   let query = (getAdminSupabase(storeId) as any)
     .from("messaging_credentials")

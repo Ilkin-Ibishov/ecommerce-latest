@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { getAdminSupabase } from "../lib/supabase";
 import { PLATFORM_SCOPE } from "../lib/service-scope";
-import { createStoreDb } from "../lib/store-db";
+import { storeDbFor } from "../lib/store-db";
 import { storeIdOf } from "../lib/store-scope";
 import { logger } from "../lib/logger";
 import { reportRequestError } from "../lib/observability";
@@ -22,7 +22,7 @@ export async function requireUser(
   // A token of a user who belongs to another store is rejected. A user with no row yet passes
   // (the signup trigger creates it), as before.
   {
-    const { data: row, error: rowErr } = await createStoreDb(getAdminSupabase(storeIdOf(req)), storeIdOf(req))
+    const { data: row, error: rowErr } = await storeDbFor(storeIdOf(req))
       .from("users")
       .select("id")
       .eq("id", user.id)

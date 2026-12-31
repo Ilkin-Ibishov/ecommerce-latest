@@ -1,0 +1,78 @@
+import { describe, it, expect, afterEach } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+
+// #367 / #904: every getAdminSupabase call names its scope, PLATFORM_SCOPE (no store) only in the listed files,
+// never under another name, and no service-role client is built by hand.
+const checker = path.resolve(import.meta.dirname, "../../../../scripts/audit/check-invariants.mjs");
+const ID = "admin-client-allow-list";
+const API = "artifacts/api-server/src";
+const ALLOWED = `${API}/lib/otp.ts`; // on the getAdminSupabase list, not on the platform list
+const PLATFORM = `${API}/lib/request-store.ts`; // on both lists
+const NEW_PLATFORM = `${API}/lib/platform/new-fixture.ts`;
+const ROUTE = `${API}/routes/admin/fixture.ts`;
+
+let dir = "";
+function run(files: Record<string, string>) {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), "inv-admin-client-"));
+  for (const [rel, code] of Object.entries(files)) {
+    const full = path.join(dir, rel);
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    fs.writeFileSync(full, code);
+  }
+  return spawnSync(process.execPath, [checker, "--root", dir], { encoding: "utf8" });
+}
+
+afterEach(() => {
+  if (dir && fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+function expectFail(r: ReturnType<typeof run>, count: number, ...where: string[]) {
+  expect(r.status).toBe(1);
+  expect(r.stdout).toMatch(new RegExp(`FAIL\\s+${ID}\\s+${count} total, ${count} new`));
+  for (const w of where) expect(r.stdout).toContain(w);
+}
+function expectOk(r: ReturnType<typeof run>) {
+  expect(r.stdout).toMatch(new RegExp(`ok\\s+${ID}\\s+0 total`));
+}
+
+describe("admin-client-allow-list", () => {
+  it("fails on a call with no scope, even in an allowed file", () => {
+    expectFail(run({ [ALLOWED]: "const db = getAdminSupabase();\n" }), 1, "otp.ts:1");
+  });
+
+  it("fails on a service-role client built outside lib/supabase.ts", () => {
+    expectFail(run({ [ALLOWED]: "const c = createClient(config.supabase.url, config.supabase.serviceKey);\n" }), 1, "otp.ts:1");
+  });
+
+  it("fails on PLATFORM_SCOPE outside the platform list, a new platform file included", () => {
+    expectFail(run({
+      [ALLOWED]: 'import { PLATFORM_SCOPE } from "./service-scope";\nconst db = getAdminSupabase(PLATFORM_SCOPE);\n',
+      [NEW_PLATFORM]: 'import { PLATFORM_SCOPE } from "../service-scope";\nconst db = getAdminSupabase(PLATFORM_SCOPE);\n',
+    }), 2, "otp.ts:2", "new-fixture.ts:2");
+  });
+
+  it.each([
+    ["an aliased import", 'import { PLATFORM_SCOPE as P } from "../../lib/service-scope";\n'],
+    ["a re-export", 'export { PLATFORM_SCOPE } from "../../lib/service-scope";\n'],
+    ["a star re-export", 'export * from "../../lib/service-scope";\n'],
+    ["a named star re-export with an extension", 'export * as S from "../../lib/service-scope.js";\n'],
+  ])("fails on %s of the platform scope", (_name, code) => {
+    expectFail(run({ [ROUTE]: code }), 1, "fixture.ts:1");
+  });
+
+  it("fails on a getAdminSupabase call in a file that is on no list", () => {
+    expectFail(run({ [ROUTE]: "const db = getAdminSupabase(storeId);\n" }), 1, "fixture.ts:1");
+  });
+
+  it("passes scoped calls in listed files, PLATFORM_SCOPE in a platform file, and comments", () => {
+    expectOk(run({
+      [ALLOWED]: "const db = getAdminSupabase(storeId);\n// getAdminSupabase() in a comment\n",
+      [PLATFORM]: 'import { PLATFORM_SCOPE } from "./service-scope";\nconst db = getAdminSupabase(PLATFORM_SCOPE);\n',
+      [`${API}/lib/platform/plan-io.ts`]: "const q = getAdminSupabase(PLATFORM_SCOPE);\nconst s = getAdminSupabase(storeId);\n",
+      [ROUTE]: "const db = storeDb(req);\n",
+    }));
+  });
+});

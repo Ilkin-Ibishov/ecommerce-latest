@@ -1,7 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
-import { getAdminSupabase } from "../lib/supabase";
 import { logger } from "../lib/logger";
-import { createStoreDb } from "../lib/store-db";
+import { storeDbFor } from "../lib/store-db";
 import { storeIdOf } from "../lib/store-scope";
 import { reportRequestError } from "../lib/observability";
 import { verifyBearerUser } from "./verifyBearerUser";
@@ -12,7 +11,7 @@ export async function requireCourier(req: Request, res: Response, next: NextFunc
   const user = await verifyBearerUser(req, res, { logContext: "courier" });
   if (!user) return;
   const storeId = storeIdOf(req);
-  const db = createStoreDb(getAdminSupabase(storeId), storeId);
+  const db = storeDbFor(storeId);
   const { data: profile, error: profileErr } = await db.from("users").select("role").eq("id", user.id).maybeSingle();
   if (profileErr) {
     (req.log ?? logger).error({ err: profileErr, userId: user.id }, "Failed to load user role");

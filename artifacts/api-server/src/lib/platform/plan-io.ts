@@ -14,8 +14,6 @@ export class PlanReadError extends Error {
   }
 }
 
-const db = (storeId: string) => getAdminSupabase(storeId);
-
 export const INVOICE_COLUMNS =
   "id, store_id, plan, billing_interval, amount, currency, status, claimed_at, decided_at, period_start, period_end, created_at";
 
@@ -25,14 +23,14 @@ export interface StorePlanRecord {
 }
 
 export async function loadStorePlan(storeId: string): Promise<StorePlanRecord | null> {
-  const { data: store, error } = await db(storeId)
+  const { data: store, error } = await getAdminSupabase(storeId)
     .from("stores")
     .select("id, slug, status, trial_ends_at, trial_expired_at")
     .eq("id", storeId)
     .maybeSingle();
   if (error) throw new PlanReadError(`store read failed: ${error.message}`);
   if (!store) return null;
-  const { data: invoices, error: invErr } = await db(storeId)
+  const { data: invoices, error: invErr } = await getAdminSupabase(storeId)
     .from("store_plan_invoices")
     .select(INVOICE_COLUMNS)
     .eq("store_id", storeId)
@@ -73,11 +71,11 @@ export type UsageResource = "products" | "staff_seats";
  */
 export async function countPlanUsage(storeId: string, resource: UsageResource): Promise<number> {
   if (resource === "products") {
-    const { data, error } = await db(storeId).rpc("plan_product_count", { p_store_id: storeId });
+    const { data, error } = await getAdminSupabase(storeId).rpc("plan_product_count", { p_store_id: storeId });
     if (error) throw new PlanReadError(`product count failed: ${error.message}`);
     return Number(data ?? 0);
   }
-  const { count, error } = await db(storeId)
+  const { count, error } = await getAdminSupabase(storeId)
     .from("users")
     .select("id", { count: "exact", head: true })
     .eq("store_id", storeId)
@@ -91,7 +89,7 @@ export async function countPlanUsage(storeId: string, resource: UsageResource): 
  * product or staff seat is added (#325). NULL is no limit. Called before every create that a limit covers.
  */
 export async function writePlanLimits(storeId: string, limits: { products: number | null; staff: number | null } | null): Promise<void> {
-  const { error } = await db(storeId)
+  const { error } = await getAdminSupabase(storeId)
     .from("store_plan_limits")
     .upsert({ store_id: storeId, products: limits?.products ?? null, staff: limits?.staff ?? null, updated_at: new Date().toISOString() });
   if (error) throw new PlanReadError(`plan limits write failed: ${error.message}`);

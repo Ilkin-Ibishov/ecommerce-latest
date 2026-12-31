@@ -1,7 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
-import { getAdminSupabase } from "../lib/supabase";
 import { logger } from "../lib/logger";
-import { createStoreDb } from "../lib/store-db";
+import { storeDbFor } from "../lib/store-db";
 import { storeIdOf } from "../lib/store-scope";
 import { reportRequestError } from "../lib/observability";
 import { verifyBearerUser } from "./verifyBearerUser";
@@ -22,8 +21,7 @@ export async function requireAdmin(
   if (!user) return;
 
   const storeId = storeIdOf(req);
-  const admin = getAdminSupabase(storeId);
-  const db = createStoreDb(admin, storeId);
+  const db = storeDbFor(storeId);
   // A user of another store has no row here, so it is rejected with 403 below.
   const { data: profile, error: profileError } = await db
     .from("users")

@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { runAuditedRpc } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
-import { readAsSessionUser } from "../../lib/session-rpc";
+import { readAsSessionUser, sessionAnswer } from "../../lib/session-rpc";
 import type { Permission } from "@workspace/common";
 import { can } from "../../middlewares/requireTeam";
 
@@ -42,13 +42,13 @@ export async function runCashRpc(
 ): Promise<void> {
   // #656 part 2: an audited action and its line commit together (run_audited); a read runs on its own.
   const { data, error } = audit
-    ? await runAuditedRpc(req, fn, { ...params, p_session_user: req.user!.id }, audit)
+    ? sessionAnswer(await runAuditedRpc(req, fn, { ...params, p_session_user: req.user!.id }, audit))
     : await readAsSessionUser(req.admin!, req.user!.id, fn, params);
   if (error) {
     sendDbError(req, res, error);
     return;
   }
-  res.status(status).json(shape(data ?? {}));
+  res.status(status).json(shape(data));
 }
 
 /**

@@ -1,6 +1,6 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { addCalendarDays, bakuTodayIso } from "@workspace/common";
-import { requireTeam, guard, can } from "../../middlewares/requireTeam";
+import { requireTeam, guard, can, isOwner } from "../../middlewares/requireTeam";
 import { bakuDayEnd, bakuDayStart } from "../../lib/baku-day";
 import { reportRequestError } from "../../lib/observability";
 import { storeIdOf } from "../../lib/store-scope";
@@ -57,7 +57,7 @@ function loaders(req: Request) {
     "moneyPlaces.bank": when(money, async () => unwrap(await readAsSessionUser(admin, userId, "bank_state"))),
     "moneyPlaces.couriers": when(counter, async () => unwrap(await loadCourierHeld(admin, userId))),
     "moneyPlaces.debts": when(counter, async () => unwrap(await loadOpenDebts(admin))),
-    onboarding: when(req.userRole === "admin", () => loadOnboarding(admin, storeIdOf(req))),
+    onboarding: when(isOwner(req), () => loadOnboarding(admin, storeIdOf(req))),
   };
 }
 

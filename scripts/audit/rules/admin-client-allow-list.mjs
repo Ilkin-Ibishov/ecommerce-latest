@@ -11,9 +11,6 @@ export default {
       'artifacts/api-server/src/lib/control-plane-supabase.ts',
       'artifacts/api-server/src/index.ts',
       'artifacts/api-server/src/middlewares/storeContext.ts',
-      'artifacts/api-server/src/middlewares/requireAdmin.ts',
-      'artifacts/api-server/src/middlewares/requireTeam.ts', // #538 team guard: wraps the client in createStoreDb(storeIdOf(req)) like requireAdmin
-      'artifacts/api-server/src/middlewares/requireCourier.ts',
       'artifacts/api-server/src/middlewares/requireUser.ts',
       'artifacts/api-server/src/routes/store-by-host.ts',
       'artifacts/api-server/src/lib/object-storage.ts', // storage fallback only, no table queries; paths start with the store id
@@ -30,7 +27,6 @@ export default {
       'artifacts/api-server/src/lib/whatsapp.ts', // reads the sending store's name and phone by explicit store_id
       'artifacts/api-server/src/routes/public-signup.ts', // creates stores: platform route, no store context
       'artifacts/api-server/src/routes/store-metrics.ts',
-      'artifacts/api-server/src/lib/store-hooks/quota-io.ts',
       'artifacts/api-server/src/scripts/migrate-storage-to-r2.ts', // one-off R2 backfill run by hand: reads every store, updates each row under its store
       'artifacts/api-server/src/lib/rbac-catalog.ts', // #542: reads only the global read-only role catalog (permissions, role_templates, role_template_permissions); no store_id, no store data
     ];
@@ -51,7 +47,16 @@ export default {
       'artifacts/api-server/src/routes/store-metrics.ts', // does this store exist
       'artifacts/api-server/src/routes/public-signup.ts', // stores, store_domains, store_signups
       'artifacts/api-server/src/scripts/migrate-storage-to-r2.ts', // reads and storage only; updates use the row's store
+      // #904: one line per platform file, so a new platform file that writes a guarded table without a store is caught.
+      'artifacts/api-server/src/lib/platform/own-domain.ts', // store_domains across stores (control plane)
+      'artifacts/api-server/src/lib/platform/plan-io.ts', // invoice list across stores
+      'artifacts/api-server/src/lib/platform/plan-invoices.ts', // cross-store reads: lists, names, which store an invoice is in
+      'artifacts/api-server/src/lib/platform/shared-status.ts', // stores.status of the shared store
+      'artifacts/api-server/src/routes/platform/store-domains.ts', // store_domains across stores
+      'artifacts/api-server/src/routes/platform/trials-expire-due.ts', // stores whose trial ran out
     ];
+    // Only these two files may define or rename the platform scope; an alias or re-export elsewhere would hide it.
+    const scopeHome = (r) => r === 'artifacts/api-server/src/lib/supabase.ts' || r === 'artifacts/api-server/src/lib/service-scope.ts';
     const isPlatformDir = (r) => r.startsWith('artifacts/api-server/src/lib/platform/') || r.startsWith('artifacts/api-server/src/routes/platform/');
     const code = (line) => !/^\s*(\/\/|\/\*|\*)/.test(line);
     for (const { file, text } of files) {
@@ -67,9 +72,10 @@ export default {
         if (r !== 'artifacts/api-server/src/lib/supabase.ts' && /config\.supabase\b/.test(line) && /\bserviceKey\b/.test(line)) {
           hits.push({ ...at, text: `service key outside lib/supabase.ts: ${at.text}` });
         }
-        if (r !== 'artifacts/api-server/src/lib/supabase.ts' && r !== 'artifacts/api-server/src/lib/service-scope.ts'
-          && /\bPLATFORM_SCOPE\b/.test(line) && !/^\s*import\b/.test(line)
-          && !platformAllowed.includes(r) && !isPlatformDir(r)) hits.push({ ...at, text: `platform scope: ${at.text}` });
+        if (!scopeHome(r) && /\bPLATFORM_SCOPE\s+as\b|\bexport\b[^;]*\bPLATFORM_SCOPE\b|\bexport\s*\*[^;]*\bfrom\s*['"][^'"]*service-scope(?:\.[cm]?[jt]s)?['"]/.test(line)) {
+          hits.push({ ...at, text: `platform scope alias or re-export: ${at.text}` });
+        } else if (!scopeHome(r) && /\bPLATFORM_SCOPE\b/.test(line) && !/^\s*import\b/.test(line)
+          && !platformAllowed.includes(r)) hits.push({ ...at, text: `platform scope: ${at.text}` });
       });
       if (allowed.includes(r) || isPlatformDir(r)) continue;
       lines.forEach((line, i) => {
