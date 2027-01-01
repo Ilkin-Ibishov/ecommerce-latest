@@ -59,13 +59,13 @@ export function OrderTimeline({
             aria-hidden="true"
             className={cn(
               "block h-[3px] rounded-full transition-colors duration-[400ms]",
-              step.state === "done" || step.state === "current" ? "bg-foreground" : step.state === "stop" ? "bg-destructive" : "bg-border",
+              step.state === "done" ? "bg-foreground" : step.state === "current" ? "bg-primary" : step.state === "stop" ? "bg-destructive" : "bg-border",
             )}
           />
           <span
             className={cn(
-              "break-words text-[11px] leading-tight sm:text-xs",
-              step.state === "todo" ? "text-muted-foreground" : "font-medium text-ink",
+              "hyphens-auto break-words text-[11px] leading-tight sm:text-xs",
+              step.state === "todo" ? "text-muted-foreground" : step.state === "current" ? "font-semibold text-ink" : "text-ink",
               step.state === "stop" && "text-destructive",
             )}
           >

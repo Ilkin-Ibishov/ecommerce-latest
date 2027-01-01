@@ -18,7 +18,7 @@ describe("OrderPhoneBar", () => {
     setPhone(true);
     const onPick = vi.fn();
     bar(["ready_for_dispatch", "preparing", "cancelled"], onPick);
-    fireEvent.click(screen.getByRole("button", { name: /preparing/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Admin\.OrderDetail\.nextStep/ }));
     expect(onPick).toHaveBeenCalledWith("preparing");
   });
 

@@ -18,13 +18,14 @@ const goTo = (id: string) => document.getElementById(id)?.scrollIntoView?.({ beh
  * and brings the panel up, so the fields a step needs (window, refused lines, cancel reason) are asked there,
  * in the one place the status changes.
  */
-export function OrderPhoneBar({ orderId, status, next, label, canManage, canReturn, onPick }: {
+export function OrderPhoneBar({ orderId, next, label, canManage, canEdit, canReturn, onPick }: {
   orderId: string;
-  status: string;
   /** What the status panel offers now (its own rules: pickup, preparing step, permissions). */
   next: string[];
   label: (status: string) => string;
   canManage: boolean;
+  /** The edit panel shows for this order (orderEditShows). */
+  canEdit: boolean;
   canReturn: boolean;
   onPick: (status: string) => void;
 }) {
@@ -35,7 +36,7 @@ export function OrderPhoneBar({ orderId, status, next, label, canManage, canRetu
   const forward = FORWARD.find((s) => next.includes(s));
   const steps: RowAction[] = [
     ...(canManage ? [
-      { label: t("Admin.OrderDesk.editTitle"), onSelect: () => goTo("order-edit") },
+      ...(canEdit ? [{ label: t("Admin.OrderDesk.editTitle"), onSelect: () => goTo("order-edit") }] : []),
       { label: t("DeliveryTime.agreedWindowTitle"), onSelect: () => goTo("order-window") },
       { label: t("Admin.OrderDesk.callsTitle"), onSelect: () => goTo("order-calls") },
       { label: t("Admin.OrderDesk.transfersTitle"), onSelect: () => goTo("order-transfers") },
@@ -53,7 +54,7 @@ export function OrderPhoneBar({ orderId, status, next, label, canManage, canRetu
           onClick={() => onPick(forward)}
           className={dButtonVariants({ size: "lg", className: "min-w-0 flex-1 justify-center" })}
         >
-          {status === "pending" ? t("Admin.OrderDetail.acceptOrder") : t("Admin.OrderDetail.nextStep").replace("{status}", label(forward))}
+          {t("Admin.OrderDetail.nextStep").replace("{status}", label(forward))}
         </button>
       )}
       <LazyRowActions title={t("Admin.OrderDetail.phoneBarLabel")} actions={steps} className={forward ? undefined : "ml-auto"} />
