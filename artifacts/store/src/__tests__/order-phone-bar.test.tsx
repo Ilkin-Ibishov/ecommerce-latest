@@ -10,7 +10,7 @@ const setPhone = (phone: boolean) => {
 afterEach(() => { cleanup(); Reflect.deleteProperty(window, "matchMedia"); });
 
 const bar = (next: string[], onPick = vi.fn()) => render(
-  <OrderPhoneBar orderId="o1" status="phone_verified" next={next} label={(s) => s} canManage canReturn={false} onPick={onPick} />,
+  <OrderPhoneBar orderId="o1" next={next} label={(s) => s} canManage canEdit canReturn={false} onPick={onPick} />,
 );
 
 describe("OrderPhoneBar", () => {
