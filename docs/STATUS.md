@@ -1,6 +1,6 @@
 # Project status: current state only
 
-Last updated: 2027-01-01. `main` = `95a0b59f` (#956). Newest migration `20261231130100_write_off_loss_person.sql`. Refresh the facts with `pnpm run status:facts`. Under 5 KB.
+Last updated: 2027-01-01. `main` = `c3125ae5` (#972). Newest migration `20261231130100_write_off_loss_person.sql`. Refresh the facts with `pnpm run status:facts`. Under 5 KB.
 Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `docs/agent-workflow.md` · Tasks/bugs: GitHub Issues.
 
 ## Where things stand
@@ -20,7 +20,7 @@ Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `d
   - `#375` (Draft) `claude/railway-deploy-action`: waits for Railway Hobby (~2027-01-03).
   - `feat/bank-commission-407`: open PRs `#608` (PR 3) and `#609` (PR 4), far behind `main`, not a `v1 pilot` blocker; Pul v2 bank tab waits for it.
   - `#954` `feat/943-pr7-till` into `feat/mobile-admin-audit-943` (till favourites on phones).
-  - Git `production` `1be2ecde` is behind `main` `95a0b59f` until the owner promotes.
+  - Git `production` `1be2ecde` is behind `main` `c3125ae5` until the owner promotes.
 
 ## v1 scope
 
