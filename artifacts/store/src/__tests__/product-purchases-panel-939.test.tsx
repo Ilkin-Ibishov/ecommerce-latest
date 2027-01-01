@@ -38,11 +38,8 @@ function receipt(n: number, overrides: Partial<ProductPurchaseReceipt> = {}): Pr
   };
 }
 
-function renderPanel(answer: ProductPurchasesResponse | Error) {
-  mocks.adminJson.mockImplementation(async () => {
-    if (answer instanceof Error) throw answer;
-    return answer;
-  });
+function renderPanel(answer: ProductPurchasesResponse) {
+  mocks.adminJson.mockResolvedValue(answer);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const { hook } = memoryLocation({ path: "/admin/products/p-1/edit" });
   return render(
@@ -136,8 +133,8 @@ describe("PurchasesPanel (#939)", () => {
     expect(screen.queryByTestId("purchase-opening-cost")).toBeNull();
   });
 
-  it("AC9: a failed read says so inside the panel", async () => {
-    renderPanel(new Error("boom"));
+  it("AC9: an answer the panel cannot read says the read failed, inside the panel", async () => {
+    renderPanel({} as ProductPurchasesResponse);
     expect((await screen.findByRole("alert")).textContent).toBe("Purchases could not be loaded");
   });
 

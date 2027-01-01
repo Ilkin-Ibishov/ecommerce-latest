@@ -40,7 +40,8 @@ export function PurchasesPanel({ productId }: { productId: string }) {
       </Panel>
     );
   }
-  if (isError || !data) {
+  // An answer it cannot read (an older API, a proxy page) is a failed read too: the product page must keep working.
+  if (isError || !data || !Array.isArray(data.items)) {
     return (
       <Panel tone="muted" title={title} data-testid="product-purchases">
         <p role="alert" className={D_PANEL_HINT}>{t("Admin.ProductPurchases.loadFailed")}</p>
