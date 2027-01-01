@@ -70,6 +70,10 @@ export default {
     edit: "Redaktə et",
     save: "Yadda saxla",
     cancel: "Ləğv et",
+    stateShown: "Vitrində",
+    stateHidden: "Gizli",
+    show: "Vitrinə çıxar",
+    hide: "Gizlət",
   },
   BulkBar: {
     selected: "{count} seçilmiş",

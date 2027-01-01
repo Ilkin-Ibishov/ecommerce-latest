@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { ShieldCheck, UserCheck, User, Truck } from "lucide-react";
 import type { Column } from "@/components/admin/DataTable";
+import type { MobileRow } from "@/components/admin/MobileRows";
 import { useI18n } from "@/lib/i18n/context";
 import { formatDate } from "@/lib/format-date";
 
@@ -143,4 +144,15 @@ export function createCustomerColumns(opts: { t: (k: any) => string }): Column<A
       cell: (u) => formatDate(u.created_at),
     },
   ];
+}
+
+/** #943 A1: a customer on a phone: name, phone and orders in two lines; a customer with orders opens them. */
+export function createCustomerMobileRow(opts: { t: (k: string) => string }): (u: AdminUser) => MobileRow {
+  const { t } = opts;
+  return (u) => ({
+    title: u.full_name || t("Admin.Users.noName"),
+    href: u.order_count > 0 ? `/admin/orders?q=${encodeURIComponent(u.phone)}` : undefined,
+    amount: u.order_count,
+    meta: [u.phone, formatDate(u.created_at)],
+  });
 }

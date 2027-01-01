@@ -15,7 +15,7 @@ import { useConfirm } from "@/lib/hooks/useConfirm";
 import type { BrandEntry } from "./brands/types";
 import { BrandBannerToggle } from "./brands/BrandBannerToggle";
 import { BrandEditDialog, useBrandEditor } from "./brands/BrandEditDialog";
-import { buildBrandColumns } from "./brands/brandColumns";
+import { buildBrandColumns, buildBrandMobileRow } from "./brands/brandColumns";
 
 import { dButtonVariants } from "@/components/ui/button";
 /**
@@ -189,9 +189,9 @@ export default function BrandsPage() {
   const editor = useBrandEditor(refresh);
 
   // DataTable columns
-  const columns = buildBrandColumns({
-    t, reorderIds, moveItem, toggleActive, handleEdit: editor.handleEdit, handleDelete, canManage,
-  });
+  const brandArgs = { t, reorderIds, moveItem, toggleActive, handleEdit: editor.handleEdit, handleDelete, canManage };
+  const columns = buildBrandColumns(brandArgs);
+  const mobileRow = buildBrandMobileRow(brandArgs);
 
   return (
     <div className="space-y-6">
@@ -261,6 +261,7 @@ export default function BrandsPage() {
           />
         }
         getRowKey={(row) => row.id}
+        mobileRow={mobileRow}
       />
 
       {/* Pagination */}

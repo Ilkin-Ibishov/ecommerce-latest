@@ -151,6 +151,7 @@ const part = {
     loadFailed: "Failed to load",
     imageFailed: "Failed",
     candidateImage: "Candidate image",
+    moreActions: "More actions",
   },
   Dashboard: {
     tileSalesToday: "Sales today",

@@ -18,6 +18,7 @@ import { formatDate } from "@/lib/format-date";
 import { cn } from "@/lib/utils";
 import { dateOnlyToBakuEndOfDayIso } from "@workspace/common";
 import type { TranslationKey } from "@/lib/i18n/messages";
+import { Badge } from "@/components/ui/badge";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { controlVariantsD } from "@/components/ui/input";
@@ -351,6 +352,29 @@ export default function AdminCouponsPage() {
         error={listError}
         onRetry={refetch}
         getRowKey={(c) => c.id}
+        mobileRow={(c) => {
+          const expired = c.is_active && isCouponExpired(c.expires_at);
+          return {
+            title: c.code,
+            amount: c.discount_type === "percentage" ? `${c.discount_value}%` : `${c.discount_value} AZN`,
+            aside: (
+              <Badge variant={c.is_active && !expired ? "success" : "info"}>
+                {expired ? t("Admin.Coupons.statusExpired") : c.is_active ? t("Admin.Coupons.statusActive") : t("Admin.Coupons.statusInactive")}
+              </Badge>
+            ),
+            meta: [
+              c.description,
+              `${t("Admin.Coupons.columnUsed")}: ${c.used_count} / ${c.max_uses ?? t("Admin.Coupons.unlimited")}`,
+              `${t("Admin.Coupons.columnExpires")}: ${c.expires_at ? formatDate(c.expires_at) : t("Admin.Coupons.expiresNever")}`,
+            ],
+            actionsTitle: c.code,
+            actions: canManage ? [
+              { label: t("Admin.Common.edit"), onSelect: () => openEdit(c) },
+              { label: c.is_active ? t("Admin.Coupons.turnOff") : t("Admin.Coupons.turnOn"), onSelect: () => toggleActive(c) },
+              { label: t("Admin.Common.delete"), onSelect: () => handleDelete(c), danger: true, disabled: deletingId === c.id },
+            ] : undefined,
+          };
+        }}
         empty={<TableEmptyState colSpan={6} message={t("Admin.Coupons.emptyState")} />}
       />
       <Pagination

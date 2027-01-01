@@ -9,7 +9,7 @@ import { DataTable } from "@/components/admin/DataTable";
 import { Pagination } from "@/components/admin/Pagination";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { SearchInput } from "@/components/admin/SearchInput";
-import { type AdminUser, createCustomerColumns } from "@/components/admin/UserRoleControl";
+import { type AdminUser, createCustomerColumns, createCustomerMobileRow } from "@/components/admin/UserRoleControl";
 
 export function buildUsersHref(opts: { page?: number; q?: string }): string {
   const ps = new URLSearchParams();
@@ -56,6 +56,7 @@ export default function AdminUsersPage() {
   const buildHref = (p: number) => buildUsersHref({ page: p, q: search });
 
   const columns = useMemo(() => createCustomerColumns({ t }), [t]);
+  const mobileRow = useMemo(() => createCustomerMobileRow({ t }), [t]);
 
   return (
     <div className="space-y-5 md:space-y-6">
@@ -83,6 +84,7 @@ export default function AdminUsersPage() {
           error={error}
           onRetry={refetch}
           getRowKey={(u) => u.id}
+          mobileRow={mobileRow}
           empty={
             <TableEmptyState
               colSpan={3}

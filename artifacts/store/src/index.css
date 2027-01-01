@@ -4,6 +4,8 @@
   --color-text-2: hsl(var(--text-2));
   --color-subtle: hsl(var(--subtle-foreground));
   --color-success: hsl(var(--success));
+  --color-progress: hsl(var(--progress));
+  --color-progress-soft: hsl(var(--progress-soft));
   --color-warning: hsl(var(--warning));
   --color-warning-text: hsl(var(--warning-text));
   --color-destructive-text: hsl(var(--destructive-text));
@@ -88,6 +90,8 @@
   --text-2: 222 47% 11%;
   --subtle-foreground: 215 20% 46%;
   --success: 142 71% 29%;
+  --progress: 232 51% 36%;
+  --progress-soft: 221 100% 94%;
   --warning: 32 95% 33%;
   --warning-text: 19 84% 31%;
   --destructive-text: 4 77% 40%;
@@ -689,6 +693,8 @@ body.theme-d {
   --destructive-foreground: 0 0% 100%;
   --destructive-text: 4 77% 40%;     /* #B42318 — AA 6.05:1 on bg-destructive/10 */
   --success: 147 78% 27%;            /* #0F7B3F */
+  --progress: 232 51% 36%;           /* #2D3A8C, order work on its way (#943); AA 8.4:1 on --progress-soft */
+  --progress-soft: 221 100% 94%;     /* #E0EAFF */
   --warning: 25 92% 37%;             /* #B54708 */
   --warning-text: 19 84% 31%;        /* #93370D — AA 7.04:1 on bg-warning/10 */
   --app-font-sans: 'Geologica', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;

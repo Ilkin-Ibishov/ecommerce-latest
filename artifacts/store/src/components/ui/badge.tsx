@@ -29,6 +29,7 @@ const badgeVariants = cva(
         // Design D tones (see lib/design/tones.ts), mapped to the nearest base look.
         danger: "border-transparent bg-destructive/15 text-destructive",
         neutral: "border-transparent bg-secondary text-secondary-foreground",
+        progress: "border-transparent bg-progress/15 text-progress",
         info: "border-transparent bg-secondary text-muted-foreground",
         ink: "border-transparent bg-foreground text-background",
       },
@@ -43,7 +44,7 @@ const badgeVariants = cva(
 
 /**
  * Design D: radius 6, flat tints that keep the text readable (AA), no hover lift (see use-theme-d.ts).
- * The tone variants (neutral, success, warning, danger, info, ink) are the status pills of every
+ * The tone variants (neutral, progress, success, warning, danger, info, ink) are the status pills of every
  * D screen; `count` is the round stock-number pill.
  */
 const badgeVariantsD = cva(
@@ -60,6 +61,7 @@ const badgeVariantsD = cva(
         warning: "bg-warning/10 text-warning-text",
         danger: "bg-destructive/10 text-destructive-text",
         neutral: "bg-secondary text-ink",
+        progress: "bg-progress-soft text-progress",
         info: "bg-secondary text-muted-foreground",
         ink: "bg-foreground text-background",
       },

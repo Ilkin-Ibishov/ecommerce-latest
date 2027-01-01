@@ -3,10 +3,11 @@
  * means (done, needs care, lost); <Badge variant={tone}> draws it as a tinted pill, `TONE_TEXT`
  * colours a bare number and `TONE_FILL` a bar.
  */
-export type Tone = "neutral" | "success" | "warning" | "danger" | "info" | "ink";
+export type Tone = "neutral" | "progress" | "success" | "warning" | "danger" | "info" | "ink";
 
 export const TONE_TEXT: Record<Tone, string> = {
   neutral: "text-foreground",
+  progress: "text-progress",
   success: "text-success",
   warning: "text-warning",
   danger: "text-destructive",
@@ -16,6 +17,7 @@ export const TONE_TEXT: Record<Tone, string> = {
 
 export const TONE_FILL: Record<Tone, string> = {
   neutral: "bg-foreground",
+  progress: "bg-progress",
   success: "bg-success",
   warning: "bg-warning",
   danger: "bg-destructive",
@@ -32,14 +34,17 @@ export function stockTone(qty: number | null | undefined, low: boolean): Tone {
   return low ? "warning" : "neutral";
 }
 
-/** Order status: open work is neutral, waiting is amber, done is green, lost is red, cancelled is grey. */
+/**
+ * Order status (#943 A5): waiting on the seller is amber, work on its way is blue, done is green,
+ * a problem to look at is red, closed is grey. Five meanings, so a list reads at a glance.
+ */
 const ORDER_STATUS_TONE: Record<string, Tone> = {
   pending: "warning",
-  phone_verified: "neutral",
-  preparing: "neutral",
-  ready_for_dispatch: "neutral",
-  shipped: "neutral",
-  delivery_failed: "warning",
+  phone_verified: "progress",
+  preparing: "progress",
+  ready_for_dispatch: "progress",
+  shipped: "progress",
+  delivery_failed: "danger",
   delivered: "success",
   refused_at_delivery: "danger",
   cancelled: "info",

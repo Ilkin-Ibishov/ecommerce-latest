@@ -274,11 +274,12 @@ function OrdersListView({ status, fromDate, toDate, due }: { status: string; fro
               ? when
               : null;
           return {
+            href: `/admin/orders/${o.id}`,
             title: (
-              <Link href={`/admin/orders/${o.id}`} className="d-link inline-flex flex-wrap items-baseline gap-x-1.5 text-ink">
-                <span className="tabular font-mono text-xs font-semibold">{orderLabel(o)}</span>
+              <span className="inline-flex flex-wrap items-baseline gap-x-1.5">
+                <span className="tabular text-xs font-semibold">{orderLabel(o)}</span>
                 <span className="font-medium">{o.customer_name}</span>
-              </Link>
+              </span>
             ),
             amount: <Money value={o.total_azn} />,
             aside: <Badge variant={orderStatusTone(o.status)}>{statusLabel}</Badge>,

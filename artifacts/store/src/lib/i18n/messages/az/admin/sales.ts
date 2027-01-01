@@ -193,6 +193,8 @@ export default {
     errInUse: "Bu kupon sifarişlərdə işlədilib, silmək olmaz. Əvəzinə deaktiv edin.",
     errDuplicate: "Bu kod artıq var",
     expiredWarning: "Bu tarix keçib, kupon artıq işləməyəcək",
+    turnOff: "Söndür",
+    turnOn: "Aktivləşdir",
   },
   Users: {
     title: "Müştərilər",

@@ -19,6 +19,13 @@ import { DepositMethodPicker, type DepositMethod } from "@/components/admin/cash
 import { dButtonVariants } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
+import { Badge } from "@/components/ui/badge";
+import { Money } from "@/components/ui/money";
+import { formatAzn } from "@/lib/format-money";
+import type { Tone } from "@/lib/design/tones";
+
+// #943 A5: a hold waiting for the customer is work on its way; collected is done; run out is a problem.
+const RESERVATION_TONE: Record<string, Tone> = { active: "progress", fulfilled: "success", expired: "danger", released: "info" };
 interface ReservationItem {
   id: string;
   reservation_number: string;
@@ -161,6 +168,17 @@ export default function ReservationsPage() {
     }
   };
 
+  const stateBadge = (r: ReservationItem) => (
+    <Badge variant={RESERVATION_TONE[r.effective_status] ?? "info"}>
+      {r.effective_status in RESERVATION_TONE ? t(`Admin.Reservations.status_${r.effective_status}`) : r.effective_status}
+    </Badge>
+  );
+  const openPay = (r: ReservationItem) => {
+    setPayError(null);
+    setPayModal({ id: r.id, agreed: Number(r.agreed_price), paid: Number(r.paid_amount) });
+    setPayAmount(String(computeShortfall(r.agreed_price, r.paid_amount)));
+  };
+
   const columns: Column<ReservationItem>[] = [
     {
       key: "hold",
@@ -212,16 +230,7 @@ export default function ReservationsPage() {
     {
       key: "state",
       header: t("Admin.Reservations.colState"),
-      cell: (r) => (
-        <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-          r.effective_status === "fulfilled" ? "bg-success/10 text-success" :
-          r.effective_status === "expired" ? "bg-destructive/10 text-destructive" :
-          r.effective_status === "released" ? "bg-muted text-muted-foreground" :
-          "bg-secondary text-foreground"
-        }`}>
-          {["active", "fulfilled", "expired", "released"].includes(r.effective_status) ? t(`Admin.Reservations.status_${r.effective_status}`) : r.effective_status}
-        </span>
-      ),
+      cell: (r) => stateBadge(r),
     },
     {
       key: "actions",
@@ -229,7 +238,6 @@ export default function ReservationsPage() {
       align: "right",
       cell: (r) => {
         if (r.effective_status !== "active" || !works) return null;
-        const shortfall = computeShortfall(r.agreed_price, r.paid_amount);
         return (
           <div className="flex items-center justify-end gap-1.5">
             <button
@@ -244,11 +252,7 @@ export default function ReservationsPage() {
             <button
               type="button"
               disabled={fulfillingId !== null}
-              onClick={() => {
-                setPayError(null);
-                setPayModal({ id: r.id, agreed: Number(r.agreed_price), paid: Number(r.paid_amount) });
-                setPayAmount(String(shortfall));
-              }}
+              onClick={() => openPay(r)}
               className="inline-flex items-center gap-0.5 px-2 py-1 rounded border border-border hover:bg-muted text-muted-foreground disabled:opacity-50"
             >
               <DollarSign size={11} /> {t("Admin.Reservations.pay")}
@@ -307,6 +311,30 @@ export default function ReservationsPage() {
             error={listError}
             onRetry={refetch}
             getRowKey={(r) => r.id}
+            mobileRow={(r) => {
+              const active = r.effective_status === "active" && works;
+              const left = computeShortfall(r.agreed_price, r.paid_amount);
+              return {
+                title: r.customer_name,
+                amount: <Money value={Number(r.agreed_price)} />,
+                aside: stateBadge(r),
+                meta: [
+                  r.reservation_number,
+                  `${r.product_title ?? r.variant_sku ?? t("Admin.Reservations.variantFallback")} · ${t("Admin.Reservations.units").replace("{count}", String(r.quantity))}`,
+                  left > 0 ? `${t("Admin.Reservations.colShortfall")}: ${formatAzn(left)}` : null,
+                ],
+                footer: active ? (
+                  <>
+                    <button type="button" disabled={fulfillingId !== null} onClick={() => openPay(r)} className={dButtonVariants({ variant: "outline" })}>
+                      {t("Admin.Reservations.pay")}
+                    </button>
+                    <button type="button" disabled={fulfillingId !== null} onClick={() => handlePayAndCollect(r)} className={dButtonVariants()}>
+                      {fulfillingId === r.id ? t("Admin.Reservations.processing") : t("Admin.Reservations.payCollect")}
+                    </button>
+                  </>
+                ) : undefined,
+              };
+            }}
             empty={<TableEmptyState colSpan={8} message={t("Admin.Reservations.empty")} />}
           />
 
