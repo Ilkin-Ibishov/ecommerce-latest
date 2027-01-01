@@ -5,12 +5,13 @@ import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 import { dButtonVariants } from "@/components/ui/button";
 import { LazyRowActions } from "@/components/admin/LazyRowActions";
 import type { RowAction } from "@/components/admin/RowActionsSheet";
+import { revealAndScroll } from "./PhoneFold";
 
 // The order's forward road; the next step is the first of these the status panel offers now.
 const FORWARD = ["phone_verified", "preparing", "ready_for_dispatch", "shipped", "delivered"];
 
-/** Scroll a panel of the order page into view, for the "⋯" lines that point at one. */
-const goTo = (id: string) => document.getElementById(id)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+// The "⋯" lines that point at a panel open its fold (if any) and scroll to it.
+const goTo = revealAndScroll;
 
 /**
  * #943 A3: on a phone the order's next step is one sticky button at the bottom, with "⋯" beside it for the rest
