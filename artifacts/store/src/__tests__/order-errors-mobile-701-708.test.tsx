@@ -105,7 +105,8 @@ describe("error visibility & mobile order layout (#701, #708)", () => {
     mocks.adminFetchSpy.mockImplementation(async () => json([]));
     render(<OrderDetailPage id="ord-mob-1" />);
     const statusHeading = await screen.findByText("Admin.OrderDetail.sectionUpdateStatus");
-    const callsHeading = screen.getByText("Admin.OrderDesk.callsTitle");
+    // #943: the calls panel also has a fold line with the same words; the heading is the panel itself.
+    const callsHeading = screen.getByRole("heading", { name: "Admin.OrderDesk.callsTitle" });
     const pos = statusHeading.compareDocumentPosition(callsHeading);
     expect(pos & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

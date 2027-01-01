@@ -9,6 +9,7 @@ import { useOrderDetail } from "./order-detail/useOrderDetail";
 import { useOrderNotifications } from "./order-detail/useOrderNotifications";
 import { OrderSummaryCards } from "./order-detail/OrderSummaryCards";
 import { OrderPhoneBar } from "./order-detail/OrderPhoneBar";
+import { PhoneFold, revealAndScroll } from "./order-detail/PhoneFold";
 import { OrderStatusPanel } from "./order-detail/OrderStatusPanel";
 import { OrderNotesPanel } from "./order-detail/OrderNotesPanel";
 import { OrderNotificationsPanel } from "./order-detail/OrderNotificationsPanel";
@@ -212,15 +213,19 @@ export default function OrderDetailPage({ id }: { id: string }) {
           <OrderAttemptsPanel order={order} onChanged={() => void loadOrder(true)} />
           {manages && <OrderEditPanel order={order} isOwner={isOwner} onSaved={() => { void loadOrder(true); void desk.reload(); }} />}
           <OrderAddressPanel order={order} canChangeAddress={manages} changesAfterDispatch={can("orders.cancel")} onSaved={() => void loadOrder(true)} />
-          <OrderCallsPanel status={order.status} calls={desk.calls} canLog={manages} logCall={desk.logCall} />
-          <OrderTransfersPanel
-            status={order.status}
-            transfers={desk.transfers}
-            canRecord={manages}
-            canVoid={can("money.out")}
-            recordTransfer={desk.recordTransfer}
-            voidTransfer={desk.voidTransfer}
-          />
+          <PhoneFold title={t("Admin.OrderDesk.callsTitle")} count={desk.calls.length}>
+            <OrderCallsPanel status={order.status} calls={desk.calls} canLog={manages} logCall={desk.logCall} />
+          </PhoneFold>
+          <PhoneFold title={t("Admin.OrderDesk.transfersTitle")} count={desk.transfers.filter((tr) => !tr.voided_at).length}>
+            <OrderTransfersPanel
+              status={order.status}
+              transfers={desk.transfers}
+              canRecord={manages}
+              canVoid={can("money.out")}
+              recordTransfer={desk.recordTransfer}
+              voidTransfer={desk.voidTransfer}
+            />
+          </PhoneFold>
         </div>
 
         {seesSide && (
@@ -229,13 +234,17 @@ export default function OrderDetailPage({ id }: { id: string }) {
           {isDesktop && statusPanel}
 
           {/* Admin Notes — hidden on print */}
-          {isOwner && <OrderNotesPanel
-            adminNotes={adminNotes}
-            setAdminNotes={setAdminNotes}
-            notesSaving={notesSaving}
-            notesSaved={notesSaved}
-            handleSaveNotes={handleSaveNotes}
-          />}
+          {isOwner && (
+            <PhoneFold title={t("Admin.OrderDetail.sectionAdminNotes")} count={adminNotes.trim() ? 1 : 0}>
+              <OrderNotesPanel
+                adminNotes={adminNotes}
+                setAdminNotes={setAdminNotes}
+                notesSaving={notesSaving}
+                notesSaved={notesSaved}
+                handleSaveNotes={handleSaveNotes}
+              />
+            </PhoneFold>
+          )}
 
           {/* WhatsApp Notifications Log — hidden on print */}
           {isOwner && <OrderNotificationsPanel notif={notif} />}
@@ -251,7 +260,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
         canReturn={RETURN_STATUSES.has(order.status)}
         onPick={(s) => {
           pickStatus(s);
-          document.getElementById("order-status-panel")?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+          revealAndScroll("order-status-panel");
         }}
       />
     </div>

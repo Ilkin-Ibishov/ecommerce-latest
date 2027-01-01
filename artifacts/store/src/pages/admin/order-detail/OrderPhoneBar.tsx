@@ -5,12 +5,11 @@ import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 import { dButtonVariants } from "@/components/ui/button";
 import { LazyRowActions } from "@/components/admin/LazyRowActions";
 import type { RowAction } from "@/components/admin/RowActionsSheet";
+import { revealAndScroll } from "./PhoneFold";
 
 // The order's forward road; the next step is the first of these the status panel offers now.
 const FORWARD = ["phone_verified", "preparing", "ready_for_dispatch", "shipped", "delivered"];
 
-/** Scroll a panel of the order page into view, for the "⋯" lines that point at one. */
-const goTo = (id: string) => document.getElementById(id)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
 
 /**
  * #943 A3: on a phone the order's next step is one sticky button at the bottom, with "⋯" beside it for the rest
@@ -36,10 +35,10 @@ export function OrderPhoneBar({ orderId, next, label, canManage, canEdit, canRet
   const forward = FORWARD.find((s) => next.includes(s));
   const steps: RowAction[] = [
     ...(canManage ? [
-      ...(canEdit ? [{ label: t("Admin.OrderDesk.editTitle"), onSelect: () => goTo("order-edit") }] : []),
-      { label: t("DeliveryTime.agreedWindowTitle"), onSelect: () => goTo("order-window") },
-      { label: t("Admin.OrderDesk.callsTitle"), onSelect: () => goTo("order-calls") },
-      { label: t("Admin.OrderDesk.transfersTitle"), onSelect: () => goTo("order-transfers") },
+      ...(canEdit ? [{ label: t("Admin.OrderDesk.editTitle"), onSelect: () => revealAndScroll("order-edit") }] : []),
+      { label: t("DeliveryTime.agreedWindowTitle"), onSelect: () => revealAndScroll("order-window") },
+      { label: t("Admin.OrderDesk.callsTitle"), onSelect: () => revealAndScroll("order-calls") },
+      { label: t("Admin.OrderDesk.transfersTitle"), onSelect: () => revealAndScroll("order-transfers") },
     ] : []),
     { label: t("Admin.OrderDetail.print"), onSelect: () => window.print() },
     ...(canReturn ? [{ label: t("Admin.Returns.returnAction"), onSelect: () => navigate(`/admin/returns/new?order=${orderId}`) }] : []),

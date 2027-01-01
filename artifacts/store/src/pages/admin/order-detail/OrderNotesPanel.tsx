@@ -13,7 +13,10 @@ export function OrderNotesPanel({
   const { t } = useI18n();
   return (
       <div className="rounded-2xl border border-border bg-card p-4 md:p-6 space-y-3 no-print">
-        <h2 className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.OrderDetail.sectionAdminNotes")} <span className="block text-sm font-normal tracking-normal text-muted-foreground">{t("Admin.OrderDetail.adminNotesSubtitle")}</span></h2>
+        <div>
+          <h2 className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.OrderDetail.sectionAdminNotes")}</h2>
+          <p className="text-sm text-muted-foreground">{t("Admin.OrderDetail.adminNotesSubtitle")}</p>
+        </div>
         <textarea
           aria-label={t("Admin.OrderDetail.sectionAdminNotes")}
           value={adminNotes}
