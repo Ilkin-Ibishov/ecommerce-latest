@@ -20,6 +20,7 @@ export interface RawProductPurchaseRow {
 export interface ProductPurchaseLine {
   variant_id: string;
   sku: string | null;
+  unit_of_measure: string;
   options: string[];
   quantity: number;
   unit_cost?: number | null;
@@ -48,6 +49,7 @@ export function shapePurchaseReceipt(row: RawProductPurchaseRow, landed?: Readon
     .map((l): ProductPurchaseLine => ({
       variant_id: l.variant_id,
       sku: l.product_variants?.sku ?? null,
+      unit_of_measure: l.product_variants?.unit_of_measure ?? "pcs",
       options: optionValues(l),
       quantity: Number(l.quantity),
       ...(landed ? { unit_cost: lineCost(l), landed_unit_cost: landed.get(l.id) ?? null } : {}),

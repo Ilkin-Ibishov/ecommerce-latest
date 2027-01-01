@@ -132,7 +132,7 @@ const part = {
     older: "Earlier purchases",
     noSupplier: "No supplier recorded",
     invoiceNo: "Invoice No. {no}",
-    quantity: "{qty} pcs",
+    quantity: "{qty} {unit}",
     landed: "Landed: {amount}",
     landedHint: "Includes its share of transport and other extra costs",
     costCorrected: "Cost corrected later ({date})",

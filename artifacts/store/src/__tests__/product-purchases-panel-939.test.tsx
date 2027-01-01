@@ -33,7 +33,7 @@ function receipt(n: number, overrides: Partial<ProductPurchaseReceipt> = {}): Pr
     received_at: `2026-12-${10 + n}T10:00:00Z`,
     supplier_id: "s-1",
     supplier_name: "Baku Gift",
-    lines: [{ variant_id: "v-1", sku: "MUG-1", options: [], quantity: 10 }],
+    lines: [{ variant_id: "v-1", sku: "MUG-1", unit_of_measure: "pcs", options: [], quantity: 10 }],
     ...overrides,
   };
 }
@@ -57,7 +57,8 @@ afterEach(cleanup);
 describe("PurchasesPanel (#939)", () => {
   it("AC1: reads the product's purchases and shows the newest receipt first, linked, with supplier and invoice number", async () => {
     renderPanel({ items: [receipt(3, { reference_note: "INV-77" }), receipt(2, { supplier_name: "Gənclik Opt" })], total: 2 });
-    const panel = await screen.findByTestId("product-purchases");
+    await screen.findByText("Latest purchase");
+    const panel = screen.getByTestId("product-purchases");
     expect(String(mocks.adminJson.mock.calls[0][0])).toBe("/api/admin/products/p-1/purchases");
     const links = within(panel).getAllByRole("link");
     expect(links.map((a) => a.getAttribute("href"))).toEqual(["/admin/receipts/r-3", "/admin/receipts/r-2"]);
@@ -74,7 +75,7 @@ describe("PurchasesPanel (#939)", () => {
     expect((await screen.findByTestId("purchase-total")).textContent).toBe("12 receipts in total");
     cleanup();
     renderPanel({ items: [receipt(1)], total: 1 });
-    await screen.findByTestId("product-purchases");
+    await screen.findByText("Latest purchase");
     expect(screen.queryByTestId("purchase-total")).toBeNull();
   });
 
@@ -86,34 +87,35 @@ describe("PurchasesPanel (#939)", () => {
   it("AC3: each line names its variant options, and a receipt shows every line of the product", async () => {
     renderPanel({
       items: [receipt(1, { lines: [
-        { variant_id: "v-1", sku: "T-R-M", options: ["Red", "M"], quantity: 4 },
-        { variant_id: "v-2", sku: "T-B-L", options: ["Blue", "L"], quantity: 2 },
+        { variant_id: "v-1", sku: "T-R-M", unit_of_measure: "pcs", options: ["Red", "M"], quantity: 4 },
+        { variant_id: "v-2", sku: "T-B-L", unit_of_measure: "kg", options: ["Blue", "L"], quantity: 2 },
       ] })],
       total: 1,
     });
     expect(await screen.findByText(/Red · M/)).toBeTruthy();
     expect(screen.getByText(/Blue · L/)).toBeTruthy();
-    expect(screen.getByText("2 pcs")).toBeTruthy();
+    expect(screen.getByText("2 kg")).toBeTruthy(); // a unit the owner typed is shown as typed
   });
 
   it("AC4: with costs, shows the invoice cost, and the landed cost only when it differs", async () => {
     renderPanel({
       items: [receipt(1, { lines: [
-        { variant_id: "v-1", sku: null, options: ["Red"], quantity: 4, unit_cost: 5, landed_unit_cost: 5.5 },
-        { variant_id: "v-2", sku: null, options: ["Blue"], quantity: 2, unit_cost: 5, landed_unit_cost: 5 },
+        { variant_id: "v-1", sku: null, unit_of_measure: "pcs", options: ["Red"], quantity: 4, unit_cost: 5, landed_unit_cost: 5.5 },
+        { variant_id: "v-2", sku: null, unit_of_measure: "pcs", options: ["Blue"], quantity: 2, unit_cost: 5, landed_unit_cost: 5 },
       ] })],
       total: 1,
     });
-    await screen.findByTestId("product-purchases");
+    await screen.findByText("Landed: 5.50 AZN");
     expect(screen.getAllByText("5.00 AZN")).toHaveLength(2);
     expect(screen.getAllByText(/^Landed:/)).toHaveLength(1);
-    expect(screen.getByText("Landed: 5.50 AZN")).toBeTruthy();
+    expect(screen.getByText("Includes its share of transport and other extra costs")).toBeTruthy();
   });
 
   it("AC4: without cost keys (no money.view) no price is shown", async () => {
     renderPanel({ items: [receipt(1)], total: 1 });
-    const panel = await screen.findByTestId("product-purchases");
-    expect(panel.textContent).not.toMatch(/AZN/);
+    await screen.findByText("10 pcs");
+    expect(screen.getByTestId("product-purchases").textContent).not.toMatch(/AZN/);
+    expect(screen.queryByText("Includes its share of transport and other extra costs")).toBeNull();
   });
 
   it("AC6: says when the cost was corrected after the newest receipt", async () => {
@@ -139,10 +141,12 @@ describe("PurchasesPanel (#939)", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("Purchases could not be loaded");
   });
 
-  it("landedDiffers ignores differences below a qəpik and missing costs", () => {
-    expect(landedDiffers({ variant_id: "v", sku: null, options: [], quantity: 1, unit_cost: 5, landed_unit_cost: 5.004 })).toBe(false);
-    expect(landedDiffers({ variant_id: "v", sku: null, options: [], quantity: 1, unit_cost: 5, landed_unit_cost: 5.01 })).toBe(true);
-    expect(landedDiffers({ variant_id: "v", sku: null, options: [], quantity: 1, unit_cost: null, landed_unit_cost: 5 })).toBe(false);
-    expect(landedDiffers({ variant_id: "v", sku: null, options: [], quantity: 1 })).toBe(false);
+  it("landedDiffers compares whole qəpik, as the amounts are shown, and needs both costs", () => {
+    const l = { variant_id: "v", sku: null, unit_of_measure: "pcs", options: [], quantity: 1 };
+    expect(landedDiffers({ ...l, unit_cost: 5, landed_unit_cost: 5.004 })).toBe(false);
+    expect(landedDiffers({ ...l, unit_cost: 5, landed_unit_cost: 5.01 })).toBe(true);
+    expect(landedDiffers({ ...l, unit_cost: 5, landed_unit_cost: 5.007 })).toBe(true);
+    expect(landedDiffers({ ...l, unit_cost: null, landed_unit_cost: 5 })).toBe(false);
+    expect(landedDiffers(l)).toBe(false);
   });
 });

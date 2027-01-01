@@ -111,7 +111,7 @@ Status letters and sources: `docs/business-rules.md`.
 - D Labels: A4 sticker sheets on an ordinary printer; no label printer in v1 [Ilkin 2026-12-13, stock audit Q15;
   printer delegated 2026-12-13, stock audit follow-up]
 - D Suppliers in v1 are a name list: a goods receipt may name one, optionally, with nothing preselected (#486). There are
-  no returns to a supplier and no supplier price lists in v1 [Ilkin 2026-12-13; supplier from a draft, Ilkin 2026-12-23].
+  no returns to a supplier and no supplier price lists in v1 [delegated 2026-12-13, suppliers as a name list; #486; Ilkin 2026-12-23, supplier from a draft].
 - D A product's page shows its purchases to `stock.view`: the newest posted receipts with its lines (supplier, receipt and
   invoice number, date, quantity), up to 5 and the total count; drafts and reversed receipts are not shown. With
   `money.view` it adds the invoice cost, the landed cost when it differs, a later cost correction, and with no receipt

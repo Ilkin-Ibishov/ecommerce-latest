@@ -66,12 +66,12 @@ function receiptRow(n: number, lines: unknown[], extra: Record<string, unknown> 
   };
 }
 
-function line(id: string, variant: string, qty: string, cost: string | null, options: string[] = [], sort = 0) {
+function line(id: string, variant: string, qty: string, cost: string | null, options: string[] = [], sort = 0, unit?: string) {
   return {
     id, receipt_id: "x", variant_id: variant, quantity: qty, sort_order: sort, created_at: "",
     ...(cost === null ? {} : { goods_receipt_line_costs: { unit_cost: cost } }),
     product_variants: {
-      id: variant, sku: `SKU-${variant}`, price: "20",
+      id: variant, sku: `SKU-${variant}`, price: "20", ...(unit ? { unit_of_measure: unit } : {}),
       variant_option_values: options.map((value, i) => ({ product_option_values: { value, product_option_types: { id: `t${i}`, sort_order: i } } })),
     },
   };
@@ -91,6 +91,7 @@ describe("GET /admin/products/:id/purchases (#939)", () => {
     const select = String(calls.find((c) => c.method === "select")?.args[0]);
     expect(select).toMatch(/goods_receipt_lines!inner/);
     expect(select).toMatch(/product_variants!inner/);
+    expect(select).toMatch(/unit_of_measure/);
     expect(select).not.toMatch(/goods_receipt_line_costs/);
     expect(calls.find((c) => c.method === "select")?.args[1]).toEqual({ count: "exact" });
     expect(calls.filter((c) => c.method === "eq").map((c) => c.args)).toEqual([
@@ -104,7 +105,7 @@ describe("GET /admin/products/:id/purchases (#939)", () => {
   it("AC1-AC3: shapes receipts with supplier, invoice number, time and the product's lines with their options", async () => {
     const db = client({
       goods_receipts: [
-        receiptRow(1, [line("l2", "v2", "2", null, ["Blue", "L"], 1), line("l1", "v1", "4.000", null, ["Red", "M"], 0)]),
+        receiptRow(1, [line("l2", "v2", "2", null, ["Blue", "L"], 1, "pcs"), line("l1", "v1", "4.000", null, ["Red", "M"], 0, "kg")]),
         receiptRow(2, [line("l3", "v1", "10", null)], { posted_at: null }),
       ],
     }, {}, 7);
@@ -117,15 +118,15 @@ describe("GET /admin/products/:id/purchases (#939)", () => {
           receipt_id: "r1", receipt_number: "GR-2026-0001", reference_note: "INV-7", received_at: "2026-12-21T08:00:00Z",
           supplier_id: "s1", supplier_name: "Baku Gift",
           lines: [
-            { variant_id: "v1", sku: "SKU-v1", options: ["Red", "M"], quantity: 4 },
-            { variant_id: "v2", sku: "SKU-v2", options: ["Blue", "L"], quantity: 2 },
+            { variant_id: "v1", sku: "SKU-v1", unit_of_measure: "kg", options: ["Red", "M"], quantity: 4 },
+            { variant_id: "v2", sku: "SKU-v2", unit_of_measure: "pcs", options: ["Blue", "L"], quantity: 2 },
           ],
         },
         {
           // No posted_at (an old receipt): its posting date, as last_purchase_costs orders.
           receipt_id: "r2", receipt_number: "GR-2026-0002", reference_note: null, received_at: "2026-12-22T07:00:00Z",
           supplier_id: null, supplier_name: null,
-          lines: [{ variant_id: "v1", sku: "SKU-v1", options: [], quantity: 10 }],
+          lines: [{ variant_id: "v1", sku: "SKU-v1", unit_of_measure: "pcs", options: [], quantity: 10 }],
         },
       ],
     });

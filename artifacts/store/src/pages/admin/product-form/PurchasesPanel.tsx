@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import type { ProductPurchaseLine, ProductPurchaseReceipt, ProductPurchasesResponse } from "@workspace/api-client-react";
 import { Panel } from "@/components/ui/panel";
@@ -9,6 +8,8 @@ import { apiUrl } from "@/lib/api";
 import { formatDate } from "@/lib/format-date";
 import { formatAzn } from "@/lib/format-money";
 import { useI18n } from "@/lib/i18n/context";
+import { useAdminQuery } from "@/lib/hooks/useAdminQuery";
+import { unitLabel } from "@/lib/unit-label";
 import { getStoreId } from "@/lib/store-context";
 import { D_HINT, D_PANEL_HINT } from "@/lib/design/d-classes";
 
@@ -20,15 +21,16 @@ export function productPurchasesQuery(storeId: string, productId: string) {
   };
 }
 
-/** The landed cost differs from the invoice cost by at least a qəpik: then it is worth showing. */
+/** The landed cost shows only when it reads differently from the invoice cost, in whole qəpik as formatAzn rounds. */
 export function landedDiffers(line: ProductPurchaseLine): boolean {
-  return line.unit_cost != null && line.landed_unit_cost != null && Math.abs(line.landed_unit_cost - line.unit_cost) >= 0.005;
+  return line.unit_cost != null && line.landed_unit_cost != null
+    && Math.round(line.landed_unit_cost * 100) !== Math.round(line.unit_cost * 100);
 }
 
 /** The "Alış" panel on an existing product's page (shown with stock.view): supplier, receipt and its lines. */
 export function PurchasesPanel({ productId }: { productId: string }) {
   const { t } = useI18n();
-  const { data, isPending, isError } = useQuery(productPurchasesQuery(getStoreId(), productId));
+  const { data, isPending, isError } = useAdminQuery<ProductPurchasesResponse>(productPurchasesQuery(getStoreId(), productId)).query;
   const title = t("Admin.ProductPurchases.title");
 
   if (isPending) {
@@ -60,6 +62,7 @@ export function PurchasesPanel({ productId }: { productId: string }) {
     <Panel tone="muted" title={title} data-testid="product-purchases">
       <p className={D_PANEL_HINT}>{t("Admin.ProductPurchases.latest")}</p>
       <ReceiptCard receipt={latest} highlight />
+      {data.items.some((r) => r.lines.some(landedDiffers)) && <p className={D_HINT}>{t("Admin.ProductPurchases.landedHint")}</p>}
       {latest.cost_corrected_at && (
         <p className={D_HINT} data-testid="purchase-cost-corrected">
           {t("Admin.ProductPurchases.costCorrected").replace("{date}", formatDate(latest.cost_corrected_at))}
@@ -112,13 +115,13 @@ function LineRow({ line }: { line: ProductPurchaseLine }) {
     <li className="flex items-baseline justify-between gap-2 text-sm">
       <span className="min-w-0 truncate">
         {label && <span className="text-muted-foreground">{label} · </span>}
-        <span className="tabular-nums text-ink">{t("Admin.ProductPurchases.quantity").replace("{qty}", String(line.quantity))}</span>
+        <span className="tabular-nums text-ink">{t("Admin.ProductPurchases.quantity").replace("{qty}", String(line.quantity)).replace("{unit}", unitLabel(t, line.unit_of_measure))}</span>
       </span>
       {line.unit_cost !== undefined && (
         <span className="shrink-0 text-right">
           <Money value={line.unit_cost} className="font-medium" />
           {landedDiffers(line) && (
-            <span className="block text-xs text-muted-foreground" title={t("Admin.ProductPurchases.landedHint")}>
+            <span className="block text-xs text-muted-foreground">
               {t("Admin.ProductPurchases.landed").replace("{amount}", formatAzn(line.landed_unit_cost))}
             </span>
           )}

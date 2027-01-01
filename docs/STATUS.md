@@ -23,7 +23,7 @@ Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `d
 
 ## v1 scope
 
-Owner's cuts and design D in `docs/decisions.md` (no online card payment #258, no multi-location, suppliers, back-in-stock notice or in-app customer data removal; own shop domain on Pro, `docs/archive/design-notes/custom-domains.md`).
+Owner's cuts and design D in `docs/decisions.md` (no online card payment #258, no multi-location, supplier returns or price lists (suppliers are an optional name on a receipt, #486), back-in-stock notice or in-app customer data removal; own shop domain on Pro, `docs/archive/design-notes/custom-domains.md`).
 
 ## Waiting on owner (blocking next work)
 

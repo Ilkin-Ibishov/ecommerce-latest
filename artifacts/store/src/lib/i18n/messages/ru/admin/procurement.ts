@@ -132,7 +132,7 @@ const part = {
     older: "Предыдущие закупки",
     noSupplier: "Поставщик не указан",
     invoiceNo: "Счёт № {no}",
-    quantity: "{qty} шт.",
+    quantity: "{qty} {unit}",
     landed: "Себестоимость: {amount}",
     landedHint: "С долей доставки и других доп. расходов",
     costCorrected: "Себестоимость позже исправлена ({date})",

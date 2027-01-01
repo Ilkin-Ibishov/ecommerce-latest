@@ -5315,6 +5315,7 @@ export const ListProductPurchasesResponse = zod.object({
   "lines": zod.array(zod.object({
   "variant_id": zod.string(),
   "sku": zod.string().nullable(),
+  "unit_of_measure": zod.string(),
   "options": zod.array(zod.string()),
   "quantity": zod.number(),
   "unit_cost": zod.number().nullish(),

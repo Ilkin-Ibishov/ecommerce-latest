@@ -15131,6 +15131,8 @@ components:
         sku:
           type: string
           nullable: true
+        unit_of_measure:
+          type: string
         options:
           type: array
           items:
@@ -15143,7 +15145,7 @@ components:
         landed_unit_cost:
           type: number
           nullable: true
-      required: [variant_id, sku, options, quantity]
+      required: [variant_id, sku, unit_of_measure, options, quantity]
     ProductPurchaseReceipt:
       type: object
       properties:

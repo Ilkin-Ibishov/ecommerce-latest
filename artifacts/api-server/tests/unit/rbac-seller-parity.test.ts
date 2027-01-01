@@ -91,6 +91,8 @@ const NEW_ROUTES: Record<string, string> = {
   "DELETE /admin/variants/:id": "products.manage",
   // #890: the Today screen in one request; the page needs money.view, which a Seller does not hold.
   "GET /admin/today": "money.view",
+  // #939: the product page's "Alış" panel reads posted goods receipts, which a Seller already reads on GET /admin/receipts.
+  "GET /admin/products/:id/purchases": "stock.view",
 };
 
 describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
@@ -108,12 +110,12 @@ describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
     expect(OLD.filter((r) => ROUTE_PERMISSIONS[r.key] === undefined).map((r) => r.key)).toEqual([]);
   });
 
-  it("opens none of the routes added after the table to a Seller, except the session (#542), the till's favourites (#578), its left menu (TILL-1), the POST twin of its search and the copy of a reversed receipt", () => {
+  it("opens none of the routes added after the table to a Seller, except the session (#542), the till's favourites (#578), its left menu (TILL-1), the POST twin of its search, the copy of a reversed receipt and a product's purchases (#939)", () => {
     expect(Object.entries(NEW_ROUTES).map(([k]) => `${k}: ${ROUTE_PERMISSIONS[k]}`)).toEqual(
       Object.entries(NEW_ROUTES).map(([k, e]) => `${k}: ${e === "§13.1 session, TEAM" ? "TEAM" : e}`),
     );
     const opened = Object.keys(NEW_ROUTES).filter((k) => permits(ROUTE_PERMISSIONS[k], holder(SELLER)));
-    expect(opened).toEqual(["GET /admin/me", "GET /admin/counter/favorites", "GET /admin/counter/catalog", "POST /admin/counter/lookup", "POST /admin/receipts/:id/copy", "PATCH /admin/orders/:id/delivery-window", "GET /admin/orders/:id/delivery-window/history"]);
+    expect(opened).toEqual(["GET /admin/me", "GET /admin/counter/favorites", "GET /admin/counter/catalog", "POST /admin/counter/lookup", "POST /admin/receipts/:id/copy", "PATCH /admin/orders/:id/delivery-window", "GET /admin/orders/:id/delivery-window/history", "GET /admin/products/:id/purchases"]);
   });
 
   it("loses no route a staff member could call (0 losses)", () => {

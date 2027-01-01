@@ -9,6 +9,7 @@
 export interface ProductPurchaseLine {
   variant_id: string;
   sku: string | null;
+  unit_of_measure: string;
   options: string[];
   quantity: number;
   unit_cost?: number | null;

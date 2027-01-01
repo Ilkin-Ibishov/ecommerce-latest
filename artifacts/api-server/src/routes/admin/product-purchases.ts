@@ -29,7 +29,7 @@ router.get("/admin/products/:id/purchases", requireTeam, guard("GET /admin/produ
         id, variant_id, quantity, sort_order,
         ${seesCost ? "goods_receipt_line_costs (unit_cost)," : ""}
         product_variants!inner (
-          id, sku, product_id,
+          id, sku, unit_of_measure, product_id,
           variant_option_values (product_option_values (value, product_option_types (id, sort_order)))
         )
       )
@@ -38,6 +38,8 @@ router.get("/admin/products/:id/purchases", requireTeam, guard("GET /admin/produ
     )
     .eq("status", "posted")
     .eq("goods_receipt_lines.product_variants.product_id", productId)
+    // Newest first as last_purchase_costs (COALESCE(posted_at, posting_date)): posting always sets posted_at, so the
+    // posting date only orders receipts posted before that column was filled.
     .order("posted_at", { ascending: false, nullsFirst: false })
     .order("posting_date", { ascending: false })
     .order("id", { ascending: false })
