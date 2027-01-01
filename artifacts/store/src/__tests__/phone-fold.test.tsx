@@ -22,10 +22,10 @@ describe("PhoneFold", () => {
     expect(details.open).toBe(true);
   });
 
-  it("shows the panel as it is on a wide screen", () => {
+  it("keeps the panel open on a wide screen, in the same tree", () => {
     setPhone(false);
     const { container } = render(<PhoneFold title="Calls" count={2}>{panel}</PhoneFold>);
-    expect(container.querySelector("details")).toBeNull();
+    expect(container.querySelector("details")?.open).toBe(true);
     expect(screen.getByText("two calls")).toBeTruthy();
   });
 });
