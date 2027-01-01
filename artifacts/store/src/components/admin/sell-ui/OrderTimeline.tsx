@@ -1,5 +1,4 @@
 import type { CSSProperties } from "react";
-import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const BASE_ROAD = ["pending", "phone_verified", "ready_for_dispatch", "shipped", "delivered"];
@@ -13,7 +12,8 @@ const PICKUP_PREPARING_ROAD = ["pending", "phone_verified", "preparing", "ready_
  * Where an order is on its road: placed, confirmed by phone, (preparing,) ready to go out, on the way, delivered.
  * Steps passed are ink, the current one is marked, a refused or cancelled order ends in a red step, and a failed
  * delivery attempt shows red where "on the way" stands, with delivered still ahead.
- * Read-only: the status itself still changes in the status panel. Vertical on a phone, a row from tablet up.
+ * Read-only: the status itself still changes in the status panel. A row of bars on every width (#943 A3: a phone
+ * showed it as a tall vertical list that pushed the order below the fold).
  */
 export function OrderTimeline({
   status,
@@ -47,47 +47,25 @@ export function OrderTimeline({
   }
 
   return (
-    <ol aria-label={ariaLabel} className="grid gap-0 sm:auto-cols-fr sm:grid-flow-col sm:gap-1.5">
+    <ol aria-label={ariaLabel} className="grid auto-cols-fr grid-flow-col gap-1.5">
       {steps.map((step, i) => (
         <li
           key={step.key}
           aria-current={step.state === "current" || step.state === "stop" ? "step" : undefined}
-          className="d-rise relative flex gap-3 pb-4 last:pb-0 sm:flex-col sm:gap-2 sm:pb-0"
+          className="d-rise relative flex min-w-0 flex-col gap-2"
           style={{ "--i": i } as CSSProperties}
         >
-          {/* Phone: a dot on a vertical line. Tablet up: a 3 px bar above the label. */}
-          <span className="relative flex w-5 shrink-0 justify-center sm:hidden">
-            {i < steps.length - 1 && (
-              <span
-                aria-hidden="true"
-                className={cn("absolute top-5 bottom-[-16px] w-px", step.state === "done" ? "bg-foreground" : "bg-border")}
-              />
-            )}
-            <span
-              aria-hidden="true"
-              className={cn(
-                "relative mt-0.5 flex size-5 items-center justify-center rounded-full border text-background",
-                step.state === "done" && "border-foreground bg-foreground",
-                step.state === "current" && "border-2 border-foreground bg-background",
-                step.state === "todo" && "border-input bg-background",
-                step.state === "stop" && "border-destructive bg-destructive",
-              )}
-            >
-              {step.state === "done" && <Check size={12} strokeWidth={3} />}
-              {step.state === "stop" && <X size={12} strokeWidth={3} />}
-            </span>
-          </span>
           <span
             aria-hidden="true"
             className={cn(
-              "hidden h-[3px] rounded-full transition-colors duration-[400ms] sm:block",
-              step.state === "done" || step.state === "current" ? "bg-foreground" : step.state === "stop" ? "bg-destructive" : "bg-border",
+              "block h-[3px] rounded-full transition-colors duration-[400ms]",
+              step.state === "done" ? "bg-foreground" : step.state === "current" ? "bg-primary" : step.state === "stop" ? "bg-destructive" : "bg-border",
             )}
           />
           <span
             className={cn(
-              "text-sm sm:text-xs",
-              step.state === "todo" ? "text-muted-foreground" : "font-medium text-ink",
+              "hyphens-auto break-words text-[11px] leading-tight sm:text-xs",
+              step.state === "todo" ? "text-muted-foreground" : step.state === "current" ? "font-semibold text-ink" : "text-ink",
               step.state === "stop" && "text-destructive",
             )}
           >

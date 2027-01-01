@@ -8,6 +8,7 @@ import { getStatusLabelFactory } from "./order-detail/status-label";
 import { useOrderDetail } from "./order-detail/useOrderDetail";
 import { useOrderNotifications } from "./order-detail/useOrderNotifications";
 import { OrderSummaryCards } from "./order-detail/OrderSummaryCards";
+import { OrderPhoneBar } from "./order-detail/OrderPhoneBar";
 import { OrderStatusPanel } from "./order-detail/OrderStatusPanel";
 import { OrderNotesPanel } from "./order-detail/OrderNotesPanel";
 import { OrderNotificationsPanel } from "./order-detail/OrderNotificationsPanel";
@@ -26,7 +27,7 @@ import { useOrderDesk } from "./order-detail/useOrderDesk";
 import { OrderMarkNotices } from "./order-detail/OrderMarkNotices";
 import { OrderCallsPanel } from "./order-detail/OrderCallsPanel";
 import { OrderTransfersPanel } from "./order-detail/OrderTransfersPanel";
-import { OrderEditPanel } from "./order-detail/OrderEditPanel";
+import { OrderEditPanel, orderEditShows } from "./order-detail/OrderEditPanel";
 import { OrderCourierPanel } from "./order-detail/OrderCourierPanel";
 import { OrderAddressPanel } from "./order-detail/OrderAddressPanel";
 import { OrderDeliveryWindowPanel } from "./order-detail/OrderDeliveryWindowPanel";
@@ -116,13 +117,14 @@ export default function OrderDetailPage({ id }: { id: string }) {
   const isTerminalStatus = allowedNextStatuses.length === 0;
   const stockNoticeKey = orderStockNoticeKey(order, newStatus);
 
+  const pickStatus = (s: string) => { setNewStatus(s); setStatusErrorMsg(""); setFeeRequiredError(false); };
   const statusPanel = (manages || can("orders.delivery_fee")) ? (
     <OrderStatusPanel
       order={order}
       canSetFee={can("orders.delivery_fee")}
       canSetStatus={manages}
       newStatus={newStatus}
-      setNewStatus={(s) => { setNewStatus(s); setStatusErrorMsg(""); setFeeRequiredError(false); }}
+      setNewStatus={pickStatus}
       saving={saving}
       saved={saved}
       deliveryFeeInput={deliveryFeeInput}
@@ -155,7 +157,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
         badge={<Badge variant={orderStatusTone(order.status)} className="text-[13px]">{getStatusLabel(order.status)}</Badge>}
         subtitle={<span className="tabular">{formatDateTime(order.created_at)} · {order.customer_name}</span>}
         actions={
-          <div className="flex flex-wrap gap-2 no-print">
+          <div className="flex flex-wrap gap-2 no-print max-md:hidden">
             <button type="button" onClick={() => window.print()} className={dButtonVariants({ variant: "outline" })}>
               <Printer size={15} aria-hidden="true" /> {t("Admin.OrderDetail.print")}
             </button>
@@ -202,7 +204,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
         <div className="min-w-0 space-y-5 md:space-y-6">
           <OrderSummaryCards order={order} delivered={delivered} />
           {/* #708: on phones, put status / delivery fee right after the summary instead of below every panel. */}
-          {!isDesktop && statusPanel}
+          {!isDesktop && statusPanel && <div id="order-status-panel" className="scroll-mt-20">{statusPanel}</div>}
           {gift && <OrderGiftPanel orderId={order.id} gift={gift} status={order.status} toCollect={Number(desk.mark?.to_collect ?? 0)} />}
 
           {manages && <OrderCourierPanel order={order} onChanged={() => void loadOrder(true)} />}
@@ -240,6 +242,18 @@ export default function OrderDetailPage({ id }: { id: string }) {
         </aside>
         )}
       </div>
+      <OrderPhoneBar
+        orderId={order.id}
+        next={manages ? allowedNextStatuses : []}
+        label={getStatusLabel}
+        canManage={manages}
+        canEdit={manages && orderEditShows(order, isOwner)}
+        canReturn={RETURN_STATUSES.has(order.status)}
+        onPick={(s) => {
+          pickStatus(s);
+          document.getElementById("order-status-panel")?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+        }}
+      />
     </div>
   );
 }

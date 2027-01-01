@@ -56,6 +56,9 @@ export default {
     agedHoldsTotal: "{count} sifariş stok tutur",
   },
   OrderDetail: {
+    nextStep: "Növbəti: {status}",
+    cancelOrder: "Sifarişi ləğv et",
+    phoneBarLabel: "Sifariş əməliyyatları",
     err_delivery_fee_required: "Statusu dəyişməzdən əvvəl çatdırılma haqqını təyin edin.",
     err_fee_closed: "Bu sifariş üçün çatdırılma haqqı artıq dəyişdirilə bilməz.",
     err_not_found: "Sifariş tapılmadı.",

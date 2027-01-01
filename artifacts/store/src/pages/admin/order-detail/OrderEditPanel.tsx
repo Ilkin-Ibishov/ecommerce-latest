@@ -14,6 +14,11 @@ import { PackingEditFields, usePackingEdit } from "./PackingEditFields";
 const EDITABLE = ["pending", "phone_verified"];
 const PACKING = ["preparing", "ready_for_dispatch"];
 
+/** Whether the edit panel shows for this order and this user (one rule, also used by the phone "⋯" line). */
+export function orderEditShows(order: { status: string; stock_taken_at_placement?: unknown }, isOwner: boolean): boolean {
+  return EDITABLE.includes(order.status) || (PACKING.includes(order.status) && !order.stock_taken_at_placement && isOwner);
+}
+
 /**
  * S9: change the customer's details, items and quantities until a courier is assigned (rules §4). #499: while the
  * order is packed (preparing, ready_for_dispatch) the owner changes only the items, with a reason and the customer's yes.
@@ -25,7 +30,7 @@ export function OrderEditPanel({ order, isOwner, onSaved }: { order: EditableOrd
   const atPacking = PACKING.includes(order.status);
   const legacy = Boolean(order.stock_taken_at_placement);
   // A change at packing writes stock off, so it is the owner's (roles table).
-  if (!EDITABLE.includes(order.status) && !(atPacking && !legacy && isOwner)) return null;
+  if (!orderEditShows(order, isOwner)) return null;
   const canSave = atPacking
     ? edit.linesDirty && edit.preview !== null && edit.lines.length > 0 && packing.ready
     : edit.moneyDirty ? edit.preview !== null && edit.lines.length > 0 : edit.contactChanged;
