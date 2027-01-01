@@ -1,11 +1,11 @@
 import type { Request, Response, NextFunction, RequestHandler } from "express";
 import { isPermission, type Permission } from "@workspace/common";
 import { logger } from "../lib/logger";
-import { storeDbFor } from "../lib/store-db";
+import { lazyStoreDb } from "../lib/store-db";
 import { storeIdOf } from "../lib/store-scope";
 import { reportRequestError } from "../lib/observability";
 import { permits, routePermission } from "../lib/route-permissions";
-import { verifyBearerUser } from "./verifyBearerUser";
+import { verifyBearerUserAnd } from "./verifyBearerUser";
 
 /**
  * #538 (docs/design-notes/rbac-v1.md §9.1, S38, S44): team session for the owner and every employee with a store
@@ -16,11 +16,14 @@ import { verifyBearerUser } from "./verifyBearerUser";
  * The route's own check comes after it: guard("METHOD /path") reads the registry (lib/route-permissions.ts).
  */
 export async function requireTeam(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const user = await verifyBearerUser(req, res, { logContext: "team" });
-  if (!user) return;
+  const storeDbOnce = lazyStoreDb(req);
+  const verified = await verifyBearerUserAnd(req, res, { logContext: "team" }, (userId) =>
+    storeDbOnce().rpc("get_team_access", { p_user: userId }).maybeSingle(),
+  );
+  if (!verified) return;
+  const { user, loaded: { data, error } } = verified;
   const storeId = storeIdOf(req);
-  const db = storeDbFor(storeId);
-  const { data, error } = await db.rpc("get_team_access", { p_user: user.id }).maybeSingle();
+  const db = storeDbOnce();
   if (error) {
     (req.log ?? logger).error({ err: error, userId: user.id }, "Failed to load team access");
     reportRequestError(req, error, "Failed to load team access");

@@ -1,11 +1,10 @@
 import type { Request, Response, NextFunction } from "express";
 import { getAdminSupabase } from "../lib/supabase";
 import { PLATFORM_SCOPE } from "../lib/service-scope";
-import { storeDbFor } from "../lib/store-db";
-import { storeIdOf } from "../lib/store-scope";
+import { lazyStoreDb } from "../lib/store-db";
 import { logger } from "../lib/logger";
 import { reportRequestError } from "../lib/observability";
-import { verifyBearerUser } from "./verifyBearerUser";
+import { verifyBearerUserAnd } from "./verifyBearerUser";
 
 // requireUser: reproduces the prior inline 401 outcome — the user-token
 // boilerplate that repeats across routes like cart.ts / orders.ts. Extracts the
@@ -17,16 +16,16 @@ export async function requireUser(
   res: Response,
   next: NextFunction,
 ): Promise<void> {
-  const user = await verifyBearerUser(req, res, { logContext: "user", invalidTokenError: "Unauthorized" });
-  if (!user) return;
   // A token of a user who belongs to another store is rejected. A user with no row yet passes
   // (the signup trigger creates it), as before.
+  const storeDbOnce = lazyStoreDb(req);
+  const verified = await verifyBearerUserAnd(req, res, { logContext: "user", invalidTokenError: "Unauthorized" }, (userId) =>
+    storeDbOnce().from("users").select("id").eq("id", userId).maybeSingle(),
+  );
+  if (!verified) return;
+  const { user } = verified;
   {
-    const { data: row, error: rowErr } = await storeDbFor(storeIdOf(req))
-      .from("users")
-      .select("id")
-      .eq("id", user.id)
-      .maybeSingle();
+    const { data: row, error: rowErr } = verified.loaded;
     if (rowErr) {
       (req.log ?? logger).error({ err: rowErr, userId: user.id }, "Failed to verify user store membership");
       reportRequestError(req, rowErr, "Failed to verify user store membership");
