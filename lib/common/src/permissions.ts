@@ -1,5 +1,5 @@
 /**
- * #537 (docs/design-notes/rbac-v1.md §4, §9.1): the 24 permission keys of the role catalog, in catalog order. The
+ * #537 (docs/archive/design-notes/rbac-v1.md §4, §9.1): the 24 permission keys of the role catalog, in catalog order. The
  * database table public.permissions is the source; tests/unit/rbac-permissions.test.ts keeps this list equal to the
  * seed in supabase/migrations/20261221100000_rbac_catalog.sql.
  */
