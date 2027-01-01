@@ -4,6 +4,9 @@ import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { InventoryRow } from "./InventoryRow";
+import { inventoryMobileRow } from "./inventory-mobile-row";
+import { MobileRows } from "@/components/admin/MobileRows";
+import { usePhoneLayout } from "@/lib/hooks/usePhoneLayout";
 import { formatAzn as formatMoney } from "@/lib/format-money";
 import { INVENTORY_PAGE_SIZE } from "./types";
 import type { DeadStockVariant, Filter, InventoryProduct, SortDir, SortKey } from "./types";
@@ -40,6 +43,7 @@ export function InventoryTable({
 }: Props) {
   const { t } = useI18n();
   const cols = seesValue ? 6 : 5;
+  const phone = usePhoneLayout();
   const head = (label: string, key: SortKey, align: "left" | "right" = "right", extra?: string) => (
     <SortableHeader
       label={label}
@@ -50,6 +54,41 @@ export function InventoryTable({
       className={cn(align === "right" ? "text-right" : "text-left", "text-xs", extra)}
     />
   );
+
+  const onStockSaved = (id: string, newOnHand: number) =>
+    setProducts((prev) => prev.map((x) => x.id === id ? {
+      ...x,
+      on_hand: newOnHand,
+      stock: newOnHand,
+      retailValue: x.variant_count <= 1 ? newOnHand * x.price : x.retailValue,
+      available_quantity: Math.max(0, newOnHand - x.reserved_quantity),
+      deficit_quantity: Math.max(0, x.reserved_quantity - newOnHand),
+    } : x));
+  const pageRows = sortedProducts.slice((urlPage - 1) * INVENTORY_PAGE_SIZE, urlPage * INVENTORY_PAGE_SIZE);
+  const showTotal = !loading && sortedProducts.length > 0 && seesValue;
+  const totalLabel = filter === "not_selling" && totalDeadCapital !== null
+    ? t("Admin.Inventory.totalCapitalTiedUp")
+    : filter === "all" && !search && !categoryFilter ? t("Admin.Inventory.totalInventoryValue") : t("Admin.Inventory.subtotalFiltered");
+  const totalValue = filter === "not_selling" && totalDeadCapital !== null
+    ? formatMoney(totalDeadCapital)
+    : formatMoney(sortedProducts.reduce((sum, p) => sum + p.retailValue, 0));
+
+  if (phone && !loading && pageRows.length > 0) {
+    return (
+      <div>
+        <MobileRows
+          rows={pageRows}
+          getRowKey={(p) => p.id}
+          render={inventoryMobileRow({ t, canSetStock, canOpenProduct, isOutOfStock: isOutOfStockProduct, isLowStock: isLowStockProduct, onStockSaved })}
+        />
+        {showTotal && (
+          <p className="flex items-baseline justify-between border-t border-border py-3 text-sm text-muted-foreground">
+            {totalLabel}<span className="text-base font-semibold tabular-nums text-foreground">{totalValue}</span>
+          </p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={D_TABLE_WRAP}>
@@ -81,9 +120,7 @@ export function InventoryTable({
             ))
           ) : sortedProducts.length === 0 ? (
             <TableEmptyState colSpan={cols} message={t("Admin.Common.noResults")} />
-          ) : sortedProducts
-            .slice((urlPage - 1) * INVENTORY_PAGE_SIZE, urlPage * INVENTORY_PAGE_SIZE)
-            .map((p, i) => (
+          ) : pageRows.map((p, i) => (
               <InventoryRow
                 key={p.id}
                 p={p}
@@ -95,31 +132,18 @@ export function InventoryTable({
                 isOutOfStock={isOutOfStockProduct(p)}
                 isLowStock={isLowStockProduct(p)}
                 deadInfo={deadInfoMap.get(p.id)}
-                onStockSaved={(id, newOnHand) =>
-                  setProducts((prev) => prev.map((x) => x.id === id ? {
-                    ...x,
-                    on_hand: newOnHand,
-                    stock: newOnHand,
-                    retailValue: x.variant_count <= 1 ? newOnHand * x.price : x.retailValue,
-                    available_quantity: Math.max(0, newOnHand - x.reserved_quantity),
-                    deficit_quantity: Math.max(0, x.reserved_quantity - newOnHand),
-                  } : x))
-                }
+                onStockSaved={onStockSaved}
               />
             ))}
         </tbody>
-        {!loading && sortedProducts.length > 0 && seesValue && (
+        {showTotal && (
           <tfoot className="max-md:block">
             <tr className="max-md:flex max-md:items-baseline max-md:justify-between max-md:py-3">
               <td colSpan={cols - 1} className="px-3 py-4 text-right text-sm text-muted-foreground max-md:p-0 max-md:text-left">
-                {filter === "not_selling" && totalDeadCapital !== null
-                  ? t("Admin.Inventory.totalCapitalTiedUp")
-                  : filter === "all" && !search && !categoryFilter ? t("Admin.Inventory.totalInventoryValue") : t("Admin.Inventory.subtotalFiltered")}
+                {totalLabel}
               </td>
               <td className="px-3 py-4 text-right text-base font-semibold tabular-nums text-foreground max-md:p-0">
-                {filter === "not_selling" && totalDeadCapital !== null
-                  ? formatMoney(totalDeadCapital)
-                  : formatMoney(sortedProducts.reduce((sum, p) => sum + p.retailValue, 0))}
+                {totalValue}
               </td>
             </tr>
           </tfoot>

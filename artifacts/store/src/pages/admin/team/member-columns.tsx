@@ -2,6 +2,7 @@ import { Lock } from "lucide-react";
 import { Link } from "wouter";
 import type { StoreRole } from "@workspace/api-client-react";
 import type { Column } from "@/components/admin/DataTable";
+import type { MobileRow } from "@/components/admin/MobileRows";
 import { TeamActivationCell } from "@/components/admin/TeamActivationCell";
 import type { AdminUser } from "@/components/admin/UserRoleControl";
 import { Button } from "@/components/ui/button";
@@ -128,4 +129,32 @@ export function createMemberColumns(o: MemberColumnsOptions): Column<AdminUser>[
       ),
     },
   ];
+}
+
+/**
+ * #943 A1: a team member on a phone: name and phone, then the same role and sign-in controls as the table (one
+ * source for both), and rename or remove behind "⋯".
+ */
+export function createMemberMobileRow(o: MemberColumnsOptions, cols: Column<AdminUser>[]): (u: AdminUser) => MobileRow {
+  const { t, actor, roles, canManage } = o;
+  const cell = (key: string) => cols.find((c) => c.key === key)?.cell;
+  const role = cell("role");
+  const signIn = cell("signin");
+  return (u) => {
+    const name = u.full_name || t("Admin.Users.noName");
+    const editable = memberLock(actor, u, roles, canManage) === null;
+    return {
+      title: u.id === actor.userId ? `${name} · ${t("Admin.Team.you")}` : name,
+      meta: [
+        u.phone,
+        o.canSeeAudit ? <Link key="audit" href={`/admin/audit?actor=${encodeURIComponent(u.id)}`} className="d-link">{t("Admin.Team.activity")}</Link> : null,
+      ],
+      detail: <div className="mt-1 space-y-2 text-sm">{role?.(u)}{signIn?.(u)}</div>,
+      actionsTitle: name,
+      actions: editable ? [
+        { label: t("Admin.Team.rename"), onSelect: () => o.onRename(u), disabled: o.busyId === u.id },
+        { label: t("Admin.Team.remove"), onSelect: () => o.onRemove(u), danger: true, disabled: o.busyId === u.id },
+      ] : undefined,
+    };
+  };
 }

@@ -19,7 +19,7 @@ import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import type { AdminUser } from "@/components/admin/UserRoleControl";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
-import { createMemberColumns, memberRoleLabel } from "@/pages/admin/team/member-columns";
+import { createMemberColumns, createMemberMobileRow, memberRoleLabel } from "@/pages/admin/team/member-columns";
 import { RenameMemberDialog } from "@/pages/admin/team/RenameMemberDialog";
 import { RoleBriefLines } from "@/pages/admin/team/RoleBriefLines";
 import { useMemberActions } from "@/pages/admin/team/useMemberActions";
@@ -92,10 +92,12 @@ export default function TeamPage() {
     });
   }, [actions, confirm, t]);
 
-  const columns = useMemo(() => createMemberColumns({
+  const memberOptions = useMemo(() => ({
     t, actor, roles, canManage: ability.manageMembers, busyId: actions.busyId, inviteSending: actions.inviteSending,
-    onPick, onRename: setRenaming, onRemove, onResendInvite: (u) => void actions.resend(u), canSeeAudit: state.isOwner,
+    onPick, onRename: setRenaming, onRemove, onResendInvite: (u: AdminUser) => void actions.resend(u), canSeeAudit: state.isOwner,
   }), [t, actor, roles, ability.manageMembers, actions, onPick, onRemove, state.isOwner]);
+  const columns = useMemo(() => createMemberColumns(memberOptions), [memberOptions]);
+  const mobileRow = useMemo(() => createMemberMobileRow(memberOptions, columns), [memberOptions, columns]);
 
   const pending = list.rows.filter((u) => u.role !== "admin" && !u.has_password);
 
@@ -135,6 +137,7 @@ export default function TeamPage() {
         error={list.error}
         onRetry={refetch}
         getRowKey={(u) => u.id}
+        mobileRow={mobileRow}
         empty={<TableEmptyState colSpan={4} message={list.search ? fill(t("Admin.Users.emptySearchState"), { query: list.search }) : t("Admin.Users.emptyState")} />}
       />
       <ConfirmDialog {...dialogProps} confirmLabel={dialogProps.destructive ? t("Admin.Team.remove") : t("Admin.Team.changeConfirm")} cancelLabel={t("Admin.Common.cancel")}>
