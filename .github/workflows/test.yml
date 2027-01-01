@@ -45,9 +45,11 @@ jobs:
 
       # Docs-only PRs skip the full integration + E2E job. A PR that changes only docs/, prompts/
       # or Markdown cannot change what integration-e2e tests (no test reads those files).
-      # `unit` has no such gate and always runs (typecheck, invariants). Manual runs always run
-      # everything.
-      - name: Decide whether integration-e2e runs
+      # The same `code` output gates `unit`: the job still runs (invariants, docs index, docs
+      # size), and install, typecheck and vitest skip when `code=false`. A path under docs/ or
+      # prompts/, or a file ending in `.md`, counts as docs; `.cursor/rules/*.mdc` counts as
+      # code. Manual runs always set `code=true`.
+      - name: Decide whether docs-only jobs skip heavy steps
         id: diff
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then
@@ -58,10 +60,13 @@ jobs:
             echo "code=false" >> "$GITHUB_OUTPUT"
           fi
 
-  # ─── Reliable gate: invariants + typecheck + pure unit/property tests ─────
+  # ─── Reliable gate: invariants + docs checks; typecheck + unit tests unless docs-only ─────
   # No external dependencies (no DB secrets, no running servers, no browsers).
-  # This job must always pass and gates every merge to main.
+  # This job must always pass and gates every merge to main. Keep the job id `unit` so the
+  # required check still matches. always() so a failed `changes` job does not skip `unit`.
   unit:
+    needs: changes
+    if: ${{ always() }}
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
 
@@ -87,14 +92,17 @@ jobs:
         run: node scripts/docs/check-size.mjs
 
       - name: Install dependencies
+        if: needs.changes.outputs.code != 'false'
         run: pnpm install --frozen-lockfile
 
       - name: Typecheck
+        if: needs.changes.outputs.code != 'false'
         run: pnpm run typecheck
 
       # Fixed at 2 workers: measured when the repo was private and the hosted runner had 2 vCPUs, where
       # vitest's default (CPUs - 1) gave one. Two thread workers measured 385 s → 179 s locally (forks: 209 s).
       - name: Run unit tests (store + api)
+        if: needs.changes.outputs.code != 'false'
         run: pnpm exec vitest --run --project store-unit --project env-validation --pool=threads --maxWorkers=2 --minWorkers=1
 
   # ─── Bundle size: what a first visit downloads before the page renders ────
