@@ -4,6 +4,8 @@ import { priceCounterSale } from "@workspace/counter-pricing";
 import { Notice } from "@/components/ui/notice";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { LookupBox, type LookupBoxHandle } from "@/components/admin/counter/LookupBox";
+import { FavoriteChips } from "@/components/admin/counter/FavoriteChips";
+import { usePhoneLayout } from "@/lib/hooks/usePhoneLayout";
 import { FavoritesRow } from "@/components/admin/counter/FavoritesRow";
 import { FavoritesDialog } from "@/components/admin/counter/FavoritesDialog";
 import { ExpenseDialog } from "@/components/admin/counter/ExpenseDialog";
@@ -202,7 +204,9 @@ export default function CounterPage() {
   const listId = useId();
   const hasMenu = menu.entries.length > 0;
   const showRail = useMenuRail(hasMenu, catalog.settled && favorites.settled, userId);
-  const favoritesInReceipt = lines.length === 0 && !menu.open && !listPickPending && (favorites.items?.length ?? 0) > 0;
+  // #943 A4: a phone shows favourites as "+" buttons above the receipt instead, on every sale.
+  const phone = usePhoneLayout();
+  const favoritesInReceipt = !phone && lines.length === 0 && !menu.open && !listPickPending && (favorites.items?.length ?? 0) > 0;
 
   return (
     <div className="space-y-4 md:space-y-5">
@@ -251,6 +255,10 @@ export default function CounterPage() {
                 onPick={menu.pick} onClose={menu.close}
                 {...(menu.open.kind === "favorites" && can("products.manage")
                   ? { editLabel: t("Admin.Counter.favoritesEdit"), onEdit: () => setEditingFavorites(true) } : {})} />
+            )}
+            {phone && !menu.open && (
+              <FavoriteChips items={favorites.items} canEdit={can("products.manage")} disabled={lookupDisabled}
+                onPick={(id) => lookup.current?.lookupProduct(id)} onEdit={() => setEditingFavorites(true)} />
             )}
             <section ref={cart} aria-labelledby="till-cart" className={cn(D_PANEL, "md:p-5")}>
               <div className="flex items-baseline justify-between gap-3 border-b border-border pb-3">
