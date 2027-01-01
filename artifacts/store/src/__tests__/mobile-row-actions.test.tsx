@@ -7,7 +7,7 @@ import { MobileRows } from "@/components/admin/MobileRows";
 afterEach(() => cleanup());
 
 describe("MobileRows href and actions", () => {
-  it("makes the title the row's link and puts delete last in the sheet", () => {
+  it("makes the title the row's link and puts delete last in the sheet", async () => {
     const edit = vi.fn();
     const del = vi.fn();
     render(
@@ -27,7 +27,8 @@ describe("MobileRows href and actions", () => {
     );
     expect(screen.getByRole("link", { name: "SUMMER20" }).getAttribute("href")).toBe("/admin/coupons/c1");
 
-    fireEvent.click(screen.getByRole("button", { name: /SUMMER20/ }));
+    // The sheet is lazy-loaded, so its button appears after a tick.
+    fireEvent.click(await screen.findByRole("button", { name: /SUMMER20/ }));
     const sheet = screen.getByRole("dialog");
     const labels = within(sheet).getAllByRole("button").map((b) => b.textContent).filter((x) => x === "Edit" || x === "Delete");
     expect(labels).toEqual(["Edit", "Delete"]);

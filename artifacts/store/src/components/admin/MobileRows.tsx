@@ -1,7 +1,10 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, type ReactNode } from "react";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
-import { RowActionsSheet, type RowAction } from "./RowActionsSheet";
+import type { RowAction } from "./RowActionsSheet";
+
+// Loaded only when a row has steps: the sheet brings Radix Dialog, which lists without steps (orders) don't need.
+const RowActionsSheet = lazy(() => import("./RowActionsSheet").then((m) => ({ default: m.RowActionsSheet })));
 
 /** One row as a phone shows it: what it is and its amount on line one, the rest small on line two. */
 export interface MobileRow {
@@ -76,7 +79,9 @@ export function MobileRows<Row>({ rows, getRowKey, render, label, className }: {
                 </div>
               )}
               {r.actions && r.actions.length > 0 && (
-                <RowActionsSheet title={r.actionsTitle ?? (typeof r.title === "string" ? r.title : "")} actions={r.actions} className="relative z-10 -my-1.5 -mr-2" />
+                <Suspense fallback={<span className="size-11 shrink-0" aria-hidden="true" />}>
+                  <RowActionsSheet title={r.actionsTitle ?? (typeof r.title === "string" ? r.title : "")} actions={r.actions} className="relative z-10 -my-1.5 -mr-2" />
+                </Suspense>
               )}
             </div>
             {r.footer && <div className={cn("mt-2 flex flex-wrap items-center justify-end gap-2", LIFT)}>{r.footer}</div>}
