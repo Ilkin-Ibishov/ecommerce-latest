@@ -139,7 +139,7 @@ export default function AdminAuthedShell({
             <main
               id="admin-main"
               tabIndex={-1}
-              className={`mx-auto w-full min-w-0 flex-1 px-4 pb-28 pt-4 focus:outline-none md:px-6 md:pb-10 md:pt-4 lg:px-8 ${menu.hidden && menu.isTill ? "max-w-none" : "max-w-[1296px]"}`}
+              className={`mx-auto w-full min-w-0 flex-1 px-4 ${onForm ? "pb-6" : "pb-28"} pt-4 focus:outline-none md:px-6 md:pb-10 md:pt-4 lg:px-8 ${menu.hidden && menu.isTill ? "max-w-none" : "max-w-[1296px]"}`}
             >
               {redirectHome ? null : home === null && !isOwner(access) ? (
                 <AdminEmptyRoleScreen />
