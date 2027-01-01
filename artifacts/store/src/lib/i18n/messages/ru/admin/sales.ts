@@ -58,6 +58,9 @@ const part = {
     agedHoldsTotal: "{count} заказов держат товар",
   },
   OrderDetail: {
+    nextStep: "Дальше: {status}",
+    cancelOrder: "Отменить заказ",
+    phoneBarLabel: "Действия с заказом",
     err_delivery_fee_required: "Укажите стоимость доставки перед сменой статуса.",
     err_fee_closed: "Стоимость доставки этого заказа больше нельзя изменить.",
     err_not_found: "Заказ не найден.",

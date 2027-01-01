@@ -8,6 +8,7 @@ import { getStatusLabelFactory } from "./order-detail/status-label";
 import { useOrderDetail } from "./order-detail/useOrderDetail";
 import { useOrderNotifications } from "./order-detail/useOrderNotifications";
 import { OrderSummaryCards } from "./order-detail/OrderSummaryCards";
+import { OrderPhoneBar } from "./order-detail/OrderPhoneBar";
 import { OrderStatusPanel } from "./order-detail/OrderStatusPanel";
 import { OrderNotesPanel } from "./order-detail/OrderNotesPanel";
 import { OrderNotificationsPanel } from "./order-detail/OrderNotificationsPanel";
@@ -155,7 +156,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
         badge={<Badge variant={orderStatusTone(order.status)} className="text-[13px]">{getStatusLabel(order.status)}</Badge>}
         subtitle={<span className="tabular">{formatDateTime(order.created_at)} · {order.customer_name}</span>}
         actions={
-          <div className="flex flex-wrap gap-2 no-print">
+          <div className="flex flex-wrap gap-2 no-print max-md:hidden">
             <button type="button" onClick={() => window.print()} className={dButtonVariants({ variant: "outline" })}>
               <Printer size={15} aria-hidden="true" /> {t("Admin.OrderDetail.print")}
             </button>
@@ -202,7 +203,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
         <div className="min-w-0 space-y-5 md:space-y-6">
           <OrderSummaryCards order={order} delivered={delivered} />
           {/* #708: on phones, put status / delivery fee right after the summary instead of below every panel. */}
-          {!isDesktop && statusPanel}
+          {!isDesktop && statusPanel && <div id="order-status-panel" className="scroll-mt-4">{statusPanel}</div>}
           {gift && <OrderGiftPanel orderId={order.id} gift={gift} status={order.status} toCollect={Number(desk.mark?.to_collect ?? 0)} />}
 
           {manages && <OrderCourierPanel order={order} onChanged={() => void loadOrder(true)} />}
@@ -218,6 +219,20 @@ export default function OrderDetailPage({ id }: { id: string }) {
             canVoid={can("money.out")}
             recordTransfer={desk.recordTransfer}
             voidTransfer={desk.voidTransfer}
+          />
+          <OrderPhoneBar
+            orderId={order.id}
+            status={order.status}
+            next={manages ? allowedNextStatuses : []}
+            label={getStatusLabel}
+            canManage={manages}
+            canReturn={RETURN_STATUSES.has(order.status)}
+            onPick={(s) => {
+              setNewStatus(s);
+              setStatusErrorMsg("");
+              setFeeRequiredError(false);
+              document.getElementById("order-status-panel")?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+            }}
           />
         </div>
 

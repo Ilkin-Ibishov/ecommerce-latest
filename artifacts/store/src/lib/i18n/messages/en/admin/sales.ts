@@ -58,6 +58,9 @@ const part = {
     agedHoldsTotal: "{count} orders holding stock",
   },
   OrderDetail: {
+    nextStep: "Next: {status}",
+    cancelOrder: "Cancel order",
+    phoneBarLabel: "Order actions",
     err_delivery_fee_required: "Set the delivery fee before changing the status.",
     err_fee_closed: "The delivery fee can no longer be changed for this order.",
     err_not_found: "Order not found.",
