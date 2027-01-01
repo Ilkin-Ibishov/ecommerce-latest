@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { dateOnlyToBakuEndOfDayIso } from "@workspace/common";
 import type { TranslationKey } from "@/lib/i18n/messages";
 import { Badge } from "@/components/ui/badge";
+import { formatAzn } from "@/lib/format-money";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { controlVariantsD } from "@/components/ui/input";
@@ -356,7 +357,8 @@ export default function AdminCouponsPage() {
           const expired = c.is_active && isCouponExpired(c.expires_at);
           return {
             title: c.code,
-            amount: c.discount_type === "percentage" ? `${c.discount_value}%` : `${c.discount_value} AZN`,
+            amount: c.discount_type === "percentage" ? `${c.discount_value}%` : formatAzn(c.discount_value),
+            onOpen: canManage ? () => openEdit(c) : undefined,
             aside: (
               <Badge variant={c.is_active && !expired ? "success" : "info"}>
                 {expired ? t("Admin.Coupons.statusExpired") : c.is_active ? t("Admin.Coupons.statusActive") : t("Admin.Coupons.statusInactive")}

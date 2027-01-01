@@ -335,7 +335,7 @@ export default function CounterSalesPage() {
       actionsTitle: `#${s.sale_number}`,
       actions,
       footer: approves && s.status === "needs_owner" ? (
-        <button type="button" disabled={busy} onClick={() => void act(s.id, `/admin/counter/sales/${s.id}/post-pending`)} className={dButtonVariants()}>
+        <button type="button" disabled={busy} onClick={() => void act(s.id, `/admin/counter/sales/${s.id}/post-pending`)} className={dButtonVariants({ variant: "outline" })}>
           {t(s.needs_owner_reason === "approval" ? "Admin.Counter.approveSale" : "Admin.Counter.postPendingStock")}
         </button>
       ) : undefined,

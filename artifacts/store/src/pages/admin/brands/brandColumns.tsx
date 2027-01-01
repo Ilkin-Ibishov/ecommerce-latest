@@ -130,6 +130,7 @@ export function buildBrandMobileRow({
         </div>
       ),
       title: row.name,
+      onOpen: canManage ? () => handleEdit(row) : undefined,
       aside: <Badge variant={row.is_active ? "success" : "info"}>{row.is_active ? t("Admin.Brands.stateShown") : t("Admin.Brands.stateHidden")}</Badge>,
       actionsTitle: row.name,
       actions: canManage ? [

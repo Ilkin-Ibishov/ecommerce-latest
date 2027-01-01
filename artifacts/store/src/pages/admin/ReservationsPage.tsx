@@ -316,9 +316,11 @@ export default function ReservationsPage() {
               const left = computeShortfall(r.agreed_price, r.paid_amount);
               return {
                 title: r.customer_name,
+                onOpen: active ? () => openPay(r) : undefined,
                 amount: <Money value={Number(r.agreed_price)} />,
                 aside: stateBadge(r),
                 meta: [
+                  <a key="tel" href={`tel:${r.customer_phone}`} className="underline-offset-2 hover:underline">{r.customer_phone}</a>,
                   r.reservation_number,
                   `${r.product_title ?? r.variant_sku ?? t("Admin.Reservations.variantFallback")} · ${t("Admin.Reservations.units").replace("{count}", String(r.quantity))}`,
                   left > 0 ? `${t("Admin.Reservations.colShortfall")}: ${formatAzn(left)}` : null,
@@ -328,7 +330,7 @@ export default function ReservationsPage() {
                     <button type="button" disabled={fulfillingId !== null} onClick={() => openPay(r)} className={dButtonVariants({ variant: "outline" })}>
                       {t("Admin.Reservations.pay")}
                     </button>
-                    <button type="button" disabled={fulfillingId !== null} onClick={() => handlePayAndCollect(r)} className={dButtonVariants()}>
+                    <button type="button" disabled={fulfillingId !== null} onClick={() => handlePayAndCollect(r)} className={dButtonVariants({ variant: "outline" })}>
                       {fulfillingId === r.id ? t("Admin.Reservations.processing") : t("Admin.Reservations.payCollect")}
                     </button>
                   </>

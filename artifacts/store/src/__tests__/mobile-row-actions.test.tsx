@@ -37,6 +37,13 @@ describe("MobileRows href and actions", () => {
     expect(del).not.toHaveBeenCalled();
   });
 
+  it("lets a row that opens a dialog run its handler from the title", () => {
+    const open = vi.fn();
+    render(<MobileRows rows={[{ id: "b" }]} getRowKey={(r) => r.id} render={() => ({ title: "Nike", onOpen: open })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Nike" }));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
   it("shows no menu button when a row has no actions", () => {
     render(<MobileRows rows={[{ id: "a" }]} getRowKey={(r) => r.id} render={() => ({ title: "Plain" })} />);
     expect(screen.queryByRole("button")).toBeNull();

@@ -41,8 +41,8 @@ export function RowActionsSheet({ title, actions, className }: {
       </button>
       <BottomSheet open={open} onOpenChange={setOpen} title={title}>
         <ul className="divide-y divide-border pb-4">
-          {ordered.map((a) => (
-            <li key={a.label}>
+          {ordered.map((a, i) => (
+            <li key={`${i}-${a.label}`}>
               <button
                 type="button"
                 disabled={a.disabled}

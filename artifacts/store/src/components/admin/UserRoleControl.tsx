@@ -152,7 +152,6 @@ export function createCustomerMobileRow(opts: { t: (k: string) => string }): (u:
   return (u) => ({
     title: u.full_name || t("Admin.Users.noName"),
     href: u.order_count > 0 ? `/admin/orders?q=${encodeURIComponent(u.phone)}` : undefined,
-    amount: u.order_count,
-    meta: [u.phone, formatDate(u.created_at)],
+    meta: [u.phone, `${t("Admin.Users.columnOrders")}: ${u.order_count}`, formatDate(u.created_at)],
   });
 }
