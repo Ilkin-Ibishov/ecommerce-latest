@@ -10,6 +10,10 @@ import { Badge } from "@/components/ui/badge";
 import type { Tone } from "@/lib/design/tones";
 import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
 import { DataTable, type Column } from "@/components/admin/DataTable";
+import type { MobileRow } from "@/components/admin/MobileRows";
+import type { RowAction } from "@/components/admin/RowActionsSheet";
+import { Money } from "@/components/ui/money";
+import { dButtonVariants } from "@/components/ui/button";
 import { Pagination } from "@/components/admin/Pagination";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
@@ -307,6 +311,37 @@ export default function CounterSalesPage() {
     },
   ];
 
+  // #943 A1: a sale on a phone: number, when and who on two lines; approving is the one button, the rest sit behind "⋯".
+  const saleMobileRow = (s: Sale): MobileRow => {
+    const busy = pendingId !== null;
+    const reasons = s.status === "needs_owner" ? waitingReasons(s).map((r) => t(APPROVAL_REASON_KEYS[r] ?? r)).join(", ") : null;
+    const actions: RowAction[] = [];
+    if (s.status === "posted" && allows("orders.manage|counter.manage")) {
+      actions.push({ label: t("Admin.Returns.returnAction"), onSelect: () => navigate(`/admin/returns/new?sale=${s.sale_number}`) });
+    }
+    if (can("refunds.approve") && s.status !== "voided") {
+      actions.push({ label: t("Admin.Counter.voidSale"), onSelect: () => openVoidDialog(s), danger: true, disabled: busy });
+    }
+    if (!approves && can("counter.manage") && s.status === "needs_owner" && s.needs_owner_reason === "approval") {
+      actions.push({ label: t("Admin.Counter.withdrawSale"), onSelect: () => void act(s.id, `/admin/counter/sales/${s.id}/withdraw`), danger: true, disabled: busy });
+    }
+    return {
+      title: `#${s.sale_number}`,
+      href: `/admin/counter/receipt/${s.id}`,
+      amount: <Money value={Number(s.total_amount)} />,
+      aside: <Badge variant={SALE_TONE[s.status] ?? "neutral"}>{getStatusText(s.status)}</Badge>,
+      meta: [formatDateTime(s.posting_date), s.cashier?.full_name, reasons],
+      detail: <SaleNotes sale={s} />,
+      actionsTitle: `#${s.sale_number}`,
+      actions,
+      footer: approves && s.status === "needs_owner" ? (
+        <button type="button" disabled={busy} onClick={() => void act(s.id, `/admin/counter/sales/${s.id}/post-pending`)} className={dButtonVariants({ variant: "outline" })}>
+          {t(s.needs_owner_reason === "approval" ? "Admin.Counter.approveSale" : "Admin.Counter.postPendingStock")}
+        </button>
+      ) : undefined,
+    };
+  };
+
   const visibleRows = tab === "all" ? sales : pending.rows;
   const activeLoading = tab === "all" ? salesLoading : pendingLoading;
   const activeError = tab === "all" ? salesError : pendingError;
@@ -372,6 +407,7 @@ export default function CounterSalesPage() {
         error={activeError}
         onRetry={() => void reloadAll()}
         getRowKey={(s) => s.id}
+        mobileRow={saleMobileRow}
         empty={<TableEmptyState colSpan={colSpan} message={t("Admin.Common.noResults")} />}
       />
       {tab === "all" && (

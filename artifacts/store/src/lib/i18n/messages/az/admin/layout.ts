@@ -149,6 +149,7 @@ export default {
     loadFailed: "Yükləmək alınmadı",
     imageFailed: "Alınmadı",
     candidateImage: "Namizəd şəkil",
+    moreActions: "Digər addımlar",
   },
   Dashboard: {
     tileSalesToday: "Bu gün satış",

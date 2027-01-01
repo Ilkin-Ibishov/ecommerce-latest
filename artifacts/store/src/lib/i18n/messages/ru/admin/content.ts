@@ -72,6 +72,10 @@ const part = {
     edit: "Редактировать",
     save: "Сохранить",
     cancel: "Отмена",
+    stateShown: "На витрине",
+    stateHidden: "Скрыт",
+    show: "Показать",
+    hide: "Скрыть",
   },
   BulkBar: {
     selected: "{count} выбрано",

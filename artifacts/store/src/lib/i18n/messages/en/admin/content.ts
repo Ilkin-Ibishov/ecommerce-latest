@@ -72,6 +72,10 @@ const part = {
     edit: "Edit",
     save: "Save",
     cancel: "Cancel",
+    stateShown: "Shown",
+    stateHidden: "Hidden",
+    show: "Show",
+    hide: "Hide",
   },
   BulkBar: {
     selected: "{count} selected",

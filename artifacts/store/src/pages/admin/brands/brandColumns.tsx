@@ -1,5 +1,7 @@
 import { Pencil, Trash2, ImageIcon, ArrowUp, ArrowDown } from "lucide-react";
 import type { Column } from "@/components/admin/DataTable";
+import type { MobileRow } from "@/components/admin/MobileRows";
+import { Badge } from "@/components/ui/badge";
 import type { BrandEntry } from "./types";
 
 export function buildBrandColumns({
@@ -110,4 +112,34 @@ export function buildBrandColumns({
     },
   ];
   return canManage ? columns : columns.filter((c) => c.key !== "actions");
+}
+
+/** #943 A1: a brand on a phone: logo, name and state; moving, editing and deleting sit behind "⋯". */
+export function buildBrandMobileRow({
+  t, reorderIds, moveItem, toggleActive, handleEdit, handleDelete, canManage,
+}: Parameters<typeof buildBrandColumns>[0]): (row: BrandEntry) => MobileRow {
+  return (row) => {
+    const idx = reorderIds ? reorderIds.indexOf(row.id) : -1;
+    const last = reorderIds ? reorderIds.length - 1 : 0;
+    return {
+      lead: (
+        <div className="flex size-10 items-center justify-center overflow-hidden rounded-[10px] border border-border bg-muted">
+          {row.logo_url
+            ? <img src={row.logo_url} alt="" className="size-full object-contain p-1" />
+            : <ImageIcon size={16} className="text-muted-foreground/40" aria-hidden="true" />}
+        </div>
+      ),
+      title: row.name,
+      onOpen: canManage ? () => handleEdit(row) : undefined,
+      aside: <Badge variant={row.is_active ? "success" : "info"}>{row.is_active ? t("Admin.Brands.stateShown") : t("Admin.Brands.stateHidden")}</Badge>,
+      actionsTitle: row.name,
+      actions: canManage ? [
+        { label: t("Admin.Brands.edit"), onSelect: () => handleEdit(row) },
+        { label: row.is_active ? t("Admin.Brands.hide") : t("Admin.Brands.show"), onSelect: () => toggleActive(row) },
+        { label: t("Admin.Brands.moveUp"), onSelect: () => moveItem(row.id, "up"), disabled: idx <= 0 },
+        { label: t("Admin.Brands.moveDown"), onSelect: () => moveItem(row.id, "down"), disabled: idx < 0 || idx === last },
+        { label: t("Admin.Brands.delete"), onSelect: () => handleDelete(row), danger: true },
+      ] : undefined,
+    };
+  };
 }

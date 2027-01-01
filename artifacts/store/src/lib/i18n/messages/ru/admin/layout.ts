@@ -151,6 +151,7 @@ const part = {
     loadFailed: "Не удалось загрузить",
     imageFailed: "Ошибка",
     candidateImage: "Изображение-кандидат",
+    moreActions: "Другие действия",
   },
   Dashboard: {
     tileSalesToday: "Продажи сегодня",
