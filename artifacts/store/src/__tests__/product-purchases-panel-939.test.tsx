@@ -94,6 +94,18 @@ describe("PurchasesPanel (#939)", () => {
     expect(screen.getByText("2 kg")).toBeTruthy(); // a unit the owner typed is shown as typed
   });
 
+  it("AC3: a variant with no options is named by its code, so two such variants can be told apart", async () => {
+    renderPanel({
+      items: [receipt(1, { lines: [
+        { variant_id: "v-1", sku: "GG-BOX-001-XL", unit_of_measure: "pcs", options: [], quantity: 40 },
+        { variant_id: "v-2", sku: "GG-BOX-001", unit_of_measure: "pcs", options: [], quantity: 40 },
+      ] })],
+      total: 1,
+    });
+    expect(await screen.findByText(/GG-BOX-001-XL ·/)).toBeTruthy();
+    expect(screen.getByText(/^GG-BOX-001 ·/)).toBeTruthy();
+  });
+
   it("AC4: with costs, shows the invoice cost, and the landed cost only when it differs", async () => {
     renderPanel({
       items: [receipt(1, { lines: [
