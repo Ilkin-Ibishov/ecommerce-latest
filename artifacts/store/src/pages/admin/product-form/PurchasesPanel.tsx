@@ -111,7 +111,8 @@ function ReceiptCard({ receipt, highlight = false }: { receipt: ProductPurchaseR
 
 function LineRow({ line }: { line: ProductPurchaseLine }) {
   const { t } = useI18n();
-  const label = line.options.length > 0 ? line.options.join(" · ") : null;
+  // A variant with no options (size, colour) is told apart by its code.
+  const label = line.options.length > 0 ? line.options.join(" · ") : line.sku;
   return (
     <li className="flex items-baseline justify-between gap-2 text-sm">
       <span className="min-w-0 truncate">
