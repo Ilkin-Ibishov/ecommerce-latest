@@ -20,7 +20,7 @@ export function FavoriteChips({ items, canEdit, disabled, onPick, onEdit }: {
   const { t } = useI18n();
   if (!items || items.length === 0) return null;
   return (
-    <section aria-label={t("Admin.Counter.favoritesTitle")} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <section aria-label={t("Admin.Counter.favoritesTitle")} className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {items.map((f) => (
         // preventDefault keeps focus in the search box, so a phone's keyboard stays as it is.
         <button key={f.product_id} type="button" disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(f.product_id)} className={CHIP}>
@@ -31,7 +31,7 @@ export function FavoriteChips({ items, canEdit, disabled, onPick, onEdit }: {
       ))}
       {canEdit && (
         <button type="button" disabled={disabled} onClick={onEdit} aria-label={t("Admin.Counter.favoritesEditLabel")}
-          className="inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-medium text-ink underline-offset-2 hover:underline">
+          className="inline-flex min-h-11 shrink-0 items-center rounded-full px-2 text-sm font-medium text-ink underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
           {t("Admin.Counter.favoritesEdit")}
         </button>
       )}

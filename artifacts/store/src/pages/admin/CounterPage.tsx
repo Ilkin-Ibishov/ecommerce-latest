@@ -256,7 +256,8 @@ export default function CounterPage() {
                 {...(menu.open.kind === "favorites" && can("products.manage")
                   ? { editLabel: t("Admin.Counter.favoritesEdit"), onEdit: () => setEditingFavorites(true) } : {})} />
             )}
-            {phone && !menu.open && (
+            {/* Not right after a list pick: the list closes under the finger, and a double tap would add a favourite. */}
+            {phone && !menu.open && !listPickPending && (
               <FavoriteChips items={favorites.items} canEdit={can("products.manage")} disabled={lookupDisabled}
                 onPick={(id) => lookup.current?.lookupProduct(id)} onEdit={() => setEditingFavorites(true)} />
             )}
