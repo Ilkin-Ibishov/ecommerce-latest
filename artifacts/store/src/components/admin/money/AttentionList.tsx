@@ -7,15 +7,17 @@ import type { MoneyPlaces } from "./money-places";
 
 // "Sizdən gözləyir" (Pul v2): up to three cards, each with what is wrong in plain words and the one step that fixes it.
 // Nothing shows on a day with nothing to look at. Used on the money page and on "Bu gün".
-export function AttentionList({ places, linesWithoutCost, className }: {
+export function AttentionList({ places, linesWithoutCost, className, title }: {
   places: MoneyPlaces; linesWithoutCost?: number; className?: string;
+  /** #943 A7: Bu gün names this list apart from its own "Təcili işlər" queue. */
+  title?: string;
 }) {
   const { t } = useI18n();
   const items = buildAttention(t, places, { linesWithoutCost });
   if (items.length === 0) return null;
   return (
     <section aria-labelledby="money-attention-title" className={cn("space-y-3", className)}>
-      <h2 id="money-attention-title" className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.MoneyV2.attnTitle")}</h2>
+      <h2 id="money-attention-title" className="text-base font-semibold tracking-[-0.01em] text-ink">{title ?? t("Admin.MoneyV2.attnTitle")}</h2>
       <ul className="grid gap-2 md:grid-cols-[repeat(auto-fit,minmax(260px,1fr))] md:gap-3">
         {items.map((it) => (
           <li key={it.key} className={cn(

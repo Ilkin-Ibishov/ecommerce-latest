@@ -9,6 +9,7 @@ import { useAdminMenu } from "./useAdminMenu";
 import { AdminMenuContext } from "@/components/admin/admin-menu-context";
 import { AdminSidebar } from "./AdminSidebar";
 import { AdminTopBar } from "./AdminTopBar";
+import { isFormRoute } from "./form-routes";
 import { AdminBottomNav } from "./AdminBottomNav";
 import { CommandPalette } from "./CommandPalette";
 import { PlusSheet } from "./PlusSheet";
@@ -86,9 +87,10 @@ export default function AdminAuthedShell({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const onForm = isFormRoute(location);
   return (
     <AdminRoleContext.Provider value={roleContextValue}>
-      <div className="admin-theme min-h-dvh bg-background text-foreground">
+      <div className={`admin-theme min-h-dvh bg-background text-foreground${onForm ? " admin-no-bottom-nav" : ""}`}>
         <a
           href="#admin-main"
           className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-primary focus:text-primary-foreground focus:text-sm focus:font-medium"
@@ -137,7 +139,7 @@ export default function AdminAuthedShell({
             <main
               id="admin-main"
               tabIndex={-1}
-              className={`mx-auto w-full min-w-0 flex-1 px-4 pb-28 pt-4 focus:outline-none md:px-6 md:pb-10 md:pt-4 lg:px-8 ${menu.hidden && menu.isTill ? "max-w-none" : "max-w-[1296px]"}`}
+              className={`mx-auto w-full min-w-0 flex-1 px-4 ${onForm ? "pb-6" : "pb-28"} pt-4 focus:outline-none md:px-6 md:pb-10 md:pt-4 lg:px-8 ${menu.hidden && menu.isTill ? "max-w-none" : "max-w-[1296px]"}`}
             >
               {redirectHome ? null : home === null && !isOwner(access) ? (
                 <AdminEmptyRoleScreen />
@@ -154,14 +156,14 @@ export default function AdminAuthedShell({
               )}
             </main>
 
-            <AdminBottomNav
+            {!onForm && <AdminBottomNav
               access={access}
               location={location}
               menuButtonRef={drawer.menuButtonRef}
               menuOpen={drawer.open}
               onOpenMenu={() => drawer.setOpen(true)}
               onOpenPlus={() => setPlusOpen(true)}
-            />
+            />}
           </div>
         </div>
 
