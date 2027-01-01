@@ -5297,6 +5297,38 @@ export const CreateVariantBody = zod.object({
 
 
 /**
+ * #939. Up to 5 posted goods receipts that hold any variant of the product, newest first, with only that product's lines, and the total count. Drafts and reversed receipts are left out. Cost fields (unit_cost, landed_unit_cost, cost_corrected_at, opening_cost_min, opening_cost_max) are present only for money.view.
+ * @summary The product's newest posted goods receipts (product page "Alış" panel)
+ */
+export const ListProductPurchasesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ListProductPurchasesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "receipt_id": zod.string(),
+  "receipt_number": zod.string(),
+  "reference_note": zod.string().nullable(),
+  "received_at": zod.string(),
+  "supplier_id": zod.string().nullable(),
+  "supplier_name": zod.string().nullable(),
+  "lines": zod.array(zod.object({
+  "variant_id": zod.string(),
+  "sku": zod.string().nullable(),
+  "options": zod.array(zod.string()),
+  "quantity": zod.number(),
+  "unit_cost": zod.number().nullish(),
+  "landed_unit_cost": zod.number().nullish()
+})),
+  "cost_corrected_at": zod.string().nullish()
+})),
+  "total": zod.number(),
+  "opening_cost_min": zod.number().nullish(),
+  "opening_cost_max": zod.number().nullish()
+})
+
+
+/**
  * @summary Atomically mark an active variant as the product's default and sync products.price
  */
 export const SetDefaultVariantParams = zod.object({

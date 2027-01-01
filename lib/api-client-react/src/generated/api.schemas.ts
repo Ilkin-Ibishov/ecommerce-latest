@@ -4233,6 +4233,33 @@ export interface VariantOptionBadge {
   value: string;
 }
 
+export interface ProductPurchaseLine {
+  variant_id: string;
+  sku: string | null;
+  options: string[];
+  quantity: number;
+  unit_cost?: number | null;
+  landed_unit_cost?: number | null;
+}
+
+export interface ProductPurchaseReceipt {
+  receipt_id: string;
+  receipt_number: string;
+  reference_note: string | null;
+  received_at: string;
+  supplier_id: string | null;
+  supplier_name: string | null;
+  lines: ProductPurchaseLine[];
+  cost_corrected_at?: string | null;
+}
+
+export interface ProductPurchasesResponse {
+  items: ProductPurchaseReceipt[];
+  total: number;
+  opening_cost_min?: number | null;
+  opening_cost_max?: number | null;
+}
+
 export type ProductVariantsResponseVariantsItem = { [key: string]: unknown };
 
 export interface ProductVariantsResponse {

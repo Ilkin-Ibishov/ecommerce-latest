@@ -5,5 +5,6 @@ import "./receipts-detail";
 import "./receipts-update";
 import "./receipts-post";
 import "./receipts-copy";
+import "./product-purchases";
 
 export default router;

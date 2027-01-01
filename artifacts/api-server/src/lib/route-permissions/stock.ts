@@ -84,5 +84,7 @@ export const STOCK_ROUTES: Record<string, string> = {
   // inventory-variants.ts
   "GET /admin/variants/:id/movements": "stock.view",
   "GET /admin/products/:id/variants": "stock.view|products.view",
+  // admin/product-purchases.ts (#939): the product page's "Alış" panel; costs only with money.view.
+  "GET /admin/products/:id/purchases": "stock.view",
   "POST /admin/products/:id/variants": "products.manage|stock.manage",
 };
