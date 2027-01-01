@@ -18,6 +18,10 @@ import { Money } from "@/components/ui/money";
 import { OrderMarkBadges, useOrderGiftFlags, useOrderMarks } from "@/components/admin/order-desk/OrderMarkBadges";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ChipLinks } from "@/components/ui/chip-links";
+import { FilterBar, type ActiveFilter } from "@/components/admin/FilterBar";
+import { LazyRowActions } from "@/components/admin/LazyRowActions";
+import type { RowAction } from "@/components/admin/RowActionsSheet";
+import { usePhoneLayout } from "@/lib/hooks/usePhoneLayout";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { orderStatusTone } from "@/lib/design/tones";
@@ -232,7 +236,8 @@ function OrdersListView({ status, fromDate, toDate, due }: { status: string; fro
           placeholder={t("Admin.Orders.searchPlaceholder")}
           debounceMs={0}
         />
-        <div className="flex items-center gap-2">
+        {/* #943 A2: on a phone the dates live in the Filtr sheet. */}
+        <div className="flex items-center gap-2 max-md:hidden">
           <input
             type="date"
             aria-label={t("Admin.Orders.fromDate")}
@@ -354,12 +359,29 @@ export default function AdminOrdersPage() {
     })),
   ];
 
+  // #943 A2: on a phone the header keeps no buttons; moving a courier's orders and the CSV sit behind "⋯".
+  const phone = usePhoneLayout();
+  const [, navigate] = useLocation();
+  const headerSteps: RowAction[] = [
+    ...(can("orders.manage") ? [{ label: t("Admin.Delivery.reassignOpen"), onSelect: () => setReassignOpen((v) => !v) }] : []),
+    ...(isOwner && !isAgedHolds ? [{ label: t("Admin.Orders.exportCsv"), onSelect: () => void exporter.run(), disabled: exporter.exporting }] : []),
+  ];
+  const statusTab = tabs.find((x) => x.key === activeTab && x.key !== "");
+  const dueTab = dueTabs.find((x) => x.key === due && x.key !== "");
+  const chosen: ActiveFilter[] = [
+    ...(statusTab ? [{ key: "status", label: String(statusTab.label), href: ordersHref({ q, from: fromDate, to: toDate, due }) }] : []),
+    ...(dueTab ? [{ key: "due", label: String(dueTab.label), href: ordersHref({ status, q, from: fromDate, to: toDate }) }] : []),
+    ...(fromDate || toDate ? [{ key: "dates", label: `${fromDate || "…"} – ${toDate || "…"}`, href: ordersHref({ status, q, due }) }] : []),
+  ];
+
   return (
     <div className="space-y-5 md:space-y-6">
       <AdminPageHeader
         title={t("Admin.Orders.title")}
         subtitle={t("Admin.SellUi.ordersSubtitle")}
-        actions={
+        actions={phone ? (
+          headerSteps.length > 0 && <LazyRowActions title={t("Admin.Orders.title")} actions={headerSteps} />
+        ) : (
           <div className="flex flex-wrap gap-2">
             {can("orders.manage") && (
               <Button type="button" variant="outline" aria-expanded={reassignOpen} onClick={() => setReassignOpen((v) => !v)}>
@@ -368,12 +390,37 @@ export default function AdminOrdersPage() {
             )}
             {isOwner && !isAgedHolds && exporter.button}
           </div>
-        }
+        )}
       />
       {reassignOpen && can("orders.manage") && <CourierReassignPanel />}
       {exporter.error}
-      <ChipLinks items={tabs} active={activeTab} ariaLabel={t("Admin.Orders.columnStatus")} />
-      {!isAgedHolds && <ChipLinks items={dueTabs} active={due} ariaLabel={t("Admin.Orders.dueAria")} />}
+      {phone ? (
+        <FilterBar
+          groups={[
+            { label: t("Admin.Orders.columnStatus"), items: tabs, active: activeTab },
+            ...(isAgedHolds ? [] : [{ label: t("Admin.Orders.dueAria"), items: dueTabs, active: due }]),
+          ]}
+          active={chosen}
+          clearHref={ordersHref({ q })}
+          extra={isAgedHolds ? undefined : (
+            <section aria-label={t("Admin.Common.filterDates")}>
+              <h3 className="mb-2 text-[13px] font-medium text-muted-foreground">{t("Admin.Common.filterDates")}</h3>
+              <div className="flex items-center gap-2">
+                <input type="date" aria-label={t("Admin.Orders.fromDate")} value={fromDate} className={DATE_INPUT}
+                  onChange={(e) => navigate(ordersHref({ status, q, from: e.target.value, to: toDate, due }), { replace: true })} />
+                <span aria-hidden="true" className="text-subtle">–</span>
+                <input type="date" aria-label={t("Admin.Orders.toDate")} value={toDate} className={DATE_INPUT}
+                  onChange={(e) => navigate(ordersHref({ status, q, from: fromDate, to: e.target.value, due }), { replace: true })} />
+              </div>
+            </section>
+          )}
+        />
+      ) : (
+        <>
+          <ChipLinks items={tabs} active={activeTab} ariaLabel={t("Admin.Orders.columnStatus")} />
+          {!isAgedHolds && <ChipLinks items={dueTabs} active={due} ariaLabel={t("Admin.Orders.dueAria")} />}
+        </>
+      )}
       {/* Remount on status/view change so the bound fetcher refetches. */}
       {isAgedHolds ? (
         <AgedOrderHoldsView key={`aged-${agedHours}`} hours={agedHours} />

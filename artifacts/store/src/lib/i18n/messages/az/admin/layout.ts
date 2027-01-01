@@ -150,6 +150,10 @@ export default {
     imageFailed: "Alınmadı",
     candidateImage: "Namizəd şəkil",
     moreActions: "Digər addımlar",
+    filter: "Filtr",
+    filterClear: "Filtri təmizlə",
+    filterRemove: "{name} filtrini götür",
+    filterDates: "Tarix",
   },
   Dashboard: {
     tileSalesToday: "Bu gün satış",
