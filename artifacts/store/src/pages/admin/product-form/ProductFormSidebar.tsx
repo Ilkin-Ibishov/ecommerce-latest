@@ -1,12 +1,13 @@
 import { CategoriesSection } from "./FormSections";
 import { IdentityPanel } from "./IdentityPanel";
 import { PricePanel } from "./PricePanel";
+import { PurchasesPanel } from "./PurchasesPanel";
 import { StatusPanel } from "./StatusPanel";
 import { useBrandSuggestions } from "./useBrandSuggestions";
 import type { ProductFormState } from "./useProductFormState";
 import type { FormCopy } from "./validate-product";
 
-export function ProductFormSidebar({ productId, form, formIdPrefix, copy, canManage, canCreateMatrix, brandSuggestions }: {
+export function ProductFormSidebar({ productId, form, formIdPrefix, copy, canManage, canCreateMatrix, brandSuggestions, canSeePurchases = false }: {
   productId: string | undefined;
   form: ProductFormState;
   formIdPrefix: string;
@@ -14,6 +15,8 @@ export function ProductFormSidebar({ productId, form, formIdPrefix, copy, canMan
   canManage: boolean;
   canCreateMatrix: boolean;
   brandSuggestions: ReturnType<typeof useBrandSuggestions>;
+  /** #939: the "Alış" panel needs stock.view, as the goods receipts do. */
+  canSeePurchases?: boolean;
 }) {
   const { fieldErrors, clearFieldError, status, setStatus, stock } = form;
   return (
@@ -31,6 +34,7 @@ export function ProductFormSidebar({ productId, form, formIdPrefix, copy, canMan
         matrixMode={canCreateMatrix && form.matrixEnabled}
         matrixFirstPrice={form.matrixRows[0]?.price}
       />
+      {productId && canSeePurchases && <PurchasesPanel productId={productId} />}
       <CategoriesSection allCategories={form.allCategories} categoryIds={form.categoryIds} setCategoryIds={form.setCategoryIds}
         formIdPrefix={formIdPrefix} error={fieldErrors.category} />
       <IdentityPanel

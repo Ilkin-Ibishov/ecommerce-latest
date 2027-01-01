@@ -57,7 +57,7 @@ Every store table has `store_id` and row-level security (§1). Money is `numeric
 | `stock_movements`, `stock_movement_costs` | Every quantity change, immutable, with reason and user (§3) | exists |
 | `variant_costs` | Weighted average cost per variant | change: opening cost required on create, no unknown-cost state; existing variants without one get it entered once (§2) |
 | `goods_receipts`, `goods_receipt_lines`, `goods_receipt_costs`, `goods_receipt_line_costs` | Goods in, extra costs spread by value | exists |
-| `suppliers` | Not in v1 (§3) | exists; hide in v1, comes after v1 |
+| `suppliers` | A name list in v1 (§3): optional on a goods receipt, shown on the product page (#939) | no supplier returns or price lists in v1 |
 | `stocktakes`, `stocktake_lines`, `stocktake_line_snapshots`, `stocktake_resolutions`, `stocktake_opening_costs` | Blind counts, two counters, resolutions | change: count time per line (§3) |
 | `reservations` | Holds, with deposit | change: deposit payment method, refund or keep record (§6) |
 
@@ -136,7 +136,7 @@ the admin button and its `audit_log` entry come after v1.
    only when the whole order comes back.
 
 ### F4. Goods in (§3)
-1. Seller enters a receipt: lines with cost, extra costs (no supplier in v1).
+1. Seller enters a receipt: lines with cost, extra costs, an optional supplier (#486).
 2. Confirm: stock rises, extra costs spread by value, average cost updates. Never edited afterwards.
 3. Owner may cancel only while all its quantity is still on hand.
 

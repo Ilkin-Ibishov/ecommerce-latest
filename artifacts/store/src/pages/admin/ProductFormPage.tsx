@@ -139,6 +139,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
         <ProductFormSidebar
           productId={productId} form={form} formIdPrefix={formIdPrefix} copy={copy}
           canManage={canManage} canCreateMatrix={canCreateMatrix} brandSuggestions={brandSuggestions}
+          canSeePurchases={can("stock.view")}
         />
       </div>
       <ConfirmDialog {...unsavedDialogProps} />

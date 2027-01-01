@@ -7413,6 +7413,38 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/products/{id}/purchases:
+    get:
+      operationId: listProductPurchases
+      tags: [inventory]
+      summary: The product's newest posted goods receipts (product page "Alış" panel)
+      description: "#939. Up to 5 posted goods receipts that hold any variant of the product, newest first, with only that product's lines, and the total count. Drafts and reversed receipts are left out. Cost fields (unit_cost, landed_unit_cost, cost_corrected_at, opening_cost_min, opening_cost_max) are present only for money.view."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Newest posted receipts of the product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductPurchasesResponse"
+        "400":
+          description: The id is not a uuid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/variants/{id}/set-default:
     post:
       operationId: setDefaultVariant
@@ -15091,6 +15123,71 @@ components:
           type: string
       required: [option_type_id, option_type_name, option_value_id, value]
 
+    ProductPurchaseLine:
+      type: object
+      properties:
+        variant_id:
+          type: string
+        sku:
+          type: string
+          nullable: true
+        unit_of_measure:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        quantity:
+          type: number
+        unit_cost:
+          type: number
+          nullable: true
+        landed_unit_cost:
+          type: number
+          nullable: true
+      required: [variant_id, sku, unit_of_measure, options, quantity]
+    ProductPurchaseReceipt:
+      type: object
+      properties:
+        receipt_id:
+          type: string
+        receipt_number:
+          type: string
+        reference_note:
+          type: string
+          nullable: true
+        received_at:
+          type: string
+        supplier_id:
+          type: string
+          nullable: true
+        supplier_name:
+          type: string
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductPurchaseLine"
+        cost_corrected_at:
+          type: string
+          nullable: true
+      required: [receipt_id, receipt_number, reference_note, received_at, supplier_id, supplier_name, lines]
+    ProductPurchasesResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductPurchaseReceipt"
+        total:
+          type: integer
+        opening_cost_min:
+          type: number
+          nullable: true
+        opening_cost_max:
+          type: number
+          nullable: true
+      required: [items, total]
     ProductVariantsResponse:
       type: object
       properties:

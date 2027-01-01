@@ -32,6 +32,8 @@ vi.mock("@/components/admin/ProductVariantManager", () => ({
   ProductVariantManager: () => React.createElement("div", { "data-testid": "variant-manager" }, "VariantManager"),
 }));
 
+// #939: the Alış panel reads its own API; this test is about the form, so the panel is left out.
+vi.mock("@/pages/admin/product-form/PurchasesPanel", () => ({ PurchasesPanel: () => null }));
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
     from: (table: string) => {
