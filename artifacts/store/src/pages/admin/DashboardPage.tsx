@@ -56,7 +56,7 @@ export default function DashboardPage() {
         lowStockCount={lowStockCount}
       />
 
-      {can("money.view") && <AttentionList places={places} />}
+      {can("money.view") && <AttentionList places={places} title={t("Admin.Shell.todayMoneyTitle")} />}
 
       {isOwner && <OnboardingChecklist list={onboarding} />}
 

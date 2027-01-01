@@ -731,6 +731,8 @@ body.theme-d {
 @media (width < 48rem) {
   :root { --store-bottom-nav-h: calc(4rem + 1px + env(safe-area-inset-bottom, 0px)); }
   .admin-theme { --admin-bottom-nav-h: calc(3.75rem + 1px + max(0.5rem, env(safe-area-inset-bottom, 0px))); }
+  /* #943 A7: a form page hides the bottom menu; its Save bar then pads for the home indicator itself. */
+  .admin-theme.admin-no-bottom-nav { --admin-bottom-nav-h: 0px; }
 }
 
 @keyframes d-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }

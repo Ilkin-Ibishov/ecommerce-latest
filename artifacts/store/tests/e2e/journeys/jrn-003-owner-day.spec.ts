@@ -55,7 +55,7 @@ test.describe("JRN-003 owner runs a day", () => {
       const salesTile = page.locator("main div").filter({ has: page.getByText("Sales today", { exact: true }) }).last();
       await expect(salesTile).toContainText(`${salesTotal.toFixed(2)} AZN`, { timeout: 20_000 });
       await expect(page.getByText("3 at the till · 0 online")).toBeVisible();
-      await expect(page.getByRole("region", { name: "Waiting for you" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Urgent work" })).toBeVisible();
       expect(await noSidewaysScroll(page)).toBe(true);
       await page.setViewportSize({ width: 360, height: 800 });
       await expect(salesTile).toBeInViewport();
