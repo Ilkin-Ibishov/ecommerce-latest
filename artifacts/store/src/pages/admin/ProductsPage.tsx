@@ -23,6 +23,9 @@ import { Notice } from "@/components/ui/notice";
 import { ListSkeleton } from "@/components/admin/stock-ui/ListSkeleton";
 import { deleteErrorText } from "./products/delete-errors";
 import { ProductRow, type ProductListItem } from "./products/ProductRow";
+import { productMobileRow } from "./products/product-mobile-row";
+import { MobileRows } from "@/components/admin/MobileRows";
+import { usePhoneLayout } from "@/lib/hooks/usePhoneLayout";
 import { changeProductStatus, statusFailureText, type ProductStatus } from "./products/product-status";
 import { isHistoryRefusal } from "./products/delete-errors";
 
@@ -360,6 +363,7 @@ export default function AdminProductsPage() {
     { value: "deal" as FlagFilter, label: t("Admin.Products.dealOfDayOnly") },
   ];
   const showSkeleton = useDelayedFlag(loading);
+  const phone = usePhoneLayout();
 
   return (
     <div className="space-y-5">
@@ -445,6 +449,22 @@ export default function AdminProductsPage() {
         </Notice>
       )}
 
+      {phone && !loading && products.length > 0 ? (
+        <MobileRows
+          rows={products}
+          getRowKey={(p) => p.id}
+          label={t("Admin.Products.title")}
+          render={productMobileRow({
+            t, locale, canManage,
+            editHref: (p) => editHref(p.id, p.kind),
+            isSelected: (id) => selected.has(id),
+            onToggle: toggleSelect,
+            onDuplicate: (p) => handleDuplicate(p.id, p.kind),
+            onDelete: (p) => handleDelete(p.id),
+            onStatus: (p, next) => askStatus([p.id], next),
+          })}
+        />
+      ) : (
       <div className={D_TABLE_WRAP}>
         <table className={cn(D_TABLE, "admin-cards md:min-w-[720px]")}>
           <thead className={D_THEAD}>
@@ -492,6 +512,7 @@ export default function AdminProductsPage() {
           </tbody>
         </table>
       </div>
+      )}
 
       {/* Pagination */}
       <Pagination page={page} totalPages={totalPages} buildHref={buildPageHref} />

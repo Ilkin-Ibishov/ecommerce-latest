@@ -17,6 +17,10 @@ import { formatAzn } from "@/lib/format-money";
 import { dButtonVariants } from "@/components/ui/button";
 import { dChip } from "@/lib/design/d-classes";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Badge } from "@/components/ui/badge";
+import { MobileRows } from "@/components/admin/MobileRows";
+import { usePhoneLayout } from "@/lib/hooks/usePhoneLayout";
+import type { Tone } from "@/lib/design/tones";
 export interface ReceiptListItem {
   id: string;
   receipt_number: string;
@@ -37,6 +41,14 @@ export interface ReceiptListItem {
 const PAGE_SIZE = 25;
 
 /** "12 sətir, cəmi miqdar 340"; a list row does not know the units. */
+// #943 A5: a draft waits on someone (amber), posted is done (green), reversed is undone (red).
+const RECEIPT_TONE: Record<string, Tone> = { draft: "warning", posted: "success" };
+const RECEIPT_LABEL: Record<string, string> = { draft: "Admin.Receipts.draftBadge", posted: "Admin.Receipts.postedBadge" };
+
+function ReceiptStatus({ t, status }: { t: (key: string) => string; status: string }) {
+  return <Badge variant={RECEIPT_TONE[status] ?? "danger"}>{t(RECEIPT_LABEL[status] ?? "Admin.Receipts.reversedBadge")}</Badge>;
+}
+
 function goodsOf(t: (key: string) => string, { line_count: lines, total_quantity: quantity }: ReceiptListItem): string {
   if (!quantity) return "—";
   if (lines === undefined) return String(quantity);
@@ -53,6 +65,7 @@ export default function ReceiptsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const canCreate = can("stock.manage");
   const seesCost = can("money.view");
+  const phone = usePhoneLayout();
 
   // "Yeni qəbz" elsewhere in the admin comes here with ?new=1. It leaves the address at once: a reload or "Back" must
   // not open the form again.
@@ -161,6 +174,19 @@ export default function ReceiptsPage() {
         </div>
       ) : receipts.length === 0 ? (
         <EmptyState variant="muted" message={t("Admin.Receipts.empty")} />
+      ) : phone ? (
+        <MobileRows
+          rows={receipts}
+          getRowKey={(r) => r.id}
+          label={t("Admin.Receipts.title")}
+          render={(r) => ({
+            title: r.receipt_number,
+            href: `/admin/receipts/${r.id}`,
+            amount: seesCost ? formatAzn(r.total_cost) : undefined,
+            aside: <ReceiptStatus t={t} status={r.status} />,
+            meta: [r.supplier_name, r.reference_note, formatDate(r.posting_date), goodsOf(t, r)],
+          })}
+        />
       ) : (
         <div className="border border-border rounded-xl overflow-hidden bg-card">
           <div tabIndex={0} role="region" aria-label={t("Admin.Receipts.title")} className="overflow-x-auto">
@@ -179,8 +205,6 @@ export default function ReceiptsPage() {
               </thead>
               <tbody className="divide-y divide-border">
                 {receipts.map((r) => {
-                  const isDraft = r.status === "draft";
-                  const isPosted = r.status === "posted";
                   return (
                     <tr
                       key={r.id}
@@ -202,21 +226,7 @@ export default function ReceiptsPage() {
                         </td>
                       )}
                       <td data-label={t("Admin.Receipts.status")} className="px-4 py-3">
-                        <span
-                          className={`inline-block px-2 py-0.5 text-[11px] font-medium rounded-full ${
-                            isDraft
-                              ? "bg-warning/10 text-warning-text"
-                              : isPosted
-                                ? "bg-success/10 text-success"
-                                : "bg-destructive/10 text-destructive"
-                          }`}
-                        >
-                          {isDraft
-                            ? t("Admin.Receipts.draftBadge")
-                            : isPosted
-                              ? t("Admin.Receipts.postedBadge")
-                              : t("Admin.Receipts.reversedBadge")}
-                        </span>
+                        <ReceiptStatus t={t} status={r.status} />
                       </td>
                       <td data-label="" className="px-4 py-3 text-right">
                         <Link
