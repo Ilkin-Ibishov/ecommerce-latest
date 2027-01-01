@@ -2,8 +2,9 @@
 
 What the system stores, area by area, and how the main jobs of a shop move through it. Rules come from
 `docs/business-rules.md` (section numbers in brackets); who may do each step is in `roles-and-permissions.md`.
-Table names were read from `supabase/migrations/` on 2026-12-13. **Exists** = in the database today, **change** = exists
-but a decided rule needs new columns, **new** = needed by a decided rule and not built.
+Table names were read from `supabase/migrations/` on 2027-01-01 (newest `20261231130100_write_off_loss_person.sql`).
+**Exists** = in the database today, **change** = exists but a decided rule needs new columns, **new** = needed by a
+decided rule and not built. Approvals today use reason codes on held counter-sale paths, not `approval_requests`.
 
 Contents (grep a heading to jump):
 
@@ -37,65 +38,68 @@ Every store table has `store_id` and row-level security (§1). Money is `numeric
 |---|---|---|
 | `stores`, `store_domains`, `store_settings`, `site_settings` | The store, its host names, settings, branding | exists |
 | `store_signups`, `store_counters` | Sign-up reservations; per-store number sequences | exists |
-| `users` | People and role (`customer`, `staff`, `admin`) | change: add `courier`; owner recovery phone (§1) |
+| `users` | People and role (`customer`, `staff`, `courier`, `admin`) | exists; change: owner recovery phone (§1) |
+| `store_roles`, `store_role_permissions`, `permissions` | Per-store roles and the permission catalog | exists |
 | `otp_requests`, `messaging_credentials` | Sign-in codes; the store's WhatsApp sender | exists |
 | `approval_requests` | Seller asks, owner approves: discount, return, cash difference (§5, §6) | new |
 | `audit_log` | Who changed what, before and after | exists |
+| `counter_settings` | Till limits: `discount_limit_pct`, `allow_above_list`, `above_list_max_pct`, `debt_default_limit`, `debt_overdue_days`, `debt_cap_enabled` / `debt_cap_amount`, `card_to_card_label`, `courier_debt_limit` | exists |
 
 ### Catalog
 | Table | Holds | State |
 |---|---|---|
-| `products`, `product_translations`, `product_images`, `product_specs`, `size_guides` | Product and its content | exists |
+| `products`, `product_translations`, `product_images`, `product_specs`, `size_guides` | Product and its content; `products.kind` is `single` or `bundle`; `products.status` | exists |
 | `product_variants`, `product_option_types`, `product_option_values`, `variant_option_values`, `variant_barcodes` | Sellable variants; stock lives here (§2) | exists |
-| `categories`, `category_translations` | Two-level categories | change: `position`, `is_active` (§2) |
-| `product_categories` | Product to category link | change: replace with `products.category_id` (§2) |
-| `brand_entries`, `bundles`, `bundle_lines` | Brands; counter-only bundles today, to become bundle products (§11) | change |
+| `categories`, `category_translations` | Two-level categories with `position` and `is_active` | exists |
+| `product_categories` | Product to category link (`products` has no `category_id`) | exists |
+| `brand_entries` | Brands | exists |
+| `bundle_parts` | Parts of a box product (`box_product_id`, variant, qty, `returnable`) (§11) | exists |
+| `bundles`, `bundle_lines` | Old counter-only bundles; kept for old sales (`counter_sale_lines.bundle_id`) | exists |
 
 ### Stock and purchasing
 | Table | Holds | State |
 |---|---|---|
 | `stock_movements`, `stock_movement_costs` | Every quantity change, immutable, with reason and user (§3) | exists |
-| `variant_costs` | Weighted average cost per variant | change: opening cost required on create, no unknown-cost state; existing variants without one get it entered once (§2) |
+| `variant_costs` | Weighted average cost per variant; opening cost required on create (`set_opening_cost`); `has_unknown_cost_basis` still stored | change: no unknown-cost state (§2) |
 | `goods_receipts`, `goods_receipt_lines`, `goods_receipt_costs`, `goods_receipt_line_costs` | Goods in, extra costs spread by value | exists |
 | `suppliers` | A name list in v1 (§3): optional on a goods receipt, shown on the product page (#939) | no supplier returns or price lists in v1 |
-| `stocktakes`, `stocktake_lines`, `stocktake_line_snapshots`, `stocktake_resolutions`, `stocktake_opening_costs` | Blind counts, two counters, resolutions | change: count time per line (§3) |
-| `reservations` | Holds, with deposit | change: deposit payment method, refund or keep record (§6) |
+| `stocktakes`, `stocktake_lines`, `stocktake_line_snapshots`, `stocktake_resolutions`, `stocktake_opening_costs` | Blind counts, two counters, resolutions; each line keeps `created_at` | exists |
+| `reservations`, `reservation_payments` | Holds (`hold_type` `deposit`, `cart_hold`, `order_hold`, `assembly`); deposit method on `reservation_payments`; release keeps `release_reason` | change: refund or keep of a deposit after the hold date is not its own record (§6) |
 
 ### Online orders and delivery
 | Table | Holds | State |
 |---|---|---|
-| `orders`, `order_items`, `order_status_history`, `order_admin_notes` | Order, lines, status trail, staff notes | change: city, delivery method copy, courier, call log count; per-line refused quantity; paid-by-transfer mark with amount, who and when (§4) |
+| `orders`, `order_items`, `order_status_history`, `order_admin_notes` | Order, lines, status trail, staff notes; `orders.city`, `delivery_method_id` / `delivery_method_name`, `courier_id` | exists; change: per-line refused quantity on `order_items` (§4) |
+| `order_calls` | Each staff call on an order (`answered` / `no_answer`) | exists |
+| `order_transfers` | Paid-by-transfer mark: amount, who, when; owner void with reason | exists |
 | `cart_items`, `wishlists` | Customer cart and wishlist | exists |
-| `delivery_methods`, `delivery_method_cities` | Store delivery methods and the cities they reach (§4) | new (#259) |
-| `courier_settlements`, `courier_settlement_orders` | Cash handed over by a courier and the orders it covers; debt; accepted by, owner confirmed by and when, or reopened with a reason (§6) | new |
+| `delivery_methods`, `delivery_method_cities` | Store delivery methods and the cities they reach (§4) | exists |
+| `courier_handovers`, `courier_handover_orders`, `courier_debt_writeoffs` | Cash handed over by a courier and the orders it covers; debt; accepted by, owner confirmed by and when, or reopened with a reason (§6) | exists |
 
 ### Counter, money and returns
 | Table | Holds | State |
 |---|---|---|
-| `counter_sales`, `counter_sale_lines`, `counter_sale_payments`, `payment_methods` | Counter sales, list and charged prices, payments | change: methods are cash, card, kartdan karta, Borc; drop "Other" (§5) |
-| `customer_debt_entries` | Per customer (name, phone): debt from a sale, repayment (amount, method, who), owner write-off with reason; balance is the sum (§5) | new |
-| `store_settings.debt_limit`, `debt_overdue_days`, `debt_total_cap`, `transfer_card_label` | Default per-customer debt limit (100, 0 turns Borc off), overdue after N days (30), store-wide cap on open customer debt (1000, empty means off); receiving card named in words, no number (§5, §6) | change |
-| `customer_debt_limits` | One customer's own limit (phone, amount); changes go to `audit_log` (§5) | new |
+| `counter_sales`, `counter_sale_lines`, `counter_sale_payments`, `payment_methods` | Counter sales, list and charged prices, payments; methods cash, card, kartdan karta, Borc (`other` inactive) (§5) | exists |
+| `counter_customers` | Till customer (name, phone) and optional own `debt_limit` (§5) | exists |
+| `counter_debt_entries` | Repayment (amount, method, who), owner write-off with reason, reversal; balance is the sum with debt sales (§5) | exists |
 | `order_items.product_price_snapshot`, `counter_sale_lines` prices, `stock_movement_costs.unit_cost` | Prices and unit cost kept on each sale; reports and refunds read only these (§2) | exists, keep |
-| `store_settings.allow_above_list_price`, `max_above_list_pct` | Owner allows selling above the standard price, optional maximum | change |
-| `products.kind`, `is_service`, `returnable`, `service_cost`; `bundle_lines` keyed by the bundle product | Bundles as products, service parts (§11, `docs/archive/design-notes/bundles.md`) | change |
-| `sale_line_parts` | Frozen parts of a sold box: variant, qty, list price, share, unit cost | new |
-| `assembly_batches`, `assembly_batch_reservations`; movement reasons `assembly_consume`, `assembly_produce`, `assembly_break` | Box preparing batches: planned, confirmed, lost, ready by, who; reserved parts (§11) | new |
-| `returns`, `return_lines` | Returns from counter or online, reason per line, refund method (§5) | new (board 42) |
-| `cash_closes` | Daily blind count by denomination, expected, difference, who (§6) | new |
-| `cash_movements` | The fixed list of non-sale cash in and out (§6) | new |
-| `expenses` | Expenses by category, paid from cash (names who paid) or bank; reversal rows, never edited (§6, #279; S8) | new |
-| `bank_settings` | Card commission rate per store, 0–10 % (§6; S8) | new |
-| `bank_payouts` | Per-day payouts: days covered, card total, amount received, commission; reversal rows (§6; S8). Per-payment ticking: open | new |
-| `bank_movements` | Money moved into or out of the bank by the owner, with reason; reversal rows (§6; S8) | new |
-| `bank_checks` | Bank start and balance checks: real balance, expected, difference, reason; a chain like cash closes (§6; S8) | new |
+| `sale_line_parts` | Frozen parts of a sold box: variant, qty, list price, share, cost weight, `returnable` | exists |
+| `assembly_batches`, `assembly_confirms`, `assembly_losses`, `assembly_breaks`; assembly holds are `reservations` with `hold_type = 'assembly'` and `assembly_batch_id`; movement reasons `assembly_consume`, `assembly_produce`, `assembly_break` | Box preparing batches: planned, confirmed, lost, ready by, who; reserved parts (§11) | exists |
+| `customer_returns`, `customer_return_lines`, `customer_return_refunds` | Returns from counter or online, reason per line, refund method (§5) | exists |
+| `cash_closes`, `cash_counts` | Daily blind count by denomination (`cash_counts`), expected, difference, who (§6) | exists |
+| `cash_movements` | The fixed list of non-sale cash in and out (§6) | exists |
+| `expenses` | Expenses by category, paid from cash (names who paid) or bank; reversal rows, never edited (§6, #279; S8) | exists |
+| `bank_settings` | Card commission rate per store, 0–10 % (§6; S8) | exists |
+| `bank_payouts` | Per-day payouts: days covered, card total, amount received, commission; reversal rows (§6; S8). Per-payment ticking: open | exists |
+| `bank_movements` | Money moved into or out of the bank by the owner, with reason; reversal rows (§6; S8) | exists |
+| `bank_checks` | Bank start and balance checks: real balance, expected, difference, reason; a chain like cash closes (§6; S8) | exists |
 
 ### Marketing and content
 | Table | Holds | State |
 |---|---|---|
 | `coupons`, `coupon_usages` | Coupons and their uses (§5) | exists |
 | `banners`, `pages`, `page_translations` | Storefront content | exists |
-| `comments` | Product reviews with rating, approved flag (§10) | change: link to a delivered order |
+| `comments` | Product reviews with rating, approved flag, `moderated_at` (§10) | change: link to a delivered order |
 | `notifications`, `admin_inbox_seen` | Owner notifications and what was read | exists |
 
 ### Customer data (§10)
