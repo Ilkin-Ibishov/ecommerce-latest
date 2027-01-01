@@ -43,5 +43,5 @@ React + TypeScript + Vite, Tailwind, shadcn/ui (Radix + CVA), wouter routing, Ta
 - Not for `artifacts/api-server/**`, `supabase/migrations/**`, SQL, CI or tooling.
 
 ## Design D
-Shop window and shop admin use design D (`body.theme-d`, `docs/archive/design-notes/shop-redesign.md`). Build on the
-shared D parts in `src/components/ui/` and `src/lib/design/`; platform pages keep their old look.
+All surfaces (shop window, shop admin, platform) use design D (`body.theme-d`, `docs/archive/design-notes/shop-redesign.md`,
+`docs/rules/09-design.md`). Build on the shared D parts in `src/components/ui/` and `src/lib/design/`.
