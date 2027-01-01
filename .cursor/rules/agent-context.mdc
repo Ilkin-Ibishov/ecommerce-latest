@@ -1,0 +1,18 @@
+---
+description: Cursor entry for this repo's Claude and Antigravity agent-context system
+alwaysApply: true
+---
+
+# Cursor in this repository
+
+House rules live in `AGENTS.md`. Read and follow that file. This rule does not repeat it.
+
+When you work under `artifacts/store`, `artifacts/api-server`, or `supabase`, open that folder's `AGENTS.md` and follow it. Nested files are not guaranteed to load on their own.
+
+Skills live in `.claude/skills/<name>/SKILL.md`. Persona checklists live in `.claude/agents/`. Start every change with skill `dev-cycle`.
+
+Skill `session-start` describes the Claude orchestrator role. A Cursor coding session implements the change itself.
+
+Claude Code and Antigravity hooks (`.claude/settings.json`, `.agents/hooks.json`, `scripts/agent/hooks/`) do not run in Cursor. The deny list in `AGENTS.md` still applies, including: never push to `main`, never force-push, never read or commit `.env`, never run migrations or commands against the production Supabase project.
+
+Product: `docs/product.md`. Process: `docs/agent-workflow.md`.
