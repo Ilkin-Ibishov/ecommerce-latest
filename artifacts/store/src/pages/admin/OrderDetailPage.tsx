@@ -216,7 +216,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
           <PhoneFold title={t("Admin.OrderDesk.callsTitle")} count={desk.calls.length}>
             <OrderCallsPanel status={order.status} calls={desk.calls} canLog={manages} logCall={desk.logCall} />
           </PhoneFold>
-          <PhoneFold title={t("Admin.OrderDesk.transfersTitle")} count={desk.transfers.length}>
+          <PhoneFold title={t("Admin.OrderDesk.transfersTitle")} count={desk.transfers.filter((tr) => !tr.voided_at).length}>
             <OrderTransfersPanel
               status={order.status}
               transfers={desk.transfers}
@@ -235,7 +235,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
 
           {/* Admin Notes — hidden on print */}
           {isOwner && (
-            <PhoneFold title={t("Admin.OrderDetail.sectionAdminNotes")}>
+            <PhoneFold title={t("Admin.OrderDetail.sectionAdminNotes")} count={adminNotes.trim() ? 1 : 0}>
               <OrderNotesPanel
                 adminNotes={adminNotes}
                 setAdminNotes={setAdminNotes}
