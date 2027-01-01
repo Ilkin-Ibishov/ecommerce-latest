@@ -228,7 +228,7 @@ export default function AdminInventoryPage() {
         healthyStock={healthyStock}
         deficitCount={deficitCount}
         filter={filter}
-        onFilter={handleFilterChange}
+        onFilter={phone ? handleFilterChange : undefined}
       />
 
       {/* Filter tabs */}

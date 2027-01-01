@@ -29,16 +29,18 @@ export interface StatTileProps {
   index?: number
   className?: string
   "data-testid"?: string
+  /** span: the tile sits inside a button (a button holds only inline content). */
+  as?: "div" | "span"
 }
 
 /** The one design D number tile: small grey label, the figure in ink with tabular digits, a grey hint. */
 export function StatTile({
-  label, value, hint, children, size = "md", surface = "muted", tone, inList = false, index = 0, className, ...rest
+  label, value, hint, children, size = "md", surface = "muted", tone, inList = false, index = 0, className, as: Box = "div", ...rest
 }: StatTileProps) {
   const Label = inList ? "dt" : "span"
   const Value = inList ? "dd" : "span"
   return (
-    <div
+    <Box
       data-testid={rest["data-testid"]}
       className={cn(
         "flex min-w-0 flex-col gap-1",
@@ -51,6 +53,6 @@ export function StatTile({
       <Value className={cn("tabular font-semibold tracking-[-0.02em]", tone ?? "text-ink", VALUE_SIZE[size])}>{value}</Value>
       {children}
       {hint && <Value className="text-[13px] text-muted-foreground">{hint}</Value>}
-    </div>
+    </Box>
   )
 }

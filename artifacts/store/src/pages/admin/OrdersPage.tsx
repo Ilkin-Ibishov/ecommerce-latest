@@ -19,6 +19,7 @@ import { OrderMarkBadges, useOrderGiftFlags, useOrderMarks } from "@/components/
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ChipLinks } from "@/components/ui/chip-links";
 import { FilterBar, type ActiveFilter } from "@/components/admin/FilterBar";
+import { DateRangeInputs } from "@/components/admin/sell-ui/DateRangeInputs";
 import { LazyRowActions } from "@/components/admin/LazyRowActions";
 import type { RowAction } from "@/components/admin/RowActionsSheet";
 import { usePhoneLayout } from "@/lib/hooks/usePhoneLayout";
@@ -47,8 +48,11 @@ const ORDERS_RESULT_KEYS = {
 
 const PAGE_SIZE = 30;
 
-const DATE_INPUT =
-  "h-11 min-w-0 flex-1 rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring sm:flex-none md:h-10";
+/** "1.12.2026 – 31.12.2026", or one end with its label when the other is open. */
+function dateChipLabel(t: (key: string) => string, from: string, to: string): string {
+  if (from && to) return `${formatDate(from)} – ${formatDate(to)}`;
+  return from ? `${t("Admin.Orders.fromDate")}: ${formatDate(from)}` : `${t("Admin.Orders.toDate")}: ${formatDate(to)}`;
+}
 
 /**
  * Orders list view. Keyed by the active status tab so a status change remounts
@@ -237,23 +241,12 @@ function OrdersListView({ status, fromDate, toDate, due }: { status: string; fro
           debounceMs={0}
         />
         {/* #943 A2: on a phone the dates live in the Filtr sheet. */}
-        <div className="flex items-center gap-2 max-md:hidden">
-          <input
-            type="date"
-            aria-label={t("Admin.Orders.fromDate")}
-            value={fromDate}
-            onChange={(e) => navigate(buildHref(1, search, e.target.value, toDate), { replace: true })}
-            className={DATE_INPUT}
-          />
-          <span aria-hidden="true" className="text-subtle">–</span>
-          <input
-            type="date"
-            aria-label={t("Admin.Orders.toDate")}
-            value={toDate}
-            onChange={(e) => navigate(buildHref(1, search, fromDate, e.target.value), { replace: true })}
-            className={DATE_INPUT}
-          />
-        </div>
+        <DateRangeInputs
+          from={fromDate}
+          to={toDate}
+          onChange={(from, to) => navigate(buildHref(1, search, from, to), { replace: true })}
+          className="max-md:hidden"
+        />
         <span className="tabular text-sm text-muted-foreground sm:ml-auto" aria-live="polite">
           {search
             ? resultCountText(t, locale, ORDERS_RESULT_KEYS, count, search)
@@ -371,7 +364,7 @@ export default function AdminOrdersPage() {
   const chosen: ActiveFilter[] = [
     ...(statusTab ? [{ key: "status", label: String(statusTab.label), href: ordersHref({ q, from: fromDate, to: toDate, due }) }] : []),
     ...(dueTab ? [{ key: "due", label: String(dueTab.label), href: ordersHref({ status, q, from: fromDate, to: toDate }) }] : []),
-    ...(fromDate || toDate ? [{ key: "dates", label: `${fromDate || "…"} – ${toDate || "…"}`, href: ordersHref({ status, q, due }) }] : []),
+    ...(fromDate || toDate ? [{ key: "dates", label: dateChipLabel(t, fromDate, toDate), href: ordersHref({ status, q, due }) }] : []),
   ];
 
   return (
@@ -405,13 +398,11 @@ export default function AdminOrdersPage() {
           extra={isAgedHolds ? undefined : (
             <section aria-label={t("Admin.Common.filterDates")}>
               <h3 className="mb-2 text-[13px] font-medium text-muted-foreground">{t("Admin.Common.filterDates")}</h3>
-              <div className="flex items-center gap-2">
-                <input type="date" aria-label={t("Admin.Orders.fromDate")} value={fromDate} className={DATE_INPUT}
-                  onChange={(e) => navigate(ordersHref({ status, q, from: e.target.value, to: toDate, due }), { replace: true })} />
-                <span aria-hidden="true" className="text-subtle">–</span>
-                <input type="date" aria-label={t("Admin.Orders.toDate")} value={toDate} className={DATE_INPUT}
-                  onChange={(e) => navigate(ordersHref({ status, q, from: fromDate, to: e.target.value, due }), { replace: true })} />
-              </div>
+              <DateRangeInputs
+                from={fromDate}
+                to={toDate}
+                onChange={(from, to) => navigate(ordersHref({ status, q, from, to, due }), { replace: true })}
+              />
             </section>
           )}
         />

@@ -46,7 +46,7 @@ export function InventorySummary({ loading, outOfStock, lowStock, healthyStock, 
   ) : (
     <div data-testid="inventory-summary" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
       {pick("out_of_stock", (
-      <StatTile size="lg"
+      <StatTile size="lg" as={onFilter ? "span" : undefined}
         index={0}
         label={t("Admin.Inventory.outOfStock")}
         value={outOfStock}
@@ -55,7 +55,7 @@ export function InventorySummary({ loading, outOfStock, lowStock, healthyStock, 
       />
       ))}
       {pick("low_stock", (
-      <StatTile size="lg"
+      <StatTile size="lg" as={onFilter ? "span" : undefined}
         index={1}
         label={t("Admin.Inventory.lowStock")}
         value={lowStock}
@@ -64,7 +64,7 @@ export function InventorySummary({ loading, outOfStock, lowStock, healthyStock, 
       />
       ))}
       {pick("healthy", (
-      <StatTile size="lg"
+      <StatTile size="lg" as={onFilter ? "span" : undefined}
         index={2}
         label={t("Admin.Inventory.healthyStock")}
         value={healthyStock}
@@ -73,7 +73,7 @@ export function InventorySummary({ loading, outOfStock, lowStock, healthyStock, 
       />
       ))}
       {pick("deficit", (
-      <StatTile size="lg"
+      <StatTile size="lg" as={onFilter ? "span" : undefined}
         index={3}
         label={t("Admin.Inventory.promisesExceed")}
         value={deficitCount}

@@ -18,7 +18,8 @@ const groups = [{
 describe("FilterBar", () => {
   it("shows the chosen filters as removable chips and a count on the button", () => {
     render(<FilterBar groups={groups} active={[{ key: "status", label: "Preparing", href: "/admin/orders" }]} clearHref="/admin/orders" />);
-    const chip = screen.getByRole("link", { name: /Preparing/ });
+    const chip = screen.getByRole("link", { name: /Admin\.Common\.filterRemove/ });
+    expect(chip.textContent).toContain("Preparing");
     expect(chip.getAttribute("href")).toBe("/admin/orders");
     expect(screen.getByRole("button", { name: /Admin\.Common\.filter/ }).textContent).toContain("1");
   });

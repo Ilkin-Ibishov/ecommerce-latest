@@ -25,5 +25,10 @@ export function ModuleTabs({ module, active, borderless = false }: { module: Nav
     };
   });
   const ariaLabel = t("Admin.Nav.moduleTabsAria");
-  return <UnderlineTabs items={items} active={active.href} ariaLabel={ariaLabel} borderless={borderless} />;
+  // The plain box is the row the header sizes (#777); keep it.
+  return (
+    <div>
+      <UnderlineTabs items={items} active={active.href} ariaLabel={ariaLabel} borderless={borderless} />
+    </div>
+  );
 }

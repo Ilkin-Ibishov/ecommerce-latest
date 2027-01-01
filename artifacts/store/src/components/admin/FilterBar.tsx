@@ -37,6 +37,7 @@ export function FilterBar({ groups, active, extra, clearHref }: {
       <button
         type="button"
         aria-haspopup="dialog"
+        aria-expanded={open}
         onClick={() => { setLoaded(true); setOpen(true); }}
         className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-input bg-background px-4 text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
